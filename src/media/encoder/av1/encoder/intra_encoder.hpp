@@ -11,7 +11,9 @@
 
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
+
+using termchart::media::image::Bitmap;
 
 // 8-bit 4:2:0 平面帧。
 struct PlaneFrame420 {
@@ -48,6 +50,6 @@ PlaneFrame420 bitmap_to_yuv420(const Bitmap& bitmap);
 IntraEncodeResult encode_intra_frame(const PlaneFrame420& src,
                                      const IntraEncodeOptions& options);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif
