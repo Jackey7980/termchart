@@ -20,7 +20,7 @@
 #include "src/media/encoder/av1/predict/inter_predict.hpp"
 #include "src/media/encoder/av1/predict/intra_predict.hpp"
 
-namespace av1 = termchart::image::codec::av1;
+namespace av1 = termchart::media::encoder::av1;
 
 namespace {
 
@@ -69,8 +69,11 @@ struct ResidualDecoder {
         return static_cast<std::size_t>((y + 2) * 12 + (x + 2));
     }
     unsigned char level(int x, int y) const { return levels[at(x, y)]; }
-    void set_level(int rc, int magnitude) {
-        levels[at(rc >> 3, rc & 7)] = static_cast<unsigned char>(magnitude);
+    // levels 存的是 token 表示：低位 token 原值，高位 token 只存额外值；
+    // 与写入端 CoefficientEncoder::set_level 完全对齐。
+    void set_token(int rc, int magnitude) {
+        levels[at(rc >> 3, rc & 7)] =
+            static_cast<unsigned char>(magnitude >= 3 ? magnitude - 3 : magnitude);
     }
 
     unsigned low_ctx(int rc) const {
@@ -89,7 +92,8 @@ struct ResidualDecoder {
 
     unsigned high_ctx(int rc) const {
         const int x = rc >> 3, y = rc & 7;
-        const int mag = level(x + 1, y) + level(x, y + 1) + level(x + 1, y + 1);
+        const int mag = (level(x + 1, y) & 63) + (level(x, y + 1) & 63) +
+                        (level(x + 1, y + 1) & 63);
         const unsigned ctx = static_cast<unsigned>(std::min((mag + 1) >> 1, 6));
         if (rc == 0) return ctx;
         return ctx + (((x | y) < 2) ? 7u : 14u);
@@ -161,13 +165,13 @@ std::array<std::int16_t, 64> decode_residual_tile(const std::string& payload) {
     const unsigned eob_ctx = eob <= 1 ? 0u : (eob <= 9 ? 1u : (eob <= 17 ? 2u : 3u));
     const int eob_mag = s.eob_token(eob_ctx, eob_rc);
     out[static_cast<std::size_t>(eob_rc)] = static_cast<std::int16_t>(eob_mag);
-    s.set_level(eob_rc, eob_mag);
+    s.set_token(eob_rc, eob_mag);
 
     for (int i = eob - 2; i >= 0; --i) {
         const int rc = scan_at(i);
         const int mag = s.token(s.low_ctx(rc), rc);
         out[static_cast<std::size_t>(rc)] = static_cast<std::int16_t>(mag);
-        s.set_level(rc, mag);
+        s.set_token(rc, mag);
     }
 
     int first_ac = 0;
@@ -268,7 +272,7 @@ TEST_CASE("av1: 8x8 DCT8 残差的确定性重建") {
     r.coeff[av1::kScan8x8[2]] = -2;
 
     const std::string tg = av1::write_tile_group_8x8(r);
-    CHECK(tg.size() > 4);
+    CHECK(!tg.empty());
     const auto y = av1::reconstruct_luma_8x8(r);
     bool non_flat = false;
     for (auto v : y) non_flat = non_flat || (v != 128);

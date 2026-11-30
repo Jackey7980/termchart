@@ -14,7 +14,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# Windows 下中文真实路径传给 g++ 会按 GBK 误解码，优先用 C:/termchart junction。
+_JUNCTION = Path("C:/termchart")
+ROOT = (_JUNCTION if (_JUNCTION / "tools" / Path(__file__).name).exists()
+        else Path(__file__).resolve().parents[1])
 TMP = ROOT / "build" / "av1_oracle"
 PROBE_SRC = ROOT / "tools" / "av1_min_probe.cpp"
 INTRA_PROBE_SRC = ROOT / "tools" / "av1_intra_probe.cpp"
@@ -47,8 +50,7 @@ def build_probe() -> tuple[Path, Path, Path, Path, Path, Path, Path] | None:
     srcs += sorted(glob.glob(str(ROOT / "src/media/encoder/av1/*/*.cpp")))
     srcs.append(str(ROOT / "src/media/encoder/bitstream/ep_nal.cpp"))
     base = ["g++", "-std=c++20", "-O0", "-DTERMCHART_STATIC",
-            "-I" + str(ROOT / "include"), "-I" + str(ROOT / "src"),
-            "-I" + str(ROOT / "src/media/image")]
+            "-I" + str(ROOT / "include"), "-I" + str(ROOT / "src")]
     lib = str(ROOT / "build/ninja/libtermchart.a")
     for source, output in ((PROBE_SRC, probe), (INTRA_PROBE_SRC, intra_probe),
                            (INTER_PROBE_SRC, inter_probe),

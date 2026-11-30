@@ -2,7 +2,7 @@
 
 #include <bit>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 // 就地把 1 加到 pos 处的字节，并向更低的地址传播进位（libaom propagate_carry_bwd）。
@@ -102,6 +102,9 @@ std::string RangeEncoder::finish() {
         } while (s > 0);
     }
 
+    // 极短码流（s <= 0）时 libaom 也会写一个 0 字节承载终止位；空串会让
+    // 单块 tile 的调用方误判为编码失败。
+    if (buf_.empty()) buf_.push_back(0);
     result_.reserve(buf_.size());
     for (auto b : buf_) result_.push_back(static_cast<char>(b));
     finished_ = true;
@@ -172,4 +175,4 @@ int RangeDecoder::decode_bool(unsigned f_one) {
     return 1;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

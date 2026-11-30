@@ -7,9 +7,9 @@
 #include <cstdlib>
 #include <string>
 
-#include "av1_encode.hpp"
+#include "media/image/av1_encode.hpp"
 
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 namespace {
 
@@ -64,11 +64,10 @@ int main(int argc, char** argv) {
     options.rdo_mode = std::atoi(argv[4]) != 0;
     options.rdo_partition = std::atoi(argv[5]) != 0;
     if (argc == 10) options.prediction_only = std::atoi(argv[9]) != 0;
+    const bool flat = argc >= 9 && std::atoi(argv[8]) != 0;
 
     Av1FrameYuv expected;
-    const std::string ivf =
-        encode_av1_ivf(make_texture(w, h, argc == 9 && std::atoi(argv[8]) != 0), options,
-                       &expected);
+    const std::string ivf = encode_av1_ivf(make_texture(w, h, flat), options, &expected);
     if (ivf.empty() || expected.y.empty()) return 1;
 
     std::string yuv;

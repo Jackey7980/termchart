@@ -4,6 +4,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 
 #include "../../bitstream/bit_writer.hpp"
 #include "../entropy/cdf_manager.hpp"
@@ -19,7 +20,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 constexpr int kEquiprobable = 16384;
@@ -69,7 +70,9 @@ struct CoefficientEncoder {
 
     unsigned high_ctx(int rc) const {
         const int x = rc >> 3, y = rc & 7;
-        const int mag = level(x + 1, y) + level(x, y + 1) + level(x + 1, y + 1);
+        // dav1d 的 levels 高 2 位是「高位 token 标志」，上下文只取低 6 位 token。
+        const int mag = (level(x + 1, y) & 63) + (level(x, y + 1) & 63) +
+                        (level(x + 1, y + 1) & 63);
         const unsigned ctx = static_cast<unsigned>(std::min((mag + 1) >> 1, 6));
         if (rc == 0) return ctx;
         return ctx + (((x | y) < 2) ? 7u : 14u);
@@ -93,15 +96,23 @@ struct CoefficientEncoder {
     void write_token(unsigned ctx, int rc, int magnitude) {
         const int token = std::min(magnitude, 3);
         write_symbol(enc, kBaseTokLuma[ctx], 4, token);
-        if (token == 3) write_high(high_ctx(rc), magnitude);
-        set_level(rc, magnitude);
+        if (token == 3) {
+            write_high(high_ctx(rc), magnitude);
+            set_level(rc, magnitude - 3);  // 高 token 值，与 dav1d levels 低 6 位一致
+        } else {
+            set_level(rc, token);
+        }
     }
 
     void write_eob_token(unsigned ctx, int rc, int magnitude) {
         const int token = std::min(magnitude - 1, 2);
         write_symbol(enc, kEobBaseTokLuma[ctx], 3, token);
-        if (token == 2) write_high(eob_high_ctx(rc), magnitude);
-        set_level(rc, magnitude);
+        if (token == 2) {
+            write_high(eob_high_ctx(rc), magnitude);
+            set_level(rc, magnitude - 3);
+        } else {
+            set_level(rc, token);
+        }
     }
 };
 
@@ -208,8 +219,8 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     const auto mag_at = [&](int rc) {
         return std::abs(q[static_cast<std::size_t>(rc)]);
     };
-    for (int i = 0; i < 64; ++i) coef_enc.set_level(i, mag_at(i));
-
+    // levels 必须随反扫描逐个写入：解码端上下文只看见已经解码的系数，
+    // 提前填好整块会把尚未解码的低扫描索引邻居也算进上下文。
     const int eob_rc = scan_at(eob - 1);
     const unsigned eob_ctx = eob <= 1 ? 0u : (eob <= 9 ? 1u : (eob <= 17 ? 2u : 3u));
     coef_enc.write_eob_token(eob_ctx, eob_rc, mag_at(eob_rc));
@@ -225,7 +236,8 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
         const int rc = scan_at(i);
         const int value = q[static_cast<std::size_t>(rc)];
         if (value == 0) continue;
-        enc.write_bool(value < 0 ? 1 : 0,
+        const int sign = value < 0 ? 1 : 0;
+        enc.write_bool(sign,
                        i == 0 ? kDcSignLuma[std::min(dc_sign_ctx, 2)] : kEquiprobable);
         const int mag = std::abs(value);
         if (mag >= 15) write_golomb(enc, mag - 15);
@@ -302,24 +314,28 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
     bool all_zero = true;
     for (auto v : residual.coeff) all_zero = all_zero && (v == 0);
 
-    int skip_ctx = 0, dc_sign_ctx = 0;
+    // 8x8 亮度块的块尺寸等于变换尺寸，dav1d get_skip_ctx 直接返回 0；
+    // 只有块大于变换块时才用邻居 res_ctx 查 kSkipCtxLuma。
     const auto at = [&](int c, int r) -> int {
         if (!ctx.data || c < 0 || r < 0 || c >= ctx.cols || r >= ctx.rows) return 0x40;
-        return ctx.data[static_cast<std::size_t>(r) * ctx.cols + c];
+        return ctx.data[static_cast<std::size_t>(r) * static_cast<std::size_t>(ctx.cols) +
+                        static_cast<std::size_t>(c)];
     };
+    int dc_sign_ctx = 0;
     if (ctx.data) {
-        const int above = at(mi_col, mi_row - 1) | at(mi_col + 1, mi_row - 1);
-        const int left = at(mi_col - 1, mi_row) | at(mi_col - 1, mi_row + 1);
-        skip_ctx = kSkipCtxLuma[std::min(above & 0x3F, 4)][std::min(left & 0x3F, 4)];
-        const int sign_bits = ((at(mi_col, mi_row - 1) & 0xC0) != 0) +
-                              ((at(mi_col + 1, mi_row - 1) & 0xC0) != 0) +
-                              ((at(mi_col - 1, mi_row) & 0xC0) != 0) +
-                              ((at(mi_col - 1, mi_row + 1) & 0xC0) != 0);
-        dc_sign_ctx = sign_bits == 4 ? 0 : 1;
+        // libaom kTxbCtxSigns：0x00→-1，0x40→0，0x80→+1；
+        // kTxbCtxDcSignContexts：sum=0→0，sum<0→1，sum>0→2。
+        const auto sign = [&](int c, int r) {
+            const int v = at(c, r) & 0xC0;
+            return v == 0x80 ? 1 : (v == 0 ? -1 : 0);
+        };
+        const int sum = sign(mi_col, mi_row - 1) + sign(mi_col + 1, mi_row - 1) +
+                        sign(mi_col - 1, mi_row) + sign(mi_col - 1, mi_row + 1);
+        dc_sign_ctx = sum == 0 ? 0 : (sum < 0 ? 1 : 2);
     }
 
     enc.write_bool(all_zero ? 1 : 0,
-                   ctx.data ? kTxSkipLuma8x8[skip_ctx] : kTxBypassLuma8x8[0]);
+                   ctx.data ? kTxSkipLuma8x8[0] : kTxBypassLuma8x8[0]);
     if (!all_zero) write_residual(enc, residual, inter, dc_sign_ctx);
     // U/V 各一个 4x4 变换块，恒为全零。
     enc.write_bool(1, kTxBypassChroma4x4[0]);
@@ -335,7 +351,8 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
         for (int r = 0; r < 2; ++r) {
             for (int c = 0; c < 2; ++c) {
                 if (mi_col + c >= ctx.cols || mi_row + r >= ctx.rows) continue;
-                ctx.data[static_cast<std::size_t>(mi_row + r) * ctx.cols + mi_col + c] =
+                ctx.data[static_cast<std::size_t>(mi_row + r) * static_cast<std::size_t>(ctx.cols) +
+                         static_cast<std::size_t>(mi_col) + static_cast<std::size_t>(c)] =
                     static_cast<std::uint8_t>(value);
             }
         }
@@ -745,7 +762,8 @@ std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs) {
     for (int k = 1; k <= 2; ++k) {
         write_block_head(2, 2);
         if (k == 2 && distinct_topright) enc.write_bool(0, cdf.m.drl_bit[0][0]);
-        write_mv(mvs.mv_x[k] - mvs.mv_x[0], mvs.mv_y[k] - mvs.mv_y[0]);
+        write_mv(mvs.mv_x[static_cast<std::size_t>(k)] - mvs.mv_x[0],
+                 mvs.mv_y[static_cast<std::size_t>(k)] - mvs.mv_y[0]);
         write_motion_mode(0);
         write_residual_block(enc, Residual8x8{}, /*inter=*/true);
     }
@@ -772,15 +790,16 @@ Frame16x16 reconstruct_warp_split_16x16(const Frame16x16& ref,
     static constexpr int kOy[4] = {0, 0, 8, 8};
     // 前三个子块只有普通 NEWMV：亮度/色度都按各自块 MV 平移插值。
     for (int k = 0; k < 3; ++k) {
+        const auto uk = static_cast<std::size_t>(k);
         inter_predict_block_phase(ref.y.data(), 16, 16, 16,
-                                  out.y.data() + kOy[k] * 16 + kOx[k], 16, 8, 8,
-                                  kOx[k] + (mvs.mv_x[k] >> 3),
-                                  kOy[k] + (mvs.mv_y[k] >> 3),
-                                  (mvs.mv_x[k] & 7) * 2, (mvs.mv_y[k] & 7) * 2,
+                                  out.y.data() + kOy[uk] * 16 + kOx[uk], 16, 8, 8,
+                                  kOx[uk] + (mvs.mv_x[uk] >> 3),
+                                  kOy[uk] + (mvs.mv_y[uk] >> 3),
+                                  (mvs.mv_x[uk] & 7) * 2, (mvs.mv_y[uk] & 7) * 2,
                                   filter);
-        const int cx = mvs.mv_x[k] >> 4, cy = mvs.mv_y[k] >> 4;
-        const int ox = kOx[k] / 2, oy = kOy[k] / 2;
-        const int px = mvs.mv_x[k] & 15, py = mvs.mv_y[k] & 15;
+        const int cx = mvs.mv_x[uk] >> 4, cy = mvs.mv_y[uk] >> 4;
+        const int ox = kOx[uk] / 2, oy = kOy[uk] / 2;
+        const int px = mvs.mv_x[uk] & 15, py = mvs.mv_y[uk] & 15;
         inter_predict_block_phase(ref.u.data(), 8, 8, 8, out.u.data() + oy * 8 + ox,
                                   8, 4, 4, ox + cx, oy + cy, px, py, filter, true, true);
         inter_predict_block_phase(ref.v.data(), 8, 8, 8, out.v.data() + oy * 8 + ox,
@@ -1077,7 +1096,7 @@ RefFrame8x8 reconstruct_compound_8x8(const RefFrame8x8& last, int mv_last_x, int
         const std::int16_t* av = sign ? cv1 : cv0;
         const std::int16_t* bv = sign ? cv0 : cv1;
         std::uint8_t mask[64], cmask[16] = {};
-        for (int i = 0; i < 64; ++i) {
+        for (std::size_t i = 0; i < 64; ++i) {
             const int d = a[i] - b[i];
             const int m = std::min(38 + ((std::abs(d) + 8) >> 8), 64);
             mask[i] = static_cast<std::uint8_t>(m);
@@ -1361,7 +1380,7 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan) {
     modes.reset(mi_rows, mi_cols);
     // 解码端 lcoef 数组以 0x40 初始化；每个带残差的 8x8 块按 2x2 个 4x4 回写。
     std::vector<std::uint8_t> res_ctx(
-        static_cast<std::size_t>(mi_rows) * mi_cols, 0x40);
+        static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols), 0x40);
 
     RangeEncoder enc;
 
@@ -1432,4 +1451,4 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan) {
     return enc.finish();
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

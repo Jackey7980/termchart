@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -21,7 +22,7 @@
 #include "../transform/quant.hpp"
 #include "../transform/transform_2d.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 namespace {
 
@@ -56,13 +57,14 @@ struct SideCtx {
     void init(int rows, int cols) {
         mi_rows = std::max(rows, 1);
         mi_cols = std::max(cols, 1);
-        const std::size_t n = static_cast<std::size_t>(mi_rows) * mi_cols;
+        const std::size_t n = static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols);
         mode.assign(n, kModeDc);
         skip.assign(n, 0);
     }
 
     std::size_t idx(int col, int row) const {
-        return static_cast<std::size_t>(row) * mi_cols + static_cast<std::size_t>(col);
+        return static_cast<std::size_t>(row) * static_cast<std::size_t>(mi_cols) +
+               static_cast<std::size_t>(col);
     }
 
     int mode_above(int col, int row) const {
@@ -129,18 +131,21 @@ IntraSamples make_samples(const std::uint8_t* plane, int stride, int x, int y, i
                           bool have_above, bool have_left, bool have_above_right) {
     IntraSamples s;
     if (have_above) {
-        s.above = plane + static_cast<std::size_t>(y - 1) * stride + x;
+        s.above = plane + static_cast<std::size_t>(y - 1) * static_cast<std::size_t>(stride) +
+                  static_cast<std::size_t>(x);
         s.num_above = w;
         s.num_above_right = have_above_right ? w : -1;
     }
     if (have_left) {
-        s.left = plane + static_cast<std::size_t>(y) * stride + (x - 1);
+        s.left = plane + static_cast<std::size_t>(y) * static_cast<std::size_t>(stride) +
+                 static_cast<std::size_t>(x - 1);
         s.left_stride = stride;
         s.num_left = h;
         s.num_below_left = -1;  // 左下块在解码顺序上更晚，当前块预测时尚未重建
     }
     if (have_above && have_left)
-        s.corner = plane[static_cast<std::size_t>(y - 1) * stride + x - 1];
+        s.corner = plane[static_cast<std::size_t>(y - 1) * static_cast<std::size_t>(stride) +
+                         static_cast<std::size_t>(x - 1)];
     return s;
 }
 
@@ -223,7 +228,9 @@ LumaChoice eval_luma_mode(const EncCommon& enc, const SideCtx& ctx, int px, int 
     for (int r = 0; r < kBlock; ++r) {
         for (int c = 0; c < kBlock; ++c) {
             const std::size_t i = static_cast<std::size_t>(r * kBlock + c);
-            src_buf[i] = enc.src->y[static_cast<std::size_t>(y + r) * enc.stride + x + c];
+            src_buf[i] = enc.src->y[static_cast<std::size_t>(y + r) *
+                                       static_cast<std::size_t>(enc.stride) +
+                                       static_cast<std::size_t>(x) + static_cast<std::size_t>(c)];
             residual[i] = src_buf[i] - pred[i];
         }
     }
@@ -308,7 +315,10 @@ Unit16Choice eval_unit16(const EncCommon& enc, const SideCtx& ctx, int px, int p
             for (int c = 0; c < kUnit; ++c) {
                 const std::size_t i = static_cast<std::size_t>(r * kUnit + c);
                 const std::int64_t d = static_cast<std::int64_t>(
-                    enc.src->y[static_cast<std::size_t>(py + r) * enc.stride + px + c] - pred[i]);
+                    enc.src->y[static_cast<std::size_t>(py + r) *
+                                   static_cast<std::size_t>(enc.stride) +
+                                   static_cast<std::size_t>(px) + static_cast<std::size_t>(c)] -
+                    pred[i]);
                 sse += d * d;
             }
         }
@@ -333,7 +343,8 @@ void write_plane(std::uint8_t* plane, int stride, int x, int y, int w, int h,
                  const std::uint8_t* src) {
     for (int r = 0; r < h; ++r) {
         for (int c = 0; c < w; ++c) {
-            plane[static_cast<std::size_t>(y + r) * stride + x + c] =
+            plane[static_cast<std::size_t>(y + r) * static_cast<std::size_t>(stride) +
+                  static_cast<std::size_t>(x) + static_cast<std::size_t>(c)] =
                 src[static_cast<std::size_t>(r * w + c)];
         }
     }
@@ -363,8 +374,8 @@ PlaneFrame420 bitmap_to_yuv420(const Bitmap& bitmap) {
 
     const int w = frame.width, h = frame.height;
     const int cw = frame.chroma_width(), ch = frame.chroma_height();
-    frame.y.assign(static_cast<std::size_t>(w) * h, 0);
-    frame.u.assign(static_cast<std::size_t>(cw) * ch, 128);
+    frame.y.assign(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), 0);
+    frame.u.assign(static_cast<std::size_t>(cw) * static_cast<std::size_t>(ch), 128);
     frame.v.assign(frame.u.size(), 128);
 
     for (int row = 0; row < h; ++row) {
@@ -374,7 +385,8 @@ PlaneFrame420 bitmap_to_yuv420(const Bitmap& bitmap) {
             const int r = static_cast<int>(bitmap.at(x, y, 0));
             const int g = static_cast<int>(bitmap.at(x, y, 1));
             const int b = static_cast<int>(bitmap.at(x, y, 2));
-            frame.y[static_cast<std::size_t>(row) * w + col] =
+            frame.y[static_cast<std::size_t>(row) * static_cast<std::size_t>(w) +
+                    static_cast<std::size_t>(col)] =
                 clip_u8(round_div(77 * r + 150 * g + 29 * b, 256));
         }
     }
@@ -396,9 +408,11 @@ PlaneFrame420 bitmap_to_yuv420(const Bitmap& bitmap) {
             }
             if (n == 0) continue;
             const int r = round_div(sr, n), g = round_div(sg, n), b = round_div(sb, n);
-            frame.u[static_cast<std::size_t>(cy) * cw + cx] =
+            frame.u[static_cast<std::size_t>(cy) * static_cast<std::size_t>(cw) +
+                    static_cast<std::size_t>(cx)] =
                 clip_u8(128 + round_div(-43 * r - 85 * g + 128 * b, 256));
-            frame.v[static_cast<std::size_t>(cy) * cw + cx] =
+            frame.v[static_cast<std::size_t>(cy) * static_cast<std::size_t>(cw) +
+                    static_cast<std::size_t>(cx)] =
                 clip_u8(128 + round_div(128 * r - 107 * g - 21 * b, 256));
         }
     }
@@ -411,7 +425,8 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     IntraEncodeResult result;
     const int in_w = input.width, in_h = input.height;
     if (in_w < kBlock || in_h < kBlock) return result;
-    if (input.y.size() < static_cast<std::size_t>(in_w) * in_h) return result;
+    if (input.y.size() < static_cast<std::size_t>(in_w) * static_cast<std::size_t>(in_h))
+        return result;
 
     // 对齐到完整 64x64 超块：解码端对越界块仍会读划分/模式符号，只有铺满整个
     // 超块网格（所有块都完整落在帧内）才能保证符号序列一一对应。
@@ -422,29 +437,35 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     PlaneFrame420 src;
     src.width = pw;
     src.height = ph;
-    src.y.assign(static_cast<std::size_t>(pw) * ph, 0);
+    src.y.assign(static_cast<std::size_t>(pw) * static_cast<std::size_t>(ph), 0);
     for (int y = 0; y < ph; ++y) {
         for (int x = 0; x < pw; ++x) {
             const int sx = std::min(x, in_w - 1), sy = std::min(y, in_h - 1);
-            src.y[static_cast<std::size_t>(y) * pw + x] =
-                input.y[static_cast<std::size_t>(sy) * in_w + sx];
+            src.y[static_cast<std::size_t>(y) * static_cast<std::size_t>(pw) +
+                  static_cast<std::size_t>(x)] =
+                input.y[static_cast<std::size_t>(sy) * static_cast<std::size_t>(in_w) +
+                        static_cast<std::size_t>(sx)];
         }
     }
 
     const int in_cw = input.chroma_width(), in_ch = input.chroma_height();
-    src.u.assign(static_cast<std::size_t>(cw) * ch, 128);
+    src.u.assign(static_cast<std::size_t>(cw) * static_cast<std::size_t>(ch), 128);
     src.v.assign(src.u.size(), 128);
     const bool have_chroma =
         in_cw > 0 && in_ch > 0 &&
-        input.u.size() >= static_cast<std::size_t>(in_cw) * in_ch &&
+        input.u.size() >= static_cast<std::size_t>(in_cw) * static_cast<std::size_t>(in_ch) &&
         input.v.size() == input.u.size();
     if (have_chroma) {
         for (int y = 0; y < ch; ++y) {
             for (int x = 0; x < cw; ++x) {
                 const int sx = std::min(x, in_cw - 1), sy = std::min(y, in_ch - 1);
-                const std::size_t si = static_cast<std::size_t>(sy) * in_cw + sx;
-                src.u[static_cast<std::size_t>(y) * cw + x] = input.u[si];
-                src.v[static_cast<std::size_t>(y) * cw + x] = input.v[si];
+                const std::size_t si = static_cast<std::size_t>(sy) *
+                                           static_cast<std::size_t>(in_cw) +
+                                       static_cast<std::size_t>(sx);
+                src.u[static_cast<std::size_t>(y) * static_cast<std::size_t>(cw) +
+                      static_cast<std::size_t>(x)] = input.u[si];
+                src.v[static_cast<std::size_t>(y) * static_cast<std::size_t>(cw) +
+                      static_cast<std::size_t>(x)] = input.v[si];
             }
         }
     }
@@ -452,8 +473,8 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     PlaneFrame420 rec;
     rec.width = pw;
     rec.height = ph;
-    rec.y.assign(static_cast<std::size_t>(pw) * ph, 0);
-    rec.u.assign(static_cast<std::size_t>(cw) * ch, 128);
+    rec.y.assign(static_cast<std::size_t>(pw) * static_cast<std::size_t>(ph), 0);
+    rec.u.assign(static_cast<std::size_t>(cw) * static_cast<std::size_t>(ch), 128);
     rec.v.assign(rec.u.size(), 128);
 
     const QuantSteps q = quant_steps_from_qindex(options.base_q_idx);
@@ -472,7 +493,7 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     IntraFramePlan plan;
     plan.width = pw;
     plan.height = ph;
-    plan.split16.assign(static_cast<std::size_t>(units_x) * units_y, 1);
+    plan.split16.assign(static_cast<std::size_t>(units_x) * static_cast<std::size_t>(units_y), 1);
     plan.mode16.assign(plan.split16.size(), BlockMode8x8{});
     plan.blocks16.assign(plan.split16.size(), std::array<FrameBlock8x8, 4>{});
 
@@ -490,7 +511,9 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
                             const int px = sb_x + qx * 32 + ux * kUnit;
                             const int py = sb_y + qy * 32 + uy * kUnit;
                             const std::size_t unit =
-                                static_cast<std::size_t>(py / kUnit) * units_x + px / kUnit;
+                                static_cast<std::size_t>(py / kUnit) *
+                                    static_cast<std::size_t>(units_x) +
+                                static_cast<std::size_t>(px / kUnit);
 
                             const CellSnapshot snap = CellSnapshot::take(ctx, px, py);
 
@@ -587,4 +610,4 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     return result;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
