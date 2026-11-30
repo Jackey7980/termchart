@@ -10,7 +10,9 @@
 
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
+
+using termchart::media::image::Bitmap;
 
 // 8x8 4:2:0 的期望解码画面；色度在本期固定为中性灰。
 struct Av1MinimalYuv {
@@ -56,6 +58,6 @@ std::string encode_av1_ivf(const Bitmap& frame,
 std::string encode_av1_ivf(std::span<const Bitmap> frames,
                            const Av1FrameEncodeOptions& options = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_SRC_IMAGE_AV1_ENCODE_HPP
