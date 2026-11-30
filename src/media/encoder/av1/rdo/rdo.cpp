@@ -6,7 +6,7 @@
 
 #include "termchart/media/encoder/gpa/metrics.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 double av1_rdo_symbol_bits(const std::uint16_t* cdf, int n_symbols, int symbol) {
     if (symbol < 0 || symbol >= n_symbols) return 24.0;
@@ -72,4 +72,33 @@ bool av1_rdo_should_split(const std::uint8_t* src, const std::uint8_t* whole,
     return split_cost < whole_cost;
 }
 
-}  // namespace termchart::image::codec::av1
+Av1MeResult av1_me_search_8x8(const std::uint8_t* cur, int cur_stride,
+                              const std::uint8_t* ref, int ref_stride,
+                              int ref_left, int ref_top, int ref_width,
+                              int ref_height, int range) {
+    Av1MeResult best;
+    if (!cur || !ref || cur_stride < 8 || ref_stride < 8 || range < 0) return best;
+    for (int my = -range; my <= range; ++my) {
+        for (int mx = -range; mx <= range; ++mx) {
+            if (ref_left + mx < 0 || ref_top + my < 0 ||
+                ref_left + mx + 8 > ref_width || ref_top + my + 8 > ref_height)
+                continue;
+            std::uint64_t sad = 0;
+            for (int y = 0; y < 8; ++y) {
+                const std::uint8_t* c = cur + static_cast<std::size_t>(y) * cur_stride;
+                const std::uint8_t* r = ref + static_cast<std::size_t>(y + my) * ref_stride + mx;
+                for (int x = 0; x < 8; ++x)
+                    sad += static_cast<unsigned>(std::abs(static_cast<int>(c[x]) -
+                                                          static_cast<int>(r[x])));
+            }
+            if (!best.found || sad < best.sad ||
+                (sad == best.sad && (std::abs(mx) + std::abs(my) <
+                                     std::abs(best.mv_x) + std::abs(best.mv_y)))) {
+                best = Av1MeResult{mx, my, sad, true};
+            }
+        }
+    }
+    return best;
+}
+
+}  // namespace termchart::media::encoder::av1

@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // 16-bit CDF（32768 总量）中 symbol 的自信息位数。
 double av1_rdo_symbol_bits(const std::uint16_t* cdf, int n_symbols, int symbol);
@@ -36,6 +36,19 @@ RdoModeResult av1_rdo_pick_mode(const std::uint8_t* src,
 bool av1_rdo_should_split(const std::uint8_t* src, const std::uint8_t* whole,
                           const std::uint8_t* parts, int n, double lambda);
 
-}  // namespace termchart::image::codec::av1
+// 8x8 整数运动搜索：ref 指向参考帧中与当前块左上对齐的位置，MV 用整像素
+// 偏移 (mv_x, mv_y)，搜索范围 [−range, range]，超出参考帧的候选跳过。
+struct Av1MeResult {
+    int mv_x = 0;
+    int mv_y = 0;
+    std::uint64_t sad = 0;
+    bool found = false;
+};
+Av1MeResult av1_me_search_8x8(const std::uint8_t* cur, int cur_stride,
+                              const std::uint8_t* ref, int ref_stride,
+                              int ref_left, int ref_top, int ref_width,
+                              int ref_height, int range);
+
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_RDO_RDO_HPP_
