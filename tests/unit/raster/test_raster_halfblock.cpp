@@ -8,7 +8,7 @@ namespace {
 
 using namespace termchart;
 using namespace termchart::raster;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 // 构造 1 列 × 2 行的 field，设 top/bottom 强度。
 FloatField hb_field(float top, float bot) {

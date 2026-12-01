@@ -2,7 +2,7 @@
 //
 // Backend 是"窗口 + 画布 + 事件源 + 上屏"的总接口；真实 tk（Qt/Tk/Win32…）提供
 // 具体实现。这里同时给出一个 headless 参考实现（BitmapCanvas + HeadlessBackend），
-// 用 image::Bitmap 当画布、内部队列当事件源，使整条平行栈能在无窗口系统下编译与
+// 用 termchart::media::image::Bitmap 当画布、内部队列当事件源，使整条平行栈能在无窗口系统下编译与
 // 测试；将来接真实 tk 时按需替换，widget_tree / layout / native_loop 不动。
 #ifndef TERMCHART_GUI_BACKEND_TK_BACKEND_HPP
 #define TERMCHART_GUI_BACKEND_TK_BACKEND_HPP

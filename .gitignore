@@ -115,3 +115,8 @@ CMakeUserPresets.local.json
 /out.png
 /out.svg
 /test.py
+
+# 全量工作树备份（tar.gz + sha256 + manifest）：本地恢复用，不入库。
+/worktree-backup.tar.gz
+/worktree-backup.sha256
+/worktree-backup-manifest.txt

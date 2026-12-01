@@ -75,7 +75,7 @@ void emit_color(std::string& out, const Color& c, const char* op) {
 
 class PdfVisitor final : public scene::StatefulVisitor {
 public:
-    PdfVisitor(std::string& content, double h, const image::TtfFont* font, double font_px) noexcept
+    PdfVisitor(std::string& content, double h, const termchart::media::image::TtfFont* font, double font_px) noexcept
         : content_(&content), height_pt_(h), font_(font), font_px_(font_px) {}
 
 protected:
@@ -208,7 +208,7 @@ private:
 
     std::string* content_;
     double        height_pt_;
-    const image::TtfFont* font_;
+    const termchart::media::image::TtfFont* font_;
     double        font_px_;
     std::string   path_;
 };
@@ -268,10 +268,10 @@ void PdfBackend::end() {
 }
 
 void PdfBackend::render(const scene::Scene& scene) {
-    const image::TtfFont* font = nullptr;
+    const termchart::media::image::TtfFont* font = nullptr;
     if (opts_.text_outline && !opts_.outline_font.empty()) {
-        if (auto r = image::TtfFont::load(opts_.outline_font)) {
-            outline_font_ = std::make_shared<image::TtfFont>(std::move(*r));
+        if (auto r = termchart::media::image::TtfFont::load(opts_.outline_font)) {
+            outline_font_ = std::make_shared<termchart::media::image::TtfFont>(std::move(*r));
             font = outline_font_.get();
         }
     }

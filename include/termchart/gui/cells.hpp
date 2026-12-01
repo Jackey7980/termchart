@@ -1,7 +1,7 @@
 // cells.hpp —— 字符网格（CellBuffer）→ 位图：把"终端里看到的画面"直接存成 PNG
 //
 // 为什么补这条通路：库里原本只有两条位图出口——
-//   * image::encode_png(Bitmap)：位图编码；
+//   * termchart::media::image::encode_png(Bitmap)：位图编码；
 //   * gui::SceneRenderer：Scene IR → 位图（矢量语义 + 5×7 点阵字形）。
 // 但**终端画面本身**（canvas::Canvas::to_buffer() 的字符网格 + 每格样式）没有位图出口：
 // 想把终端里真实看到的样子存成 PNG，只能靠外部工具去解析 ANSI 字节流——那是旁路，
@@ -43,7 +43,7 @@ struct CellBitmapOptions {
 
 // 字符网格 → 位图。宽字符的续接格（kContinuationCp）不产出任何像素——
 // 终端绘制宽字形时自动占两列，补空格反而会盖住右半边。
-[[nodiscard]] TERMCHART_API image::Bitmap render_cells_to_bitmap(
+[[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_cells_to_bitmap(
     const CellBuffer& cells, const CellBitmapOptions& options = {});
 
 }  // namespace termchart::gui

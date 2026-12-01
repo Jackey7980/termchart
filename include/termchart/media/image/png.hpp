@@ -23,7 +23,7 @@
 #include "termchart/export.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 单张 PNG 的原始扫描线解压后不得大于此值（防止畸形头导致天量分配）。
 inline constexpr std::uint64_t kPngMaxRawBytes = 512ull * 1024ull * 1024ull;
@@ -35,6 +35,6 @@ inline constexpr std::uint64_t kPngMaxRawBytes = 512ull * 1024ull * 1024ull;
     return decode_png(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_PNG_HPP

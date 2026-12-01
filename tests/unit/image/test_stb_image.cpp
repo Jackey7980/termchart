@@ -30,7 +30,7 @@
 namespace {
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 #ifndef TERMCHART_HAVE_STB_IMAGE
 TEST_CASE("image/stb: 未启用 stb 时 JPG/GIF 如实 Unsupported") {

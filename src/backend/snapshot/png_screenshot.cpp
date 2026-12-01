@@ -24,7 +24,7 @@ void PngScreenshotBackend::render(const CellBuffer& buffer) {
         return;  // 空 buffer → 空字节串，与 encode_png 对空位图的约定一致
     }
 
-    image::Bitmap img(w * cell_w_, h * cell_h_, 4);
+    termchart::media::image::Bitmap img(w * cell_w_, h * cell_h_, 4);
     const color::ResolveOptions resolve{};
     for (std::uint32_t y = 0; y < h; ++y) {
         for (std::uint32_t x = 0; x < w; ++x) {
@@ -37,7 +37,7 @@ void PngScreenshotBackend::render(const CellBuffer& buffer) {
             }
         }
     }
-    out_ = image::encode_png(img);
+    out_ = termchart::media::image::encode_png(img);
 }
 
 std::string render_png_screenshot(const CellBuffer& buffer, std::uint32_t cell_w,

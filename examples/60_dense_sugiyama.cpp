@@ -550,8 +550,8 @@ bool write_png(const scene::Scene& scene, const std::string& path) {
     options.text_cell_w = 1.0;
     options.text_cell_h = 1.0;
     gui::SceneRenderer renderer(options);
-    const image::Bitmap bitmap = renderer.render(scene);
-    const std::string png = image::encode_png(bitmap);
+    const termchart::media::image::Bitmap bitmap = renderer.render(scene);
+    const std::string png = termchart::media::image::encode_png(bitmap);
     if (png.empty()) {
         return false;
     }

@@ -34,7 +34,7 @@ TEST_CASE("gui/metrics: text_size 与 draw_text 同一把尺") {
         CHECK(cjk.y == 8.0);
 
         // 一致性铁律：draw_text 返回的实际占用宽度必须等于 text_size 的宽度。
-        termchart::image::Bitmap bmp(32, 16, 4);
+        termchart::media::image::Bitmap bmp(32, 16, 4);
         const double drawn = termchart::gui::draw_text(
             bmp, "图表", Point{0, 0}, Rgb{255, 255, 255}, 6.0, 8.0);
         CHECK(drawn == cjk.x);

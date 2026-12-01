@@ -24,7 +24,7 @@
 #include "termchart/export.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 解码 BMP 为 RGBA。data 至少覆盖文件头声明的全部字节；输出 4 通道，
 // 无 alpha 信息的来源位（24bpp）一律填 255。
@@ -39,6 +39,6 @@ namespace termchart::image {
     return decode_bmp(bytes.data(), bytes.size());
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_BMP_HPP

@@ -15,8 +15,8 @@
 namespace {
 
 using termchart::ErrorCode;
-using termchart::image::Bitmap;
-using termchart::image::decode_bmp;
+using termchart::media::image::Bitmap;
+using termchart::media::image::decode_bmp;
 
 void put_u16(std::vector<std::uint8_t>& v, std::uint16_t x) {
     v.push_back(static_cast<std::uint8_t>(x & 0xFF));

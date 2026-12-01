@@ -24,7 +24,7 @@ dot4=0x08, dot5=0x10, dot6=0x20, dot7=0x40, dot8=0x80。
 
 ## 用法（raster::BrailleRasterizer）
 
-- 输入 `image::FloatField`，输出格数 = field ÷ (2,4)；
+- 输入 `termchart::media::image::FloatField`，输出格数 = field ÷ (2,4)；
 - 每个格聚合 8 个子像素的亮/灭（`RasterOptions::threshold`，默认 0.5）；
 - 点亮色 `fg` / 熄灭色 `bg`（单色，无双色）；
 - **空白是 U+2800（BLANK BRAILLE PATTERN）不是空格**——判空两者都要跳

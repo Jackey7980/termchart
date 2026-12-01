@@ -19,14 +19,14 @@
 namespace termchart::media {
 namespace {
 
-using image::Bitmap;
-using image::EncodeOptions;
+using termchart::media::image::Bitmap;
+using termchart::media::image::EncodeOptions;
 
 class PngEncoder final : public IEncoder {
 public:
     [[nodiscard]] std::string encode(std::span<const Bitmap> frames,
                                      const EncodeOptions&) override {
-        return frames.empty() ? std::string{} : image::encode_png(frames[0]);
+        return frames.empty() ? std::string{} : termchart::media::image::encode_png(frames[0]);
     }
     [[nodiscard]] std::string_view name() const noexcept override { return "png"; }
 };
@@ -35,7 +35,7 @@ class JpegEncoder final : public IEncoder {
 public:
     [[nodiscard]] std::string encode(std::span<const Bitmap> frames,
                                      const EncodeOptions& opts) override {
-        return frames.empty() ? std::string{} : image::encode_jpeg(frames[0], opts.quality);
+        return frames.empty() ? std::string{} : termchart::media::image::encode_jpeg(frames[0], opts.quality);
     }
     [[nodiscard]] std::string_view name() const noexcept override { return "jpeg"; }
 };
@@ -44,7 +44,7 @@ class GifEncoder final : public IEncoder {
 public:
     [[nodiscard]] std::string encode(std::span<const Bitmap> frames,
                                      const EncodeOptions& opts) override {
-        return image::encode_gif(frames, opts);
+        return termchart::media::image::encode_gif(frames, opts);
     }
     [[nodiscard]] std::string_view name() const noexcept override { return "gif"; }
 };
@@ -53,7 +53,7 @@ class WebpEncoder final : public IEncoder {
 public:
     [[nodiscard]] std::string encode(std::span<const Bitmap> frames,
                                      const EncodeOptions& opts) override {
-        return image::encode_webp(frames, opts);
+        return termchart::media::image::encode_webp(frames, opts);
     }
     [[nodiscard]] std::string_view name() const noexcept override { return "webp"; }
 };
@@ -62,7 +62,7 @@ class Mp4Encoder final : public IEncoder {
 public:
     [[nodiscard]] std::string encode(std::span<const Bitmap> frames,
                                      const EncodeOptions& opts) override {
-        return image::encode_mp4(frames, opts);
+        return termchart::media::image::encode_mp4(frames, opts);
     }
     [[nodiscard]] std::string_view name() const noexcept override { return "mp4"; }
 };
@@ -71,7 +71,7 @@ class Av1Encoder final : public IEncoder {
 public:
     [[nodiscard]] std::string encode(std::span<const Bitmap> frames,
                                      const EncodeOptions&) override {
-        return image::encode_av1_ivf(frames);
+        return termchart::media::image::encode_av1_ivf(frames);
     }
     [[nodiscard]] std::string_view name() const noexcept override { return "av1"; }
 };

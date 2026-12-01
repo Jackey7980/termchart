@@ -52,8 +52,8 @@ using termchart::Style;
 using termchart::chart::HitRegion;
 using termchart::gui::HoverLayer;
 using termchart::gui::RenderOptions;
-using termchart::image::Bitmap;
-using termchart::image::encode_png;
+using termchart::media::image::Bitmap;
+using termchart::media::image::encode_png;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 

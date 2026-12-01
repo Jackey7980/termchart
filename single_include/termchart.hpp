@@ -8387,7 +8387,7 @@ template <typename AccumType>
 // 纯值类型，列入 header_only。
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 class Bitmap {
 public:
@@ -8583,7 +8583,7 @@ private:
     std::vector<std::uint8_t> pixels_;
 };
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/bmp.hpp =====
 // bmp.hpp —— BMP 解码（自主实现，零依赖；输出 RGBA）
@@ -8603,7 +8603,7 @@ private:
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 解码 BMP 为 RGBA。data 至少覆盖文件头声明的全部字节；输出 4 通道，
 // 无 alpha 信息的来源位（24bpp）一律填 255。
@@ -8618,7 +8618,7 @@ namespace termchart::image {
     return decode_bmp(bytes.data(), bytes.size());
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/decoder.hpp =====
 // decoder.hpp —— 图像解码入口（按魔数识别格式后分发）
@@ -8634,7 +8634,7 @@ namespace termchart::image {
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 enum class DetectedFormat : std::uint8_t {
     Unknown = 0,
@@ -8660,7 +8660,7 @@ enum class DetectedFormat : std::uint8_t {
     return decode_image(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/encode.hpp =====
 // encode.hpp —— 统一位图编码分发器（自包含编码器入口）
@@ -8676,7 +8676,7 @@ enum class DetectedFormat : std::uint8_t {
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 支持的位图导出格式。顺序无关；新增格式追加到末尾即可。
 enum class ImageFormat {
@@ -8696,7 +8696,7 @@ enum class VideoCodec {
 };
 
 // 视频编码档位。Pcm 是一条完整独立的无损 I_PCM 路径，不参与真压缩档的分层
-// 拆分（image/codec/hevc/*），始终保留为可选档与字节级黄金回归基线。
+// 拆分（media/encoder/hevc/*），始终保留为可选档与字节级黄金回归基线。
 // Pcm / Intra 已落地；Inter 是阶段二占位，请求时显式返回空串，不静默降级。
 enum class VideoEncodeMode {
     Pcm,    // I_PCM 无损档（默认；码流字节级稳定）
@@ -8795,7 +8795,7 @@ TERMCHART_API std::string encode(const Bitmap& bitmap, ImageFormat format,
 TERMCHART_API std::string encode(std::span<const Bitmap> frames, ImageFormat format,
                                 const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/encoder/i_encoder.hpp =====
 // i_encoder.hpp —— 编码器统一接口：只负责「裸帧 → 码流」，不碰容器封装。
@@ -8813,8 +8813,8 @@ public:
     virtual ~IEncoder() = default;
 
     // 返回空串表示不支持 / 编码失败（与既有 encode_* 的契约一致）。
-    virtual std::string encode(std::span<const image::Bitmap> frames,
-                               const image::EncodeOptions& options) = 0;
+    virtual std::string encode(std::span<const termchart::media::image::Bitmap> frames,
+                               const termchart::media::image::EncodeOptions& options) = 0;
 
     // 稳定注册名，与 C ABI 的字符串入参一一对应。
     [[nodiscard]] virtual std::string_view name() const noexcept = 0;
@@ -8875,7 +8875,7 @@ private:
 // 纯值类型（无虚函数、无堆外状态），列入 header_only。
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 行主序的 2D 强度场，值约定在 [0,1]。越界访问返回 0（方便光栅器按 subpixel
 // 网格采样时忽略边缘外）。
@@ -8925,7 +8925,7 @@ private:
     std::vector<float> data_;
 };
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/convert.hpp =====
 // convert.hpp —— 位图与标量场的互转（GUI 与终端共用）
@@ -8944,7 +8944,7 @@ private:
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 namespace detail {
 inline constexpr float kLumaR = 0.299f;
@@ -9003,7 +9003,7 @@ inline constexpr float kLumaB = 0.114f;
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/gif_encode.hpp =====
 // gif_encode.hpp —— 最小 GIF89a 编码器（自包含 LZW，支持多帧动画）
@@ -9015,13 +9015,13 @@ inline constexpr float kLumaB = 0.114f;
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 编码为完整 GIF89a 字节流。多帧 → 动画；单帧 → 静态图。空输入或帧尺寸不一致返回空串。
 TERMCHART_API std::string encode_gif(std::span<const Bitmap> frames,
                                      const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/h264_encode.hpp =====
 // h264_encode.hpp —— 自写 H.264（baseline AVC）编码器
@@ -9033,12 +9033,12 @@ TERMCHART_API std::string encode_gif(std::span<const Bitmap> frames,
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 输出 Annex-B 字节流：SPS + PPS + 每帧一个 IDR slice（I_PCM 宏块）。空输入返回空串。
 TERMCHART_API std::string encode_h264_annexb(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/hevc_encode.hpp =====
 // hevc_encode.hpp —— 自写 HEVC（H.265, Main profile）编码器
@@ -9054,14 +9054,14 @@ TERMCHART_API std::string encode_h264_annexb(std::span<const Bitmap> frames, con
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 按 EncodeOptions::video_mode 分派档位。默认 Pcm：输出完整独立的 I_PCM 码流
 // （VPS + SPS + PPS + 每帧一个 IDR slice），字节级稳定，供 diag_hevc.py 做黄金回归。
 // Intra 与 Inter 均已落地；不支持的档位组合显式报错，不静默降级。
 TERMCHART_API std::string encode_hevc_annexb(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/jpeg_encode.hpp =====
 // jpeg_encode.hpp —— 最小 baseline JPEG 编码器（8 位，3 通道 YCbCr 4:4:4，无隔行/无算术编码）
@@ -9076,13 +9076,13 @@ TERMCHART_API std::string encode_hevc_annexb(std::span<const Bitmap> frames, con
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 编码为完整 JPEG 字节流。quality ∈ [1,100]（默认 85）；越高质量越好、体积越大。
 // 空位图（宽或高为 0）返回空串；不产出非法文件。
 TERMCHART_API std::string encode_jpeg(const Bitmap& bitmap, int quality = 85);
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/mp4.hpp =====
 // mp4.hpp —— MP4（ISO-BMFF）视频封装封装入口
@@ -9094,12 +9094,12 @@ TERMCHART_API std::string encode_jpeg(const Bitmap& bitmap, int quality = 85);
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 把 frames 编码并封装为 MP4 字节流。返回空串表示不支持/失败（如 video_codec 未实现）。
 TERMCHART_API std::string encode_mp4(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/png.hpp =====
 // png.hpp —— PNG 解码（8/16 位、非隔行；输出 RGBA）
@@ -9119,7 +9119,7 @@ TERMCHART_API std::string encode_mp4(std::span<const Bitmap> frames, const Encod
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 单张 PNG 的原始扫描线解压后不得大于此值（防止畸形头导致天量分配）。
 inline constexpr std::uint64_t kPngMaxRawBytes = 512ull * 1024ull * 1024ull;
@@ -9131,7 +9131,7 @@ inline constexpr std::uint64_t kPngMaxRawBytes = 512ull * 1024ull * 1024ull;
     return decode_png(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/png_encode.hpp =====
 // png_encode.hpp —— 最小 PNG 编码器（8 位 RGB / RGBA，非隔行）
@@ -9150,7 +9150,7 @@ inline constexpr std::uint64_t kPngMaxRawBytes = 512ull * 1024ull * 1024ull;
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // PNG chunk 用的 CRC-32（标准校验值：crc32("123456789") == 0xCBF43926）。
 TERMCHART_API std::uint32_t crc32(const std::uint8_t* data, std::size_t len) noexcept;
@@ -9163,7 +9163,7 @@ TERMCHART_API std::uint32_t adler32(const std::uint8_t* data, std::size_t len) n
 // 宽或高为 0 的空位图返回空串（不产出非法文件）。
 TERMCHART_API std::string encode_png(const Bitmap& bitmap);
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/ttf_font.hpp =====
 // ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
@@ -9186,7 +9186,7 @@ TERMCHART_API std::string encode_png(const Bitmap& bitmap);
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 行高度量（像素单位，按 pixel_size 从字体单位缩放）。
 struct TtfMetrics {
@@ -9264,13 +9264,13 @@ private:
     explicit TtfFont(std::shared_ptr<Impl> impl) noexcept;
 };
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/webp_decode.hpp =====
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 原生零依赖 VP8L lossless WebP 解码。
 //
@@ -9284,7 +9284,7 @@ namespace termchart::image {
 [[nodiscard]] Result<Bitmap> decode_webp(const std::uint8_t* data,
                                         std::size_t size) noexcept;
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/image/webp_encode.hpp =====
 // webp_encode.hpp —— 自包含 VP8L lossless WebP 编码器（零依赖）
@@ -9298,13 +9298,13 @@ namespace termchart::image {
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 编码一帧（或多帧取首帧）为 WebP。frames 为空 / 首帧尺寸为 0 / 超出 14-bit
 // 尺寸上限（16383）时返回空串（调用方据 encode() 返回空判定 Unsupported）。
 TERMCHART_API std::string encode_webp(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 // ===== include/termchart/media/io/i_byte_sink.hpp =====
 // i_byte_sink.hpp —— 抽象输出流：编码器只认这个接口，不认具体文件系统。
@@ -9416,7 +9416,7 @@ public:
 
     // 把已编码的码流封装成最终字节流；空串表示失败。
     virtual std::string mux(std::span<const std::string> streams,
-                            const image::EncodeOptions& options) = 0;
+                            const termchart::media::image::EncodeOptions& options) = 0;
 };
 
 class MuxerRegistry {
@@ -9482,9 +9482,9 @@ void register_all_builtin_codecs();
 
 // 按注册名编码。支持 png / jpg / jpeg / gif / webp / mp4 / av1 / ivf / avif；
 // 未知名字或编码失败返回空串，调用方据此显式报错，不静默换格式。
-[[nodiscard]] std::string encode(std::span<const image::Bitmap> frames,
+[[nodiscard]] std::string encode(std::span<const termchart::media::image::Bitmap> frames,
                                  std::string_view format,
-                                 const image::EncodeOptions& opts = {});
+                                 const termchart::media::image::EncodeOptions& opts = {});
 
 // 注册表查询：名字是否可编码、全部可编码名字。
 [[nodiscard]] bool has_encoder(std::string_view format);
@@ -9500,7 +9500,7 @@ void register_all_builtin_codecs();
 // rasterizer.hpp —— 子像素光栅化基类与公共契约
 //
 // 终端字符是低分辨率网格，但一个字符格能塞下多个"子像素"：盲文 2×4、半块 1×2、
-// 象限 2×2。光栅器把一个标量场（image::FloatField）压进这种子像素网格，产出
+// 象限 2×2。光栅器把一个标量场（termchart::media::image::FloatField）压进这种子像素网格，产出
 // CellBuffer——同一份场，换光栅器就是换分辨率/风格，GUI 控件与终端后端复用同一套。
 //
 // 不变量：
@@ -9535,7 +9535,7 @@ struct RasterOptions {
 class Rasterizer {
 public:
     virtual ~Rasterizer();
-    [[nodiscard]] virtual CellBuffer rasterize(const image::FloatField& field,
+    [[nodiscard]] virtual CellBuffer rasterize(const termchart::media::image::FloatField& field,
                                               const RasterOptions& opts) const = 0;
     [[nodiscard]] virtual std::uint32_t subpixel_width() const noexcept = 0;
     [[nodiscard]] virtual std::uint32_t subpixel_height() const noexcept = 0;
@@ -9544,7 +9544,7 @@ public:
 };
 
 // 一次性光栅化：按 kind 选实现，缺省选项。无对应实现时返回空 buffer。
-TERMCHART_API CellBuffer rasterize(const image::FloatField& field, RasterKind kind,
+TERMCHART_API CellBuffer rasterize(const termchart::media::image::FloatField& field, RasterKind kind,
                                    const RasterOptions& opts = {});
 
 TERMCHART_API const char* raster_name(RasterKind kind) noexcept;
@@ -9562,7 +9562,7 @@ namespace termchart::raster {
 
 class AsciiRasterizer final : public Rasterizer {
 public:
-    [[nodiscard]] CellBuffer rasterize(const image::FloatField& field,
+    [[nodiscard]] CellBuffer rasterize(const termchart::media::image::FloatField& field,
                                        const RasterOptions& opts) const override;
     [[nodiscard]] std::uint32_t subpixel_width() const noexcept override { return 1; }
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 1; }
@@ -9610,7 +9610,7 @@ namespace termchart::raster {
 
 class BlockRasterizer final : public Rasterizer {
 public:
-    [[nodiscard]] CellBuffer rasterize(const image::FloatField& field,
+    [[nodiscard]] CellBuffer rasterize(const termchart::media::image::FloatField& field,
                                        const RasterOptions& opts) const override;
     [[nodiscard]] std::uint32_t subpixel_width() const noexcept override { return 1; }
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 1; }
@@ -9631,7 +9631,7 @@ namespace termchart::raster {
 
 class BrailleRasterizer final : public Rasterizer {
 public:
-    [[nodiscard]] CellBuffer rasterize(const image::FloatField& field,
+    [[nodiscard]] CellBuffer rasterize(const termchart::media::image::FloatField& field,
                                        const RasterOptions& opts) const override;
     [[nodiscard]] std::uint32_t subpixel_width() const noexcept override { return 2; }
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 4; }
@@ -9652,7 +9652,7 @@ namespace termchart::raster {
 
 class HalfBlockRasterizer final : public Rasterizer {
 public:
-    [[nodiscard]] CellBuffer rasterize(const image::FloatField& field,
+    [[nodiscard]] CellBuffer rasterize(const termchart::media::image::FloatField& field,
                                        const RasterOptions& opts) const override;
     [[nodiscard]] std::uint32_t subpixel_width() const noexcept override { return 1; }
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 2; }
@@ -9674,7 +9674,7 @@ namespace termchart::raster {
 
 class QuadrantRasterizer final : public Rasterizer {
 public:
-    [[nodiscard]] CellBuffer rasterize(const image::FloatField& field,
+    [[nodiscard]] CellBuffer rasterize(const termchart::media::image::FloatField& field,
                                        const RasterOptions& opts) const override;
     [[nodiscard]] std::uint32_t subpixel_width() const noexcept override { return 2; }
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 2; }
@@ -9753,7 +9753,7 @@ public:
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 3; }
     [[nodiscard]] RasterKind kind() const noexcept override { return RasterKind::Sextant; }
     [[nodiscard]] const char* name() const noexcept override { return "sextant"; }
-    CellBuffer rasterize(const image::FloatField& field,
+    CellBuffer rasterize(const termchart::media::image::FloatField& field,
                          const RasterOptions& opts) const override;
 };
 
@@ -10736,7 +10736,7 @@ private:
 // ===== include/termchart/protocol/protocol.hpp =====
 // protocol.hpp —— 终端图形协议抽象基类
 //
-// protocol/ 只负责一件事：把 image::Bitmap **编码成可写入终端的字节流**。
+// protocol/ 只负责一件事：把 termchart::media::image::Bitmap **编码成可写入终端的字节流**。
 // 它不做布局、不移动光标、不写 stdout——定位由调用方决定。于是同一张位图可以
 // 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 //
@@ -10769,7 +10769,7 @@ public:
     [[nodiscard]] virtual const char* name() const noexcept = 0;
 
     // 编码为字节流（不含光标定位）。空位图返回空串。
-    [[nodiscard]] virtual std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] virtual std::string encode(const termchart::media::image::Bitmap& bitmap,
                                             const ProtocolOptions& opts = {}) const = 0;
 };
 
@@ -10823,7 +10823,7 @@ class HalfBlockProtocol final : public Protocol {
 public:
     [[nodiscard]] ProtocolKind kind() const noexcept override { return ProtocolKind::HalfBlock; }
     [[nodiscard]] const char* name() const noexcept override { return "halfblock"; }
-    [[nodiscard]] std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
                                     const ProtocolOptions& opts = {}) const override;
 };
 
@@ -10852,7 +10852,7 @@ public:
     [[nodiscard]] const char* name() const noexcept override { return "iterm2"; }
 
     // 空位图返回空串；ProtocolOptions 的格尺寸对本协议无意义（宽高就是像素尺寸）。
-    [[nodiscard]] std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
                                      const ProtocolOptions& opts = {}) const override;
 };
 
@@ -10868,7 +10868,7 @@ class KittyProtocol final : public Protocol {
 public:
     [[nodiscard]] ProtocolKind kind() const noexcept override { return ProtocolKind::Kitty; }
     [[nodiscard]] const char* name() const noexcept override { return "kitty"; }
-    [[nodiscard]] std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
                                     const ProtocolOptions& opts = {}) const override;
 };
 
@@ -10884,7 +10884,7 @@ class SixelProtocol final : public Protocol {
 public:
     [[nodiscard]] ProtocolKind kind() const noexcept override { return ProtocolKind::Sixel; }
     [[nodiscard]] const char* name() const noexcept override { return "sixel"; }
-    [[nodiscard]] std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
                                     const ProtocolOptions& opts = {}) const override;
 };
 
@@ -14039,7 +14039,7 @@ public:
 
     // ── 高清出口 3：真彩色位图 ────────────────────────────────────────────────
     // 任意像素尺寸，扫描线填充 + 区域描边 + 可选超采样抗锯齿。GUI / PNG / sixel 的数据源。
-    [[nodiscard]] TERMCHART_API image::Bitmap render_bitmap(std::uint32_t width,
+    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_bitmap(std::uint32_t width,
                                                            std::uint32_t height,
                                                            const GeoBitmapOptions& opts = {}) const;
 
@@ -19604,7 +19604,7 @@ private:
 
 
 
-namespace termchart::image {
+namespace termchart::media::image {
 class TtfFont;  // 文字轮廓化字体（成员为 shared_ptr，仅需前向声明）
 }
 
@@ -19635,7 +19635,7 @@ public:
 private:
     PdfOptions opts_;
     std::string out_;
-    std::shared_ptr<image::TtfFont> outline_font_;  // 文字轮廓化字体缓存
+    std::shared_ptr<termchart::media::image::TtfFont> outline_font_;  // 文字轮廓化字体缓存
 };
 
 // 便捷：begin + render + end，返回字节流拷贝。
@@ -22143,7 +22143,7 @@ private:
 // ===== include/termchart/api/export_image.hpp =====
 // export_image.hpp —— 位图导出高层入口（chart → 文件）
 //
-// 这是「把一张图存成文件」的统一门面：编码（image::encode）+ 写盘（api::write_to）
+// 这是「把一张图存成文件」的统一门面：编码（termchart::media::image::encode）+ 写盘（api::write_to）
 // 两步合一。chart / 应用层只调这一个函数即可，不必关心各编码器细节。所有格式经同一
 // ImageFormat 枚举选择，避免散落一堆 save_png / save_jpeg 游离函数。
 
@@ -22155,15 +22155,15 @@ namespace termchart::api {
 //   Ok            成功写盘；
 //   InvalidArgument  位图为空或对应格式未实现（encode 返回空串）；
 //   IoError       文件打不开或写失败。
-TERMCHART_API Status save_image(const image::Bitmap& bitmap, std::string_view path,
-                               image::ImageFormat format,
-                               const image::EncodeOptions& opts = {});
+TERMCHART_API Status save_image(const termchart::media::image::Bitmap& bitmap, std::string_view path,
+                               termchart::media::image::ImageFormat format,
+                               const termchart::media::image::EncodeOptions& opts = {});
 
 // 多帧重载（动画 GIF / 视频 MP4 / AVIF）：把一串 Bitmap 编码并写入 path。
 // 单帧调用等价于把 frames 设为 1 张；视频容器经 opts.video_codec 选 H264/H265。
-TERMCHART_API Status save_image(std::span<const image::Bitmap> frames, std::string_view path,
-                               image::ImageFormat format,
-                               const image::EncodeOptions& opts = {});
+TERMCHART_API Status save_image(std::span<const termchart::media::image::Bitmap> frames, std::string_view path,
+                               termchart::media::image::ImageFormat format,
+                               const termchart::media::image::EncodeOptions& opts = {});
 
 }  // namespace termchart::api
 
@@ -22920,7 +22920,7 @@ format_timestamp_short(double epoch, double span_seconds, double resolution_seco
 // cells.hpp —— 字符网格（CellBuffer）→ 位图：把"终端里看到的画面"直接存成 PNG
 //
 // 为什么补这条通路：库里原本只有两条位图出口——
-//   * image::encode_png(Bitmap)：位图编码；
+//   * termchart::media::image::encode_png(Bitmap)：位图编码；
 //   * gui::SceneRenderer：Scene IR → 位图（矢量语义 + 5×7 点阵字形）。
 // 但**终端画面本身**（canvas::Canvas::to_buffer() 的字符网格 + 每格样式）没有位图出口：
 // 想把终端里真实看到的样子存成 PNG，只能靠外部工具去解析 ANSI 字节流——那是旁路，
@@ -22956,7 +22956,7 @@ struct CellBitmapOptions {
 
 // 字符网格 → 位图。宽字符的续接格（kContinuationCp）不产出任何像素——
 // 终端绘制宽字形时自动占两列，补空格反而会盖住右半边。
-[[nodiscard]] TERMCHART_API image::Bitmap render_cells_to_bitmap(
+[[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_cells_to_bitmap(
     const CellBuffer& cells, const CellBitmapOptions& options = {});
 
 }  // namespace termchart::gui
@@ -23008,7 +23008,7 @@ public:
     [[nodiscard]] virtual bool has_glyph(char32_t codepoint) const noexcept = 0;
     [[nodiscard]] virtual double measure_width(char32_t codepoint, double cell_w,
                                                double cell_h) const noexcept = 0;
-    [[nodiscard]] virtual bool draw_glyph(image::Bitmap& bitmap, char32_t codepoint, Point at,
+    [[nodiscard]] virtual bool draw_glyph(termchart::media::image::Bitmap& bitmap, char32_t codepoint, Point at,
                                           const Rgb& color, int columns, double cell_w,
                                           double cell_h) const noexcept = 0;
 };
@@ -23023,7 +23023,7 @@ public:
 
 // 在 (at.x, at.y) 为**左上角**画一行 UTF-8 文本，返回实际占用宽度（= measure 的 width）。
 // 缺字码点画"虚线占位框"（占 display_width 格），保证中文可见、可度量。
-[[nodiscard]] TERMCHART_API double draw_text(image::Bitmap& bitmap, std::string_view utf8_text,
+[[nodiscard]] TERMCHART_API double draw_text(termchart::media::image::Bitmap& bitmap, std::string_view utf8_text,
                                              Point at, Rgb color,
                                              double cell_w, double cell_h) noexcept;
 
@@ -23040,7 +23040,7 @@ TERMCHART_API void clear_font_file() noexcept;
 // 定位（docs/design/gui_stack.md）：GUI 与终端是平行栈，共享到 `scene`（L4）
 // 为止。本文件是 GUI 侧的 `render/scene_renderer`——消费与终端/SVG **同一份**
 // Scene 指令集、**同一份** StatefulVisitor 时序；区别只在"往哪画"：
-// 终端往字符格画，这里往 image::Bitmap 画。
+// 终端往字符格画，这里往 termchart::media::image::Bitmap 画。
 //
 // 渲染质量决策（为什么这样画）：
 //   * 几何（线/弧/矩形）走 **S×S 超采样 + 盒式降采样**得到抗锯齿——实现小、
@@ -23087,7 +23087,7 @@ public:
     explicit SceneRenderer(RenderOptions options) noexcept;
 
     // 渲染整份 Scene。输出恒为 4 通道 RGBA（transparent 时背景 alpha=0）。
-    [[nodiscard]] image::Bitmap render(const scene::Scene& scene);
+    [[nodiscard]] termchart::media::image::Bitmap render(const scene::Scene& scene);
 
 private:
     // ── StatefulVisitor 的"往哪画" ──
@@ -23184,11 +23184,11 @@ public:
                              RenderOptions options);
 
     // 不带浮层的底图。
-    [[nodiscard]] TERMCHART_API image::Bitmap render_base() const;
+    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_base() const;
 
     // (x,y) 命中则返回"底图 + 浮层"；未命中等价于 render_base()。
     // 浮层位置：优先锚点右上，越界翻左上、再越界翻下方，最后夹进画布。
-    [[nodiscard]] TERMCHART_API image::Bitmap render_at(double x, double y) const;
+    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_at(double x, double y) const;
 
     // 只查询不渲染：命中返回该 payload 的浮层文本，未命中/未登记返回空串。
     [[nodiscard]] TERMCHART_API std::string hit_label(double x, double y) const;

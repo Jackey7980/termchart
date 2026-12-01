@@ -7,7 +7,7 @@
 //   │ 热力图（真彩半块）          │   ← 下半屏：全宽
 //   └───────────────────────────┘
 //
-// 全部走能真正出图的 raster 旁路（image::FloatField → raster → canvas.put），
+// 全部走能真正出图的 raster 旁路（termchart::media::image::FloatField → raster → canvas.put），
 // 绕开 chart/graph 高级 API 那条阶段 7 才接 raster 的占位路径（见 ROADMAP R12），
 // 所以坐标轴、网格、图例、彩色柱、真彩热力图都是"真"的，不是占位符。
 //
@@ -88,7 +88,7 @@ termchart::CellBuffer render_curve(const termchart::layout::PlotArea& area,
     const termchart::Rect inner = area.inner_rect();
     const std::uint32_t iw = static_cast<std::uint32_t>(inner.w);
     const std::uint32_t ih = static_cast<std::uint32_t>(inner.h);
-    termchart::image::FloatField field(iw * 2u, ih * 4u);
+    termchart::media::image::FloatField field(iw * 2u, ih * 4u);
     const std::uint32_t samples = iw * 8u;
     for (std::uint32_t i = 0; i <= samples; ++i) {
         const double x = kXMax * static_cast<double>(i) / static_cast<double>(samples);
@@ -293,9 +293,9 @@ int main() {
     // 字符语义画（半块热力图靠它表达数值）、其余走库内 5×7/TTF 字体。
     if (const char* png_path = std::getenv("TERMCHART_PNG");
         png_path != nullptr && *png_path != '\0') {
-        const termchart::image::Bitmap bmp =
+        const termchart::media::image::Bitmap bmp =
             termchart::gui::render_cells_to_bitmap(canvas.to_buffer(), termchart::gui::CellBitmapOptions{.cell_w = 6.0, .cell_h = 10.0});
-        const std::string png = termchart::image::encode_png(bmp);
+        const std::string png = termchart::media::image::encode_png(bmp);
         std::ofstream out(png_path, std::ios::binary | std::ios::out);
         out.write(png.data(), static_cast<std::streamsize>(png.size()));
     }

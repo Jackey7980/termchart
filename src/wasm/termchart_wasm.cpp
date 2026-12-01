@@ -1,4 +1,4 @@
-// src/wasm/termchart_wasm.cpp —— Emscripten WASM 目标：把 image::Bitmap 推到网页 <canvas>。
+// src/wasm/termchart_wasm.cpp —— Emscripten WASM 目标：把 termchart::media::image::Bitmap 推到网页 <canvas>。
 //
 // 本文件**只在 Emscripten 工具链下编译**（顶层 CMakeLists 用
 // `if(EMSCRIPTEN AND TERMCHART_BUILD_WASM)` 门控），桌面/CI 构建不会碰它，故可安全
@@ -58,7 +58,7 @@ void termchart_blit_canvas(const uint8_t* rgba, int w, int h, int channels) {
 extern "C" EMSCRIPTEN_KEEPALIVE
 void termchart_render_demo() {
     const int w = 480, h = 240;
-    image::Bitmap bmp(static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h), 4);
+    termchart::media::image::Bitmap bmp(static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h), 4);
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
             const double u = static_cast<double>(x) / w;

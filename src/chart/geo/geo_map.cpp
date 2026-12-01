@@ -703,7 +703,7 @@ CellBuffer GeoMap::rasterize(std::uint32_t cols, std::uint32_t rows,
 
 // 在 (x0..x1, y0..y1) 矩形内画一条纵向分级色标：顶部 = 高值 bin，底部 = 低值 bin。
 // 与 legend_bins() 共用同一套 bins/色带，保证字符格图例与位图色标一致。
-static void draw_geo_colorbar(image::Bitmap& bmp, double x0, double x1, double y0, double y1,
+static void draw_geo_colorbar(termchart::media::image::Bitmap& bmp, double x0, double x1, double y0, double y1,
                              int bins, color::ColormapKind kind) {
     const int W = static_cast<int>(bmp.width());
     const int H = static_cast<int>(bmp.height());
@@ -730,9 +730,9 @@ static void draw_geo_colorbar(image::Bitmap& bmp, double x0, double x1, double y
     }
 }
 
-image::Bitmap GeoMap::render_bitmap(std::uint32_t width, std::uint32_t height,
+termchart::media::image::Bitmap GeoMap::render_bitmap(std::uint32_t width, std::uint32_t height,
                                     const GeoBitmapOptions& opts) const {
-    image::Bitmap bmp(width, height, 4);
+    termchart::media::image::Bitmap bmp(width, height, 4);
     if (width == 0 || height == 0) return bmp;
 
     // 背景铺满（含 alpha=255）。

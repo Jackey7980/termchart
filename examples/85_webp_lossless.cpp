@@ -1,7 +1,7 @@
 // 85_webp_lossless.cpp —— 自包含 VP8L lossless WebP 编码器端到端演示
 //
 // 与 83_encode_jpeg 同一条真链路（不经 canvas/term，直接
-// Scene → gui::SceneRenderer → image::Bitmap → encode_webp）：构图用
+// Scene → gui::SceneRenderer → termchart::media::image::Bitmap → encode_webp）：构图用
 // termchart::scene::SceneBuilder 真实 API，渲染用 gui::SceneRenderer 超采样位图，
 // 最后交给本项目自带的零依赖 WebP 编码器落盘。验证"WebP 编码导出"缺口闭合。
 //
@@ -35,7 +35,7 @@ using termchart::Rgb;
 using termchart::Style;
 using termchart::gui::RenderOptions;
 using termchart::gui::SceneRenderer;
-using termchart::image::encode_webp;
+using termchart::media::image::encode_webp;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 
@@ -122,9 +122,9 @@ int main(int argc, char** argv) {
     options.text_cell_h = kTextCellH;
 
     SceneRenderer renderer(options);
-    const termchart::image::Bitmap bitmap = renderer.render(scene);
+    const termchart::media::image::Bitmap bitmap = renderer.render(scene);
 
-    std::vector<termchart::image::Bitmap> frames;
+    std::vector<termchart::media::image::Bitmap> frames;
     frames.push_back(bitmap);
     const std::string webp = encode_webp(frames);
     if (webp.empty()) {

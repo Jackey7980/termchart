@@ -21,7 +21,7 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/field.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 namespace detail {
 inline constexpr float kLumaR = 0.299f;
@@ -80,6 +80,6 @@ inline constexpr float kLumaB = 0.114f;
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_CONVERT_HPP

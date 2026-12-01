@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // zlib 的经典分块长度：每 5552 字节取一次模，保证 uint32 累加不溢出。
@@ -136,4 +136,4 @@ std::string encode_png(const Bitmap& bitmap) {
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

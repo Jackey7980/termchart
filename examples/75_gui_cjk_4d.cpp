@@ -5,9 +5,9 @@
 //     旋转（固定帧角，无时钟依赖），Projector4D 两阶段 Vec4→Vec3→画布；
 //   * chart4d::wire4d：发射边（按两端平均深度着色）与顶点方块的 scene::Scene；
 //   * gui/font（FontBackend 组合链）：标题/副标题/注脚全中文，非 ASCII 码点走
-//     image::TtfFont 系统字体（Windows 试 msyh.ttc/simhei.ttf），ASCII 仍走
+//     termchart::media::image::TtfFont 系统字体（Windows 试 msyh.ttc/simhei.ttf），ASCII 仍走
 //     内置 5×7 点阵；找不到字体 fail-safe 退占位框，不崩不留白；
-//   * gui::SceneRenderer：3× 超采样抗锯齿，Scene → image::Bitmap → PNG。
+//   * gui::SceneRenderer：3× 超采样抗锯齿，Scene → termchart::media::image::Bitmap → PNG。
 // 与 74（终端 braille 差分重绘）的分工：74 是动画管道，75 是单帧出版质量；
 // 真窗口交互版（拖拽旋转/滚轮缩放）住 plugins/gui_win32 hypercube_4d_demo。
 // 跑法：75_gui_cjk_4d [out.png]；不带参数只校验编码、不落盘（ctest 用）。
@@ -48,7 +48,7 @@ using termchart::Style;
 using termchart::gui::RenderOptions;
 using termchart::gui::SceneRenderer;
 using termchart::gui::measure_text;
-using termchart::image::encode_png;
+using termchart::media::image::encode_png;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 
@@ -183,7 +183,7 @@ void print_font_hint() {
 // 标题带内相对背景色的差异像素：TTF 真字形 vs 占位框的数量级差异
 // （诊断输出，让"中文到底上没上屏"不靠肉眼猜）。背景默认 {20,20,20}，
 // 判据用通道差绝对值之和 > kInkThreshold，抗背景非零。
-std::size_t count_band_ink(const termchart::image::Bitmap& bitmap, double y0, double y1,
+std::size_t count_band_ink(const termchart::media::image::Bitmap& bitmap, double y0, double y1,
                            Rgb background) {
     constexpr int kInkThreshold = 30;
     const auto uy0 = static_cast<std::uint32_t>(std::max(0.0, std::floor(y0)));
@@ -223,7 +223,7 @@ int main(int argc, char** argv) {
     options.text_cell_h = kTextCellH;
 
     SceneRenderer renderer(options);
-    const termchart::image::Bitmap bitmap = renderer.render(scene);
+    const termchart::media::image::Bitmap bitmap = renderer.render(scene);
     const std::string png = encode_png(bitmap);
     if (png.empty()) {
         std::fprintf(stderr, "encode_png produced no bytes\n");

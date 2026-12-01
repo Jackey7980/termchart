@@ -74,8 +74,8 @@ termchart::Color colorize(double t) {
 
 // 全屏覆盖：shade 全 1（每格点亮），逐格按中心子像素的迭代值上真彩。
 // sub_x/sub_y 为该物种子像素密度，用于从场回采样中心子像素。
-void blit_fractal(const termchart::image::FloatField& shade,
-                  const termchart::image::FloatField& tfield,
+void blit_fractal(const termchart::media::image::FloatField& shade,
+                  const termchart::media::image::FloatField& tfield,
                   termchart::raster::RasterKind kind, std::uint32_t sub_x,
                   std::uint32_t sub_y, termchart::canvas::Canvas& canvas,
                   std::uint32_t ox, std::uint32_t oy) {
@@ -184,8 +184,8 @@ int main(int argc, char** argv) {
 
     const std::uint32_t fw = cols * sub_x;
     const std::uint32_t fh = body * sub_y;
-    termchart::image::FloatField shade(fw, fh);
-    termchart::image::FloatField tfield(fw, fh);
+    termchart::media::image::FloatField shade(fw, fh);
+    termchart::media::image::FloatField tfield(fw, fh);
     for (std::uint32_t py = 0; py < fh; ++py) {
         for (std::uint32_t px = 0; px < fw; ++px) {
             const double wx = cx + ((px + 0.5) / fw - 0.5) * span_x;

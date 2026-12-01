@@ -16,7 +16,7 @@
 #include "termchart/media/encoder/gpa/metrics.hpp"
 #include "termchart/media/media.hpp"
 
-using termchart::image::Bitmap;
+using termchart::media::image::Bitmap;
 using termchart::media::encoder::gpa::calc_sad;
 using termchart::media::encoder::gpa::calc_ssd;
 
@@ -77,8 +77,8 @@ TEST_CASE("media: 门面编码字节与底层编码器逐字节一致") {
     const Bitmap bmp(8, 8, 4);
     const std::array<const Bitmap, 1> frames{bmp};
     const std::string via_facade = termchart::media::encode(frames, "png");
-    const std::string direct = termchart::image::encode_png(bmp);
+    const std::string direct = termchart::media::image::encode_png(bmp);
     CHECK(via_facade == direct);
-    CHECK(via_facade == termchart::image::encode(bmp, termchart::image::ImageFormat::Png));
+    CHECK(via_facade == termchart::media::image::encode(bmp, termchart::media::image::ImageFormat::Png));
     CHECK(termchart::media::encode(frames, "bmp").empty());
 }

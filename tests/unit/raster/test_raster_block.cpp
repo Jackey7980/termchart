@@ -8,7 +8,7 @@ namespace {
 
 using namespace termchart;
 using namespace termchart::raster;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 }  // namespace
 

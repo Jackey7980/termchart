@@ -1850,7 +1850,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > rasterizer.hpp —— 子像素光栅化基类与公共契约
 >
 > 终端字符是低分辨率网格，但一个字符格能塞下多个"子像素"：盲文 2×4、半块 1×2、
-> 象限 2×2。光栅器把一个标量场（image::FloatField）压进这种子像素网格，产出
+> 象限 2×2。光栅器把一个标量场（termchart::media::image::FloatField）压进这种子像素网格，产出
 > CellBuffer——同一份场，换光栅器就是换分辨率/风格，GUI 控件与终端后端复用同一套。
 >
 > 不变量：
@@ -2280,7 +2280,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > protocol.hpp —— 终端图形协议抽象基类
 >
-> protocol/ 只负责一件事：把 image::Bitmap **编码成可写入终端的字节流**。
+> protocol/ 只负责一件事：把 termchart::media::image::Bitmap **编码成可写入终端的字节流**。
 > 它不做布局、不移动光标、不写 stdout——定位由调用方决定。于是同一张位图可以
 > 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 >
@@ -5668,7 +5668,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > export_image.hpp —— 位图导出高层入口（chart → 文件）
 >
-> 这是「把一张图存成文件」的统一门面：编码（image::encode）+ 写盘（api::write_to）
+> 这是「把一张图存成文件」的统一门面：编码（termchart::media::image::encode）+ 写盘（api::write_to）
 > 两步合一。chart / 应用层只调这一个函数即可，不必关心各编码器细节。所有格式经同一
 > ImageFormat 枚举选择，避免散落一堆 save_png / save_jpeg 游离函数。
 
@@ -5852,7 +5852,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > cells.hpp —— 字符网格（CellBuffer）→ 位图：把"终端里看到的画面"直接存成 PNG
 >
 > 为什么补这条通路：库里原本只有两条位图出口——
-> * image::encode_png(Bitmap)：位图编码；
+> * termchart::media::image::encode_png(Bitmap)：位图编码；
 > * gui::SceneRenderer：Scene IR → 位图（矢量语义 + 5×7 点阵字形）。
 > 但**终端画面本身**（canvas::Canvas::to_buffer() 的字符网格 + 每格样式）没有位图出口：
 > 想把终端里真实看到的样子存成 PNG，只能靠外部工具去解析 ANSI 字节流——那是旁路，
@@ -5929,7 +5929,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 定位（docs/design/gui_stack.md）：GUI 与终端是平行栈，共享到 `scene`（L4）
 > 为止。本文件是 GUI 侧的 `render/scene_renderer`——消费与终端/SVG **同一份**
 > Scene 指令集、**同一份** StatefulVisitor 时序；区别只在"往哪画"：
-> 终端往字符格画，这里往 image::Bitmap 画。
+> 终端往字符格画，这里往 termchart::media::image::Bitmap 画。
 >
 > 渲染质量决策（为什么这样画）：
 > * 几何（线/弧/矩形）走 **S×S 超采样 + 盒式降采样**得到抗锯齿——实现小、

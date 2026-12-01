@@ -12,7 +12,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // 码长码位置顺序（VP8L 规范，与编码器、解码器共享）。
@@ -245,4 +245,4 @@ Result<Bitmap> decode_webp(const std::uint8_t* data, std::size_t size) noexcept 
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

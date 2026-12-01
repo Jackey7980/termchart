@@ -31,7 +31,7 @@
 #include "termchart/scene/command.hpp"
 #include "termchart/interaction/zoom.hpp"       // interaction::Viewport
 #include "termchart/gui/scene_renderer.hpp"     // gui::SceneRenderer（真线宽）
-#include "termchart/media/image/bitmap.hpp"           // image::Bitmap
+#include "termchart/media/image/bitmap.hpp"           // termchart::media::image::Bitmap
 
 #include "termchart_gui/gui.hpp"
 #include "termchart_gui/widget_tree/button.hpp"
@@ -177,7 +177,7 @@ public:
             .autofit = true,
             .background = Rgb{16, 18, 24},
         }};
-        const termchart::image::Bitmap bmp = sr.render(s);
+        const termchart::media::image::Bitmap bmp = sr.render(s);
         c.blit(bmp, g.x, g.y);  // TODO: 缺箭头 API —— 方向仅由连线顺序表达
         c.draw_text(g.x + 6.0, g.y + 6.0,
                     "scale=" + std::to_string(viewport_.scale_x()),

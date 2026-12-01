@@ -18,7 +18,7 @@ using termchart::Color;
 using termchart::Rgb;
 using termchart::gui::RenderOptions;
 using termchart::gui::SceneRenderer;
-using termchart::image::Bitmap;
+using termchart::media::image::Bitmap;
 using termchart::scene::SceneBuilder;
 
 RenderOptions base_opts() {
@@ -222,11 +222,11 @@ TEST_CASE("gui 渲染：PNG 编解码往返逐字节一致") {
 
     SceneRenderer renderer(base_opts());
     const Bitmap bitmap = renderer.render(scene);
-    const std::string png = termchart::image::encode_png(bitmap);
+    const std::string png = termchart::media::image::encode_png(bitmap);
     REQUIRE_FALSE(png.empty());
 
     const termchart::Result<Bitmap> decoded =
-        termchart::image::decode_png(std::string_view{png});
+        termchart::media::image::decode_png(std::string_view{png});
     REQUIRE(decoded.has_value());
     CHECK(decoded.value() == bitmap);
 }

@@ -1,6 +1,6 @@
 // protocol.hpp —— 终端图形协议抽象基类
 //
-// protocol/ 只负责一件事：把 image::Bitmap **编码成可写入终端的字节流**。
+// protocol/ 只负责一件事：把 termchart::media::image::Bitmap **编码成可写入终端的字节流**。
 // 它不做布局、不移动光标、不写 stdout——定位由调用方决定。于是同一张位图可以
 // 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 //
@@ -39,7 +39,7 @@ public:
     [[nodiscard]] virtual const char* name() const noexcept = 0;
 
     // 编码为字节流（不含光标定位）。空位图返回空串。
-    [[nodiscard]] virtual std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] virtual std::string encode(const termchart::media::image::Bitmap& bitmap,
                                             const ProtocolOptions& opts = {}) const = 0;
 };
 

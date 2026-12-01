@@ -24,8 +24,8 @@ public:
     virtual ~IEncoder() = default;
 
     // 返回空串表示不支持 / 编码失败（与既有 encode_* 的契约一致）。
-    virtual std::string encode(std::span<const image::Bitmap> frames,
-                               const image::EncodeOptions& options) = 0;
+    virtual std::string encode(std::span<const termchart::media::image::Bitmap> frames,
+                               const termchart::media::image::EncodeOptions& options) = 0;
 
     // 稳定注册名，与 C ABI 的字符串入参一一对应。
     [[nodiscard]] virtual std::string_view name() const noexcept = 0;

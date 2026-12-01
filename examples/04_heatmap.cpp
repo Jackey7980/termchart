@@ -1,6 +1,6 @@
 // 04_heatmap.cpp —— 连续色阶热力图（Mandelbrot，viridis 色表 + 半块双纵向像素）
 //
-// 展示 image::FloatField 作为 2D 强度场 + color/colormap 连续色表的组合：
+// 展示 termchart::media::image::FloatField 作为 2D 强度场 + color/colormap 连续色表的组合：
 // 每个字符用半块 ▀，上半取 colormap(上子像素)、下半取 colormap(下子像素)，
 // 于是一个字符格承载纵向 2 个独立着色的子像素 —— 纵向分辨率 ×2 且全彩色。
 // 之所以不直接用 raster/halfblock：它的 fg/bg 只有两种固定二值色，

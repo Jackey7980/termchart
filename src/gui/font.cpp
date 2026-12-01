@@ -7,7 +7,7 @@
 //
 // 装配（进程内单例，首次绘制时惰性初始化）：
 //   FallbackBackend{ TtfBackend, BitmapBackend }
-//     * 全部码点（含 ASCII 0x20..0x7E）：TtfBackend 优先用 image::TtfFont 解析
+//     * 全部码点（含 ASCII 0x20..0x7E）：TtfBackend 优先用 termchart::media::image::TtfFont 解析
 //       系统字体、在**格内**矢量光栅化（4×4 超采样），清晰且带字距；拉丁字形
 //       取自候选清单靠前的拉丁字体，汉字落到靠后的 CJK 字体，逐码点取首个含
 //       轮廓的字体；
@@ -159,7 +159,7 @@ constexpr std::uint8_t kFont5x7[95][5] = {
 
 // 画一个像素：坐标先取整后判界，NaN/±Inf/越界一律静默丢弃（与 Bitmap::set
 // 的"写越界忽略"同语义，且避免浮点→整数转换的未定义行为）。
-void put_pixel(image::Bitmap& bitmap, double x, double y, const Rgb& color) noexcept {
+void put_pixel(termchart::media::image::Bitmap& bitmap, double x, double y, const Rgb& color) noexcept {
     if (!(x >= 0.0) || !(y >= 0.0)) {
         return;  // NaN 与负坐标都落不进位图
     }
@@ -187,7 +187,7 @@ constexpr double sane_extent(double v) noexcept {
 
 // 缺字占位框：cells 格宽 × 1 格高的虚线框，四边每隔 ~2 像素一个点。
 // 目的不是好看，而是让缺字可见、可度量：中文标签掉成空白比掉成虚框更难排查。
-void draw_placeholder(image::Bitmap& bitmap, double x, double y, int cells, double cw, double ch,
+void draw_placeholder(termchart::media::image::Bitmap& bitmap, double x, double y, int cells, double cw, double ch,
                       const Rgb& color) noexcept {
     const double box_w = std::floor(static_cast<double>(cells) * cw);
     const double box_h = std::floor(ch);
@@ -208,7 +208,7 @@ void draw_placeholder(image::Bitmap& bitmap, double x, double y, int cells, doub
 
 // 按覆盖率把一个字形像素混入目标位图（源 = 文字色，coverage 来自字形 alpha）。
 // 目标 3/4 通道都支持；4 通道时 alpha 置 255（画布不透明语义）。
-void blend_pixel(image::Bitmap& bitmap, std::uint32_t x, std::uint32_t y, const Rgb& color,
+void blend_pixel(termchart::media::image::Bitmap& bitmap, std::uint32_t x, std::uint32_t y, const Rgb& color,
                  std::uint8_t coverage) noexcept {
     if (coverage == 0u) {
         return;
@@ -251,7 +251,7 @@ public:
         return static_cast<double>(util::codepoint_width(codepoint)) * cell_w;
     }
 
-    [[nodiscard]] bool draw_glyph(image::Bitmap& bitmap, char32_t codepoint, Point at,
+    [[nodiscard]] bool draw_glyph(termchart::media::image::Bitmap& bitmap, char32_t codepoint, Point at,
                                   const Rgb& color, int columns, double cell_w,
                                   double cell_h) const noexcept override {
         (void)columns;  // ASCII 恒占 1 列，格内缩放与 columns 无关
@@ -277,7 +277,7 @@ public:
     }
 };
 
-// ── 后端二：TtfBackend（系统 TTF，封装 image::TtfFont）──────────────
+// ── 后端二：TtfBackend（系统 TTF，封装 termchart::media::image::TtfFont）──────────────
 constexpr std::size_t kMaxFontFileBytes = 64u << 20;  // 字体文件体积上限（防病态大文件）
 
 // 平台系统字体候选，按序逐个解析，全部能解析的都收入 font family（顺序即优先
@@ -349,7 +349,7 @@ public:
             // 运行时覆盖优先（set_font_file），其次环境变量，最后系统候选清单。
             if (g_font_override.has_value() && !g_font_override->empty()) {
                 if (read_file_bytes(g_font_override->c_str(), bytes)) {
-                    if (auto loaded = image::TtfFont::load(bytes); loaded.has_value()) {
+                    if (auto loaded = termchart::media::image::TtfFont::load(bytes); loaded.has_value()) {
                         fonts_.push_back(std::move(*loaded));
                         active_ = true;
                     }
@@ -359,7 +359,7 @@ public:
             if (const char* env = std::getenv("TERMCHART_GUI_FONT");
                 env != nullptr && *env != '\0') {
                 if (read_file_bytes(env, bytes)) {
-                    if (auto loaded = image::TtfFont::load(bytes); loaded.has_value()) {
+                    if (auto loaded = termchart::media::image::TtfFont::load(bytes); loaded.has_value()) {
                         fonts_.push_back(std::move(*loaded));
                         active_ = true;
                     }
@@ -371,7 +371,7 @@ public:
                 if (!read_file_bytes(path, bytes)) {
                     continue;
                 }
-                if (auto loaded = image::TtfFont::load(bytes); loaded.has_value()) {
+                if (auto loaded = termchart::media::image::TtfFont::load(bytes); loaded.has_value()) {
                     fonts_.push_back(std::move(*loaded));
                 }
             }
@@ -395,7 +395,7 @@ public:
         return static_cast<double>(util::codepoint_width(codepoint)) * cell_w;
     }
 
-    [[nodiscard]] bool draw_glyph(image::Bitmap& bitmap, char32_t codepoint, Point at,
+    [[nodiscard]] bool draw_glyph(termchart::media::image::Bitmap& bitmap, char32_t codepoint, Point at,
                                   const Rgb& color, int columns, double cell_w,
                                   double cell_h) const noexcept override {
         if (!active_ || columns <= 0) {
@@ -410,7 +410,7 @@ public:
         }
         // 字号线盒 ≈ 格高；宽字符盒是 2 格宽，CJK 字形 ~0.9em 不会横向溢出。
         double pixel_size = box_h * 0.92;
-        for (image::TtfFont& font : fonts_) {
+        for (termchart::media::image::TtfFont& font : fonts_) {
             auto glyph = font.glyph(codepoint, pixel_size);
             if (!glyph.has_value()) {
                 continue;
@@ -472,7 +472,7 @@ public:
     }
 
 private:
-    mutable std::vector<image::TtfFont> fonts_;  // glyph() 写 cache：逻辑 const（memoization）
+    mutable std::vector<termchart::media::image::TtfFont> fonts_;  // glyph() 写 cache：逻辑 const（memoization）
     bool active_ = false;
 };
 
@@ -508,7 +508,7 @@ public:
                                                                           cell_h);
     }
 
-    [[nodiscard]] bool draw_glyph(image::Bitmap& bitmap, char32_t codepoint, Point at,
+    [[nodiscard]] bool draw_glyph(termchart::media::image::Bitmap& bitmap, char32_t codepoint, Point at,
                                   const Rgb& color, int columns, double cell_w,
                                   double cell_h) const noexcept override {
         for (const auto& child : children_) {
@@ -580,7 +580,7 @@ TextMetrics measure_text(std::string_view utf8_text, double cell_w, double cell_
     return TextMetrics{width, ch};
 }
 
-double draw_text(image::Bitmap& bitmap, std::string_view utf8_text, Point at, Rgb color,
+double draw_text(termchart::media::image::Bitmap& bitmap, std::string_view utf8_text, Point at, Rgb color,
                  double cell_w, double cell_h) noexcept {
     const double cw = sane_extent(cell_w);
     const double ch = sane_extent(cell_h);

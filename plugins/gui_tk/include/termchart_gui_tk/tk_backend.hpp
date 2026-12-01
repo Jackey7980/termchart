@@ -2,7 +2,7 @@
 //
 // 定位：termchart_gui 平行栈的**真实窗口后端**之一（与 gui_win32 / gui_qt 并列）。
 // 实现策略同构：控件/布局/绘制零改动（只面向 TkCanvas 抽象），本后端持一块离屏
-// image::Bitmap 当画布（复用 BitmapCanvas），经 Tk **photo image**
+// termchart::media::image::Bitmap 当画布（复用 BitmapCanvas），经 Tk **photo image**
 // （Tk_FindPhoto/Tk_PhotoPutBlock）把 RGBA 整块贴进 canvas 控件上屏。
 //
 // 可移植性取舍（为什么事件走 Tcl 层 bind 而非 Tk_CreateEventHandler）：

@@ -21,7 +21,7 @@
 #include "termchart/export.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // PNG chunk 用的 CRC-32（标准校验值：crc32("123456789") == 0xCBF43926）。
 TERMCHART_API std::uint32_t crc32(const std::uint8_t* data, std::size_t len) noexcept;
@@ -34,6 +34,6 @@ TERMCHART_API std::uint32_t adler32(const std::uint8_t* data, std::size_t len) n
 // 宽或高为 0 的空位图返回空串（不产出非法文件）。
 TERMCHART_API std::string encode_png(const Bitmap& bitmap);
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_PNG_ENCODE_HPP

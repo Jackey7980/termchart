@@ -29,7 +29,7 @@
 #include "termchart/export.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 行高度量（像素单位，按 pixel_size 从字体单位缩放）。
 struct TtfMetrics {
@@ -107,6 +107,6 @@ private:
     explicit TtfFont(std::shared_ptr<Impl> impl) noexcept;
 };
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_TTF_FONT_HPP

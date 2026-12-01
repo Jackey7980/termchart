@@ -11,7 +11,7 @@
 namespace {
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 Bitmap solid(std::uint32_t w, std::uint32_t h, std::uint8_t channels, std::uint8_t r,
              std::uint8_t g, std::uint8_t b, std::uint8_t a = 255) {

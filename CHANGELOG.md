@@ -25,7 +25,7 @@
 
 ### Breaking
 
-- **`termchart::image::ImageFormat`（解码侧）更名为 `DetectedFormat`**：此前 `image` 命名空间下
+- **`termchart::media::image::ImageFormat`（解码侧）更名为 `DetectedFormat`**：此前 `image` 命名空间下
   同时存在两个 `ImageFormat`（编码侧的导出格式集 / 解码侧的嗅探格式集），底层类型还不一致。
   普通构建没有 TU 同时 include 两者所以不报错，但**单头合并产物**会把两者拼进同一 TU，直接
   "multiple definition" 编译失败。解码侧重命名为 `DetectedFormat`；编码侧 `ImageFormat`

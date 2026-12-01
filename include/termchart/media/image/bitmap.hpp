@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 class Bitmap {
 public:
@@ -208,6 +208,6 @@ private:
     std::vector<std::uint8_t> pixels_;
 };
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_BITMAP_HPP
