@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // short_term_ref_pic_set()（HEVC 7.3.8）。当前编码器只写「内联」形式
 // （short_term_ref_pic_set_sps_flag = 0），够用且不需要 SPS 侧维护多套 RPS。
@@ -74,6 +74,6 @@ struct SliceHeader {
 
 std::string write_slice_header(const SliceHeader& header);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_SLICE_HEADER_HPP

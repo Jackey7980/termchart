@@ -1,6 +1,6 @@
 #include "cdf_manager.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 void write_symbol(RangeEncoder& enc, const std::uint16_t* cdf, int n, int symbol) {
     enc.write_cdf(cdf, n, symbol);
@@ -32,4 +32,4 @@ unsigned read_symbol_adaptive(RangeDecoder& dec, std::uint16_t* cdf, int n) {
     return symbol;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

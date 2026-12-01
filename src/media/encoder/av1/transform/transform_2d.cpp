@@ -6,7 +6,7 @@
 
 #include "qmatrix_data.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
@@ -152,4 +152,4 @@ std::array<std::uint8_t, 64> av1_qmatrix_8x8(int level, bool chroma) {
     return qm;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

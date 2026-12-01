@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 enum class NalType : int {
     IdrWRadl = 19,
@@ -23,6 +23,6 @@ inline std::string make_nal(NalType type, const std::string& rbsp) {
     return make_nal(static_cast<int>(type), rbsp);
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_NAL_UNIT_HPP

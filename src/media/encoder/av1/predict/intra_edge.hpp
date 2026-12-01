@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // 边界缓冲的两侧留白：角像素在 index -1，上采样还会写 -2。
 inline constexpr int kEdgePad = 16;
@@ -44,6 +44,6 @@ void upsample_intra_edge(std::uint8_t* p, int sz);
 int intra_dx(int angle);
 int intra_dy(int angle);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_IMAGE_CODEC_AV1_PREDICT_INTRA_EDGE_HPP_

@@ -50,7 +50,7 @@
 ### 2.1 阶段 A：拆文件 —— 已完成
 
 ```
-image/codec/
+media/encoder/
   bitstream/   bit_writer.hpp  ep_nal.hpp/cpp
   hevc/        nal_unit / parameter_sets / slice_header
                cabac_engine / cabac_context / cabac_syntax
@@ -307,17 +307,17 @@ SAO 前的重建读取。
 
 | 模块 | 归属 | 理由 |
 | --- | --- | --- |
-| `bit_writer` / `ep_nal` | `image/codec/bitstream`（私有实现单元） | 无 HEVC 语义；`check_header_only.py` 的 `SRC_INTERNAL_CXX`/同名私有头自动豁免 |
-| `cabac_engine` / `cabac_context` / `cabac_arith` | `image/codec/hevc` | HEVC 专属表与状态机 |
-| `transform` / `quantize` | `image/codec/hevc` | 纯整数运算，但 QP/变换尺寸语义属 HEVC，不宜下沉到 L0 math |
-| `ctb_tree` / `intra_prediction` / `cu_coding` | `image/codec/hevc` | 编码树与预测语义 |
-| `inter_prediction` / `motion_estimate` / `dpb` | `image/codec/hevc` | 参考帧与运动补偿 |
-| `deblocking` / `sao` / `rd_optimization` | `image/codec/hevc` | 环路滤波与决策 |
-| `mp4_muxer` | `image/codec/container` | 容器封装 |
+| `bit_writer` / `ep_nal` | `media/encoder/bitstream`（私有实现单元） | 无 HEVC 语义；`check_header_only.py` 的 `SRC_INTERNAL_CXX`/同名私有头自动豁免 |
+| `cabac_engine` / `cabac_context` / `cabac_arith` | `media/encoder/hevc` | HEVC 专属表与状态机 |
+| `transform` / `quantize` | `media/encoder/hevc` | 纯整数运算，但 QP/变换尺寸语义属 HEVC，不宜下沉到 L0 math |
+| `ctb_tree` / `intra_prediction` / `cu_coding` | `media/encoder/hevc` | 编码树与预测语义 |
+| `inter_prediction` / `motion_estimate` / `dpb` | `media/encoder/hevc` | 参考帧与运动补偿 |
+| `deblocking` / `sao` / `rd_optimization` | `media/encoder/hevc` | 环路滤波与决策 |
+| `mp4_muxer` | `media/image/mp4.cpp` | 容器封装 |
 
 **与清单的差异**：`transform`/`quantize` 建议**不**下沉到 L0 math 或 L5 image ——
 它们的 `shift = bit_depth + log2_trafo_size - 5`、`level_scale[qp%6]` 都是 HEVC 规范量，
-下沉会让 L0 依赖 codec 语义。当前放在 `image/codec/hevc` 更合适，且已通过 G1。
+下沉会让 L0 依赖 codec 语义。当前放在 `media/encoder/hevc` 更合适，且已通过 G1。
 
 **依赖方向（禁止反向）**：
 ```

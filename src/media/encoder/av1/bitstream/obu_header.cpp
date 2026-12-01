@@ -2,7 +2,7 @@
 
 #include <limits>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 std::string write_leb128(std::uint64_t value) {
     std::string out;
@@ -66,4 +66,4 @@ bool read_obu(std::string_view bytes, std::size_t pos, ObuType& type,
     return true;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

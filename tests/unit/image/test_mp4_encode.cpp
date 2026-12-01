@@ -15,7 +15,7 @@
 #include "termchart/media/image/mp4.hpp"
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 namespace {
 

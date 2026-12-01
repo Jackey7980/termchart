@@ -21,7 +21,7 @@
 #include "termchart/media/image/webp_encode.hpp"
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 namespace {
 

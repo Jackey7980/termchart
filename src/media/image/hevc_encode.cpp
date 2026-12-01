@@ -29,17 +29,17 @@
 #include "../encoder/hevc/sao.hpp"
 #include "../encoder/hevc/transquant.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // ── 通用比特流基建（阶段 9 · A1）─────────────────────────────────────────
-// 位写入器 / 防竞争 / Annex-B / NAL 头已下沉到 image/codec/bitstream 与
-// image/codec/hevc/nal_unit。I_PCM 的编码逻辑仍自包含，只替换底层实现；
+// 位写入器 / 防竞争 / Annex-B / NAL 头已下沉到 media/encoder/bitstream 与
+// media/encoder/hevc/nal_unit。I_PCM 的编码逻辑仍自包含，只替换底层实现；
 // 门禁 G0（diag_hevc.py 6/6 + 20433B/sha 5d4adef5）保证码流字节级不变。
-using codec::bitstream::BitWriter;
-using codec::hevc::make_nal;
+using media::encoder::bitstream::BitWriter;
+using media::encoder::hevc::make_nal;
 
-int clamp8(int v) { return codec::bitstream::clamp_u8(v); }
+int clamp8(int v) { return media::encoder::bitstream::clamp_u8(v); }
 
 struct Yuv420 {
     int cw = 0, ch = 0;
@@ -62,16 +62,16 @@ struct PFrameState {
     int l0_delta = -1;             // L0[0].POC - 当前 POC（P 档 -1；B 档 -4）
     int l1_delta = 2;              // L1[0].POC - 当前 POC（B 档 +2）
     int poc = 0;                   // 当前片 POC（跨列表 AMVP 缩放用）
-    codec::hevc::MvFieldStore mvf;
+    media::encoder::hevc::MvFieldStore mvf;
     std::vector<std::uint8_t> skip8;
     int cw8 = 0;
-    int max_merge_cand = codec::hevc::kMaxMergeCand;
+    int max_merge_cand = media::encoder::hevc::kMaxMergeCand;
     bool motion_search = true;
     bool subpel_me = false;  // 整数最优 MV 之后是否做 1/4 像素精搜
     bool trace = false;
     // 调试用：强制 CU 形态（0=正常，1=全 skip，2=全 AMVP(给定 MV)，3=全帧内）
     int force_mode = 0;
-    codec::hevc::Mv force_mv{0, 0};
+    media::encoder::hevc::Mv force_mv{0, 0};
 };
 
 // RGB(A) → YUV420（BT.601），按 64 对齐补边（HEVC CTB = 64）。
@@ -114,19 +114,19 @@ Yuv420 to_yuv(const Bitmap& bmp) {
 }
 
 // ── 参数集已下沉（阶段 9 · A2）───────────────────────────────────────────
-// VPS/SPS/PPS 的位序列在 codec/hevc/parameter_sets.{hpp,cpp}，
-// slice_segment_header() 在 codec/hevc/slice_header.{hpp,cpp}。
+// VPS/SPS/PPS 的位序列在 media/encoder/hevc/parameter_sets.{hpp,cpp}，
+// slice_segment_header() 在 media/encoder/hevc/slice_header.{hpp,cpp}。
 // 本文件保留 I_PCM 的 CABAC / 编码树 / PCM 样本逻辑，门禁 G0 保证字节级不变。
 
 // ── CABAC 上下文与引擎已下沉（阶段 9 · A3-1/A3-2）─────────────────────
-// Table 9-37~9-39 与 init_values 在 codec/hevc/cabac_context.{hpp,cpp}，
-// 区间反解引擎在 codec/hevc/cabac_engine.{hpp,cpp}。
+// Table 9-37~9-39 与 init_values 在 media/encoder/hevc/cabac_context.{hpp,cpp}，
+// 区间反解引擎在 media/encoder/hevc/cabac_engine.{hpp,cpp}。
 // 本文件保留 I_PCM 的编码树 / PCM 样本逻辑，门禁 G0 保证字节级不变。
-using codec::hevc::CabacEncoder;
+using media::encoder::hevc::CabacEncoder;
 
 std::string build_idr_slice(const Yuv420& f, int slice_qp) {
-    codec::hevc::SliceHeader sh;
-    std::string rbsp = codec::hevc::write_slice_header(sh);
+    media::encoder::hevc::SliceHeader sh;
+    std::string rbsp = media::encoder::hevc::write_slice_header(sh);
     CabacEncoder cabac;
     cabac.init_contexts(slice_qp);
     bool first_ctb = true;
@@ -136,14 +136,14 @@ std::string build_idr_slice(const Yuv420& f, int slice_qp) {
             // end_of_slice_segment_flag。除最后一个 CTB 外必须为 0，否则解码器
             // 会提前结束 slice，剩余 CTB 全部丢失（表现为右半/下半帧全错）。
             // 该 bin 属于【重置后】的新 CABAC 引擎，即下一个 CTB 首个 CU 段的段首。
-            if (!first_ctb) codec::hevc::write_end_of_slice_segment_flag(cabac, 0);
+            if (!first_ctb) media::encoder::hevc::write_end_of_slice_segment_flag(cabac, 0);
             first_ctb = false;
-            const codec::hevc::CtbFrameView view{f.y.data(), f.u.data(), f.v.data(),
+            const media::encoder::hevc::CtbFrameView view{f.y.data(), f.u.data(), f.v.data(),
                                                   f.cw, f.ch};
-            codec::hevc::code_ctb(cabac, view, ctb_x, ctb_y);
+            media::encoder::hevc::code_ctb(cabac, view, ctb_x, ctb_y);
         }
     }
-    codec::hevc::write_end_of_slice_segment_flag(cabac, 1);  // 最后一个 CTB 的 end_of_slice_segment_flag = 1
+    media::encoder::hevc::write_end_of_slice_segment_flag(cabac, 1);  // 最后一个 CTB 的 end_of_slice_segment_flag = 1
     rbsp += cabac.finish();
     return rbsp;
 }
@@ -153,11 +153,11 @@ std::string build_idr_slice(const Yuv420& f, int slice_qp) {
 // level 重建（与解码端 ffmpeg 走同一套逆变换/逆量化），重建像素既是本 CU 后续
 // TU 的参考，也是后续 CU 的参考。语法层（cu_coding + cabac_arith）此前已按
 // FFmpeg 语义逐 bin 核对过，这里只把合成系数换成真实系数。
-using codec::hevc::CabacArith;
-using codec::hevc::CabacContext;
-using codec::hevc::CuIntra8x8;
-using codec::hevc::kBypassCtx;
-using codec::hevc::kCtxSplitCuFlag;
+using media::encoder::hevc::CabacArith;
+using media::encoder::hevc::CabacContext;
+using media::encoder::hevc::CuIntra8x8;
+using media::encoder::hevc::kBypassCtx;
+using media::encoder::hevc::kCtxSplitCuFlag;
 
 // HEVC 8.6.1 / FFmpeg cabac.c:1122-1163：4:2:0 色度 QP 由亮度 QP 经 qPi→qPc
 // 映射得到（本编码器 PPS/slice 的 cb/cr_qp_offset 与 cu_qp_offset 均为 0，
@@ -225,32 +225,32 @@ static double eval_tu_cost(const std::uint8_t* src, int src_stride,
     std::vector<std::int16_t> level(static_cast<std::size_t>(n * n));
     // 模式必须用真实决策结果：只用少数代表模式会低估「小块挑到贴合纹理的
     // 角度模式」的收益，低 QP 下把渐变图误判成大块（实测码率多 55%）。
-    const int mode = codec::hevc::choose_intra_luma_mode(
+    const int mode = media::encoder::hevc::choose_intra_luma_mode(
         src, src_stride, rec, rec_stride, x0, y0, pw, ph, qp, log2_size);
-    codec::hevc::predict_intra_luma(mode, rec, rec_stride, x0, y0, log2_size, pw, ph,
+    media::encoder::hevc::predict_intra_luma(mode, rec, rec_stride, x0, y0, log2_size, pw, ph,
                                     pred.data());
     // 残差 bin 数必须用发射层同一套扫描表：log2<4 时按帧内模式切 VERT/HORIZ，
     // 否则 dots 这类角度纹理上决策层会系统性估错 bin 数（旧代码恒 DIAG）。
     const auto scan_idx = (log2_size >= 4)
-        ? codec::hevc::kScanDiag
-        : codec::hevc::scan_idx_for_intra_mode(mode);
-    const std::uint8_t* srcb = &src[static_cast<std::size_t>(y0) * src_stride + x0];
+        ? media::encoder::hevc::kScanDiag
+        : media::encoder::hevc::scan_idx_for_intra_mode(mode);
+    const std::uint8_t* srcb = &src[static_cast<std::size_t>(y0) * static_cast<std::size_t>(src_stride) + static_cast<std::size_t>(x0)];
     // 决策必须与真正写码流时的选择一致：PPS 允许 transform_skip 时，emit_cu
     // 会在「常规变换」与「跳过变换」之间按重建 SSE 选优；这里也两路都算，
     // 并把 flag 的 1 个 bin 计入代价（cbf=1 时才会写，此处按保守估计）。
     auto eval_one = [&](bool skip) -> double {
-        codec::hevc::encode_tu(srcb, src_stride, pred.data(), local.data(), n, level.data(),
+        media::encoder::hevc::encode_tu(srcb, src_stride, pred.data(), local.data(), n, level.data(),
                                qp, log2_size, /*use_dst=*/false, skip);
         long long ssd = 0;
         for (int y = 0; y < n; ++y)
             for (int x = 0; x < n; ++x) {
                 const int d = static_cast<int>(
-                                  src[static_cast<std::size_t>(y0 + y) * src_stride + x0 + x]) -
-                              static_cast<int>(local[static_cast<std::size_t>(y) * n + x]);
+                                  src[static_cast<std::size_t>(y0 + y) * static_cast<std::size_t>(src_stride) + static_cast<std::size_t>(x0) + static_cast<std::size_t>(x)]) -
+                              static_cast<int>(local[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
                 ssd += static_cast<long long>(d) * d;
             }
         bool ok = true;
-        const auto bins = codec::hevc::encode_residual(
+        const auto bins = media::encoder::hevc::encode_residual(
             level.data(), log2_size, &ok, scan_idx, 0);
         if (!ok) return 1e18;
         return static_cast<double>(ssd) +
@@ -285,32 +285,34 @@ static double eval_split4_cost(const std::uint8_t* src, int src_stride,
                                const std::uint8_t* rec, int rec_stride,
                                int pw, int ph, int x0, int y0, int qp,
                                double lambda, int max_skip_log2) {
-    const int mode4 = codec::hevc::choose_intra_luma_mode(
+    const int mode4 = media::encoder::hevc::choose_intra_luma_mode(
         src, src_stride, rec, rec_stride, x0, y0, pw, ph, qp, 2);
-    const auto scan4 = codec::hevc::scan_idx_for_intra_mode(mode4);
+    const auto scan4 = media::encoder::hevc::scan_idx_for_intra_mode(mode4);
     double body = 0.0;
     for (int i = 0; i < 4; ++i) {
         const int tx = x0 + ((i & 1) ? 4 : 0);
         const int ty = y0 + ((i & 2) ? 4 : 0);
         std::uint8_t pred[16];
-        codec::hevc::predict_intra_luma_4x4(mode4, rec, rec_stride, tx, ty, pw, ph, pred);
+        media::encoder::hevc::predict_intra_luma_4x4(mode4, rec, rec_stride, tx, ty, pw, ph, pred);
         auto eval4 = [&](bool skip) -> double {
             std::uint8_t local[16];
             std::int16_t lvl[16];
-            codec::hevc::encode_tu(
-                &src[static_cast<std::size_t>(ty) * src_stride + tx], src_stride, pred,
+            media::encoder::hevc::encode_tu(
+                &src[static_cast<std::size_t>(ty) * static_cast<std::size_t>(src_stride) + static_cast<std::size_t>(tx)], src_stride, pred,
                 local, 4, lvl, qp, 2, /*use_dst=*/true, skip);
             long long ssd = 0;
             for (int y = 0; y < 4; ++y)
                 for (int x = 0; x < 4; ++x) {
                     const int d = static_cast<int>(
-                                      src[static_cast<std::size_t>(ty + y) * src_stride +
-                                          tx + x]) -
+                                      src[static_cast<std::size_t>(ty + y) *
+                                              static_cast<std::size_t>(src_stride) +
+                                          static_cast<std::size_t>(tx) +
+                                          static_cast<std::size_t>(x)]) -
                                   static_cast<int>(local[y * 4 + x]);
                     ssd += static_cast<long long>(d) * d;
                 }
             bool ok = true;
-            const auto bins = codec::hevc::encode_residual(lvl, 2, &ok, scan4, 0);
+            const auto bins = media::encoder::hevc::encode_residual(lvl, 2, &ok, scan4, 0);
             if (!ok) return 1e18;
             return static_cast<double>(ssd) +
                    lambda * (static_cast<double>(bins.size()) + (skip ? 1.0 : 0.0));
@@ -365,7 +367,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
     // <=2 只有 4x4 TU 带 flag；>=3 时更大 TU 也能带，但那是参数集替我们声明的，
     // 这里只需保证「不超过声明值」，否则解码端根本不读该 flag、bin 顺序全错。
     const bool transform_skip_enabled = (max_skip_log2 >= 2);
-    codec::hevc::SliceHeader sh;
+    media::encoder::hevc::SliceHeader sh;
     // SPS 声明 SAO 后（7.3.6.1）slice header 必须紧跟 slice_type 写两个开关。
     sh.sample_adaptive_offset_enabled_flag = sao_enabled;
     sh.slice_sao_luma_flag = sao_enabled;
@@ -377,7 +379,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         sh.nal_unit_type = 1;
         sh.slice_type = pf->b_slice ? 0 : 1;  // 0=B / 1=P
         sh.log2_max_pic_order_cnt_lsb = log2_poc;
-        sh.slice_pic_order_cnt_lsb = poc_lsb;
+        sh.slice_pic_order_cnt_lsb = static_cast<std::uint32_t>(poc_lsb);
         sh.short_term_ref_pic_set_inline = true;
         if (pf->b_slice) {
             // B 档 GOP=3：当前 POC=2k，L0=前一个 P/IDR（POC-4），L1=后一个 P（POC+2）。
@@ -417,12 +419,12 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
     // 否则解码端按 26 反量化、上下文也按 26 初始化，重建必然发散。
     // 默认 26 ⇒ delta=0 ⇒ se(0)，与既有码流字节级一致。
     sh.slice_qp_delta = slice_qp - 26;
-    std::string rbsp = codec::hevc::write_slice_header(sh);
+    std::string rbsp = media::encoder::hevc::write_slice_header(sh);
     CabacArith cabac;
     cabac.init();
     CabacContext ctx;
-    ctx.init_hevc(slice_qp, pf == nullptr ? codec::hevc::kInitTypeI
-                   : (pf->b_slice ? codec::hevc::kInitTypeB : codec::hevc::kInitTypeP));
+    ctx.init_hevc(slice_qp, pf == nullptr ? media::encoder::hevc::kInitTypeI
+                   : (pf->b_slice ? media::encoder::hevc::kInitTypeB : media::encoder::hevc::kInitTypeP));
 
     // 重建帧：帧内预测的参考必须是「重建像素」而非源像素，否则编码端与解码端
     // 的预测基准发散，误差会沿着 CU 扫描顺序一路累积。
@@ -443,16 +445,16 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
     // （7.3.9.2）、再读 coding_quadtree。而 offset 的 RD 决策必须等整帧重建 + DBF
     // 完成（SAO 的滤波输入是 DBF 输出），故 SAO 档把每个 CTB 的编码 bin 先缓冲，
     // 决策结束后再按 CTB 交织（sao bins → 该 CTB 的编码 bins → terminate bin）。
-    std::vector<std::vector<codec::hevc::Bin>> ctb_bins(
+    std::vector<std::vector<media::encoder::hevc::Bin>> ctb_bins(
         sao_enabled ? static_cast<std::size_t>(total_ctb) : 0u);
-    std::vector<codec::hevc::Bin> cur_bins;
+    std::vector<media::encoder::hevc::Bin> cur_bins;
     // 调试用：逐 bin 打印（ctx 为 kBypassCtx 时表示 bypass bin）。
     const bool dump_bins = std::getenv("TERMCHART_HEVC_DUMP_BINS") != nullptr;
     auto emit = [&](int ctx_id, int val) {
         if (dump_bins) std::fprintf(stderr, "B %d %d\n", ctx_id, val);
         if (sao_enabled) {
-            cur_bins.push_back(codec::hevc::Bin{ctx_id, val});
-        } else if (ctx_id == codec::hevc::kBypassCtx) {
+            cur_bins.push_back(media::encoder::hevc::Bin{ctx_id, val});
+        } else if (ctx_id == media::encoder::hevc::kBypassCtx) {
             cabac.encode_bypass(val);
         } else {
             cabac.encode_decision(ctx.ctx[ctx_id], val);
@@ -499,7 +501,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         // 时左邻居不可用 ⇒ DC。详见下方 MPM 段的规范引用。
         const int cand_up = (y0 % 64 != 0) ? static_cast<int>(tab_ipm[pu - cw8]) : 1;
         const int cand_left = (x0 > 0) ? static_cast<int>(tab_ipm[pu - 1]) : 1;
-        const auto cands = codec::hevc::derive_mpm_candidates(cand_left, cand_up);
+        const auto cands = media::encoder::hevc::derive_mpm_candidates(cand_left, cand_up);
         const int cells = 1 << (log2_cb - 3);
         if (auto_tu) {
             const int cb = 1 << log2_cb;
@@ -508,7 +510,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 for (int dx = 0; dx < cb; dx += 8) {
                     const int gx = (x0 + dx) / 8;
                     const int gy = (y0 + dy) / 8;
-                    const std::size_t gi = static_cast<std::size_t>(gy) * cw8 + gx;
+                    const std::size_t gi = static_cast<std::size_t>(gy) * static_cast<std::size_t>(cw8) + static_cast<std::size_t>(gx);
                     if ((dx % tu) == 0) vert_edge[gi] = 1;  // 该格左边界是 TU 边界
                     if ((dy % tu) == 0) horz_edge[gi] = 1;  // 该格上边界是 TU 边界
                 }
@@ -536,34 +538,34 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 // 两个列表各只有一个活动参考（ref_idx 恒 0），故不发 ref_idx bins。
                 // 运动信息与 FFmpeg tab_mvf 同构：mvf 里同时存 L0/L1 分量（BI 的邻居
                 // 才能进 combined bi-pred 与 L1 AMVP）。
-                const codec::hevc::CuGeom gb{x0, y0, 8, 8};
-                const codec::hevc::PicGeom pb{cw, f.ch, 6};
-                const codec::hevc::CuGeom gchb{x0 / 2, y0 / 2, 4, 4};
+                const media::encoder::hevc::CuGeom gb{x0, y0, 8, 8};
+                const media::encoder::hevc::PicGeom pb{cw, f.ch, 6};
+                const media::encoder::hevc::CuGeom gchb{x0 / 2, y0 / 2, 4, 4};
 
                 std::uint8_t by[64] = {0}, bu[16] = {0}, bv[16] = {0};
-                auto load_ref = [&](const Yuv420* rp, codec::hevc::Mv mv) {
-                    codec::hevc::mc_luma(rp->y.data(), cw, f.ch, gb, mv, by, 8);
-                    codec::hevc::mc_chroma(rp->u.data(), cw / 2, f.ch / 2, gchb, mv, bu, 4);
-                    codec::hevc::mc_chroma(rp->v.data(), cw / 2, f.ch / 2, gchb, mv, bv, 4);
+                auto load_ref = [&](const Yuv420* rp, media::encoder::hevc::Mv mv) {
+                    media::encoder::hevc::mc_luma(rp->y.data(), cw, f.ch, gb, mv, by, 8);
+                    media::encoder::hevc::mc_chroma(rp->u.data(), cw / 2, f.ch / 2, gchb, mv, bu, 4);
+                    media::encoder::hevc::mc_chroma(rp->v.data(), cw / 2, f.ch / 2, gchb, mv, bv, 4);
                 };
-                auto load_bi = [&](codec::hevc::Mv m0, codec::hevc::Mv m1) {
-                    codec::hevc::mc_bi(pf->ref->y.data(), pf->ref1->y.data(), cw, f.ch,
+                auto load_bi = [&](media::encoder::hevc::Mv m0, media::encoder::hevc::Mv m1) {
+                    media::encoder::hevc::mc_bi(pf->ref->y.data(), pf->ref1->y.data(), cw, f.ch,
                                        gb, m0, m1, 2, by, 8);
-                    codec::hevc::mc_bi(pf->ref->u.data(), pf->ref1->u.data(),
+                    media::encoder::hevc::mc_bi(pf->ref->u.data(), pf->ref1->u.data(),
                                        cw / 2, f.ch / 2, gchb, m0, m1, 3, bu, 4);
-                    codec::hevc::mc_bi(pf->ref->v.data(), pf->ref1->v.data(),
+                    media::encoder::hevc::mc_bi(pf->ref->v.data(), pf->ref1->v.data(),
                                        cw / 2, f.ch / 2, gchb, m0, m1, 3, bv, 4);
                 };
-                auto apply_pred = [&](const codec::hevc::PuField& fld) {
-                    if (fld.pred == codec::hevc::kPredBi) load_bi(fld.mv, fld.mv_l1);
-                    else if (fld.pred == codec::hevc::kPredL1) load_ref(pf->ref1, fld.mv_l1);
+                auto apply_pred = [&](const media::encoder::hevc::PuField& fld) {
+                    if (fld.pred == media::encoder::hevc::kPredBi) load_bi(fld.mv, fld.mv_l1);
+                    else if (fld.pred == media::encoder::hevc::kPredL1) load_ref(pf->ref1, fld.mv_l1);
                     else load_ref(pf->ref, fld.mv);
                 };
                 auto ssd_luma_b = [&]() {
                     std::int64_t s = 0;
                     for (int yy = 0; yy < 8; ++yy) {
                         const std::uint8_t* srow =
-                            &f.y[static_cast<std::size_t>(y0 + yy) * cw + x0];
+                            &f.y[static_cast<std::size_t>(y0 + yy) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(x0)];
                         for (int xx = 0; xx < 8; ++xx) {
                             const int d = static_cast<int>(srow[xx]) - by[yy * 8 + xx];
                             s += static_cast<std::int64_t>(d) * d;
@@ -578,7 +580,9 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                         const std::uint8_t* pr = c ? bv : bu;
                         for (int yy = 0; yy < 4; ++yy) {
                             const std::uint8_t* srow =
-                                &src[static_cast<std::size_t>(y0 / 2 + yy) * (cw / 2) + x0 / 2];
+                                &src[static_cast<std::size_t>(y0 / 2 + yy) *
+                                         static_cast<std::size_t>(cw / 2) +
+                                     static_cast<std::size_t>(x0 / 2)];
                             for (int xx = 0; xx < 4; ++xx) {
                                 const int d = static_cast<int>(srow[xx]) - pr[yy * 4 + xx];
                                 s += static_cast<std::int64_t>(d) * d;
@@ -588,14 +592,14 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     return s;
                 };
 
-                codec::hevc::PuField mrg[codec::hevc::kMaxMergeCand] = {};
-                const int nb_mrg = codec::hevc::derive_merge_candidates_b(
+                media::encoder::hevc::PuField mrg[media::encoder::hevc::kMaxMergeCand] = {};
+                const int nb_mrg = media::encoder::hevc::derive_merge_candidates_b(
                     pf->mvf, gb, pb, pf->max_merge_cand, 1, 1, mrg);
                 double best_cost = 1e18;
                 int best_kind = 4;  // 0=skip, 1=L0, 2=L1, 3=BI, 4=intra
                 int best_merge = 0;
-                codec::hevc::PuField best_field;
-                codec::hevc::Mv mv0{0, 0}, mv1{0, 0}, mvd0{0, 0}, mvd1{0, 0};
+                media::encoder::hevc::PuField best_field;
+                media::encoder::hevc::Mv mv0{0, 0}, mv1{0, 0}, mvd0{0, 0}, mvd1{0, 0};
                 int mvp0 = 0, mvp1 = 0;
                 const double lam_b = auto_lambda(slice_qp);
                 for (int k = 0; k < nb_mrg; ++k) {
@@ -609,22 +613,22 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     }
                 }
 
-                auto search_list = [&](const Yuv420* rp, int list, codec::hevc::Mv& omv,
-                                       codec::hevc::Mv& omvd, int& omvp) {
-                    codec::hevc::Mv cand[2] = {};
+                auto search_list = [&](const Yuv420* rp, int list, media::encoder::hevc::Mv& omv,
+                                       media::encoder::hevc::Mv& omvd, int& omvp) {
+                    media::encoder::hevc::Mv cand[2] = {};
                     int nc = pf->b_slice
-                                 ? codec::hevc::derive_amvp_candidates_b_ex(
+                                 ? media::encoder::hevc::derive_amvp_candidates_b_ex(
                                        pf->mvf, gb, pb, list, 0, pf->poc,
                                        pf->poc + pf->l0_delta, pf->poc + pf->l1_delta, cand)
-                                 : codec::hevc::derive_amvp_candidates_b(
+                                 : media::encoder::hevc::derive_amvp_candidates_b(
                                        pf->mvf, gb, pb, list, 0, cand);
-                    if (nc == 0) { cand[0] = codec::hevc::Mv{0, 0}; nc = 1; }
-                    codec::hevc::Mv me{0, 0};
+                    if (nc == 0) { cand[0] = media::encoder::hevc::Mv{0, 0}; nc = 1; }
+                    media::encoder::hevc::Mv me{0, 0};
                     std::int64_t best_sad = (static_cast<std::int64_t>(1) << 62);
                     for (int dy = -8; dy <= 8; ++dy) {
                         for (int dx = -8; dx <= 8; ++dx) {
-                            const codec::hevc::Mv mv{dx * codec::hevc::kMvStep,
-                                                     dy * codec::hevc::kMvStep};
+                            const media::encoder::hevc::Mv mv{dx * media::encoder::hevc::kMvStep,
+                                                     dy * media::encoder::hevc::kMvStep};
                             const int px = x0 + mv.x / 4, pyy = y0 + mv.y / 4;
                             if (px < 0 || pyy < 0 || px > cw - 8 || pyy > f.ch - 8) continue;
                             load_ref(rp, mv);
@@ -641,12 +645,12 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                         if (d < best_mvd) { best_mvd = d; jbest = j; }
                     }
                     omv = me;
-                    omvd = codec::hevc::Mv{me.x - cand[jbest].x, me.y - cand[jbest].y};
+                    omvd = media::encoder::hevc::Mv{me.x - cand[jbest].x, me.y - cand[jbest].y};
                     omvp = jbest;
                 };
                 search_list(pf->ref, 0, mv0, mvd0, mvp0);
                 search_list(pf->ref1, 1, mv1, mvd1, mvp1);
-                auto mvd_bits = [](const codec::hevc::Mv& m) {
+                auto mvd_bits = [](const media::encoder::hevc::Mv& m) {
                     return (std::abs(m.x) + std::abs(m.y)) / 4.0;
                 };
 
@@ -654,14 +658,14 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 double c0 = static_cast<double>(ssd_all_b()) + lam_b * (9.0 + mvd_bits(mvd0));
                 if (c0 < best_cost) {
                     best_cost = c0; best_kind = 1; best_field = {};
-                    best_field.pred = codec::hevc::kPredL0;
+                    best_field.pred = media::encoder::hevc::kPredL0;
                     best_field.mv = mv0;
                 }
                 load_ref(pf->ref1, mv1);
                 double c1 = static_cast<double>(ssd_all_b()) + lam_b * (9.0 + mvd_bits(mvd1));
                 if (c1 < best_cost) {
                     best_cost = c1; best_kind = 2; best_field = {};
-                    best_field.pred = codec::hevc::kPredL1;
+                    best_field.pred = media::encoder::hevc::kPredL1;
                     best_field.mv_l1 = mv1;
                 }
                 load_bi(mv0, mv1);
@@ -669,7 +673,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                              lam_b * (13.0 + mvd_bits(mvd0) + mvd_bits(mvd1));
                 if (cbi < best_cost) {
                     best_cost = cbi; best_kind = 3; best_field = {};
-                    best_field.pred = codec::hevc::kPredBi;
+                    best_field.pred = media::encoder::hevc::kPredBi;
                     best_field.mv = mv0;
                     best_field.mv_l1 = mv1;
                 }
@@ -696,9 +700,9 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                         best_kind = !std::strcmp(force_b, "l0") ? 1
                                   : (!std::strcmp(force_b, "l1") ? 2 : 3);
                         best_field = {};
-                        best_field.pred = best_kind == 1 ? codec::hevc::kPredL0
-                                        : (best_kind == 2 ? codec::hevc::kPredL1
-                                                          : codec::hevc::kPredBi);
+                        best_field.pred = best_kind == 1 ? media::encoder::hevc::kPredL0
+                                        : (best_kind == 2 ? media::encoder::hevc::kPredL1
+                                                          : media::encoder::hevc::kPredBi);
                         best_field.mv = mv0;
                         best_field.mv_l1 = mv1;
                     } else if (!std::strcmp(force_b, "intra")) {
@@ -720,7 +724,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 if (best_kind == 4) {
                     p_intra = true;  // 交回下方标准帧内路径
                 } else {
-                    codec::hevc::CuInterB8x8 cu;
+                    media::encoder::hevc::CuInterB8x8 cu;
                     cu.skip_ctx_inc = p_skip_inc;
                     cu.ct_depth = 6 - log2_cb;  // 64→8 的 CU 深度 = 3
                     cu.max_merge_cand = pf->max_merge_cand;
@@ -740,7 +744,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                         cu.emit_rqt_root_cbf = true;
                         cu.rqt_root_cbf = 0;  // AMVP 无残差，省掉整棵 transform_tree
                     }
-                    const auto bins = codec::hevc::encode_cu_inter_b_8x8(cu);
+                    const auto bins = media::encoder::hevc::encode_cu_inter_b_8x8(cu);
                     if (bins.empty()) return;
                     for (const auto& b : bins) emit(b.ctx, b.val);
                     pf->skip8[pu] = cu.skip ? 1 : 0;
@@ -748,14 +752,17 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     apply_pred(best_field);
                     for (int yy = 0; yy < 8; ++yy)
                         for (int xx = 0; xx < 8; ++xx)
-                            rec.y[static_cast<std::size_t>(y0 + yy) * cw + x0 + xx] =
+                            rec.y[static_cast<std::size_t>(y0 + yy) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(x0) + static_cast<std::size_t>(xx)] =
                                 by[yy * 8 + xx];
                     for (int c = 0; c < 2; ++c) {
                         std::uint8_t* dst = (c ? rec.v : rec.u).data();
                         const std::uint8_t* pr = c ? bv : bu;
                         for (int yy = 0; yy < 4; ++yy)
                             for (int xx = 0; xx < 4; ++xx)
-                                dst[static_cast<std::size_t>(y0 / 2 + yy) * (cw / 2) + x0 / 2 + xx] =
+                                dst[static_cast<std::size_t>(y0 / 2 + yy) *
+                                        static_cast<std::size_t>(cw / 2) +
+                                    static_cast<std::size_t>(x0 / 2) +
+                                    static_cast<std::size_t>(xx)] =
                                     pr[yy * 4 + xx];
                     }
                     return;
@@ -763,39 +770,39 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 // best_kind==4 时落到下方帧内路径，p_intra 保证前缀是 B 片的 skip=0
                 // + pred_mode=1（B 片与 P 片这两个 bin 的 ctx 完全相同）。
             }
-            const codec::hevc::CuGeom g{x0, y0, 8, 8};
-            const codec::hevc::PicGeom pg{cw, f.ch, 6};
+            const media::encoder::hevc::CuGeom g{x0, y0, 8, 8};
+            const media::encoder::hevc::PicGeom pg{cw, f.ch, 6};
             // 多参考档用带 ref_idx 的候选；单参考档沿用旧版（保字节级基线）。
-            codec::hevc::PuField merge_field[codec::hevc::kMaxMergeCand];
-            codec::hevc::Mv merge_cand[codec::hevc::kMaxMergeCand];
+            media::encoder::hevc::PuField merge_field[media::encoder::hevc::kMaxMergeCand];
+            media::encoder::hevc::Mv merge_cand[media::encoder::hevc::kMaxMergeCand];
             int nb_merge = 0;
             if (pf->num_refs >= 2) {
-                nb_merge = codec::hevc::derive_merge_candidates_ex(
+                nb_merge = media::encoder::hevc::derive_merge_candidates_ex(
                     pf->mvf, g, pg, pf->max_merge_cand, merge_field);
                 for (int k = 0; k < nb_merge; ++k) merge_cand[k] = merge_field[k].mv;
             } else {
-                nb_merge = codec::hevc::derive_merge_candidates(
+                nb_merge = media::encoder::hevc::derive_merge_candidates(
                     pf->mvf, g, pg, pf->max_merge_cand, merge_cand);
             }
-            codec::hevc::Mv amvp[2];
-            int nb_amvp = codec::hevc::derive_amvp_candidates(pf->mvf, g, pg, amvp);
+            media::encoder::hevc::Mv amvp[2];
+            int nb_amvp = media::encoder::hevc::derive_amvp_candidates(pf->mvf, g, pg, amvp);
             const double lam = auto_lambda(slice_qp);
             const int cs = cw / 2;
-            const codec::hevc::CuGeom gch{x0 / 2, y0 / 2, 4, 4};
+            const media::encoder::hevc::CuGeom gch{x0 / 2, y0 / 2, 4, 4};
 
             std::uint8_t py[64] = {0}, pu8[16] = {0}, pv8[16] = {0};
             // load 按 ref_idx 选参考帧：0 → 前一帧，1 → 前两帧（多参考档）。
-            auto load = [&](codec::hevc::Mv mv, int ref_idx) {
+            auto load = [&](media::encoder::hevc::Mv mv, int ref_idx) {
                 const Yuv420* rp = (ref_idx == 1 && pf->ref1) ? pf->ref1 : pf->ref;
-                codec::hevc::mc_luma(rp->y.data(), cw, f.ch, g, mv, py, 8);
-                codec::hevc::mc_chroma(rp->u.data(), cw / 2, f.ch / 2, gch, mv, pu8, 4);
-                codec::hevc::mc_chroma(rp->v.data(), cw / 2, f.ch / 2, gch, mv, pv8, 4);
+                media::encoder::hevc::mc_luma(rp->y.data(), cw, f.ch, g, mv, py, 8);
+                media::encoder::hevc::mc_chroma(rp->u.data(), cw / 2, f.ch / 2, gch, mv, pu8, 4);
+                media::encoder::hevc::mc_chroma(rp->v.data(), cw / 2, f.ch / 2, gch, mv, pv8, 4);
             };
             auto ssd_luma = [&]() {
                 std::int64_t s = 0;
                 for (int yy = 0; yy < 8; ++yy) {
                     const std::uint8_t* srow =
-                        &f.y[static_cast<std::size_t>(y0 + yy) * cw + x0];
+                        &f.y[static_cast<std::size_t>(y0 + yy) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(x0)];
                     for (int xx = 0; xx < 8; ++xx) {
                         const int d = static_cast<int>(srow[xx]) -
                                       static_cast<int>(py[yy * 8 + xx]);
@@ -811,7 +818,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     const std::uint8_t* pr = c ? pv8 : pu8;
                     for (int yy = 0; yy < 4; ++yy) {
                         const std::uint8_t* srow =
-                            &src[static_cast<std::size_t>(y0 / 2 + yy) * cs + x0 / 2];
+                            &src[static_cast<std::size_t>(y0 / 2 + yy) * static_cast<std::size_t>(cs) + static_cast<std::size_t>(x0) / 2];
                         for (int xx = 0; xx < 4; ++xx) {
                             const int d = static_cast<int>(srow[xx]) -
                                           static_cast<int>(pr[yy * 4 + xx]);
@@ -828,8 +835,8 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
             int best_merge = 0;
             int best_mvp_flag = 0;
             int best_ref = 0;
-            codec::hevc::Mv best_mv{0, 0};
-            codec::hevc::Mv best_mvd{0, 0};
+            media::encoder::hevc::Mv best_mv{0, 0};
+            media::encoder::hevc::Mv best_mvd{0, 0};
             for (int k = 0; k < nb_merge; ++k) {
                 const int r = (pf->num_refs >= 2) ? merge_field[k].ref_idx : 0;
                 load(merge_cand[k], r);
@@ -849,10 +856,10 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
             if (pf->motion_search) {
                 const int span = 8;
                 for (int ref = 0; ref < pf->num_refs; ++ref) {
-                    codec::hevc::Mv amvp_r[2];
+                    media::encoder::hevc::Mv amvp_r[2];
                     int nb_amvp_r = 0;
                     if (pf->num_refs >= 2) {
-                        nb_amvp_r = codec::hevc::derive_amvp_candidates_ex(
+                        nb_amvp_r = media::encoder::hevc::derive_amvp_candidates_ex(
                             pf->mvf, g, pg, ref, amvp_r);
                     } else {
                         nb_amvp_r = nb_amvp;
@@ -862,16 +869,16 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     // 默认为 (0,0)，编码端必须照样搜索——否则 ref=1 永不参与，
                     // 退化成单参考空壳。
                     if (nb_amvp_r == 0) {
-                        amvp_r[0] = codec::hevc::Mv{0, 0};
+                        amvp_r[0] = media::encoder::hevc::Mv{0, 0};
                         nb_amvp_r = 1;
                     }
 
-                    codec::hevc::Mv me{0, 0};
+                    media::encoder::hevc::Mv me{0, 0};
                     std::int64_t best_sad = (static_cast<std::int64_t>(1) << 62);
                     for (int dy = -span; dy <= span; ++dy) {
                         for (int dx = -span; dx <= span; ++dx) {
-                            const codec::hevc::Mv mv{dx * codec::hevc::kMvStep,
-                                                     dy * codec::hevc::kMvStep};
+                            const media::encoder::hevc::Mv mv{dx * media::encoder::hevc::kMvStep,
+                                                     dy * media::encoder::hevc::kMvStep};
                             const int px = x0 + mv.x / 4, pyy = y0 + mv.y / 4;
                             if (px < 0 || pyy < 0 || px > cw - 8 || pyy > f.ch - 8) continue;
                             load(mv, ref);
@@ -884,11 +891,11 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     }
                     // 亚像素精搜（可选）：在整数最优 me 附近 ±4 个 1/4 单位做全搜索。
                     if (pf->subpel_me) {
-                        codec::hevc::Mv sub = me;
+                        media::encoder::hevc::Mv sub = me;
                         std::int64_t sub_sad = best_sad;
                         for (int dy = -4; dy <= 4; ++dy) {
                             for (int dx = -4; dx <= 4; ++dx) {
-                                const codec::hevc::Mv mv{me.x + dx, me.y + dy};
+                                const media::encoder::hevc::Mv mv{me.x + dx, me.y + dy};
                                 load(mv, ref);
                                 const std::int64_t sad = ssd_all();
                                 if (sad < sub_sad) {
@@ -912,7 +919,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                             j_best = j;
                         }
                     }
-                    const codec::hevc::Mv mvd{me.x - amvp_r[j_best].x, me.y - amvp_r[j_best].y};
+                    const media::encoder::hevc::Mv mvd{me.x - amvp_r[j_best].x, me.y - amvp_r[j_best].y};
                     load(me, ref);
                     // 粗估 bin 数：8 个固定元素 + MVD 分量码价 + 多参考时 ref_idx 1 bin。
                     const double bits = 8.0 + (pf->num_refs >= 2 ? 1.0 : 0.0) +
@@ -943,11 +950,11 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 best_merge = 0;
                 best_mv = merge_cand[0];
             } else if (pf->force_mode == 2) {
-                const codec::hevc::Mv pred = nb_amvp > 0 ? amvp[0] : codec::hevc::Mv{0, 0};
+                const media::encoder::hevc::Mv pred = nb_amvp > 0 ? amvp[0] : media::encoder::hevc::Mv{0, 0};
                 best_kind = 1;
                 best_mvp_flag = 0;
                 best_mv = pf->force_mv;
-                best_mvd = codec::hevc::Mv{best_mv.x - pred.x, best_mv.y - pred.y};
+                best_mvd = media::encoder::hevc::Mv{best_mv.x - pred.x, best_mv.y - pred.y};
             } else if (pf->force_mode == 3) {
                 best_kind = 2;
             } else if (pf->force_mode == 4) {
@@ -955,8 +962,8 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 // 是否与解码端一致（此时解码端的 MV 就等于它自己算出的候选 0）。
                 best_kind = 1;
                 best_mvp_flag = 0;
-                best_mv = nb_amvp > 0 ? amvp[0] : codec::hevc::Mv{0, 0};
-                best_mvd = codec::hevc::Mv{0, 0};
+                best_mv = nb_amvp > 0 ? amvp[0] : media::encoder::hevc::Mv{0, 0};
+                best_mvd = media::encoder::hevc::Mv{0, 0};
             }
             if (pf->trace) {
                 std::fprintf(stderr,
@@ -979,40 +986,42 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                                          ? merge_field[best_merge].ref_idx
                                          : best_ref;
                 pf->mvf.set_block(x0, y0, 8, 8,
-                                  codec::hevc::PuField{codec::hevc::kPredL0,
-                                                       static_cast<std::int8_t>(emit_ref), best_mv});
+                                  media::encoder::hevc::PuField{media::encoder::hevc::kPredL0,
+                                                       static_cast<std::int8_t>(emit_ref), best_mv,
+                                                       0, media::encoder::hevc::Mv{}});
                 if (best_kind == 0) {
                     pf->skip8[pu] = 1;
-                    emit(codec::hevc::kCtxSkipFlag + p_skip_inc, 1);
+                    emit(media::encoder::hevc::kCtxSkipFlag + p_skip_inc, 1);
                     // skip_flag=1 ⇒ 直接进 prediction_unit：只剩 merge_idx（ref_idx 随候选）。
-                    for (const auto& b : codec::hevc::merge_idx_bins(best_merge, pf->max_merge_cand))
+                    for (const auto& b : media::encoder::hevc::merge_idx_bins(best_merge, pf->max_merge_cand))
                         emit(b.ctx, b.val);
                 } else {
-                    emit(codec::hevc::kCtxSkipFlag + p_skip_inc, 0);
-                    emit(codec::hevc::kCtxPredMode, 0);           // pred_mode_flag=0 ⇒ MODE_INTER（=1 是 INTRA）
-                    emit(codec::hevc::kCtxPartMode, 1);           // PART_2Nx2N
-                    emit(codec::hevc::kCtxMergeFlag, 0);
+                    emit(media::encoder::hevc::kCtxSkipFlag + p_skip_inc, 0);
+                    emit(media::encoder::hevc::kCtxPredMode, 0);           // pred_mode_flag=0 ⇒ MODE_INTER（=1 是 INTRA）
+                    emit(media::encoder::hevc::kCtxPartMode, 1);           // PART_2Nx2N
+                    emit(media::encoder::hevc::kCtxMergeFlag, 0);
                     // 多参考：ref_idx_l0 在 mvd 之前（HEVC prediction_unit 顺序）。
                     // nb_refs=2 ⇒ put_ref_idx_l0 只发 1 个 ctx bin：idx0→0, idx1→1。
                     if (pf->num_refs >= 2)
-                        emit(codec::hevc::kCtxRefIdxL0, best_ref > 0 ? 1 : 0);
-                    for (const auto& b : codec::hevc::mvd_coding_bins(best_mvd.x, best_mvd.y))
+                        emit(media::encoder::hevc::kCtxRefIdxL0, best_ref > 0 ? 1 : 0);
+                    for (const auto& b : media::encoder::hevc::mvd_coding_bins(best_mvd.x, best_mvd.y))
                         emit(b.ctx, b.val);
-                    emit(codec::hevc::kCtxMvpLxFlag, best_mvp_flag);
-                    emit(codec::hevc::kCtxNoResidualData, 0);     // rqt_root_cbf = 0
+                    emit(media::encoder::hevc::kCtxMvpLxFlag, best_mvp_flag);
+                    emit(media::encoder::hevc::kCtxNoResidualData, 0);     // rqt_root_cbf = 0
                 }
                 // 重建 = 参考块拷贝/插值（与解码端 put_uni_pixels 一致）。
                 load(best_mv, emit_ref);
                 for (int yy = 0; yy < 8; ++yy)
                     for (int xx = 0; xx < 8; ++xx)
-                        rec.y[static_cast<std::size_t>(y0 + yy) * cw + x0 + xx] =
+                        rec.y[static_cast<std::size_t>(y0 + yy) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(x0) + static_cast<std::size_t>(xx)] =
                             py[yy * 8 + xx];
                 for (int c = 0; c < 2; ++c) {
                     std::uint8_t* dst = (c ? rec.v : rec.u).data();
                     const std::uint8_t* pr = c ? pv8 : pu8;
                     for (int yy = 0; yy < 4; ++yy)
                         for (int xx = 0; xx < 4; ++xx)
-                            dst[static_cast<std::size_t>(y0 / 2 + yy) * cs + x0 / 2 + xx] =
+                            dst[static_cast<std::size_t>(y0 / 2 + yy) * static_cast<std::size_t>(cs) +
+                                static_cast<std::size_t>(x0 / 2) + static_cast<std::size_t>(xx)] =
                                 pr[yy * 4 + xx];
                 }
                 return;
@@ -1023,7 +1032,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         // 8x8 预测）。故先用选定模式算整块预测，再拆成 4 个 4x4 TU 写残差。
         const int mode = (kIntraMode >= 0)
                              ? kIntraMode
-                             : codec::hevc::choose_intra_luma_mode(
+                             : media::encoder::hevc::choose_intra_luma_mode(
                                    f.y.data(), cw, rec.y.data(), cw,
                                    x0, y0, cw, f.ch, slice_qp, tu_log2,
                                    rd_lambda, &cands);
@@ -1034,13 +1043,13 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         // 其余用 SCAN_DIAG。三张扫描表与 sig_coeff ctx 表必须成套切换，否则
         // 解码端会把系放到错误的 (x,y)，整帧重建分叉。
         // log2_trafo_size>=4 时 FFmpeg 不再按帧内模式推导扫描，恒为 DIAG。
-        const auto scan_idx = (tu_log2 >= 4) ? codec::hevc::kScanDiag
-                                             : codec::hevc::scan_idx_for_intra_mode(mode);
-        const auto& st = codec::hevc::scan4x4_tables(scan_idx);
+        const auto scan_idx = (tu_log2 >= 4) ? media::encoder::hevc::kScanDiag
+                                             : media::encoder::hevc::scan_idx_for_intra_mode(mode);
+        const auto& st = media::encoder::hevc::scan4x4_tables(scan_idx);
         // CBF 的约束式 RD：发射层按「量化 level 是否全零」自动写 cbf=0/1
         // （cu_coding.cpp），故判定胜出时只需清零 level 并把编码端重建回滚成
         // 预测值。回滚必须紧跟本 TU —— 后续 TU/CU 的帧内预测会读这些样本。
-        const double rdo_slack = codec::hevc::rdo_distortion_slack();
+        const double rdo_slack = media::encoder::hevc::rdo_distortion_slack();
         // CBF 对着整块残差语法，与 TU 层 / transform_skip 同一口径，用未折减的
         // auto_lambda；模式 RD 因额外叠了模式语法 bin 才用 mode_rdo_lambda 折减。
         const double cbf_lambda = auto_lambda(slice_qp);
@@ -1071,8 +1080,8 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
             bool ok = true;
             const std::size_t rbins =
                 scan_ordered
-                    ? codec::hevc::encode_residual_4x4(lvl, &ok, scan_idx, cidx).size()
-                    : codec::hevc::encode_residual(lvl, lg, &ok, scan_idx, cidx).size();
+                    ? media::encoder::hevc::encode_residual_4x4(lvl, &ok, scan_idx, cidx).size()
+                    : media::encoder::hevc::encode_residual(lvl, lg, &ok, scan_idx, cidx).size();
             if (!ok || rbins == 0) return false;  // 本来就是 cbf=0
             const double j0 = static_cast<double>(ssd0) + cbf_lambda;  // 只写 cbf bin
             const double j1 = static_cast<double>(ssd1) +
@@ -1103,23 +1112,23 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         auto tu_rd = [&](const std::uint8_t* base, int stride, int px, int py,
                         const std::uint8_t* rec_buf, int rec_stride,
                         const std::int16_t* lvl, int lg, bool skip, int cidx,
-                        double rd_lambda) -> double {
+                        double tu_rd_lambda) -> double {
             const int n = 1 << lg;
             std::int64_t ssd = 0;
             for (int yy = 0; yy < n; ++yy)
                 for (int xx = 0; xx < n; ++xx) {
                     const std::int64_t d =
                         static_cast<std::int64_t>(
-                            base[static_cast<std::size_t>(py + yy) * stride + px + xx]) -
+                            base[static_cast<std::size_t>(py + yy) * static_cast<std::size_t>(stride) + static_cast<std::size_t>(px) + static_cast<std::size_t>(xx)]) -
                         static_cast<std::int64_t>(
-                            rec_buf[static_cast<std::size_t>(yy) * rec_stride + xx]);
+                            rec_buf[static_cast<std::size_t>(yy) * static_cast<std::size_t>(rec_stride) + static_cast<std::size_t>(xx)]);
                     ssd += d * d;
                 }
             bool ok = true;
-            const auto bins = codec::hevc::encode_residual(lvl, lg, &ok, scan_idx, cidx);
+            const auto bins = media::encoder::hevc::encode_residual(lvl, lg, &ok, scan_idx, cidx);
             if (!ok) return 1e18;
             return static_cast<double>(ssd) +
-                   rd_lambda * (static_cast<double>(bins.size()) + (skip ? 1.0 : 0.0));
+                   tu_rd_lambda * (static_cast<double>(bins.size()) + (skip ? 1.0 : 0.0));
         };
         if (tu_log2 >= 3) {
             // 8/16/32 TU：整块一次 n×n 帧内预测（8x8 含 1-2-1 参考平滑）+ 变换，
@@ -1128,21 +1137,21 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
             // 两路都用紧凑缓冲试算，绝不污染 rec（后续 TU 的预测参考它）。
             const int n = 1 << tu_log2;
             std::uint8_t pred[1024];
-            codec::hevc::predict_intra_luma(mode, rec.y.data(), cw, x0, y0, tu_log2,
+            media::encoder::hevc::predict_intra_luma(mode, rec.y.data(), cw, x0, y0, tu_log2,
                                             cw, f.ch, pred);
-            const std::uint8_t* srcb = &f.y[static_cast<std::size_t>(y0) * cw + x0];
-            std::uint8_t* recb = &rec.y[static_cast<std::size_t>(y0) * cw + x0];
+            const std::uint8_t* srcb = &f.y[static_cast<std::size_t>(y0) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(x0)];
+            std::uint8_t* recb = &rec.y[static_cast<std::size_t>(y0) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(x0)];
             const bool skip_ok = transform_skip_enabled && tu_log2 <= max_skip_log2;
             if (!skip_ok) {
                 // 默认路径逐字保留：关闭/未声明时码流与既有基线字节级一致。
-                codec::hevc::encode_tu(srcb, cw, pred, recb, cw, large_level, slice_qp,
+                media::encoder::hevc::encode_tu(srcb, cw, pred, recb, cw, large_level, slice_qp,
                                        tu_log2, /*use_dst=*/false, /*transform_skip=*/false);
             } else {
                 std::uint8_t r0[1024], r1[1024];
                 std::int16_t l0[1024], l1[1024];
-                codec::hevc::encode_tu(srcb, cw, pred, r0, n, l0, slice_qp, tu_log2,
+                media::encoder::hevc::encode_tu(srcb, cw, pred, r0, n, l0, slice_qp, tu_log2,
                                        /*use_dst=*/false, /*transform_skip=*/false);
-                codec::hevc::encode_tu(srcb, cw, pred, r1, n, l1, slice_qp, tu_log2,
+                media::encoder::hevc::encode_tu(srcb, cw, pred, r1, n, l1, slice_qp, tu_log2,
                                        /*use_dst=*/false, /*transform_skip=*/true);
                 const bool use_skip = kForceSkip ||
                     (tu_rd(srcb, cw, 0, 0, r1, n, l1, tu_log2, /*skip=*/true, 0,
@@ -1154,7 +1163,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 ts_luma[0] = use_skip ? 1 : 0;
                 for (int yy = 0; yy < n; ++yy)
                     for (int xx = 0; xx < n; ++xx)
-                        recb[static_cast<std::size_t>(yy) * cw + xx] =
+                        recb[static_cast<std::size_t>(yy) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(xx)] =
                             chosen_rec[yy * n + xx];
                 for (int k = 0; k < n * n; ++k) large_level[k] = chosen_lvl[k];
             }
@@ -1162,13 +1171,13 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
             const int tx = x0 + ((i & 1) ? 4 : 0);
             const int ty = y0 + ((i & 2) ? 4 : 0);
             std::uint8_t pred[16];
-            codec::hevc::predict_intra_luma_4x4(mode, rec.y.data(), cw, tx, ty, cw, f.ch, pred);
+            media::encoder::hevc::predict_intra_luma_4x4(mode, rec.y.data(), cw, tx, ty, cw, f.ch, pred);
             std::int16_t raster[16];
             if (!transform_skip_enabled) {
                 // 默认路径逐字保留：码流与既有基线字节级一致。
-                codec::hevc::encode_tu_4x4(
-                    &f.y[static_cast<std::size_t>(ty) * cw + tx], cw, pred,
-                    &rec.y[static_cast<std::size_t>(ty) * cw + tx], cw, raster, slice_qp,
+                media::encoder::hevc::encode_tu_4x4(
+                    &f.y[static_cast<std::size_t>(ty) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(tx)], cw, pred,
+                    &rec.y[static_cast<std::size_t>(ty) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(tx)], cw, raster, slice_qp,
                     /*use_dst=*/true);
             } else {
                 // transform_skip：逐 TU 在「DST + 常规量化」与「跳过变换 + 两段式
@@ -1177,11 +1186,11 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 std::uint8_t src4[16], r0[16], r1[16];
                 for (int yy = 0; yy < 4; ++yy)
                     for (int xx = 0; xx < 4; ++xx)
-                        src4[yy * 4 + xx] = f.y[static_cast<std::size_t>(ty + yy) * cw + tx + xx];
+                        src4[yy * 4 + xx] = f.y[static_cast<std::size_t>(ty + yy) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(tx) + static_cast<std::size_t>(xx)];
                 std::int16_t l0[16], l1[16];
-                codec::hevc::encode_tu(src4, 4, pred, r0, 4, l0, slice_qp, 2,
+                media::encoder::hevc::encode_tu(src4, 4, pred, r0, 4, l0, slice_qp, 2,
                                        /*use_dst=*/true, /*transform_skip=*/false);
-                codec::hevc::encode_tu(src4, 4, pred, r1, 4, l1, slice_qp, 2,
+                media::encoder::hevc::encode_tu(src4, 4, pred, r1, 4, l1, slice_qp, 2,
                                        /*use_dst=*/true, /*transform_skip=*/true);
                 // tu_rd 的 SSD 用 src4（连续 4x4），故传 stride=4、偏移 0。
                 const bool use_skip = kForceSkip ||
@@ -1192,7 +1201,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 ts_luma[i] = use_skip ? 1 : 0;
                 for (int yy = 0; yy < 4; ++yy)
                     for (int xx = 0; xx < 4; ++xx)
-                        rec.y[static_cast<std::size_t>(ty + yy) * cw + tx + xx] =
+                        rec.y[static_cast<std::size_t>(ty + yy) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(tx) + static_cast<std::size_t>(xx)] =
                             chosen_rec[yy * 4 + xx];
                 for (int k = 0; k < 16; ++k) raster[k] = chosen_lvl[k];
             }
@@ -1217,7 +1226,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         const int cqp = chroma_qp_from_luma(slice_qp);
         const double chroma_lambda = auto_lambda(cqp);
         const int cx = x0 / 2, cy = y0 / 2;
-        const std::size_t coff = static_cast<std::size_t>(cy) * cstride + cx;
+        const std::size_t coff = static_cast<std::size_t>(cy) * static_cast<std::size_t>(cstride) + static_cast<std::size_t>(cx);
         std::int16_t cscan[2][16] = {};
         std::int16_t chroma_large[2][256] = {};
         int chroma_cbf[2] = {0, 0};
@@ -1232,44 +1241,44 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 // 读的是整个色度平面左上角，决策失真使 QP40 的 U/V PSNR 掉到
                 // 23.7 dB（当时误判成「色度不该 skip」而整体回退）。
                 const int clg = tu_log2 - 1;
-                const int cn = 1 << clg;
+                const int chroma_n = 1 << clg;
                 std::uint8_t pred[256];
-                codec::hevc::predict_intra_luma(
+                media::encoder::hevc::predict_intra_luma(
                     mode, rec.y.data(), cw, x0, y0, clg, cw, f.ch, pred,
-                    codec::hevc::ChromaPredPlane{crec, cstride});
+                    media::encoder::hevc::ChromaPredPlane{crec, cstride});
                 if (transform_skip_enabled && clg <= max_skip_log2) {
                     std::uint8_t r0[256], r1[256];
                     std::int16_t l0[256], l1[256];
-                    codec::hevc::encode_tu(csrc + coff, cstride, pred, r0, cn, l0, cqp, clg,
+                    media::encoder::hevc::encode_tu(csrc + coff, cstride, pred, r0, chroma_n, l0, cqp, clg,
                                            /*use_dst=*/false, /*transform_skip=*/false);
-                    codec::hevc::encode_tu(csrc + coff, cstride, pred, r1, cn, l1, cqp, clg,
+                    media::encoder::hevc::encode_tu(csrc + coff, cstride, pred, r1, chroma_n, l1, cqp, clg,
                                            /*use_dst=*/false, /*transform_skip=*/true);
                     const bool use_skip = kForceSkip ||
-                        (tu_rd(csrc, cstride, cx, cy, r1, cn, l1, clg, /*skip=*/true,
+                        (tu_rd(csrc, cstride, cx, cy, r1, chroma_n, l1, clg, /*skip=*/true,
                                c + 1, chroma_lambda) <
-                         tu_rd(csrc, cstride, cx, cy, r0, cn, l0, clg, /*skip=*/false,
+                         tu_rd(csrc, cstride, cx, cy, r0, chroma_n, l0, clg, /*skip=*/false,
                                c + 1, chroma_lambda));
                     const std::uint8_t* chosen_rec = use_skip ? r1 : r0;
                     const std::int16_t* chosen_lvl = use_skip ? l1 : l0;
                     chroma_ts[c] = use_skip ? 1 : 0;
-                    for (int yy = 0; yy < cn; ++yy)
-                        for (int xx = 0; xx < cn; ++xx)
-                            crec[static_cast<std::size_t>(cy + yy) * cstride + cx + xx] =
-                                chosen_rec[yy * cn + xx];
-                    for (int k = 0; k < cn * cn; ++k)
+                    for (int yy = 0; yy < chroma_n; ++yy)
+                        for (int xx = 0; xx < chroma_n; ++xx)
+                            crec[static_cast<std::size_t>(cy + yy) * static_cast<std::size_t>(cstride) + static_cast<std::size_t>(cx) + static_cast<std::size_t>(xx)] =
+                                chosen_rec[yy * chroma_n + xx];
+                    for (int k = 0; k < chroma_n * chroma_n; ++k)
                         chroma_large[c][k] = chosen_lvl[k];
                 } else {
-                    codec::hevc::encode_tu(csrc + coff, cstride, pred, crec + coff,
+                    media::encoder::hevc::encode_tu(csrc + coff, cstride, pred, crec + coff,
                                            cstride, chroma_large[c], cqp, clg,
                                            /*use_dst=*/false, /*transform_skip=*/false);
                 }
-                for (int k = 0; k < cn * cn; ++k)
+                for (int k = 0; k < chroma_n * chroma_n; ++k)
                     if (chroma_large[c][k] != 0) chroma_cbf[c] = 1;
             } else {
                 std::uint8_t pred[16];
-                codec::hevc::predict_intra_luma_4x4(
+                media::encoder::hevc::predict_intra_luma_4x4(
                     mode, rec.y.data(), cw, x0, y0, cw, f.ch, pred,
-                    codec::hevc::ChromaPredPlane{crec, cstride});
+                    media::encoder::hevc::ChromaPredPlane{crec, cstride});
                 std::int16_t raster[16];
                 if (transform_skip_enabled) {
                     // 4x4 色度同样给 skip 一个候选；紧凑 4x4 源用于 SSD 对拍。
@@ -1278,10 +1287,10 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     for (int yy = 0; yy < 4; ++yy)
                         for (int xx = 0; xx < 4; ++xx)
                             src4[yy * 4 + xx] =
-                                csrc[static_cast<std::size_t>(cy + yy) * cstride + cx + xx];
-                    codec::hevc::encode_tu(src4, 4, pred, r0, 4, l0, cqp, 2,
+                                csrc[static_cast<std::size_t>(cy + yy) * static_cast<std::size_t>(cstride) + static_cast<std::size_t>(cx) + static_cast<std::size_t>(xx)];
+                    media::encoder::hevc::encode_tu(src4, 4, pred, r0, 4, l0, cqp, 2,
                                            /*use_dst=*/false, /*transform_skip=*/false);
-                    codec::hevc::encode_tu(src4, 4, pred, r1, 4, l1, cqp, 2,
+                    media::encoder::hevc::encode_tu(src4, 4, pred, r1, 4, l1, cqp, 2,
                                            /*use_dst=*/false, /*transform_skip=*/true);
                     const bool use_skip = kForceSkip ||
                         (tu_rd(src4, 4, 0, 0, r1, 4, l1, 2, /*skip=*/true, c + 1,
@@ -1293,11 +1302,11 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                     chroma_ts[c] = use_skip ? 1 : 0;
                     for (int yy = 0; yy < 4; ++yy)
                         for (int xx = 0; xx < 4; ++xx)
-                            crec[static_cast<std::size_t>(cy + yy) * cstride + cx + xx] =
+                            crec[static_cast<std::size_t>(cy + yy) * static_cast<std::size_t>(cstride) + static_cast<std::size_t>(cx) + static_cast<std::size_t>(xx)] =
                                 chosen_rec[yy * 4 + xx];
                     for (int k = 0; k < 16; ++k) raster[k] = chosen_lvl[k];
                 } else {
-                    codec::hevc::encode_tu_4x4(csrc + coff, cstride, pred, crec + coff,
+                    media::encoder::hevc::encode_tu_4x4(csrc + coff, cstride, pred, crec + coff,
                                                 cstride, raster, cqp, /*use_dst=*/false);
                 }
                 for (int n = 0; n < 16; ++n) {
@@ -1317,17 +1326,17 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
             std::uint8_t cpred4[2][16] = {};
             std::uint8_t cpred_large[2][256] = {};
             if (tu_log2 >= 3)
-                codec::hevc::predict_intra_luma(mode, rec.y.data(), cw, x0, y0, tu_log2,
+                media::encoder::hevc::predict_intra_luma(mode, rec.y.data(), cw, x0, y0, tu_log2,
                                                 cw, f.ch, pred_large);
             for (int c = 0; c < 2; ++c) {
                 std::uint8_t* crec = (c ? rec.v : rec.u).data();
-                const auto chroma = codec::hevc::ChromaPredPlane{crec, cstride};
+                const auto chroma = media::encoder::hevc::ChromaPredPlane{crec, cstride};
                 if (tu_log2 >= 4) {
-                    codec::hevc::predict_intra_luma(mode, rec.y.data(), cw, x0, y0,
+                    media::encoder::hevc::predict_intra_luma(mode, rec.y.data(), cw, x0, y0,
                                                     tu_log2 - 1, cw, f.ch,
                                                     cpred_large[c], chroma);
                 } else {
-                    codec::hevc::predict_intra_luma_4x4(mode, rec.y.data(), cw, x0, y0,
+                    media::encoder::hevc::predict_intra_luma_4x4(mode, rec.y.data(), cw, x0, y0,
                                                         cw, f.ch, cpred4[c], chroma);
                 }
             }
@@ -1340,9 +1349,9 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
                 const std::uint8_t* csrc = (c ? f.v : f.u).data();
                 std::uint8_t* crec = (c ? rec.v : rec.u).data();
                 const bool large_chroma = (tu_log2 >= 4);
-                const int cn = large_chroma ? (1 << (tu_log2 - 1)) : 4;
+                const int chroma_n = large_chroma ? (1 << (tu_log2 - 1)) : 4;
                 std::int16_t* lvl = large_chroma ? chroma_large[c] : cscan[c];
-                if (try_zero_cbf(csrc, cstride, crec, cstride, cx, cy, cn,
+                if (try_zero_cbf(csrc, cstride, crec, cstride, cx, cy, chroma_n,
                                  large_chroma ? cpred_large[c] : cpred4[c], lvl,
                                  large_chroma ? tu_log2 - 1 : 2, !large_chroma, c + 1,
                                  transform_skip_enabled))
@@ -1353,11 +1362,12 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         // pu / cand_up / cand_left / cands / cells 已在 emit_cu 开头算好：MPM 推导
         // 逐式对齐 FFmpeg luma_intra_pred_mode（CTB 首行取 DC、x0>0 左邻居可用，
         // 见 hevcdec.c:2264-2267 / mvs.c:49-50），且必须早于模式决策才能进 RD 代价。
-        const auto sig = codec::hevc::signal_intra_mode(mode, cands);
+        const auto sig = media::encoder::hevc::signal_intra_mode(mode, cands);
         // 大 CU 覆盖多个 8x8 PU 格，后续 CU 的 MPM 左/上邻居可能落在其中任意一格。
         for (int dy = 0; dy < cells; ++dy)
             for (int dx = 0; dx < cells; ++dx)
-                tab_ipm[(pu + static_cast<std::size_t>(dy) * cw8) + dx] =
+                tab_ipm[(pu + static_cast<std::size_t>(dy) * static_cast<std::size_t>(cw8)) +
+                        static_cast<std::size_t>(dx)] =
                     static_cast<std::uint8_t>(mode);
 
         CuIntra8x8 cu;
@@ -1391,8 +1401,8 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         // P 片里的帧内 CU 需要先写 skip_flag=0 + pred_mode_flag=1(INTRA)，故走带前缀的
         // 变体；I 片走原路径。两者后续 bin 完全一致。
         const auto bins = p_intra
-                              ? codec::hevc::encode_cu_intra_in_p_8x8(cu, p_skip_inc)
-                              : codec::hevc::encode_cu_intra_8x8(cu);
+                              ? media::encoder::hevc::encode_cu_intra_in_p_8x8(cu, p_skip_inc)
+                              : media::encoder::hevc::encode_cu_intra_8x8(cu);
         for (const auto& b : bins) emit(b.ctx, b.val);
     };
 
@@ -1430,9 +1440,12 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         // 因此 16/32 叶子仍要显式写 0，否则后续 CU 的语法全部错位。
         if (log2_cb > 3) {
             int inc = 0;
-            if (x0 > 0 && ct_depth[static_cast<std::size_t>(y0 >> 3) * cw8 + (x0 >> 3) - 1] > depth)
+            if (x0 > 0 && ct_depth[static_cast<std::size_t>(y0 >> 3) * static_cast<std::size_t>(cw8) +
+                                     static_cast<std::size_t>((x0 >> 3) - 1)] > depth)
                 ++inc;
-            if (y0 > 0 && ct_depth[static_cast<std::size_t>((y0 >> 3) - 1) * cw8 + (x0 >> 3)] > depth)
+            if (y0 > 0 && ct_depth[static_cast<std::size_t>((y0 >> 3) - 1) *
+                                     static_cast<std::size_t>(cw8) +
+                                     static_cast<std::size_t>(x0 >> 3)] > depth)
                 ++inc;
             emit(kCtxSplitCuFlag + inc, stop ? 0 : 1);
             if (!stop) {
@@ -1446,7 +1459,9 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         const int cells = 1 << (log2_cb - 3);
         for (int dy = 0; dy < cells; ++dy)
             for (int dx = 0; dx < cells; ++dx)
-                ct_depth[(static_cast<std::size_t>(y0 >> 3) + dy) * cw8 + (x0 >> 3) + dx] =
+                ct_depth[(static_cast<std::size_t>(y0 >> 3) + static_cast<std::size_t>(dy)) *
+                             static_cast<std::size_t>(cw8) +
+                         static_cast<std::size_t>(x0 >> 3) + static_cast<std::size_t>(dx)] =
                     static_cast<std::uint8_t>(depth);
     };
 
@@ -1476,7 +1491,7 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
     // pps_deblocking_filter_disabled_flag=1，编码端同步跳过 DBF，保证两端一致。
     if (deblock) {
         const int edge_period = auto_tu ? 8 : std::max(8, 1 << log2_tu);
-        const codec::hevc::DeblockConfig dbf{
+        const media::encoder::hevc::DeblockConfig dbf{
             .slice_qp = slice_qp,
             .beta_offset_div2 = 0,
             .tc_offset_div2 = 0,
@@ -1486,16 +1501,16 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
             .horz_edge = auto_tu ? horz_edge.data() : nullptr,
             .grid_w = static_cast<int>(cw8),
         };
-        codec::hevc::deblock_frame_luma(rec.y.data(), cw, f.ch, cw, dbf);
-        codec::hevc::deblock_frame_chroma(rec.u.data(), rec.v.data(),
+        media::encoder::hevc::deblock_frame_luma(rec.y.data(), cw, f.ch, cw, dbf);
+        media::encoder::hevc::deblock_frame_chroma(rec.u.data(), rec.v.data(),
                                           cw / 2, f.ch / 2, cw / 2, dbf);
     }
 
     // SAO（8.7.3）：in-loop 顺序是 DBF → SAO，故 SAO 的输入必须是上面滤波后的
     // 重建；每个 CTB 的 offset 用率失真（真实滤波 SSE + λ·bin）决策，相邻 CTB
     // 参数一致时改走 merge（只写 1 个 flag）。
-    codec::hevc::SaoTable sao;
-    codec::hevc::SaoFrameInput sao_in;
+    media::encoder::hevc::SaoTable sao;
+    media::encoder::hevc::SaoFrameInput sao_in;
     if (sao_enabled) {
         sao_in.width = cw;
         sao_in.height = f.ch;
@@ -1508,28 +1523,28 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         sao_in.stride[0] = cw;
         sao_in.stride[1] = cw / 2;
         sao_in.stride[2] = cw / 2;
-        codec::hevc::compute_sao_table(sao_in, auto_lambda(slice_qp),
+        media::encoder::hevc::compute_sao_table(sao_in, auto_lambda(slice_qp),
                                        auto_lambda(chroma_qp_from_luma(slice_qp)), &sao);
     }
 
     // 按 CTB 交织写回：sao() 在前、coding_quadtree 在后，最后是 terminate bin。
     rbsp += [&] {
         if (!sao_enabled) return cabac.finish();
-        std::vector<codec::hevc::Bin> sao_bins;
+        std::vector<media::encoder::hevc::Bin> sao_bins;
         for (int k = 0; k < total_ctb; ++k) {
             const int cx = k % ctb_w;
             const int cy = k / ctb_w;
             sao_bins.clear();
-            codec::hevc::put_sao_params(sao_bins, sao.params[static_cast<std::size_t>(k)],
+            media::encoder::hevc::put_sao_params(sao_bins, sao.params[static_cast<std::size_t>(k)],
                                         sao.slice_luma, sao.slice_chroma, cx > 0, cy > 0,
                                         sao.merge_left[static_cast<std::size_t>(k)] != 0,
                                         sao.merge_up[static_cast<std::size_t>(k)] != 0);
             for (const auto& b : sao_bins) {
-                if (b.ctx == codec::hevc::kBypassCtx) cabac.encode_bypass(b.val);
+                if (b.ctx == media::encoder::hevc::kBypassCtx) cabac.encode_bypass(b.val);
                 else cabac.encode_decision(ctx.ctx[b.ctx], b.val);
             }
             for (const auto& b : ctb_bins[static_cast<std::size_t>(k)]) {
-                if (b.ctx == codec::hevc::kBypassCtx) cabac.encode_bypass(b.val);
+                if (b.ctx == media::encoder::hevc::kBypassCtx) cabac.encode_bypass(b.val);
                 else cabac.encode_decision(ctx.ctx[b.ctx], b.val);
             }
             cabac.encode_terminate(k == total_ctb - 1 ? 1 : 0);
@@ -1543,11 +1558,11 @@ std::string build_slice_rbsp(const Yuv420& f, int slice_qp, int max_skip_log2,
         Yuv420 sao_src = rec;
         std::uint8_t* dst[3] = {rec.y.data(), rec.u.data(), rec.v.data()};
         const int dst_stride[3] = {cw, cw / 2, cw / 2};
-        codec::hevc::SaoFrameInput fin = sao_in;
+        media::encoder::hevc::SaoFrameInput fin = sao_in;
         fin.rec[0] = sao_src.y.data();
         fin.rec[1] = sao_src.u.data();
         fin.rec[2] = sao_src.v.data();
-        codec::hevc::apply_sao_table(fin, sao, dst, dst_stride);
+        media::encoder::hevc::apply_sao_table(fin, sao, dst, dst_stride);
     }
 #if defined(TERMCHART_HEVC_RECON_DUMP)  // 诊断专用：重建帧追加到指定前缀（或当前目录）
     {
@@ -1609,11 +1624,11 @@ std::string encode_hevc_intra_annexb(std::span<const Bitmap> frames, int qp,
     // 故默认（transform_skip=false）码流仍与既有 Main profile 基线字节级一致。
     const int max_skip_log2 = transform_skip ? (auto_tu ? 5 : log2_tu) : 0;
     const bool rext = (max_skip_log2 > 2);
-    codec::hevc::Vps vps;
+    media::encoder::hevc::Vps vps;
     vps.general_level_idc = level_idc;
     vps.general_profile_idc = rext ? 4 : 1;
-    out += make_nal(32, codec::hevc::write_vps(vps));  // VPS
-    codec::hevc::Sps sps;
+    out += make_nal(32, media::encoder::hevc::write_vps(vps));  // VPS
+    media::encoder::hevc::Sps sps;
     sps.general_level_idc = level_idc;
     sps.general_profile_idc = rext ? 4 : 1;
     sps.range_extension = rext;
@@ -1632,15 +1647,15 @@ std::string encode_hevc_intra_annexb(std::span<const Bitmap> frames, int qp,
     sps.max_transform_hierarchy_depth_intra =
         auto_tu ? 1 : ((log2_tu >= 3) ? 0 : 1);
     // PCM 档用默认 3，SPS 位序列与 G0 黄金基线逐字节一致；两档参数集互不影响。
-    out += make_nal(33, codec::hevc::write_sps(sps));  // SPS
+    out += make_nal(33, media::encoder::hevc::write_sps(sps));  // SPS
     // 真压缩档开启去块滤波：传默认 Pps{}（deblocking_filter_control_present_flag = 0
     // ⇒ pps_deblocking_filter_disabled_flag 推断为 0，滤波生效，且 slice header 不新增
     // 任何比特）。编码端在重建出口同步实现 DBF（见 build_intra_idr_slice 末尾），
     // 因此 "enc 重建 == dec 输出" 的逐像素判据继续成立。PCM 档同样传 Pps{}，位序列不变。
-    codec::hevc::Pps pps;
+    media::encoder::hevc::Pps pps;
     pps.transform_skip_enabled = (max_skip_log2 >= 2);
     pps.log2_max_transform_skip_block_size = (max_skip_log2 >= 2) ? max_skip_log2 : 2;
-    out += make_nal(34, codec::hevc::write_pps(pps));
+    out += make_nal(34, media::encoder::hevc::write_pps(pps));
     for (const auto& frame : frames) {
         const Yuv420 f = to_yuv(frame);
         out += make_nal(19, build_slice_rbsp(f, qp, max_skip_log2, log2_tu, sao, rdo,
@@ -1651,7 +1666,7 @@ std::string encode_hevc_intra_annexb(std::span<const Bitmap> frames, int qp,
 }
 
 // I_PCM 档：完整自包含实现。后续把 bit_writer / parameter_sets / cabac_* /
-// ctb_tree 等下沉到 image/codec/hevc/ 时，只服务真压缩档；这条 PCM 路径保持
+// ctb_tree 等下沉到 media/encoder/hevc/ 时，只服务真压缩档；这条 PCM 路径保持
 // 原样，作为 diag_hevc.py 的字节级黄金回归基线，任何一步都不许改变其码流。
 std::string encode_hevc_pcm_annexb(std::span<const Bitmap> frames) {
     if (frames.empty()) return std::string{};
@@ -1669,17 +1684,17 @@ std::string encode_hevc_pcm_annexb(std::span<const Bitmap> frames) {
     // Level 声明必须覆盖实际图像尺寸/采样率：4K 用 Level 5.1(153)，小尺寸沿用
     // 3.0(30)。把 3.0 挂在 4K 上会让硬解按错误的 DPB/码率预算拒绝码流。
     const int level_idc = (cw >= 3840 || ch >= 2160) ? 153 : 30;
-    codec::hevc::Vps vps;
+    media::encoder::hevc::Vps vps;
     vps.general_level_idc = level_idc;
-    out += make_nal(32, codec::hevc::write_vps(vps));  // VPS
-    codec::hevc::Sps sps;
+    out += make_nal(32, media::encoder::hevc::write_vps(vps));  // VPS
+    media::encoder::hevc::Sps sps;
     sps.general_level_idc = level_idc;
     sps.pic_width_in_luma_samples = cw;
     sps.pic_height_in_luma_samples = ch;
     // 4:2:0 下 CropUnitY = SubHeightC = 2，故裁掉的行数除以 2。
     sps.conf_win_bottom = (ch - H) / 2;
-    out += make_nal(33, codec::hevc::write_sps(sps));  // SPS
-    out += make_nal(34, codec::hevc::write_pps(codec::hevc::Pps{}));  // PPS
+    out += make_nal(33, media::encoder::hevc::write_sps(sps));  // SPS
+    out += make_nal(34, media::encoder::hevc::write_pps(media::encoder::hevc::Pps{}));  // PPS
     for (const auto& frame : frames) {
         const Yuv420 f = to_yuv(frame);
         out += make_nal(19, build_idr_slice(f, 26));  // IDR slice, slice QP = 26
@@ -1710,13 +1725,13 @@ std::string encode_hevc_inter_annexb(std::span<const Bitmap> frames, int qp,
     const int level_idc = (cw >= 3840 || ch >= 2160) ? 153 : 30;
 
     std::string out;
-    codec::hevc::Vps vps;
+    media::encoder::hevc::Vps vps;
     vps.general_level_idc = level_idc;
     vps.general_profile_idc = 1;
     vps.max_dec_pic_buffering_minus1 = multi_ref ? 2 : 1;  // 多参考档声明 2 个参考帧
-    out += make_nal(32, codec::hevc::write_vps(vps));
+    out += make_nal(32, media::encoder::hevc::write_vps(vps));
 
-    codec::hevc::Sps sps;
+    media::encoder::hevc::Sps sps;
     sps.general_level_idc = level_idc;
     sps.general_profile_idc = 1;
     sps.pic_width_in_luma_samples = cw;
@@ -1728,17 +1743,17 @@ std::string encode_hevc_inter_annexb(std::span<const Bitmap> frames, int qp,
     sps.max_transform_hierarchy_depth_intra = 1;      // 8x8 CU 可拆 4 个 4x4 TU
     sps.log2_max_pic_order_cnt_lsb_minus4 = 12;       // POC 位宽 16
     sps.sps_max_dec_pic_buffering_minus1 = multi_ref ? 2 : 1;
-    out += make_nal(33, codec::hevc::write_sps(sps));
+    out += make_nal(33, media::encoder::hevc::write_sps(sps));
 
-    codec::hevc::Pps pps;
+    media::encoder::hevc::Pps pps;
     pps.disable_deblocking = true;  // 必须与下面每片的 deblock=false 成对出现
-    out += make_nal(34, codec::hevc::write_pps(pps));
+    out += make_nal(34, media::encoder::hevc::write_pps(pps));
 
     const int log2_poc = sps.log2_max_pic_order_cnt_lsb_minus4 + 4;
     // DPB：ref_list[0] = POC-1（前一帧重建），ref_list[1] = POC-2（前两帧）。
     // 多参考档从 i>=2 起 ref_list[1] 才有有效帧（i==1 只有一个参考）。
     Yuv420 ref_list[2];
-    for (int i = 0; i < static_cast<int>(frames.size()); ++i) {
+    for (std::size_t i = 0; i < frames.size(); ++i) {
         const Yuv420 f = to_yuv(frames[i]);
         Yuv420 reco;
         std::string rbsp;
@@ -1755,8 +1770,8 @@ std::string encode_hevc_inter_annexb(std::span<const Bitmap> frames, int qp,
             pf.num_refs = (multi_ref && i >= 2) ? 2 : 1;
             pf.mvf.reset(cw, ch);
             pf.cw8 = cw / 8;
-            pf.skip8.assign(static_cast<std::size_t>(pf.cw8) * (ch / 8), 0);
-            pf.max_merge_cand = codec::hevc::kMaxMergeCand;
+            pf.skip8.assign(static_cast<std::size_t>(pf.cw8) * static_cast<std::size_t>(ch / 8), 0);
+            pf.max_merge_cand = media::encoder::hevc::kMaxMergeCand;
             pf.motion_search = motion_search;
             pf.subpel_me = subpel_me;
             pf.trace = std::getenv("TERMCHART_HEVC_INTER_TRACE") != nullptr;
@@ -1773,17 +1788,17 @@ std::string encode_hevc_inter_annexb(std::span<const Bitmap> frames, int qp,
                     int dx = 0, dy = 0;
                     std::sscanf(force + 4, "%d,%d", &dx, &dy);
                     pf.force_mode = 2;
-                    pf.force_mv = codec::hevc::Mv{dx, dy};
+                    pf.force_mv = media::encoder::hevc::Mv{dx, dy};
                 } else if (!std::strncmp(force, "mv:", 3)) {
                     int dx = 0, dy = 0;
                     std::sscanf(force + 3, "%d,%d", &dx, &dy);
                     pf.force_mode = 2;
-                    pf.force_mv = codec::hevc::Mv{dx * codec::hevc::kMvStep,
-                                                  dy * codec::hevc::kMvStep};
+                    pf.force_mv = media::encoder::hevc::Mv{dx * media::encoder::hevc::kMvStep,
+                                                  dy * media::encoder::hevc::kMvStep};
                 }
             }
-            rbsp = build_slice_rbsp(f, qp, 0, 2, false, false, false, &pf, i,
-                                    log2_poc, &reco);
+            rbsp = build_slice_rbsp(f, qp, 0, 2, false, false, false, &pf,
+                                    static_cast<int>(i), log2_poc, &reco);
             if (rbsp.empty()) return std::string{};
             out += make_nal(1, rbsp);  // 非 IDR（P 片）
         }
@@ -1796,7 +1811,7 @@ std::string encode_hevc_inter_annexb(std::span<const Bitmap> frames, int qp,
                 if (!reco.y.empty()) std::fwrite(reco.y.data(), 1, reco.y.size(), reco_fp);
                 if (!reco.u.empty()) std::fwrite(reco.u.data(), 1, reco.u.size(), reco_fp);
                 if (!reco.v.empty()) std::fwrite(reco.v.data(), 1, reco.v.size(), reco_fp);
-                if (i + 1 == static_cast<int>(frames.size())) {
+                if (i + 1 == frames.size()) {
                     std::fclose(reco_fp);
                     reco_fp = nullptr;
                 }
@@ -1830,14 +1845,14 @@ std::string encode_hevc_inter_b_annexb(std::span<const Bitmap> frames, int qp,
     const int level_idc = (cw >= 3840 || ch >= 2160) ? 153 : 30;
 
     std::string out;
-    codec::hevc::Vps vps;
+    media::encoder::hevc::Vps vps;
     vps.general_level_idc = level_idc;
     vps.general_profile_idc = 1;
     vps.max_dec_pic_buffering_minus1 = 3;  // 2 个参考 + 当前 + 重排序余量
     vps.max_num_reorder_pics = 1;          // B 帧必须晚于后向参考输出一帧
-    out += make_nal(32, codec::hevc::write_vps(vps));
+    out += make_nal(32, media::encoder::hevc::write_vps(vps));
 
-    codec::hevc::Sps sps;
+    media::encoder::hevc::Sps sps;
     sps.general_level_idc = level_idc;
     sps.general_profile_idc = 1;
     sps.pic_width_in_luma_samples = cw;
@@ -1851,11 +1866,11 @@ std::string encode_hevc_inter_b_annexb(std::span<const Bitmap> frames, int qp,
     sps.sps_max_dec_pic_buffering_minus1 = 3;
     // 必须让解码器知道有 1 帧重排序，否则它按解码序直接输出（I0 P2 B1 ...）。
     sps.max_num_reorder_pics = 1;
-    out += make_nal(33, codec::hevc::write_sps(sps));
+    out += make_nal(33, media::encoder::hevc::write_sps(sps));
 
-    codec::hevc::Pps pps;
+    media::encoder::hevc::Pps pps;
     pps.disable_deblocking = true;  // inter 边界的 bS 与帧内假设不同轨
-    out += make_nal(34, codec::hevc::write_pps(pps));
+    out += make_nal(34, media::encoder::hevc::write_pps(pps));
     const int log2_poc = sps.log2_max_pic_order_cnt_lsb_minus4 + 4;
 
     std::vector<Yuv420> src;
@@ -1875,8 +1890,8 @@ std::string encode_hevc_inter_b_annexb(std::span<const Bitmap> frames, int qp,
         pf.num_refs = 1;
         pf.mvf.reset(cw, ch);
         pf.cw8 = cw / 8;
-        pf.skip8.assign(static_cast<std::size_t>(pf.cw8) * (ch / 8), 0);
-        pf.max_merge_cand = codec::hevc::kMaxMergeCand;
+        pf.skip8.assign(static_cast<std::size_t>(pf.cw8) * static_cast<std::size_t>(ch / 8), 0);
+        pf.max_merge_cand = media::encoder::hevc::kMaxMergeCand;
         pf.motion_search = true;
         pf.trace = std::getenv("TERMCHART_HEVC_INTER_TRACE") != nullptr;
         if (b_slice) {
@@ -1976,4 +1991,4 @@ std::string encode_hevc_annexb(std::span<const Bitmap> frames, const EncodeOptio
     return std::string{};
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

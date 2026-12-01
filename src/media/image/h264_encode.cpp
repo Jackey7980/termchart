@@ -10,16 +10,16 @@
 #include "h264_bits.hpp"
 #include "h264_intra.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // BitWriter / 防竞争 / NAL 封装统一来自 h264_bits.hpp（底层是
 // codec/bitstream/bit_writer.hpp，与 HEVC 共用），此处不再本地重写。
-using h264_detail::add_ep;
-using h264_detail::BitWriter;
-using h264_detail::make_nal;
+using termchart::media::encoder::h264::detail::add_ep;
+using termchart::media::encoder::h264::detail::BitWriter;
+using termchart::media::encoder::h264::detail::make_nal;
 
-int clamp8(int v) { return h264_detail::clamp8(v); }
+int clamp8(int v) { return termchart::media::encoder::h264::detail::clamp8(v); }
 
 // 单帧 RGB(A) → YUV420（BT.601），并按 16 对齐补边；返回 Y/U/V 三块与编码尺寸。
 struct Yuv420 {
@@ -169,9 +169,9 @@ std::string build_idr_slice(const Yuv420& f, int idr_id) {
     return w.finish();
 }
 
-// Yuv420（本文件）与 h264_detail::YuvFrame（帧内档）字段完全同构，直接搬。
-h264_detail::YuvFrame to_intra_frame(const Yuv420& f) {
-    h264_detail::YuvFrame out;
+// Yuv420（本文件）与 termchart::media::encoder::h264::detail::YuvFrame（帧内档）字段完全同构，直接搬。
+termchart::media::encoder::h264::detail::YuvFrame to_intra_frame(const Yuv420& f) {
+    termchart::media::encoder::h264::detail::YuvFrame out;
     out.cw = f.cw;
     out.ch = f.ch;
     out.y = f.y;
@@ -204,11 +204,11 @@ std::string encode_h264_annexb(std::span<const Bitmap> frames, const EncodeOptio
     for (size_t i = 0; i < frames.size(); ++i) {
         const Yuv420 f = to_yuv(frames[i]);
         const std::string rbsp =
-            use_intra ? h264_detail::build_idr_slice_intra(to_intra_frame(f), static_cast<int>(i), 26)
+            use_intra ? termchart::media::encoder::h264::detail::build_idr_slice_intra(to_intra_frame(f), static_cast<int>(i), 26)
                       : build_idr_slice(f, static_cast<int>(i));
         out += make_nal(3, 5, rbsp);  // IDR slice
     }
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

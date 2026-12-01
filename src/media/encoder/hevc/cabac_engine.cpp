@@ -29,7 +29,7 @@
 
 #include <utility>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // I_PCM 档专用：上下文编号沿用旧的自定义表（init()）。真压缩档不经本引擎，
 // 走 CabacArith + CabacContext::init_hevc()。若这里改用 init_hevc，PCM 码流的
@@ -214,4 +214,4 @@ std::string CabacEncoder::finish() {
     return std::move(final_out_);
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

@@ -15,7 +15,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 const std::array<std::int16_t, 16> kPatterns[4] = {
     // 单个 DC 系数
@@ -72,7 +72,7 @@ TEST_CASE("hevc: residual syntax round-trips under DIAG/HORIZ/VERT") {
             std::size_t used = 0;
             CHECK(decode_residual_4x4(bins.data(), bins.size(), out, &used, idx));
             CHECK(used == bins.size());
-            for (int n = 0; n < 16; ++n) CHECK(out[n] == coeff[n]);
+            for (std::size_t n = 0; n < 16; ++n) CHECK(out[n] == coeff[n]);
         }
     }
 }
@@ -83,7 +83,8 @@ TEST_CASE("hevc: intra mode decision is deterministic, in range, and content-awa
     std::vector<std::uint8_t> ramp(kSize * kSize);
     for (int y = 0; y < kSize; ++y)
         for (int x = 0; x < kSize; ++x)
-            ramp[y * kSize + x] = static_cast<std::uint8_t>(40 + (x + y) / 2);
+            ramp[static_cast<std::size_t>(y) * static_cast<std::size_t>(kSize) +
+                 static_cast<std::size_t>(x)] = static_cast<std::uint8_t>(40 + (x + y) / 2);
 
     for (int qp : {22, 26, 34}) {
         const int flat_mode = choose_intra_luma_mode_8x8(
@@ -115,13 +116,15 @@ TEST_CASE("hevc: bottom-left extension is disabled at each CTB row bottom") {
 
     for (int y = 64; y < 72; ++y)
         for (int x = 0; x < kStride; ++x)
-            rec[static_cast<std::size_t>(y) * kStride + x] = 200;
+            rec[static_cast<std::size_t>(y) * static_cast<std::size_t>(kStride) +
+                static_cast<std::size_t>(x)] = 200;
     // mode 2 是正角度、用 L 参考，预测会读到 L[7]（bottom-left 扩展区）。
     predict_intra_luma_4x4(2, rec.data(), kStride, 8, 60, kStride, kH, a);
 
     for (int y = 64; y < 72; ++y)
         for (int x = 0; x < kStride; ++x)
-            rec[static_cast<std::size_t>(y) * kStride + x] = 0;
+            rec[static_cast<std::size_t>(y) * static_cast<std::size_t>(kStride) +
+                static_cast<std::size_t>(x)] = 0;
     predict_intra_luma_4x4(2, rec.data(), kStride, 8, 60, kStride, kH, b);
 
     for (int i = 0; i < 16; ++i) CHECK(a[i] == b[i]);
@@ -143,7 +146,7 @@ TEST_CASE("hevc: chroma residual uses c_idx>0 CABAC offsets and round-trips") {
             CHECK(decode_residual_4x4(bins.data(), bins.size(), back, &used,
                                       kScanDiag, c_idx));
             CHECK(used == bins.size());
-            for (int i = 0; i < 16; ++i) CHECK(back[i] == p[i]);
+            for (std::size_t i = 0; i < 16; ++i) CHECK(back[i] == p[i]);
         }
         // 同一份系数：亮度首 bin 不能误用色度偏移
         const auto luma = encode_residual_4x4(p.data(), nullptr, kScanDiag, 0);
@@ -158,7 +161,7 @@ TEST_CASE("hevc: chroma prediction skips luma-only DC post-filter") {
     constexpr int kStride = 16;
     std::vector<std::uint8_t> plane(kStride * kStride, 128);
     for (int x = 0; x < kStride; ++x)
-        plane[static_cast<std::size_t>(kStride) + x] = 200;  // 色度参考行 y=1
+        plane[static_cast<std::size_t>(kStride) + static_cast<std::size_t>(x)] = 200;  // 色度参考行 y=1
     for (int y = 0; y < kStride; ++y)
         plane[static_cast<std::size_t>(y) * kStride + 1] = 60;  // 参考列 x=1
     plane[static_cast<std::size_t>(kStride) + 1] = 100;

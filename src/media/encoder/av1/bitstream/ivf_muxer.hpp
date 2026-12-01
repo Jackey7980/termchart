@@ -8,12 +8,12 @@
 #include <string>
 #include <string_view>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 std::string write_ivf_header(int width, int height, int frame_rate = 30,
                              std::uint32_t frame_count = 1);
 std::string write_ivf_frame(std::string_view obu_stream, std::uint64_t timestamp = 0);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_BITSTREAM_IVF_MUXER_HPP

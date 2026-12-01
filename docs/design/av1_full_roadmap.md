@@ -81,7 +81,7 @@
 - 规划：在划分/模式/参考帧间做全局率失真搜索，配 Early Termination 控制耗时。
 - 已落地（2026-11-25）：`rdo/rdo.{hpp,cpp}` 用 16-bit CDF 自信息估码率、残差幅值估残差码率、SSD 计失真；`av1_rdo_pick_mode` 做候选模式遍历 + 码率下界/失真上界提前终止，`av1_rdo_should_split` 做划分 RD 比较。单测覆盖码率单调性、SSD、模式选择、提前终止与穷举一致性、划分决策。
 - 边界：探针编码器当前仍写死模式/划分（写码逻辑未调用 RDO 选择器），参考帧/复合模式的全量决策树属后续接线工作。
-- 真实帧入口（2026-11-27）：新增 `encoder/intra_encoder.{hpp,cpp}` 与 `image::encode_av1_ivf`，吃 RGB `Bitmap`，走 4:2:0 → 8x8 模式 RDO（区间编码器实测码率 + 重建 SSD）→ 16x16 NONE/SPLIT 决策 → 64x64 超级块铺帧 → IVF。同步修正 `write_partition_tree` 的 CDF 层级索引、子块 4x4 偏移、隐式 SPLIT 只递归单子块、NONE 节点更新划分上下文，以及 `PartitionContext` 未初始化邻居缓存的越界。公开整帧入口默认 `prediction_only=true`：只做预测选择、不写残差，已登记 5 组真实纹理帧逐像素门禁；两维都大于 64 的帧尚未与 libdav1d 对齐，入口显式拒绝。`prediction_only=false` 的残差路径仍属实验，不进一致性门禁。
+- 真实帧入口（2026-11-27）：新增 `encoder/intra_encoder.{hpp,cpp}` 与 `termchart::media::image::encode_av1_ivf`，吃 RGB `Bitmap`，走 4:2:0 → 8x8 模式 RDO（区间编码器实测码率 + 重建 SSD）→ 16x16 NONE/SPLIT 决策 → 64x64 超级块铺帧 → IVF。同步修正 `write_partition_tree` 的 CDF 层级索引、子块 4x4 偏移、隐式 SPLIT 只递归单子块、NONE 节点更新划分上下文，以及 `PartitionContext` 未初始化邻居缓存的越界。公开整帧入口默认 `prediction_only=true`：只做预测选择、不写残差，已登记 5 组真实纹理帧逐像素门禁；两维都大于 64 的帧尚未与 libdav1d 对齐，入口显式拒绝。`prediction_only=false` 的残差路径仍属实验，不进一致性门禁。
 
 ## 当前站位与推进顺序
 

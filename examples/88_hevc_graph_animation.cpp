@@ -29,9 +29,9 @@
 
 namespace {
 
-using termchart::image::Bitmap;
-using termchart::image::EncodeOptions;
-using termchart::image::encode_hevc_annexb;
+using termchart::media::image::Bitmap;
+using termchart::media::image::EncodeOptions;
+using termchart::media::image::encode_hevc_annexb;
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 2.0 * kPi;

@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // QP 合法区间 [0,51]；越界会被夹到边界。返回非零 level 个数。
 // log2_size ∈ [2,5]；transform_skip 时按 ffmpeg 两段式逆量化（净移位 10，
@@ -29,6 +29,6 @@ void dequant_4x4(const std::int16_t* level, std::int32_t* coeff, int qp);
 // RD / 码率控制用的名义量化步长（仅供代价估算，不参与码流）。
 double quant_step(int qp);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_QUANTIZE_HPP

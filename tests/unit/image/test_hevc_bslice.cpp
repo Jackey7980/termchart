@@ -23,7 +23,7 @@
 #include "src/media/encoder/hevc/cabac_syntax.hpp"
 #include "src/media/encoder/hevc/inter_coding.hpp"
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 TEST_CASE("hevc B slice: CABAC 初始化走 init_values[2]") {
     CabacContext b;
@@ -314,7 +314,7 @@ TEST_CASE("hevc B slice: PRED_L1 不发 L0 那组语法，PRED_L0 不发 L1") {
 }
 
 TEST_CASE("hevc B slice: GOP=3 码流的 NAL 结构与默认开关") {
-    using namespace termchart::image;
+    using namespace termchart::media::image;
     std::vector<Bitmap> frames;
     for (int i = 0; i < 5; ++i) {
         Bitmap b(64, 64, 4);

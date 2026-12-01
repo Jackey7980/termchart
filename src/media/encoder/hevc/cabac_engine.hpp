@@ -11,7 +11,7 @@
 
 #include "cabac_context.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 class CabacEncoder {
 public:
@@ -42,6 +42,6 @@ private:
     std::vector<Bin> seg_;    // 当前段 bin 序列：first = ctxIdx（-1 为终止 bin）
 };
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_CABAC_ENGINE_HPP

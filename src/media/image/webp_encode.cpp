@@ -22,7 +22,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // LSB-first 位写入器（先写 bit0）。
@@ -235,4 +235,4 @@ std::string encode_webp(std::span<const Bitmap> frames, const EncodeOptions&) {
     return file;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

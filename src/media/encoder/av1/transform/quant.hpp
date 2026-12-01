@@ -9,7 +9,7 @@
 #include <array>
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // dc 量化步长表（qindex 0..255）
 inline constexpr std::array<std::uint16_t, 256> kDcQuantStep = {
@@ -75,6 +75,6 @@ inline QuantSteps quant_steps_from_qindex(int qindex) {
                       static_cast<int>(kAcQuantStep[static_cast<std::size_t>(idx)])};
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_TRANSFORM_QUANT_HPP_

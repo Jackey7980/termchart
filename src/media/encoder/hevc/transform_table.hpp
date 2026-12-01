@@ -4,7 +4,7 @@
 #ifndef TERMCHART_SRC_IMAGE_CODEC_HEVC_TRANSFORM_TABLE_HPP
 #define TERMCHART_SRC_IMAGE_CODEC_HEVC_TRANSFORM_TABLE_HPP
 #include <cstdint>
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 inline constexpr std::int8_t kTr32[32][32] = {
 {64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64},
 {90,90,88,85,82,78,73,67,61,54,46,38,31,22,13,4,-4,-13,-22,-31,-38,-46,-54,-61,-67,-73,-78,-82,-85,-88,-90,-90},
@@ -39,5 +39,5 @@ inline constexpr std::int8_t kTr32[32][32] = {
 {9,-25,43,-57,70,-80,87,-90,90,-87,80,-70,57,-43,25,-9,-9,25,-43,57,-70,80,-87,90,-90,87,-80,70,-57,43,-25,9},
 {4,-13,22,-31,38,-46,54,-61,67,-73,78,-82,85,-88,90,-90,90,-90,88,-85,82,-78,73,-67,61,-54,46,-38,31,-22,13,-4},
 };
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 #endif

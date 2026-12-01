@@ -8,7 +8,7 @@
 #include <array>
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 enum class Av1Transform1d {
     Dct,
@@ -36,6 +36,6 @@ void av1_scan_order(int w, int h, int scan_type, int* rc_out);
 // 返回 64 项（行主序 8x8）权重，dav1d 的反量化式为 (dq * qm + 16) >> 5。
 std::array<std::uint8_t, 64> av1_qmatrix_8x8(int level, bool chroma);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_TRANSFORM_TRANSFORM_2D_HPP_

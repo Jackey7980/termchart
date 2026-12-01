@@ -4,7 +4,7 @@
 #include "cabac_context.hpp"
 #include "cabac_engine.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // ── BinCursor ────────────────────────────────────────────────────────────
 bool BinCursor::decision(int expect_ctx, int& val) {
@@ -530,4 +530,4 @@ bool get_inter_pred_idc(BinCursor& c, int ct_depth, bool small_pb, int& idc) {
     return true;
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

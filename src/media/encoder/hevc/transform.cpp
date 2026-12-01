@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 constexpr int kInvShift1 = 7;    // 逆变换第一级移位（列）
@@ -304,4 +304,4 @@ void inv_transform_4x4(const std::int32_t* coeff, std::int16_t* residual, bool u
     inv_transform(coeff, residual, 2, use_dst, 4);
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

@@ -1,6 +1,6 @@
 #include "ivf_muxer.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 void put_le16(std::string& out, std::uint16_t v) {
@@ -43,4 +43,4 @@ std::string write_ivf_frame(std::string_view obu_stream, std::uint64_t timestamp
     return out;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

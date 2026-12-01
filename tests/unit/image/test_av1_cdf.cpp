@@ -8,7 +8,7 @@
 #include "src/media/encoder/av1/entropy/cdf_manager.hpp"
 #include "src/media/encoder/av1/entropy/default_cdf.hpp"
 
-namespace av1 = termchart::image::codec::av1;
+namespace av1 = termchart::media::encoder::av1;
 
 TEST_CASE("av1: 默认 CDF 表可读且关键上下文非零") {
     const auto& cdf = av1::kDefaultCdf;

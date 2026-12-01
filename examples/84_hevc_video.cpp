@@ -1,6 +1,6 @@
 // 84_hevc_video.cpp —— 自写 HEVC (H.265) 视频导出端到端演示
 //
-// 走真实链路：Scene（折线图）→ gui::SceneRenderer → image::Bitmap（每帧相位偏移做动画），
+// 走真实链路：Scene（折线图）→ gui::SceneRenderer → termchart::media::image::Bitmap（每帧相位偏移做动画），
 // 再用 api::save_image 多帧重载把一串 Bitmap 封装成 HEVC MP4。验证"视频导出"缺口闭合，
 // 且产出的 MP4 能被标准播放器 / PotPlayer 播放（见 mp4_mux 的 tkhd / edts 正确性）。
 //
@@ -29,10 +29,10 @@ using termchart::Rgb;
 using termchart::Style;
 using termchart::gui::RenderOptions;
 using termchart::gui::SceneRenderer;
-using termchart::image::Bitmap;
-using termchart::image::EncodeOptions;
-using termchart::image::ImageFormat;
-using termchart::image::VideoCodec;
+using termchart::media::image::Bitmap;
+using termchart::media::image::EncodeOptions;
+using termchart::media::image::ImageFormat;
+using termchart::media::image::VideoCodec;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 
@@ -88,7 +88,7 @@ int main(int argc, char** argv) {
     const EncodeOptions eo{.fps = 12, .video_codec = VideoCodec::H265};
 
     // ctest 路径：仅校验编码非空，不落盘。
-    const std::string bytes = termchart::image::encode(frames, ImageFormat::Mp4, eo);
+    const std::string bytes = termchart::media::image::encode(frames, ImageFormat::Mp4, eo);
     if (bytes.empty()) {
         std::fprintf(stderr, "encode (HEVC MP4) produced no bytes\n");
         return 1;

@@ -18,7 +18,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::av1;
+using namespace termchart::media::encoder::av1;
 
 struct StrengthCase {
     int bs0;

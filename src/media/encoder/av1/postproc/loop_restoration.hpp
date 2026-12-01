@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 struct Av1WienerParams {
     std::int8_t h[3]{};  // 左/中/右对称三次抽头
@@ -26,6 +26,6 @@ void av1_lr_sgrproj_unit(std::uint8_t* dst, int dst_stride,
                          const std::uint8_t* src, int src_stride,
                          int w, int h, const Av1SgrParams& params);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_POSTPROC_LOOP_RESTORATION_HPP_

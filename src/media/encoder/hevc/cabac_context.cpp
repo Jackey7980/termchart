@@ -1,7 +1,7 @@
 // cabac_context.cpp —— HEVC CABAC 上下文表与状态转移（A3-1 从 hevc_encode.cpp 迁入）
 #include "cabac_context.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 // rangeTabLps：64 状态 × 4 个 range 区间（HEVC 9-bit range 模型，range∈[256,510]）。
@@ -235,4 +235,4 @@ void CabacContext::init_hevc(int slice_qp, int init_type) {
     }
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

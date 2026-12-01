@@ -5,7 +5,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 int clip_pixel(int v) { return termchart::media::encoder::gpa::clip_pixel(v); }
@@ -153,4 +153,4 @@ int intra_dy(int angle) {
     return 1;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

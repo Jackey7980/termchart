@@ -14,12 +14,12 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/encode.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 编码为完整 GIF89a 字节流。多帧 → 动画；单帧 → 静态图。空输入或帧尺寸不一致返回空串。
 TERMCHART_API std::string encode_gif(std::span<const Bitmap> frames,
                                      const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_GIF_ENCODE_HPP

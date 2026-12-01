@@ -27,7 +27,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // 8.7.2 去块滤波参数。当前编码器只会产出全 0 的 offset，字段保留是为了后续
 // cu_qp_delta / deblocking_filter_override 落地时不必改接口。
@@ -62,6 +62,6 @@ void deblock_frame_luma(std::uint8_t* y, int width, int height, int stride,
 void deblock_frame_chroma(std::uint8_t* u, std::uint8_t* v, int width, int height,
                           int stride, const DeblockConfig& cfg);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_DEBLOCKING_HPP

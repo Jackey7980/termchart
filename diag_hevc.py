@@ -56,7 +56,7 @@ def expected(x, y, phase):
     return ly & 0xFF, lu & 0xFF, lv & 0xFF
 
 
-# A2 起语法元素分散到 codec/hevc/*.cpp，静态不变量扫描必须覆盖全部实现文件；
+# A2 起语法元素分散到 media/encoder/hevc/*.cpp，静态不变量扫描必须覆盖全部实现文件；
 # 判据本身不放宽，第 6 条的码流字节/sha 基线仍是最强门禁。
 CODE_FILES = [
     "src/media/image/hevc_encode.cpp",

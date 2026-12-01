@@ -6,7 +6,7 @@
 #include "quantize.hpp"
 #include "transform.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 inline std::uint8_t clamp8(int v) {
@@ -81,4 +81,4 @@ void reconstruct_tu_4x4(const std::int16_t* level, int qp, const std::uint8_t* p
     reconstruct_tu(level, qp, pred, rec, rec_stride, 2, use_dst, false);
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

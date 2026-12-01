@@ -15,7 +15,7 @@
 
 #include "ep_nal.hpp"
 
-namespace termchart::image::codec::bitstream {
+namespace termchart::media::encoder::bitstream {
 
 // ── MSB-first 位写入器 ─────────────────────────────────────────────────
 // 用法：u()/ue()/se() 追加字段，align_zero() 只补零，byte_align() 写停止位再补零
@@ -93,6 +93,6 @@ private:
 // 8bit 饱和（重建/色彩转换共用）。
 inline int clamp_u8(int v) { return v < 0 ? 0 : (v > 255 ? 255 : v); }
 
-}  // namespace termchart::image::codec::bitstream
+}  // namespace termchart::media::encoder::bitstream
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_BITSTREAM_BIT_WRITER_HPP

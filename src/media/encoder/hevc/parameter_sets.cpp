@@ -5,7 +5,7 @@
 
 #include "../bitstream/bit_writer.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 using bitstream::BitWriter;
@@ -224,4 +224,4 @@ std::string write_pps(const Pps& pps) {
     return w.finish();
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

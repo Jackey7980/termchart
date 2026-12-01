@@ -12,7 +12,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // 独立的 Planar/DC 参考实现：mode 0 = Planar、1 = DC；mode>=2 按 DC 处理。
 // 它不是编码器生产路径 —— 角度模式一律走 predict_intra_luma_4x4。
@@ -108,6 +108,6 @@ int choose_intra_luma_mode_8x8(const std::uint8_t* src, int src_stride,
                                const std::uint8_t* rec, int rec_stride,
                                int x0, int y0, int pic_w, int pic_h, int qp);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_INTRA_PREDICTION_HPP

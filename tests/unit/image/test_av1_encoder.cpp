@@ -9,12 +9,12 @@
 #include "src/media/image/av1_encode.hpp"
 #include "src/media/encoder/av1/encoder/intra_encoder.hpp"
 
-namespace image = termchart::image;
+namespace image = termchart::media::image;
 
 namespace {
 
-image::Bitmap texture(int w, int h) {
-    image::Bitmap bitmap(static_cast<std::uint32_t>(w),
+termchart::media::image::Bitmap texture(int w, int h) {
+    termchart::media::image::Bitmap bitmap(static_cast<std::uint32_t>(w),
                          static_cast<std::uint32_t>(h), 3);
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
@@ -32,7 +32,7 @@ image::Bitmap texture(int w, int h) {
 }  // namespace
 
 TEST_CASE("av1 encoder: RGB 转 BT.601 全范围 4:2:0") {
-    image::Bitmap red(2, 2, 3);
+    termchart::media::image::Bitmap red(2, 2, 3);
     for (std::uint32_t y = 0; y < 2; ++y) {
         for (std::uint32_t x = 0; x < 2; ++x) {
             red.set(x, y, 0, 255);
@@ -40,7 +40,7 @@ TEST_CASE("av1 encoder: RGB 转 BT.601 全范围 4:2:0") {
             red.set(x, y, 2, 0);
         }
     }
-    const auto frame = termchart::image::codec::av1::bitmap_to_yuv420(red);
+    const auto frame = termchart::media::encoder::av1::bitmap_to_yuv420(red);
     REQUIRE(frame.y.size() == 4);
     REQUIRE(frame.u.size() == 1);
     REQUIRE(frame.v.size() == 1);
@@ -50,17 +50,17 @@ TEST_CASE("av1 encoder: RGB 转 BT.601 全范围 4:2:0") {
 }
 
 TEST_CASE("av1 encoder: 非整超级块尺寸显式拒绝") {
-    CHECK(image::encode_av1_ivf(texture(16, 16)).empty());
-    CHECK(image::encode_av1_ivf(texture(64, 32)).empty());
-    image::Bitmap empty;
-    CHECK(image::encode_av1_ivf(empty).empty());
+    CHECK(termchart::media::image::encode_av1_ivf(texture(16, 16)).empty());
+    CHECK(termchart::media::image::encode_av1_ivf(texture(64, 32)).empty());
+    termchart::media::image::Bitmap empty;
+    CHECK(termchart::media::image::encode_av1_ivf(empty).empty());
 }
 
 TEST_CASE("av1 encoder: 同输入同选项码流确定") {
-    const image::Bitmap src = texture(64, 64);
-    image::Av1FrameYuv a, b;
-    const std::string first = image::encode_av1_ivf(src, {}, &a);
-    const std::string second = image::encode_av1_ivf(src, {}, &b);
+    const termchart::media::image::Bitmap src = texture(64, 64);
+    termchart::media::image::Av1FrameYuv a, b;
+    const std::string first = termchart::media::image::encode_av1_ivf(src, {}, &a);
+    const std::string second = termchart::media::image::encode_av1_ivf(src, {}, &b);
     REQUIRE(first.size() > 32);
     CHECK(first == second);
     CHECK(a.y.size() == 64 * 64);
@@ -76,24 +76,24 @@ TEST_CASE("av1 encoder: 同输入同选项码流确定") {
 }
 
 TEST_CASE("av1 encoder: RDO 与划分决策改变码流") {
-    const image::Bitmap src = texture(64, 64);
-    image::Av1FrameEncodeOptions fixed;
+    const termchart::media::image::Bitmap src = texture(64, 64);
+    termchart::media::image::Av1FrameEncodeOptions fixed;
     fixed.rdo_mode = false;
     fixed.rdo_partition = false;
-    image::Av1FrameEncodeOptions no_split;
+    termchart::media::image::Av1FrameEncodeOptions no_split;
     no_split.rdo_partition = false;
 
-    const std::string rdo = image::encode_av1_ivf(src);
-    const std::string fixed_stream = image::encode_av1_ivf(src, fixed);
-    const std::string no_split_stream = image::encode_av1_ivf(src, no_split);
+    const std::string rdo = termchart::media::image::encode_av1_ivf(src);
+    const std::string fixed_stream = termchart::media::image::encode_av1_ivf(src, fixed);
+    const std::string no_split_stream = termchart::media::image::encode_av1_ivf(src, no_split);
     REQUIRE(rdo.size() > 32);
     CHECK(fixed_stream != rdo);
     CHECK(no_split_stream != rdo);
 }
 
 TEST_CASE("av1 encoder: 未闭合的二维放大帧显式拒绝") {
-    image::Av1FrameEncodeOptions options;
+    termchart::media::image::Av1FrameEncodeOptions options;
     CHECK(options.prediction_only);
-    CHECK(image::encode_av1_ivf(texture(128, 128), options).empty());
-    CHECK(!image::encode_av1_ivf(texture(128, 64), options).empty());
+    CHECK(termchart::media::image::encode_av1_ivf(texture(128, 128), options).empty());
+    CHECK(!termchart::media::image::encode_av1_ivf(texture(128, 64), options).empty());
 }

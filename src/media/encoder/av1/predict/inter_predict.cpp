@@ -6,7 +6,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 int clip_pixel(int v) { return termchart::media::encoder::gpa::clip_pixel(v); }
@@ -599,4 +599,4 @@ WarpMotionParams derive_warp_motion(const WarpSample* samples, int np,
     return wm;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

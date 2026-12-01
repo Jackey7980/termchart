@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // src / rec 为 8bit 平面（各自 stride）；pred 为 n×n 行优先预测块（n = 1<<log2_size）。
 // use_dst：仅 4x4 亮度帧内有效（DST-VII），其余一律 DCT-II。
@@ -31,6 +31,6 @@ void reconstruct_tu_4x4(const std::int16_t* level, int qp,
                         const std::uint8_t* pred, std::uint8_t* rec,
                         int rec_stride, bool use_dst);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_TRANSQUANT_HPP

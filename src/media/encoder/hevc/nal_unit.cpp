@@ -5,7 +5,7 @@
 
 #include "../bitstream/ep_nal.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 std::string make_nal(int type, const std::string& rbsp) {
     const unsigned header = (static_cast<unsigned>(type) << 9) | 1u;  // layer=0, temporal=1
@@ -16,4 +16,4 @@ std::string make_nal(int type, const std::string& rbsp) {
     return bitstream::annexb_nal(hdr, 2, rbsp);
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

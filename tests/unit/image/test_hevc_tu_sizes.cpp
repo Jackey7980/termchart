@@ -20,8 +20,8 @@
 #include "termchart/media/image/hevc_encode.hpp"
 
 namespace {
-using namespace termchart::image;
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::image;
+using namespace termchart::media::encoder::hevc;
 
 // 伪随机但确定的量化 level：覆盖稀疏、密集、大幅值（Rice escape）、负号。
 std::vector<std::int16_t> make_coeff(int log2_size, int kind) {
@@ -104,7 +104,8 @@ TEST_CASE("hevc: generalized residual keeps the 4x4 bin sequence unchanged") {
         for (int kind = 0; kind < 3; ++kind) {
             const auto coeff = make_coeff(2, kind);  // 行主序
             std::int16_t scanned[16];
-            for (int n = 0; n < 16; ++n) scanned[n] = coeff[st.y[n] * 4 + st.x[n]];
+            for (std::size_t n = 0; n < 16; ++n)
+                scanned[n] = coeff[static_cast<std::size_t>(st.y[n] * 4 + st.x[n])];
             const auto a = encode_residual(coeff.data(), 2, nullptr, scan, 0);
             const auto b = encode_residual_4x4(scanned, nullptr, scan, 0);
             REQUIRE(a.size() == b.size());
@@ -121,7 +122,8 @@ TEST_CASE("hevc: size-generic intra prediction equals the 4x4 production path") 
     std::array<std::uint8_t, kStride * kStride> rec{};
     for (int y = 0; y < kStride; ++y)
         for (int x = 0; x < kStride; ++x)
-            rec[static_cast<std::size_t>(y) * kStride + x] =
+            rec[static_cast<std::size_t>(y) * static_cast<std::size_t>(kStride) +
+                static_cast<std::size_t>(x)] =
                 static_cast<std::uint8_t>(40 + ((x * 7 + y * 11) % 160));
     for (int mode = 0; mode < 35; ++mode) {
         std::array<std::uint8_t, 16> a{}, b{};
@@ -151,7 +153,9 @@ TEST_CASE("hevc: TU size option changes SPS and keeps the 4x4 default bitstream"
         for (int x = 0; x < 64; ++x) {
             const auto v = static_cast<std::uint8_t>(60 + ((x / 8 + y / 8) & 1) * 60 +
                                                      (x % 8) * 3);
-            for (int c = 0; c < 4; ++c) bmp.set(x, y, c, v);
+            for (int c = 0; c < 4; ++c)
+                bmp.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
+                        static_cast<std::uint8_t>(c), v);
         }
     std::vector<Bitmap> frames = {bmp};
     std::array<std::string, 4> bs;
@@ -179,7 +183,9 @@ TEST_CASE("hevc: auto TU mode (0) is valid, distinct and fails loud on bad value
         for (int x = 0; x < 128; ++x) {
             const int flat = (x / 32 + y / 32) & 1;
             const auto v = static_cast<std::uint8_t>(flat ? 120 : 40 + ((x ^ y) & 15) * 6);
-            for (int c = 0; c < 4; ++c) bmp.set(x, y, c, v);
+            for (int c = 0; c < 4; ++c)
+                bmp.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
+                        static_cast<std::uint8_t>(c), v);
         }
     std::vector<Bitmap> frames = {bmp};
     auto enc = [&](int tu) {
@@ -206,7 +212,8 @@ TEST_CASE("hevc: intra mode decision is sized by the real TU") {
     std::array<std::uint8_t, kS * kS> src{};
     for (int y = 0; y < kS; ++y)
         for (int x = 0; x < kS; ++x)
-            src[static_cast<std::size_t>(y) * kS + x] =
+            src[static_cast<std::size_t>(y) * static_cast<std::size_t>(kS) +
+                static_cast<std::size_t>(x)] =
                 static_cast<std::uint8_t>(30 + x / 2);  // 水平渐变
     std::array<std::uint8_t, kS * kS> rec{};
     rec.fill(80);

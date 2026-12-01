@@ -15,7 +15,7 @@
 
 #include "termchart/media/encoder/gpa/metrics.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 int log2_of(int n) {
@@ -268,8 +268,8 @@ static void predict_intra_impl(int mode, const std::uint8_t* rec, int stride,
     // src[(x) + stride*(y)] 同义；扩展参考同样用 TU 位置，不跨 CU。
     const int plane_stride = is_chroma ? chroma.stride : stride;
     const std::uint8_t* src = is_chroma
-        ? chroma.rec + static_cast<std::size_t>(py) * plane_stride + px
-        : rec + static_cast<std::size_t>(y0) * stride + x0;
+        ? chroma.rec + static_cast<std::size_t>(py) * static_cast<std::size_t>(plane_stride) + static_cast<std::size_t>(px)
+        : rec + static_cast<std::size_t>(y0) * static_cast<std::size_t>(stride) + static_cast<std::size_t>(x0);
     const auto POS = [&](int x, int y) -> int { return src[x + y * plane_stride]; };
 
     if (cand_up_left) { L[-1] = POS(-1, -1); T[-1] = L[-1]; }
@@ -361,8 +361,8 @@ static void predict_intra_impl(int mode, const std::uint8_t* rec, int stride,
         static const int inv[] = {-4096, -1638, -910, -630, -482, -390, -315, -256,
                                   -315, -390, -482, -630, -910, -1638, -4096};
         const int angle = ap[mode - 2];
-        std::vector<int> refbuf(3 * size + 4);
-        int* ref_tmp = &refbuf[size];
+        std::vector<int> refbuf(static_cast<std::size_t>(3 * size + 4));
+        int* ref_tmp = &refbuf[static_cast<std::size_t>(size)];
         const int* ref;
         const int last = (size * angle) >> 5;
         if (mode >= 18) {  // 垂直类（参考 top）
@@ -455,8 +455,8 @@ int choose_intra_luma_mode(const std::uint8_t* src, int src_stride,
         if (y < 0 || y >= pic_h) continue;
         for (int x = x0 - 1; x <= x0 + reach - 1; ++x) {
             if (x < 0 || x >= pic_w) continue;
-            trial[static_cast<std::size_t>(y) * pic_w + x] =
-                rec[static_cast<std::size_t>(y) * rec_stride + x];
+            trial[static_cast<std::size_t>(y) * static_cast<std::size_t>(pic_w) + static_cast<std::size_t>(x)] =
+                rec[static_cast<std::size_t>(y) * static_cast<std::size_t>(rec_stride) + static_cast<std::size_t>(x)];
         }
     }
 
@@ -472,8 +472,8 @@ int choose_intra_luma_mode(const std::uint8_t* src, int src_stride,
     for (int mode = 0; mode < 35; ++mode) {
         // 每个候选模式都从同一份「本 CU 尚未重建」的基准出发（只回滚本 CU）。
         for (int y = 0; y < cu; ++y)
-            std::memcpy(&trial[static_cast<std::size_t>(y0 + y) * pic_w + x0],
-                        &rec[static_cast<std::size_t>(y0 + y) * rec_stride + x0],
+            std::memcpy(&trial[static_cast<std::size_t>(y0 + y) * static_cast<std::size_t>(pic_w) + static_cast<std::size_t>(x0)],
+                        &rec[static_cast<std::size_t>(y0 + y) * static_cast<std::size_t>(rec_stride) + static_cast<std::size_t>(x0)],
                         static_cast<std::size_t>(cu));
 
         long long ssd = 0;
@@ -486,26 +486,26 @@ int choose_intra_luma_mode(const std::uint8_t* src, int src_stride,
                 predict_intra_luma_4x4(mode, trial.data(), pic_w, tx, ty, pic_w, pic_h,
                                        pred.data());
                 std::int16_t l16[16];
-                encode_tu_4x4(&src[static_cast<std::size_t>(ty) * src_stride + tx], src_stride,
-                              pred.data(), &trial[static_cast<std::size_t>(ty) * pic_w + tx],
+                encode_tu_4x4(&src[static_cast<std::size_t>(ty) * static_cast<std::size_t>(src_stride) + static_cast<std::size_t>(tx)], src_stride,
+                              pred.data(), &trial[static_cast<std::size_t>(ty) * static_cast<std::size_t>(pic_w) + static_cast<std::size_t>(tx)],
                               pic_w, l16, qp, /*use_dst=*/true);
                 if (rd_lambda > 0.0)
                     std::memcpy(level4[i], l16, sizeof(l16));
                 ssd += termchart::media::encoder::gpa::calc_ssd<long long>(
-                    &src[static_cast<std::size_t>(ty) * src_stride + tx], src_stride,
-                    &trial[static_cast<std::size_t>(ty) * pic_w + tx], pic_w, 4, 4);
+                    &src[static_cast<std::size_t>(ty) * static_cast<std::size_t>(src_stride) + static_cast<std::size_t>(tx)], src_stride,
+                    &trial[static_cast<std::size_t>(ty) * static_cast<std::size_t>(pic_w) + static_cast<std::size_t>(tx)], pic_w, 4, 4);
             }
         } else {
             // 单个大 TU：预测尺寸与变换尺寸都等于真实 TU，避免用 4x4 失真模型挑模式。
             predict_intra_luma(mode, trial.data(), pic_w, x0, y0, tu_log2, pic_w, pic_h,
                                pred.data());
-            encode_tu(&src[static_cast<std::size_t>(y0) * src_stride + x0], src_stride,
-                      pred.data(), &trial[static_cast<std::size_t>(y0) * pic_w + x0], pic_w,
+            encode_tu(&src[static_cast<std::size_t>(y0) * static_cast<std::size_t>(src_stride) + static_cast<std::size_t>(x0)], src_stride,
+                      pred.data(), &trial[static_cast<std::size_t>(y0) * static_cast<std::size_t>(pic_w) + static_cast<std::size_t>(x0)], pic_w,
                       level.data(), qp, tu_log2, /*use_dst=*/false,
                       /*transform_skip=*/false);
             ssd += termchart::media::encoder::gpa::calc_ssd<long long>(
-                &src[static_cast<std::size_t>(y0) * src_stride + x0], src_stride,
-                &trial[static_cast<std::size_t>(y0) * pic_w + x0], pic_w, cu, cu);
+                &src[static_cast<std::size_t>(y0) * static_cast<std::size_t>(src_stride) + static_cast<std::size_t>(x0)], src_stride,
+                &trial[static_cast<std::size_t>(y0) * static_cast<std::size_t>(pic_w) + static_cast<std::size_t>(x0)], pic_w, cu, cu);
         }
         double cost = static_cast<double>(ssd);
         if (rd_lambda > 0.0) {
@@ -563,4 +563,4 @@ int choose_intra_luma_mode_8x8(const std::uint8_t* src, int src_stride,
                                   qp, /*tu_log2=*/2);
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

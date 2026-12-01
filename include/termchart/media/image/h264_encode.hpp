@@ -14,11 +14,11 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/encode.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 输出 Annex-B 字节流：SPS + PPS + 每帧一个 IDR slice（I_PCM 宏块）。空输入返回空串。
 TERMCHART_API std::string encode_h264_annexb(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_H264_ENCODE_HPP

@@ -28,10 +28,10 @@ using termchart::Color;
 using termchart::Point;
 using termchart::Rgb;
 using termchart::Style;
-using termchart::image::Bitmap;
-using termchart::image::EncodeOptions;
-using termchart::image::ImageFormat;
-using termchart::image::VideoCodec;
+using termchart::media::image::Bitmap;
+using termchart::media::image::EncodeOptions;
+using termchart::media::image::ImageFormat;
+using termchart::media::image::VideoCodec;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 using termchart::gui::RenderOptions;
@@ -222,7 +222,7 @@ int main(int argc, char** argv) {
     const Bitmap outro = render_u(1.0, 1.0, "DONE");
     for (int i = 0; i < kLeadOutFrames; ++i) frames.push_back(outro);
 
-    const std::string bytes = termchart::image::encode(frames, ImageFormat::Mp4, eo);
+    const std::string bytes = termchart::media::image::encode(frames, ImageFormat::Mp4, eo);
     if (bytes.empty()) {
         std::fprintf(stderr, "encode (HEVC MP4) produced no bytes\n");
         return 1;
