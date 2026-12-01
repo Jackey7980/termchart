@@ -30,11 +30,13 @@ struct RdoModeResult {
 RdoModeResult av1_rdo_pick_mode(const std::uint8_t* src,
                                 const std::uint8_t* candidates,
                                 int n_candidates, const std::uint16_t* mode_cdf,
-                                double lambda, bool early_exit);
+                                double lambda, bool early_exit,
+                                int n_samples = 64);
 
 // 划分决策：两个子块预测 vs 整块预测的 RD 比较；返回 true 表示应继续划分。
 bool av1_rdo_should_split(const std::uint8_t* src, const std::uint8_t* whole,
-                          const std::uint8_t* parts, int n, double lambda);
+                          const std::uint8_t* parts, int n, double lambda,
+                          double whole_bits = 1.0, double split_bits = 4.0);
 
 // 8x8 整数运动搜索：ref 指向参考帧中与当前块左上对齐的位置，MV 用整像素
 // 偏移 (mv_x, mv_y)，搜索范围 [−range, range]，超出参考帧的候选跳过。

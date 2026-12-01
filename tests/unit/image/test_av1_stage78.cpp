@@ -8,7 +8,7 @@
 #include "src/media/encoder/av1/postproc/loop_restoration.hpp"
 #include "src/media/encoder/av1/rdo/rdo.hpp"
 
-using namespace termchart::image::codec::av1;
+using namespace termchart::media::encoder::av1;
 
 TEST_CASE("av1 cdef: direction search and strength-zero no-op") {
     std::array<std::uint8_t, 64> img{};
@@ -41,7 +41,7 @@ TEST_CASE("av1 cdef: filtering stays inside the min/max neighborhood") {
 
 TEST_CASE("av1 loop restoration: zero weights are no-ops") {
     std::array<std::uint8_t, 64> src{}, dst{};
-    for (int i = 0; i < 64; ++i) src[static_cast<std::size_t>(i)] = (i * 13) & 255;
+    for (int i = 0; i < 64; ++i) src[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((i * 13) & 255);
     av1_lr_wiener_unit(dst.data(), 8, src.data(), 8, 8, 8, Av1WienerParams{});
     CHECK(dst == src);
     dst.fill(0);
@@ -81,6 +81,11 @@ TEST_CASE("av1 rdo: symbol bits, SSD and mode decision") {
     CHECK(best.distortion == 0);
     const auto greedy = av1_rdo_pick_mode(src.data(), cands.data(), 2, cdf, 1.0, false);
     CHECK(greedy.mode == best.mode);
+
+    // 深度接线：可变样本数与显式码率参数。
+    const auto small = av1_rdo_pick_mode(src.data(), cands.data(), 2, cdf, 1.0, false, 16);
+    CHECK(small.mode == 0);
+    CHECK(small.distortion == 0);
 
     // 整块预测完美时应拒绝划分；四块预测完美时应接受。
     std::array<std::uint8_t, 64> parts{};
