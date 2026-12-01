@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 struct SequenceHeaderConfig {
     int width = 8;
@@ -73,6 +73,6 @@ std::string write_frame_header(const FrameHeaderConfig& cfg);
 std::string write_sequence_header_inter(const SequenceHeaderConfig& cfg);
 std::string write_frame_header_inter(const FrameHeaderConfig& cfg);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_BITSTREAM_HEADERS_HPP

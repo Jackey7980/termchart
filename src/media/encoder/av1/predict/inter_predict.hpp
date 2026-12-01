@@ -6,7 +6,7 @@
 #include <array>
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 enum class InterpFilter {
     Regular = 0,
@@ -131,6 +131,6 @@ void inter_predict_chroma(const std::uint8_t* u, const std::uint8_t* v,
                           int dst_stride, int w, int h, int mv_x, int mv_y,
                           InterpFilter filter = InterpFilter::Regular);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_IMAGE_CODEC_AV1_PREDICT_INTER_PREDICT_HPP_

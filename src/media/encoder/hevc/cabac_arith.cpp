@@ -6,7 +6,7 @@
 //   与语法层；本项目 I_PCM 段已用 FFmpeg 模型逐位验证过同一套 range/low 语义。
 #include "cabac_arith.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 void CabacArith::init() {
     low_ = 0;
@@ -50,7 +50,7 @@ void CabacArith::encode_decision(CtxModel& ctx, int bin) {
     range_ -= r_lps;
     const bool lps = (bin != (s & 1));
     if (lps) {
-        low_ += range_;
+        low_ += static_cast<std::uint32_t>(range_);
         range_ = r_lps;
     }
     ctx.state = next_state(s, lps);
@@ -59,7 +59,7 @@ void CabacArith::encode_decision(CtxModel& ctx, int bin) {
 
 void CabacArith::encode_bypass(int bin) {
     low_ <<= 1;
-    if (bin) low_ += range_;
+    if (bin) low_ += static_cast<std::uint32_t>(range_);
     ++queue_;
     put_byte();
 }
@@ -98,4 +98,4 @@ std::string CabacArith::finish() {
     return out_;
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

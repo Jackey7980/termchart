@@ -15,7 +15,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 // 8×8 单 CTB 画面：行主序，stride = 8。
 struct Plane8 {
@@ -157,7 +157,8 @@ TEST_CASE("hevc sao: BO 只改 4 个连续 band") {
     const int want[8] = {104, 105, 118, 123, 8, 0, 255, 100};
     for (int y = 0; y < 8; ++y)
         for (int x = 0; x < 8; ++x)
-            CHECK(f.dst[static_cast<std::size_t>(y) * 8 + x] == want[x]);
+            CHECK(f.dst[static_cast<std::size_t>(y) * 8 + static_cast<std::size_t>(x)] ==
+                  want[x]);
 }
 
 TEST_CASE("hevc sao: EO 水平方向逐类别核对 edgeIdx→offset 映射") {
@@ -170,7 +171,8 @@ TEST_CASE("hevc sao: EO 水平方向逐类别核对 edgeIdx→offset 映射") {
     const int want[8] = {100, 106, 100, 93, 99, 102, 116, 60};
     for (int y = 0; y < 8; ++y)
         for (int x = 0; x < 8; ++x)
-            CHECK(f.dst[static_cast<std::size_t>(y) * 8 + x] == want[x]);
+            CHECK(f.dst[static_cast<std::size_t>(y) * 8 + static_cast<std::size_t>(x)] ==
+                  want[x]);
 }
 
 TEST_CASE("hevc sao: eo_class 2 是 135°、3 是 45°（方向对调回归）") {
@@ -179,16 +181,17 @@ TEST_CASE("hevc sao: eo_class 2 是 135°、3 是 45°（方向对调回归）")
     Plane8 f;
     for (int y = 0; y < 8; ++y)
         for (int x = 0; x < 8; ++x)
-            f.src[static_cast<std::size_t>(y) * 8 + x] = (x + y < 7) ? 100 : 120;
+            f.src[static_cast<std::size_t>(y) * 8 + static_cast<std::size_t>(x)] =
+                (x + y < 7) ? 100 : 120;
 
     const int abs[4] = {0, 0, 5, 0};  // 只给 edgeIdx3 一个 -5
     f.filter(edge_params(abs, 3));  // 45°：所有样本 cat2，画面不变
-    for (int i = 0; i < 64; ++i) CHECK(f.dst[static_cast<std::size_t>(i)] == f.src[i]);
+    for (std::size_t i = 0; i < 64; ++i) CHECK(f.dst[i] == f.src[i]);
 
     f.filter(edge_params(abs, 2));  // 135°：跨阶跃的两条对角线吃 -5
     for (int y = 0; y < 8; ++y) {
         for (int x = 0; x < 8; ++x) {
-            const std::size_t i = static_cast<std::size_t>(y) * 8 + x;
+            const std::size_t i = static_cast<std::size_t>(y) * 8 + static_cast<std::size_t>(x);
             const bool inside = x >= 1 && x <= 6 && y >= 1 && y <= 6;
             const bool crossed = x + y == 7 || x + y == 8;
             const int want = static_cast<int>(f.src[i]) - ((inside && crossed) ? 5 : 0);
@@ -202,7 +205,8 @@ TEST_CASE("hevc sao: 局部 dst 原点（dst_x0=64）不越界、不按绝对坐
     std::vector<std::uint8_t> src(static_cast<std::size_t>(kPicW) * kPicH, 0);
     for (int y = 0; y < kPicH; ++y)
         for (int x = 0; x < kPicW; ++x)
-            src[static_cast<std::size_t>(y) * kPicW + x] = (x % 2 == 0) ? 100 : 110;
+            src[static_cast<std::size_t>(y) * static_cast<std::size_t>(kPicW) +
+                static_cast<std::size_t>(x)] = (x % 2 == 0) ? 100 : 110;
     // 尾部 16 B 哨兵：EDGE 若误用 drow[x]（x 到 127）会踩到它们。
     std::vector<std::uint8_t> dst(static_cast<std::size_t>(kCtbW) * kPicH + 16, 0xAA);
 
@@ -215,8 +219,10 @@ TEST_CASE("hevc sao: 局部 dst 原点（dst_x0=64）不越界、不按绝对坐
             const int abs_x = kCtbW + x;
             const int want = (abs_x % 2 == 0 && abs_x >= 1 && abs_x < kPicW - 1)
                                  ? 101
-                                 : src[static_cast<std::size_t>(y) * kPicW + abs_x];
-            CHECK(dst[static_cast<std::size_t>(y) * kCtbW + x] == want);
+                                 : src[static_cast<std::size_t>(y) * static_cast<std::size_t>(kPicW) +
+                                      static_cast<std::size_t>(abs_x)];
+            CHECK(dst[static_cast<std::size_t>(y) * static_cast<std::size_t>(kCtbW) +
+                      static_cast<std::size_t>(x)] == want);
         }
     }
     for (std::size_t i = static_cast<std::size_t>(kCtbW) * kPicH; i < dst.size(); ++i)

@@ -22,7 +22,7 @@
 #include "src/media/encoder/hevc/parameter_sets.hpp"
 
 namespace {
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 // 构造一个所有 6 个 TU 都有残差的 CU，便于精确数 flag bin。
 struct Fixture {

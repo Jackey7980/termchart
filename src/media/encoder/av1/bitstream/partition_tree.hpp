@@ -8,7 +8,7 @@
 
 #include "../entropy/range_coder.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 enum class PartitionType : unsigned {
     None = 0,
@@ -65,6 +65,6 @@ PartitionNode read_partition_tree(RangeDecoder& dec, PartitionCdf cdf,
                                   PartitionContext& ctx, int mi_row, int mi_col,
                                   int size_log2);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif

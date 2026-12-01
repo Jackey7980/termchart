@@ -32,7 +32,7 @@
 
 #include "cabac_syntax.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 enum : int {
     kSaoNotApplied = 0,
@@ -121,6 +121,6 @@ void compute_sao_table(const SaoFrameInput& in, double lambda_luma,
 void apply_sao_table(const SaoFrameInput& in, const SaoTable& table,
                      std::uint8_t* const dst[3], const int dst_stride[3]);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_SAO_HPP

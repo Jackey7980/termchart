@@ -4,7 +4,7 @@
 #include "cabac_context.hpp"
 #include "residual_coding.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 namespace {
 
@@ -339,4 +339,4 @@ std::vector<Bin> encode_cu_intra_in_p_8x8(const CuIntra8x8& cu, int skip_ctx_inc
     return out;
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

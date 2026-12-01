@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 enum class ObuType : std::uint8_t {
     SequenceHeader = 1,
@@ -39,6 +39,6 @@ std::string make_temporal_delimiter();
 bool read_obu(std::string_view bytes, std::size_t pos, ObuType& type,
               std::string_view& payload, std::size_t& consumed);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_BITSTREAM_OBU_HEADER_HPP

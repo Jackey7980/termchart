@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // 规范分界值：r_hi8 是当前 range 的高 8 位，cdf 是 Q15 逆累积值。
 inline unsigned range_split(unsigned r_hi8, unsigned cdf, unsigned remaining) {
@@ -76,6 +76,6 @@ private:
     int cnt_ = -15;  // 窗口内已确定但尚未消费的位数
 };
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_ENTROPY_RANGE_CODER_HPP

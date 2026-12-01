@@ -18,7 +18,7 @@
 #include "h264_bits.hpp"
 #include "h264_cavlc_tables.hpp"
 
-namespace termchart::image::h264_detail {
+namespace termchart::media::encoder::h264::detail {
 namespace {
 
 // ── 量化表 ────────────────────────────────────────────────────────────────
@@ -348,15 +348,15 @@ struct FrameEnc {
         bh = mbs_y * 4;
         cbw = mbs_x * 2;
         cbh = mbs_y * 2;
-        ry.assign(static_cast<size_t>(f.cw) * f.ch, 0);
+        ry.assign(static_cast<size_t>(f.cw) * static_cast<size_t>(f.ch), 0);
         const int cs = f.cw / 2;
         const int ch2 = f.ch / 2;
-        ru.assign(static_cast<size_t>(cs) * ch2, 0);
-        rv.assign(static_cast<size_t>(cs) * ch2, 0);
-        mode_y.assign(static_cast<size_t>(bw) * bh, 2);
-        tc_y.assign(static_cast<size_t>(bw) * bh, 0);
-        tc_u.assign(static_cast<size_t>(cbw) * cbh, 0);
-        tc_v.assign(static_cast<size_t>(cbw) * cbh, 0);
+        ru.assign(static_cast<size_t>(cs) * static_cast<size_t>(ch2), 0);
+        rv.assign(static_cast<size_t>(cs) * static_cast<size_t>(ch2), 0);
+        mode_y.assign(static_cast<size_t>(bw) * static_cast<size_t>(bh), 2);
+        tc_y.assign(static_cast<size_t>(bw) * static_cast<size_t>(bh), 0);
+        tc_u.assign(static_cast<size_t>(cbw) * static_cast<size_t>(cbh), 0);
+        tc_v.assign(static_cast<size_t>(cbw) * static_cast<size_t>(cbh), 0);
     }
 };
 
@@ -371,7 +371,8 @@ int luma_block(FrameEnc& f, int bx, int by, int16_t* z_out) {
         a[i] = has_t ? rec[(py - 1) * rs + px + i] : 128;
         b[i] = has_l ? rec[(py + i) * rs + px - 1] : 128;
     }
-    const uint8_t* sp = f.src.y.data() + static_cast<size_t>(py) * rs + px;
+    const uint8_t* sp = f.src.y.data() + static_cast<size_t>(py) * static_cast<size_t>(rs) +
+                        static_cast<size_t>(px);
     int16_t pred[16];
     int best = kDc;
     int best_sad = -1;
@@ -403,11 +404,12 @@ int luma_block(FrameEnc& f, int bx, int by, int16_t* z_out) {
     inv_transform(wq, rr);
     for (int y = 0; y < 4; ++y) {
         for (int x = 0; x < 4; ++x) {
-            rec[static_cast<size_t>(py + y) * rs + px + x] =
+            rec[static_cast<size_t>(py + y) * static_cast<size_t>(rs) +
+                static_cast<size_t>(px) + static_cast<size_t>(x)] =
                 static_cast<uint8_t>(clamp8(pred[y * 4 + x] + rr[y * 4 + x]));
         }
     }
-    const size_t gi = static_cast<size_t>(by) * f.bw + bx;
+    const size_t gi = static_cast<size_t>(by) * static_cast<size_t>(f.bw) + static_cast<size_t>(bx);
     f.mode_y[gi] = static_cast<uint8_t>(best);
     f.tc_y[gi] = static_cast<uint8_t>(nz > 16 ? 16 : nz);
     return nz;
@@ -461,7 +463,9 @@ void chroma_mb(FrameEnc& f, int mbx, int mby, ChromaMb& out) {
                 b[i] = has_l ? rec[c][(cy + i) * cs + cx - 1] : 128;
             }
             pred_from_neigh(pred, 8, m, a, b, has_t, has_l);
-            sad += sad_block(srcp[c] + static_cast<size_t>(cy) * cs + cx, cs, 8, pred);
+            sad += sad_block(srcp[c] + static_cast<size_t>(cy) * static_cast<size_t>(cs) +
+                                 static_cast<size_t>(cx),
+                             cs, 8, pred);
         }
         if (best_sad < 0 || sad < best_sad) {
             best_sad = sad;
@@ -476,7 +480,8 @@ void chroma_mb(FrameEnc& f, int mbx, int mby, ChromaMb& out) {
             b[i] = has_l ? rec[c][(cy + i) * cs + cx - 1] : 128;
         }
         pred_from_neigh(pred, 8, best, a, b, has_t, has_l);
-        const uint8_t* sp = srcp[c] + static_cast<size_t>(cy) * cs + cx;
+        const uint8_t* sp = srcp[c] + static_cast<size_t>(cy) * static_cast<size_t>(cs) +
+                            static_cast<size_t>(cx);
 
         int32_t dcv[4];
         int16_t w4[4][16];
@@ -486,7 +491,9 @@ void chroma_mb(FrameEnc& f, int mbx, int mby, ChromaMb& out) {
             for (int y = 0; y < 4; ++y) {
                 for (int x = 0; x < 4; ++x) {
                     res[y * 4 + x] = static_cast<int16_t>(
-                        sp[static_cast<size_t>(oy + y) * cs + ox + x] - pred[(oy + y) * 8 + ox + x]);
+                        sp[static_cast<size_t>(oy + y) * static_cast<size_t>(cs) +
+                           static_cast<size_t>(ox) + static_cast<size_t>(x)] -
+                        pred[static_cast<size_t>((oy + y) * 8 + ox + x)]);
                 }
             }
             fwd_transform(res, w4[blk]);
@@ -512,7 +519,9 @@ void chroma_mb(FrameEnc& f, int mbx, int mby, ChromaMb& out) {
             inv_transform(wq, rr);
             for (int y = 0; y < 4; ++y) {
                 for (int x = 0; x < 4; ++x) {
-                    rec[c][static_cast<size_t>(cy + oy + y) * cs + cx + ox + x] = static_cast<uint8_t>(
+                    rec[c][static_cast<size_t>(cy + oy + y) * static_cast<size_t>(cs) +
+                           static_cast<size_t>(cx) + static_cast<size_t>(ox) +
+                           static_cast<size_t>(x)] = static_cast<uint8_t>(
                         clamp8(pred[(oy + y) * 8 + ox + x] + rr[y * 4 + x]));
                 }
             }
@@ -691,4 +700,4 @@ std::string build_idr_slice_intra(const YuvFrame& f, int idr_id, int qp) {
     return build_slice(enc, idr_id);
 }
 
-}  // namespace termchart::image::h264_detail
+}  // namespace termchart::media::encoder::h264::detail

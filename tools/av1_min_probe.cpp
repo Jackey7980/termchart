@@ -12,14 +12,14 @@
 #include <string>
 
 #include "termchart/media/image/bitmap.hpp"
-#include "av1_encode.hpp"
-#include "codec/av1/bitstream/headers.hpp"
-#include "codec/av1/bitstream/ivf_muxer.hpp"
-#include "codec/av1/bitstream/obu_header.hpp"
-#include "codec/av1/bitstream/tile_group.hpp"
-#include "codec/av1/entropy/coef_cdf_data.hpp"
+#include "media/image/av1_encode.hpp"
+#include "media/encoder/av1/bitstream/headers.hpp"
+#include "media/encoder/av1/bitstream/ivf_muxer.hpp"
+#include "media/encoder/av1/bitstream/obu_header.hpp"
+#include "media/encoder/av1/bitstream/tile_group.hpp"
+#include "media/encoder/av1/entropy/coef_cdf_data.hpp"
 
-namespace av1 = termchart::image::codec::av1;
+namespace av1 = termchart::media::encoder::av1;
 
 namespace {
 
@@ -51,7 +51,7 @@ int main(int argc, char** argv) {
     std::array<std::uint8_t, 96> flat_yuv{};
 
     if (argc < 5) {
-        termchart::image::Bitmap bmp(8, 8, 4);
+        termchart::media::image::Bitmap bmp(8, 8, 4);
         for (int y = 0; y < 8; ++y)
             for (int x = 0; x < 8; ++x) {
                 const auto v = static_cast<std::uint8_t>(128);
@@ -62,8 +62,8 @@ int main(int argc, char** argv) {
                 bmp.set(static_cast<std::uint32_t>(x),
                         static_cast<std::uint32_t>(y), 2, v);
             }
-        termchart::image::Av1MinimalYuv expected;
-        ivf = termchart::image::encode_av1_minimal_ivf(bmp, &expected);
+        termchart::media::image::Av1MinimalYuv expected;
+        ivf = termchart::media::image::encode_av1_minimal_ivf(bmp, &expected);
         std::memcpy(flat_yuv.data(), expected.y.data(), expected.y.size());
         std::memcpy(flat_yuv.data() + expected.y.size(), expected.u.data(),
                     expected.u.size());

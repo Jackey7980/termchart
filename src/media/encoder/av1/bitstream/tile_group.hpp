@@ -9,7 +9,7 @@
 
 #include "../predict/inter_predict.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // 量化后的亮度变换系数，按变换块存储序 rc = x * 8 + y 排列；[0] 为 DC。
 struct Residual8x8 {
@@ -237,6 +237,6 @@ Frame16x16 reconstruct_warp_split_16x16(
     const Frame16x16& ref, const WarpSplit16x16Mvs& mvs,
     InterpFilter filter = InterpFilter::Regular);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_BITSTREAM_TILE_GROUP_HPP

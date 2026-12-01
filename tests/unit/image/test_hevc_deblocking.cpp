@@ -13,7 +13,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 constexpr int kN = 64;  // 一个 CTB：既能覆盖边界不滤波规则，也不需要多 CTB 拼图
 
@@ -219,7 +219,8 @@ TEST_CASE("hevc deblocking: 自动档按真实 TU 边界图只滤标记的边") 
     constexpr int kGrid = kN / 8;
     const std::size_t cells = static_cast<std::size_t>(kGrid) * kGrid;
     std::vector<std::uint8_t> ve(cells, 0), he(cells, 0), zero(cells, 0);
-    for (int gy = 0; gy < kGrid; ++gy) ve[gy * kGrid + 1] = 1;  // 只标 x=8 这条边
+    for (int gy = 0; gy < kGrid; ++gy)
+        ve[static_cast<std::size_t>(gy) * static_cast<std::size_t>(kGrid) + 1] = 1;  // 只标 x=8 这条边
 
     Plane mapped = make_step(), unmapped = make_step();
     DeblockConfig cfg;

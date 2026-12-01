@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // 当前配置固定：Main / 4:2:0 8bit / CTB=64 / I_PCM。只有图像尺寸随输入变化。
 // 阶段二打开帧间、SAO、deblocking 等开关时在此追加字段并同步 write_*.cpp。
@@ -92,6 +92,6 @@ std::string write_vps(const Vps& vps);
 std::string write_sps(const Sps& sps);
 std::string write_pps(const Pps& pps);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_PARAMETER_SETS_HPP

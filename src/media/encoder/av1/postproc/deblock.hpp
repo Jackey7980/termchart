@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // sharpness 与帧头 loop_filter_sharpness 一致；level 为 0..63。
 struct Av1DeblockParams {
@@ -27,6 +27,6 @@ void av1_deblock_luma_grid(std::uint8_t* y, int stride, int w, int h,
 void av1_deblock_chroma_grid(std::uint8_t* plane, int stride, int w, int h,
                              const Av1DeblockParams& params);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_POSTPROC_DEBLOCK_HPP_

@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 inline constexpr std::uint8_t kQMatrix4x4[15][2][16] = {
     {
@@ -342,6 +342,6 @@ inline constexpr std::uint8_t kQMatrix8x8[15][2][64] = {
     },
 };
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif

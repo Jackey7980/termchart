@@ -2,7 +2,7 @@
 
 #include "../../bitstream/bit_writer.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 using bitstream::BitWriter;
@@ -296,4 +296,4 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
     return w.finish();
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

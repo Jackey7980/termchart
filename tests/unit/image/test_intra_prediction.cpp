@@ -21,7 +21,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 std::array<std::uint8_t, 16> predict(const std::array<std::uint8_t, 5>& top,
                                     const std::array<std::uint8_t, 5>& left,
@@ -36,12 +36,12 @@ std::array<std::uint8_t, 16> predict(const std::array<std::uint8_t, 5>& top,
 TEST_CASE("intra DC: constant neighbours are a fixed point (flat128 regression)") {
     const std::array<std::uint8_t, 5> all128 = {128, 128, 128, 128, 128};
     const auto p = predict(all128, all128, true, true);
-    for (int i = 0; i < 16; ++i) CHECK(p[i] == 128);
+    for (std::size_t i = 0; i < 16; ++i) CHECK(p[i] == 128);
 
     // 两侧都不可用：规范用 1<<(bitDepth-1)=128 全填充，边界滤波仍恒等。
     const std::array<std::uint8_t, 5> zero = {0, 0, 0, 0, 0};
     const auto q = predict(zero, zero, false, false);
-    for (int i = 0; i < 16; ++i) CHECK(q[i] == 128);
+    for (std::size_t i = 0; i < 16; ++i) CHECK(q[i] == 128);
 }
 
 TEST_CASE("intra DC: top unavailable substitutes left[0] and applies boundary filtering") {
@@ -57,7 +57,7 @@ TEST_CASE("intra DC: top unavailable substitutes left[0] and applies boundary fi
         142, 143, 143, 143,
         143, 143, 143, 143,
     };
-    for (int i = 0; i < 16; ++i) CHECK(static_cast<int>(p[i]) == static_cast<int>(expected[i]));
+    for (std::size_t i = 0; i < 16; ++i) CHECK(static_cast<int>(p[i]) == static_cast<int>(expected[i]));
 }
 
 TEST_CASE("intra DC: dcVal uses both sides and boundary filter uses 3*dc+2") {
@@ -72,12 +72,12 @@ TEST_CASE("intra DC: dcVal uses both sides and boundary filter uses 3*dc+2") {
     CHECK(dc == 135);
 
     CHECK(static_cast<int>(p[0]) == ((left[0] + 2 * dc + top[0] + 2) >> 2));
-    for (int x = 1; x < 4; ++x)
+    for (std::size_t x = 1; x < 4; ++x)
         CHECK(static_cast<int>(p[x]) == ((top[x] + 3 * dc + 2) >> 2));
-    for (int y = 1; y < 4; ++y)
+    for (std::size_t y = 1; y < 4; ++y)
         CHECK(static_cast<int>(p[y * 4]) == ((left[y] + 3 * dc + 2) >> 2));
-    for (int y = 1; y < 4; ++y)
-        for (int x = 1; x < 4; ++x) CHECK(static_cast<int>(p[y * 4 + x]) == dc);
+    for (std::size_t y = 1; y < 4; ++y)
+        for (std::size_t x = 1; x < 4; ++x) CHECK(static_cast<int>(p[y * 4 + x]) == dc);
 }
 
 TEST_CASE("intra DC: left unavailable substitutes top[0]") {
@@ -88,10 +88,10 @@ TEST_CASE("intra DC: left unavailable substitutes top[0]") {
     const int sum = (90 + 100 + 110 + 120) + 4 * 90;
     const int dc = (sum + 4) >> 3;
     CHECK(static_cast<int>(p[0]) == ((90 + 2 * dc + top[0] + 2) >> 2));
-    for (int x = 1; x < 4; ++x)
+    for (std::size_t x = 1; x < 4; ++x)
         CHECK(static_cast<int>(p[x]) == ((top[x] + 3 * dc + 2) >> 2));
-    for (int y = 1; y < 4; ++y)
+    for (std::size_t y = 1; y < 4; ++y)
         CHECK(static_cast<int>(p[y * 4]) == ((90 + 3 * dc + 2) >> 2));
-    for (int y = 1; y < 4; ++y)
-        for (int x = 1; x < 4; ++x) CHECK(static_cast<int>(p[y * 4 + x]) == dc);
+    for (std::size_t y = 1; y < 4; ++y)
+        for (std::size_t x = 1; x < 4; ++x) CHECK(static_cast<int>(p[y * 4 + x]) == dc);
 }

@@ -7,7 +7,7 @@
 
 #include "cabac_context.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 const std::uint8_t kDiagScan4x4X[16] = {0, 0, 1, 0, 1, 2, 0, 1, 2, 3, 1, 2, 3, 2, 3, 3};
 const std::uint8_t kDiagScan4x4Y[16] = {0, 1, 0, 2, 1, 0, 3, 2, 1, 0, 3, 2, 1, 3, 2, 3};
@@ -777,5 +777,5 @@ bool decode_residual(const Bin* bins, std::size_t count, std::int16_t* coeff, in
     return true;
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 

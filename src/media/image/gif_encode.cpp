@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 struct RGB {
@@ -334,4 +334,4 @@ std::string encode_gif(std::span<const Bitmap> frames, const EncodeOptions& opts
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

@@ -6,7 +6,7 @@
 
 #include "../entropy/cdf_manager.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 constexpr int kTop = 32768;
@@ -309,4 +309,4 @@ PartitionNode read_partition_tree(RangeDecoder& dec, PartitionCdf cdf,
     return node;
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

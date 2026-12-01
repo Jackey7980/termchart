@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 int at(const std::uint8_t* src, int stride, int w, int h, int x, int y) {
@@ -76,7 +76,8 @@ void av1_lr_sgrproj_unit(std::uint8_t* dst, int dst_stride,
         return;
     }
     const int n = w * h;
-    std::vector<int> m3(n), v3(n), m5(n), v5(n);
+    const auto un = static_cast<std::size_t>(n);
+    std::vector<int> m3(un), v3(un), m5(un), v5(un);
     if (params.w0) box_filter(src, src_stride, w, h, 2, m5, v5);
     if (params.w1) box_filter(src, src_stride, w, h, 1, m3, v3);
     for (int y = 0; y < h; ++y) {
@@ -106,4 +107,4 @@ void av1_lr_sgrproj_unit(std::uint8_t* dst, int dst_stride,
     }
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

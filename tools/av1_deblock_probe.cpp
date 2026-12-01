@@ -7,15 +7,15 @@
 #include <cstring>
 #include <string>
 
-#include "codec/av1/bitstream/headers.hpp"
-#include "codec/av1/bitstream/ivf_muxer.hpp"
-#include "codec/av1/bitstream/obu_header.hpp"
-#include "codec/av1/bitstream/tile_group.hpp"
-#include "codec/av1/entropy/coef_cdf_data.hpp"
-#include "codec/av1/entropy/default_cdf.hpp"
-#include "codec/av1/postproc/deblock.hpp"
+#include "media/encoder/av1/bitstream/headers.hpp"
+#include "media/encoder/av1/bitstream/ivf_muxer.hpp"
+#include "media/encoder/av1/bitstream/obu_header.hpp"
+#include "media/encoder/av1/bitstream/tile_group.hpp"
+#include "media/encoder/av1/entropy/coef_cdf_data.hpp"
+#include "media/encoder/av1/entropy/default_cdf.hpp"
+#include "media/encoder/av1/postproc/deblock.hpp"
 
-using namespace termchart::image::codec::av1;
+using namespace termchart::media::encoder::av1;
 
 int main(int argc, char** argv) {
     if (argc < 5) {

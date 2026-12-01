@@ -19,7 +19,7 @@
 
 namespace {
 
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 Bitmap make_frame(int w, int h) {
     Bitmap b(static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h), 4);

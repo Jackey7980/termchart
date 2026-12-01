@@ -11,7 +11,7 @@
 
 #include "cabac_context.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 class CabacArith {
 public:
@@ -40,6 +40,6 @@ private:
     bool finished_ = false;
 };
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_CABAC_ARITH_HPP

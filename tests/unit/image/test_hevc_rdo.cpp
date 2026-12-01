@@ -16,7 +16,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 constexpr int kPic = 32;
 

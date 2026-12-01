@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 struct Av1CdefParams {
     int pri_strength = 0;  // 0..31
@@ -24,6 +24,6 @@ void av1_cdef_filter_8x8(std::uint8_t* dst, int dst_stride,
 void av1_cdef_plane(std::uint8_t* plane, int stride, int w, int h,
                     const Av1CdefParams& params);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_POSTPROC_CDEF_HPP_

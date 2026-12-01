@@ -11,7 +11,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 constexpr PicGeom kPic{64, 64, 6};
 
@@ -37,7 +37,7 @@ TEST_CASE("hevc/multiref: merge 左邻居 ref_idx=1 被带入候选") {
     MvFieldStore fields;
     fields.reset(64, 64);
     // 当前 CU (16,16)，左邻居 A1 = (15,23) 设成 ref_idx=1 / MV=(8,0)。
-    fields.set_block(12, 20, 4, 4, PuField{kPredL0, 1, Mv{8, 0}});
+    fields.set_block(12, 20, 4, 4, PuField{kPredL0, 1, Mv{8, 0}, 0, Mv{}});
     const CuGeom cu{16, 16, 8, 8};
 
     PuField cand[kMaxMergeCand];
@@ -51,7 +51,7 @@ TEST_CASE("hevc/multiref: AMVP 只取目标 ref_idx 的邻居") {
     MvFieldStore fields;
     fields.reset(64, 64);
     // 上方邻居 B1 = (cu.x+w-1, cu.y-1) = (23,15) 设成 ref_idx=0 / MV=(8,0)。
-    fields.set_block(20, 12, 4, 4, PuField{kPredL0, 0, Mv{8, 0}});
+    fields.set_block(20, 12, 4, 4, PuField{kPredL0, 0, Mv{8, 0}, 0, Mv{}});
     const CuGeom cu{16, 16, 8, 8};
 
     Mv out0[2], out1[2];
@@ -67,7 +67,7 @@ TEST_CASE("hevc/multiref: AMVP 只取目标 ref_idx 的邻居") {
 TEST_CASE("hevc/multiref: 单参考版行为不变（字节级基线保证）") {
     MvFieldStore fields;
     fields.reset(64, 64);
-    fields.set_block(12, 20, 4, 4, PuField{kPredL0, 0, Mv{8, 0}});
+    fields.set_block(12, 20, 4, 4, PuField{kPredL0, 0, Mv{8, 0}, 0, Mv{}});
     const CuGeom cu{16, 16, 8, 8};
 
     Mv mrg[kMaxMergeCand];

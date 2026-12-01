@@ -4,7 +4,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 int clip_pixel(int v) { return termchart::media::encoder::gpa::clip_pixel(v); }
@@ -486,4 +486,4 @@ void predict_intra(const IntraSamples& samples, const IntraPredictParams& params
     }
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

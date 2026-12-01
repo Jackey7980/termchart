@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-namespace termchart::image::codec::bitstream {
+namespace termchart::media::encoder::bitstream {
 
 // 00 00 后紧跟 <=0x03 的字节时插入 0x03（H.264 7.4.1 / H.265 7.4.2 同构）。
 std::string add_ep(const std::string& rbsp);
@@ -21,6 +21,6 @@ std::string annexb_nal(const std::uint8_t* header, std::size_t header_size,
 // 兼容既有调用点（h264_bits.hpp）；语义等同 add_ep。
 inline std::string emulation_prevention(const std::string& rbsp) { return add_ep(rbsp); }
 
-}  // namespace termchart::image::codec::bitstream
+}  // namespace termchart::media::encoder::bitstream
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_BITSTREAM_EP_NAL_HPP

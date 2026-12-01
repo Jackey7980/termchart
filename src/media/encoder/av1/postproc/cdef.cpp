@@ -3,9 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 // 方向偏移以 12 行为单位（滤波缓冲 stride），与规范 cdef_directions 一致。
@@ -53,21 +54,22 @@ int av1_cdef_find_dir(const std::uint8_t* img, int stride, unsigned* var) {
     constexpr int div_tab[7] = {840, 420, 280, 210, 168, 140, 120};
     for (int n = 0; n < 7; ++n) {
         const int d = div_tab[n];
-        cost[0] += (sum_diag[0][n] * sum_diag[0][n] +
-                    sum_diag[0][14 - n] * sum_diag[0][14 - n]) * d;
-        cost[4] += (sum_diag[1][n] * sum_diag[1][n] +
-                    sum_diag[1][14 - n] * sum_diag[1][14 - n]) * d;
+        cost[0] += static_cast<unsigned>((sum_diag[0][n] * sum_diag[0][n] +
+                                          sum_diag[0][14 - n] * sum_diag[0][14 - n]) * d);
+        cost[4] += static_cast<unsigned>((sum_diag[1][n] * sum_diag[1][n] +
+                                          sum_diag[1][14 - n] * sum_diag[1][14 - n]) * d);
     }
-    cost[0] += sum_diag[0][7] * sum_diag[0][7] * 105;
-    cost[4] += sum_diag[1][7] * sum_diag[1][7] * 105;
+    cost[0] += static_cast<unsigned>(sum_diag[0][7] * sum_diag[0][7] * 105);
+    cost[4] += static_cast<unsigned>(sum_diag[1][7] * sum_diag[1][7] * 105);
     for (int n = 0; n < 4; ++n) {
         unsigned& c = cost[n * 2 + 1];
-        for (int m = 0; m < 5; ++m) c += sum_alt[n][3 + m] * sum_alt[n][3 + m];
+        for (int m = 0; m < 5; ++m)
+            c += static_cast<unsigned>(sum_alt[n][3 + m] * sum_alt[n][3 + m]);
         c *= 105;
         for (int m = 0; m < 3; ++m) {
             const int d = div_tab[2 * m + 1];
-            c += (sum_alt[n][m] * sum_alt[n][m] +
-                  sum_alt[n][10 - m] * sum_alt[n][10 - m]) * d;
+            c += static_cast<unsigned>((sum_alt[n][m] * sum_alt[n][m] +
+                                        sum_alt[n][10 - m] * sum_alt[n][10 - m]) * d);
         }
     }
     int best = 0;
@@ -160,4 +162,4 @@ void av1_cdef_plane(std::uint8_t* plane, int stride, int w, int h,
     }
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

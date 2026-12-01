@@ -12,7 +12,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 // 造一张 w×h 参考：ref(x,y) = 16 + x + 2*y（线性梯度，便于验证插值位置）。
 std::vector<std::uint8_t> ramp(int w, int h) {

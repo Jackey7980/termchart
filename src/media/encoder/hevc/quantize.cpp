@@ -20,7 +20,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 constexpr std::uint8_t kLevelScale[6] = {40, 45, 51, 57, 64, 72};
@@ -111,4 +111,4 @@ double quant_step(int qp) {
     return std::ldexp(static_cast<double>(kLevelScale[rem]), div) / 2.0;
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

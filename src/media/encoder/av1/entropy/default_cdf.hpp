@@ -341,7 +341,7 @@ typedef struct CdfDefaultContext {
     CDF1(a), CDF13(b,c,d,e,f,g,h,i,j,k,l,m,n)
 #define CDF15(a,b,c,d,e,f,g,h,i,j,k,l,m,n,o) \
     CDF1(a), CDF14(b,c,d,e,f,g,h,i,j,k,l,m,n,o)
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 const CdfDefaultContext kDefaultCdf = {
     .m  = {
         .uv_mode = {

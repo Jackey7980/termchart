@@ -10,7 +10,7 @@
 
 #include "intra_edge.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // 基角度（与 default_cdf.hpp 的 IntraMode 序号一致）。
 int intra_base_angle(int mode);
@@ -77,6 +77,6 @@ void predict_smooth_v(const IntraSamples& s, int w, int h, std::uint8_t* dst,
 void predict_smooth_h(const IntraSamples& s, int w, int h, std::uint8_t* dst,
                       int stride);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_IMAGE_CODEC_AV1_PREDICT_INTRA_PREDICT_HPP_
