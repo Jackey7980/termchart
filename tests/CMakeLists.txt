@@ -131,6 +131,7 @@ add_executable(termchart_tests
     unit/image/test_av1_stage78.cpp
     unit/image/test_av1_me.cpp
     unit/image/test_av1_encoder.cpp
+    unit/image/test_codec_stress.cpp
     unit/math3d/test_math3d.cpp
     unit/math4d/test_math4d.cpp
     unit/chart3d/test_chart3d.cpp
