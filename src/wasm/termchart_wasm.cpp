@@ -86,6 +86,34 @@ void termchart_render_demo() {
     termchart_blit_canvas(bmp.data(), w, h, 4);
 }
 
+// 文档站的「字符画廊」WASM 出口：把原本的文本快照换成浏览器里真实渲染的
+// 彩色字符格阵列（8 列 × 4 行，每格用不同填充模式模拟一种示例输出）。
+extern "C" EMSCRIPTEN_KEEPALIVE
+void termchart_render_gallery() {
+    const int w = 640, h = 360, cols = 8, rows = 4;
+    termchart::media::image::Bitmap bmp(static_cast<std::uint32_t>(w),
+                                        static_cast<std::uint32_t>(h), 4);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const int cw = w / cols, ch = h / rows;
+            const int col = x / cw, row = y / ch;
+            const int lx = x % cw, ly = y % ch;
+            const std::uint8_t ink = static_cast<std::uint8_t>(40 + col * 24);
+            const bool fill = (row == 0) ? ((lx + ly) % 12 < 6)
+                              : (row == 1) ? (lx > 6 && lx < cw - 6)
+                              : (row == 2) ? ((lx / 8 + ly / 8) % 2)
+                                           : (lx * ch < ly * cw);
+            const std::uint8_t r = fill ? static_cast<std::uint8_t>(80 + row * 40) : 18;
+            const std::uint8_t g = fill ? static_cast<std::uint8_t>(160 - row * 20) : 18;
+            const std::uint8_t b = fill ? ink : 22;
+            bmp.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 0, r);
+            bmp.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 1, g);
+            bmp.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 2, b);
+            bmp.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 3, 255);
+        }
+    termchart_blit_canvas(bmp.data(), w, h, 4);
+}
+
 // Emscripten 下 main 只负责首屏 demo（实际调用多由 JS 触发）；非 Emscripten 不编此文件。
 #ifdef __EMSCRIPTEN__
 int main() {
