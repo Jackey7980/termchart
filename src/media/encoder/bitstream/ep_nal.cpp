@@ -1,7 +1,7 @@
 // ep_nal.cpp —— 防竞争字节与 Annex-B 起始码封装实现
 #include "ep_nal.hpp"
 
-namespace termchart::image::codec::bitstream {
+namespace termchart::media::encoder::bitstream {
 
 std::string add_ep(const std::string& rbsp) {
     std::string out;
@@ -33,4 +33,4 @@ std::string annexb_nal(const std::uint8_t* header, std::size_t header_size,
     return out;
 }
 
-}  // namespace termchart::image::codec::bitstream
+}  // namespace termchart::media::encoder::bitstream

@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 // 8bit 时 offset_abs 的截断一元上界：length = (1 << (min(bit_depth,10)-5)) - 1 = 7。
@@ -703,4 +703,4 @@ void apply_sao_table(const SaoFrameInput& in, const SaoTable& table,
         }
     }
 }
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

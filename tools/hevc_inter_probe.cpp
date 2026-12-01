@@ -17,7 +17,7 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/hevc_encode.hpp"
 
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 static int cl(int v) { return v < 0 ? 0 : (v > 255 ? 255 : v); }
 

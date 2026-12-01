@@ -4,7 +4,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 // FFmpeg libavcodec/hevc/filter.c: betatable[52] / tctable[54]
@@ -255,4 +255,4 @@ void deblock_frame_chroma(std::uint8_t* u, std::uint8_t* v, int width, int heigh
     }
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

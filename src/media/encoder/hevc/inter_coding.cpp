@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 // H.265 6.4.1 的 Z 序可用性：先比 CTB 地址，同一 CTB 内再按 4x4 最小块的
@@ -185,7 +185,7 @@ int derive_merge_candidates_ex(const MvFieldStore& fields, const CuGeom& cu, con
         out[n++] = fields.at(x_b2, y_b2);
 
     const int limit = std::min(max_cand, kMaxMergeCand);
-    while (n < limit) out[n++] = PuField{kPredL0, 0, Mv{}};  // 零 MV / ref 0 补齐
+    while (n < limit) out[n++] = PuField{kPredL0, 0, Mv{}, 0, Mv{}};  // 零 MV / ref 0 补齐
     return n;
 }
 
@@ -508,8 +508,8 @@ void mc_copy(const std::uint8_t* ref, int ref_w, int ref_h, int x, int y, int w,
     if (ref == nullptr || ref_w <= 0 || ref_h <= 0) return;
     for (int j = 0; j < h; ++j) {
         const int sy = std::clamp(y + j + dy, 0, ref_h - 1);
-        const std::uint8_t* src_row = ref + static_cast<std::size_t>(sy) * ref_w;
-        std::uint8_t* dst_row = dst + static_cast<std::size_t>(j) * dst_stride;
+        const std::uint8_t* src_row = ref + static_cast<std::size_t>(sy) * static_cast<std::size_t>(ref_w);
+        std::uint8_t* dst_row = dst + static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride);
         for (int i = 0; i < w; ++i) {
             const int sx = std::clamp(x + i + dx, 0, ref_w - 1);
             dst_row[i] = src_row[sx];
@@ -559,9 +559,9 @@ void mc_bi(const std::uint8_t* ref0, const std::uint8_t* ref1, int ref_w, int re
         for (int j = 0; j < cu.h; ++j) {
             const int y0 = std::clamp(cu.y + j + dy0, 0, ref_h - 1);
             const int y1 = std::clamp(cu.y + j + dy1, 0, ref_h - 1);
-            const std::uint8_t* r0 = ref0 + static_cast<std::size_t>(y0) * ref_w;
-            const std::uint8_t* r1 = ref1 + static_cast<std::size_t>(y1) * ref_w;
-            std::uint8_t* d = dst + static_cast<std::size_t>(j) * dst_stride;
+            const std::uint8_t* r0 = ref0 + static_cast<std::size_t>(y0) * static_cast<std::size_t>(ref_w);
+            const std::uint8_t* r1 = ref1 + static_cast<std::size_t>(y1) * static_cast<std::size_t>(ref_w);
+            std::uint8_t* d = dst + static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride);
             for (int i = 0; i < cu.w; ++i) {
                 const int x0 = std::clamp(cu.x + i + dx0, 0, ref_w - 1);
                 const int x1 = std::clamp(cu.x + i + dx1, 0, ref_w - 1);
@@ -588,11 +588,13 @@ void mc_bi(const std::uint8_t* ref0, const std::uint8_t* ref1, int ref_w, int re
                       b.data(), cu.w);
     }
     for (int j = 0; j < cu.h; ++j) {
-        std::uint8_t* d = dst + static_cast<std::size_t>(j) * dst_stride;
-        const std::size_t row = static_cast<std::size_t>(j) * cu.w;
-        for (int i = 0; i < cu.w; ++i)
-            d[i] = static_cast<std::uint8_t>((a[row + i] + b[row + i] + 1) >> 1);
+        std::uint8_t* d = dst + static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride);
+        const std::size_t row = static_cast<std::size_t>(j) * static_cast<std::size_t>(cu.w);
+        for (int i = 0; i < cu.w; ++i) {
+            const std::size_t ui = static_cast<std::size_t>(i);
+            d[ui] = static_cast<std::uint8_t>((a[row + ui] + b[row + ui] + 1) >> 1);
+        }
     }
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

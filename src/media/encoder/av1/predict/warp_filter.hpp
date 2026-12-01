@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // 全局运动 8 抽头权重：索引 = 64 + ((subpel + 512) >> 10)，每个相位 8 抽头。
 inline constexpr std::int8_t kWarpFilter[193][8] = {
@@ -202,6 +202,6 @@ inline constexpr std::int8_t kWarpFilter[193][8] = {
     {    0,    0,    0,    0,    2,  127,   -1,    0 },
 };
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif

@@ -8,7 +8,7 @@
 #include "cabac_engine.hpp"
 #include "cabac_syntax.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 // 编码树：log2size > 3（>8x8）写 split_cu_flag=1 并四等分；到 8x8 叶写 PCM 块。
@@ -51,4 +51,4 @@ void code_ctb(CabacEncoder& enc, const CtbFrameView& frame, int ctb_x, int ctb_y
     code_cu(enc, frame, ctb_x, ctb_y, 6, ctb_x, ctb_y);
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

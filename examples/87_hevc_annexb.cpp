@@ -1,7 +1,7 @@
 // 87_hevc_annexb.cpp —— 自写 HEVC (H.265) 裸流（Annex-B）编码器直接用法演示
 //
 // 与 84 / 86（走 MP4 容器封装，内部再调 HEVC 编码器）不同，本示例直接调用最底层接口
-//   termchart::image::encode_hevc_annexb()
+//   termchart::media::image::encode_hevc_annexb()
 // 把一串 Bitmap 编码成「原始 Annex-B 字节流」——VPS + SPS + PPS + 每帧一个 IDR slice，
 // 即标准 .265 文件。这对"需要把码流喂给裸流解析器 / 自定义封装 / 学习 HEVC 语法结构"的
 // 场景最有用：输出不带 MP4 盒子，ffprobe 也只需 `ffprobe -i xxx.265`。
@@ -25,9 +25,9 @@
 
 namespace {
 
-using termchart::image::Bitmap;
-using termchart::image::EncodeOptions;
-using termchart::image::encode_hevc_annexb;
+using termchart::media::image::Bitmap;
+using termchart::media::image::EncodeOptions;
+using termchart::media::image::encode_hevc_annexb;
 
 // 一帧：水平渐变（红→蓝）+ 一条随时间左右移动的高亮竖条，制造时域变化。
 // 用 3 通道 RGB；编码器内部转 YUV420，再按 8x8 PCM 块逐块写出。

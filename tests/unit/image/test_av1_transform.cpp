@@ -7,7 +7,7 @@
 
 #include "src/media/encoder/av1/transform/transform_2d.hpp"
 
-using namespace termchart::image::codec::av1;
+using namespace termchart::media::encoder::av1;
 
 namespace {
 

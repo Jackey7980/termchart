@@ -10,7 +10,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::h264_detail {
+namespace termchart::media::encoder::h264::detail {
 
 // 4x4 残差块的 zigzag 扫描顺序（帧宏块，非场编码）：zigzag[i] = 扫描位置 i 对应的
 // 光栅位置。注意本库的块是**列优先光栅**（idx = y*4 + x，见 transform 部分），
@@ -174,6 +174,6 @@ inline constexpr uint8_t kRunBeforeBits[7][16] = {
     {7, 6, 5, 4, 3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1},
 };
 
-}  // namespace termchart::image::h264_detail
+}  // namespace termchart::media::encoder::h264::detail
 
 #endif  // TERMCHART_SRC_IMAGE_H264_CAVLC_TABLES_HPP

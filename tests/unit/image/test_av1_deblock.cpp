@@ -6,11 +6,11 @@
 
 #include "src/media/encoder/av1/postproc/deblock.hpp"
 
-using namespace termchart::image::codec::av1;
+using namespace termchart::media::encoder::av1;
 
 TEST_CASE("av1 deblock: level 0 is a no-op") {
     std::array<std::uint8_t, 128> y{};
-    for (int i = 0; i < 128; ++i) y[static_cast<std::size_t>(i)] = (i * 7) & 255;
+    for (int i = 0; i < 128; ++i) y[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((i * 7) & 255);
     const auto copy = y;
     av1_deblock_luma_grid(y.data(), 8, 8, 16, Av1DeblockParams{0, 0});
     CHECK(y == copy);

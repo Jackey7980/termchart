@@ -1,7 +1,7 @@
 // cabac_arith_dec.cpp —— CABAC 算术解码状态机（CabacArith 的对偶）
 #include "cabac_arith_dec.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 void CabacArithDec::init(const unsigned char* data, std::size_t size) {
     // 9 bit 的每轮区间宽度 + 7 bit 的窗口归一 = 16 bit 初值。
@@ -59,4 +59,4 @@ int CabacArithDec::decode_terminate() {
     return 0;
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

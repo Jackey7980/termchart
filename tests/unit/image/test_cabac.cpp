@@ -22,24 +22,25 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 enum class Kind { Decision, Bypass };
 
 // 跑一个往返用例：返回 mismatches 数量（含 terminate 判定）。
 int run_roundtrip(std::mt19937& rng, int n_bins) {
-    std::vector<Kind> kinds(n_bins);
-    std::vector<int> bins(n_bins);
-    std::vector<int> ctx_idx(n_bins);
+    const auto nb = static_cast<std::size_t>(n_bins);
+    std::vector<Kind> kinds(nb);
+    std::vector<int> bins(nb);
+    std::vector<int> ctx_idx(nb);
     std::vector<CtxModel> ctx_enc(183), ctx_dec(183);
 
     CabacContext cc;
     cc.init_hevc(26, 0);
-    for (int i = 0; i < 183; ++i) ctx_enc[i] = ctx_dec[i] = cc.ctx[i];
+    for (std::size_t i = 0; i < 183; ++i) ctx_enc[i] = ctx_dec[i] = cc.ctx[i];
 
     std::uniform_int_distribution<int> pick(0, 1);
     std::uniform_int_distribution<int> ctxsel(0, 182);
-    for (int i = 0; i < n_bins; ++i) {
+    for (std::size_t i = 0; i < nb; ++i) {
         kinds[i] = (i % 3 == 0) ? Kind::Bypass : Kind::Decision;
         bins[i] = pick(rng);
         ctx_idx[i] = ctxsel(rng);
@@ -47,11 +48,11 @@ int run_roundtrip(std::mt19937& rng, int n_bins) {
 
     CabacArith enc;
     enc.init();
-    for (int i = 0; i < n_bins; ++i) {
+    for (std::size_t i = 0; i < nb; ++i) {
         if (kinds[i] == Kind::Bypass)
             enc.encode_bypass(bins[i]);
         else
-            enc.encode_decision(ctx_enc[ctx_idx[i]], bins[i]);
+            enc.encode_decision(ctx_enc[static_cast<std::size_t>(ctx_idx[i])], bins[i]);
     }
     enc.encode_terminate(1);
     std::string bytes = enc.finish();
@@ -59,10 +60,10 @@ int run_roundtrip(std::mt19937& rng, int n_bins) {
     CabacArithDec dec;
     dec.init(bytes.data(), bytes.size());
     int failures = 0;
-    for (int i = 0; i < n_bins; ++i) {
+    for (std::size_t i = 0; i < nb; ++i) {
         int got = (kinds[i] == Kind::Bypass)
                       ? dec.decode_bypass()
-                      : dec.decode_decision(ctx_dec[ctx_idx[i]]);
+                      : dec.decode_decision(ctx_dec[static_cast<std::size_t>(ctx_idx[i])]);
         if (got != bins[i]) ++failures;
     }
     if (dec.decode_terminate() != 1) ++failures;
@@ -71,20 +72,21 @@ int run_roundtrip(std::mt19937& rng, int n_bins) {
 
 // 纯 bypass 长流（coeff_abs_level_remaining / sign 场景）。
 int run_bypass_only(std::mt19937& rng, int n_bins) {
-    std::vector<int> bins(n_bins);
+    const auto nb = static_cast<std::size_t>(n_bins);
+    std::vector<int> bins(nb);
     std::uniform_int_distribution<int> pick(0, 1);
-    for (int i = 0; i < n_bins; ++i) bins[i] = pick(rng);
+    for (std::size_t i = 0; i < nb; ++i) bins[i] = pick(rng);
 
     CabacArith enc;
     enc.init();
-    for (int i = 0; i < n_bins; ++i) enc.encode_bypass(bins[i]);
+    for (std::size_t i = 0; i < nb; ++i) enc.encode_bypass(bins[i]);
     enc.encode_terminate(1);
     std::string bytes = enc.finish();
 
     CabacArithDec dec;
     dec.init(bytes.data(), bytes.size());
     int failures = 0;
-    for (int i = 0; i < n_bins; ++i)
+    for (std::size_t i = 0; i < nb; ++i)
         if (dec.decode_bypass() != bins[i]) ++failures;
     if (dec.decode_terminate() != 1) ++failures;
     return failures;
@@ -95,13 +97,13 @@ int run_bypass_only(std::mt19937& rng, int n_bins) {
 TEST_CASE("cabac arithmetic coder round-trips decision+bypass+terminate") {
     const int seeds[] = {1, 2, 3, 7, 42, 100, 777, 2024, 99999, 123456};
     for (int s : seeds) {
-        std::mt19937 rng(s);
+        std::mt19937 rng(static_cast<std::mt19937::result_type>(s));
         for (int n : {1, 2, 10, 100, 1000, 5000, 20000}) {
             CHECK(run_roundtrip(rng, n) == 0);
         }
     }
     for (int s : seeds) {
-        std::mt19937 rng(s + 1);
+        std::mt19937 rng(static_cast<std::mt19937::result_type>(s + 1));
         CHECK(run_bypass_only(rng, 20000) == 0);
     }
 }

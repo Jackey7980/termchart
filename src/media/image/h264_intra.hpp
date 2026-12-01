@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace termchart::image::h264_detail {
+namespace termchart::media::encoder::h264::detail {
 
 // 一帧 YUV420（BT.601，8bit），尺寸已按 16 对齐补边。
 struct YuvFrame {
@@ -23,6 +23,6 @@ struct YuvFrame {
 // qp ∈ [0,51]；idr_id 写进 idr_pic_id。
 std::string build_idr_slice_intra(const YuvFrame& f, int idr_id, int qp);
 
-}  // namespace termchart::image::h264_detail
+}  // namespace termchart::media::encoder::h264::detail
 
 #endif  // TERMCHART_SRC_IMAGE_H264_INTRA_HPP

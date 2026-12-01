@@ -16,12 +16,12 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/encode.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 编码一帧（或多帧取首帧）为 WebP。frames 为空 / 首帧尺寸为 0 / 超出 14-bit
 // 尺寸上限（16383）时返回空串（调用方据 encode() 返回空判定 Unsupported）。
 TERMCHART_API std::string encode_webp(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_WEBP_ENCODE_HPP

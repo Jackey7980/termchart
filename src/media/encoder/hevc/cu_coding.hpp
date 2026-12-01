@@ -21,7 +21,7 @@
 #include "cabac_syntax.hpp"
 #include "residual_coding.hpp"  // ScanIdx
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 struct CuIntra8x8 {
     bool part_2nx2n = true;  // 只支持 true；false（PART_NxN）需 4 套 PU 语法，未实现
@@ -181,6 +181,6 @@ struct CuIntra8x8Shape {
 bool decode_cu_intra_8x8(const Bin* bins, std::size_t count, const CuIntra8x8Shape& shape,
                          CuIntra8x8Decoded* out, std::size_t* consumed);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_CU_CODING_HPP

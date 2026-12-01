@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 class CabacEncoder;
 
@@ -157,6 +157,6 @@ std::vector<Bin> encode_cu_intra_bins(const CuIntraBins& p);
 // shape 提供不由 bin 决定的开关（emit_*、log2_trafo_size、trafo_depth）。
 bool decode_cu_intra_bins(BinCursor& c, const CuIntraBins& shape, CuIntraBins* out);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_CABAC_SYNTAX_HPP

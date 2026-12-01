@@ -21,7 +21,7 @@
 
 #include "cabac_context.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // 逐 bit 读取；流耗尽后返回 0（等价于解码器的补零，只影响 flush 尾部）。
 class CabacBitReader {
@@ -67,6 +67,6 @@ private:
     CabacBitReader br_;
 };
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_CABAC_ARITH_DEC_HPP

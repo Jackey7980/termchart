@@ -11,7 +11,7 @@
 
 #include "cabac_syntax.hpp"  // Bin / kBypassCtx 由语法层统一提供
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // 帧内 4x4 TU 的系数扫描方式由亮度模式隐式决定（HEVC 8.5.3.1 /
 // FFmpeg hevcdec.c:1396-1403）。扫描表、significant_coeff_flag 的 ctx 映射、
@@ -83,6 +83,6 @@ bool decode_residual_4x4(const Bin* bins, std::size_t count, std::int16_t* coeff
                          std::size_t* consumed, ScanIdx scan_idx = kScanDiag,
                          int c_idx = 0);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_RESIDUAL_CODING_HPP

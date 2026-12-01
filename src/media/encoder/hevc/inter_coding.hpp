@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 inline constexpr int kMvStep = 8;  // MV 步长：2 亮度采样
 inline constexpr int kMaxMergeCand = 5;
@@ -159,6 +159,6 @@ inline bool mv_is_integer_step(Mv mv) {
     return (mv.x % kMvStep) == 0 && (mv.y % kMvStep) == 0;
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_INTER_CODING_HPP

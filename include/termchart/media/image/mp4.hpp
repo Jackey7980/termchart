@@ -14,11 +14,11 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/encode.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 把 frames 编码并封装为 MP4 字节流。返回空串表示不支持/失败（如 video_codec 未实现）。
 TERMCHART_API std::string encode_mp4(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_MP4_HPP

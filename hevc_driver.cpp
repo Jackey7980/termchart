@@ -8,7 +8,7 @@
 #include "termchart/media/image/hevc_encode.hpp"
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 Bitmap make_frame(int w, int h, int phase) {
     Bitmap bm(static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h), 3);

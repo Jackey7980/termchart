@@ -8,7 +8,7 @@
 
 namespace {
 
-using namespace termchart::image::codec::hevc;
+using namespace termchart::media::encoder::hevc;
 
 // 独立复刻 FFmpeg 解码端（用于穷举求逆的交叉验证）。
 int ff_decode_mode(bool prev, int mpm_idx, int rem, int cand_left, int cand_up) {

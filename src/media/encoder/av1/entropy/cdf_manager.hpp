@@ -9,7 +9,7 @@
 
 #include "range_coder.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 // 写入一个符号；cdf 为逆累积表，n 为符号数。
 void write_symbol(RangeEncoder& enc, const std::uint16_t* cdf, int n, int symbol);
@@ -24,6 +24,6 @@ void update_cdf(std::uint16_t* cdf, int n, unsigned symbol);
 void write_symbol_adaptive(RangeEncoder& enc, std::uint16_t* cdf, int n, int symbol);
 unsigned read_symbol_adaptive(RangeDecoder& dec, std::uint16_t* cdf, int n);
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_AV1_ENTROPY_CDF_MANAGER_HPP

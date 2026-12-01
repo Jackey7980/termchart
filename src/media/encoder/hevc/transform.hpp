@@ -14,7 +14,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // log2_size ∈ [2,5]（4x4..32x32）。use_dst 仅对 4x4 亮度帧内有效（其余一律 DCT）。
 // residual / coeff 均为行优先 n*n（n = 1<<log2_size）。
@@ -33,6 +33,6 @@ int inverse_col_limit(int last_x, int last_y, int log2_size);
 void fwd_transform_4x4(const std::int16_t* residual, std::int32_t* coeff, bool use_dst);
 void inv_transform_4x4(const std::int32_t* coeff, std::int16_t* residual, bool use_dst);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_TRANSFORM_HPP

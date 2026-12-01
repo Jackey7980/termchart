@@ -14,7 +14,7 @@
 #include "termchart/media/image/h264_encode.hpp"
 #include "termchart/media/image/hevc_encode.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 void put_u8(std::string& s, uint8_t v) { s.push_back(static_cast<char>(v)); }
@@ -365,4 +365,4 @@ std::string encode_mp4(std::span<const Bitmap> frames, const EncodeOptions& opts
     return ftyp_box + moov + mdat;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

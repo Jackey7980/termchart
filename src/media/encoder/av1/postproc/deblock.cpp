@@ -5,7 +5,7 @@
 
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 namespace {
 
 int clip_pixel(int v) { return termchart::media::encoder::gpa::clip_pixel(v); }
@@ -48,30 +48,30 @@ void filter_segment(std::uint8_t* dst, int stridea, int strideb, int wd,
             flat8in &= std::abs(p3 - p0) <= 1 && std::abs(q3 - q0) <= 1;
 
         if (wd >= 16 && flat8out && flat8in) {
-            dst[-6 * strideb] = (p6*7 + p5*2 + p4*2 + p3 + p2 + p1 + p0 + q0 + 8) >> 4;
-            dst[-5 * strideb] = (p6*5 + p5*2 + p4*2 + p3*2 + p2 + p1 + p0 + q0 + q1 + 8) >> 4;
-            dst[-4 * strideb] = (p6*4 + p5 + p4*2 + p3*2 + p2*2 + p1 + p0 + q0 + q1 + q2 + 8) >> 4;
-            dst[-3 * strideb] = (p6*3 + p5 + p4 + p3*2 + p2*2 + p1*2 + p0 + q0 + q1 + q2 + q3 + 8) >> 4;
-            dst[-2 * strideb] = (p6*2 + p5 + p4 + p3 + p2*2 + p1*2 + p0*2 + q0 + q1 + q2 + q3 + q4 + 8) >> 4;
-            dst[-1 * strideb] = (p6 + p5 + p4 + p3 + p2 + p1*2 + p0*2 + q0*2 + q1 + q2 + q3 + q4 + q5 + 8) >> 4;
-            dst[0]              = (p5 + p4 + p3 + p2 + p1 + p0*2 + q0*2 + q1*2 + q2 + q3 + q4 + q5 + q6 + 8) >> 4;
-            dst[1 * strideb]  = (p4 + p3 + p2 + p1 + p0 + q0*2 + q1*2 + q2*2 + q3 + q4 + q5 + q6*2 + 8) >> 4;
-            dst[2 * strideb]  = (p3 + p2 + p1 + p0 + q0 + q1*2 + q2*2 + q3*2 + q4 + q5 + q6*3 + 8) >> 4;
-            dst[3 * strideb]  = (p2 + p1 + p0 + q0 + q1 + q2*2 + q3*2 + q4*2 + q5 + q6*4 + 8) >> 4;
-            dst[4 * strideb]  = (p1 + p0 + q0 + q1 + q2 + q3*2 + q4*2 + q5*2 + q6*5 + 8) >> 4;
-            dst[5 * strideb]  = (p0 + q0 + q1 + q2 + q3 + q4*2 + q5*2 + q6*6 + 8) >> 4;
+            dst[-6 * strideb] = static_cast<std::uint8_t>((p6*7 + p5*2 + p4*2 + p3 + p2 + p1 + p0 + q0 + 8) >> 4);
+            dst[-5 * strideb] = static_cast<std::uint8_t>((p6*5 + p5*2 + p4*2 + p3*2 + p2 + p1 + p0 + q0 + q1 + 8) >> 4);
+            dst[-4 * strideb] = static_cast<std::uint8_t>((p6*4 + p5 + p4*2 + p3*2 + p2*2 + p1 + p0 + q0 + q1 + q2 + 8) >> 4);
+            dst[-3 * strideb] = static_cast<std::uint8_t>((p6*3 + p5 + p4 + p3*2 + p2*2 + p1*2 + p0 + q0 + q1 + q2 + q3 + 8) >> 4);
+            dst[-2 * strideb] = static_cast<std::uint8_t>((p6*2 + p5 + p4 + p3 + p2*2 + p1*2 + p0*2 + q0 + q1 + q2 + q3 + q4 + 8) >> 4);
+            dst[-1 * strideb] = static_cast<std::uint8_t>((p6 + p5 + p4 + p3 + p2 + p1*2 + p0*2 + q0*2 + q1 + q2 + q3 + q4 + q5 + 8) >> 4);
+            dst[0]              = static_cast<std::uint8_t>((p5 + p4 + p3 + p2 + p1 + p0*2 + q0*2 + q1*2 + q2 + q3 + q4 + q5 + q6 + 8) >> 4);
+            dst[1 * strideb]  = static_cast<std::uint8_t>((p4 + p3 + p2 + p1 + p0 + q0*2 + q1*2 + q2*2 + q3 + q4 + q5 + q6*2 + 8) >> 4);
+            dst[2 * strideb]  = static_cast<std::uint8_t>((p3 + p2 + p1 + p0 + q0 + q1*2 + q2*2 + q3*2 + q4 + q5 + q6*3 + 8) >> 4);
+            dst[3 * strideb]  = static_cast<std::uint8_t>((p2 + p1 + p0 + q0 + q1 + q2*2 + q3*2 + q4*2 + q5 + q6*4 + 8) >> 4);
+            dst[4 * strideb]  = static_cast<std::uint8_t>((p1 + p0 + q0 + q1 + q2 + q3*2 + q4*2 + q5*2 + q6*5 + 8) >> 4);
+            dst[5 * strideb]  = static_cast<std::uint8_t>((p0 + q0 + q1 + q2 + q3 + q4*2 + q5*2 + q6*6 + 8) >> 4);
         } else if (wd >= 8 && flat8in) {
-            dst[-3 * strideb] = (p3*3 + p2*2 + p1 + p0 + q0 + 4) >> 3;
-            dst[-2 * strideb] = (p3*2 + p2 + p1*2 + p0 + q0 + q1 + 4) >> 3;
-            dst[-1 * strideb] = (p3 + p2 + p1 + p0*2 + q0 + q1 + q2 + 4) >> 3;
-            dst[0]              = (p2 + p1 + p0 + q0*2 + q1 + q2 + q3 + 4) >> 3;
-            dst[1 * strideb]  = (p1 + p0 + q0 + q1*2 + q2 + q3*2 + 4) >> 3;
-            dst[2 * strideb]  = (p0 + q0 + q1 + q2*2 + q3*3 + 4) >> 3;
+            dst[-3 * strideb] = static_cast<std::uint8_t>((p3*3 + p2*2 + p1 + p0 + q0 + 4) >> 3);
+            dst[-2 * strideb] = static_cast<std::uint8_t>((p3*2 + p2 + p1*2 + p0 + q0 + q1 + 4) >> 3);
+            dst[-1 * strideb] = static_cast<std::uint8_t>((p3 + p2 + p1 + p0*2 + q0 + q1 + q2 + 4) >> 3);
+            dst[0]              = static_cast<std::uint8_t>((p2 + p1 + p0 + q0*2 + q1 + q2 + q3 + 4) >> 3);
+            dst[1 * strideb]  = static_cast<std::uint8_t>((p1 + p0 + q0 + q1*2 + q2 + q3*2 + 4) >> 3);
+            dst[2 * strideb]  = static_cast<std::uint8_t>((p0 + q0 + q1 + q2*2 + q3*3 + 4) >> 3);
         } else if (wd == 6 && flat8in) {
-            dst[-2 * strideb] = (p2*3 + p1*2 + p0*2 + q0 + 4) >> 3;
-            dst[-1 * strideb] = (p2*2 + p1*2 + p0*2 + q0 + q1 + 4) >> 3;
-            dst[0]              = (p1*2 + p0*2 + q0*2 + q1 + q2 + 4) >> 3;
-            dst[1 * strideb]  = (p0*2 + q0*2 + q1*2 + q2*2 + 4) >> 3;
+            dst[-2 * strideb] = static_cast<std::uint8_t>((p2*3 + p1*2 + p0*2 + q0 + 4) >> 3);
+            dst[-1 * strideb] = static_cast<std::uint8_t>((p2*2 + p1*2 + p0*2 + q0 + q1 + 4) >> 3);
+            dst[0]              = static_cast<std::uint8_t>((p1*2 + p0*2 + q0*2 + q1 + q2 + 4) >> 3);
+            dst[1 * strideb]  = static_cast<std::uint8_t>((p0*2 + q0*2 + q1*2 + q2*2 + 4) >> 3);
         } else {
             const bool hev = std::abs(p1 - p0) > H || std::abs(q1 - q0) > H;
             if (hev) {
@@ -79,17 +79,17 @@ void filter_segment(std::uint8_t* dst, int stridea, int strideb, int wd,
                 f = clip_diff(3 * (q0 - p0) + f);
                 const int f1 = std::min(f + 4, 127) >> 3;
                 const int f2 = std::min(f + 3, 127) >> 3;
-                dst[-strideb] = clip_pixel(p0 + f2);
-                dst[0] = clip_pixel(q0 - f1);
+                dst[-strideb] = static_cast<std::uint8_t>(clip_pixel(p0 + f2));
+                dst[0] = static_cast<std::uint8_t>(clip_pixel(q0 - f1));
             } else {
                 int f = clip_diff(3 * (q0 - p0));
                 const int f1 = std::min(f + 4, 127) >> 3;
                 const int f2 = std::min(f + 3, 127) >> 3;
-                dst[-strideb] = clip_pixel(p0 + f2);
-                dst[0] = clip_pixel(q0 - f1);
+                dst[-strideb] = static_cast<std::uint8_t>(clip_pixel(p0 + f2));
+                dst[0] = static_cast<std::uint8_t>(clip_pixel(q0 - f1));
                 f = (f1 + 1) >> 1;
-                dst[-2 * strideb] = clip_pixel(p1 + f);
-                dst[strideb] = clip_pixel(q1 - f);
+                dst[-2 * strideb] = static_cast<std::uint8_t>(clip_pixel(p1 + f));
+                dst[strideb] = static_cast<std::uint8_t>(clip_pixel(q1 - f));
             }
         }
     }
@@ -142,4 +142,4 @@ void av1_deblock_chroma_grid(std::uint8_t* plane, int stride, int w, int h,
             av1_deblock_edge(plane, stride, sx, yy, false, 4, 4, params);
 }
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1

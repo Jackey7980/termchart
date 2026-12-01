@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // state = (pStateIdx << 1) | valMPS（HEVC 9.3.4.2 约定）。
 struct CtxModel {
@@ -81,6 +81,6 @@ int range_lps(int state, int range);
 std::uint8_t next_state(int state, bool lps);
 int norm_shift(int x);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_CABAC_CONTEXT_HPP

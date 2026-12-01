@@ -11,7 +11,7 @@
 
 #include "../bitstream/bit_writer.hpp"
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 using bitstream::BitWriter;
@@ -54,7 +54,7 @@ std::string write_slice_header(const SliceHeader& h) {
         // 早期版本在此多写 4 bit 会把后续字段整体后移，导致 FFmpeg 丢弃整个 NALU。
     } else {
         w.u(h.slice_pic_order_cnt_lsb,
-            static_cast<unsigned>(h.log2_max_pic_order_cnt_lsb));
+            static_cast<int>(h.log2_max_pic_order_cnt_lsb));
         // short_term_ref_pic_set_sps_flag = 0 ⇒ 随后内联写 RPS
         // （SPS 的 num_short_term_ref_pic_sets = 0，故没有 SPS 索引可选）。
         w.u(0, 1);
@@ -99,4 +99,4 @@ std::string write_slice_header(const SliceHeader& h) {
     return w.finish();
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc

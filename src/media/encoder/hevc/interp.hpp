@@ -14,7 +14,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 
 // 1/4 亮度像素插值一块。ref 为整帧 Y 平面（ref_w×ref_h），待预测块左上锚点
 // (x_int, y_int)（已含整数 MV 位移），分数位 (frac_x, frac_y)∈0..3（MV&3）。
@@ -27,6 +27,6 @@ void interp_luma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int y
 void interp_chroma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int y_int,
                    int frac_x, int frac_y, int w, int h, std::uint8_t* dst, int dst_stride);
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
 
 #endif  // TERMCHART_SRC_IMAGE_CODEC_HEVC_INTERP_HPP

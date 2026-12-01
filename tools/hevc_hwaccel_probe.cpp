@@ -13,7 +13,7 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/hevc_encode.hpp"
 
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 static std::uint8_t cl(int v) { return (std::uint8_t)(v < 0 ? 0 : (v > 255 ? 255 : v)); }
 

@@ -11,23 +11,23 @@
 
 #include "../encoder/bitstream/bit_writer.hpp"
 
-namespace termchart::image::h264_detail {
+namespace termchart::media::encoder::h264::detail {
 
-using codec::bitstream::BitWriter;  // MSB-first，字段写法与原 BitWriter 完全一致
+using media::encoder::bitstream::BitWriter;  // MSB-first，字段写法与原 BitWriter 完全一致
 
-inline int clamp8(int v) { return codec::bitstream::clamp_u8(v); }
+inline int clamp8(int v) { return media::encoder::bitstream::clamp_u8(v); }
 
 // 防竞争字节（H.264 7.4.1）。
 inline std::string add_ep(const std::string& rbsp) {
-    return codec::bitstream::emulation_prevention(rbsp);
+    return media::encoder::bitstream::emulation_prevention(rbsp);
 }
 
 // H.264 NAL：1 字节头 = forbidden_zero_bit(0) | nal_ref_idc(2) | nal_unit_type(5)。
 inline std::string make_nal(int nal_ref_idc, int type, const std::string& rbsp) {
     const std::uint8_t hdr = static_cast<std::uint8_t>((nal_ref_idc << 5) | (type & 0x1f));
-    return codec::bitstream::annexb_nal(&hdr, 1, rbsp);
+    return media::encoder::bitstream::annexb_nal(&hdr, 1, rbsp);
 }
 
-}  // namespace termchart::image::h264_detail
+}  // namespace termchart::media::encoder::h264::detail
 
 #endif  // TERMCHART_SRC_IMAGE_H264_BITS_HPP

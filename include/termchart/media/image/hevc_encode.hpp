@@ -18,13 +18,13 @@
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/encode.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 按 EncodeOptions::video_mode 分派档位。默认 Pcm：输出完整独立的 I_PCM 码流
 // （VPS + SPS + PPS + 每帧一个 IDR slice），字节级稳定，供 diag_hevc.py 做黄金回归。
 // Intra 与 Inter 均已落地；不支持的档位组合显式报错，不静默降级。
 TERMCHART_API std::string encode_hevc_annexb(std::span<const Bitmap> frames, const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_HEVC_ENCODE_HPP

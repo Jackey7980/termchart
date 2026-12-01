@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace termchart::image::codec::av1 {
+namespace termchart::media::encoder::av1 {
 
 inline constexpr std::uint8_t kAv1WedgeMask8x8[16][2][64] = {
     {  // wedge_index=0
@@ -73,6 +73,6 @@ inline constexpr std::uint8_t kAv1WedgeMask8x8[16][2][64] = {
     },
 };
 
-}  // namespace termchart::image::codec::av1
+}  // namespace termchart::media::encoder::av1
 
 #endif

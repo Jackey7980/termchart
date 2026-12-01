@@ -14,7 +14,7 @@
 #include "termchart/media/image/gif_encode.hpp"
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 namespace {
 

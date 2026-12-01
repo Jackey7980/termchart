@@ -7,7 +7,7 @@
 
 #include "src/media/encoder/av1/entropy/range_coder.hpp"
 
-namespace av1 = termchart::image::codec::av1;
+namespace av1 = termchart::media::encoder::av1;
 
 namespace {
 

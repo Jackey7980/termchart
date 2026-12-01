@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace termchart::image::codec::hevc {
+namespace termchart::media::encoder::hevc {
 namespace {
 
 // FFmpeg libavcodec/hevcdsp.c 权威系数（HEVC 规范 Table 8-9/8-10，8bit 分支）。
@@ -54,7 +54,7 @@ void interp_luma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int y
     const bool vf = frac_y != 0;
     if (!hf && !vf) {
         for (int j = 0; j < h; ++j) {
-            std::uint8_t* d = dst + static_cast<std::size_t>(j) * dst_stride;
+            std::uint8_t* d = dst + static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride);
             for (int i = 0; i < w; ++i) d[i] = sample(ref, ref_w, ref_h, x_int + i, y_int + j);
         }
         return;
@@ -66,7 +66,7 @@ void interp_luma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int y
     if (!vf) {
         for (int j = 0; j < h; ++j)
             for (int i = 0; i < w; ++i)
-                dst[static_cast<std::size_t>(j) * dst_stride + i] =
+                dst[static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride) + static_cast<std::size_t>(i)] =
                     static_cast<std::uint8_t>(clip8((filter_h_luma(ref, ref_w, ref_h, x_int + i,
                                                                     y_int + j, fx) + 32) >> 6));
         return;
@@ -78,7 +78,7 @@ void interp_luma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int y
                 for (int k = 0; k < 8; ++k)
                     acc += static_cast<int>(fy[k]) *
                            static_cast<int>(sample(ref, ref_w, ref_h, x_int + i, y_int + j + k - 3));
-                dst[static_cast<std::size_t>(j) * dst_stride + i] =
+                dst[static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride) + static_cast<std::size_t>(i)] =
                     static_cast<std::uint8_t>(clip8((acc + 32) >> 6));
             }
         return;
@@ -93,7 +93,7 @@ void interp_luma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int y
                 tmp[t] = filter_h_luma(ref, ref_w, ref_h, x_int + i, y_int + j + t - 3, fx);
             int acc = 0;
             for (int k = 0; k < 8; ++k) acc += static_cast<int>(fy[k]) * tmp[k];
-            dst[static_cast<std::size_t>(j) * dst_stride + i] =
+            dst[static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride) + static_cast<std::size_t>(i)] =
                 static_cast<std::uint8_t>(clip8(((acc >> 6) + 32) >> 6));
         }
 }
@@ -105,7 +105,7 @@ void interp_chroma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int
     if (!hf && !vf) {
         for (int j = 0; j < h; ++j)
             for (int i = 0; i < w; ++i)
-                dst[static_cast<std::size_t>(j) * dst_stride + i] =
+                dst[static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride) + static_cast<std::size_t>(i)] =
                     sample(ref, ref_w, ref_h, x_int + i, y_int + j);
         return;
     }
@@ -127,7 +127,7 @@ void interp_chroma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int
                     tmp[t] = fh(x_int + i, y_int + j + t - 1, fx);
                 int acc = 0;
                 for (int k = 0; k < 4; ++k) acc += static_cast<int>(fy[k]) * tmp[k];
-                dst[static_cast<std::size_t>(j) * dst_stride + i] =
+                dst[static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride) + static_cast<std::size_t>(i)] =
                     static_cast<std::uint8_t>(clip8(((acc >> 6) + 32) >> 6));
             } else {
                 int acc;
@@ -139,10 +139,10 @@ void interp_chroma(const std::uint8_t* ref, int ref_w, int ref_h, int x_int, int
                         acc += static_cast<int>(fy[k]) *
                                static_cast<int>(sample(ref, ref_w, ref_h, x_int + i, y_int + j + k - 1));
                 }
-                dst[static_cast<std::size_t>(j) * dst_stride + i] =
+                dst[static_cast<std::size_t>(j) * static_cast<std::size_t>(dst_stride) + static_cast<std::size_t>(i)] =
                     static_cast<std::uint8_t>(clip8((acc + 32) >> 6));
             }
         }
 }
 
-}  // namespace termchart::image::codec::hevc
+}  // namespace termchart::media::encoder::hevc
