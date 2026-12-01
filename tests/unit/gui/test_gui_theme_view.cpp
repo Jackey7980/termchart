@@ -62,7 +62,7 @@ TEST_CASE("gui kline view window restricts visible range") {
     auto g0 = h.compute_geom(W, Hh);
     CHECK(g0.n == N);
     int vis0 = 0;
-    for (int i = 0; i < N; ++i)
+    for (std::size_t i = 0; i < static_cast<std::size_t>(N); ++i)
         if ((g0.xs[i] >= g0.pl - 0.5 && g0.xs[i] <= g0.pr + 0.5)) ++vis0;
     CHECK(vis0 == N);  // 默认全可见
 

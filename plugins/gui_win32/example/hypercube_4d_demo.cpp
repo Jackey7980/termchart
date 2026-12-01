@@ -3,7 +3,7 @@
 // 与终端版 examples/74 同一套 4D 数学（math4d + chart4d::Projector4D 两阶段投影），
 // 但渲染走 GUI 平行栈的真实三段（示例内不重写任何光栅化）：
 //   chart4d::wire4d 产 Scene ─► termchart::gui::SceneRenderer（超采样抗锯齿真彩）
-//        ─► image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
+//        ─► termchart::media::image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
 // 交互：拖拽 = 轨道旋转（方位角/仰角）；滚轮 = 缩放；空格 = 暂停/继续自转；R = 复位；
 //       ESC / 关闭按钮退出。自转由主循环每帧 tick 推进（XW + YZ 两平面）。
 //
@@ -55,7 +55,7 @@ namespace {
 using termchart::Point;
 using termchart::Rect;
 using termchart::Rgb;
-using termchart::image::Bitmap;
+using termchart::media::image::Bitmap;
 
 // 超立方体的可视状态：4D 自转角 + 3D 轨道角 + 缩放（内层相机半径）。
 struct HypercubeState {
@@ -156,7 +156,7 @@ Bitmap render_hypercube_frame(double width, double height, const HypercubeState&
 }
 
 bool save_png(const Bitmap& bitmap, const std::string& path) {
-    const std::string bytes = termchart::image::encode_png(bitmap);
+    const std::string bytes = termchart::media::image::encode_png(bitmap);
     if (bytes.empty()) return false;
     std::ofstream out(path, std::ios::binary);
     if (!out) return false;

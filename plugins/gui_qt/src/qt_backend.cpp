@@ -351,8 +351,8 @@ void QtBackend::blit(QPainter& painter) {
     painter.drawImage(QPoint{0, 0}, image);
 }
 
-const termchart::image::Bitmap& QtBackend::frame() const {
-    static const termchart::image::Bitmap kEmpty;
+const termchart::media::image::Bitmap& QtBackend::frame() const {
+    static const termchart::media::image::Bitmap kEmpty;
     if (impl_ == nullptr || impl_->canvas == nullptr) {
         return kEmpty;
     }
@@ -469,14 +469,14 @@ void QtBackend::show() noexcept {
 // 不接入 widget_tree 事件循环，仅供 Python 桥 show_qt 与快速预览。
 class BitmapShowerWidget final : public QWidget {
 public:
-    explicit BitmapShowerWidget(const termchart::image::Bitmap& b, QWidget* parent = nullptr)
+    explicit BitmapShowerWidget(const termchart::media::image::Bitmap& b, QWidget* parent = nullptr)
         : QWidget(parent), bmp_(b) {
         setFixedSize(static_cast<int>(b.width()), static_cast<int>(b.height()));
     }
 
 protected:
     void paintEvent(QPaintEvent*) override {
-        const termchart::image::Bitmap& px = bmp_;
+        const termchart::media::image::Bitmap& px = bmp_;
         const int w = static_cast<int>(px.width());
         const int h = static_cast<int>(px.height());
         if (w <= 0 || h <= 0) {
@@ -492,10 +492,10 @@ protected:
     }
 
 private:
-    const termchart::image::Bitmap& bmp_;
+    const termchart::media::image::Bitmap& bmp_;
 };
 
-void QtBackend::show_bitmap(const termchart::image::Bitmap& bitmap, const std::string& title) {
+void QtBackend::show_bitmap(const termchart::media::image::Bitmap& bitmap, const std::string& title) {
     QApplication* app = ensure_qapplication();
     if (app == nullptr) {
         return;  // 无 QApplication（非 GUI 环境）

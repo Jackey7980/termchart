@@ -51,7 +51,7 @@ termchart::CellBuffer render_curve(const termchart::layout::PlotArea& area, F fn
     const termchart::Rect inner = area.inner_rect();
     const std::uint32_t inner_w = static_cast<std::uint32_t>(inner.w);
     const std::uint32_t inner_h = static_cast<std::uint32_t>(inner.h);
-    termchart::image::FloatField field(inner_w * 2u, inner_h * 4u);
+    termchart::media::image::FloatField field(inner_w * 2u, inner_h * 4u);
     const std::uint32_t samples = inner_w * 8u;  // 远超子像素密度，保证连续
     for (std::uint32_t i = 0; i <= samples; ++i) {
         const double x = kXMax * static_cast<double>(i) / static_cast<double>(samples);

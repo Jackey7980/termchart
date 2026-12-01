@@ -145,7 +145,7 @@ TEST_CASE("geo_map::render_bitmap returns requested size and paints interior") {
 
     termchart::chart::GeoBitmapOptions o;
     o.margin = 4.0;
-    const termchart::image::Bitmap bmp = m.render_bitmap(160, 100, o);
+    const termchart::media::image::Bitmap bmp = m.render_bitmap(160, 100, o);
     CHECK(bmp.width() == 160);
     CHECK(bmp.height() == 100);
 

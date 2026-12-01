@@ -17,8 +17,8 @@ namespace {
 using namespace termchart;
 
 // 32×24 的彩色渐变测试图。
-image::Bitmap gradient() {
-    image::Bitmap bmp(32, 24, 4);
+termchart::media::image::Bitmap gradient() {
+    termchart::media::image::Bitmap bmp(32, 24, 4);
     for (std::uint32_t y = 0; y < bmp.height(); ++y) {
         for (std::uint32_t x = 0; x < bmp.width(); ++x) {
             bmp.set(x, y, 0, static_cast<std::uint8_t>(x * 8));
@@ -33,7 +33,7 @@ image::Bitmap gradient() {
 }  // namespace
 
 int main() {
-    const image::Bitmap bmp = gradient();
+    const termchart::media::image::Bitmap bmp = gradient();
     const protocol::ProtocolCaps caps = protocol::detect_protocol_caps();
     const protocol::ProtocolKind kind = protocol::pick_protocol(caps);
 

@@ -15,13 +15,13 @@ using namespace termchart::protocol;
 
 TEST_CASE("protocol/sixel: 空位图返回空串") {
     SixelProtocol p;
-    CHECK(p.encode(image::Bitmap{}).empty());
-    const image::Bitmap zero(0, 0, 4);
+    CHECK(p.encode(termchart::media::image::Bitmap{}).empty());
+    const termchart::media::image::Bitmap zero(0, 0, 4);
     CHECK(p.encode(zero).empty());
 }
 
 TEST_CASE("protocol/sixel: DCS 引入 / 光栅属性 / ST 收口") {
-    image::Bitmap bmp(2, 2, 4);
+    termchart::media::image::Bitmap bmp(2, 2, 4);
     bmp.fill(255, 0, 0, 255);
     SixelProtocol p;
     const std::string s = p.encode(bmp);
@@ -34,7 +34,7 @@ TEST_CASE("protocol/sixel: DCS 引入 / 光栅属性 / ST 收口") {
 }
 
 TEST_CASE("protocol/sixel: 单色大块触发游程压缩") {
-    image::Bitmap bmp(8, 6, 4);
+    termchart::media::image::Bitmap bmp(8, 6, 4);
     bmp.fill(0, 0, 255, 255);
     SixelProtocol p;
 
@@ -50,7 +50,7 @@ TEST_CASE("protocol/sixel: 单色大块触发游程压缩") {
 }
 
 TEST_CASE("protocol/sixel: 多带图像用 - 分隔") {
-    image::Bitmap bmp(2, 13, 4);  // 13 行 → 3 带
+    termchart::media::image::Bitmap bmp(2, 13, 4);  // 13 行 → 3 带
     bmp.fill(0, 128, 0, 255);
     SixelProtocol p;
     ProtocolOptions plain;
@@ -60,7 +60,7 @@ TEST_CASE("protocol/sixel: 多带图像用 - 分隔") {
 }
 
 TEST_CASE("protocol/sixel: 调色板 RGB 是百分比 0..100") {
-    image::Bitmap bmp(1, 1, 4);
+    termchart::media::image::Bitmap bmp(1, 1, 4);
     bmp.fill(255, 255, 255, 255);  // 白 → 三个分量都应是 100
     SixelProtocol p;
     const std::string s = p.encode(bmp);

@@ -6,7 +6,7 @@
 
 #include <doctest.h>
 
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 namespace {
 

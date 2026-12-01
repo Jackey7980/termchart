@@ -34,7 +34,7 @@ public:
 
     // 把已编码的码流封装成最终字节流；空串表示失败。
     virtual std::string mux(std::span<const std::string> streams,
-                            const image::EncodeOptions& options) = 0;
+                            const termchart::media::image::EncodeOptions& options) = 0;
 };
 
 class MuxerRegistry {

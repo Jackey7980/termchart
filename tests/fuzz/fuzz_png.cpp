@@ -36,7 +36,7 @@ std::string be32(std::uint32_t value) {
 std::string chunk(const std::string& type, const std::string& payload) {
     std::string body = type + payload;
     return be32(static_cast<std::uint32_t>(payload.size())) + body +
-           be32(termchart::image::crc32(reinterpret_cast<const std::uint8_t*>(body.data()),
+           be32(termchart::media::image::crc32(reinterpret_cast<const std::uint8_t*>(body.data()),
                                         body.size()));
 }
 
@@ -63,7 +63,7 @@ std::string png_with_ihdr(std::uint32_t width, std::uint32_t height,
     std::string out("\x89PNG\r\n\x1a\n", 8);
     out += be32(ihdr_length);
     out += body;
-    out += be32(termchart::image::crc32(
+    out += be32(termchart::media::image::crc32(
         reinterpret_cast<const std::uint8_t*>(body.data()), body.size()));
     out += chunk("IEND", "");
     return out;
@@ -91,21 +91,21 @@ std::vector<std::string> png_seeds() {
 }
 
 void target(const std::uint8_t* data, std::size_t size) {
-    const termchart::Result<termchart::image::Bitmap> decoded =
-        termchart::image::decode_png(data, size);
+    const termchart::Result<termchart::media::image::Bitmap> decoded =
+        termchart::media::image::decode_png(data, size);
     if (!decoded.has_value()) {
         // 只允许是明确的错误码：任何异常泄漏都算失败（fuzz 里异常会直接终止进程）。
         (void)decoded.error();
         return;
     }
 
-    const termchart::image::Bitmap& bitmap = decoded.value();
-    const std::string reencoded = termchart::image::encode_png(bitmap);
+    const termchart::media::image::Bitmap& bitmap = decoded.value();
+    const std::string reencoded = termchart::media::image::encode_png(bitmap);
     if (reencoded.empty()) {
         return;  // 空位图：编码器按约定返回空串
     }
 
-    const auto again = termchart::image::decode_png(
+    const auto again = termchart::media::image::decode_png(
         reinterpret_cast<const std::uint8_t*>(reencoded.data()), reencoded.size());
     // 真不变量：编码器写出的字节流必须能被解码器读回，且尺寸与通道数一致。
     // （解码器统一产出 RGBA，编码器对 3/4 通道都能写，因此这里三者都应成立。）

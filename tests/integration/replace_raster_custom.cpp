@@ -26,7 +26,7 @@ using namespace termchart;
 // 自定义光栅器：每格按强度取 4 级阴影之一。
 class ShadeRasterizer final : public raster::Rasterizer {
 public:
-    CellBuffer rasterize(const image::FloatField& field,
+    CellBuffer rasterize(const termchart::media::image::FloatField& field,
                          const raster::RasterOptions& opts) const override {
         CellBuffer out(field.width(), field.height());
         const Color on = opts.invert ? opts.bg : opts.fg;
@@ -73,7 +73,7 @@ TEST_CASE("replace/raster: 自定义光栅器经注册表接入，核心零改�
     REQUIRE(created != nullptr);
     CHECK(std::string(created->name()) == "shade");
 
-    image::FloatField field(2, 1);
+    termchart::media::image::FloatField field(2, 1);
     field.set(0, 0, 1.0f);
     field.set(1, 0, 0.3f);
     const CellBuffer out = created->rasterize(field, raster::RasterOptions{});

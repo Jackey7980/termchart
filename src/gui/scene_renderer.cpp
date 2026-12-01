@@ -48,7 +48,7 @@ double SceneRenderer::to_px_y(double y) const noexcept {
     return (y * view_scale_ + view_ty_) * static_cast<double>(ss_);
 }
 
-image::Bitmap SceneRenderer::render(const scene::Scene& scene) {
+termchart::media::image::Bitmap SceneRenderer::render(const scene::Scene& scene) {
     // ── 1. 几何变换：autofit 与 SVG 后端同构（按 bounds 缩放 + 边距平移）──
     ss_ = opts_.supersample;
     view_scale_ = opts_.scale;
@@ -86,7 +86,7 @@ image::Bitmap SceneRenderer::render(const scene::Scene& scene) {
 
     // ── 3a. 盒式降采样：ss×ss 取平均 = 免费抗锯齿 ──
     // 直接写 out 的原始内存（免去每像素 4 次跨 TU 的 Bitmap::set）；ss==1 时整块拷贝。
-    image::Bitmap out(opts_.width, opts_.height, 4);
+    termchart::media::image::Bitmap out(opts_.width, opts_.height, 4);
     std::uint8_t* dst = out.data();
     if (ss_ == 1) {
         std::copy(buffer_.begin(), buffer_.end(), dst);

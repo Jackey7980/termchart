@@ -649,7 +649,10 @@ inline void apply_dot_density(chart::Chart& ch, const ChartData& d) {
 }
 inline void apply_geo_map(chart::Chart& ch, const ChartData& d) {
     auto& g = static_cast<chart::GeoMap&>(ch);
-    if (!d.text_blob.empty()) { std::string err; g.load_geojson(d.text_blob, err); }
+    if (!d.text_blob.empty()) {
+        std::string err;
+        (void)g.load_geojson(d.text_blob, err);
+    }
     for (const auto& r : d.regions) g.set_value(r.name, r.value);
 }
 
@@ -1500,8 +1503,8 @@ tc_status tc_chart_to_png(tc_chart_handle chart, const tc_plot_opts* o, char* bu
         return fail(err, "invalid width/height", TC_ERR_INVALID_ARG);
     }
     gui::CellBitmapOptions copts{};  // 默认 9×16、深色底
-    image::Bitmap bmp = gui::render_cells_to_bitmap(cells, copts);
-    std::string png = image::encode(bmp, image::ImageFormat::Png);
+    termchart::media::image::Bitmap bmp = gui::render_cells_to_bitmap(cells, copts);
+    std::string png = termchart::media::image::encode(bmp, termchart::media::image::ImageFormat::Png);
     if (png.empty()) return fail(err, "png encode failed", TC_ERR_RENDER);
 
     if (cap == 0) {
@@ -1582,9 +1585,9 @@ tc_status tc_quick_bar(const double* values, const char* const* labels, std::uin
     return emit_result(api::render_bar(vals, cats, o), buf, cap, out_len, err);
 }
 
-// ── 图像（1:1 包 image::Bitmap，像素不重算）──────────────────────────────────
+// ── 图像（1:1 包 termchart::media::image::Bitmap，像素不重算）──────────────────────────────────
 
-static image::Bitmap* as_bitmap(tc_image_handle h) { return reinterpret_cast<image::Bitmap*>(h); }
+static termchart::media::image::Bitmap* as_bitmap(tc_image_handle h) { return reinterpret_cast<termchart::media::image::Bitmap*>(h); }
 
 static std::string lower_ascii(std::string s) {
     for (char& c : s) {
@@ -1621,19 +1624,19 @@ static tc_image_handle decode_to_handle(const std::uint8_t* data, std::uint64_t 
         set_err(err, "image decode: empty input");
         return nullptr;
     }
-    auto decoded = image::decode_image(data, static_cast<std::size_t>(size));
+    auto decoded = termchart::media::image::decode_image(data, static_cast<std::size_t>(size));
     if (!decoded.has_value()) {
         set_err(err, "image decode failed (code " +
                          std::to_string(static_cast<int>(decoded.error())) + ")");
         return nullptr;
     }
-    return reinterpret_cast<tc_image_handle>(new image::Bitmap(std::move(decoded.value())));
+    return reinterpret_cast<tc_image_handle>(new termchart::media::image::Bitmap(std::move(decoded.value())));
 }
 
 static tc_status encode_to_buffer(tc_image_handle image, const char* format, uint8_t quality,
                                   char* buf, std::uint64_t cap, std::uint64_t* out_len,
                                   tc_error_handle* err) {
-    image::Bitmap* bmp = as_bitmap(image);
+    termchart::media::image::Bitmap* bmp = as_bitmap(image);
     if (bmp == nullptr) {
         return fail(err, "image encode: null handle", TC_ERR_INVALID_HANDLE);
     }
@@ -1645,9 +1648,9 @@ static tc_status encode_to_buffer(tc_image_handle image, const char* format, uin
     }
     std::string bytes;
     try {
-        image::EncodeOptions opts{};
+        termchart::media::image::EncodeOptions opts{};
         opts.quality = quality == 0 ? 85 : static_cast<int>(quality);
-        std::array<const image::Bitmap, 1> one{*bmp};
+        std::array<const termchart::media::image::Bitmap, 1> one{*bmp};
         bytes = media::encode(one, name, opts);
     } catch (const std::exception& ex) {
         return fail(err, std::string("image encode threw: ") + ex.what(), TC_ERR_RENDER);
@@ -1671,7 +1674,7 @@ tc_image_handle tc_image_create(std::uint32_t width, std::uint32_t height, std::
         return nullptr;
     }
     std::uint8_t c = (channels == 3) ? 3 : 4;
-    return reinterpret_cast<tc_image_handle>(new image::Bitmap(width, height, c));
+    return reinterpret_cast<tc_image_handle>(new termchart::media::image::Bitmap(width, height, c));
 }
 
 tc_image_handle tc_image_decode(const std::uint8_t* data, std::uint64_t size,
@@ -1702,23 +1705,23 @@ tc_image_handle tc_image_load(const char* path, tc_error_handle* err) {
 void tc_image_free(tc_image_handle image) { delete as_bitmap(image); }
 
 std::uint32_t tc_image_width(tc_image_handle image) {
-    const image::Bitmap* b = as_bitmap(image);
+    const termchart::media::image::Bitmap* b = as_bitmap(image);
     return b == nullptr ? 0u : b->width();
 }
 
 std::uint32_t tc_image_height(tc_image_handle image) {
-    const image::Bitmap* b = as_bitmap(image);
+    const termchart::media::image::Bitmap* b = as_bitmap(image);
     return b == nullptr ? 0u : b->height();
 }
 
 std::uint8_t tc_image_channels(tc_image_handle image) {
-    const image::Bitmap* b = as_bitmap(image);
+    const termchart::media::image::Bitmap* b = as_bitmap(image);
     return b == nullptr ? 0u : b->channels();
 }
 
 tc_status tc_image_pixels(tc_image_handle image, std::uint8_t* buf, std::uint64_t cap,
                           std::uint64_t* out_len, tc_error_handle* err) {
-    const image::Bitmap* b = as_bitmap(image);
+    const termchart::media::image::Bitmap* b = as_bitmap(image);
     if (b == nullptr) {
         return fail(err, "image pixels: null handle", TC_ERR_INVALID_HANDLE);
     }
@@ -1735,7 +1738,7 @@ tc_status tc_image_pixels(tc_image_handle image, std::uint8_t* buf, std::uint64_
 
 tc_image_handle tc_image_scaled(tc_image_handle image, std::uint32_t width, std::uint32_t height,
                                 tc_error_handle* err) {
-    const image::Bitmap* b = as_bitmap(image);
+    const termchart::media::image::Bitmap* b = as_bitmap(image);
     if (b == nullptr) {
         set_err(err, "image scaled: null handle");
         return nullptr;
@@ -1744,31 +1747,31 @@ tc_image_handle tc_image_scaled(tc_image_handle image, std::uint32_t width, std:
         set_err(err, "image scaled: width/height must be non-zero");
         return nullptr;
     }
-    return reinterpret_cast<tc_image_handle>(new image::Bitmap(b->scaled_to(width, height)));
+    return reinterpret_cast<tc_image_handle>(new termchart::media::image::Bitmap(b->scaled_to(width, height)));
 }
 
 tc_image_handle tc_image_with_alpha(tc_image_handle image, std::uint8_t alpha,
                                     tc_error_handle* err) {
-    const image::Bitmap* b = as_bitmap(image);
+    const termchart::media::image::Bitmap* b = as_bitmap(image);
     if (b == nullptr) {
         set_err(err, "image with_alpha: null handle");
         return nullptr;
     }
-    return reinterpret_cast<tc_image_handle>(new image::Bitmap(b->with_alpha(alpha)));
+    return reinterpret_cast<tc_image_handle>(new termchart::media::image::Bitmap(b->with_alpha(alpha)));
 }
 
 tc_image_handle tc_image_without_alpha(tc_image_handle image, tc_error_handle* err) {
-    const image::Bitmap* b = as_bitmap(image);
+    const termchart::media::image::Bitmap* b = as_bitmap(image);
     if (b == nullptr) {
         set_err(err, "image without_alpha: null handle");
         return nullptr;
     }
-    return reinterpret_cast<tc_image_handle>(new image::Bitmap(b->without_alpha()));
+    return reinterpret_cast<tc_image_handle>(new termchart::media::image::Bitmap(b->without_alpha()));
 }
 
 void tc_image_fill(tc_image_handle image, std::uint8_t r, std::uint8_t g, std::uint8_t b,
                    std::uint8_t a) {
-    if (image::Bitmap* dst = as_bitmap(image)) {
+    if (termchart::media::image::Bitmap* dst = as_bitmap(image)) {
         dst->fill(r, g, b, a);
     }
 }
@@ -1776,15 +1779,15 @@ void tc_image_fill(tc_image_handle image, std::uint8_t r, std::uint8_t g, std::u
 void tc_image_fill_rect(tc_image_handle image, std::uint32_t x, std::uint32_t y, std::uint32_t w,
                         std::uint32_t h, std::uint8_t r, std::uint8_t g, std::uint8_t b,
                         std::uint8_t a) {
-    if (image::Bitmap* dst = as_bitmap(image)) {
+    if (termchart::media::image::Bitmap* dst = as_bitmap(image)) {
         dst->fill_rect(x, y, w, h, r, g, b, a);
     }
 }
 
 void tc_image_blit_over(tc_image_handle dst, tc_image_handle src, std::int32_t dx,
                         std::int32_t dy) {
-    image::Bitmap* d = as_bitmap(dst);
-    const image::Bitmap* s = as_bitmap(src);
+    termchart::media::image::Bitmap* d = as_bitmap(dst);
+    const termchart::media::image::Bitmap* s = as_bitmap(src);
     if (d != nullptr && s != nullptr) {
         d->blit_over(*s, static_cast<int>(dx), static_cast<int>(dy));
     }
@@ -1878,7 +1881,7 @@ inline protocol::ProtocolKind protocol_kind_of(tc_protocol_kind kind, bool* ok) 
 }
 
 // 位图 → 协议字节流。四个编码器都是 protocol/ 里的同一份实现，这里只做选择。
-tc_status encode_protocol(const image::Bitmap& bmp, tc_protocol_kind kind,
+tc_status encode_protocol(const termchart::media::image::Bitmap& bmp, tc_protocol_kind kind,
                           const tc_protocol_opts* po, std::string& out,
                           tc_error_handle* err) {
     if (bmp.empty()) return fail(err, "empty bitmap", TC_ERR_INVALID_ARG);
@@ -2162,11 +2165,11 @@ inline tc_status render_graph_bytes(GraphData& d, const tc_plot_opts* opts, std:
 }
 
 // 图的"像素化"与图表同一条路：CellBuffer → 位图，供 PNG / 协议共用。
-image::Bitmap graph_bitmap(GraphData& d, const tc_plot_opts* opts, tc_error_handle* err,
+termchart::media::image::Bitmap graph_bitmap(GraphData& d, const tc_plot_opts* opts, tc_error_handle* err,
                            tc_status* status) {
     CellBuffer cells;
     *status = render_graph_cells(d, opts, cells, err);
-    if (*status != TC_OK) return image::Bitmap{};
+    if (*status != TC_OK) return termchart::media::image::Bitmap{};
     gui::CellBitmapOptions copts{};
     return gui::render_cells_to_bitmap(cells, copts);
 }
@@ -2214,7 +2217,7 @@ tc_status tc_chart_to_protocol(tc_chart_handle chart, tc_protocol_kind kind,
         return fail(err, "invalid width/height", TC_ERR_INVALID_ARG);
     }
     gui::CellBitmapOptions copts{};
-    const image::Bitmap bmp = gui::render_cells_to_bitmap(cells, copts);
+    const termchart::media::image::Bitmap bmp = gui::render_cells_to_bitmap(cells, copts);
     std::string bytes;
     const tc_status st = encode_protocol(bmp, kind, proto_opts, bytes, err);
     if (st != TC_OK) return st;
@@ -2466,9 +2469,9 @@ tc_status tc_graph_to_png(tc_graph_handle graph, const tc_plot_opts* opts, char*
     if (d == nullptr) return fail(err, "null graph", TC_ERR_INVALID_HANDLE);
     if (out_len == nullptr) return fail(err, "null out_len", TC_ERR_INVALID_ARG);
     tc_status st = TC_OK;
-    const image::Bitmap bmp = graph_bitmap(*d, opts, err, &st);
+    const termchart::media::image::Bitmap bmp = graph_bitmap(*d, opts, err, &st);
     if (st != TC_OK) return st;
-    const std::string png = image::encode(bmp, image::ImageFormat::Png);
+    const std::string png = termchart::media::image::encode(bmp, termchart::media::image::ImageFormat::Png);
     if (png.empty()) return fail(err, "png encode failed", TC_ERR_RENDER);
     return emit_bytes(png, buf, cap, out_len, err);
 }
@@ -2481,7 +2484,7 @@ tc_status tc_graph_to_protocol(tc_graph_handle graph, tc_protocol_kind kind,
     if (d == nullptr) return fail(err, "null graph", TC_ERR_INVALID_HANDLE);
     if (out_len == nullptr) return fail(err, "null out_len", TC_ERR_INVALID_ARG);
     tc_status st = TC_OK;
-    const image::Bitmap bmp = graph_bitmap(*d, opts, err, &st);
+    const termchart::media::image::Bitmap bmp = graph_bitmap(*d, opts, err, &st);
     if (st != TC_OK) return st;
     std::string bytes;
     st = encode_protocol(bmp, kind, proto_opts, bytes, err);
@@ -2772,9 +2775,9 @@ inline tc_status render_cells_to_output(const CellBuffer& cells, const tc_output
         case TC_OUT_PNG:
         case TC_OUT_PROTOCOL: {
             gui::CellBitmapOptions co{};
-            const image::Bitmap bmp = gui::render_cells_to_bitmap(cells, co);
+            const termchart::media::image::Bitmap bmp = gui::render_cells_to_bitmap(cells, co);
             if (fmt == TC_OUT_PNG) {
-                out = image::encode(bmp, image::ImageFormat::Png);
+                out = termchart::media::image::encode(bmp, termchart::media::image::ImageFormat::Png);
             } else {
                 tc_protocol_opts po{};
                 po.cell_width = (o && o->cell_width) ? o->cell_width : 10u;
@@ -3380,7 +3383,7 @@ tc_image_handle tc_chart_to_image(tc_chart_handle chart, const tc_plot_opts* opt
         return nullptr;
     }
     gui::CellBitmapOptions co{};
-    auto* bmp = new (std::nothrow) image::Bitmap(gui::render_cells_to_bitmap(cells, co));
+    auto* bmp = new (std::nothrow) termchart::media::image::Bitmap(gui::render_cells_to_bitmap(cells, co));
     if (!bmp) set_err(err, "out of memory");
     return reinterpret_cast<tc_image_handle>(bmp);
 }
@@ -3482,14 +3485,14 @@ tc_status tc_image_encode_frames(const tc_image_handle* frames, uint64_t count,
         return fail(err, "unsupported frame format: " + fmt, TC_ERR_UNSUPPORTED);
     }
     if (count > 0xFFFF) return fail(err, "too many frames", TC_ERR_INVALID_ARG);
-    std::vector<image::Bitmap> bmps;
+    std::vector<termchart::media::image::Bitmap> bmps;
     bmps.reserve(static_cast<std::size_t>(count));
     for (std::uint64_t i = 0; i < count; ++i) {
         auto* b = as_bitmap(frames[i]);
         if (!b || b->empty()) return fail(err, "null/empty frame", TC_ERR_INVALID_ARG);
         bmps.push_back(*b);
     }
-    image::EncodeOptions eo;
+    termchart::media::image::EncodeOptions eo;
     eo.quality = quality ? static_cast<int>(quality) : 85;
     eo.fps = fps ? static_cast<int>(fps) : 25;
     const std::string out = media::encode(bmps, fmt, eo);

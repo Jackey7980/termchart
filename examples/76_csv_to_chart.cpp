@@ -72,7 +72,7 @@ termchart::CellBuffer render_series(const termchart::layout::PlotArea& area,
     const termchart::Rect inner = area.inner_rect();
     const auto inner_w = static_cast<std::uint32_t>(inner.w);
     const auto inner_h = static_cast<std::uint32_t>(inner.h);
-    termchart::image::FloatField field(inner_w * 2u, inner_h * 4u);
+    termchart::media::image::FloatField field(inner_w * 2u, inner_h * 4u);
     for (std::size_t i = 0; i < xs.size() && i < ys.size(); ++i) {
         if (std::isnan(ys[i])) {
             continue;

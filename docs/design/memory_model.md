@@ -22,7 +22,7 @@
 
 - `chart::Series`（name + color + points）是值类型 header-only；
 - `chart::Dataset` 持有系列集合，可拷贝，`series()` 提供可变访问；
-- `image::Bitmap` 纯值类型（列入 header_only）；
+- `termchart::media::image::Bitmap` 纯值类型（列入 header_only）；
 - `scene::Command` 是聚合体 variant，Scene 可整体拷贝/比较。
 
 ## 生成物的内存形态

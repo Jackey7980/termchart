@@ -15,7 +15,7 @@
 namespace {
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 using termchart::testing::build_font;
 
 bool all_finite(const std::vector<Point>& poly) {

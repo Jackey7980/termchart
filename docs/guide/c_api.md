@@ -232,7 +232,7 @@ free(buf);
 ```
 
 `tc_chart_to_png` 同款两段式，返回 PNG 字节流（链路全在核心内：
-`Canvas → CellBuffer → gui::render_cells_to_bitmap → image::encode(Png)`，不牵任何 GUI
+`Canvas → CellBuffer → gui::render_cells_to_bitmap → termchart::media::image::encode(Png)`，不牵任何 GUI
 窗口后端）。`opts->width/height` 在 PNG 路径里表示**格数**（默认 80×24），每格像素与底色取
 `gui::CellBitmapOptions` 默认（9×16、深色底）。
 

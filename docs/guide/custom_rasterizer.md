@@ -8,7 +8,7 @@
 class MyRasterizer final : public termchart::raster::Rasterizer {
 public:
     [[nodiscard]] termchart::CellBuffer rasterize(
-        const termchart::image::FloatField& field,
+        const termchart::media::image::FloatField& field,
         const termchart::raster::RasterOptions& opts) const override;
     [[nodiscard]] std::uint32_t subpixel_width() const noexcept override;
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override;

@@ -42,7 +42,7 @@ using termchart::Color;
 using termchart::Point;
 using termchart::Rect;
 using termchart::Rgb;
-using termchart::image::Bitmap;
+using termchart::media::image::Bitmap;
 namespace sc = termchart::scene;
 
 constexpr double kPi = 3.14159265358979323846;
@@ -406,7 +406,7 @@ Bitmap render_frame(double width, double height, int supersample) {
 }
 
 bool save_png(const Bitmap& bitmap, const std::string& path) {
-    const std::string bytes = termchart::image::encode_png(bitmap);
+    const std::string bytes = termchart::media::image::encode_png(bitmap);
     if (bytes.empty()) return false;
     std::ofstream out(path, std::ios::binary);
     if (!out) return false;

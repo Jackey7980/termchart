@@ -18,7 +18,7 @@ public:
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 3; }
     [[nodiscard]] RasterKind kind() const noexcept override { return RasterKind::Sextant; }
     [[nodiscard]] const char* name() const noexcept override { return "sextant"; }
-    CellBuffer rasterize(const image::FloatField& field,
+    CellBuffer rasterize(const termchart::media::image::FloatField& field,
                          const RasterOptions& opts) const override;
 };
 

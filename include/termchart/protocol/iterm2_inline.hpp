@@ -25,7 +25,7 @@ public:
     [[nodiscard]] const char* name() const noexcept override { return "iterm2"; }
 
     // 空位图返回空串；ProtocolOptions 的格尺寸对本协议无意义（宽高就是像素尺寸）。
-    [[nodiscard]] std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
                                      const ProtocolOptions& opts = {}) const override;
 };
 

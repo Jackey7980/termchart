@@ -15,7 +15,7 @@ namespace {
 
 using namespace termchart;
 using namespace termchart::raster;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 // 位序约定（与 src/raster/sextant.cpp 一致）：左上 0 · 左中 1 · 左下 2 · 右上 3 · 右中 4 · 右下 5。
 constexpr int kBit[2][3] = {{0, 1, 2}, {3, 4, 5}};

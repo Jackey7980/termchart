@@ -228,7 +228,7 @@ std::string to_svg(const Chart& chart, std::uint32_t width, std::uint32_t height
     return rendered.value();
 }
 
-termchart::image::Bitmap render_bitmap(const Chart& chart, std::uint32_t width, std::uint32_t height,
+termchart::media::image::Bitmap render_bitmap(const Chart& chart, std::uint32_t width, std::uint32_t height,
                               std::uint32_t pixel_width, std::uint32_t pixel_height) {
     const auto scene = termchart::api::chart_to_scene(chart, width, height);
     if (!scene.has_value()) {
@@ -243,9 +243,9 @@ termchart::image::Bitmap render_bitmap(const Chart& chart, std::uint32_t width, 
 
 void to_png_file(const Chart& chart, const std::string& path, std::uint32_t width,
                  std::uint32_t height, std::uint32_t pixel_width, std::uint32_t pixel_height) {
-    const termchart::image::Bitmap bitmap = render_bitmap(chart, width, height, pixel_width, pixel_height);
+    const termchart::media::image::Bitmap bitmap = render_bitmap(chart, width, height, pixel_width, pixel_height);
     const termchart::Status status =
-        termchart::api::save_image(bitmap, path, termchart::image::ImageFormat::Png);
+        termchart::api::save_image(bitmap, path, termchart::media::image::ImageFormat::Png);
     if (status != termchart::ErrorCode::Ok) {
         throw std::runtime_error("termchart: save_png failed (encode or write error)");
     }
@@ -258,7 +258,7 @@ void save_png_pixels(py::object pixels, int w, int h, const std::string& path) {
         throw std::runtime_error("termchart: non-positive image size");
     }
     const std::size_t expected = static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4;
-    termchart::image::Bitmap bitmap(static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h), 4);
+    termchart::media::image::Bitmap bitmap(static_cast<std::uint32_t>(w), static_cast<std::uint32_t>(h), 4);
     if (py::isinstance<py::bytes>(pixels)) {
         std::string s = pixels.cast<std::string>();
         if (s.size() != expected) {
@@ -276,7 +276,7 @@ void save_png_pixels(py::object pixels, int w, int h, const std::string& path) {
         throw std::runtime_error("termchart: save_png_pixels wants bytes or uint8 ndarray");
     }
     const termchart::Status status =
-        termchart::api::save_image(bitmap, path, termchart::image::ImageFormat::Png);
+        termchart::api::save_image(bitmap, path, termchart::media::image::ImageFormat::Png);
     if (status != termchart::ErrorCode::Ok) {
         throw std::runtime_error("termchart: save_png failed (encode or write error)");
     }
@@ -303,7 +303,7 @@ py::bytes to_rgba_bytes(py::object x, py::object y, const std::string& title, st
                         std::uint32_t height, std::uint32_t pixel_width,
                         std::uint32_t pixel_height) {
     auto chart = make_line(x, y, title);
-    const termchart::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
+    const termchart::media::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
     const std::size_t n = bitmap.size();
     return py::bytes(reinterpret_cast<const char*>(bitmap.data()), static_cast<py::ssize_t>(n));
 }
@@ -312,8 +312,8 @@ py::bytes to_rgb_bytes(py::object x, py::object y, const std::string& title, std
                        std::uint32_t height, std::uint32_t pixel_width,
                        std::uint32_t pixel_height) {
     auto chart = make_line(x, y, title);
-    const termchart::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
-    const termchart::image::Bitmap rgb = bitmap.without_alpha();
+    const termchart::media::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
+    const termchart::media::image::Bitmap rgb = bitmap.without_alpha();
     const std::size_t n = rgb.size();
     return py::bytes(reinterpret_cast<const char*>(rgb.data()), static_cast<py::ssize_t>(n));
 }
@@ -322,7 +322,7 @@ py::array_t<std::uint8_t> to_rgba(py::object x, py::object y, const std::string&
                                   std::uint32_t width, std::uint32_t height,
                                   std::uint32_t pixel_width, std::uint32_t pixel_height) {
     auto chart = make_line(x, y, title);
-    const termchart::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
+    const termchart::media::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
     const std::uint32_t w = bitmap.width();
     const std::uint32_t h = bitmap.height();
     py::array_t<std::uint8_t, py::array::c_style> arr(
@@ -335,8 +335,8 @@ py::array_t<std::uint8_t> to_rgb(py::object x, py::object y, const std::string& 
                                 std::uint32_t width, std::uint32_t height,
                                 std::uint32_t pixel_width, std::uint32_t pixel_height) {
     auto chart = make_line(x, y, title);
-    const termchart::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
-    const termchart::image::Bitmap rgb = bitmap.without_alpha();
+    const termchart::media::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
+    const termchart::media::image::Bitmap rgb = bitmap.without_alpha();
     const std::uint32_t w = rgb.width();
     const std::uint32_t h = rgb.height();
     py::array_t<std::uint8_t, py::array::c_style> arr(
@@ -349,8 +349,8 @@ py::bytes to_png_bytes(py::object x, py::object y, const std::string& title, std
                        std::uint32_t height, std::uint32_t pixel_width,
                        std::uint32_t pixel_height) {
     auto chart = make_line(x, y, title);
-    const termchart::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
-    const std::string encoded = termchart::image::encode(bitmap, termchart::image::ImageFormat::Png);
+    const termchart::media::image::Bitmap bitmap = render_bitmap(*chart, width, height, pixel_width, pixel_height);
+    const std::string encoded = termchart::media::image::encode(bitmap, termchart::media::image::ImageFormat::Png);
     return py::bytes(encoded.data(), static_cast<py::ssize_t>(encoded.size()));
 }
 
@@ -405,15 +405,15 @@ tc_color_depth depth_of(const std::string& name) {
     return TC_DEPTH_TRUECOLOR;
 }
 
-termchart::image::ImageFormat format_of(const std::string& name) {
+termchart::media::image::ImageFormat format_of(const std::string& name) {
     std::string f = name;
     std::transform(f.begin(), f.end(), f.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (f == "png") return termchart::image::ImageFormat::Png;
-    if (f == "jpg" || f == "jpeg") return termchart::image::ImageFormat::Jpeg;
-    if (f == "gif") return termchart::image::ImageFormat::Gif;
-    if (f == "webp") return termchart::image::ImageFormat::Webp;
-    if (f == "mp4") return termchart::image::ImageFormat::Mp4;
+    if (f == "png") return termchart::media::image::ImageFormat::Png;
+    if (f == "jpg" || f == "jpeg") return termchart::media::image::ImageFormat::Jpeg;
+    if (f == "gif") return termchart::media::image::ImageFormat::Gif;
+    if (f == "webp") return termchart::media::image::ImageFormat::Webp;
+    if (f == "mp4") return termchart::media::image::ImageFormat::Mp4;
     throw std::runtime_error("termchart: unsupported image format '" + name +
                              "' (png / jpeg / gif / webp / mp4)");
 }
@@ -447,7 +447,7 @@ std::vector<double> doubles_of(py::object obj) {
     return to_doubles(obj);
 }
 
-py::array_t<std::uint8_t> bitmap_to_numpy(const termchart::image::Bitmap& bmp);
+py::array_t<std::uint8_t> bitmap_to_numpy(const termchart::media::image::Bitmap& bmp);
 
 // ── 通用图表对象（全部图种，走 tc_chart_* 模型）──────────────────────────
 
@@ -780,7 +780,7 @@ public:
                                      std::optional<std::string> title,
                                      std::optional<bool> show_legend) {
         const std::string png = to_png(width, height, title, show_legend);
-        const auto decoded = termchart::image::decode_image(
+        const auto decoded = termchart::media::image::decode_image(
             reinterpret_cast<const std::uint8_t*>(png.data()), png.size());
         if (!decoded.has_value()) {
             throw std::runtime_error("termchart: pixels() failed to decode the rendered PNG");
@@ -846,9 +846,9 @@ private:
     std::string kind_;
 };
 
-// ── 图像（Bitmap + 编解码，走 image:: 模块）────────────────────────────────
+// ── 图像（Bitmap + 编解码，走 termchart::media::image:: 模块）────────────────────────────────
 
-py::array_t<std::uint8_t> bitmap_to_numpy(const termchart::image::Bitmap& bmp) {
+py::array_t<std::uint8_t> bitmap_to_numpy(const termchart::media::image::Bitmap& bmp) {
     py::array_t<std::uint8_t, py::array::c_style> arr(
         {static_cast<py::ssize_t>(bmp.height()), static_cast<py::ssize_t>(bmp.width()),
          static_cast<py::ssize_t>(bmp.channels())});
@@ -856,7 +856,7 @@ py::array_t<std::uint8_t> bitmap_to_numpy(const termchart::image::Bitmap& bmp) {
     return arr;
 }
 
-termchart::image::Bitmap bitmap_from_numpy(py::object obj) {
+termchart::media::image::Bitmap bitmap_from_numpy(py::object obj) {
     py::array arr = py::array::ensure(obj);
     if (!arr) {
         throw std::runtime_error("termchart: image wants a uint8 numpy array");
@@ -871,7 +871,7 @@ termchart::image::Bitmap bitmap_from_numpy(py::object obj) {
     if (c != 3 && c != 4) {
         throw std::runtime_error("termchart: image must have 3 or 4 channels");
     }
-    termchart::image::Bitmap bmp(w, h, c);
+    termchart::media::image::Bitmap bmp(w, h, c);
     if (info.strides[0] == static_cast<py::ssize_t>(w) * c &&
         info.strides[1] == static_cast<py::ssize_t>(c)) {
         std::memcpy(bmp.data(), info.ptr, bmp.size());
@@ -1050,7 +1050,7 @@ std::string py_render_line(const std::string& text, std::uint32_t width) {
     return rendered.value();
 }
 
-// ── 图像对象（tc_image_* 句柄；方法就是 image::Bitmap 的同名成员）────────────
+// ── 图像对象（tc_image_* 句柄；方法就是 termchart::media::image::Bitmap 的同名成员）────────────
 
 class PyBitmap {
 public:
@@ -1766,7 +1766,7 @@ PYBIND11_MODULE(termchart, m) {
           py::arg("height"), py::arg("path"),
           "Encode a w*h*4 RGBA pixel buffer (bytes or uint8 ndarray) to a PNG file.");
 
-    // ── image 子模块：与 image::Bitmap 同名成员，像素不重算 ──
+    // ── image 子模块：与 termchart::media::image::Bitmap 同名成员，像素不重算 ──
     auto img = m.def_submodule("image", "Image decode/encode and pixel composition.");
     py::class_<PyBitmap>(img, "Bitmap")
         .def_static("create", &PyBitmap::create, py::arg("width"), py::arg("height"),
@@ -1876,7 +1876,7 @@ PYBIND11_MODULE(termchart, m) {
                         std::uint32_t height, std::uint32_t pixel_width,
                         std::uint32_t pixel_height) {
         auto chart = make_line(x, y, title);
-        const termchart::image::Bitmap bitmap =
+        const termchart::media::image::Bitmap bitmap =
             render_bitmap(*chart, width, height, pixel_width, pixel_height);
         termchart_gui_qt::show_bitmap(bitmap, title);
     }, py::arg("x"), py::arg("y"), py::arg("title") = std::string{},

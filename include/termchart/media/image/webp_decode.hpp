@@ -7,7 +7,7 @@
 #include "termchart/core/expected.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 原生零依赖 VP8L lossless WebP 解码。
 //
@@ -21,6 +21,6 @@ namespace termchart::image {
 [[nodiscard]] Result<Bitmap> decode_webp(const std::uint8_t* data,
                                         std::size_t size) noexcept;
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_WEBP_DECODE_HPP

@@ -47,7 +47,7 @@ TEST_CASE("protocol: 协议命名") {
 }
 
 TEST_CASE("protocol/halfblock: 每格输出 ▀ 与真彩前景/背景") {
-    image::Bitmap bmp(1, 2, 3);
+    termchart::media::image::Bitmap bmp(1, 2, 3);
     bmp.set(0, 0, 0, 255);  // 上：红
     bmp.set(0, 0, 1, 0);
     bmp.set(0, 0, 2, 0);
@@ -65,7 +65,7 @@ TEST_CASE("protocol/halfblock: 每格输出 ▀ 与真彩前景/背景") {
 
 TEST_CASE("protocol/halfblock: 同色行只发一次差分 SGR（体积不随宽度爆炸）") {
     // 32×2 全同色：每行的前/背景各只需第一条 SGR，其余 31 格只发 ▀。
-    image::Bitmap bmp(32, 2, 3);
+    termchart::media::image::Bitmap bmp(32, 2, 3);
     for (std::uint32_t y = 0; y < 2; ++y) {
         for (std::uint32_t x = 0; x < 32; ++x) {
             bmp.set(x, y, 0, 13);

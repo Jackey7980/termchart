@@ -348,8 +348,8 @@ private:
     }
 
     Canvas* canvas_;
-    image::FloatField stroke_field_;
-    image::FloatField fill_field_;
+    termchart::media::image::FloatField stroke_field_;
+    termchart::media::image::FloatField fill_field_;
     bool stroke_dirty_ = false;
     bool fill_dirty_ = false;
 

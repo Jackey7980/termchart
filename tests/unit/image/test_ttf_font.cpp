@@ -14,9 +14,9 @@
 namespace {
 
 using termchart::ErrorCode;
-using termchart::image::TtfFont;
-using termchart::image::TtfGlyph;
-using termchart::image::TtfMetrics;
+using termchart::media::image::TtfFont;
+using termchart::media::image::TtfGlyph;
+using termchart::media::image::TtfMetrics;
 using termchart::Result;
 
 void put_u16(std::vector<std::uint8_t>& v, std::uint16_t x) {

@@ -32,7 +32,7 @@ constexpr int popcount4(std::uint8_t v) noexcept {
 
 }  // namespace
 
-CellBuffer QuadrantRasterizer::rasterize(const image::FloatField& field,
+CellBuffer QuadrantRasterizer::rasterize(const termchart::media::image::FloatField& field,
                                          const RasterOptions& opts) const {
     const std::uint32_t cols = field.width() / subpixel_width();
     const std::uint32_t rows = field.height() / subpixel_height();

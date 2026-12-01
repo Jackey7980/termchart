@@ -1,6 +1,6 @@
 // win32_backend.cpp —— 原生 Win32 后端实现（平台胶水，全部关在本文件）
 //
-// 模型：离屏 image::Bitmap 当画布（复用 termchart_gui::BitmapCanvas），控件照常画进去；
+// 模型：离屏 termchart::media::image::Bitmap 当画布（复用 termchart_gui::BitmapCanvas），控件照常画进去；
 // present() 触发 WM_PAINT，由 StretchDIBits 把位图（RGBA→BGRA 重排）贴进窗口 DC。
 // 事件：OS 鼠标/键盘消息在窗口过程里经 tk_event_map 翻成 Event 入队，poll_event 非阻塞
 // 抽取。零第三方依赖，仅链系统 user32/gdi32。

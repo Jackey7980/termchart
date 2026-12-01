@@ -15,7 +15,7 @@ namespace termchart::gui {
 namespace {
 
 // 矩形填充（带 alpha：透明背景时写 0，供再合成）。
-void fill_rect(image::Bitmap& bmp, double x, double y, double w, double h, const Rgb& rgb,
+void fill_rect(termchart::media::image::Bitmap& bmp, double x, double y, double w, double h, const Rgb& rgb,
                std::uint8_t alpha) {
     const double fw = static_cast<double>(bmp.width());
     const double fh = static_cast<double>(bmp.height());
@@ -52,7 +52,7 @@ std::string utf8_of(char32_t cp) {
 }
 
 // 盲文：2×4 点阵。点距取满格距 ⇒ 横向笔画连成实笔画（与终端观感一致）。
-void draw_braille(image::Bitmap& bmp, char32_t cp, double x, double y, double cw, double ch,
+void draw_braille(termchart::media::image::Bitmap& bmp, char32_t cp, double x, double y, double cw, double ch,
                   const Rgb& fg) {
     const std::uint8_t bits = static_cast<std::uint8_t>(cp - 0x2800U);
     const double dw = std::max(1.0, std::floor(cw / 2.0));
@@ -73,7 +73,7 @@ void draw_braille(image::Bitmap& bmp, char32_t cp, double x, double y, double cw
 
 // 方块元素（U+2580–U+259F）：按字符语义画矩形/与背景混色。
 // 半块是"上=前景色、下=背景色"——热力图靠它在一个字符里表达两个数值。
-bool draw_block_cell(image::Bitmap& bmp, char32_t cp, double x, double y, double cw, double ch,
+bool draw_block_cell(termchart::media::image::Bitmap& bmp, char32_t cp, double x, double y, double cw, double ch,
                      const Rgb& fg, const Rgb& bg, std::uint8_t alpha) {
     const double hw = cw / 2.0;
     const double hh = ch / 2.0;
@@ -143,7 +143,7 @@ bool draw_block_cell(image::Bitmap& bmp, char32_t cp, double x, double y, double
 
 }  // namespace
 
-image::Bitmap render_cells_to_bitmap(const CellBuffer& cells, const CellBitmapOptions& options) {
+termchart::media::image::Bitmap render_cells_to_bitmap(const CellBuffer& cells, const CellBitmapOptions& options) {
     const std::uint32_t cols = cells.width();
     const std::uint32_t rows = cells.height();
     const double cw = options.cell_w;
@@ -152,7 +152,7 @@ image::Bitmap render_cells_to_bitmap(const CellBuffer& cells, const CellBitmapOp
         static_cast<std::uint32_t>(std::ceil(cw * static_cast<double>(cols)));
     const std::uint32_t height =
         static_cast<std::uint32_t>(std::ceil(ch * static_cast<double>(rows)));
-    image::Bitmap bmp(width, height, 4);
+    termchart::media::image::Bitmap bmp(width, height, 4);
     const std::uint8_t bg_alpha = options.transparent ? 0U : 255U;
     fill_rect(bmp, 0.0, 0.0, static_cast<double>(width), static_cast<double>(height),
               options.background, bg_alpha);

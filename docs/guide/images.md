@@ -3,7 +3,7 @@
 ## 链路
 
 ```
-image::Bitmap（RGBA）→ protocol::*（编码字节流）→ 调用方写终端
+termchart::media::image::Bitmap（RGBA）→ protocol::*（编码字节流）→ 调用方写终端
 ```
 
 `protocol/` 只负责编码：不做布局、不移动光标、不写 stdout——定位由调用方决定。
@@ -36,7 +36,7 @@ termchart::api::write_stdout(bytes);
 
 ## 位图来源
 
-- 自造：`image::Bitmap`（RGB/RGBA，`resize/at/set`，越界安全）；
+- 自造：`termchart::media::image::Bitmap`（RGB/RGBA，`resize/at/set`，越界安全）；
 - PNG 解码：`image/png.hpp`（自带完整 inflate，可读任意常规 PNG；
   边界：不支持 Adam7 隔行、16 位样本取高字节、CRC 严格）；
 - PNG 编码：`image/png_encode.hpp`（iTerm2 负载依赖它）；

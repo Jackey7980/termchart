@@ -19,7 +19,7 @@ extern "C" {
  *   图表：折线 / 散点 / 柱状 → ANSI 字节流，或直接写 stdout
  *   输出：write_stdout / write_stderr / flush_stdout
  *   自动：auto_plot（读 CSV/JSONL → AutoViz 选图 → 出图）
- *   （render_chart / chart_to_svg / save_image 依赖 chart::Chart、image::Bitmap 等
+ *   （render_chart / chart_to_svg / save_image 依赖 chart::Chart、termchart::media::image::Bitmap 等
  *     重类型，暂不在 C 面展开；需要时按同一句柄 + 错误协议逐步追加。）
  */
 
@@ -263,7 +263,7 @@ tc_status tc_chart_to_svg(tc_chart_handle chart, const tc_plot_opts* opts, char*
 
 /* 把图渲染成 PNG 字节（与 to_svg 同款两段式缓冲）。
  * 链路全在核心库内：Canvas（格粒度绘制）→ CellBuffer → gui::render_cells_to_bitmap
- * （字符格栅格化为像素，含盲文/半块语义）→ image::encode(Png)。**不牵任何 GUI
+ * （字符格栅格化为像素，含盲文/半块语义）→ termchart::media::image::encode(Png)。**不牵任何 GUI
  * 窗口/控件后端**，字体光栅化是核心的一部分。opts 的 width/height 即格数
  * （默认 80×24）；每格像素尺寸与底色取 gui::CellBitmapOptions 默认（9×16、深色底）。 */
 tc_status tc_chart_to_png(tc_chart_handle chart, const tc_plot_opts* opts, char* buf,
@@ -356,9 +356,9 @@ tc_status tc_quick_bar(const double* values, const char* const* labels, uint64_t
                        const tc_plot_opts* opts, char* buf, uint64_t cap, uint64_t* out_len,
                        tc_error_handle* err);
 
-/* ── 图像（对齐 image::Bitmap 与 image::encode / decode_image）────────────────
+/* ── 图像（对齐 termchart::media::image::Bitmap 与 termchart::media::image::encode / decode_image）────────────────
  *
- * 句柄背后是 image::Bitmap（3/4 通道、行紧致）。所有像素操作都**一一对应**
+ * 句柄背后是 termchart::media::image::Bitmap（3/4 通道、行紧致）。所有像素操作都**一一对应**
  * C++ 同名成员（fill / fill_rect / blit_over / scaled_to / with_alpha /
  * without_alpha），不在绑定侧重算像素——这是"Python 效果与 C++ 逐字节一致"
  * 的前提，也是图像能力只做一条桥的理由。
@@ -835,7 +835,7 @@ tc_status tc_seq_render(tc_seq_handle seq, const tc_output_opts* out_opts,
 /* ── 多帧编码（GIF 动画 / MP4 视频 / AV1 IVF）───────────────────────────
  * frames 为 count 个 image 句柄；format 取 "gif" / "mp4" / "av1"（别名 ivf/avif）。
  * AV1 各帧须尺寸一致、宽高取 64 的倍数且至少一维为 64，编码为 KEY 帧序列。
- * quality 与 fps 对齐 image::EncodeOptions；AV1 使用其已验证的帧内基线参数。
+ * quality 与 fps 对齐 termchart::media::image::EncodeOptions；AV1 使用其已验证的帧内基线参数。
  */
 tc_status tc_image_encode_frames(const tc_image_handle* frames, uint64_t count,
                                  const char* format, uint8_t quality, uint32_t fps,

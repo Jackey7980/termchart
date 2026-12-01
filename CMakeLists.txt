@@ -157,7 +157,7 @@ endif()
 # JNI 后端（Take 2 句柄注入）：Android / 桌面 Java；有 JDK 即构建，缺失时插件自己跳过。
 add_subdirectory(plugins/gui_jni)
 
-# Emscripten WASM 目标（可选，需 emsdk；默认关、不进 CI）。把 image::Bitmap 推到网页
+# Emscripten WASM 目标（可选，需 emsdk；默认关、不进 CI）。把 termchart::media::image::Bitmap 推到网页
 # <canvas>，让库能在浏览器里出真彩图。仅当 Emscripten 工具链生效且显式开启时才编。
 if(EMSCRIPTEN AND TERMCHART_BUILD_WASM)
     add_executable(termchart_wasm src/wasm/termchart_wasm.cpp)
@@ -180,6 +180,14 @@ endif()
 if(TERMCHART_BUILD_PYTHON AND NOT TERMCHART_BUILD_CAPI)
     set(TERMCHART_BUILD_CAPI ON CACHE BOOL "构建 C ABI 适配层 termchart_capi（Python 绑定前置）" FORCE)
     message(STATUS "TERMCHART_BUILD_PYTHON=ON：已自动启用 TERMCHART_BUILD_CAPI（Python 绑定复用 C ABI 模型）")
+endif()
+
+# C ABI 覆盖整个库后，termchart_tests 注册了 unit/capi/* 回归并链接
+# termchart_capi_static。测试开启时必须同时构建 CAPI，否则链接期找不到该目标
+#（本地缓存曾残留 CAPI=ON 掩盖了这一点，CI 干净环境必然失败）。
+if(TERMCHART_BUILD_TESTS AND NOT TERMCHART_BUILD_CAPI)
+    set(TERMCHART_BUILD_CAPI ON CACHE BOOL "构建 C ABI 适配层 termchart_capi（测试前置）" FORCE)
+    message(STATUS "TERMCHART_BUILD_TESTS=ON：已自动启用 TERMCHART_BUILD_CAPI（C ABI 回归测试前置）")
 endif()
 
 # C ABI 适配层（可选插件，默认关）：termchart_capi 共享库 + 静态库，链接 termchart；

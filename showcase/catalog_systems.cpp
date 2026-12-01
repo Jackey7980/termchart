@@ -170,28 +170,28 @@ void register_systems_impl(std::vector<Demo>& d) {
                           std::to_string(caps.truecolor)});
     });
     sys("协议", "Sixel 编码", "SixelProtocol", [](CellBuffer& o) {
-        tc::image::Bitmap bmp(8, 8, 4);
+        tc::media::image::Bitmap bmp(8, 8, 4);
         bmp.fill(200, 60, 60, 255);
         tc::protocol::SixelProtocol p;
         const std::string s = p.encode(bmp);
         put_lines(o, {std::to_string(s.size()) + " bytes", "head: " + head_of(s, 12)});
     });
     sys("协议", "Kitty 编码", "KittyProtocol", [](CellBuffer& o) {
-        tc::image::Bitmap bmp(8, 8, 4);
+        tc::media::image::Bitmap bmp(8, 8, 4);
         bmp.fill(60, 160, 220, 255);
         tc::protocol::KittyProtocol p;
         const std::string s = p.encode(bmp);
         put_lines(o, {std::to_string(s.size()) + " bytes", "head: " + head_of(s, 12)});
     });
     sys("协议", "iTerm2 编码", "Iterm2Inline", [](CellBuffer& o) {
-        tc::image::Bitmap bmp(8, 8, 4);
+        tc::media::image::Bitmap bmp(8, 8, 4);
         bmp.fill(60, 200, 120, 255);
         tc::protocol::Iterm2Inline p;
         const std::string s = p.encode(bmp);
         put_lines(o, {std::to_string(s.size()) + " bytes", "head: " + head_of(s, 12)});
     });
     sys("协议", "半块编码", "HalfBlockProtocol", [](CellBuffer& o) {
-        tc::image::Bitmap bmp(8, 4, 4);
+        tc::media::image::Bitmap bmp(8, 4, 4);
         for (std::uint32_t y = 0; y < 4; ++y) {
             for (std::uint32_t x = 0; x < 8; ++x) {
                 bmp.set(x, y, 0, static_cast<std::uint8_t>(x * 30));
@@ -289,7 +289,7 @@ void register_systems_impl(std::vector<Demo>& d) {
 
     // ═══ 图像 image ══════════════════════════════════════════════════════
     sys("图像", "PNG 往返", "encode/decode_png", [](CellBuffer& o) {
-        tc::image::Bitmap bmp(16, 12, 4);
+        tc::media::image::Bitmap bmp(16, 12, 4);
         for (std::uint32_t y = 0; y < 12; ++y) {
             for (std::uint32_t x = 0; x < 16; ++x) {
                 bmp.set(x, y, 0, static_cast<std::uint8_t>(x * 16));
@@ -298,22 +298,22 @@ void register_systems_impl(std::vector<Demo>& d) {
                 bmp.set(x, y, 3, 255);
             }
         }
-        const std::string png = tc::image::encode_png(bmp);
-        const auto r = tc::image::decode_png(png);
+        const std::string png = tc::media::image::encode_png(bmp);
+        const auto r = tc::media::image::decode_png(png);
         put_lines(o, {"png=" + std::to_string(png.size()) + "B",
                       r ? ("decoded " + std::to_string(r->width()) + "x" + std::to_string(r->height()))
                         : "decode failed"});
     });
     sys("图像", "格式嗅探", "sniff_image_format", [](CellBuffer& o) {
-        tc::image::Bitmap bmp(4, 4, 4);
+        tc::media::image::Bitmap bmp(4, 4, 4);
         bmp.fill(1, 2, 3, 255);
-        const std::string png = tc::image::encode_png(bmp);
-        const tc::image::DetectedFormat f = tc::image::sniff_image_format(
+        const std::string png = tc::media::image::encode_png(bmp);
+        const tc::media::image::DetectedFormat f = tc::media::image::sniff_image_format(
             reinterpret_cast<const std::uint8_t*>(png.data()), png.size());
-        put_lines(o, {std::string("format=") + tc::image::image_format_name(f)});
+        put_lines(o, {std::string("format=") + tc::media::image::image_format_name(f)});
     });
     sys("图像", "亮度场", "luminance_field", [](CellBuffer& o) {
-        tc::image::Bitmap bmp(8, 8, 4);
+        tc::media::image::Bitmap bmp(8, 8, 4);
         for (std::uint32_t y = 0; y < 8; ++y) {
             for (std::uint32_t x = 0; x < 8; ++x) {
                 const auto v = static_cast<std::uint8_t>((x + y) * 15);
@@ -323,8 +323,8 @@ void register_systems_impl(std::vector<Demo>& d) {
                 bmp.set(x, y, 3, 255);
             }
         }
-        const tc::image::FloatField field = tc::image::luminance_field(bmp);
-        const tc::image::Bitmap bw = tc::image::field_to_bitmap(field, tc::Rgb{255, 255, 255}, tc::Rgb{0, 0, 0}, 0.5, false);
+        const tc::media::image::FloatField field = tc::media::image::luminance_field(bmp);
+        const tc::media::image::Bitmap bw = tc::media::image::field_to_bitmap(field, tc::Rgb{255, 255, 255}, tc::Rgb{0, 0, 0}, 0.5, false);
         put_lines(o, {std::string("field ") + std::to_string(field.width()) + "x" + std::to_string(field.height()),
                       "bw " + std::to_string(bw.width()) + "x" + std::to_string(bw.height())});
     });

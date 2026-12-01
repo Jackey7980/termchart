@@ -1,7 +1,7 @@
 // 83_encode_jpeg.cpp —— 自包含 baseline JPEG 编码器端到端演示
 //
 // 走与 55_gui_scene_png 完全相同的真链路（不经 canvas/term，直接
-// Scene → gui::SceneRenderer → image::Bitmap → encode_jpeg）：构图用
+// Scene → gui::SceneRenderer → termchart::media::image::Bitmap → encode_jpeg）：构图用
 // termchart::scene::SceneBuilder 真实 API，渲染用 gui::SceneRenderer 超采样位图，
 // 最后用本项目自带的零依赖 JPEG 编码器落盘。验证"JPEG 编码导出"缺口闭合。
 //
@@ -33,7 +33,7 @@ using termchart::Rgb;
 using termchart::Style;
 using termchart::gui::RenderOptions;
 using termchart::gui::SceneRenderer;
-using termchart::image::encode_jpeg;
+using termchart::media::image::encode_jpeg;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 
@@ -127,7 +127,7 @@ int main(int argc, char** argv) {
     options.text_cell_h = kTextCellH;
 
     SceneRenderer renderer(options);
-    const termchart::image::Bitmap bitmap = renderer.render(scene);
+    const termchart::media::image::Bitmap bitmap = renderer.render(scene);
     const std::string jpg = encode_jpeg(bitmap, 85);
     if (jpg.empty()) {
         std::fprintf(stderr, "encode_jpeg produced no bytes\n");

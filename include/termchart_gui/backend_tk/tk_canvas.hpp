@@ -1,7 +1,7 @@
 // backend_tk/tk_canvas.hpp —— 像素绘制表面抽象
 //
 // GUI 的原子是"像素矩形 + 真彩"，与终端的字符格/CellBuffer 不同（gui_stack.md：
-// 平行栈不碰 cell/SGR）。TkCanvas 是绘制接口；无头实现把它落到一个 image::Bitmap。
+// 平行栈不碰 cell/SGR）。TkCanvas 是绘制接口；无头实现把它落到一个 termchart::media::image::Bitmap。
 #ifndef TERMCHART_GUI_BACKEND_TK_TK_CANVAS_HPP
 #define TERMCHART_GUI_BACKEND_TK_TK_CANVAS_HPP
 

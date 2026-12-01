@@ -22,7 +22,7 @@
 namespace {
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 // 与 tools/gen_png_samples.py 中的公式逐字对应（改公式要两边一起改）。
 std::uint8_t expected_rgb(std::uint32_t x, std::uint32_t y, int channel) {
@@ -241,7 +241,7 @@ TEST_CASE("image/png 解码: 宽高撒谎的 IHDR 被尺寸守卫拒绝，而不
     const auto chunk = [&be32](const std::string& type, const std::string& payload) {
         const std::string body = type + payload;
         return be32(static_cast<std::uint32_t>(payload.size())) + body +
-               be32(termchart::image::crc32(
+               be32(termchart::media::image::crc32(
                    reinterpret_cast<const std::uint8_t*>(body.data()), body.size()));
     };
 

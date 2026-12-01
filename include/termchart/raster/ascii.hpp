@@ -11,7 +11,7 @@ namespace termchart::raster {
 
 class AsciiRasterizer final : public Rasterizer {
 public:
-    [[nodiscard]] CellBuffer rasterize(const image::FloatField& field,
+    [[nodiscard]] CellBuffer rasterize(const termchart::media::image::FloatField& field,
                                        const RasterOptions& opts) const override;
     [[nodiscard]] std::uint32_t subpixel_width() const noexcept override { return 1; }
     [[nodiscard]] std::uint32_t subpixel_height() const noexcept override { return 1; }

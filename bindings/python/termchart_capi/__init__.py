@@ -879,7 +879,7 @@ class Chart:
         )
 
 
-# ── 图像（tc_image_* ↔ image::Bitmap）────────────────────────────────────────
+# ── 图像（tc_image_* ↔ termchart::media::image::Bitmap）────────────────────────────────────────
 #
 # 像素操作全部落在 C 侧同名成员（fill / fill_rect / blit_over / scaled_to /
 # with_alpha / without_alpha），Python 只搬字节。这就是"Python 效果与 C++
@@ -896,7 +896,7 @@ def _err_text(err) -> str:
 
 
 class Image:
-    """图像句柄：对应 C++ ``image::Bitmap``（3/4 通道、行紧致）。
+    """图像句柄：对应 C++ ``termchart::media::image::Bitmap``（3/4 通道、行紧致）。
 
         img = Image.create(64, 64)
         img.fill(20, 24, 32)

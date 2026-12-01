@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 std::uint16_t rd_u16(const std::uint8_t* p) noexcept {
@@ -237,4 +237,4 @@ Result<Bitmap> decode_bmp(const std::uint8_t* data, std::size_t size) {
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

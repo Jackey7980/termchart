@@ -3,7 +3,7 @@
 // 定位（docs/design/gui_stack.md）：GUI 与终端是平行栈，共享到 `scene`（L4）
 // 为止。本文件是 GUI 侧的 `render/scene_renderer`——消费与终端/SVG **同一份**
 // Scene 指令集、**同一份** StatefulVisitor 时序；区别只在"往哪画"：
-// 终端往字符格画，这里往 image::Bitmap 画。
+// 终端往字符格画，这里往 termchart::media::image::Bitmap 画。
 //
 // 渲染质量决策（为什么这样画）：
 //   * 几何（线/弧/矩形）走 **S×S 超采样 + 盒式降采样**得到抗锯齿——实现小、
@@ -60,7 +60,7 @@ public:
     explicit SceneRenderer(RenderOptions options) noexcept;
 
     // 渲染整份 Scene。输出恒为 4 通道 RGBA（transparent 时背景 alpha=0）。
-    [[nodiscard]] image::Bitmap render(const scene::Scene& scene);
+    [[nodiscard]] termchart::media::image::Bitmap render(const scene::Scene& scene);
 
 private:
     // ── StatefulVisitor 的"往哪画" ──

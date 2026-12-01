@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
     // ── 位图出口：GUI / 文件 / sixel 共用 ────────────────────────────────────
     if (want_png || want_sixel) {
         termchart::chart::GeoBitmapOptions bopts;
-        const termchart::image::Bitmap bmp = map.render_bitmap(png_w, png_h, bopts);
+        const termchart::media::image::Bitmap bmp = map.render_bitmap(png_w, png_h, bopts);
 
         if (want_sixel) {
             termchart::protocol::SixelProtocol sixel;
@@ -140,7 +140,7 @@ int main(int argc, char** argv) {
             return 0;
         }
 
-        const std::string png = termchart::image::encode_png(bmp);
+        const std::string png = termchart::media::image::encode_png(bmp);
         if (png.empty()) {
             std::fprintf(stderr, "png encode failed\n");
             return 1;

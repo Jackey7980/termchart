@@ -17,7 +17,7 @@
 namespace {
 
 using namespace termchart;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 // 逐字节按**无符号**比较：char 在 MSVC 下有符号，直接比 0x89 会被提升成 -119。
 bool has_png_signature(const std::string& png) {

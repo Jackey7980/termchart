@@ -7,7 +7,7 @@
 - 对外类的内存布局只含 `Impl*`（如 `render::Renderer`），
   实现细节变化不破坏二进制兼容；
 - 头文件里的 inline 简单访问器（如 `Renderer::depth()`）属于承诺面；
-- 值类型（`core::Point/Rect/Style`、`chart::Series`、`image::Bitmap` 等 header-only
+- 值类型（`core::Point/Rect/Style`、`chart::Series`、`termchart::media::image::Bitmap` 等 header-only
   类型）按其头文件当前布局承诺。
 
 ## 符号可见性

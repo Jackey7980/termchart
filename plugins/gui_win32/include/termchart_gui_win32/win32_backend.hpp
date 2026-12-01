@@ -3,7 +3,7 @@
 // 定位：termchart_gui 平行栈的**真实窗口后端**之一。与无头/终端两种参考后端并列，
 // 差别只在"事件来源"与"上屏目标"：这里用 OS 消息泵产事件、用 GDI StretchDIBits 上屏。
 // 控件树/布局/绘制**零改动**——它们只面向 TkCanvas 抽象；本后端持一块离屏
-// image::Bitmap 当画布，WM_PAINT 时整块贴进窗口 DC（BGRA 重排）。
+// termchart::media::image::Bitmap 当画布，WM_PAINT 时整块贴进窗口 DC（BGRA 重排）。
 //
 // 为什么它是插件而非核心：Win32 需要编译型平台代码 + 链 user32/gdi32，违背核心
 // "零强制依赖、header-only"硬约束。故独立目标、CMake 选项默认 OFF（见顶层）。

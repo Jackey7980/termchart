@@ -2,7 +2,7 @@
 //
 // 定位：termchart_gui 平行栈的**真实窗口后端**之一（与 gui_win32 并列）。
 // 实现策略与 Win32 后端同构：控件/布局/绘制零改动（只面向 TkCanvas 抽象），
-// 本后端持一块离屏 image::Bitmap 当画布（复用 BitmapCanvas），QWidget 的
+// 本后端持一块离屏 termchart::media::image::Bitmap 当画布（复用 BitmapCanvas），QWidget 的
 // paintEvent 把位图整块贴进窗口（RGBA → QImage::Format_RGBA8888 直 Compatibility）。
 //
 // 为什么它是插件而非核心：Qt 是重量级外部依赖（多模块二进制），违背核心
@@ -66,7 +66,7 @@ public:
     // 是否处于「外部句柄注入」模式（用户拥有窗口；析构不销毁该窗口）。
     [[nodiscard]] bool is_external() const noexcept;
 
-    // Take 2 用：把当前帧（image::Bitmap）整块画进宿主传入的 QPainter（例如宿主
+    // Take 2 用：把当前帧（termchart::media::image::Bitmap）整块画进宿主传入的 QPainter（例如宿主
     // QWidget 的 paintEvent 里）。RGBA 直贴，与 CanvasWidget 同款上屏逻辑。
     void blit(QPainter& painter);
 
@@ -78,7 +78,7 @@ public:
     [[nodiscard]] double device_pixel_ratio() const noexcept;
 
     // Take 2 用：当前帧像素（RGBA），宿主可据此做再合成 / 导出。
-    [[nodiscard]] const termchart::image::Bitmap& frame() const;
+    [[nodiscard]] const termchart::media::image::Bitmap& frame() const;
 
     // Take 2 用：宿主在窗口尺寸变化时调用——重排画布缓冲并投递 Resize 事件。
     void resize(std::uint32_t width, std::uint32_t height);
@@ -117,7 +117,7 @@ public:
     // 便捷入口：开一个独立的 Qt 窗口把一张位图（例如 SceneRenderer 的产物）显示出来，
     // 阻塞到窗口关闭。供 Python 桥 show_qt 与「只想看一张图」的场景使用；不参与
     // widget_tree 事件循环。
-    static void show_bitmap(const termchart::image::Bitmap& bitmap, const std::string& title);
+    static void show_bitmap(const termchart::media::image::Bitmap& bitmap, const std::string& title);
 
 private:
     std::unique_ptr<Impl> impl_;

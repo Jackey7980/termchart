@@ -529,8 +529,8 @@ CellBuffer panel_hypercube(std::uint32_t w, std::uint32_t h, double axw, double 
     });
 }
 
-// ── KDE 位图（image::Bitmap）→ 供 PNG 导出 + 统计 ───────────────────────────
-tc::image::Bitmap kde_bitmap(const showcase::Panorama& p, std::uint32_t W, std::uint32_t H,
+// ── KDE 位图（termchart::media::image::Bitmap）→ 供 PNG 导出 + 统计 ───────────────────────────
+tc::media::image::Bitmap kde_bitmap(const showcase::Panorama& p, std::uint32_t W, std::uint32_t H,
                              std::size_t& cells, double& maxv) {
     std::vector<double> field(static_cast<std::size_t>(W) * H, 0.0);
     double vmin = 1e9;
@@ -567,7 +567,7 @@ tc::image::Bitmap kde_bitmap(const showcase::Panorama& p, std::uint32_t W, std::
         if (v > 0.0) ++cells;
     }
     const double inv = (maxv > 0.0) ? 1.0 / maxv : 0.0;
-    tc::image::Bitmap bmp(W, H, 3);
+    tc::media::image::Bitmap bmp(W, H, 3);
     for (std::uint32_t y = 0; y < H; ++y) {
         for (std::uint32_t x = 0; x < W; ++x) {
             const double v = field[static_cast<std::size_t>(y) * W + x] * inv;
@@ -697,12 +697,12 @@ void do_exports(const showcase::Panorama& p, const std::string& dir) {
         const std::string out = tc::backend::vector::render_vector(svg, sc);
         save_file(dir + "/panorama.svg", out);
     }
-    // PNG：KDE 密度位图（image::Bitmap + png_encode）
+    // PNG：KDE 密度位图（termchart::media::image::Bitmap + png_encode）
     {
         std::size_t cells = 0;
         double maxv = 0.0;
-        tc::image::Bitmap bmp = kde_bitmap(p, 160, 120, cells, maxv);
-        const std::string png = tc::image::encode_png(bmp);
+        tc::media::image::Bitmap bmp = kde_bitmap(p, 160, 120, cells, maxv);
+        const std::string png = tc::media::image::encode_png(bmp);
         save_file(dir + "/density.png", png);
     }
     std::fprintf(stderr, "[export] 已写出 %s/panorama.svg 与 %s/density.png\n", dir.c_str(),
