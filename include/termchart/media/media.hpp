@@ -24,9 +24,9 @@ void register_all_builtin_codecs();
 
 // 按注册名编码。支持 png / jpg / jpeg / gif / webp / mp4 / av1 / ivf / avif；
 // 未知名字或编码失败返回空串，调用方据此显式报错，不静默换格式。
-[[nodiscard]] std::string encode(std::span<const image::Bitmap> frames,
+[[nodiscard]] std::string encode(std::span<const termchart::media::image::Bitmap> frames,
                                  std::string_view format,
-                                 const image::EncodeOptions& opts = {});
+                                 const termchart::media::image::EncodeOptions& opts = {});
 
 // 注册表查询：名字是否可编码、全部可编码名字。
 [[nodiscard]] bool has_encoder(std::string_view format);

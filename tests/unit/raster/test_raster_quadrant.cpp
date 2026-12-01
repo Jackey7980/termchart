@@ -8,7 +8,7 @@ namespace {
 
 using namespace termchart;
 using namespace termchart::raster;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 // 构造 2×2 field，按 (ul,ur,ll,lr) 设强度。
 FloatField q_field(bool ul, bool ur, bool ll, bool lr) {

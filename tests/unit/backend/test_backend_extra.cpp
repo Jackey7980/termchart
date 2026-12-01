@@ -115,7 +115,7 @@ TEST_CASE("backend/snapshot/png_screenshot: PNG 魔数与 IHDR 尺寸字段") {
     CHECK(be32(png, 20) == 32);
 
     // 自家解码器能完整读回，尺寸一致。
-    const Result<image::Bitmap> decoded = image::decode_png(png);
+    const Result<termchart::media::image::Bitmap> decoded = termchart::media::image::decode_png(png);
     REQUIRE(decoded.has_value());
     CHECK(decoded.value().width() == 32);
     CHECK(decoded.value().height() == 32);

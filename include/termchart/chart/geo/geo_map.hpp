@@ -140,7 +140,7 @@ public:
 
     // ── 高清出口 3：真彩色位图 ────────────────────────────────────────────────
     // 任意像素尺寸，扫描线填充 + 区域描边 + 可选超采样抗锯齿。GUI / PNG / sixel 的数据源。
-    [[nodiscard]] TERMCHART_API image::Bitmap render_bitmap(std::uint32_t width,
+    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_bitmap(std::uint32_t width,
                                                            std::uint32_t height,
                                                            const GeoBitmapOptions& opts = {}) const;
 

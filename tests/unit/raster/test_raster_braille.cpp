@@ -8,7 +8,7 @@ namespace {
 
 using namespace termchart;
 using namespace termchart::raster;
-using namespace termchart::image;
+using namespace termchart::media::image;
 
 // 构造 field（2 列 × 4 行）并在指定子像素点亮。
 FloatField dot_field(int col, int row) {

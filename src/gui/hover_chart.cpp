@@ -52,7 +52,7 @@ HoverLayer::HoverLayer(scene::Scene base,
       labels_(std::move(labels)),
       options_(std::move(options)) {}
 
-image::Bitmap HoverLayer::render_base() const {
+termchart::media::image::Bitmap HoverLayer::render_base() const {
     return SceneRenderer(options_).render(base_);
 }
 
@@ -68,7 +68,7 @@ std::string HoverLayer::hit_label(double x, double y) const {
     return labels_[payload - 1U];
 }
 
-image::Bitmap HoverLayer::render_at(double x, double y) const {
+termchart::media::image::Bitmap HoverLayer::render_at(double x, double y) const {
     const std::string label = hit_label(x, y);
     if (label.empty()) {
         return render_base();

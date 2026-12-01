@@ -52,7 +52,7 @@ public:
     [[nodiscard]] virtual bool has_glyph(char32_t codepoint) const noexcept = 0;
     [[nodiscard]] virtual double measure_width(char32_t codepoint, double cell_w,
                                                double cell_h) const noexcept = 0;
-    [[nodiscard]] virtual bool draw_glyph(image::Bitmap& bitmap, char32_t codepoint, Point at,
+    [[nodiscard]] virtual bool draw_glyph(termchart::media::image::Bitmap& bitmap, char32_t codepoint, Point at,
                                           const Rgb& color, int columns, double cell_w,
                                           double cell_h) const noexcept = 0;
 };
@@ -67,7 +67,7 @@ public:
 
 // 在 (at.x, at.y) 为**左上角**画一行 UTF-8 文本，返回实际占用宽度（= measure 的 width）。
 // 缺字码点画"虚线占位框"（占 display_width 格），保证中文可见、可度量。
-[[nodiscard]] TERMCHART_API double draw_text(image::Bitmap& bitmap, std::string_view utf8_text,
+[[nodiscard]] TERMCHART_API double draw_text(termchart::media::image::Bitmap& bitmap, std::string_view utf8_text,
                                              Point at, Rgb color,
                                              double cell_w, double cell_h) noexcept;
 

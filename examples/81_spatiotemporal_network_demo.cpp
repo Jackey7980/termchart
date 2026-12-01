@@ -81,7 +81,7 @@
 #include "termchart_gui/layout/flex.hpp"
 #include "termchart_gui/backend_tk/tui_backend.hpp"
 #include "termchart_gui/backend_tk/backend.hpp"   // HeadlessBackend（离屏 PNG 导出用）
-#include "termchart/media/image/png_encode.hpp"          // image::encode_png
+#include "termchart/media/image/png_encode.hpp"          // termchart::media::image::encode_png
 // 原生 Win32 真窗口后端（可选插件，默认关）：仅在该插件启用时才存在。
 #ifdef TERMCHART_BUILD_GUI_WIN32
 #include "termchart_gui_win32/win32_backend.hpp"
@@ -420,7 +420,7 @@ public:
             .autofit = true,
             .background = Rgb{16, 18, 24},
         }};
-        const termchart::image::Bitmap bmp = sr.render(s);
+        const termchart::media::image::Bitmap bmp = sr.render(s);
         c.blit(bmp, g.x, g.y);  // TODO: 缺箭头 API —— 方向仅由连线顺序表达
         c.draw_text(g.x + 6.0, g.y + 6.0,
                     "scale=" + std::to_string(viewport_.scale_x()),
@@ -529,8 +529,8 @@ int export_png(const std::string& path) {
     canvas.set_bounds(Rect{0.0, 0.0, static_cast<double>(W), static_cast<double>(H)});
     Mount mount(root, backend);
     mount.paint_all();  // 渲染进无头画布
-    const termchart::image::Bitmap bmp = backend.canvas().snapshot();
-    const std::string png = termchart::image::encode_png(bmp);
+    const termchart::media::image::Bitmap bmp = backend.canvas().snapshot();
+    const std::string png = termchart::media::image::encode_png(bmp);
     std::ofstream f(path, std::ios::binary | std::ios::trunc);
     if (!f) {
         std::fprintf(stderr, "cannot open %s for writing\n", path.c_str());

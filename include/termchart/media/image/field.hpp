@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 行主序的 2D 强度场，值约定在 [0,1]。越界访问返回 0（方便光栅器按 subpixel
 // 网格采样时忽略边缘外）。
@@ -61,6 +61,6 @@ private:
     std::vector<float> data_;
 };
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_FIELD_HPP

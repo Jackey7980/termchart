@@ -28,7 +28,7 @@ constexpr int pack_rgb(int r, int g, int b) { return (r << 16) | (g << 8) | b; }
 
 }  // namespace
 
-std::string HalfBlockProtocol::encode(const image::Bitmap& bitmap,
+std::string HalfBlockProtocol::encode(const termchart::media::image::Bitmap& bitmap,
                                       const ProtocolOptions& opts) const {
     (void)opts;  // 半块没有压缩/调色板参数：真彩直出，靠差分 SGR 控制体积
     const std::uint32_t w = bitmap.width();

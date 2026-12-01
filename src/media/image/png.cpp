@@ -16,7 +16,7 @@
 
 #include "termchart/media/image/png_encode.hpp"  // 复用 crc32 / adler32
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // ============================== inflate ==============================
@@ -716,4 +716,4 @@ Result<Bitmap> decode_png(const std::uint8_t* data, std::size_t size) {
     return bitmap;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

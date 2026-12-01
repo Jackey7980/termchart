@@ -9,7 +9,7 @@
 
 #include "termchart/media/media.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 constexpr std::string_view format_name(ImageFormat format) noexcept {
@@ -50,4 +50,4 @@ bool is_video_codec_supported(VideoCodec codec) noexcept {
     return false;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

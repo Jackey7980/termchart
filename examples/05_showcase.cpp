@@ -4,7 +4,7 @@
 //   上屏：Braille（2×4 子像素，每字符 8 点阵）—— 分辨率最高，逐格 Turbo 彩虹真彩。
 //   下屏：HalfBlock（1×2 子像素，每字符上下两色）—— 每字符纵向承载 2 个独立着色的子像素。
 //
-// 展示完整链路：离散几何（image::FloatField）→ 取字符（raster）→ 真彩（color::colormap）
+// 展示完整链路：离散几何（termchart::media::image::FloatField）→ 取字符（raster）→ 真彩（color::colormap）
 // → 终端（render）。两个面板共享同一套采样函数，只是光栅器与取色策略不同。
 //
 // 跑法（Windows 终端，cmd）： chcp 65001 && build\ninja\examples\05_showcase.exe
@@ -75,7 +75,7 @@ termchart::Color colorize(double hue, double shade) {
 }
 
 // Braille 版：逐字符单色（整格 8 点阵共用一格颜色）。用格中心子像素取色。
-void blit_braille(const termchart::image::FloatField& shade_field,
+void blit_braille(const termchart::media::image::FloatField& shade_field,
                   const std::vector<float>& hue_field,
                   termchart::canvas::Canvas& canvas, std::uint32_t ox,
                   std::uint32_t oy) {
@@ -101,7 +101,7 @@ void blit_braille(const termchart::image::FloatField& shade_field,
 }
 
 // HalfBlock 版：每字符上下两个子像素各取一色（fg=上 / bg=下，按字形修正）。
-void blit_halfblock(const termchart::image::FloatField& shade_field,
+void blit_halfblock(const termchart::media::image::FloatField& shade_field,
                     const std::vector<float>& hue_field,
                     termchart::canvas::Canvas& canvas, std::uint32_t ox,
                     std::uint32_t oy) {
@@ -176,7 +176,7 @@ int main() {
     {
         const std::uint32_t fw = cols * 2u;
         const std::uint32_t fh = braille_rows * 4u;
-        termchart::image::FloatField shade(fw, fh);
+        termchart::media::image::FloatField shade(fw, fh);
         std::vector<float> hue(static_cast<std::size_t>(fw) * fh, 0.0f);
         for (std::uint32_t py = 0; py < fh; ++py) {
             for (std::uint32_t px = 0; px < fw; ++px) {
@@ -196,7 +196,7 @@ int main() {
     {
         const std::uint32_t fw = cols;
         const std::uint32_t fh = half_rows * 2u;
-        termchart::image::FloatField shade(fw, fh);
+        termchart::media::image::FloatField shade(fw, fh);
         std::vector<float> hue(static_cast<std::size_t>(fw) * fh, 0.0f);
         for (std::uint32_t py = 0; py < fh; ++py) {
             for (std::uint32_t px = 0; px < fw; ++px) {
@@ -219,9 +219,9 @@ int main() {
     // 字符语义画（半块热力图靠它表达数值）、其余走库内 5×7/TTF 字体。
     if (const char* png_path = std::getenv("TERMCHART_PNG");
         png_path != nullptr && *png_path != '\0') {
-        const termchart::image::Bitmap bmp =
+        const termchart::media::image::Bitmap bmp =
             termchart::gui::render_cells_to_bitmap(canvas.to_buffer(), termchart::gui::CellBitmapOptions{.cell_w = 6.0, .cell_h = 10.0});
-        const std::string png = termchart::image::encode_png(bmp);
+        const std::string png = termchart::media::image::encode_png(bmp);
         std::ofstream out(png_path, std::ios::binary | std::ios::out);
         out.write(png.data(), static_cast<std::streamsize>(png.size()));
     }

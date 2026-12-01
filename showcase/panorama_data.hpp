@@ -4,7 +4,7 @@
 // 固定种子确定（可复现），生成链路刻意覆盖：
 //   util::Rng + 自建 fBm（库无噪声工具）→ math::stats / special / interpolate /
 //   fft / linalg → data::rolling / ema / ohlc / histogram / quartiles →
-//   io::csv 往返 → 相关矩阵（pearson）→ Lorenz 3D 云 → KDE 密度场（image::Bitmap）。
+//   io::csv 往返 → 相关矩阵（pearson）→ Lorenz 3D 云 → KDE 密度场（termchart::media::image::Bitmap）。
 //
 // 数据为何"难"：多尺度 fBm（5 octave）+ 制度漂移 + 0.6% 跳跃离群点 + 共享市场
 // 因子（制造相关结构）→ 重尾、多尺度、彼此相关的 6 条价格路径，对坐标轴/图例/
@@ -378,7 +378,7 @@ inline Panorama build(std::uint32_t seed) {
         }
     }
 
-    // (波动, 收益) 混合分布点 + KDE 场（image::Bitmap 累积，见 TUI/GUI）
+    // (波动, 收益) 混合分布点 + KDE 场（termchart::media::image::Bitmap 累积，见 TUI/GUI）
     {
         tc::util::Rng dr(seed ^ 0x9E3779B185EBCA87ull);
         p.density_pop.reserve(4200);

@@ -16,7 +16,7 @@
 #include "stb_image.h"
 #endif
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 bool matches(const std::uint8_t* data, std::size_t size, const char* magic,
@@ -119,4 +119,4 @@ Result<Bitmap> decode_image(const std::uint8_t* data, std::size_t size) {
     }
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

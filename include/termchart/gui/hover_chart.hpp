@@ -44,11 +44,11 @@ public:
                              RenderOptions options);
 
     // 不带浮层的底图。
-    [[nodiscard]] TERMCHART_API image::Bitmap render_base() const;
+    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_base() const;
 
     // (x,y) 命中则返回"底图 + 浮层"；未命中等价于 render_base()。
     // 浮层位置：优先锚点右上，越界翻左上、再越界翻下方，最后夹进画布。
-    [[nodiscard]] TERMCHART_API image::Bitmap render_at(double x, double y) const;
+    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_at(double x, double y) const;
 
     // 只查询不渲染：命中返回该 payload 的浮层文本，未命中/未登记返回空串。
     [[nodiscard]] TERMCHART_API std::string hit_label(double x, double y) const;

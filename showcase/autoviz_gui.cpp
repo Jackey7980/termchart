@@ -3,7 +3,7 @@
 // 与 autoviz_tui 同一套逻辑（showcase::run_autoviz 选图），但渲染走 GUI 平行栈：
 //   api::chart_to_scene(chart, 字符列, 字符行) → scene::Scene（场景单位即字符格）
 //        ─► termchart::gui::SceneRenderer（超采样抗锯齿真彩，cell→像素按 text_cell_w/h）
-//        ─► image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
+//        ─► termchart::media::image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
 // 交互：滚轮缩放 / R 复位 / ESC 退出；--png 无头出图（CI 可验证，无需桌面）。
 //
 // 说明：仅在 TERMCHART_BUILD_GUI_WIN32=ON 且 Windows 下构建（见 showcase/CMakeLists.txt）。
@@ -41,7 +41,7 @@ namespace {
 using termchart::Point;
 using termchart::Rect;
 using termchart::Rgb;
-using termchart::image::Bitmap;
+using termchart::media::image::Bitmap;
 
 // 场景坐标 = 字符格。SceneRenderer 的映射是 1 场景单位 = scale 像素，字形 advance =
 // text_cell_w × scale。要"1 格 = 1 字形"必须 text_cell = 1×1，再用 scale = 每格像素数 S
@@ -134,7 +134,7 @@ private:
 };
 
 bool save_png(const Bitmap& bitmap, const std::string& path) {
-    const std::string bytes = termchart::image::encode_png(bitmap);
+    const std::string bytes = termchart::media::image::encode_png(bitmap);
     if (bytes.empty()) return false;
     std::FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return false;

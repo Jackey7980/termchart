@@ -103,7 +103,7 @@ CellBuffer render_curve(const layout::PlotArea& area, double (*fn)(double),
     const Rect inner = area.inner_rect();
     const std::uint32_t iw = inner.w > 1 ? static_cast<std::uint32_t>(inner.w) : 1u;
     const std::uint32_t ih = inner.h > 1 ? static_cast<std::uint32_t>(inner.h) : 1u;
-    image::FloatField field(iw * 2u, ih * 4u);
+    termchart::media::image::FloatField field(iw * 2u, ih * 4u);
     const std::uint32_t samples = std::max(8u, iw * 8u);
     for (std::uint32_t i = 0; i <= samples; ++i) {
         const double x = xmax * static_cast<double>(i) / static_cast<double>(samples);

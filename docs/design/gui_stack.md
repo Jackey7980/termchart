@@ -5,7 +5,7 @@
 GUI（窗口/位图渲染）与终端（字符格渲染）是**平行栈**，共享的只有语义层：
 
 - **复用边界是 `scene`（L4）及以下**：L0–L5 的语义与数据类型两边共用——
-  `Scene`/`Style`/`core::Rect`、`color::resolve`、`image::Bitmap` 的合成原语、
+  `Scene`/`Style`/`core::Rect`、`color::resolve`、`termchart::media::image::Bitmap` 的合成原语、
   `image/convert`、`raster` 注册表（把标量场压成子像素的思想 GUI 同样能用）；
 - **`layout / widget / interaction / app` 四层由 GUI 自己重写**：
   终端的布局常数（1:2 字符格比）、焦点模型（tty 键盘）、widget 树

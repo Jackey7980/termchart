@@ -11,7 +11,7 @@
 
 namespace termchart::protocol {
 
-std::string KittyProtocol::encode(const image::Bitmap& bitmap,
+std::string KittyProtocol::encode(const termchart::media::image::Bitmap& bitmap,
                                   const ProtocolOptions& opts) const {
     (void)opts;  // kitty 负载即像素，缩放交给终端
     if (bitmap.empty()) {

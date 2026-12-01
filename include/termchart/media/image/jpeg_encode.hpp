@@ -17,12 +17,12 @@
 #include "termchart/export.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 编码为完整 JPEG 字节流。quality ∈ [1,100]（默认 85）；越高质量越好、体积越大。
 // 空位图（宽或高为 0）返回空串；不产出非法文件。
 TERMCHART_API std::string encode_jpeg(const Bitmap& bitmap, int quality = 85);
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_JPEG_ENCODE_HPP

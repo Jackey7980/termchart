@@ -19,7 +19,7 @@
 #include "termchart/export.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 enum class DetectedFormat : std::uint8_t {
     Unknown = 0,
@@ -45,6 +45,6 @@ enum class DetectedFormat : std::uint8_t {
     return decode_image(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_DECODER_HPP

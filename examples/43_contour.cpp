@@ -51,9 +51,9 @@ int main() {
     // 字符语义画（半块热力图靠它表达数值）、其余走库内 5×7/TTF 字体。
     if (const char* png_path = std::getenv("TERMCHART_PNG");
         png_path != nullptr && *png_path != '\0') {
-        const termchart::image::Bitmap bmp =
+        const termchart::media::image::Bitmap bmp =
             termchart::gui::render_cells_to_bitmap(canvas.to_buffer(), termchart::gui::CellBitmapOptions{.cell_w = 6.0, .cell_h = 10.0});
-        const std::string png = termchart::image::encode_png(bmp);
+        const std::string png = termchart::media::image::encode_png(bmp);
         std::ofstream out(png_path, std::ios::binary | std::ios::out);
         out.write(png.data(), static_cast<std::streamsize>(png.size()));
     }

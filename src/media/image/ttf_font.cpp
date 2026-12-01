@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // ── 大端读取 ────────────────────────────────────────────────────────────────
@@ -364,9 +364,9 @@ void append_transformed(const std::vector<Contour>& child, double dx, double dy,
 
 }  // namespace
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // ── Impl ────────────────────────────────────────────────────────────────────
 struct TtfFont::Impl {
@@ -904,4 +904,4 @@ Result<TtfGlyph> TtfFont::glyph(char32_t codepoint, double pixel_size) noexcept 
     return impl_->cache.at(key);
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

@@ -64,8 +64,8 @@ termchart::Color colorize(double t) {
 }
 
 // 真彩映射：内部=黑，外部=Turbo 彩虹（按平滑迭代值）。
-void blit_fractal(const termchart::image::FloatField& shade,
-                  const termchart::image::FloatField& tfield,
+void blit_fractal(const termchart::media::image::FloatField& shade,
+                  const termchart::media::image::FloatField& tfield,
                   termchart::raster::RasterKind kind, std::uint32_t sub_x,
                   std::uint32_t sub_y, termchart::canvas::Canvas& canvas,
                   std::uint32_t ox, std::uint32_t oy) {
@@ -126,8 +126,8 @@ std::vector<std::string> render_quadrant(
                           static_cast<double>(qw);
     const std::uint32_t fw = qw * sub_x;
     const std::uint32_t fh = (qh - 1u) * sub_y;
-    termchart::image::FloatField shade(fw, fh);
-    termchart::image::FloatField tfield(fw, fh);
+    termchart::media::image::FloatField shade(fw, fh);
+    termchart::media::image::FloatField tfield(fw, fh);
     for (std::uint32_t py = 0; py < fh; ++py) {
         for (std::uint32_t px = 0; px < fw; ++px) {
             const double wx = cx + ((px + 0.5) / fw - 0.5) * span_x;

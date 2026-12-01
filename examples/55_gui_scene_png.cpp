@@ -1,7 +1,7 @@
 // 55_gui_scene_png.cpp —— 生产级观感折线图：deterministic Scene → 超采样位图 → PNG
 //
 // 这是 examples/55 的可运行产物，验证 gui/scene_renderer 的完整链路
-// （与终端栈平行：不经 canvas/term，直接 Scene → image::Bitmap → encode_png）：
+// （与终端栈平行：不经 canvas/term，直接 Scene → termchart::media::image::Bitmap → encode_png）：
 //   * 几何：连续折线路径、整圆 marker（arc{0, 2π}）、描边矩形外框、
 //     实心色块图例、8px 实/6px 空虚线（Scene 无虚线语义，用 MoveTo/LineTo
 //     交替拼出）；
@@ -39,7 +39,7 @@ using termchart::Rgb;
 using termchart::Style;
 using termchart::gui::RenderOptions;
 using termchart::gui::SceneRenderer;
-using termchart::image::encode_png;
+using termchart::media::image::encode_png;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 
@@ -266,7 +266,7 @@ int main(int argc, char** argv) {
     options.text_cell_h = kTextCellH;
 
     SceneRenderer renderer(options);
-    const termchart::image::Bitmap bitmap = renderer.render(scene);
+    const termchart::media::image::Bitmap bitmap = renderer.render(scene);
     const std::string png = encode_png(bitmap);
     if (png.empty()) {
         std::fprintf(stderr, "encode_png produced no bytes\n");

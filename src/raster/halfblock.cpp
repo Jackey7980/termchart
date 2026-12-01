@@ -7,7 +7,7 @@
 
 namespace termchart::raster {
 
-CellBuffer HalfBlockRasterizer::rasterize(const image::FloatField& field,
+CellBuffer HalfBlockRasterizer::rasterize(const termchart::media::image::FloatField& field,
                                           const RasterOptions& opts) const {
     const std::uint32_t cols = field.width() / subpixel_width();
     const std::uint32_t rows = field.height() / subpixel_height();

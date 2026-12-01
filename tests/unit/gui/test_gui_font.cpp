@@ -25,7 +25,7 @@ constexpr double kCellW = 9.0;
 constexpr double kCellH = 16.0;
 
 // RGB 任一通道非零即前景（背景是全 0 位图）。
-std::size_t foreground_count(const image::Bitmap& bitmap) {
+std::size_t foreground_count(const termchart::media::image::Bitmap& bitmap) {
     std::size_t count = 0;
     for (std::uint32_t y = 0; y < bitmap.height(); ++y) {
         for (std::uint32_t x = 0; x < bitmap.width(); ++x) {
@@ -72,7 +72,7 @@ TEST_CASE("measure_text: CJK 按显示宽度占 2 列") {
 }
 
 TEST_CASE("draw_text: ASCII 字形确实落了像素、且不是整格填充") {
-    image::Bitmap bitmap(32, 32, 4);
+    termchart::media::image::Bitmap bitmap(32, 32, 4);
     const double drawn =
         draw_text(bitmap, "A", Point{2.0, 2.0}, Rgb{255, 255, 255}, kCellW, kCellH);
     CHECK_EQ(drawn, doctest::Approx(kCellW));
@@ -82,7 +82,7 @@ TEST_CASE("draw_text: ASCII 字形确实落了像素、且不是整格填充") {
 }
 
 TEST_CASE("draw_text: 缺字 CJK 画占位框并按显示宽度返回") {
-    image::Bitmap bitmap(48, 32, 4);
+    termchart::media::image::Bitmap bitmap(48, 32, 4);
     const double drawn =
         draw_text(bitmap, "中", Point{4.0, 4.0}, Rgb{255, 255, 255}, kCellW, kCellH);
     CHECK_EQ(drawn, doctest::Approx(2.0 * kCellW));  // 返回宽度 = 2 列 × cell_w
@@ -90,7 +90,7 @@ TEST_CASE("draw_text: 缺字 CJK 画占位框并按显示宽度返回") {
 }
 
 TEST_CASE("draw_text: 锚点在位图外不崩溃、返回值不受影响") {
-    image::Bitmap bitmap(32, 32, 4);
+    termchart::media::image::Bitmap bitmap(32, 32, 4);
     const double drawn =
         draw_text(bitmap, "AB", Point{-100.0, -100.0}, Rgb{255, 255, 255}, kCellW, kCellH);
     CHECK_EQ(drawn, doctest::Approx(2.0 * kCellW));  // 返回值只由文本与格尺寸决定
@@ -99,7 +99,7 @@ TEST_CASE("draw_text: 锚点在位图外不崩溃、返回值不受影响") {
 
 TEST_CASE("draw_text: 轴刻度数字 1/2/3 的字形逐个非空") {
     for (const char* digit : {"1", "2", "3"}) {
-        image::Bitmap bitmap(32, 32, 4);
+        termchart::media::image::Bitmap bitmap(32, 32, 4);
         const double advance =
             draw_text(bitmap, digit, Point{2.0, 2.0}, Rgb{255, 255, 255}, kCellW, kCellH);
         CHECK_EQ(advance, doctest::Approx(kCellW));  // 单字符 advance = 1 格宽

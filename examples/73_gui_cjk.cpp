@@ -1,11 +1,11 @@
 // 73_gui_cjk.cpp —— GUI 文本出口接系统 TTF 后的中文上屏验证
 //
 // 验证 gui/font 的混合字体后端：ASCII 仍走内置 5×7 点阵，CJK 等非 ASCII
-// 码点改走 image::TtfFont 解析的系统字体（Windows 自动试
+// 码点改走 termchart::media::image::TtfFont 解析的系统字体（Windows 自动试
 // C:/Windows/Fonts/msyh.ttc / simhei.ttf；环境变量 TERMCHART_GUI_FONT 可
 // 显式指定）。找不到字体或解析失败时 fail-safe 退回点阵占位框——不崩、
 // 不留白。整条链路与终端栈平行，不经 canvas/term：
-//   Scene（标题/X 轴标签/图例全中文）→ SceneRenderer → image::Bitmap → PNG
+//   Scene（标题/X 轴标签/图例全中文）→ SceneRenderer → termchart::media::image::Bitmap → PNG
 //
 // 等宽语义不变：X 轴标签居中用 gui::measure_text 量宽（CJK 按显示宽度占
 // 2 列），advance 恒为整格，TTF 只决定格内像素。
@@ -39,7 +39,7 @@ using termchart::Style;
 using termchart::gui::RenderOptions;
 using termchart::gui::SceneRenderer;
 using termchart::gui::measure_text;
-using termchart::image::encode_png;
+using termchart::media::image::encode_png;
 using termchart::scene::Scene;
 using termchart::scene::SceneBuilder;
 
@@ -246,7 +246,7 @@ void print_font_hint() {
 // 统计标题带内相对背景色的差异像素：TTF 真字形 vs 占位框的数量级差异
 // （诊断输出，让"中文到底上没上屏"不靠肉眼猜）。背景默认 {20,20,20}，
 // 判据用通道差绝对值之和 > kInkThreshold，抗背景非零。
-std::size_t count_band_ink(const termchart::image::Bitmap& bitmap, double y0, double y1,
+std::size_t count_band_ink(const termchart::media::image::Bitmap& bitmap, double y0, double y1,
                            Rgb background) {
     constexpr int kInkThreshold = 30;
     const auto uy0 = static_cast<std::uint32_t>(std::max(0.0, std::floor(y0)));
@@ -286,7 +286,7 @@ int main(int argc, char** argv) {
     options.text_cell_h = kTextCellH;
 
     SceneRenderer renderer(options);
-    const termchart::image::Bitmap bitmap = renderer.render(scene);
+    const termchart::media::image::Bitmap bitmap = renderer.render(scene);
     const std::string png = encode_png(bitmap);
     if (png.empty()) {
         std::fprintf(stderr, "encode_png produced no bytes\n");

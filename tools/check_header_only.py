@@ -9,7 +9,7 @@ check_header_only.py —— 头文件自洽性校验（物理布局约束）
 对 src/**.cpp：不得出现清单外的孤儿实现（即既无 include/ 公开头、也无
 src/ 同名私有头的 cpp）。三类合法例外：
   - **私有实现单元**：存在同名 src/xxx.hpp 声明表但不对应 include/ 公开头，
-    例如 image/codec/hevc/*.cpp、image/codec/bitstream/*.cpp。自动判定，
+    例如 media/encoder/hevc/*.cpp、media/encoder/bitstream/*.cpp。自动判定，
     无需逐条登记。
   - **平台拆分实现**：src/term/terminal_posix.cpp ↔ term/terminal.hpp
     （见 PLATFORM_SUFFIXES）。
@@ -116,7 +116,7 @@ def main() -> int:
         if c in SRC_INTERNAL_CXX:
             continue
         # 私有实现单元：存在同名 src/xxx.hpp 声明表，只是不对应 include/
-        # 公开头。image/codec/** 下的 HEVC/H.264 编解码 TU 全属此类，
+        # 公开头。media/encoder/** 下的 HEVC/H.264 编解码 TU 全属此类，
         # 自动判定避免每新增一个 codec 文件都要回来补白名单。
         if (SRC_ROOT / f"{c}.hpp").is_file():
             continue

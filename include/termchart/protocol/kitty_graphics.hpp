@@ -10,7 +10,7 @@ class KittyProtocol final : public Protocol {
 public:
     [[nodiscard]] ProtocolKind kind() const noexcept override { return ProtocolKind::Kitty; }
     [[nodiscard]] const char* name() const noexcept override { return "kitty"; }
-    [[nodiscard]] std::string encode(const image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
                                     const ProtocolOptions& opts = {}) const override;
 };
 

@@ -58,7 +58,7 @@ gui::HoverLayer make_layer() {
                            small_options());
 }
 
-std::size_t diff_pixels(const image::Bitmap& a, const image::Bitmap& b) {
+std::size_t diff_pixels(const termchart::media::image::Bitmap& a, const termchart::media::image::Bitmap& b) {
     std::size_t count = 0;
     for (std::uint32_t y = 0; y < a.height(); ++y) {
         for (std::uint32_t x = 0; x < a.width(); ++x) {
@@ -83,11 +83,11 @@ TEST_CASE("HoverLayer：命中返回对应文本，未命中/payload 0 返回空
 
 TEST_CASE("HoverLayer：悬停帧在底图上叠加浮层（尺寸不变、像素有差异）") {
     const gui::HoverLayer layer = make_layer();
-    const image::Bitmap base = layer.render_base();
+    const termchart::media::image::Bitmap base = layer.render_base();
     CHECK(base.width() == kW);
     CHECK(base.height() == kH);
 
-    const image::Bitmap hovered = layer.render_at(50.0, 40.0);
+    const termchart::media::image::Bitmap hovered = layer.render_at(50.0, 40.0);
     CHECK(hovered.width() == base.width());
     CHECK(hovered.height() == base.height());
     CHECK(diff_pixels(base, hovered) > 0);  // 浮层确实作为图元叠进了 Scene
@@ -95,20 +95,20 @@ TEST_CASE("HoverLayer：悬停帧在底图上叠加浮层（尺寸不变、像�
 
 TEST_CASE("HoverLayer：未命中时渲染与底图逐像素一致") {
     const gui::HoverLayer layer = make_layer();
-    const image::Bitmap base = layer.render_base();
-    const image::Bitmap miss = layer.render_at(5.0, 5.0);
+    const termchart::media::image::Bitmap base = layer.render_base();
+    const termchart::media::image::Bitmap miss = layer.render_at(5.0, 5.0);
     CHECK(diff_pixels(base, miss) == 0);
 }
 
 TEST_CASE("HoverLayer：贴边命中时浮层翻边，仍在画布内并可见") {
     const gui::HoverLayer layer = make_layer();
-    const image::Bitmap base = layer.render_base();
+    const termchart::media::image::Bitmap base = layer.render_base();
     // (150,80) 靠右下：默认的右上候选会越界，必须翻边/夹紧后仍画出内容。
-    const image::Bitmap corner = layer.render_at(150.0, 80.0);
+    const termchart::media::image::Bitmap corner = layer.render_at(150.0, 80.0);
     CHECK(diff_pixels(base, corner) > 0);
 
     // 最右下角（区域外但贴边）不得越界写坏位图：尺寸与底图一致。
-    const image::Bitmap edge = layer.render_at(199.0, 119.0);
+    const termchart::media::image::Bitmap edge = layer.render_at(199.0, 119.0);
     CHECK(edge.width() == base.width());
     CHECK(edge.height() == base.height());
 }

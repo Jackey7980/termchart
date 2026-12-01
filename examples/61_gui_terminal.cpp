@@ -1,7 +1,7 @@
 // 61_gui_terminal.cpp —— termchart_gui 平行栈经 TuiBackend 真彩出到终端
 //
 // 与 57 同源的一棵控件树（Label + Button + Slider），但改用 TuiBackend：把 GUI 画好的
-// image::Bitmap 用 Unicode 上半块（▀）逐格刷到终端——每格上/下两像素映射为前景/背景
+// termchart::media::image::Bitmap 用 Unicode 上半块（▀）逐格刷到终端——每格上/下两像素映射为前景/背景
 // 真彩色，垂直分辨率翻倍。这是零依赖、真正"看得见"的参考后端（真窗口 Qt/Tk/Win32 属
 // 可选插件，不进核心）。
 //

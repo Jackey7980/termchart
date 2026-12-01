@@ -144,8 +144,8 @@ int main(int argc, char** argv) {
     if (want_png) {
         termchart::chart::GeoBitmapOptions bopts;
         bopts.no_data = Rgb{70, 74, 82};
-        const termchart::image::Bitmap bmp = map.render_bitmap(png_w, png_h, bopts);
-        const std::string png = termchart::image::encode_png(bmp);
+        const termchart::media::image::Bitmap bmp = map.render_bitmap(png_w, png_h, bopts);
+        const std::string png = termchart::media::image::encode_png(bmp);
         if (png.empty()) {
             std::fprintf(stderr, "png encode failed\n");
             return 1;

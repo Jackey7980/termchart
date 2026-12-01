@@ -233,7 +233,7 @@ TEST_CASE("gui/widget: Label draw_text 经点阵字体栅格化出真像素") {
 }
 
 TEST_CASE("gui/backend: TUI halfblock 转换含真彩 SGR 与上半块字形") {
-    image::Bitmap bmp(2, 2, 4);
+    termchart::media::image::Bitmap bmp(2, 2, 4);
     bmp.fill_rect(0, 0, 2, 1, 255, 0, 0, 255);  // 上一行：红
     bmp.fill_rect(0, 1, 2, 1, 0, 0, 255, 255);  // 下一行：蓝
     const std::string s = termchart_gui::bitmap_to_halfblock(bmp, ColorDepth::TrueColor);
@@ -319,10 +319,10 @@ TEST_CASE("gui/widget: ProgressBar 按 value 比例填充") {
 TEST_CASE("gui/backend: blit alpha 合成位图") {
     HeadlessBackend backend(20, 10);
     backend.canvas().clear(Rgb{0, 0, 0});
-    image::Bitmap src(4, 4, 4);
+    termchart::media::image::Bitmap src(4, 4, 4);
     src.fill(200, 100, 50, 255);
     backend.canvas().blit(src, 2.0, 2.0);
-    const image::Bitmap bmp = backend.canvas().snapshot();
+    const termchart::media::image::Bitmap bmp = backend.canvas().snapshot();
     CHECK(bmp.at(3, 3, 0) == 200);  // blit 区内取到源像素
     CHECK(bmp.at(3, 3, 2) == 50);
     CHECK(bmp.at(0, 0, 0) == 0);    // 区外保持清屏背景
@@ -331,10 +331,10 @@ TEST_CASE("gui/backend: blit alpha 合成位图") {
 TEST_CASE("gui/backend: blit opacity 半透明合成") {
     HeadlessBackend backend(4, 4);
     backend.canvas().clear(Rgb{0, 0, 0});
-    image::Bitmap src(2, 2, 4);
+    termchart::media::image::Bitmap src(2, 2, 4);
     src.fill(200, 100, 50, 255);
     backend.canvas().blit(src, 0.0, 0.0, 0.5);  // 50% 合成到黑底
-    const image::Bitmap bmp = backend.canvas().snapshot();
+    const termchart::media::image::Bitmap bmp = backend.canvas().snapshot();
     CHECK(bmp.at(0, 0, 0) >= 95);  // ≈ 200*0.5
     CHECK(bmp.at(0, 0, 0) <= 105);
     CHECK(bmp.at(0, 0, 1) >= 45);  // ≈ 100*0.5
@@ -349,7 +349,7 @@ TEST_CASE("gui/widget: ChartWidget 组合图渲染 + 悬停命中 + 缩放自适
     HeadlessBackend backend(300, 160);
     backend.canvas().clear(Rgb{0, 0, 0});
     ch.paint(backend.canvas());  // 首帧：建几何 + 光栅化缓存 + blit
-    const image::Bitmap b1 = backend.canvas().snapshot();
+    const termchart::media::image::Bitmap b1 = backend.canvas().snapshot();
 
     CHECK(b1.at(2, 2, 0) == 24);  // 左上角=图表深色底（blit 覆盖了控件区）
     int blue = 0;                 // 存在柱蓝色像素 → combo 真的画出来了
@@ -385,7 +385,7 @@ TEST_CASE("gui/widget: ChartWidget 组合图渲染 + 悬停命中 + 缩放自适
     CHECK(ch.hovered_index() == 1);
 
     ch.paint(backend.canvas());  // 悬停后重绘：base + 信息框
-    const image::Bitmap bt = backend.canvas().snapshot();
+    const termchart::media::image::Bitmap bt = backend.canvas().snapshot();
     int tip = 0;  // 信息框底色 {32,36,46} 出现在数据点旁 → 悬停信息框真的画出来了
     for (std::uint32_t y = 0; y < bt.height(); ++y) {
         for (std::uint32_t x = 0; x < bt.width(); ++x) {
@@ -427,7 +427,7 @@ TEST_CASE("gui/widget: ChartWidget 组合图渲染 + 悬停命中 + 缩放自适
     ch.paint(backend2.canvas());
     CHECK(ch.animating() == false);
     CHECK(ch.plot_right() == doctest::Approx(406.0));  // 420-14，到位
-    const image::Bitmap b2 = backend2.canvas().snapshot();
+    const termchart::media::image::Bitmap b2 = backend2.canvas().snapshot();
     CHECK(b2.width() == 420);
     CHECK(b2.at(2, 2, 0) == 24);
     Event mv2{};  // 新几何下类别 1 中心 x = 46 + (420-14-46)*1.5/4 = 181
@@ -522,7 +522,7 @@ TEST_CASE("gui/widget: ChartWidget set_data 数据更新走平滑过渡（非硬
     ch.paint(backend.canvas());
     CHECK(ch.animating() == false);  // 收敛到新数据
 
-    const image::Bitmap bmp = backend.canvas().snapshot();
+    const termchart::media::image::Bitmap bmp = backend.canvas().snapshot();
     CHECK(bmp.at(2, 2, 0) == 24);  // 仍正常出图
 }
 
@@ -553,7 +553,7 @@ TEST_CASE("gui/widget: ComboRenderer 多系列（天气看板）渲染") {
     HeadlessBackend b1(600, 300);
     b1.canvas().clear(Rgb{0, 0, 0});
     temp_chart.paint(b1.canvas());
-    const image::Bitmap t = b1.canvas().snapshot();
+    const termchart::media::image::Bitmap t = b1.canvas().snapshot();
 
     int orange = 0;  // 温度线/面积色 {255,138,76} 应出现
     int marker = 0;  // 最高温高亮 {255,210,120} 应出现
@@ -591,7 +591,7 @@ TEST_CASE("gui/widget: ComboRenderer 多系列（天气看板）渲染") {
     HeadlessBackend b2(600, 300);
     b2.canvas().clear(Rgb{0, 0, 0});
     fc_chart.paint(b2.canvas());
-    const image::Bitmap f = b2.canvas().snapshot();
+    const termchart::media::image::Bitmap f = b2.canvas().snapshot();
 
     int bar = 0;    // 降水柱 {70,130,230}
     int hi = 0;     // 最高温线 {255,120,90}
@@ -631,7 +631,7 @@ TEST_CASE("gui/widget: GaugeRenderer 仪表盘渲染") {
     HeadlessBackend b(240, 240);
     b.canvas().clear(Rgb{0, 0, 0});
     gw.paint(b.canvas());
-    const image::Bitmap bm = b.canvas().snapshot();
+    const termchart::media::image::Bitmap bm = b.canvas().snapshot();
 
     int red = 0;  // 红区分段（151-200）{230,90,80}
     int white = 0;  // 指针/轴帽 {238,240,246}
@@ -664,7 +664,7 @@ TEST_CASE("gui/widget: PolarRenderer 风玫瑰渲染") {
     HeadlessBackend b(240, 240);
     b.canvas().clear(Rgb{0, 0, 0});
     pw.paint(b.canvas());
-    const image::Bitmap bm = b.canvas().snapshot();
+    const termchart::media::image::Bitmap bm = b.canvas().snapshot();
 
     int blue = 0;  // 数据折线 {90,170,230}
     for (std::uint32_t y = 0; y < bm.height(); ++y) {

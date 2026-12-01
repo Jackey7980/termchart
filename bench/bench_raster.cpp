@@ -18,8 +18,8 @@ namespace {
 using namespace termchart;
 
 // 现场造一张 size×size 的标量场：横向正弦 + 纵向梯度，取值 [-1,1]。
-image::FloatField make_field(std::uint32_t w, std::uint32_t h) {
-    image::FloatField field(w, h, 0.0f);
+termchart::media::image::FloatField make_field(std::uint32_t w, std::uint32_t h) {
+    termchart::media::image::FloatField field(w, h, 0.0f);
     for (std::uint32_t y = 0; y < h; ++y) {
         for (std::uint32_t x = 0; x < w; ++x) {
             const double v = std::sin(static_cast<double>(x) * 0.08) * 0.6 +
@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
 
     bench::header("bench_raster", "raster::rasterize（FloatField → CellBuffer）");
     for (const auto& s : sizes) {
-        const image::FloatField field = make_field(s.first, s.second);
+        const termchart::media::image::FloatField field = make_field(s.first, s.second);
         const std::string size = std::to_string(s.first) + "x" + std::to_string(s.second);
         for (const raster::RasterKind kind : kinds) {
             const double ns = bench::median_ns(

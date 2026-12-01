@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace termchart::image {
+namespace termchart::media::image {
 namespace {
 
 // ── 之字形扫描：自然序下标 → 之字序位置（即标准 zigzag 表的逆）──────────────
@@ -351,4 +351,4 @@ std::string encode_jpeg(const Bitmap& bitmap, int quality) {
     return out;
 }
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image

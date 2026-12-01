@@ -18,7 +18,7 @@
 #include "termchart/export.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
-namespace termchart::image {
+namespace termchart::media::image {
 
 // 支持的位图导出格式。顺序无关；新增格式追加到末尾即可。
 enum class ImageFormat {
@@ -38,7 +38,7 @@ enum class VideoCodec {
 };
 
 // 视频编码档位。Pcm 是一条完整独立的无损 I_PCM 路径，不参与真压缩档的分层
-// 拆分（image/codec/hevc/*），始终保留为可选档与字节级黄金回归基线。
+// 拆分（media/encoder/hevc/*），始终保留为可选档与字节级黄金回归基线。
 // Pcm / Intra 已落地；Inter 是阶段二占位，请求时显式返回空串，不静默降级。
 enum class VideoEncodeMode {
     Pcm,    // I_PCM 无损档（默认；码流字节级稳定）
@@ -137,6 +137,6 @@ TERMCHART_API std::string encode(const Bitmap& bitmap, ImageFormat format,
 TERMCHART_API std::string encode(std::span<const Bitmap> frames, ImageFormat format,
                                 const EncodeOptions& opts = {});
 
-}  // namespace termchart::image
+}  // namespace termchart::media::image
 
 #endif  // TERMCHART_IMAGE_ENCODE_HPP

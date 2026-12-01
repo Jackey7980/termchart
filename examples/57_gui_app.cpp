@@ -1,7 +1,7 @@
 // 57_gui_app.cpp —— termchart_gui 平行栈端到端演示（无头）
 //
 // 这条链路与终端栈完全平行：不经 canvas/term/cell，控件树由 widget_tree 自管，
-// 绘制走 TkCanvas（无头实现是 image::Bitmap），最外层用 HeadlessBackend 把"窗口+
+// 绘制走 TkCanvas（无头实现是 termchart::media::image::Bitmap），最外层用 HeadlessBackend 把"窗口+
 // 事件源+上屏"都桩成无窗口系统的形态。本示例验证整栈能跑通：
 //   控件树 → Container::relayout（默认纵向 flex）→ Widget::paint → 快照 → PNG。
 //
@@ -16,7 +16,7 @@
 namespace {
 
 using namespace termchart_gui;
-using termchart::image::encode_png;
+using termchart::media::image::encode_png;
 
 // 一个会把自己画成纯色块的控件：演示 Widget 的 paint 钩子（即时模式，走 TkCanvas，
 // 不碰终端的 cell/SGR）。
@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
     group.emplace_child<Box>("g1", Rgb{230, 200, 70});
     group.emplace_child<Box>("g2", Rgb{120, 90, 200});
 
-    // 2) 无头后端：240×160 画布 = 内部 image::Bitmap。
+    // 2) 无头后端：240×160 画布 = 内部 termchart::media::image::Bitmap。
     HeadlessBackend backend(240, 160);
 
     // 3) 挂载并整帧绘制：clear + relayout + 各 Widget::paint + present。

@@ -65,8 +65,8 @@ bool payload_of(const std::string& sequence, std::string& payload) {
     return true;
 }
 
-image::Bitmap probe_bitmap(std::uint32_t w, std::uint32_t h) {
-    image::Bitmap bmp(w, h, 4);
+termchart::media::image::Bitmap probe_bitmap(std::uint32_t w, std::uint32_t h) {
+    termchart::media::image::Bitmap bmp(w, h, 4);
     for (std::uint32_t y = 0; y < h; ++y) {
         for (std::uint32_t x = 0; x < w; ++x) {
             bmp.set(x, y, 0, static_cast<std::uint8_t>(x * 9));
@@ -81,7 +81,7 @@ image::Bitmap probe_bitmap(std::uint32_t w, std::uint32_t h) {
 }  // namespace
 
 TEST_CASE("protocol/iterm2: 序列形状是 OSC 1337 File=… : <base64> BEL") {
-    const image::Bitmap bmp = probe_bitmap(4, 3);
+    const termchart::media::image::Bitmap bmp = probe_bitmap(4, 3);
     Iterm2Inline protocol;
     const std::string s = protocol.encode(bmp);
 
@@ -109,13 +109,13 @@ TEST_CASE("protocol/iterm2: 序列形状是 OSC 1337 File=… : <base64> BEL") {
     CHECK(has_png_signature(png));
 
     // 载荷与内联 PNG 编码器的输出完全一致（同一张图没有第二种编码）。
-    CHECK(png == image::encode_png(bmp));
+    CHECK(png == termchart::media::image::encode_png(bmp));
 }
 
 TEST_CASE("protocol/iterm2: 空位图返回空串") {
     Iterm2Inline protocol;
-    CHECK(protocol.encode(image::Bitmap{}).empty());
-    CHECK(protocol.encode(image::Bitmap(2, 0, 4)).empty());
+    CHECK(protocol.encode(termchart::media::image::Bitmap{}).empty());
+    CHECK(protocol.encode(termchart::media::image::Bitmap(2, 0, 4)).empty());
 }
 
 TEST_CASE("protocol/iterm2: 名字与 kind") {

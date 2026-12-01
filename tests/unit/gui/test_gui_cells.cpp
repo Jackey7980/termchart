@@ -20,7 +20,7 @@ using namespace termchart;
 using namespace termchart::gui;
 
 // 读一个像素的 RGB（忽略 alpha）。
-Rgb pixel_at(const image::Bitmap& bmp, std::uint32_t x, std::uint32_t y) {
+Rgb pixel_at(const termchart::media::image::Bitmap& bmp, std::uint32_t x, std::uint32_t y) {
     return Rgb{bmp.at(x, y, 0), bmp.at(x, y, 1), bmp.at(x, y, 2)};
 }
 
@@ -31,7 +31,7 @@ TEST_CASE("gui/cells: 盲文按 2×4 点阵画点，不是当字形渲染") {
     cells.at(0, 0) = Cell{U'\u2801', Style{}.set_fg(Color::rgb(255, 0, 0))};
 
     const CellBitmapOptions opts{.cell_w = 8.0, .cell_h = 16.0};
-    const image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
+    const termchart::media::image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
     REQUIRE(bmp.width() == 8);
     REQUIRE(bmp.height() == 16);
 
@@ -50,7 +50,7 @@ TEST_CASE("gui/cells: 半块上=前景色、下=背景色") {
                                         .set_bg(Color::rgb(0, 0, 255))};
 
     const CellBitmapOptions opts{.cell_w = 8.0, .cell_h = 16.0};
-    const image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
+    const termchart::media::image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
 
     // 上半 = 绿，下半 = 蓝。
     CHECK(pixel_at(bmp, 4, 2) == Rgb{0, 255, 0});
@@ -63,7 +63,7 @@ TEST_CASE("gui/cells: 宽字符续接格不产出像素") {
     cells.at(1, 0) = Cell{kContinuationCp, Style{}};
 
     const CellBitmapOptions opts{.cell_w = 8.0, .cell_h = 16.0};
-    const image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
+    const termchart::media::image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
     REQUIRE(bmp.width() == 16);
     // 第二格只有底色（续接格不画字形，也不画背景块）。
     CHECK(pixel_at(bmp, 12, 8) == opts.background);
@@ -74,6 +74,6 @@ TEST_CASE("gui/cells: 未指定背景的格子保持画布底色") {
     cells.at(0, 0) = Cell{U' ', Style{}};  // 无背景色
 
     const CellBitmapOptions opts{.cell_w = 4.0, .cell_h = 8.0, .background = Rgb{1, 2, 3}};
-    const image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
+    const termchart::media::image::Bitmap bmp = render_cells_to_bitmap(cells, opts);
     CHECK(pixel_at(bmp, 1, 4) == Rgb{1, 2, 3});
 }

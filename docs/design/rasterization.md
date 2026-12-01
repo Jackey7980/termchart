@@ -18,7 +18,7 @@
 - 输出 `CellBuffer` 尺寸 = `field / (subpixel_w, subpixel_h)`；
 - 单色光栅器点亮处用 `opts.fg`、熄灭处用 `opts.bg`，`invert` 交换并反相。
 
-输入是标量场 `image::FloatField`；统一入口
+输入是标量场 `termchart::media::image::FloatField`；统一入口
 `raster::rasterize(field, kind, opts)` 与自动选择 `raster/auto_select.hpp`
 （`RasterCaps` + `RasterRegistry`）。
 

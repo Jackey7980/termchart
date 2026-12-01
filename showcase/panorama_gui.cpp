@@ -4,7 +4,7 @@
 // 三段（示例内不重写任何光栅化）：
 //   chart4d::wire4d / chart3d::scatter3d 产 Scene
 //        ─► termchart::gui::SceneRenderer（超采样抗锯齿真彩）
-//        ─► image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
+//        ─► termchart::media::image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
 // 布局：上半 4D 超立方体（math4d + chart4d::Projector4D 两阶段投影），
 //       下半 Lorenz 吸引子 3D（chart3d）。交互：拖拽轨道 / 滚轮缩放 / 空格暂停 /
 //       R 复位 / ESC 退出。--png 无头出图（CI 可验证，无需桌面）。
@@ -55,7 +55,7 @@ namespace {
 using termchart::Point;
 using termchart::Rect;
 using termchart::Rgb;
-using termchart::image::Bitmap;
+using termchart::media::image::Bitmap;
 
 termchart::gui::RenderOptions make_ro(double width, double height, int ss) {
     termchart::gui::RenderOptions ro;
@@ -304,7 +304,7 @@ private:
 };
 
 bool save_png(const Bitmap& bitmap, const std::string& path) {
-    const std::string bytes = termchart::image::encode_png(bitmap);
+    const std::string bytes = termchart::media::image::encode_png(bitmap);
     if (bytes.empty()) return false;
     std::FILE* f = std::fopen(path.c_str(), "wb");
     if (!f) return false;

@@ -11,7 +11,7 @@ namespace termchart::raster {
 
 Rasterizer::~Rasterizer() = default;
 
-CellBuffer rasterize(const image::FloatField& field, RasterKind kind,
+CellBuffer rasterize(const termchart::media::image::FloatField& field, RasterKind kind,
                      const RasterOptions& opts) {
     switch (kind) {
         case RasterKind::Braille:
