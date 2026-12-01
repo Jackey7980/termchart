@@ -41,7 +41,7 @@ TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 LIST_ITEM = re.compile(r"^(\s*)([-*+]|\d+\.)\s+(.*)$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([^\s`]*)\s*$")
-HTML_BLOCK = re.compile(r"^\s*<(div|table|pre|details|summary|p|ul|ol|section|figure|img|br|hr|iframe)\b", re.I)
+HTML_BLOCK = re.compile(r"^\s*<(div|table|pre|details|summary|p|ul|ol|section|figure|img|br|hr|iframe|canvas|script)\b", re.I)
 
 
 def slugify(text: str) -> str:
@@ -256,8 +256,14 @@ class Renderer:
                 i += 1
                 continue
             if HTML_BLOCK.match(line):
-                out.append(line)
+                # 原始 HTML 块（尤其 <script>）必须整块透传；逐行处理会把 JS
+                # 拆成 <p> 并把 </script> 转义掉，WASM 画廊就跑不起来。
+                block = [line]
                 i += 1
+                while i < len(lines) and lines[i].strip():
+                    block.append(lines[i])
+                    i += 1
+                out.append("\n".join(block))
                 continue
             if stripped.startswith(">"):
                 quote: list[str] = []
