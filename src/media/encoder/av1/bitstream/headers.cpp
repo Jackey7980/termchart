@@ -229,6 +229,10 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
     }
     // disable_cdf_update = 1 ⇒ 无 refresh_frame_context
     w.u(1, 1);   // uniform_tile_spacing_flag（单 tile）
+    // uniform=1 时 dav1d 还会读 tile 行列增量 bit；sbw/sbh>1 时必须补 0，
+    // 否则会把 base_q_idx 的首位吃掉，导致 qidx 被解读成 2*base_q_idx。
+    if (cfg.width > 64) w.u(0, 1);   // increment_tile_columns_log2
+    if (cfg.height > 64) w.u(0, 1);  // increment_tile_rows_log2
     w.u(static_cast<unsigned>(cfg.base_q_idx), 8);
     w.u(0, 1);   // delta_q_y_dc
     w.u(0, 1);   // delta_q_u_dc
