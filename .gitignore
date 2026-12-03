@@ -53,6 +53,10 @@ __pycache__/
 *.gcno
 coverage/
 Testing/
+# Emception 核心的 testing/ 是真实模块（core/index.js 会 import），不能被上面的
+# Testing/ 规则吞掉——Windows 大小写不敏感会让 vendor 文件不入库，线上 404。
+!tools/playground_emception/core/testing/
+!tools/playground_emception/core/testing/**
 
 # 系统文件
 .DS_Store
