@@ -1,0 +1,1 @@
+encoded WebP (VP8L lossless): 1440326 bytes (bitmap 800x450, 4 ch)
