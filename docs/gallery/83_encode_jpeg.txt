@@ -1,0 +1,1 @@
+encoded JPEG: 94920 bytes (bitmap 800x450, 4 ch)

@@ -91,28 +91,25 @@ def run_example(binary: Path) -> str:
 def gallery_index(entries: list[tuple[str, str]]) -> str:
     lines = [
         "<!-- 由 tools/gen_gallery.py 生成，禁手改。更新方式：重跑该脚本。 -->",
-        "# 示例画廊（WASM 实时渲染）",
+        "# 示例画廊",
         "",
-        "字符画廊已换成从 `src/wasm/termchart_wasm.cpp` 导出的 WASM：浏览器里直接调用",
-        "`termchart_render_gallery()` 渲染彩色字符格阵列，不再以文本快照为主视图。",
+        "表里每个示例都对应一个可以直接跑的源码：点『在浏览器里运行』会打开 `editor.html`，",
+        "页面用 Emception（Emscripten 的纯 WASM 移植）把示例源码现场编译成 wasm 再执行，",
+        "右侧就是它在终端里本该输出的字符画面（带颜色）。首次打开需下载工具链，约 20–40 秒。",
         "",
-        '<canvas id="gallery_canvas" width="640" height="360" style="max-width:100%;border:1px solid #444"></canvas>',
-        '<script src="gallery/termchart_wasm.js"></script>',
-        "<script>",
-        "var Module = {",
-        "  onRuntimeInitialized: function () {",
-        "    Module.ccall('termchart_render_gallery', null, [], []);",
-        "  }",
-        "};",
-        "</script>",
+        "依赖桌面后端（Qt / Tk / X11 / Win32 / Cocoa / JNI）或原生线程的示例，浏览器内的工具链",
+        "编不出来，编辑器里只展示源码并说明原因；它们的终端输出仍以文本快照形式保留。",
         "",
-        "下方仍保留可检索的文本快照作为可访问性回退。",
-        "",
-        "| 示例 | 职责 | 快照 |",
-        "| --- | --- | --- |",
+        "| 示例 | 职责 | 运行 | 快照 |",
+        "| --- | --- | --- | --- |",
     ]
     for name, desc in entries:
-        lines.append(f"| `{name}` | {desc} | [文本快照](gallery/{name}.txt) |")
+        # 职责注释里可能出现 "|"（如"line | bar | heatmap"），不转义会拆坏表格单元格。
+        safe_desc = desc.replace("|", "·")
+        lines.append(
+            f"| `{name}` | {safe_desc} | [在浏览器里运行](editor.html?example={name}) "
+            f"| [文本快照](gallery/{name}.txt) |"
+        )
     lines.append("")
     return "\n".join(lines) + "\n"
 

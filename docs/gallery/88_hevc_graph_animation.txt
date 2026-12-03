@@ -1,0 +1,1 @@
+HEVC graph animation: 15055872 bytes, 303 NALs, 300 frames (256x128), 60 fps, 5.0s
