@@ -1,0 +1,8 @@
+Emception 浏览器运行时（vendored）
+
+- emception 4.4.0        (核心包，tools/playground_emception/core)
+- @gameguild/emception-browser 4.4.0（适配层，tools/playground_emception/adapter）
+
+两者均由 https://www.npmjs.com/ 分发，许可 MIT。
+本目录是其 `dist/` 的逐字节副本，仅做四处路径改写（见 tools/vendor_emception.py），
+以便静态托管时无需 import map / Vite 的 `?raw` 支持。

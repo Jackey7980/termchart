@@ -7,16 +7,25 @@ Usage:
 
 The generated site is deliberately kept out of git (site/ is gitignored);
 .github/workflows/docs.yml regenerates it before uploading the Pages artifact.
+
+除文档页外还产出「示例编辑器」(`editor.html` + `playground/`)：浏览器内用 Emception
+（Emscripten 的 WASM 移植）现场编译并运行 `examples/*.cpp`。它需要 emscripten 版静态库
+`build/wasm/libtermchart.a` 打包成 `playground/sdk.tar.gz`；缺失时默认告警跳过（本地只改
+文档不必装 emsdk），`--require-sdk` 则视为硬失败（CI/发布用）。
 """
 from __future__ import annotations
 
 import argparse
 import difflib
+import gzip
 import html
+import io
+import json
 import posixpath
 import re
 import shutil
 import sys
+import tarfile
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -25,6 +34,12 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SRC = ROOT / "docs"
 DEFAULT_OUT = ROOT / "site"
 ASSET_DIR = Path(__file__).resolve().parent / "docs_site_assets"
+TOOLS_DIR = Path(__file__).resolve().parent
+COI_WORKER = TOOLS_DIR / "coi_service_worker.js"
+PLAYGROUND_RUNTIME = TOOLS_DIR / "playground_emception"
+EXAMPLES_DIR = ROOT / "examples"
+INCLUDE_DIR = ROOT / "include"
+DEFAULT_WASM_LIB = ROOT / "build" / "wasm" / "libtermchart.a"
 
 DIR_TITLES = {
     "guide": "使用指南",
@@ -423,7 +438,138 @@ def collect_fragments(md_files: dict[str, str]) -> dict[str, set[str]]:
     return result
 
 
-def build(src: Path, out: Path) -> list[str]:
+EDITOR_HTML = """<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="在浏览器里编译并运行 termchart 示例">
+<title>示例编辑器 · termchart</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Cpath d='M5 24 L12 13 L18 19 L27 7' stroke='%234ee5a6' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/playground.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="back" href="gallery.html">← 示例画廊</a>
+  <span class="title">示例编辑器</span>
+  <select id="pick" aria-label="选择示例"></select>
+  <button id="run" class="primary" type="button">编译并运行</button>
+  <span id="status"></span>
+</header>
+<main class="panes">
+  <section class="pane">
+    <div class="pane-head">源码（可改）</div>
+    <textarea id="src" spellcheck="false" autocomplete="off" wrap="off"></textarea>
+  </section>
+  <section class="pane">
+    <div class="pane-head">运行输出</div>
+    <pre id="out"></pre>
+  </section>
+</main>
+<script type="module" src="assets/playground.js"></script>
+</body>
+</html>
+"""
+
+# 浏览器内的 WASM 工具链编不了/跑不了的示例，编辑器只读源码。
+# 实测 termchart/gui/*（终端 GUI 模块）在 wasm 下可正常编译运行；真正过不去的
+# 是 C++ 标准线程（pthread，wasm 工具链未开 -pthread）。
+PLAYGROUND_BLOCK = re.compile(r"<thread>")
+
+
+def write_editor_page(out: Path, checker: LinkChecker) -> None:
+    (out / "editor.html").write_text(EDITOR_HTML, encoding="utf-8")
+    checker.files.add("editor.html")
+    shutil.copy2(COI_WORKER, out / "coi-sw.js")
+    checker.files.add("coi-sw.js")
+
+
+def playground_examples() -> list[dict[str, object]]:
+    """示例清单：名 / 职责 / 源码路径 / 是否能在浏览器内编译运行。"""
+    from gen_gallery import description_of, example_list
+
+    items: list[dict[str, object]] = []
+    for name in example_list():
+        source = EXAMPLES_DIR / f"{name}.cpp"
+        if not source.is_file():
+            continue
+        text = source.read_text(encoding="utf-8", errors="replace")
+        items.append({
+            "name": name,
+            "desc": description_of(name),
+            "source": f"playground/examples/{name}.cpp",
+            "wasm": not PLAYGROUND_BLOCK.search(text),
+        })
+    return items
+
+
+def write_playground_examples(out: Path, checker: LinkChecker) -> None:
+    items = playground_examples()
+    dest = out / "playground" / "examples"
+    dest.mkdir(parents=True, exist_ok=True)
+    for item in items:
+        name = str(item["name"])
+        shutil.copy2(EXAMPLES_DIR / f"{name}.cpp", dest / f"{name}.cpp")
+        checker.files.add(f"playground/examples/{name}.cpp")
+    manifest = {"examples": items,
+                "runnable": sum(1 for i in items if i["wasm"])}
+    (out / "playground" / "examples.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    checker.files.add("playground/examples.json")
+
+
+def write_playground_sdk(out: Path, wasm_lib: Path) -> int:
+    """把 include/ 与 libtermchart.a 打成 playground/sdk.tar.gz（字节可复现）。"""
+    entries: list[tuple[str, Path]] = []
+    for path in sorted(INCLUDE_DIR.rglob("*")):
+        if path.is_file():
+            entries.append((f"include/{path.relative_to(INCLUDE_DIR).as_posix()}", path))
+    entries.append(("lib/libtermchart.a", wasm_lib))
+
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        for arcname, path in entries:
+            data = path.read_bytes()
+            info = tarfile.TarInfo(arcname)
+            info.size = len(data)
+            info.mtime = 0
+            info.mode = 0o644
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            tar.addfile(info, io.BytesIO(data))
+    payload = buf.getvalue()
+
+    target = out / "playground" / "sdk.tar.gz"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("wb") as fh, \
+            gzip.GzipFile(filename="", mode="wb", compresslevel=9, mtime=0, fileobj=fh) as gz:
+        gz.write(payload)
+    return len(entries)
+
+
+def emit_playground(out: Path, checker: LinkChecker, wasm_lib: Path, require_sdk: bool) -> None:
+    write_editor_page(out, checker)
+    write_playground_examples(out, checker)
+    if PLAYGROUND_RUNTIME.is_dir():
+        shutil.copytree(PLAYGROUND_RUNTIME, out / "playground" / "emception")
+    else:
+        raise SystemExit(f"[缺少运行时] {PLAYGROUND_RUNTIME} —— 先跑 tools/vendor_emception.py")
+
+    if wasm_lib.is_file():
+        count = write_playground_sdk(out, wasm_lib)
+        checker.files.add("playground/sdk.tar.gz")
+        print(f"  playground SDK: {count} files -> sdk.tar.gz "
+              f"({(out / 'playground' / 'sdk.tar.gz').stat().st_size / 1024:.0f} KB)")
+    elif require_sdk:
+        raise SystemExit(f"[缺少 WASM 静态库] {wasm_lib} —— 先 cmake --preset wasm && "
+                         f"cmake --build build/wasm --target termchart")
+    else:
+        print(f"[警告] 未找到 {wasm_lib}，站点缺少 playground/sdk.tar.gz，编辑器无法编译；"
+              f"用 --require-sdk 可把这种情况变成硬失败。")
+
+
+def build(src: Path, out: Path, wasm_lib: Path = DEFAULT_WASM_LIB,
+          require_sdk: bool = False) -> list[str]:
     if not src.is_dir():
         raise SystemExit(f"docs source not found: {src}")
     md_files: dict[str, str] = {}
@@ -493,6 +639,8 @@ def build(src: Path, out: Path) -> list[str]:
             shutil.copy2(path, target)
             checker.files.add(rel.as_posix())
 
+    emit_playground(out, checker, wasm_lib, require_sdk)
+
     sitemap = "".join(
         f"<url><loc>https://jackey7980.github.io/termchart/{p}</loc></url>" for p in sorted(pages)
     )
@@ -507,8 +655,12 @@ def main() -> int:
     parser.add_argument("--src", type=Path, default=DEFAULT_SRC, help="Markdown 源目录")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="站点输出目录")
     parser.add_argument("--check", action="store_true", help="校验内部链接，发现断链时返回非零")
+    parser.add_argument("--wasm-lib", type=Path, default=DEFAULT_WASM_LIB,
+                        help="emscripten 版静态库路径（打包进 playground/sdk.tar.gz）")
+    parser.add_argument("--require-sdk", action="store_true",
+                        help="静态库缺失时直接失败（CI/发布用）")
     args = parser.parse_args()
-    broken = build(args.src, args.out)
+    broken = build(args.src, args.out, args.wasm_lib, args.require_sdk)
     print(f"generated {args.out} ({len(list(args.out.rglob('*.html')))} html pages)")
     if broken:
         print(f"{len(broken)} broken internal link(s):", file=sys.stderr)
