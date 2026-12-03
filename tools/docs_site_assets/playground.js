@@ -14,10 +14,13 @@
 // manifest 所在目录，所以换镜像只需换 manifest 的 URL：按顺序探测，谁通用谁。
 // （实测部分网络路径下 cdn.jsdelivr.net 会丢 Access-Control-Allow-Origin 头。）
 const MANIFEST_URLS = [
-  'https://cdn.jsdelivr.net/npm/emception@4.4.0/cdn/manifest.json',
   'https://fastly.jsdelivr.net/npm/emception@4.4.0/cdn/manifest.json',
   'https://unpkg.com/emception@4.4.0/cdn/manifest.json',
+  'https://cdn.jsdelivr.net/npm/emception@4.4.0/cdn/manifest.json',
 ];
+// 只探 manifest 不够：实测 cdn.jsdelivr.net 的 manifest 带 ACAO，但同一镜像的
+// bundle（lld.tar.br）却丢头。bundle 与 manifest 同目录，按相对路径探一个即可。
+const BUNDLE_PROBE = 'usr/lib/lld.tar.br';
 
 const SDK_ROOT = '/home/user/sdk';
 const SRC_PATH = '/home/user/main.cpp';
@@ -189,15 +192,18 @@ async function bootToolchain() {
   log('工具链就绪');
 }
 
-/** 依次探测 manifest 源，选第一个能用（CORS 放行）的。 */
+/** 依次探测镜像：manifest 与一个真实 bundle 都能取到，才算这个镜像可用。 */
 async function pickManifestUrl() {
   for (const url of MANIFEST_URLS) {
+    const host = new URL(url).host;
     try {
       const response = await fetch(url, { method: 'GET', cache: 'no-store' });
-      if (response.ok) return url;
-      log(`跳过 ${new URL(url).host}（HTTP ${response.status}）`);
+      if (!response.ok) { log(`跳过 ${host}（manifest HTTP ${response.status}）`); continue; }
+      const probe = await fetch(new URL(BUNDLE_PROBE, url).href, { method: 'HEAD' });
+      if (!probe.ok) { log(`跳过 ${host}（bundle HTTP ${probe.status}）`); continue; }
+      return url;
     } catch {
-      log(`跳过 ${new URL(url).host}（CORS/网络不可达）`);
+      log(`跳过 ${host}（CORS/网络不可达）`);
     }
   }
   throw new Error('所有 Emception 工具链 CDN 都不可达：' + MANIFEST_URLS.join(', '));
@@ -220,7 +226,13 @@ async function compileAndRun(source) {
     '-o', WASM_PATH]);
   if (cc.stdout) write(esc(cc.stdout), 'diag');
   if (cc.stderr) write(esc(cc.stderr), 'diag');
-  if (cc.exitCode !== 0) { setStatus('编译失败（em++ 退出码 ' + cc.exitCode + '）', true); return; }
+  // emcc 内部 wasm-ld 失败时仍可能返回 0，光看退出码会误报"运行成功"。
+  const compileFailed = /emcc: error:|wasm-ld: error:|clang: error:/.test(
+    (cc.stdout || '') + '\n' + (cc.stderr || ''));
+  if (cc.exitCode !== 0 || compileFailed) {
+    setStatus('编译失败（em++ 退出码 ' + cc.exitCode + '）', true);
+    return;
+  }
 
   const run = await state.em.run('wasi-run', ['x', WASM_PATH]);
   write(ansiToHtml(run.stdout || ''));
