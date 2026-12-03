@@ -26,12 +26,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # 示例编辑器要在浏览器里现场编译 examples/*.cpp，需要 emscripten 版静态库。
+      # 与 ci 的 wasm job 同一套工具链；只构建 termchart 目标，不构建 termchart_wasm 演示。
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+          actions-cache-folder: emsdk-cache
+      - name: 构建依赖（preset 用 ccache 作为 EM_COMPILER_WRAPPER）
+        run: sudo apt-get update && sudo apt-get install -y ccache ninja-build
+      - name: 构建 emscripten 静态库（示例编辑器 SDK）
+        run: |
+          cmake --preset wasm
+          cmake --build build/wasm --target termchart -j 2 -- -k 0
+          test -s build/wasm/libtermchart.a
       - name: 重生成模块图与 API 文档
         run: |
           python tools/gen_module_graph.py
           python tools/gen_api_docs.py
       - name: 渲染静态站点（含内部链接校验）
-        run: python tools/gen_docs_site.py --check
+        run: python tools/gen_docs_site.py --check --require-sdk
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v3
         with:
