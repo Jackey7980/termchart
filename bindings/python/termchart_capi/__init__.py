@@ -549,7 +549,7 @@ class Chart:
         with Chart("line") as c:
             c.add_series([0,1,2,3], [1,4,9,16], name="sq", color=(255,140,0))
             c.set_prop("y_domain", (0, 18))
-            print(c.ansi(width=60, height=16, title="demo"))
+            print(c.ansi(width=60, height=16, title="report"))
 
         with Chart("corr") as c:
             c.set_matrix([[1,.8],[.8,1]], row_labels=["a","b"])
@@ -1791,6 +1791,24 @@ class Canvas:
         return bool(_c.tc_canvas_line(self._alive(), int(x0), int(y0), int(x1), int(y1),
                                       cp, self._style(style)))
 
+    def polyline(self, points, *, weight=0, diagonal="*", style=None) -> None:
+        """轴对齐折线：points 为 [(x,y), ...]；拐角/交叉自动用方块字符。
+
+        weight: 0=Light 1=Heavy 2=Double 3=Round；非轴对齐段用 diagonal 字符。
+        """
+        flat = []
+        for p in points:
+            flat.extend((float(p[0]), float(p[1])))
+        if not flat:
+            return
+        arr = (ctypes.c_double * len(flat))(*flat)
+        cp = ord(diagonal) if isinstance(diagonal, str) else int(diagonal)
+        err = ctypes.c_void_p()
+        rc = _c.tc_canvas_polyline(self._alive(), arr, len(flat) // 2,
+                                   int(weight), cp, self._style(style), ctypes.byref(err))
+        if rc != 0:
+            _raise("canvas polyline", rc, err)
+
     def fill_rect(self, x: int, y: int, w: int, h: int,
                   codepoint="█", style=None) -> None:
         cp = ord(codepoint) if isinstance(codepoint, str) else int(codepoint)
@@ -2017,7 +2035,10 @@ def sequence_from_text(source: str) -> SequenceDiagram:
 # ── 多帧编码 ────────────────────────────────────────────────────────────────
 
 def encode_frames(images, format="gif", *, quality=85, fps=25) -> bytes:
-    """多帧 GIF 动画 / MP4 视频。AV1 未开放，传 avif/av1 抛 TermchartError。"""
+    """多帧 GIF 动画 / MP4 视频 / AV1 IVF（av1、ivf、avif 别名）。
+
+    AV1 走 KEY 帧序列，要求各帧尺寸一致、宽高为 64 的倍数且至少一维为 64。
+    """
     arr = (ctypes.c_void_p * len(images))()
     for i, im in enumerate(images):
         arr[i] = im._alive()

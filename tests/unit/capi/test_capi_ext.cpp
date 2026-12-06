@@ -77,6 +77,29 @@ TEST_CASE("capi: canvas primitives and two-phase exports") {
     tc_canvas_free(cv);
 }
 
+TEST_CASE("capi: canvas polyline composes box junctions") {
+    tc_error_handle err = nullptr;
+    tc_canvas_handle cv = tc_canvas_create(12, 8, &err);
+    REQUIRE(cv != nullptr);
+
+    const double first[] = {0, 0, 6, 0, 6, 6};
+    const double second[] = {3, 3, 6, 3, 10, 3};
+    CHECK(tc_canvas_polyline(cv, first, 3, TC_BOX_LIGHT, '*', nullptr, &err) == TC_OK);
+    CHECK(tc_canvas_polyline(cv, second, 3, TC_BOX_LIGHT, '*', nullptr, &err) == TC_OK);
+    CHECK(tc_canvas_polyline(cv, first, 1, TC_BOX_LIGHT, '*', nullptr, &err) == TC_ERR_INVALID_ARG);
+    CHECK(tc_canvas_polyline(cv, first, 3, 9, '*', nullptr, &err) == TC_ERR_INVALID_ARG);
+
+    std::uint64_t need = 0;
+    CHECK(tc_canvas_render(cv, nullptr, nullptr, 0, &need, &err) == TC_OK);
+    std::vector<char> buf(need + 1);
+    CHECK(tc_canvas_render(cv, nullptr, buf.data(), need, &need, &err) == TC_OK);
+    const std::string text(buf.data(), static_cast<std::size_t>(need));
+    CHECK(text.find("\xe2\x94\x90") != std::string::npos);  // ┐ 直角
+    CHECK(text.find("\xe2\x94\xbc") != std::string::npos);  // ┼ 交叉
+    tc_error_free(err);
+    tc_canvas_free(cv);
+}
+
 TEST_CASE("capi: renderer emits diff frames") {
     tc_error_handle err = nullptr;
     tc_canvas_handle cv = tc_canvas_create(12, 4, &err);

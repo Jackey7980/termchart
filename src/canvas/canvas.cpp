@@ -1,8 +1,10 @@
 #include "termchart/canvas/canvas.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <unordered_map>
 
 #include "termchart/canvas/primitives.hpp"
 #include "termchart/core/grapheme.hpp"
@@ -29,6 +31,19 @@ std::uint32_t floor_to_cell(double value) noexcept {
 
 // 有符号下取整：NaN 返回 false（调用方丢弃）。用于文本的**真裁剪**，
 // 让"负列"被跳过而不是折回第 0 列。
+// 从已有格反推方向掩码：同一格被多次 draw_polyline 命中时，后画的线要在原有
+// 方向上升级（十字/T 形），而不是整格覆盖。只认 kBoxChars 里的码点。
+std::uint8_t mask_from_box_char(char32_t cp) noexcept {
+    for (std::uint8_t w = 0; w < 4; ++w) {
+        for (std::uint8_t m = 1; m < 16; ++m) {
+            if (detail::box_char(m, static_cast<detail::BoxWeight>(w)) == cp) {
+                return m;
+            }
+        }
+    }
+    return 0;
+}
+
 bool signed_floor(double value, std::int64_t& out) noexcept {
     if (!(value == value)) {  // NaN
         return false;
@@ -86,6 +101,82 @@ void Canvas::fill_rect(Rect rect, char32_t cp, const Style& style) noexcept {
 void Canvas::draw_line(Point from, Point to, char32_t cp, const Style& style) noexcept {
     for (const Point& p : line_points(from, to)) {
         put(p, cp, style);
+    }
+}
+
+void Canvas::draw_polyline(const std::vector<Point>& points, detail::BoxWeight weight,
+                           char32_t diagonal_cp, const Style& style) noexcept {
+    if (points.size() < 2) {
+        return;
+    }
+    // detail::BoxMask 的位序：Up=1, Right=2, Down=4, Left=8。
+    constexpr std::uint8_t kUp = 1;
+    constexpr std::uint8_t kRight = 2;
+    constexpr std::uint8_t kDown = 4;
+    constexpr std::uint8_t kLeft = 8;
+
+    const std::uint64_t width = buffer_.width();
+    const std::uint64_t height = buffer_.height();
+    std::unordered_map<std::uint64_t, std::uint8_t> dirs;
+    for (std::uint32_t y = 0; y < buffer_.height(); ++y) {
+        for (std::uint32_t x = 0; x < buffer_.width(); ++x) {
+            const std::uint8_t mask = mask_from_box_char(buffer_.at(x, y).cp);
+            if (mask != 0) {
+                dirs[static_cast<std::uint64_t>(y) * width + x] |= mask;
+            }
+        }
+    }
+
+    const auto add = [&](std::int64_t x, std::int64_t y, std::uint8_t dir) {
+        if (x < 0 || y < 0 || static_cast<std::uint64_t>(x) >= width ||
+            static_cast<std::uint64_t>(y) >= height) {
+            return;
+        }
+        dirs[static_cast<std::uint64_t>(y) * width + static_cast<std::uint64_t>(x)] |= dir;
+    };
+
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        std::int64_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        if (!signed_floor(points[i - 1].x, x0) || !signed_floor(points[i - 1].y, y0) ||
+            !signed_floor(points[i].x, x1) || !signed_floor(points[i].y, y1)) {
+            continue;  // NaN 段整段丢弃
+        }
+        if (x0 == x1 && y0 == y1) {
+            continue;
+        }
+        if (y0 == y1) {
+            const std::int64_t lo = std::min(x0, x1);
+            const std::int64_t hi = std::max(x0, x1);
+            for (std::int64_t x = std::max<std::int64_t>(lo, 0);
+                 x <= std::min<std::int64_t>(hi, static_cast<std::int64_t>(width) - 1); ++x) {
+                if (x > lo) add(x, y0, kLeft);
+                if (x < hi) add(x, y0, kRight);
+            }
+        } else if (x0 == x1) {
+            const std::int64_t lo = std::min(y0, y1);
+            const std::int64_t hi = std::max(y0, y1);
+            for (std::int64_t y = std::max<std::int64_t>(lo, 0);
+                 y <= std::min<std::int64_t>(hi, static_cast<std::int64_t>(height) - 1); ++y) {
+                if (y > lo) add(x0, y, kUp);
+                if (y < hi) add(x0, y, kDown);
+            }
+        } else {
+            draw_line(points[i - 1], points[i], diagonal_cp, style);
+        }
+    }
+
+    for (const auto& entry : dirs) {
+        const std::uint64_t x = entry.first % width;
+        const std::uint64_t y = entry.first / width;
+        std::uint8_t mask = entry.second;
+        // 端点只有单方向时，box_char 会给半线（╶╴╷╵）；出图用完整线更像线段。
+        if (mask == kLeft || mask == kRight) {
+            mask = kLeft | kRight;
+        } else if (mask == kUp || mask == kDown) {
+            mask = kUp | kDown;
+        }
+        put(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
+            detail::box_char(mask, weight), style);
     }
 }
 

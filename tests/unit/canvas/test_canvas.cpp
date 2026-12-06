@@ -308,3 +308,39 @@ TEST_CASE("canvas: render_scene 的文本带着自己的样式") {
     CHECK(canvas.at(2, 1).cp == U'i');
     CHECK(canvas.at(1, 1).style.has_attr(Attr::Bold));
 }
+
+TEST_CASE("canvas: 正交折线用直角/T 形/交叉符号而非断角") {
+    Canvas canvas(9, 6);
+    // ──┐
+    //   │
+    canvas.draw_polyline({Point{0.0, 0.0}, Point{4.0, 0.0}, Point{4.0, 4.0}});
+    CHECK(canvas.at(0, 0).cp == U'\u2500');  // ─
+    CHECK(canvas.at(4, 0).cp == U'\u2510');  // ┐
+    CHECK(canvas.at(4, 2).cp == U'\u2502');  // │
+
+    // 第二条线穿过竖线：交点升级为 ┼。
+    canvas.draw_polyline({Point{2.0, 2.0}, Point{4.0, 2.0}, Point{8.0, 2.0}});
+    CHECK(static_cast<std::uint32_t>(canvas.at(4, 2).cp) == 0x253Cu);  // ┼
+    CHECK(canvas.at(4, 1).cp == U'\u2502');  // 交点上方仍是竖线
+
+    Canvas corner(9, 6);
+    corner.draw_polyline({Point{0.0, 2.0}, Point{0.0, 4.0}, Point{4.0, 4.0}});
+    CHECK(corner.at(0, 4).cp == U'\u2514');  // └
+    CHECK(corner.at(0, 3).cp == U'\u2502');
+    CHECK(corner.at(2, 4).cp == U'\u2500');
+}
+
+TEST_CASE("canvas: 折线裁剪与斜段回退") {
+    Canvas canvas(4, 3);
+    canvas.draw_polyline({Point{-5.0, 1.0}, Point{2.0, 1.0}});
+    CHECK(canvas.at(0, 1).cp == U'\u2500');
+    CHECK(static_cast<std::uint32_t>(canvas.at(2, 1).cp) == 0x2500u);
+
+    Canvas diag(5, 5);
+    diag.draw_polyline({Point{0.0, 0.0}, Point{4.0, 4.0}});
+    CHECK(diag.at(2, 2).cp == U'*');  // 非轴对齐段保持原回退字符
+
+    Canvas empty(4, 4);
+    empty.draw_polyline({});
+    CHECK(empty.at(0, 0).cp == U' ');
+}
