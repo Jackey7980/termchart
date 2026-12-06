@@ -43,6 +43,8 @@ TERMCHART_API Status hello(const ApiOptions& opts = {}) noexcept;
 // 目标：新手 `api::plot(x, y)` 一行即见图，**无需注册 backend、无需选字体、无需懂
 // Scene/Chart/Backend 分层**。内部固定走 CellBuffer → Canvas → chart → Renderer →
 // stdout（ANSI），把 backend 选择/颜色降级全藏在壳里。headless / 测试用 render_*。
+// render_* 返回完整一帧：Renderer 只在行与行之间写 CRLF，这里在末尾再补一个 CRLF，
+// 连续 plot()/bar() 才不会把两张图拼到同一物理行上。
 
 struct PlotOpts {
     std::uint32_t width = 80;
@@ -53,6 +55,7 @@ struct PlotOpts {
 };
 
 // 折线图：(x[i], y[i]) 逐点连线 + 数据点标记。
+// render_* 返回完整一帧（行尾 CRLF、末尾也带 CRLF），连续调用可直接拼接。
 TERMCHART_API Result<std::string> render_plot(const std::vector<double>& x,
                                               const std::vector<double>& y,
                                               const PlotOpts& opts = {}) noexcept;

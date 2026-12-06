@@ -3,6 +3,11 @@
 #include <cstdio>  // std::fwrite / std::FILE
 #include <string>
 
+#if defined(_WIN32)
+#include <fcntl.h>  // _O_BINARY
+#include <io.h>     // _setmode / _fileno
+#endif
+
 #include "termchart/util/format.hpp"
 
 namespace termchart::api {
@@ -18,9 +23,21 @@ Status write_to(std::FILE* stream, std::string_view bytes) noexcept {
     return written == bytes.size() ? ErrorCode::Ok : ErrorCode::IoError;
 }
 
-Status write_stdout(std::string_view bytes) noexcept { return write_to(stdout, bytes); }
+Status write_stdout(std::string_view bytes) noexcept {
+#if defined(_WIN32)
+    // 渲染器输出的已经是 CRLF 字节流；Windows 文本模式会把 '\n' 再翻成 CRLF，
+    // 落盘/重定向时就变成 CR CR LF（编辑器里表现为整行空格 + 整行空行）。
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    return write_to(stdout, bytes);
+}
 
-Status write_stderr(std::string_view bytes) noexcept { return write_to(stderr, bytes); }
+Status write_stderr(std::string_view bytes) noexcept {
+#if defined(_WIN32)
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
+    return write_to(stderr, bytes);
+}
 
 Status flush(std::FILE* stream) noexcept {
     if (stream == nullptr) {
