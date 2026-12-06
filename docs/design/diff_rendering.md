@@ -24,6 +24,14 @@
 
 - `Renderer` 只生成字节、不写 stdout——CI/headless/单测完全可用；写动作收在
   `api/print.hpp`（唯一触碰进程全局状态的地方）。
+- **行尾契约**：`render_full()` 在行与行之间写 CRLF，最后一行不带行尾；一帧是否补
+  末尾 CRLF 由调用方决定。`api::render_plot/render_scatter/render_bar` 与 CAPI 的
+  ANSI 出口都补了末尾 CRLF，连续出图不会拼到同一物理行。写 stdout 必须走
+  `api::write_stdout()`：Windows 文本模式会把 `\n` 再翻成 CRLF，落盘得到 CR CR LF，
+  被编辑器/解析器拆成「空格行 + 空行」交替；`write_stdout/write_stderr` 在 Windows
+  切二进制模式，保证字节流原样写出。
+- **画布空白**：固定宽度画布里未落格的 cell 是空格，竖线只在刻度列绘制；标题/轴标签
+  覆盖在网格上，标题自带的空格会盖掉该格网格字符。这是布局语义，不是 diff/渲染丢字。
 - snapshot 导出（backend/snapshot/*）刻意**无 diff、无 prev**：一次性导出没有
   "上一帧"概念，两者是物种区别不是实现疏漏。
 

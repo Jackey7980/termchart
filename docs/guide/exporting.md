@@ -47,9 +47,14 @@ snapshot / structured 同构：`render_snapshot(backend, buffer)`、
 
 ## 示例
 
-examples/34_export_svg、35_export_html、36_export_json。
+examples/34_export_svg、35_export_html、36_export_json、37_export_latex、70_export_pdf。
+C 面统一入口：`tc_chart_export`（`TC_OUT_*` 十种）/ `tc_chart_to_image`；见 [C ABI 与 Python 桥](c_api.md) §11。
 
-## 未做
+## 现状与未做
 
-- vector 物种已含 **SVG / PDF / TikZ**（`backend/vector/latex_backend.hpp` 输出 `tikzpicture`；PDF 线/填充/文本可用）；
-- PDF 的 `ArcOp` 仍以边界矩形近似、位图嵌入未做；`png_screenshot` 未做。
+- vector 物种已含 **SVG / PDF / TikZ / EPS**：`latex_backend.hpp` 输出 `tikzpicture`，
+  `pdf_backend.hpp` 输出极简 PDF 1.4（线/填充/文本可用），`eps_backend.hpp` 输出 EPSF-1.2；
+  `png_screenshot` 已落地（`backend/snapshot/png_screenshot.hpp`，CellBuffer → PNG 截图；
+  每格填色块而非字形光栅化，要真字形走 protocol/ 的 sixel/kitty 路径）。
+- 未做：PDF 的 `ArcOp` 仍以边界矩形近似、位图嵌入未做；PDF 字体仅 Helvetica 不嵌入；
+  EPS 无独立示例（与 PDF/SVG 共用 Scene 通路）。

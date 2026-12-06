@@ -56,7 +56,9 @@
 
 连续值配色用 `color/colormap.hpp`（viridis/turbo 等），离散分级用
 `color/palette.hpp`；降级链与全库一致（先按 ColorDepth 量化）。
-GeoMap 的 `bins` 是"分级数"，但**目前只有字符格出口真的按 bins 量化**，高清两条出口是连续映射。
+GeoMap 的 `bins` 是"分级数"，三条出口（字符格 / Scene / 位图）共用同一套
+`geo_bin_of` + `geo_bin_center`，同值在三出口取同一级色（回归测试覆盖 bins=1/2）。分级图例由
+`legend_bins(kind)` + `render_legend(...)` 给出，位图出口另有 `GeoBitmapOptions::draw_legend`。
 
 ## 数据来源
 
@@ -64,11 +66,16 @@ GeoMap 的 `bins` 是"分级数"，但**目前只有字符格出口真的按 bin
 抓 Natural Earth 50m + DataV 省界后量化生成；`tools/topojson_to_geojson.py` 负责 TopoJSON
 缝合。产物合法性由 `tools/gen_geojson_samples.py --check`（已接进 `check_generated`）守。
 
+## 已闭合的早期缺口
+
+- 图例 / 色标：`legend_bins()` + `render_legend()`，位图出口 `draw_legend`（2026-10-28）；
+- 命中原语：`hit_test(lon, lat)` 走 even-odd 射线法，返回最上层 feature 名（未直接产出
+  `chart/hit_region.hpp` 的 `HitRegion` 结构体；上层交互按需包装）；
+- 地图数据随安装包分发：`install(DIRECTORY assets/maps DESTINATION ${CMAKE_INSTALL_DATADIR}/termchart)`。
+
 ## 未做
 
-- 图例 / 色标（`bins` 分级没有 legend，看不出颜色含义）；
-- `HitRegion` 出口（`interaction` 的 tooltip / `legend_toggle` 接不上，城市点不能悬停出值）；
-- 瓦片服务、缩放平移联动（interaction/zoom 可配合但未预组装）；
-- 安装包不带地图数据（只有 `install(DIRECTORY include/ ...)`，无 `share/termchart/maps`）。
+- 瓦片服务、缩放平移联动（`interaction/zoom` 可配合但未预组装）；
+- `hit_test` 尚未自动产出 `HitRegion` 供 tooltip / `legend_toggle` 直接消费。
 
 逐条待办与验收口径见 `docs/reference/backlog.md` 第六节，质量项见 `quality_todo.md` P5。

@@ -9,21 +9,25 @@
 >
 > 本文件降级为设计记录；实际 API 以各 `bindings/` 子目录与 `termchart_capi.h` 为准。
 
-## 0. 现状缺口
+## 0. 现状（2026-11-16）
 
-`bindings/python`（pybind11）是唯一的语言桥。它直接吃 C++ 头，零 C ABI。
+语言桥已是**三套**，且都以 `termchart_capi` 为唯一 ABI 面，没有谁再直接 include C++ 头：
 
-- **Rust**：全库没有任何 `extern "C"` 接口；C++ 库不是 C ABI 稳定层，不能直接
-  `bindgen` 吃掉 `termchart::api::*`（模板/异常/STL 容器会炸）。
-- **Java 通用桥**：现有一个 `plugins/gui_jni` 的 **GUI 注入后端**（把 `jintArray`
-  当表面、剥壳原生事件），但它**只覆盖 GUI 平行栈**，不含 `api::quick` 的高层出图
-  API。也就是说 Java 使用者现在无法 `plot()`/`save_png()`。
+- **Python**：`bindings/python/termchart`（pybind11，直接吃 C++ 头）+ `bindings/python/termchart_capi`
+  （ctypes 包 C ABI，暴露面与 C 头同宽）。
+- **Java**：`bindings/java`（JNI glue 包 capi），`java_smoke` 在真 JVM 下冒烟通过。
+- **Rust**：`bindings/rust/termchart-sys`（手写 FFI）+ `bindings/rust/termchart`（安全封装）。
 
-两套桥要成立，都得先补一层 **C ABI 适配层**（`termchart_capi`），再各自包壳。
+原设计里「先补 C ABI 这一层」的结论已完整执行：`libs/capi` 即该层，Python ctypes / Java JNI /
+Rust 三个包壳都建在它上面。遗留缺口只剩：Rust 本机无 cargo，编译闭环依赖 CI；crates.io /
+Maven Central 发布形式未定。
 
-## 1. C ABI 适配层（`termchart/capi`）
+> 本节原写于开工前（「pybind11 是唯一语言桥、全库没有 `extern "C"`」），已按实际代码更正。
 
-新建 `libs/capi`（静态库，C 链接，无异常透出）：
+## 1. C ABI 适配层（`libs/capi`）
+
+`libs/capi` 已落地：`termchart_capi`（共享库）与 `termchart_capi_static`（静态库）双目标，
+C 链接、无异常透出。下面是**开工时的设计草图**（签名已非最终形态）：
 
 ```c
 // termchart_capi.h  (C ABI, 稳定 ABI, 全用 POD / 句柄 / 回调)
@@ -54,32 +58,32 @@ void tc_error_free(tc_error_handle);
   真要 GUI 注入，Java 继续用现成 `plugins/gui_jni`，Rust 复用 `gui_*` 的 Take 2 思路
   另写（`tc_native_surface` 句柄 + `tc_backend_blit`）。
 
-> 实现时暴露面已扩展（上面的代码片段是设计草图，非最终签名）：实际新增了 `tc_chart_*`
-> 图表工厂、`tc_chart_add_series` 多系列、`tc_chart_set_prop` 模型属性通道（含
-> `TC_PROP_X_LABEL` / `TC_PROP_Y_LABEL` 轴标签）、`tc_chart_to_svg` / `tc_chart_to_png`
-> 两段式导出。完整签名与示例见 [C ABI 与 Python 桥](../guide/c_api.md)。
+> 实现时暴露面已大幅超出草图（上面的代码片段是设计草图，非最终签名）：`tc_chart_*` 图表
+> 工厂 + `tc_chart_add_series` / `set_matrix` / `set_tree` 等七种数据形状 + `tc_chart_set_prop`
+> 模型属性通道；`tc_render_line` / `tc_print_line` 文本层；`tc_auto_plot` / `tc_auto_plot_text`
+> 与 `tc_data_*` 容错数据读取；`tc_image_*`（解码 / 像素 / 编码 / 保存）与 `tc_image_encode_frames`；
+> `tc_image_to_protocol` / `tc_protocol_detect` / `tc_chart_to_protocol`；`tc_graph_*`（12 图种）
+> 与 `tc_seq_*`；`tc_doc_*` 文档块；`tc_term_*` 终端控制；`tc_canvas_*` / `tc_renderer_*`；
+> `tc_input_*` / `tc_regions_*`；`tc_scene3d_*`；`tc_chart_export` / `tc_chart_to_image` 等更多
+> 导出物种。完整签名与示例见 [C ABI 与 Python 桥](../guide/c_api.md)。
 
-## 2. Java 桥（基于现有 JNI 后端 + 新 CAPI）
+## 2. Java 桥（`bindings/java`）
 
-两条腿：
-1. **高层出图**：用上面的 `termchart_capi`，写一份 JNI glue（`javac -h` 出的头）
-   把 `api::quick` 暴露成 `Termchart.plot(double[], double[]) -> String`、
-   `Termchart.savePng(...)`。比现在 `gui_jni` 的 `jintArray` 表面更通用。
-2. **GUI 注入**（已有）：保留 `plugins/gui_jni`（`jni_backend.cpp` 已真 JVM 冒烟），
-   供 Android/JavaFX 把图嵌进已有窗口。
-- JDK：`find_package(JNI REQUIRED)`；构建 `libtermchart_jni` 共享库；运行期 `System.
-  loadLibrary`。C API 的 `tc_chart_*` 链接进同一个 JNI 库即可。
+已落地，两条腿并存：
+1. **高层出图**：JNI glue（`javac -h` 出的头）直连 `termchart_capi`，`Termchart.plot(...)`
+   → ANSI 字符串、`savePng(...)`、`kinds()`、`renderLine(...)`；`TERMCHART_BUILD_JAVA=ON`
+   构建，`java_smoke` 在真 JVM 下冒烟通过。
+2. **GUI 注入**：保留 `plugins/gui_jni`（`jni_backend.cpp`），供 Android/JavaFX 把图嵌进
+   已有窗口。
+- JDK：`find_package(JNI)`；`libtermchart_jni` 自包含（把 capi 链进同一共享库）。
 
-## 3. Rust 桥
+## 3. Rust 桥（`bindings/rust`）
 
-两种实现路线（二选一，倾向 A）：
-- **A. cxx**：`cxx::bridge` 声明上面的 `tc_chart_*` 为 `extern "Rust"` ↔ `extern "C++"`，
-  由 cxx 生成安全封装。优点：零 unsafe 面、能直接传 `&[f64]`。缺点：多一个构建依赖。
-- **B. bindgen + 手写 unsafe**：bindgen 吃 `termchart_capi.h` 生成 `sys` crate，再手写
-  安全封装。优点：少依赖；缺点：unsafe 面大、易错。
-- 包名 `termchart-sys`（C ABI 绑定）+ `termchart`（安全封装），crates.io 发布。
-- 数据入参用 `ndarray::ArrayView1<f64>` → 直接传裸指针，零拷贝（和 Python 桥的 numpy
-  思路一致）。
+已落地，实际走**路线 B**（手写 FFI，未引入 cxx 依赖）：
+- `termchart-sys`：手写 `extern "C"` 声明 + unsafe 壳，对应 `termchart_capi.h`。
+- `termchart`：安全封装，一行出图 + Chart RAII + SVG/PNG 两段式导出。
+- 本机无 cargo，编译闭环由 CI 保证（源码已提交）。
+- 数据入参直接传 `&[f64]` 裸指针，零拷贝（与 Python 侧的 numpy 思路一致）。
 
 ## 4. 工作量与风险
 
@@ -97,7 +101,7 @@ void tc_error_free(tc_error_handle);
   `set_prop` 模型属性通道），**不含 GUI 注入**（GUI 仍走 `plugins/gui_*` 原生后端）；
   ② 发布形式暂定仓库内 vendored（Rust/Java 开工时再定 crates.io / Maven Central）；
   ③ Rust 路线仍倾向 cxx。
-- **Rust/Java 搭桥 → 推迟**：不在 v1.1，也不在本轮落地。两者都依赖 capi 先就位，故未来开工时
-  `搭桥` 这一项在 todo 中排**较前**（先于其它扩展项），让 capi 先行、两桥随后并行。
+- **Rust / Java 搭桥 → 已落地**：两者都建在 capi 上（Java 走 `javac -h` + JNI glue，Rust 走
+  手写 FFI），不再是推迟项；剩余只有发布形式（crates.io / Maven Central）与 Rust 的 CI 编译闭环。
 
 开始实现后，本文件降级为设计记录，落到对应 `bindings/` 子目录与 CI job。
