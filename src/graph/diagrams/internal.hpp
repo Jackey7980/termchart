@@ -100,12 +100,32 @@ inline void draw_diagram(Graph& graph, canvas::Canvas& canvas,
     }
 
     // 1) 连线（不画箭头：箭头最后画，否则会被节点边框覆盖）。
+    // 连续的轴对齐段交给 draw_polyline 合成 ┌┐└┘├┤┬┴┼，避免逐段 draw_line
+    // 在拐角留下 "─│" 这种断角；斜段仍按走向用 / 或 \ 单独画。
     for (const Edge& edge : graph.edges()) {
         const std::vector<Point>& route = edge.route();
+        std::vector<Point> orthogonal_run;
+        const auto flush_run = [&] {
+            if (orthogonal_run.size() >= 2) {
+                canvas.draw_polyline(orthogonal_run, ::termchart::detail::BoxWeight::Light,
+                                     U'*', style.edge_style);
+            }
+            orthogonal_run.clear();
+        };
         for (std::size_t i = 1; i < route.size(); ++i) {
-            canvas.draw_line(route[i - 1], route[i],
-                             segment_char(route[i - 1], route[i]), style.edge_style);
+            const Point a = route[i - 1];
+            const Point b = route[i];
+            if (a.x == b.x || a.y == b.y) {
+                if (orthogonal_run.empty()) {
+                    orthogonal_run.push_back(a);
+                }
+                orthogonal_run.push_back(b);
+            } else {
+                flush_run();
+                canvas.draw_line(a, b, segment_char(a, b), style.edge_style);
+            }
         }
+        flush_run();
     }
 
     // 2) 节点（边框 + 居中标签）。

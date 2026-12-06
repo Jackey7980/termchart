@@ -1010,6 +1010,8 @@ inline tc_status render_chart_bytes(ChartData& c, const tc_plot_opts* opts, std:
                                                                    : ColorDepth::TrueColor;
     render::Renderer renderer(depth);
     out = renderer.render_full(cells);
+    // Renderer 只在行间写 CRLF；补一个行尾，连续 plot()/Bar() 才不会拼到同一物理行。
+    out += "\r\n";
     return 0;
 }
 
@@ -2161,6 +2163,7 @@ inline tc_status render_graph_bytes(GraphData& d, const tc_plot_opts* opts, std:
                                                                     : ColorDepth::TrueColor;
     render::Renderer renderer(depth);
     out = renderer.render_full(cells);
+    out += "\r\n";
     return TC_OK;
 }
 
@@ -2744,6 +2747,7 @@ inline tc_status render_cells_to_output(const CellBuffer& cells, const tc_output
         case TC_OUT_ANSI: {
             render::Renderer r(depth);
             out = r.render_full(cells);
+            out += "\r\n";  // 同上：连续输出必须从下一行开头开始
             break;
         }
         case TC_OUT_TEXT: {
@@ -3127,6 +3131,27 @@ uint8_t tc_canvas_line(tc_canvas_handle canvas,
                     Point{static_cast<double>(x1), static_cast<double>(y1)},
                     static_cast<char32_t>(codepoint), style_or_default(style));
     return 1u;
+}
+
+tc_status tc_canvas_polyline(tc_canvas_handle canvas, const double* xy, uint64_t point_count,
+                             uint8_t weight, uint32_t diagonal_cp, const tc_style* style,
+                             tc_error_handle* err) {
+    auto* h = reinterpret_cast<CanvasHandle*>(canvas);
+    if (!h) return fail(err, "null canvas", TC_ERR_INVALID_HANDLE);
+    if (!xy || point_count < 2) return fail(err, "polyline needs >=2 points", TC_ERR_INVALID_ARG);
+    if (weight > static_cast<uint8_t>(detail::BoxWeight::Round)) {
+        return fail(err, "invalid box weight", TC_ERR_INVALID_ARG);
+    }
+    if (diagonal_cp > 0x10FFFF) return fail(err, "invalid codepoint", TC_ERR_INVALID_ARG);
+
+    std::vector<Point> points;
+    points.reserve(static_cast<std::size_t>(point_count));
+    for (uint64_t i = 0; i < point_count; ++i) {
+        points.push_back(Point{xy[i * 2], xy[i * 2 + 1]});
+    }
+    h->cv.draw_polyline(points, static_cast<detail::BoxWeight>(weight),
+                        static_cast<char32_t>(diagonal_cp), style_or_default(style));
+    return TC_OK;
 }
 
 void tc_canvas_fill_rect(tc_canvas_handle canvas,

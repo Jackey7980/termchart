@@ -21,6 +21,28 @@
 **Q：盲文图把已有内容擦掉了？**
 判空时只排了空格——盲文空白是 `U+2800` 不是空格，两者都要跳。
 
+**Q：TUI 折线 90° 拐弯怎么画出直角/交叉，而不是断角？**
+用 `Canvas::draw_polyline()`（C：`tc_canvas_polyline`，Python：`Canvas.polyline()`）：
+它按每格的上/下/左/右连通性合成 `┌┐└┘├┤┬┴┼`，多次调用在同一格累积方向，交点自动升级成 `┼`；
+非轴对齐段用 `diagonal_cp` 回退。`draw_line()` 仍是单段字符，不会自动合成。
+
+**Q：网格线中间怎么有空格？某一列/某一行全是空格？**
+画布是固定字符网格：竖线 `┆` 只画在刻度列，其余列留空格；左侧约 8 列留给 y 轴刻度，
+顶部留一行边距。标题和轴标签是**覆盖绘制**到网格上的，标题里的空格会盖掉那几个格，
+所以 `┆┄┄ ` 这种断点是正常的，不是丢字。这些空格属于布局，不是渲染错误。
+
+**Q：输出重定向到文件后，怎么变成「一行空格 + 一行空行」交替？**
+渲染字节流行尾是 CRLF；Windows 文本模式又把 `\n` 翻成 CRLF，落盘变成 CR CR LF，
+按行解析就拆成两份。用 `api::write_stdout()` 写（它在 Windows 切二进制模式），
+Python 侧把 `sys.stdout` 设成 `reconfigure(encoding="utf-8", newline="")` 并用
+`sys.stdout.write()` 而不是 `print()` 写渲染串。另：`render_plot` 等一行出图结果
+末尾自带 CRLF，连续调用会正确换行（早期版本末行无行尾，两张图会拼成 176 列）。
+
+**Q：连续 `plot()` / `bar()` 为什么会拼在同一行？**
+旧版 `Renderer` 只在行与行之间写 CRLF、最后一行不带行尾。现在 `render_*` 与 CAPI
+的 ANSI 出口都在末尾补了 CRLF；若你自己直接调 `Renderer::render_full()`，需要按帧
+约定自行补行尾。
+
 **Q：颜色不对/发灰？**
 `color::resolve_*` 先按 `ColorDepth` 量化再取色；检查能力探测结果
 （`term::detect`）与 `Opts::color_depth` 是否被意外压到 16 色。

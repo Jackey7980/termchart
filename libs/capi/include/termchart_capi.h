@@ -143,6 +143,9 @@ tc_status tc_chart_set_values(tc_chart_handle chart, const double* values, uint6
                               tc_error_handle* err);
 
 /* 渲染成 ANSI 字节流（UTF-8 + 真彩 SGR），不写 stdout。
+ * 字节流行尾是 CRLF，末尾也带一个 CRLF：连续调用可安全拼接，不会把两张图并到
+ * 同一物理行。绑定层写 stdout 时必须按字节写（Windows 文本模式会把 \n 再翻成
+ * CRLF，得到 CR CR LF）。
  * 成功：*out_ansi 指向 C 侧分配、须用 tc_free_string 释放的堆串；*err 不变。
  * 失败：返回非 0，*out_ansi 不变，*err 被填充（用 tc_error_message 读、
  *       tc_error_free 释放）。
@@ -680,6 +683,16 @@ uint8_t tc_canvas_text(tc_canvas_handle canvas, int32_t x, int32_t y,
 uint8_t tc_canvas_line(tc_canvas_handle canvas,
                        int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                        uint32_t codepoint, const tc_style* style);
+
+/* 轴对齐折线：xy 为 (x0,y0,x1,y1,...) 扁平数组；拐角/交汇处自动合成方块字符
+ * （┌┐└┘├┤┬┴┼），非轴对齐段用 diagonal_cp；weight 取 tc_box_weight。 */
+typedef enum tc_box_weight {
+    TC_BOX_LIGHT = 0, TC_BOX_HEAVY = 1, TC_BOX_DOUBLE = 2, TC_BOX_ROUND = 3
+} tc_box_weight;
+tc_status tc_canvas_polyline(tc_canvas_handle canvas, const double* xy, uint64_t point_count,
+                             uint8_t weight, uint32_t diagonal_cp, const tc_style* style,
+                             tc_error_handle* err);
+
 void tc_canvas_fill_rect(tc_canvas_handle canvas,
                          int32_t x, int32_t y, uint32_t w, uint32_t h,
                          uint32_t codepoint, const tc_style* style);

@@ -75,6 +75,10 @@ TC_GRAPH_PROP_MIN_HEIGHT = 7
 TC_GRAPH_PROP_H_GAP = 8
 TC_GRAPH_PROP_V_GAP = 9
 TC_GRAPH_PROP_MARK_CYCLES = 10
+TC_BOX_LIGHT = 0
+TC_BOX_HEAVY = 1
+TC_BOX_DOUBLE = 2
+TC_BOX_ROUND = 3
 TC_OUT_ANSI = 0
 TC_OUT_TEXT = 1
 TC_OUT_HTML_PRE = 2
@@ -206,7 +210,7 @@ def _load(path=None):
 
 
 def _bind(lib):
-    global tc_version_string, tc_api_opts_default, tc_style_default, tc_init, tc_core_initialized, tc_render_line, tc_print_line, tc_hello, tc_chart_create, tc_chart_kinds, tc_chart_free, tc_chart_add_points, tc_chart_add_bar, tc_chart_set_values, tc_chart_render_ansi, tc_chart_print, tc_chart_add_series, tc_chart_set_matrix, tc_chart_set_scalar, tc_chart_set_tree, tc_chart_set_text, tc_chart_set_regions, tc_chart_set_prop, tc_chart_to_svg, tc_chart_to_png, tc_write_stdout, tc_write_stderr, tc_flush_stdout, tc_auto_plot, tc_data_parse_csv, tc_data_free, tc_data_row_count, tc_data_col_count, tc_data_header, tc_data_cell_raw, tc_data_cell_number, tc_data_cell_info, tc_auto_plot_text, tc_quick_xy, tc_quick_bar, tc_image_create, tc_image_decode, tc_image_load, tc_image_free, tc_image_width, tc_image_height, tc_image_channels, tc_image_pixels, tc_image_scaled, tc_image_with_alpha, tc_image_without_alpha, tc_image_fill, tc_image_fill_rect, tc_image_blit_over, tc_image_encode, tc_image_save, tc_image_to_protocol, tc_protocol_detect, tc_chart_to_protocol, tc_graph_create, tc_graph_from_text, tc_graph_free, tc_graph_add_node, tc_graph_add_edge, tc_graph_set_node_attr, tc_graph_set_edge_attr, tc_graph_set_prop, tc_graph_set_style, tc_graph_node_count, tc_graph_edge_count, tc_graph_render_ansi, tc_graph_print, tc_graph_to_png, tc_graph_to_protocol, tc_doc_create, tc_doc_free, tc_doc_add_heading, tc_doc_add_paragraph, tc_doc_add_code, tc_doc_add_table, tc_doc_add_chart, tc_doc_export, tc_doc_save, tc_term_opts_default, tc_term_create, tc_term_free, tc_term_size_query, tc_term_size_from_env, tc_term_caps_detect, tc_term_stdout_is_tty, tc_term_stdin_is_tty, tc_term_clipboard_set, tc_term_clipboard_set_primary, tc_term_hyperlink, tc_term_hyperlink_close, tc_term_mouse, tc_canvas_create, tc_canvas_free, tc_canvas_resize, tc_canvas_width, tc_canvas_height, tc_canvas_clear, tc_canvas_put, tc_canvas_text, tc_canvas_line, tc_canvas_fill_rect, tc_output_opts_default, tc_canvas_render, tc_renderer_create, tc_renderer_free, tc_renderer_reset, tc_renderer_frame, tc_input_create, tc_input_free, tc_input_reset, tc_input_feed, tc_regions_create, tc_regions_free, tc_regions_clear, tc_regions_count, tc_regions_add_rect, tc_regions_add_circle, tc_regions_add_polygon, tc_regions_hit, tc_chart_export, tc_chart_to_image, tc_seq_from_text, tc_seq_free, tc_seq_participant_count, tc_seq_message_count, tc_seq_render, tc_image_encode_frames, tc_doc_add_rich_paragraph, tc_scene3d_create, tc_scene3d_free, tc_scene3d_set_points, tc_scene3d_set_grid, tc_scene3d_set_edges, tc_scene3d_set_view, tc_scene3d_set_range, tc_scene3d_set_rotation4d, tc_scene3d_render, tc_free_string, tc_error_message, tc_error_free
+    global tc_version_string, tc_api_opts_default, tc_style_default, tc_init, tc_core_initialized, tc_render_line, tc_print_line, tc_hello, tc_chart_create, tc_chart_kinds, tc_chart_free, tc_chart_add_points, tc_chart_add_bar, tc_chart_set_values, tc_chart_render_ansi, tc_chart_print, tc_chart_add_series, tc_chart_set_matrix, tc_chart_set_scalar, tc_chart_set_tree, tc_chart_set_text, tc_chart_set_regions, tc_chart_set_prop, tc_chart_to_svg, tc_chart_to_png, tc_write_stdout, tc_write_stderr, tc_flush_stdout, tc_auto_plot, tc_data_parse_csv, tc_data_free, tc_data_row_count, tc_data_col_count, tc_data_header, tc_data_cell_raw, tc_data_cell_number, tc_data_cell_info, tc_auto_plot_text, tc_quick_xy, tc_quick_bar, tc_image_create, tc_image_decode, tc_image_load, tc_image_free, tc_image_width, tc_image_height, tc_image_channels, tc_image_pixels, tc_image_scaled, tc_image_with_alpha, tc_image_without_alpha, tc_image_fill, tc_image_fill_rect, tc_image_blit_over, tc_image_encode, tc_image_save, tc_image_to_protocol, tc_protocol_detect, tc_chart_to_protocol, tc_graph_create, tc_graph_from_text, tc_graph_free, tc_graph_add_node, tc_graph_add_edge, tc_graph_set_node_attr, tc_graph_set_edge_attr, tc_graph_set_prop, tc_graph_set_style, tc_graph_node_count, tc_graph_edge_count, tc_graph_render_ansi, tc_graph_print, tc_graph_to_png, tc_graph_to_protocol, tc_doc_create, tc_doc_free, tc_doc_add_heading, tc_doc_add_paragraph, tc_doc_add_code, tc_doc_add_table, tc_doc_add_chart, tc_doc_export, tc_doc_save, tc_term_opts_default, tc_term_create, tc_term_free, tc_term_size_query, tc_term_size_from_env, tc_term_caps_detect, tc_term_stdout_is_tty, tc_term_stdin_is_tty, tc_term_clipboard_set, tc_term_clipboard_set_primary, tc_term_hyperlink, tc_term_hyperlink_close, tc_term_mouse, tc_canvas_create, tc_canvas_free, tc_canvas_resize, tc_canvas_width, tc_canvas_height, tc_canvas_clear, tc_canvas_put, tc_canvas_text, tc_canvas_line, tc_canvas_polyline, tc_canvas_fill_rect, tc_output_opts_default, tc_canvas_render, tc_renderer_create, tc_renderer_free, tc_renderer_reset, tc_renderer_frame, tc_input_create, tc_input_free, tc_input_reset, tc_input_feed, tc_regions_create, tc_regions_free, tc_regions_clear, tc_regions_count, tc_regions_add_rect, tc_regions_add_circle, tc_regions_add_polygon, tc_regions_hit, tc_chart_export, tc_chart_to_image, tc_seq_from_text, tc_seq_free, tc_seq_participant_count, tc_seq_message_count, tc_seq_render, tc_image_encode_frames, tc_doc_add_rich_paragraph, tc_scene3d_create, tc_scene3d_free, tc_scene3d_set_points, tc_scene3d_set_grid, tc_scene3d_set_edges, tc_scene3d_set_view, tc_scene3d_set_range, tc_scene3d_set_rotation4d, tc_scene3d_render, tc_free_string, tc_error_message, tc_error_free
     f = lib.tc_version_string
     f.restype = ctypes.c_char_p
     f.argtypes = []
@@ -732,6 +736,11 @@ def _bind(lib):
     f.argtypes = [ctypes.c_void_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_uint32, ctypes.c_void_p]
     tc_canvas_line = f
 
+    f = lib.tc_canvas_polyline
+    f.restype = ctypes.c_int
+    f.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_double), ctypes.c_uint64, ctypes.c_uint8, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]
+    tc_canvas_polyline = f
+
     f = lib.tc_canvas_fill_rect
     f.restype = None
     f.argtypes = [ctypes.c_void_p, ctypes.c_int32, ctypes.c_int32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p]
@@ -1038,6 +1047,7 @@ tc_canvas_clear = None
 tc_canvas_put = None
 tc_canvas_text = None
 tc_canvas_line = None
+tc_canvas_polyline = None
 tc_canvas_fill_rect = None
 tc_output_opts_default = None
 tc_canvas_render = None
