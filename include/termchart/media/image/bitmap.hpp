@@ -1,8 +1,8 @@
 // bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
 //
-// 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 image/png 都
+// 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 media/image/png 都
 // 面向它。通道数为 3（RGB）或 4（RGBA）；行按通道紧致对齐，row_bytes() 即步长。
-// 标量强度场是另一种东西，见 image/field.hpp（raster 的输入）。
+// 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
 // 纯值类型，列入 header_only。
 #ifndef TERMCHART_IMAGE_BITMAP_HPP
 #define TERMCHART_IMAGE_BITMAP_HPP

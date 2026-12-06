@@ -1,6 +1,6 @@
 // backend/snapshot/png_screenshot.hpp —— CellBuffer → PNG 截图
 //
-// 复用 image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
+// 复用 media/image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
 // PNG 编码。每个字符格映射为 cell_w×cell_h 的像素块：整块先填背景色
 // （Style 未设色用 ResolveOptions 的默认背景），非空格再整块覆盖前景色。
 // 前景是"块状示意"而非字形光栅化——逐字形渲染需要字体栅格化器，超出

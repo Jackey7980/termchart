@@ -45,7 +45,7 @@ public:
 
 ## 输入：FloatField
 
-`image/field.hpp` 的 `FloatField` 是标量强度场（宽/高 + 值域归一化约定）。
+`media/image/field.hpp` 的 `FloatField` 是标量强度场（宽/高 + 值域归一化约定）。
 不是图像（RGB）——彩色位图走 `protocol/`，不走光栅器。
 
 ## 验证
