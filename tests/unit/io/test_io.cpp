@@ -11,7 +11,7 @@
 #include "termchart/core/error.hpp"
 #include "termchart/io/csv.hpp"
 #include "termchart/io/json.hpp"
-#include "termchart/io/stream.hpp"
+#include "termchart/io/line_reader.hpp"
 
 using namespace termchart::io;
 

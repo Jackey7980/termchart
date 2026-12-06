@@ -33,6 +33,9 @@ math/special
 math/power
 math/color_space
 io/diagnostic
+io/stream_base
+io/char_predicate
+io/binary_reader
 dsl/json
 scene/command.hpp
 scale/linear

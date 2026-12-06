@@ -24,6 +24,7 @@ add_executable(termchart_tests
 
     # ── io ──
     unit/io/test_io.cpp
+    unit/io/test_io_layer.cpp
 
     # ── data ──
     unit/data/test_data.cpp
