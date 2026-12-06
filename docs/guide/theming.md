@@ -40,6 +40,29 @@ std::span<const Rgb> stops(ColormapKind, std::size_t count = 256); // 预采样�
 16 色表里最接近的那项。能力探测来自 `term::detect(CapEnvironment, tty)`
 （显式环境变量 > TERM 名 > 保守默认；`WT_SESSION` 识别 Windows Terminal 真彩）。
 
+## 语义主题：color/theme.hpp
+
+`palette.hpp` 是"系列色表"，`theme.hpp` 是**语义槽位**——同一个名字在控件与图表两侧含义一致：
+
+```cpp
+namespace termchart::color {
+struct ThemePalette {           // 纯值聚合，不可变，无全局状态
+    Rgb background, foreground, border, accent, text_dim;   // 控件外观 8 槽（+ success/danger/highlight_bg）
+    Rgb series, neutral, info, caution;                     // 图表侧 4 槽
+};
+
+struct Theme { std::string name; ThemePalette palette; };
+
+Theme theme_by_name(std::string_view name);   // "light" / "mono" / 其余（含未知名）→ dark
+}
+```
+
+语义色板常量：`kLightTheme` / `kDarkTheme` / `kMonoTheme`（`theme_light.hpp` 等三头，`constexpr`）。
+
+- 住在 `color/`(L2) 而不是 `widget/`(L18)：`chart`(L12) 引用不到 L18，否则"全局主题"会分裂成两套互不相通的配色；下沉后**一份色板同时驱动图表与控件**。
+- 单色主题下 `success/danger` 与前景同色、图表四槽取灰阶——语义靠字符形态承担（`x`/` `、按压反白），不靠颜色。
+- 仍是**按值取用**：没有全局 `set_theme()`，也不建议加（多图表/多窗口下全局态是 bug 温床）。
+
 ## 图表层的样式钩子
 
 - `chart::DrawContext` 的 `grid_style / axis_style`：空 Style 用库默认
@@ -58,5 +81,5 @@ std::span<const Rgb> stops(ColormapKind, std::size_t count = 256); // 预采样�
 
 ## 未做
 
-规格中的全局主题对象（一次设置、全图表生效）未落地；现状是逐图表传
-Style/Options + 全局调色板组合。
+规格中的全局主题对象（一次设置、全图表生效）未落地，且按上文设计**有意不做**：现状是
+`color::ThemePalette`（语义槽）+ `color::PaletteKind`（系列色表）+ 逐图表传 Style/Options。

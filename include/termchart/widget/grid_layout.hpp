@@ -3,6 +3,8 @@
 #define TERMCHART_WIDGET_GRID_LAYOUT_HPP
 
 #include <cstddef>
+#include <utility>
+#include <vector>
 
 #include "termchart/widget/container.hpp"
 
@@ -23,9 +25,18 @@ public:
     void set_alignment(Alignment a) noexcept { align_ = a; set_dirty(); }
     [[nodiscard]] Alignment alignment() const noexcept { return align_; }
 
+    // CSS `fr` 的 C++ 翻译：每列一个权重，按正数权重瓜分扣除 spacing 后的可用宽度。
+    // 空权重表 = 旧行为（列宽均分）；长度不足的列权重按 1 处理。
+    void set_column_weights(std::vector<double> weights) noexcept {
+        weights_ = std::move(weights);
+        set_dirty();
+    }
+    [[nodiscard]] const std::vector<double>& column_weights() const noexcept { return weights_; }
+
     void layout() override;
 
 private:
+    std::vector<double> weights_;
     std::size_t columns_ = 1;
     double spacing_ = 0.0;
     double padding_ = 0.0;
