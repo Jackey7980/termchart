@@ -458,8 +458,13 @@ EDITOR_HTML = """<!doctype html>
 </header>
 <main class="panes">
   <section class="pane">
-    <div class="pane-head">源码（可改）</div>
-    <textarea id="src" spellcheck="false" autocomplete="off" wrap="off"></textarea>
+    <div class="pane-head">源码（可改，Ctrl+Space 补全）</div>
+    <div class="editor">
+      <pre id="hl" aria-hidden="true"></pre>
+      <textarea id="src" spellcheck="false" autocomplete="off" wrap="off"
+        aria-label="示例源码"></textarea>
+      <div id="ac" class="ac" hidden role="listbox"></div>
+    </div>
   </section>
   <section class="pane">
     <div class="pane-head">运行输出</div>
@@ -518,18 +523,99 @@ def write_playground_examples(out: Path, checker: LinkChecker) -> None:
     checker.files.add("playground/examples.json")
 
 
+PCH_INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.MULTILINE)
+# SDK 的 include 根下只有 termchart/ 目录；单头 termchart.hpp 统一映射到伞形头。
+UMBRELLA = "termchart/termchart.hpp"
+SINGLE_HEADER = ROOT / "single_include" / "termchart.hpp"
+
+
+def playground_prelude(items: list[dict[str, object]]) -> tuple[str, list[str]]:
+    """示例用到的头文件并集 → 编辑器据此生成预编译头（PCH）。
+
+    用户代码的 #include 命中的头文件若已在 PCH 里，clang 直接跳过重新解析；
+    并集由构建期算好，浏览器端不必再猜，这就是"导入在后台处理"。
+    返回 (头文件正文, 被覆盖的头名列表) —— 后者给浏览器端剥 include 用。
+    """
+    system: set[str] = set()
+    project: set[str] = set()
+    covered: set[str] = set()
+    for item in items:
+        if not item["wasm"]:
+            continue
+        text = (EXAMPLES_DIR / f"{item['name']}.cpp").read_text(encoding="utf-8", errors="replace")
+        for name in PCH_INCLUDE.findall(text):
+            covered.add(name)
+            # 单头 termchart.hpp 与本库的伞形头内容等价；后者在 SDK 的 include/ 下，
+            # 前者只在 single_include/（SDK 根是 include/，单头会被当成找不到）。
+            if name == "termchart.hpp":
+                project.add(UMBRELLA)
+            elif name.startswith("termchart/"):
+                project.add(name)
+            else:
+                system.add(name)
+    lines = ["// termchart_prelude.hpp —— 自动生成（tools/gen_docs_site.py），供 playground 预编译头使用",
+             "#pragma once", ""]
+    lines += [f"#include <{name}>" for name in sorted(system)]
+    lines.append("")
+    lines += [f'#include "{name}"' for name in sorted(project)]
+    return "\n".join(lines) + "\n", sorted(covered)
+
+
+# 补全用的符号表：公开头里的类型名 + 示例里实际用到的 termchart 名字。
+CPP_KEYWORDS = frozenset("""
+alignas alignof and asm auto bool break case catch char class const constexpr consteval
+const_cast continue co_await co_return co_yield decltype default delete do double dynamic_cast
+else enum explicit export extern false float for friend goto if inline int long mutable namespace
+new noexcept nullptr operator or private protected public register reinterpret_cast requires
+return short signed sizeof static static_assert static_cast struct switch template this thread_local
+throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while
+""".split())
+
+TYPE_DECL = re.compile(r"^\s*(?:class|struct|union)\s+(?:TERMCHART_API\s+)?([A-Za-z_]\w*)", re.MULTILINE)
+ENUM_DECL = re.compile(r"^\s*enum\s+(?:class\s+|struct\s+)?([A-Za-z_]\w*)", re.MULTILINE)
+ALIAS_DECL = re.compile(r"^\s*using\s+([A-Za-z_]\w*)\s*=", re.MULTILINE)
+QUALIFIED = re.compile(r"\btermchart::([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)")
+
+
+def playground_api(items: list[dict[str, object]]) -> dict[str, object]:
+    """给编辑器补全用的符号表：公开类型 + 示例中出现过的 termchart 名字/头文件。"""
+    types: set[str] = set()
+    headers: set[str] = set()
+    used: set[str] = set()
+    for path in sorted(INCLUDE_DIR.rglob("*.hpp")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for pattern in (TYPE_DECL, ENUM_DECL, ALIAS_DECL):
+            types.update(pattern.findall(text))
+    for item in items:
+        if not item["wasm"]:
+            continue
+        text = (EXAMPLES_DIR / f"{item['name']}.cpp").read_text(encoding="utf-8", errors="replace")
+        headers.update(PCH_INCLUDE.findall(text))
+        used.update(QUALIFIED.findall(text))
+    clean = lambda names: sorted(n for n in names  # noqa: E731
+                                 if len(n) > 1 and not n.startswith("_") and n not in CPP_KEYWORDS)
+    return {"types": clean(types), "used": clean(used), "headers": sorted(headers)}
+
+
 def write_playground_sdk(out: Path, wasm_lib: Path) -> int:
     """把 include/ 与 libtermchart.a 打成 playground/sdk.tar.gz（字节可复现）。"""
+    items = playground_examples()
     entries: list[tuple[str, Path]] = []
     for path in sorted(INCLUDE_DIR.rglob("*")):
         if path.is_file():
             entries.append((f"include/{path.relative_to(INCLUDE_DIR).as_posix()}", path))
     entries.append(("lib/libtermchart.a", wasm_lib))
+    # 单头也放进去：示例 42 之类 `#include <termchart.hpp>` 的源码要能直接编。
+    if SINGLE_HEADER.is_file():
+        entries.append(("include/termchart.hpp", SINGLE_HEADER))
+    prelude, covered = playground_prelude(items)
+    prelude_bytes = prelude.encode("utf-8")
 
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
-        for arcname, path in entries:
-            data = path.read_bytes()
+        blobs = [(arcname, path.read_bytes()) for arcname, path in entries]
+        blobs.append(("include/termchart_prelude.hpp", prelude_bytes))
+        for arcname, data in blobs:
             info = tarfile.TarInfo(arcname)
             info.size = len(data)
             info.mtime = 0
@@ -537,6 +623,7 @@ def write_playground_sdk(out: Path, wasm_lib: Path) -> int:
             info.uid = info.gid = 0
             info.uname = info.gname = ""
             tar.addfile(info, io.BytesIO(data))
+        total = len(blobs)
     payload = buf.getvalue()
 
     target = out / "playground" / "sdk.tar.gz"
@@ -544,7 +631,15 @@ def write_playground_sdk(out: Path, wasm_lib: Path) -> int:
     with target.open("wb") as fh, \
             gzip.GzipFile(filename="", mode="wb", compresslevel=9, mtime=0, fileobj=fh) as gz:
         gz.write(payload)
-    return len(entries)
+
+    # 浏览器端要用的两份小清单（不进 tar，避免解包后才能读）：
+    # prelude-headers.json —— PCH 已覆盖的头名，编辑器据此剥用户代码里的重复 #include；
+    # api.json —— 补全符号表。
+    (out / "playground" / "prelude-headers.json").write_text(
+        json.dumps({"headers": covered}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (out / "playground" / "api.json").write_text(
+        json.dumps(playground_api(items), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return total
 
 
 def emit_playground(out: Path, checker: LinkChecker, wasm_lib: Path, require_sdk: bool) -> None:

@@ -119,21 +119,78 @@ button.primary:hover:not(:disabled) { color: #06281c; filter: brightness(1.08); 
   background: var(--bg-soft);
 }
 
-#src {
+/* 编辑器：pre 负责着色，textarea 叠在上面负责输入（字透明、光标可见）。
+   两层必须共享同一套 font / padding / 行高，否则光标与字形会错位。 */
+.editor {
+  position: relative;
   flex: 1;
-  width: 100%;
   min-height: 0;
+  background: var(--bg-code);
+}
+
+#hl, #src {
+  position: absolute;
+  inset: 0;
+  margin: 0;
   padding: 12px;
   border: 0;
-  resize: none;
-  background: var(--bg-code);
-  color: var(--fg);
   font: 13px/1.55 ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
   tab-size: 2;
   white-space: pre;
   overflow: auto;
+  word-wrap: normal;
+}
+
+#hl {
+  pointer-events: none;
+  color: var(--fg);
+  overflow: hidden;
+}
+
+#src {
+  resize: none;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--fg);
   outline: none;
 }
+
+#src::selection { background: rgba(88, 166, 255, .32); }
+
+/* 着色 token */
+.tok-com { color: #6e7681; font-style: italic; }
+.tok-str { color: #a5d6ff; }
+.tok-pre { color: #ff9ad5; }
+.tok-num { color: #79c0ff; }
+.tok-key { color: #ff7b72; }
+.tok-typ { color: #7ee787; }
+.tok-fn  { color: #d2a8ff; }
+
+/* 补全列表 */
+.ac {
+  position: absolute;
+  z-index: 20;
+  max-height: 168px;
+  min-width: 180px;
+  overflow: auto;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  font: 12px/1.6 ui-monospace, Consolas, monospace;
+}
+
+.ac-item {
+  padding: 2px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.ac-item[aria-selected="true"] { background: #1f6feb55; color: #fff; }
+.ac-item .kind { color: var(--fg-dim); margin-left: 8px; }
 
 #out {
   flex: 1;
