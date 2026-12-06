@@ -23,8 +23,9 @@ TEST_CASE("av1 cdef: direction search and strength-zero no-op") {
     CHECK(var > 0);
 
     const auto src = img;
+    // edges=0：独立 8x8 数组没有邻块，四边按帧边界填 0x8000 哨兵。
     av1_cdef_filter_8x8(img.data(), 8, src.data(), 8, dir,
-                        Av1CdefParams{0, 0, 5}, 15);
+                        Av1CdefParams{0, 0, 5}, 0);
     CHECK(img == src);
 }
 
@@ -34,7 +35,7 @@ TEST_CASE("av1 cdef: filtering stays inside the min/max neighborhood") {
     img[3 * 8 + 3] = 180;
     const auto src = img;
     av1_cdef_filter_8x8(img.data(), 8, src.data(), 8, 0,
-                        Av1CdefParams{24, 8, 3}, 15);
+                        Av1CdefParams{24, 8, 3}, 0);
     for (int i = 0; i < 64; ++i) CHECK(img[static_cast<std::size_t>(i)] <= 180);
     CHECK(img[3 * 8 + 3] <= 180);
 }
@@ -42,7 +43,11 @@ TEST_CASE("av1 cdef: filtering stays inside the min/max neighborhood") {
 TEST_CASE("av1 loop restoration: zero weights are no-ops") {
     std::array<std::uint8_t, 64> src{}, dst{};
     for (int i = 0; i < 64; ++i) src[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>((i * 13) & 255);
-    av1_lr_wiener_unit(dst.data(), 8, src.data(), 8, 8, 8, Av1WienerParams{});
+    // 全 0 抽头才是恒等（中心 128）；Av1WienerParams{} 默认 (3,-7,15) 是锐化。
+    Av1WienerParams zero;
+    zero.v[0] = zero.v[1] = zero.v[2] = 0;
+    zero.h[0] = zero.h[1] = zero.h[2] = 0;
+    av1_lr_wiener_unit(dst.data(), 8, src.data(), 8, 8, 8, zero);
     CHECK(dst == src);
     dst.fill(0);
     av1_lr_sgrproj_unit(dst.data(), 8, src.data(), 8, 8, 8, Av1SgrParams{});

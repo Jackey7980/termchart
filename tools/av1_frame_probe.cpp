@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <string>
 
+#include "media/encoder/av1/bitstream/tile_group.hpp"
 #include "media/image/av1_encode.hpp"
 
 using namespace termchart::media::image;
@@ -65,6 +66,26 @@ int main(int argc, char** argv) {
     options.rdo_partition = std::atoi(argv[5]) != 0;
     if (argc == 10) options.prediction_only = std::atoi(argv[9]) != 0;
     const bool flat = argc >= 9 && std::atoi(argv[8]) != 0;
+
+    if (w == 8 && h == 8) {
+        // 单 8x8 块的残差语法探针：残差按 rc = x * 8 + y 存储（[0] 为 DC）。
+        termchart::media::encoder::av1::Residual8x8 residual;
+        if (!flat) {
+            residual.coeff[0] = static_cast<std::int16_t>(options.base_q_idx < 100 ? 9 : -13);
+            residual.coeff[8] = 4;
+            residual.coeff[9] = -2;
+            residual.coeff[16] = 3;
+        }
+        Av1MinimalYuv expected;
+        const std::string ivf = encode_av1_residual_ivf(residual, &expected, options.base_q_idx);
+        if (ivf.empty()) return 1;
+        std::string yuv;
+        yuv.append(reinterpret_cast<const char*>(expected.y.data()), expected.y.size());
+        yuv.append(reinterpret_cast<const char*>(expected.u.data()), expected.u.size());
+        yuv.append(reinterpret_cast<const char*>(expected.v.data()), expected.v.size());
+        if (!write_file(argv[6], ivf) || !write_file(argv[7], yuv)) return 1;
+        return 0;
+    }
 
     Av1FrameYuv expected;
     const std::string ivf = encode_av1_ivf(make_texture(w, h, flat), options, &expected);
