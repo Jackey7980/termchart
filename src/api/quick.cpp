@@ -165,7 +165,12 @@ Result<std::string> render_chart_bytes(std::unique_ptr<chart::Chart> chart,
     canvas::Canvas canvas(opts.width, opts.height);
     chart->draw({canvas});
     render::Renderer renderer(opts.depth);
-    return renderer.render_full(canvas.to_buffer());
+    std::string out = renderer.render_full(canvas.to_buffer());
+    // Renderer 只在「行与行之间」写 CRLF；最后一行不带行尾。
+    // 一行出图是完整的一帧，连续 plot()/bar() 时必须从下一行开头重新画，
+    // 否则两张图会拼在同一物理行上（表现为半行空白 + 换行错位）。
+    out += "\r\n";
+    return out;
 }
 
 Status print_rendered(const Result<std::string>& rendered) noexcept {
