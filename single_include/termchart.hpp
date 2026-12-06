@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 441 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 451 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -5882,6 +5882,267 @@ struct Theme {
 
 }  // namespace termchart::color
 
+// ===== include/termchart/io/binary_reader.hpp =====
+// io/binary_reader.hpp —— 定长读取与字节序（L2，header-only）
+//
+// 给 parquet、自定义二进制源、PNG/MP4 这类「按字段解释字节」的场景用。
+//
+// 字节序：**不要手搓位运算**，也不要用 std::byteswap——那是 C++23 设施，本库定死
+// C++20（这条比文档原文更正：`std::byteswap` 属于 C++23，C++20 用不了）。
+// 这里的做法是按顺序取字节再移位组装，语义只有一处、不可能写反：
+//   Little: v |= byte[i] << (8*i)     Big: v = (v << 8) | byte[i]
+// 浮点用「按位重解释」：先读整数，再 memcpy 到 float/double，不经过任何数值转换。
+//
+// 越界一律 ErrorCode::OutOfRange（调用方据此判断"文件被截断"），不做 clamp。
+
+#include <cstring>
+
+
+namespace termchart::io {
+
+enum class Endian : unsigned char {
+    Little = 0,
+    Big = 1,
+};
+
+// 显式字节交换（给"已经读成整数、但语义与源不同"的场景用）。
+constexpr std::uint16_t byte_swap(std::uint16_t v) noexcept {
+    return static_cast<std::uint16_t>((v >> 8) | (v << 8));
+}
+constexpr std::uint32_t byte_swap(std::uint32_t v) noexcept {
+    return ((v & 0x000000FFu) << 24) | ((v & 0x0000FF00u) << 8) | ((v & 0x00FF0000u) >> 8) |
+           ((v & 0xFF000000u) >> 24);
+}
+constexpr std::uint64_t byte_swap(std::uint64_t v) noexcept {
+    return (static_cast<std::uint64_t>(byte_swap(static_cast<std::uint32_t>(v & 0xFFFFFFFFu))) << 32) |
+           byte_swap(static_cast<std::uint32_t>(v >> 32));
+}
+
+class BinaryReader {
+public:
+    explicit BinaryReader(std::span<const std::byte> bytes,
+                          Endian order = Endian::Little) noexcept
+        : bytes_(bytes), order_(order) {}
+
+    [[nodiscard]] bool eof() const noexcept { return pos_ >= bytes_.size(); }
+    [[nodiscard]] std::size_t remaining() const noexcept { return bytes_.size() - pos_; }
+    [[nodiscard]] std::size_t position() const noexcept { return pos_; }
+    [[nodiscard]] Endian order() const noexcept { return order_; }
+
+    // 越界时钳到末尾并返回 false（skip 不报错，便于"跳过未知扩展字段"）。
+    bool skip(std::size_t count) noexcept {
+        if (count > remaining()) {
+            pos_ = bytes_.size();
+            return false;
+        }
+        pos_ += count;
+        return true;
+    }
+    void seek(std::size_t pos) noexcept { pos_ = pos > bytes_.size() ? bytes_.size() : pos; }
+    void rewind() noexcept { pos_ = 0; }
+
+    // 指定长度字节块（零拷贝视图，指向构造时的 span）。
+    [[nodiscard]] Result<std::span<const std::byte>> read_bytes(std::size_t count) noexcept {
+        if (count > remaining()) return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+        auto out = bytes_.subspan(pos_, count);
+        pos_ += count;
+        return Result<std::span<const std::byte>>(out);
+    }
+
+    [[nodiscard]] Result<std::uint8_t> read_u8() noexcept { return read_unsigned<std::uint8_t>(); }
+    [[nodiscard]] Result<std::uint16_t> read_u16() noexcept { return read_unsigned<std::uint16_t>(); }
+    [[nodiscard]] Result<std::uint32_t> read_u32() noexcept { return read_unsigned<std::uint32_t>(); }
+    [[nodiscard]] Result<std::uint64_t> read_u64() noexcept { return read_unsigned<std::uint64_t>(); }
+
+    [[nodiscard]] Result<std::int8_t> read_i8() noexcept { return read_signed<std::int8_t>(); }
+    [[nodiscard]] Result<std::int16_t> read_i16() noexcept { return read_signed<std::int16_t>(); }
+    [[nodiscard]] Result<std::int32_t> read_i32() noexcept { return read_signed<std::int32_t>(); }
+    [[nodiscard]] Result<std::int64_t> read_i64() noexcept { return read_signed<std::int64_t>(); }
+
+    [[nodiscard]] Result<float> read_f32() noexcept { return read_float<float, std::uint32_t>(); }
+    [[nodiscard]] Result<double> read_f64() noexcept { return read_float<double, std::uint64_t>(); }
+
+private:
+    template <class U>
+    U assemble(const std::byte* p) const noexcept {
+        static_assert(std::is_unsigned_v<U>, "assemble 只接受无符号类型");
+        U value = U{0};
+        if (order_ == Endian::Little) {
+            for (std::size_t i = 0; i < sizeof(U); ++i) {
+                value |= static_cast<U>(static_cast<unsigned>(p[i])) << (8u * i);
+            }
+        } else {
+            for (std::size_t i = 0; i < sizeof(U); ++i) {
+                value = static_cast<U>((value << 8) | static_cast<unsigned>(p[i]));
+            }
+        }
+        return value;
+    }
+
+    template <class U>
+    Result<U> read_unsigned() noexcept {
+        if (sizeof(U) > remaining()) return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+        const U value = assemble<U>(bytes_.data() + pos_);
+        pos_ += sizeof(U);
+        return Result<U>(value);
+    }
+
+    template <class S>
+    Result<S> read_signed() noexcept {
+        using U = std::make_unsigned_t<S>;
+        auto raw = read_unsigned<U>();
+        if (!raw.has_value()) return Unexpected<ErrorCode>(raw.error());
+        S value = 0;
+        std::memcpy(&value, &raw.value(), sizeof(S));
+        return Result<S>(value);
+    }
+
+    template <class F, class U>
+    Result<F> read_float() noexcept {
+        auto raw = read_unsigned<U>();
+        if (!raw.has_value()) return Unexpected<ErrorCode>(raw.error());
+        F value = 0;
+        std::memcpy(&value, &raw.value(), sizeof(F));
+        return Result<F>(value);
+    }
+
+    std::span<const std::byte> bytes_;
+    Endian order_;
+    std::size_t pos_ = 0;
+};
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/buffer_pool.hpp =====
+// io/buffer_pool.hpp —— 线程本地块缓冲池（L2）
+//
+// 解决什么：分块读（文件兜底路径、stdin）每块都新建一个 64KB 缓冲，分配器压力不小；
+// 池化后稳态下零分配。
+//
+// 作用域（**刻意收窄**）：
+//   * mmap 路径**不经本池**——映射区已经就绪，再借块就是多一次拷贝；
+//   * 只服务流式读取（stdin / 分块文件 / 未来网络流）。
+//
+// 线程模型：每线程一份池（function-local thread_local），无锁。Lease 持有块的所有权，
+// 析构时**还回借出它的那个池**（池指针随 Lease 走），因此跨线程传 Lease 不会写错池。
+//
+// 为什么用 unique_ptr<块> 而不是池内索引：池的存储容器扩容会移动元素，索引一旦失效
+// 就是悬垂；直接让 Lease 持有所有权，归还时判断空闲槽上限即可，无索引无移动问题。
+
+#include <deque>
+
+
+namespace termchart::io {
+
+class TERMCHART_API BufferPool {
+public:
+    // 借出的块（RAII 归还）。move-only。
+    class Lease {
+    public:
+        Lease() noexcept = default;
+        ~Lease();
+        Lease(Lease&& other) noexcept;
+        Lease& operator=(Lease&& other) noexcept;
+        Lease(const Lease&) = delete;
+        Lease& operator=(const Lease&) = delete;
+
+        // 池给的容量（>= 借出时请求的字节数）。
+        [[nodiscard]] std::span<char> bytes() const noexcept;
+        [[nodiscard]] std::size_t capacity() const noexcept {
+            return block_ ? block_->size() : 0;
+        }
+        [[nodiscard]] bool valid() const noexcept { return block_ != nullptr; }
+
+        // 提前归还（等价于析构），便于循环内复用同一作用域。
+        void release() noexcept;
+
+    private:
+        friend class BufferPool;
+        Lease(BufferPool* pool, std::unique_ptr<std::vector<char>> block) noexcept
+            : pool_(pool), block_(std::move(block)) {}
+
+        BufferPool* pool_ = nullptr;
+        std::unique_ptr<std::vector<char>> block_;
+    };
+
+    // 本线程的池（function-local thread_local，构造顺序安全）。
+    [[nodiscard]] static BufferPool& thread_instance() noexcept;
+
+    // 借一块容量 >= min_bytes 的缓冲；池空或不够大时新建。
+    [[nodiscard]] Lease borrow(std::size_t min_bytes);
+
+    [[nodiscard]] std::size_t idle_slots() const noexcept { return free_.size(); }
+
+    // 空闲槽上限：超过就丢弃归还的块（释放内存），防止池无限膨胀。
+    void set_max_idle(std::size_t max_idle) noexcept { max_idle_ = max_idle; }
+
+private:
+    friend class Lease;
+    void give_back(std::unique_ptr<std::vector<char>> block) noexcept;
+
+    std::deque<std::unique_ptr<std::vector<char>>> free_;
+    std::size_t max_idle_ = 8;
+};
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/char_predicate.hpp =====
+// io/char_predicate.hpp —— ASCII 字符判定（L2，header-only）
+//
+// 为什么不用 std::isdigit / std::isspace：
+//   * 它们受 locale 影响（"C" 之外的 locale 会把别的字符判成数字/空白）；
+//   * 它们要求参数是 unsigned char 或 EOF，传负值 char 是 UB；
+//   * 它们是函数调用（某些实现走 locale 表指针），无法被内联成 SIMD 比较。
+// 这里全部是 constexpr 的纯范围比较，编译器可直接向量化，且与 locale 无关。
+//
+// 只覆盖 ASCII 0x00–0x7F：非 ASCII 字节在 UTF-8 里是多字节序列的一部分，
+// 「是不是数字」这类判断必须先解码（util/utf8.hpp），不能按字节猜。
+
+namespace termchart::io {
+
+constexpr bool is_digit(char c) noexcept { return c >= '0' && c <= '9'; }
+
+constexpr bool is_upper(char c) noexcept { return c >= 'A' && c <= 'Z'; }
+
+constexpr bool is_lower(char c) noexcept { return c >= 'a' && c <= 'z'; }
+
+constexpr bool is_alpha(char c) noexcept { return is_upper(c) || is_lower(c); }
+
+constexpr bool is_alnum(char c) noexcept { return is_alpha(c) || is_digit(c); }
+
+constexpr bool is_hex_digit(char c) noexcept {
+    return is_digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+}
+
+// JSON/CSV 口径的空白：空格、\t、\r、\n（外加 \v、\f，与 strtod 的跳过集一致）。
+constexpr bool is_space(char c) noexcept {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\v' || c == '\f';
+}
+
+constexpr bool is_line_break(char c) noexcept { return c == '\n' || c == '\r'; }
+
+// 十六进制值（调用方须先过 is_hex_digit；非法输入返回 0）。
+constexpr int hex_value(char c) noexcept {
+    if (is_digit(c)) return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return 0;
+}
+
+constexpr char to_lower(char c) noexcept { return is_upper(c) ? static_cast<char>(c - 'A' + 'a') : c; }
+
+constexpr char to_upper(char c) noexcept { return is_lower(c) ? static_cast<char>(c - 'a' + 'A') : c; }
+
+// 大小写不敏感比较（只折 ASCII；非 ASCII 字节原样比较）。
+constexpr bool equals_ignore_case(const char* a, const char* b, unsigned long n) noexcept {
+    for (unsigned long i = 0; i < n; ++i) {
+        if (to_lower(a[i]) != to_lower(b[i])) return false;
+    }
+    return true;
+}
+
+}  // namespace termchart::io
+
 // ===== include/termchart/io/diagnostic.hpp =====
 // io/diagnostic.hpp —— 解析诊断（header-only，L2）
 //
@@ -6059,22 +6320,116 @@ struct JsonOptions {
 
 }  // namespace termchart::io
 
-// ===== include/termchart/io/stream.hpp =====
-// io/stream.hpp —— 分块行读取（L2）
+// ===== include/termchart/io/json_lexer.hpp =====
+// io/json_lexer.hpp —— JSON token 分词器（L2）
 //
-// 用途：GB 级 CSV/日志不整文件入内存。内部 64KB 缓冲，逐行产出 string_view
-// （视图在下一次 next()/close() 前有效，要跨行保留请自行拷贝）。
-// 关键不变量：
-//   * 任意长的单行都不 OOM：超长行走"compact + 续读"路径，缓冲最坏增长到
-//     该行自身长度（行必须放得下，没有第二条路）；
-//   * 行尾口径：LF / CRLF / CR 均切行，行内容不含行尾符；
-//   * 不抛异常：打开失败走 Result；读完 next() 返回 false。
+// 只分词，不建树：结构（对象/数组的装配）由上层适配器负责。与 io/json.hpp 的关系是
+// 「同一份语法、两个消费粒度」——json.hpp 直接交付 JsonValue，本文件交付 token 流，
+// 供需要自定义装配（列式、流式、只取部分字段）的调用方使用。
+//
+// 明确不支持（避免"以为支持"）：
+//   ⛔ 跨 Chunk 续接：本类要求整段 source 在构造时给全。JSON 的字符串转义与数字
+//      前缀判定跨块代价高，而 JSON 文档普遍小于 CSV，先做拉取式。
+//   ⛔ 注释、尾逗号、单引号字符串、NaN/Infinity。
+//
+// 深度：'[' / '{' 计一层，超过 max_depth 直接返回 OutOfRange（防 [[[[[... 打爆调用栈，
+// 本类不递归、无栈，但下游装配器可能递归，限额必须在这里就守住）。
 
 
 
 namespace termchart::io {
 
-class LineReader {
+enum class JsonTokenType : unsigned char {
+    End = 0,     // 输入结束（next() 反复调用会一直返回它）
+    LBrace,      // {
+    RBrace,      // }
+    LBracket,    // [
+    RBracket,    // ]
+    Colon,       // :
+    Comma,       // ,
+    String,      // "..."（text 含两侧引号，未反转义）
+    Number,      // 数字字面量原文
+    True,        // true
+    False,       // false
+    Null,        // null
+};
+
+struct JsonToken {
+    JsonTokenType type = JsonTokenType::End;
+    std::string_view text;   // 原文切片；指向构造时给的 source
+    std::size_t offset = 0;  // 首字节偏移
+    std::size_t line = 1;    // 1 起
+    std::size_t column = 1;  // 1 起
+};
+
+struct JsonLexerOptions {
+    std::size_t max_depth = 64;
+};
+
+class TERMCHART_API JsonLexer {
+public:
+    explicit JsonLexer(std::string_view source, JsonLexerOptions options = {}) noexcept;
+
+    // 取下个 token。语法错误返回 ParseError（行列在 JsonToken 之外，用 last_error()
+    // 取更细的诊断：错误位置在出错字节处）。
+    [[nodiscard]] Result<JsonToken> next();
+
+    // 当前嵌套深度（左括号数 - 右括号数）。
+    [[nodiscard]] std::size_t depth() const noexcept { return depth_; }
+    // 最近一次错误的行列与字节偏移。
+    struct Diagnostic {
+        std::size_t offset = 0;
+        std::size_t line = 1;
+        std::size_t column = 1;
+    };
+    [[nodiscard]] const Diagnostic& last_error() const noexcept { return error_; }
+
+private:
+    void skip_space() noexcept;
+    Result<JsonToken> lex_string();
+    Result<JsonToken> lex_number();
+    Result<JsonToken> lex_literal();
+
+    std::string_view src_;
+    JsonLexerOptions options_;
+    std::size_t pos_ = 0;
+    std::size_t line_ = 1;
+    std::size_t column_ = 1;
+    std::size_t depth_ = 0;
+    Diagnostic error_;
+};
+
+// 把 String token 的原文（含两侧引号）反转义成 UTF-8。
+// \uXXXX 代理对在此合成；非法转义 / 非法代理对返回 ParseError。
+[[nodiscard]] TERMCHART_API Result<std::string> unescape_json_string(
+    std::string_view token_text);
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/line_reader.hpp =====
+// io/line_reader.hpp —— 分块按行读取（L2）
+//
+// 用途**收窄**（看 io/csv_lexer.hpp 的说明）：只服务无引号语义的纯行文本（日志、
+// 纯文本行扫描、`.tsv` 这类没有"单元格内换行"的格式）。**严禁把它当成
+// csv_lexer / json_lexer 的前置喂料器**——先按行切会把引号内的换行切成两段残缺数据。
+//
+// 行尾口径：`\n`、`\r\n` 与**单独的 `\r`**（旧 Mac）都切行，行内容不含行尾符。
+// 单独的 `\r` 是真实数据里的常客：不认它，整段文件会被读成一行，或者行尾残留 `\r`
+// 让后续的 stod/atof 直接失败（文档 7.3 的防雷点）。
+//
+// 不 OOM：任意长的单行走"compact + 缓冲翻倍"续读，最坏只增长到该行自身长度
+// （行必须放得下，没有第二条路）。
+//
+// 生命周期：`next()` 交出的 string_view 指向内部缓冲（或 from_string 持有的串），
+// 有效期到下一次 next()/close() 为止；要跨行保留请自行拷贝。
+//
+// 另：`io/csv_lexer.hpp` 的 `CsvLexer` 才是认引号的、可跨 Chunk 续接的路径。
+
+
+
+namespace termchart::io {
+
+class TERMCHART_API LineReader {
 public:
     LineReader() noexcept = default;
     ~LineReader() noexcept;
@@ -6085,18 +6440,20 @@ public:
 
     [[nodiscard]] bool valid() const noexcept { return file_ != nullptr || owns_string_; }
 
-    // 打开文件（二进制读）。失败返回错误码（NotFound 等）。
+    // 打开文件（二进制读）。失败返回错误码（IoError 等）。
     [[nodiscard]] static Result<LineReader> open(const std::string& path) noexcept;
 
     // 内存源（测试 / 小文件 / 已下载的文本）。零 I/O，永不为空失败。
     [[nodiscard]] static LineReader from_string(std::string text) noexcept;
 
-    // 取下一行（不含行尾）。返回 false = 流结束；line 的有效期见类注释。
+    // 取下一行（不含行尾）。返回 false = 流结束；有效期见文件头注释。
     [[nodiscard]] bool next(std::string_view& line) noexcept;
 
     void close() noexcept;
 
 private:
+    // 从内存源切一行。
+    bool next_from_owned(std::string_view& line) noexcept;
     // 续读一块到 buf_；返回读到的字节数（0 = EOF）。
     std::size_t fill() noexcept;
 
@@ -6107,7 +6464,378 @@ private:
     std::size_t buf_len_ = 0;        // 有效字节
     std::size_t buf_pos_ = 0;        // 消费游标
     std::size_t owned_pos_ = 0;      // 内存源游标
+    bool skip_lf_ = false;           // 上一行以 '\r' 结束，紧随的 '\n' 属于同一个行尾
 };
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/stream_base.hpp =====
+// io/stream_base.hpp —— 字节流契约（L2，header-only）
+//
+// 本层只做「字节 → 文本/token」，流抽象只有一件事：交出一块字节，交不交得出来用
+// bool 表达。**Chunk 是字节块边界，不是行边界**：一行、一个字段、一个 JSON 字符串
+// 都可能横跨两次 read_chunk，词法状态机必须能跨块续接（见 io/csv_lexer.hpp）。
+//
+// 生命周期（最容易踩的坑）：
+//   * Chunk 是 std::string_view，**不拥有内存**；它的有效期只到下一次 read_chunk /
+//     析构为止。要跨块保留必须拷进自己的缓冲（词法器内部就是这么做的）。
+//   * 严禁让 Chunk 指向已被释放/被覆盖的临时缓冲——mmap 源能活到 close()，分块读
+//     源不能。
+//
+// 错误模型：全库唯一 Result<T, ErrorCode>（core/expected.hpp）。本文件不引入第二
+// 种错误类型；打开失败一律 Result，读过程中「没有更多字节」不是错误，返回 false。
+
+#include <concepts>
+
+namespace termchart::io {
+
+// 一次交出的字节块（视图，不拥有）。
+using Chunk = std::string_view;
+
+// 默认分块大小：64KB。选它是因为 L2 缓存友好，且 GB 级文件用不到 16M 次系统调用。
+inline constexpr std::size_t kDefaultChunkSize = 64u * 1024u;
+
+// 流来源。只为诊断/日志区分，不参与分发（分发靠静态类型 + concept）。
+enum class StreamKind : unsigned char {
+    Memory = 0,
+    File = 1,
+    FileMapped = 2,  // mmap 成功：Chunk 直接指向映射区，零拷贝
+    Stdin = 3,
+};
+
+// 流契约（结构化概念，替代虚函数基类）：
+//   bool read_chunk(Chunk& out)  成功取到非空块返回 true；EOF 返回 false（out 不动）
+//   bool eof() const             是否已到末尾（调用方不必靠读一次才判断）
+//   StreamKind kind() const      来源类型
+// 刻意不用虚基类：流的生命周期都很短，虚表开销与 PIMPL 间接在这里没有收益。
+template <class S>
+concept ByteStream = requires(S& stream, Chunk& out) {
+    { stream.read_chunk(out) } -> std::same_as<bool>;
+    { stream.eof() } -> std::convertible_to<bool>;
+    { stream.kind() } -> std::convertible_to<StreamKind>;
+};
+
+// 读完整个流到 out（用于小文件/测试；大文件请勿调用，直接流式消费）。
+template <ByteStream S>
+std::size_t read_all(S& stream, std::string& out) {
+    Chunk chunk;
+    std::size_t total = 0;
+    while (stream.read_chunk(chunk)) {
+        out.append(chunk.data(), chunk.size());
+        total += chunk.size();
+    }
+    return total;
+}
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/csv_lexer.hpp =====
+// io/csv_lexer.hpp —— 增量 CSV 词法器（L2）
+//
+// 与 io/csv.hpp 的分工：
+//   * csv.hpp       整段已在内存里 → 数值表（列主序 vector<vector<double>>）；
+//   * csv_lexer.hpp 按 Chunk 增量喂字节 → 字段流（行/列/原文），不认识数字、不认识表头。
+// 两条路径共用 RFC 4180 的语义，但**不共用实现**：一个要零拷贝切数字，一个要跨块
+// 保状态，硬合并会让两边都变慢。
+//
+// 为什么必须增量：CSV 允许引号内换行（"张三\n男"）。先按 \n 切行会把一个单元格切成
+// 两条残缺数据，后续列偏移全错。所以换行归属词法状态机，**line_reader 不得作为本类
+// 的前置喂料器**（见 io/line_reader.hpp 的用途说明）。
+//
+// 跨块保留（三样东西，缺一不可）：
+//   1. 引号开合状态；
+//   2. 未完成 token 的暂存（pending_）；
+//   3. 上一块末尾的 '\r'（等下一块首字节判断是 \r\n 还是单独的 \r）。
+//
+// 零拷贝口径：无引号字段且完整落在当前 Chunk 内 → 回调收到指向 Chunk 的 view；
+// 引号字段（因为 "" 转义使切片不连续）与跨块字段 → 指向内部缓冲。两者都只在
+// **回调期间有效**，要留存必须自己拷贝。
+//
+// 错误：未闭合引号、单字段超过 max_field_bytes → ErrorCode::ParseError / OutOfRange。
+
+
+
+namespace termchart::io {
+
+struct CsvLexerOptions {
+    char delimiter = ',';               // 单字符分隔符；不支持多字符
+    char quote = '"';                   // RFC 4180 的双引号
+    bool skip_empty_lines = true;       // 纯空行忽略（与常见数据分析工具一致）
+    std::size_t max_field_bytes = 16u * 1024u * 1024u;  // 单字段上限，防恶意数据
+};
+
+// 一个字段。row/column 均从 1 起，column 是「本记录内第几个字段」。
+struct CsvField {
+    std::string_view text;
+    std::size_t row = 1;
+    std::size_t column = 1;
+    bool quoted = false;
+};
+
+class TERMCHART_API CsvLexer {
+public:
+    using FieldCallback = std::function<void(const CsvField&)>;
+
+    explicit CsvLexer(CsvLexerOptions options = {});
+
+    // 喂一块字节。每完成一个字段回调一次（含行尾那个字段）。
+    // 返回错误时词法器状态不可信，调用方应丢弃。
+    [[nodiscard]] Status feed(std::string_view chunk, const FieldCallback& on_field);
+
+    // 收尾：未闭合引号报错；否则把最后一段无换行结尾的字段/记录交出去。
+    // 可以在没有 feed 的情况下直接调用（空输入 → 不产生字段）。
+    [[nodiscard]] Status finish(const FieldCallback& on_field);
+
+    // 已完成的记录数（含 finish 交出的最后一条）。
+    [[nodiscard]] std::size_t rows() const noexcept { return rows_; }
+    // 当前所在行号（1 起）。
+    [[nodiscard]] std::size_t line() const noexcept { return row_; }
+
+private:
+    enum class State : unsigned char {
+        Begin,         // 记录/字段起点
+        Unquoted,      // 引号外字段
+        Quoted,        // 引号内
+        QuoteInQuoted, // 引号内刚读到 "（可能是转义或结束）
+        AfterQuoted,   // 闭合引号后到分隔符之间的宽容吸收
+    };
+
+    Status emit_field(std::string_view tail, bool quoted, const FieldCallback& on_field);
+    Status end_row(const FieldCallback& on_field);
+    Status push_pending(char c) noexcept;
+
+    CsvLexerOptions options_;
+    State state_ = State::Begin;
+    std::string pending_;          // 跨块/引号字段的暂存（clear 不释放容量）
+    bool pending_active_ = false;  // pending_ 是否代表一个已开始的字段
+    bool skip_lf_ = false;         // 上一字节是 \r，紧随的 \n 属于同一个行尾
+    std::size_t row_ = 1;
+    std::size_t column_ = 1;
+    std::size_t rows_ = 0;
+    std::size_t row_fields_ = 0;   // 本记录已交出字段数（判断空行）
+};
+
+// 链路胶水：把字节流一路喂进词法器（文档里的「stream → csv_lexer」接线）。
+// 词法器由调用方按需构造（options 在构造时给），这里只负责"读块 → feed → finish"。
+// 分块读由流自己负责，不进 buffer_pool。
+template <ByteStream S>
+Status lex_csv_stream(S& stream, CsvLexer& lexer, const CsvLexer::FieldCallback& on_field) {
+    Chunk chunk;
+    while (stream.read_chunk(chunk)) {
+        if (const Status st = lexer.feed(chunk, on_field); st != ErrorCode::Ok) return st;
+    }
+    return lexer.finish(on_field);
+}
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/file_stream.hpp =====
+// io/file_stream.hpp —— 本地文件字节流（L2）
+//
+// 两条读取路径，**互斥**（这是本文件的核心决策）：
+//   1. mmap 路径（默认优先）：整个文件映射进地址空间，read_chunk 直接把映射区的
+//      一段视图交出去，whole() 给出全量 span。零拷贝、零额外缓冲、**不经 buffer_pool**。
+//   2. 分块路径（兜底）：mmap 不可用（空文件、管道、/proc 类特殊文件、平台限制）时，
+//      退回 64KB 缓冲反复 fread。Chunk 只在下次 read_chunk 前有效。
+//
+// 为什么不用 std::ifstream：GB 级 CSV 用 iostream 读要走 streambuf 的逐字符拷贝，
+// 比 raw fread 慢一个量级；而且拿不到「整文件已就绪的连续地址」这件事，mmap 省掉的
+// 正是那一次全量拷贝。
+//
+// 中文路径：Windows 侧用 CreateFileW（UTF-8 → UTF-16 在 cpp 内转换），POSIX 侧直接
+// ::open。公开头里没有任何平台 #ifdef。
+
+
+
+namespace termchart::io {
+
+class TERMCHART_API FileStream {
+public:
+    // 打开文件。prefer_mmap=false 强制走分块路径（测试两条路径等价性用）。
+    // 失败返回 ErrorCode::IoError。
+    [[nodiscard]] static Result<FileStream> open(const std::string& path,
+                                                 std::size_t chunk = kDefaultChunkSize,
+                                                 bool prefer_mmap = true);
+
+    FileStream() noexcept = default;
+    ~FileStream() noexcept;
+    FileStream(FileStream&& other) noexcept;
+    FileStream& operator=(FileStream&& other) noexcept;
+    FileStream(const FileStream&) = delete;
+    FileStream& operator=(const FileStream&) = delete;
+
+    [[nodiscard]] bool read_chunk(Chunk& out) noexcept;
+    [[nodiscard]] bool eof() const noexcept;
+    [[nodiscard]] StreamKind kind() const noexcept {
+        return mapped_ ? StreamKind::FileMapped : StreamKind::File;
+    }
+
+    // mmap 模式下返回整个文件（一次给出，不消耗游标）；分块模式下为空 span。
+    [[nodiscard]] std::span<const char> whole() const noexcept;
+
+    [[nodiscard]] bool is_mapped() const noexcept { return mapped_; }
+    [[nodiscard]] std::size_t size() const noexcept { return size_; }
+    // 分块模式已消费字节数；mmap 模式等于游标位置。
+    [[nodiscard]] std::size_t position() const noexcept { return pos_; }
+
+    void close() noexcept;
+
+private:
+    void release() noexcept;  // 幂等释放（映射/文件句柄/缓冲）
+    bool map_file(const std::string& path) noexcept;
+    bool open_buffered(const std::string& path) noexcept;
+
+    // 平台句柄（POSIX: 映射地址；Win32: file handle）。void* 让公开头保持零 #ifdef。
+    void* map_view_ = nullptr;
+    void* file_handle_ = nullptr;
+    void* map_handle_ = nullptr;
+    std::size_t size_ = 0;
+    std::size_t pos_ = 0;          // 已交出字节数
+    std::vector<char> buf_;        // 分块模式缓冲
+    std::size_t buf_len_ = 0;
+    std::size_t chunk_ = kDefaultChunkSize;
+    bool mapped_ = false;
+    bool open_ = false;
+};
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/memory_stream.hpp =====
+// io/memory_stream.hpp —— 内存字节流（L2）
+//
+// 用途：内置数据、测试数据、已解码的 HTTP body。不涉及 I/O，read_chunk 只是把
+// 视图切成若干块交给调用方，因此「跨块」行为可以用极小 chunk 精确测出来。
+//
+// 两种所有权：
+//   * MemoryStream(std::string_view) —— 不拥有，调用方保证 bytes 活到流析构；
+//   * MemoryStream(std::string)      —— 拥有（move 进来），视图指向自身缓冲，
+//     因此本类 move 之后会重建视图，不会悬垂。
+
+
+
+namespace termchart::io {
+
+class TERMCHART_API MemoryStream {
+public:
+    // 不拥有。chunk 决定每次 read_chunk 交出的最大字节数。
+    explicit MemoryStream(std::string_view bytes,
+                          std::size_t chunk = kDefaultChunkSize) noexcept;
+
+    // 拥有（move）。视图指向内部缓冲，类被移动后自动重建。
+    explicit MemoryStream(std::string bytes, std::size_t chunk = kDefaultChunkSize);
+
+    MemoryStream(MemoryStream&& other) noexcept;
+    MemoryStream& operator=(MemoryStream&& other) noexcept;
+    MemoryStream(const MemoryStream&) = delete;
+    MemoryStream& operator=(const MemoryStream&) = delete;
+    ~MemoryStream() = default;
+
+    [[nodiscard]] bool read_chunk(Chunk& out) noexcept;
+    [[nodiscard]] bool eof() const noexcept { return pos_ >= view_.size(); }
+    [[nodiscard]] StreamKind kind() const noexcept { return StreamKind::Memory; }
+
+    // 剩余未读字节数。
+    [[nodiscard]] std::size_t remaining() const noexcept { return view_.size() - pos_; }
+    // 原始源（含已读部分）；调用方只读。
+    [[nodiscard]] std::string_view view() const noexcept { return view_; }
+
+    // 回到开头（测试与多趟扫描用）。
+    void rewind() noexcept { pos_ = 0; }
+
+private:
+    void rebind() noexcept;  // 拥有模式下把 view_ 指回 owned_
+
+    std::string owned_;         // 拥有模式的数据
+    std::string_view view_;     // 指向 owned_ 或外部 bytes
+    std::size_t pos_ = 0;
+    std::size_t chunk_ = kDefaultChunkSize;
+    bool owns_ = false;
+};
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/stdin_stream.hpp =====
+// io/stdin_stream.hpp —— 标准输入字节流（L2）
+//
+// 场景：`cat data.csv | ./chart`、CI 里的 heredoc、宿主把数据从管道灌进来。
+//
+// 三个约定：
+//   * 不假设 stdin 可 seek，也不缓存整段：只按 chunk 反复 fread；
+//   * 不做「读一行」语义（那是 io/line_reader.hpp 的 LineReader 的活），本类只给字节块；
+//   * 构造时可以注入 FILE*，测试无需真重定向 stdin。
+
+
+
+namespace termchart::io {
+
+class TERMCHART_API StdinStream {
+public:
+    // 默认包装 stdin。
+    StdinStream() noexcept;
+    // 注入任意可读 FILE*（测试用临时文件/管道）；不拥有，不 fclose。
+    explicit StdinStream(std::FILE* file, std::size_t chunk = kDefaultChunkSize) noexcept;
+
+    StdinStream(StdinStream&& other) noexcept;
+    StdinStream& operator=(StdinStream&& other) noexcept;
+    StdinStream(const StdinStream&) = delete;
+    StdinStream& operator=(const StdinStream&) = delete;
+
+    [[nodiscard]] bool read_chunk(Chunk& out) noexcept;
+    [[nodiscard]] bool eof() const noexcept { return eof_; }
+    [[nodiscard]] StreamKind kind() const noexcept { return StreamKind::Stdin; }
+
+private:
+    std::FILE* file_ = nullptr;
+    std::vector<char> buf_;
+    std::size_t chunk_ = kDefaultChunkSize;
+    bool eof_ = false;
+};
+
+}  // namespace termchart::io
+
+// ===== include/termchart/io/text_decode.hpp =====
+// io/text_decode.hpp —— 字节 → 文本（L2）
+//
+// 只做一件事：判断这段字节是不是合法 UTF-8，并给出**可以直接读的文本视图**。
+// 不做 Unicode 排版、不做归一化、不做 BOM 语义（BOM 由 csv/json 各自按需跳过）。
+//
+// 零拷贝口径（性能关键）：
+//   * 合法 UTF-8 → `DecodedText::text` 直接指向入参 bytes，**不拷进 std::string**；
+//   * 非法序列 → 按 U+FFFD 替换写进调用方给的 scratch，text 指向 scratch。
+// 因此返回值里的 view 有效期 = min(bytes, scratch) 的有效期，调用方负责别提前释放。
+//
+// 严格模式（DecodeMode::Strict）遇到非法序列返回 ErrorCode::MalformedUtf8，
+// 用于「必须干净」的输入（配置文件、DSL 源）；默认是 Replace，因为真实 CSV 里
+// 乱码很常见，崩掉不如替换成 并在诊断里说明。
+//
+// 实现复用 util/utf8.hpp 的解码器：UTF-8 的边界规则（超长编码、代理区、截断）
+// 只允许有一份实现，本文件不重复实现解码。
+
+
+
+namespace termchart::io {
+
+enum class DecodeMode : unsigned char {
+    Replace = 0,  // 非法序列 → U+FFFD（默认）
+    Strict = 1,   // 非法序列 → MalformedUtf8
+};
+
+struct DecodedText {
+    std::string_view text;      // 合法时指向输入；替换时指向 scratch
+    bool replaced = false;      // 是否发生过替换（有替换就说明数据有脏字节）
+    std::size_t replaced_count = 0;  // 替换了几处（每一处 = 一个 U+FFFD）
+};
+
+// 纯 ASCII 快路径：整段都 < 0x80 时无需走 UTF-8 解码（常见于数字表）。
+[[nodiscard]] TERMCHART_API bool is_ascii(std::string_view bytes) noexcept;
+
+// 是否整体合法（转发 util::utf8::is_valid，保留本层调用入口，不重复实现）。
+[[nodiscard]] TERMCHART_API bool is_valid_utf8(std::string_view bytes) noexcept;
+
+// 解码。严格模式下非法返回 MalformedUtf8；替换模式下永不失败（scratch 用作中转）。
+[[nodiscard]] TERMCHART_API Result<DecodedText> decode_text(
+    std::string_view bytes, std::string& scratch,
+    DecodeMode mode = DecodeMode::Replace) noexcept;
 
 }  // namespace termchart::io
 
@@ -22691,7 +23419,6 @@ private:
 //   * Mailbox<T> —— 类型化单值信箱：最新值语义（后写覆盖未消费旧值），
 //     适合"最新状态"型数据（鼠标位置、当前尺寸）。模板部分只能住在头文件。
 
-#include <deque>
 
 
 namespace termchart::app {

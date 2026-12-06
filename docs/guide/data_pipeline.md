@@ -47,10 +47,40 @@ CRLF、双引号转义（含 `""`）。`CsvOptions` 可显式指定 delimiter �
 完整 JSON 解析器（嵌套/转义/深度与体积上限/行列诊断）。`dsl/json.hpp` 是它的
 兼容 shim（`using` 别名），两份用法等价。
 
-### 流式读取（`io/stream.hpp`）
+### 流式读取（`io/line_reader.hpp`）
 
 `LineReader`：64KB 分块 + 超长行 compact/翻倍路径，GB 级文件不 OOM。
 `LineReader::open(path)` 走 `Result`，`LineReader::from_string(...)` 供测试。
+行尾口径统一为 `\n` / `\r\n` / 单独 `\r`，交出的行不含行尾符（残留 `\r` 会让后续
+`from_chars`/`stod` 直接失败）。**用途收窄**：只服务无引号语义的纯行文本，不要拿它当
+CSV/JSON 的前置喂料器——先按行切会把引号内的换行切坏。
+
+### 字节流与增量词法（`io/stream_base.hpp` + `io/*_stream.hpp` + `io/*_lexer.hpp`）
+
+IO 层内部的"字节 → 文本/token"管道，由四段组成：
+
+| 段落 | 头文件 | 说明 |
+| --- | --- | --- |
+| 流契约 | `io/stream_base.hpp` | `Chunk = std::string_view`、`ByteStream` concept（`read_chunk/eof/kind`）、`read_all` |
+| 三个源 | `io/memory_stream.hpp` / `io/file_stream.hpp` / `io/stdin_stream.hpp` | 内存（view 或拥有）、文件（mmap 零拷贝 / 分块 fread 兜底）、stdin（可注入 `FILE*`） |
+| 增量词法 | `io/csv_lexer.hpp` / `io/json_lexer.hpp` | CSV 认得引号内换行与 `""`，跨块续接；JSON 只分词不建树，深度上限防打爆调用栈 |
+| 辅助 | `io/text_decode.hpp` / `io/binary_reader.hpp` / `io/buffer_pool.hpp` / `io/char_predicate.hpp` | 文本编码判定与非法字节替换、二进制定长读取（大小端 + 浮点位重解释）、块缓冲复用、ASCII 字符分类 |
+
+`Chunk` 生命周期只到下一次 `read_chunk` 为止，跨块必须自己拷贝；`CsvLexer` 内部已经处理了
+这件事（引号字段与跨块字段进内部暂存，回调里拿到的 `string_view` 是完整字段）。
+`lex_csv_stream(stream, lexer, callback)` 是"读块 → feed → finish"的一行式接线：
+
+```cpp
+#include "termchart/io/csv_lexer.hpp"
+
+termchart::io::CsvLexer lexer({});
+termchart::io::MemoryStream stream(text, 4096);
+if (const auto st = termchart::io::lex_csv_stream(stream, lexer, [](const auto& field) {
+        use(field.text, field.row, field.column, field.quoted);
+    }); st != termchart::ErrorCode::Ok) {
+    // ErrorCode::ParseError（引号未闭合）/ OutOfRange（单字段超限）
+}
+```
 
 ## data：数据加工
 
