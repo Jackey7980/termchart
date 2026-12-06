@@ -65,14 +65,27 @@ public:
 
     [[nodiscard]] static constexpr Style plain() noexcept { return Style{}; }
 
+    // 设置单一属性位
     constexpr Style& set_attr(Attr attr, bool on = true) noexcept {
         attrs_ = on ? (attrs_ | mask_of(attr)) : without(attrs_, attr);
         return *this;
     }
+    // 设置多个属性位
+    constexpr Style& set_attrs(AttrMask attrs) noexcept {
+        attrs_ = attrs;
+        return *this;
+    }
+    // 设置多个属性位（开关）
+    constexpr Style& set_attrs(AttrMask attrs, bool on) noexcept {
+        attrs_ = on ? (attrs_ | attrs) : (attrs_ & ~attrs);
+        return *this;
+    }
+    // 设置前景色
     constexpr Style& set_fg(Color color) noexcept {
         fg_ = color;
         return *this;
     }
+    // 设置背景色
     constexpr Style& set_bg(Color color) noexcept {
         bg_ = color;
         return *this;
