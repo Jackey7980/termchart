@@ -1,13 +1,24 @@
 #include "partition_tree.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <initializer_list>
 #include <utility>
+#include <cstdio>
 
 #include "../entropy/cdf_manager.hpp"
 
 namespace termchart::media::encoder::av1 {
 namespace {
+
+// 临时对拍 trace：TERMCHART_AV1_TRACE=1 时打印 partition 层写符号后的 rng。
+inline void ptrace(int mi_row, int mi_col, int size_log2, int idx, int type,
+                   unsigned rng) {
+    if (std::getenv("TERMCHART_AV1_TRACE")) {
+        std::fprintf(stderr, "PTREE r=%d c=%d sz=%d idx=%d type=%d rng=%u\n",
+                     mi_row, mi_col, size_log2, idx, type, rng);
+    }
+}
 
 constexpr int kTop = 32768;
 
@@ -195,6 +206,7 @@ PartitionNode write_partition_tree(RangeEncoder& enc, PartitionCdf cdf,
         if (cdf) {
             const int idx = ctx.index(mi_row, mi_col, 3);
             write_symbol(enc, cdf[4][idx & 3], 4, 0);
+            ptrace(mi_row, mi_col, size_log2, idx, 0, enc.range());
         }
         ctx.update(mi_row, mi_col, size_log2, size_log2);
         if (leaf_writer) leaf_writer(node);
@@ -230,6 +242,8 @@ PartitionNode write_partition_tree(RangeEncoder& enc, PartitionCdf cdf,
     } else {
         write_symbol(enc, row, symbol_length(size_log2),
                      static_cast<int>(node.type));
+        ptrace(mi_row, mi_col, size_log2, idx, static_cast<int>(node.type),
+               enc.range());
     }
 
     auto children = make_children(node);

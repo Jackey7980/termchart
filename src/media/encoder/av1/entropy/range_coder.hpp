@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace termchart::media::encoder::av1 {
@@ -33,6 +34,10 @@ public:
 
     // 布尔符号：f_one 是 bit == 1 的概率（Q15，1..32767）。
     void write_bool(int bit, unsigned f_one);
+
+    // 该编码器内某个 CDF 表的可变影副本（首次按地址复制 n+1 项，含表尾 count）。
+    // 每帧新建编码器即自动重置，等价 dav1d 每帧把 ts->cdf 复位到默认表。
+    std::vector<std::uint16_t>& cdf_shadow(const std::uint16_t* cdf, int n);
 
     // 刷出剩余区间，返回完整字节流；重复调用返回同一结果。
     std::string finish();
@@ -52,6 +57,7 @@ private:
     int cnt_ = -9;  // low 中的有效位数，初值 -9（跨过零位后即一个字节 + 一个进位位）
     bool finished_ = false;
     std::string result_;
+    std::unordered_map<const std::uint16_t*, std::vector<std::uint16_t>> cdf_shadow_;
 };
 
 class RangeDecoder {

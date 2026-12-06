@@ -23,13 +23,14 @@ inline constexpr std::uint16_t kEobHiBitLuma[9][2] = {
     {16384, 0},
     {16384, 0},
 };
-// dav1d 默认 CDF 的原始 Q15 累积值；RangeEncoder 直接用 cdf 作为分界，
-// 不能写成 32768 - cdf（那会把符号概率反过来）。
+// eob_base_tok[qctx=2]，3 符号 + 结尾 0。dav1d cdf.c 里写的是累积概率
+// CDF2(18049,30489) 等，必须取 32768 - x 变成 write_symbol 用的逆累积，
+// 与 kBaseTokLuma 同一口径（逆累积必须单调递减）。
 inline constexpr std::uint16_t kEobBaseTokLuma[4][4] = {
-    {18049, 30489, 0, 0},
-    {31706, 32286, 0, 0},
-    {32163, 32473, 0, 0},
-    {31550, 32184, 0, 0},
+    {14719, 2279, 0, 0},
+    {1062, 482, 0, 0},
+    {605, 295, 0, 0},
+    {1218, 584, 0, 0},
 };
 inline constexpr std::uint16_t kBaseTokLuma[41][4] = {
     {23064, 15474, 11636, 0},

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <limits>
 #include <utility>
@@ -239,6 +240,19 @@ LumaChoice eval_luma_mode(const EncCommon& enc, const SideCtx& ctx, int px, int 
     av1_forward_transform_2d(residual.data(), fwd, kBlock, kBlock, Av1Transform1d::Dct,
                              Av1Transform1d::Dct);
 
+    if (std::getenv("TERMCHART_AV1_STATS") && x < 16 && y < 16) {
+        int rmax = 0, fmax = 0;
+        std::int64_t rabs = 0;
+        for (int i = 0; i < 64; ++i) {
+            rmax = std::max(rmax, std::abs(residual[static_cast<std::size_t>(i)]));
+            rabs += std::abs(residual[static_cast<std::size_t>(i)]);
+            fmax = std::max(fmax, std::abs(static_cast<int>(fwd[i])));
+        }
+        std::fprintf(stderr,
+                     "AV1RES x=%d y=%d m=%d dc=%d ac=%d rmax=%d rabs=%lld fmax=%d src0=%d pred0=%d\n",
+                     x, y, mode, enc.q.dc, enc.q.ac, rmax, static_cast<long long>(rabs), fmax,
+                     src_buf[0], static_cast<int>(pred[0]));
+    }
     LumaChoice choice;
     choice.mode.y_mode = mode;
     choice.mode.uv_mode = kModeDc;
@@ -552,6 +566,13 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
                                 // ② NONE：上下文回到单元起点，再评估单个 16x16 块
                                 snap.restore(ctx);
                                 const Unit16Choice u = eval_unit16(enc, ctx, px, py);
+                                if (std::getenv("TERMCHART_AV1_STATS") && px < 32 && py < 32)
+                                    std::fprintf(stderr,
+                                                 "AV1COST px=%d py=%d split=%lld none=%lld split_skip=%d%d%d%d\n",
+                                                 px, py, static_cast<long long>(split_cost),
+                                                 static_cast<long long>(u.cost),
+                                                 blocks[0].skip, blocks[1].skip, blocks[2].skip,
+                                                 blocks[3].skip);
                                 if (u.cost < split_cost) {
                                     plan.split16[unit] = 0;
                                     BlockMode8x8 m;
@@ -607,6 +628,19 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
 
     result.recon = std::move(rec);
     result.tile_data = write_tile_group_intra_frame(plan);
+    if (const char* dbg = std::getenv("TERMCHART_AV1_STATS")) {
+        (void)dbg;
+        int skips = 0, total = 0, maxmag = 0;
+        for (const auto& unit_blocks : plan.blocks16) {
+            for (const auto& b : unit_blocks) {
+                ++total;
+                skips += b.skip;
+                for (auto v : b.residual.coeff) maxmag = std::max(maxmag, std::abs(v));
+            }
+        }
+        std::fprintf(stderr, "AV1PLAN skips=%d/%d maxmag=%d units=%zu\n", skips, total,
+                     maxmag, plan.blocks16.size());
+    }
     return result;
 }
 

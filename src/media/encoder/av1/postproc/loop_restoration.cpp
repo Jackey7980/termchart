@@ -38,28 +38,43 @@ void av1_lr_wiener_unit(std::uint8_t* dst, int dst_stride,
                         const std::uint8_t* src, int src_stride,
                         int w, int h, const Av1WienerParams& params) {
     if (w <= 0 || h <= 0) return;
-    if (params.h[0] == 0 && params.h[1] == 0 && params.h[2] == 0 &&
-        params.v[0] == 0 && params.v[1] == 0 && dst != src) {
-        for (int y = 0; y < h; ++y)
-            for (int x = 0; x < w; ++x)
-                dst[y * dst_stride + x] = src[y * src_stride + x];
-        return;
+    // 8-bit 规范常数：水平 (sum + 4) >> 3 钳到 [0, 8191]，竖直 (sum + 1024) >> 11。
+    const int h_sum = params.h[0] + params.h[1] + params.h[2];
+    const int v_sum = params.v[0] + params.v[1] + params.v[2];
+    // 水平：8-bit 路径把「+128 的中心」拆成显式 128*src[x] 与 -2*Σh 两项，
+    // 两者合并后中心系数仍是 128 - 2*(h0+h1+h2)。
+    // 抽头-距离配对按 spec/dav1d 约定：params.h[0] 是 ±3（最外圈），
+    // h[1] 是 ±2，h[2] 是 ±1（见 dav1d filter[0][i] = tap[i] 作用于 x+i-3）。
+    std::vector<std::uint16_t> tmp(static_cast<std::size_t>(w) * h);
+    for (int y = 0; y < h; ++y) {
+        const std::uint8_t* row = src + y * src_stride;
+        for (int x = 0; x < w; ++x) {
+            int sum = 16384 + (128 - 2 * h_sum) * row[x];
+            for (int d = 1; d <= 3; ++d) {
+                const int k = 3 - d;  // 距离 d ↔ 抽头 h[3-d]
+                const int a = at(row, 1, w, 1, x - d, 0);
+                const int b = at(row, 1, w, 1, x + d, 0);
+                sum += params.h[k] * (a + b);
+            }
+            tmp[static_cast<std::size_t>(y * w + x)] = static_cast<std::uint16_t>(
+                std::clamp((sum + 4) >> 3, 0, 8191));
+        }
     }
-    const int fh[7] = {params.h[0], params.h[1], params.h[2],
-                       -2 * (params.h[0] + params.h[1] + params.h[2]),
-                       params.h[2], params.h[1], params.h[0]};
-    const int fv[5] = {params.v[0], params.v[1],
-                       128 - 2 * (params.v[0] + params.v[1]),
-                       params.v[1], params.v[0]};
+    // 竖直：中心 128 - 2*(v0+v1+v2)，输入是上一步的 16-bit 中间结果。
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            int sum = 0;
-            for (int k = 0; k < 5; ++k)
-                for (int j = 0; j < 7; ++j)
-                    sum += fv[k] * fh[j] *
-                           at(src, src_stride, w, h, x + j - 3, y + k - 2);
+            int sum = -262144 + (128 - 2 * v_sum) *
+                                    static_cast<int>(tmp[static_cast<std::size_t>(y * w + x)]);
+            for (int d = 1; d <= 3; ++d) {
+                const int k = 3 - d;
+                const int yy0 = std::clamp(y - d, 0, h - 1);
+                const int yy1 = std::clamp(y + d, 0, h - 1);
+                sum += params.v[k] *
+                       (static_cast<int>(tmp[static_cast<std::size_t>(yy0 * w + x)]) +
+                        static_cast<int>(tmp[static_cast<std::size_t>(yy1 * w + x)]));
+            }
             dst[y * dst_stride + x] = static_cast<std::uint8_t>(
-                std::clamp((sum + (1 << 14)) >> 15, 0, 255));
+                std::clamp((sum + 1024) >> 11, 0, 255));
         }
     }
 }

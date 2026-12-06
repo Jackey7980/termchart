@@ -118,8 +118,13 @@ TEST_CASE("av1: 自适应状态机封装往返且计数饱和") {
         REQUIRE(av1::read_symbol_adaptive(dec, dec_cdf.data(), n) ==
                 static_cast<unsigned>(sym));
 
-    CHECK(enc_cdf == dec_cdf);
-    CHECK(enc_cdf[static_cast<std::size_t>(n)] == 32);
+    // 写端只演进编码器内的影副本，调用方手里的 enc_cdf 保持默认值不动；
+    // 读端直接原地演进 dec_cdf。两者状态必须收敛到同一张表。
+    const auto& shadow = enc.cdf_shadow(enc_cdf.data(), n);
+    CHECK(std::vector<std::uint16_t>(shadow.begin(), shadow.end()) ==
+          std::vector<std::uint16_t>(dec_cdf.begin(), dec_cdf.end()));
+    CHECK(shadow[static_cast<std::size_t>(n)] == 32);
+    CHECK(enc_cdf[static_cast<std::size_t>(0)] == av1::kDefaultCdf.kfym[0][0][0]);
 }
 
 TEST_CASE("av1: 极端偏斜 CDF 的区间切分不吞并符号") {
