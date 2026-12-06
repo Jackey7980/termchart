@@ -21,6 +21,7 @@
 #include "termchart/core/rgb.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/export.hpp"
+#include "termchart/interaction/route.hpp"
 
 namespace termchart::widget {
 
@@ -43,7 +44,7 @@ using termchart::color::ThemePalette;
 // 控件基类。以身份参与控件树与命中测试：禁止拷贝/移动（父子指针与
 // 焦点链都按地址走）。几何与 interaction::immediate 的坐标约定一致——
 // 本层不做"格坐标 → 数据坐标"换算，鼠标格坐标原样进入 hit_test。
-class Widget {
+class Widget : public interaction::RouteNode {
 public:
     explicit Widget(std::string id);
     virtual ~Widget();
@@ -81,6 +82,18 @@ public:
     // 再递归子容器"，从而一次 relayout() 拍平整棵控件树。Widget 基类不定义
     // layout（那是容器的事），所以这里只提供安全的递归落点。
     virtual void relayout() noexcept {}
+
+    // 生命周期钩子（Textual on_mount/on_unmount/on_resize 的 C++ 翻译）。
+    // 默认空实现；set_bounds 在几何实际变化时调用 on_resize。
+    virtual void on_mount() noexcept {}
+    virtual void on_unmount() noexcept {}
+    virtual void on_resize(Rect old_bounds, Rect new_bounds) noexcept {
+        (void)old_bounds;
+        (void)new_bounds;
+    }
+
+    // RouteNode 的默认落点：不捕获、不处理、继续冒泡。子类按需覆写。
+    bool on_event(const interaction::Event&) noexcept override { return false; }
 
 private:
     std::string id_;

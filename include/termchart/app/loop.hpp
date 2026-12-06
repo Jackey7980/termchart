@@ -33,6 +33,18 @@ public:
     // 登记每帧回调，返回 id（从 1 起）；空回调被忽略并返回 0。
     TERMCHART_API std::uint64_t add_tick(TickFn fn);
 
+    // 定时器：基于本循环注入的时钟累计 delta，无新线程、headless 可测。
+    // seconds 非有限或 <= 0 被忽略（返回 0）；id 与 tick 共用同一序列。
+    using TimerFn = std::function<void()>;
+
+    // 周期定时器：每 seconds 秒触发一次；回调内增删定时器只影响下一帧。
+    TERMCHART_API std::uint64_t add_interval(double seconds, TimerFn fn);
+    // 一次性定时器：delay 秒后触发一次，随后自动移除。
+    TERMCHART_API std::uint64_t call_later(double seconds, TimerFn fn);
+    // 返回是否真的删了（不存在 → false）。
+    TERMCHART_API bool remove_timer(std::uint64_t id) noexcept;
+    [[nodiscard]] TERMCHART_API std::size_t timer_count() const noexcept;
+
     // 返回是否真的删了（不存在 → false）。
     TERMCHART_API bool remove_tick(std::uint64_t id);
 
@@ -51,6 +63,7 @@ public:
 
 private:
     [[nodiscard]] double now() const noexcept;
+    void advance_timers(double delta);
 
     ClockFn clock_;
     struct Ticker {
@@ -58,6 +71,13 @@ private:
         TickFn fn;
     };
     std::vector<Ticker> tickers_;
+    struct Timer {
+        std::uint64_t id;
+        double remaining;
+        double interval;  // 0 = one-shot
+        TimerFn fn;
+    };
+    std::vector<Timer> timers_;
     std::uint64_t next_id_ = 1;
     std::uint64_t iterations_ = 0;
     double max_delta_ = 0.1;

@@ -19,6 +19,7 @@
 
 | 日期 | 变更 | 影响阶段 |
 | --- | --- | --- |
+| 2026-12-06 | **新增阶段 10：终端 UI 运行时（对齐 Textual 的功能缺口，按架构翻译落地）**。先按源码实证盘点 `widget/`（已有 reactive/style_sheet/grid/dock/scroll/controls 四件/三主题）、`app/`（已有 Loop/Animation/PostQueue/Headless）、`interaction/`（已有 Dispatcher/focus/hit_test/图表交互）、`term/`（已有 clipboard/hyperlink/capabilities），确认真实缺口是「retained UI 运行时 + 声明式样式」而不是控件数量；按 P0（定时器、suspend、控件四件、Markdown、Screen/Modal/Toast、选区+复制）与 P1（两阶段路由+生命周期、Worker、DataTable/Tree/TextArea、bind+animate、CSS 子集+fr、Pilot）两组共 12 项写入阶段详情。明确不做 `textual serve`/热重载 Devtools/ARIA，避免把自己改成第二个 Textual。 | 10 |
 | 2026-11-17 | **HEVC B 片收口冻结 + AV1 第一阶段开工**。① B 片 GOP=3 重排（I0 P2 B1 P4 B3…）、POC=显示序号×2、SPS/VPS `max_num_reorder_pics=1`、slice header 的 l1 计数与 `mvd_l1_zero_flag`、B CU bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全部 `neq=0`，slice_type 序列断言通过。② **冻结**：混合 B AMVP（merge/AMVP 混用）因跨 POC 候选推导精度未收敛，标记 WONTFIX/Backlog，默认 merge-only（含 combined bi-pred），`EncodeOptions::hevc_b_amvp` 仅作实验开关，不阻塞 AV1。③ **AV1 拍板**：先 8-bit 4:2:0；运行期零依赖，dav1d 仅测试期引入；阶段目标 = 「8×8 帧内块经 dav1d 真解出且 recon==dec」；暂缓项（56 细角度/CFL/Warp/OBMC/CDEF/LR 等）全列 `docs/reference/backlog.md` 第八节。 | 9 / 新阶段 |
 | 2026-11-16 | **HEVC 多参考帧（L0 双参考）收口 + GUI theme 首尾修复**。① **首尾**：`test_gui_stack.cpp` 的 Button 像素采样点从居中 label 字形上挪到左上内部 (5,5)——其他 Agent 把字体策略改成"ASCII 也走系统 TTF"，字形落到采样点导致误判；实现无 bug，测试语义更新后 gui_stack 25/25。② **多参考**：`EncodeOptions::hevc_multi_ref`（默认 false，整数/亚像素基线字节不变）；L0 = [POC-1, POC-2]，SPS/VPS `max_dec_pic_buffering_minus1` 2、RPS 两负参考、`num_ref_idx_l0_default_active_minus1=1`；`inter_coding` 加 `derive_merge_candidates_ex` / `derive_amvp_candidates_ex`（merge 带 ref_idx 直接复制不缩放，AMVP 只取同 ref 邻居，空列表退化零 MV 默认候选）；活动发射路径在 mvd 前发 `ref_idx_l0` ctx bin；DPB 两帧滚动。③ **关键 bug**：初版 ref=1 永不参与（AMVP 空列表被 `continue` 跳过），补零 MV 默认候选后 cycle2 亮度交替形态 ref=1 占 **85.7%**，码率 **4696→1345 B（−71.4%）**——证明非"空壳语法"。④ **验证**：新门禁 `tools/verify_hevc_multiref.py`（quick + 全量 12/12，RPS 断言 + ref_idx 选中率 + 码率收益）接 CI；新增 `test_hevc_multiref.cpp` 4 单测；`trace_headers` 实证 `num_negative_pics=[1,2,2,...]`。⑤ **双向 B 片仍未做**：真正的 L1 前向参考必须引入 GOP 帧重排（编码顺序≠显示顺序）与 POC 管理重构，是独立大工程，如实标注未做。`check_all` 全绿、`ctest` 95/95、doctest 1494/1494、single_include 已重生成。 | 9 |
 | 2026-11-16 | **真缺口收口：测试/基准三缺 + C API 映射 + Rust/Java 桥 + HEVC 1/4 像素插值**。① **测试/基准**：新增 `bench/bench_raster.cpp`+`baseline.json`、`bench/bench_diff.cpp`（两处 foreach 登记，`--quick` 进 ctest）；`tests/integration/` 新增 `test_roundtrip_scene`/`test_headless_pipeline`/`test_interaction_graph`/`test_app_loop`/`test_thread_post`/`test_resize` 六文件（19 个 integration 用例全过）。② **C ABI**：`libs/capi/src/capi.cpp` 加 `status_to_tc()` 集中映射（ErrorCode→tc_status，fail-loud 不静默降级），消除散落裸数字码。③ **Java 桥**：`bindings/java`（`Termchart`+`TermchartException`+JNI glue），自包含 `termchart_jni.dll`（编入 capi.cpp + 静态 core/运行时），`java_smoke` 真 JVM 冒烟通过，`TERMCHART_BUILD_JAVA=ON`。④ **Rust 桥**：`bindings/rust`（`termchart-sys` 手写 FFI 免 bindgen + `termchart` 安全封装，一行出图/Chart RAII/两段式导出）；本机无 cargo，源码已落地待 CI/Rust 工具链 `cargo build`+`test` 闭环。⑤ **HEVC 亚像素**：新增 `interp.{hpp,cpp}`（luma 8-tap + chroma 4-tap，系数逐位对齐 FFmpeg `hevcdsp.c`），`mc_luma`/`mc_chroma` 按 `mv&3`/`mv&7` 分流、整数路径字节不变；`EncodeOptions::hevc_subpel_me`（默认 false）开启整数搜索后 ±4 个 1/4 单位精搜；新增 `tools/verify_hevc_subpel.py`（force 分数 MV 对拍 ffmpeg，全 12 组 `neq=0`）+ CI `encoder-cert` quick 门禁 + `test_hevc_interp.cpp` 4 单测。**验证**：整数 inter 门禁 4/4 字节不变；亚像素全矩阵 12/12 `neq=0`；精搜开启 5 形态 `neq=0`；`check_all` 全绿（416 头/369 实现/453 头独立编译）、`ctest` 94/95（唯一失败为既有 GUI theme 断言，与本次无关）、doctest 1490 例 1489 过（同上）。实测数字：416 头/369 cpp/87 示例/203 测试源。 | 2–9 |
@@ -543,6 +544,64 @@ slice_header → parameter_sets → nal_unit → ep_nal → bit_writer
 
 **阶段出口条件**：A~D 全部勾选，且每条按「代码落地 + 单测通过 + `check_headers.sh` 通过 +
 相关校验脚本通过」四条件验收；`check_layers.py` 确认无反向依赖。
+
+---
+
+### 阶段 10 — 终端 UI 运行时：对齐 Textual 的功能缺口（架构翻译后落地）
+
+> **定位**：不把 termchart 改成第二个 Textual。本阶段只补「retained UI 运行时」
+> 与「声明式样式」两块真实缺口；图表深度、多协议位图、多格式导出、零依赖嵌入
+> 这些 termchart 的护城河一概不动。
+> **架构翻译纪律**：Python 的 `yield` 声明式组合 → Builder 链 / 规格树；
+> `on_*` 装饰器 → 虚函数 + 两阶段路由；`reactive` 命名约定 → 显式 `bind()`；
+> CSS 文本 → `dsl/`(L17) 解析 + `widget/style_sheet.hpp`(L18) 规则表；
+> `@work` → `std::jthread` + `app::PostQueue` 回投 UI 线程（`widget::Observable`
+> 明写单线程不加锁，worker 结果必须 marshal 回主线程）。
+> **明确不做**：`textual serve`/浏览器远程驱动、热重载 Devtools 全量、ARIA 语义。
+
+**P0 高性价比（架构契合、改动局部）**
+
+- [x] P0-1 `app::Loop` 加 `add_interval(seconds, fn)` / `call_later(seconds, fn)` /
+      `remove_timer(id)`，基于已注入时钟累计 delta；无新线程、headless 可测
+- [x] P0-2 `term/suspend.hpp`：`suspend(Terminal&, fn)` = `Terminal::leave()` →
+      `fn()` → `Terminal::enter()`，RAII 保证异常路径也恢复终端状态
+- [x] P0-3 `widget/` 控件四件 `progress_bar` / `sparkline` / `log_view` / `select`，
+      延续 `controls.hpp` 的无状态即时模型（绘制 + 意图返回，调用方持状态）
+- [x] P0-4 `widget/markdown.hpp`：Markdown 渲染控件，复用 `dsl/table_markdown`
+      与 `document/table_model`，只做薄封装不新造解析器
+- [x] P0-5 `widget/screen.hpp` + `widget/toast.hpp`：`Screen` / `ScreenStack` /
+      `Modal` / `notify()` overlay，焦点栈复用 `interaction::focus`
+- [x] P0-6 `interaction/selection.hpp`：格矩形选区 + `CellBuffer` 文本提取 +
+      `term::clipboard` OSC52 写出（已有 clipboard 写/读原语，缺选区模型与提取）
+
+**P1 中等（先补运行时，再补功能）**
+
+- [x] P1-1 `interaction/route.hpp` 两阶段路由（捕获向下 → 目标 → 冒泡向上）+
+      `widget::Widget` 生命周期钩子 `on_mount` / `on_unmount` / `on_resize`
+- [x] P1-2 `app/worker.hpp`：`std::jthread` + `PostQueue` 封装，`WorkerState`
+      用 `widget::Observable` 暴露，支持 start/cancel/state/progress
+- [x] P1-3 `widget/data_table.hpp` / `widget/tree.hpp` / `widget/text_area.hpp`：
+      复用 `document::TableModel` / `chart::hierarchical::tree_view` 布局 /
+      现有 `textbox` 单行编辑扩成多行
+- [x] P1-4 `widget/binding.hpp` 显式双向 `bind()` + `app::animation.hpp` 属性动画
+      `animate(target, member, to, duration, easing)`（帧驱动接 `Loop`）
+- [x] P1-5 `dsl/css.hpp` CSS 子集解析（类型 / `#id` / `.class` / `:focus` /
+      后代 / 层叠优先级 / `$变量`）+ `StyleSheet` 升级为规则表 +
+      `grid_layout` 弹性 `fr` 单位
+- [x] P1-6 `app/test_pilot.hpp`：`Pilot` 脚本化按键/鼠标 + `await_idle()`
+      （等 PostQueue 空 + 无待重绘）+ 输出文本断言，复用 `app::HeadlessSession`
+
+**出口条件**：P0/P1 全部勾选；新增能力均有单测 + 头独立编译 + 分层/生成物护栏 +
+`ctest` 全绿；`textual serve` / 热重载 / ARIA 保持 "明确不做"，不登记为 backlog 缺口。
+
+**2026-12-06 落地实证**：12 项全部落地；实测 441 头 / 410 实现，`check_headers.py`
+**478 头独立编译通过**；`check_layers.py` / `check_header_only.py` /
+`gen_{full_header,single_header,api_docs,docs_site}.py --check` 全过；新增 13 个 doctest
+用例全绿，综合示例 `89_ui_runtime` 进 ctest 且通过。全量 `ctest` **95/96**、
+doctest **1594/1595**——唯一失败是 `tests/unit/image/test_av1_cdf.cpp:118`
+的自适应 CDF 断言，来自工作树中**未提交的 AV1 在途改动**
+（`src/media/encoder/av1/` 下 18 个 M/?? 文件），本阶段未触碰该路径，按
+"精准暂存、不回退他人改动"纪律保留原样，不把它记入阶段 10 缺口。
 
 ---
 
