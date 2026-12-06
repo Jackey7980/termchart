@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 424 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 441 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -3001,14 +3001,27 @@ public:
 
     [[nodiscard]] static constexpr Style plain() noexcept { return Style{}; }
 
+    // 设置单一属性位
     constexpr Style& set_attr(Attr attr, bool on = true) noexcept {
         attrs_ = on ? (attrs_ | mask_of(attr)) : without(attrs_, attr);
         return *this;
     }
+    // 设置多个属性位
+    constexpr Style& set_attrs(AttrMask attrs) noexcept {
+        attrs_ = attrs;
+        return *this;
+    }
+    // 设置多个属性位（开关）
+    constexpr Style& set_attrs(AttrMask attrs, bool on) noexcept {
+        attrs_ = on ? (attrs_ | attrs) : (attrs_ & ~attrs);
+        return *this;
+    }
+    // 设置前景色
     constexpr Style& set_fg(Color color) noexcept {
         fg_ = color;
         return *this;
     }
+    // 设置背景色
     constexpr Style& set_bg(Color color) noexcept {
         bg_ = color;
         return *this;
@@ -8381,9 +8394,9 @@ template <typename AccumType>
 // ===== include/termchart/media/image/bitmap.hpp =====
 // bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
 //
-// 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 image/png 都
+// 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 media/image/png 都
 // 面向它。通道数为 3（RGB）或 4（RGBA）；行按通道紧致对齐，row_bytes() 即步长。
-// 标量强度场是另一种东西，见 image/field.hpp（raster 的输入）。
+// 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
 // 纯值类型，列入 header_only。
 
 
@@ -8870,7 +8883,7 @@ private:
 // field.hpp —— 光栅器消费的标量强度场（FloatField）
 //
 // raster/ 的所有光栅器都把"连续标量场"当成输入：场里每格是一个 0..1 的强度
-// （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 image/bitmap.hpp
+// （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 media/image/bitmap.hpp
 // 的彩色像素缓冲），因此单独成文件，避免一个 bitmap.hpp 既当像素又当标量。
 // 纯值类型（无虚函数、无堆外状态），列入 header_only。
 
@@ -10524,6 +10537,26 @@ TERMCHART_API TerminalOptions apply(const TerminalOptions& options,
 
 }  // namespace termchart::term
 
+// ===== include/termchart/term/suspend.hpp =====
+// suspend.hpp —— 把终端控制权临时还给外部程序
+//
+// 翻译自 Textual 的 App.suspend()：退出交替屏幕/raw/隐藏光标/鼠标模式 →
+// 执行外部命令（shell、编辑器、分页器）→ 重新进入并恢复先前状态。
+// C++ 侧没有全局 App/终端单例，因此显式传入持有状态的 Terminal；这与
+// term/terminal.hpp 的"唯一持有终端状态"纪律一致。
+
+
+
+namespace termchart::term {
+
+// 同步挂起：leave() → body() → enter()。body 抛异常或提前返回时由 RAII
+// guard 保证 enter() 仍被调用（恢复失败不覆盖原异常）。body 为空是 no-op，
+// 返回进入后的状态（未 entered 的 Terminal 会按 enter() 的正常语义处理）。
+[[nodiscard]] TERMCHART_API Status suspend(Terminal& terminal,
+                                            const std::function<void()>& body);
+
+}  // namespace termchart::term
+
 // ===== include/termchart/term/waker.hpp =====
 // waker.hpp —— 跨线程唤醒原语
 //
@@ -10741,7 +10774,7 @@ private:
 // 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 //
 // 注：iTerm2 内联图像只认 PNG 负载（原始 RGBA 不被识别），其编码器
-// （protocol/iterm2_inline.hpp）建立在内置的 image/png_encode 之上。
+// （protocol/iterm2_inline.hpp）建立在内置的 media/image/png_encode 之上。
 
 
 
@@ -10833,7 +10866,7 @@ public:
 // iterm2_inline.hpp —— iTerm2 内联图像协议（OSC 1337）
 //
 // iTerm2（及其兼容终端 WezTerm 等）只认 **PNG** 负载：原始 RGBA 不会被识别，
-// 因此本编码器建立在内置的 image/png_encode 之上。
+// 因此本编码器建立在内置的 media/image/png_encode 之上。
 //
 // 序列形状（BEL 结束）：
 //   ESC ] 1337 ; File = inline=1;size=<PNG字节数>;width=<w>px;height=<h>px : <base64> BEL
@@ -10900,7 +10933,8 @@ public:
 //   * 本文件工作在**格**粒度：一个浮点坐标落到哪一格，就写那一格；
 //   * 子像素（一格内 2×4 盲文点、半块上下双色）是 raster/ 的事——阶段 7 接入后
 //     draw_line / fill_rect 会转而调用光栅器，本文件的对外接口**不变**。
-// 因此这里的图元字符是"占位级"的（线用 '*'、填充用 █），不是最终观感。
+// 因此填充仍是 '█'；正交折线由 draw_polyline 按邻接方向合成 ┌┐└┘├┤┬┴┼，
+// 单段 draw_line 保持 '*'（调用方显式指定字符）。
 
 
 
@@ -10927,6 +10961,14 @@ public:
     TERMCHART_API void fill_rect(Rect rect, char32_t cp, const Style& style = Style{}) noexcept;
     TERMCHART_API void draw_line(Point from, Point to, char32_t cp,
                                  const Style& style = Style{}) noexcept;
+
+    // 轴对齐折线：按每格的邻接方向合成方块字符（直角 ┌┐└┘、T 形 ├┤┬┴、交叉 ┼）。
+    // 多次调用可在同一格累积方向，交叠处自动升级成 ┼；非轴对齐段用 diagonal_cp 回退。
+    TERMCHART_API void draw_polyline(const std::vector<Point>& points,
+                                     detail::BoxWeight weight = detail::BoxWeight::Light,
+                                     char32_t diagonal_cp = U'*',
+                                     const Style& style = Style{}) noexcept;
+
     TERMCHART_API void draw_text(Point at, std::string_view text,
                                  const Style& style = Style{}) noexcept;
 
@@ -18778,6 +18820,35 @@ private:
 
 }  // namespace termchart::interaction
 
+// ===== include/termchart/interaction/route.hpp =====
+// route.hpp —— 两阶段事件路由（捕获向下 → 目标 → 冒泡向上）
+//
+// Textual 的 message pump 有 capture/bubble 两趟；termchart 的 Dispatcher 是
+// 单阶段"订阅顺序 + 消费即停"。本文件补一个不依赖 widget(L18) 的纯路由接口：
+// interaction(L15) 只认识路径上的节点，Widget 在 L18 实现该接口。
+// 路径由调用方给出（根 → 叶），本文件不负责控件树遍历。
+
+
+
+namespace termchart::interaction {
+
+class RouteNode {
+public:
+    virtual ~RouteNode() = default;
+    // 捕获趟（根→叶）：返回值 true 表示已消费，路由立即结束。
+    virtual bool on_capture(const Event&) noexcept { return false; }
+    // 目标处理：叶节点收到事件，返回 true 表示消费、停止冒泡。
+    virtual bool on_event(const Event&) noexcept { return false; }
+    // 冒泡趟（叶的父→根）：无法被捕获趟消费的事件才走这里。
+    virtual void on_bubble(const Event&) noexcept {}
+};
+
+// path 顺序：根在前、目标在后。空路径返回 false。
+[[nodiscard]] TERMCHART_API bool dispatch_two_phase(const std::vector<RouteNode*>& path,
+                                                     const Event& event) noexcept;
+
+}  // namespace termchart::interaction
+
 // ===== include/termchart/interaction/select.hpp =====
 // select.hpp —— 框选状态机（按下 → 拖动 → 松开/取消，纯几何，不吃 Event）
 //
@@ -18843,6 +18914,47 @@ private:
     bool dragging_ = false;
     bool has_rect_ = false;
 };
+
+}  // namespace termchart::interaction
+
+// ===== include/termchart/interaction/selection.hpp =====
+// selection.hpp —— 终端格矩形文本选区 + OSC52 复制
+//
+// Textual 的拖选/双击选词在 C++ 侧翻译为"格坐标矩形选区"：按下起点、拖拽
+// 更新终点、松手定稿；提取按行拼接（含空格、跳过宽字符续接格 U'\0'）。
+// 复制只生成 OSC52 序列（term::clipboard 已有写/读原语），是否生效由终端决定。
+
+
+
+namespace termchart::interaction {
+
+struct TextSelection {
+    std::uint32_t x0 = 0;
+    std::uint32_t y0 = 0;
+    std::uint32_t x1 = 0;
+    std::uint32_t y1 = 0;
+    bool active = false;
+
+    [[nodiscard]] bool empty() const noexcept;
+    [[nodiscard]] std::uint32_t left() const noexcept;
+    [[nodiscard]] std::uint32_t right() const noexcept;
+    [[nodiscard]] std::uint32_t top() const noexcept;
+    [[nodiscard]] std::uint32_t bottom() const noexcept;
+    [[nodiscard]] bool contains(std::uint32_t x, std::uint32_t y) const noexcept;
+};
+
+void begin_selection(TextSelection& selection, Point at) noexcept;
+void update_selection(TextSelection& selection, Point at) noexcept;
+void end_selection(TextSelection& selection) noexcept;
+
+// 从画布提取选区文本（UTF-8，逐行 '\n' 分隔；越界部分裁剪）。
+[[nodiscard]] TERMCHART_API std::string extract_text(const canvas::Canvas& canvas,
+                                                      const TextSelection& selection);
+
+// 生成把选区文本写入剪贴板的 OSC52 序列；空选区返回空串。
+[[nodiscard]] TERMCHART_API std::string copy_selection(
+    const canvas::Canvas& canvas, const TextSelection& selection,
+    term::ClipboardTarget target = term::ClipboardTarget::Selection);
 
 }  // namespace termchart::interaction
 
@@ -19310,7 +19422,7 @@ public:
 // ===== include/termchart/backend/snapshot/png_screenshot.hpp =====
 // backend/snapshot/png_screenshot.hpp —— CellBuffer → PNG 截图
 //
-// 复用 image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
+// 复用 media/image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
 // PNG 编码。每个字符格映射为 cell_w×cell_h 的像素块：整块先填背景色
 // （Style 未设色用 ResolveOptions 的默认背景），非空格再整块覆盖前景色。
 // 前景是"块状示意"而非字形光栅化——逐字形渲染需要字体栅格化器，超出
@@ -19841,6 +19953,52 @@ struct AstGraph {
 // AST → Graph 的**唯一**适配点。alias 与 style 类属性直接写进 Attributes。
 // 失败只可能来自"边引用了不存在的节点"（解析器已保证不会发生，因此这是内部不变量）。
 [[nodiscard]] TERMCHART_API Result<graph::Graph> to_graph(const AstGraph& ast);
+
+}  // namespace termchart::dsl
+
+// ===== include/termchart/dsl/css.hpp =====
+// css.hpp —— CSS 子集解析（L17）
+//
+// 支持范围（明确列出）：类型选择器、`#id`、`.class`、`:focus`/`:hover`/
+// `:active`/`:disabled`、后代选择器（仅记录祖先名，匹配由上层按语义做）、
+// `--var: value` 变量与 `$var` 引用、层叠顺序（后出现者优先级更高）。
+// 不支持：@media、伪元素、属性选择器、calc()、嵌套规则、CSS Grid 语法。
+
+
+
+namespace termchart::dsl {
+
+struct CssSelector {
+    std::string type;
+    std::string id;
+    std::string class_name;
+    std::string pseudo;
+    std::vector<std::string> ancestors;  // 祖先类型/#id/.class（按出现顺序）
+
+    [[nodiscard]] std::size_t specificity() const noexcept;
+};
+
+struct CssDeclaration {
+    std::string property;
+    std::string value;
+};
+
+struct CssRule {
+    CssSelector selector;
+    std::vector<CssDeclaration> declarations;
+    std::size_t order = 0;
+};
+
+struct CssSheet {
+    std::vector<CssRule> rules;
+    std::unordered_map<std::string, std::string> variables;
+};
+
+[[nodiscard]] TERMCHART_API CssSheet parse_css(std::string_view source);
+
+// 解析 $var 引用（只展开一层，避免环）；未定义变量返回原串。
+[[nodiscard]] TERMCHART_API std::string resolve_css_var(std::string_view value,
+                                                         const CssSheet& sheet);
 
 }  // namespace termchart::dsl
 
@@ -20625,6 +20783,74 @@ struct MarkdownTableOptions {
 
 }  // namespace termchart::dsl
 
+// ===== include/termchart/widget/data_table.hpp =====
+// data_table.hpp —— 无状态即时表格控件
+//
+// 复用 document::TableModel（L8）作为数据契约，不在 widget 层另造表格模型。
+// 列宽按"表头 + 可见行"的最大字节宽计算；scroll 为数据行起始偏移。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+void data_table(canvas::Canvas& canvas, Rect rect, const document::TableModel& model,
+                std::size_t scroll, const ThemePalette& theme) noexcept;
+
+// 数据行总高（表头 1 行 + 分隔 1 行 + 数据行），供调用方算滚动范围。
+[[nodiscard]] inline std::size_t data_table_height(const document::TableModel& model) noexcept {
+    return model.row_count() + 2;
+}
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/log_view.hpp =====
+// log_view.hpp —— 无状态即时日志窗
+//
+// 最新一行贴底；scroll 表示从最新行往上滚的行数（0 = 显示末尾）。
+// 调用方持有 lines 与 scroll，本组件只负责裁剪与绘制。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+void log_view(canvas::Canvas& canvas, Rect rect, const std::vector<std::string>& lines,
+              std::size_t scroll, const ThemePalette& theme) noexcept;
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/markdown.hpp =====
+// markdown.hpp —— Markdown 渲染控件（薄封装，不新造解析器）
+//
+// 支持：ATX 标题（#..######）、无序列表（- / *）、引用（>）、围栏代码块（```），
+// 以及 GitHub-Flavored 管道表格——表格走 dsl::parse_markdown_table 产出
+// document::TableModel，本文件只做终端排版。其余行按原文输出。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+enum class MarkdownLineKind : std::uint8_t { Text, Heading, List, Quote, Code, Table };
+
+struct MarkdownLine {
+    MarkdownLineKind kind = MarkdownLineKind::Text;
+    std::string text;
+};
+
+// 解析成带语义的行；表格被展开为若干 Table 行（含表头与分隔线）。
+[[nodiscard]] TERMCHART_API std::vector<MarkdownLine> markdown_lines(std::string_view source);
+
+// 绘制到画布：scroll 为从首行往下跳过的行数；退化几何只跳过绘制。
+TERMCHART_API void markdown(canvas::Canvas& canvas, Rect rect, std::string_view source,
+                            const ThemePalette& theme, std::size_t scroll = 0) noexcept;
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/reactive.hpp =====
 // reactive.hpp —— 响应式值：变更通知（订阅/发布）
 //
@@ -20755,6 +20981,71 @@ private:
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/binding.hpp =====
+// binding.hpp —— 显式数据绑定（Textual reactive/watch 的 C++ 翻译）
+//
+// C++ 没有反射/命名约定（watch_<name>），因此绑定必须是显式调用：
+//   auto sub = bind(observable, [&w](int v) { w.set_value(v); });
+// 双向绑定把两个 Observable 互相订阅；Observable 自带的"值未变不通知"
+// 与重入挂起机制保证不会无限回环。
+
+
+
+namespace termchart::widget {
+
+// vtable 锚点：所有 binding 的公共基类，析构定义落在 src/widget/binding.cpp。
+class BindingBase {
+public:
+    virtual ~BindingBase();
+    BindingBase() = default;
+    BindingBase(const BindingBase&) = delete;
+    BindingBase& operator=(const BindingBase&) = delete;
+};
+
+// 单向绑定：source 变化时调用 setter。返回的 Subscription 析构即解绑。
+template <typename T, typename Setter>
+[[nodiscard]] Subscription bind(Observable<T>& source, Setter setter) {
+    return source.subscribe([setter = std::move(setter)](const T& value, const T&) {
+        setter(value);
+    });
+}
+
+struct TwoWayBinding {
+    Subscription a_to_b;
+    Subscription b_to_a;
+};
+
+// 双向绑定：任一侧 set() 都会同步另一侧；两侧初值以 a 为准立即对齐。
+template <typename T>
+[[nodiscard]] TwoWayBinding bind_two_way(Observable<T>& a, Observable<T>& b) {
+    TwoWayBinding result;
+    result.a_to_b = bind(a, [&b](const T& value) { b.set(value); });
+    result.b_to_a = bind(b, [&a](const T& value) { a.set(value); });
+    if (a.get() != b.get()) {
+        b.set(a.get());
+    }
+    return result;
+}
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/sparkline.hpp =====
+// sparkline.hpp —— 无状态即时迷你折线
+//
+// 每列取该列样本的均值，映射到 8 级块字符 ▁▂▃▄▅▆▇█；不做插值、不持有状态。
+// 数据为空或几何退化时只留空白，不报错。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+void sparkline(canvas::Canvas& canvas, Rect rect, std::span<const double> values,
+               const ThemePalette& theme) noexcept;
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/theme_dark.hpp =====
 // theme_dark.hpp —— 深色主题（转发到 color/，既有 include 路径继续可用）
 //
@@ -20797,6 +21088,73 @@ using termchart::color::kMonoTheme;
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/toast.hpp =====
+// toast.hpp —— 通知浮层（Textual notify/Toast 的 C++ 翻译）
+//
+// 无全局状态、无线程：notify() 只入队，tick(delta) 推进剩余时间，render() 贴底绘制。
+// 生命周期由调用方从 app::Loop 的 tick 回调驱动，与终端主循环共用注入时钟。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+enum class ToastSeverity : std::uint8_t { Info, Success, Warning, Error };
+
+struct Toast {
+    std::string text;
+    ToastSeverity severity = ToastSeverity::Info;
+    double remaining = 3.0;
+};
+
+class ToastLayer {
+public:
+    void notify(std::string text, ToastSeverity severity = ToastSeverity::Info,
+                double timeout_seconds = 3.0) noexcept;
+    // 推进并移除到期通知；非有限/非正 delta 被忽略。
+    void tick(double delta) noexcept;
+    // 贴在 rect 底边，一条一行；超时或空文本的通知不再绘制。
+    void render(canvas::Canvas& canvas, Rect rect, const ThemePalette& theme) const noexcept;
+    [[nodiscard]] std::size_t count() const noexcept { return toasts_.size(); }
+    void clear() noexcept { toasts_.clear(); }
+
+private:
+    std::vector<Toast> toasts_;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/tree.hpp =====
+// tree.hpp —— 无状态即时树控件
+//
+// 节点是轻量值类型（label + children），折叠集合由调用方以路径字符串持有
+// （"0/1/2" = 根的第 0 个孩子的第 1 个孩子的第 2 个孩子）。
+// 与 chart/hierarchical::tree_view 的分工：那里做几何布局/命中，
+// 这里只做终端文本缩进渲染，不重复实现布局算法。
+
+#include <unordered_set>
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+struct TreeNode {
+    std::string label;
+    std::vector<TreeNode> children;
+};
+
+void tree(canvas::Canvas& canvas, Rect rect, const TreeNode& root,
+          const std::unordered_set<std::string>& collapsed, const ThemePalette& theme) noexcept;
+
+// 命中查询：返回该屏幕行对应节点的路径；空串表示无节点。
+[[nodiscard]] TERMCHART_API std::string tree_path_at(const TreeNode& root,
+                                                     const std::unordered_set<std::string>& collapsed,
+                                                     std::size_t row) noexcept;
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/widget.hpp =====
 // widget.hpp —— widget 模块主头：保留式控件基类 + 主题色板值类型
 //
@@ -20833,7 +21191,7 @@ using termchart::color::ThemePalette;
 // 控件基类。以身份参与控件树与命中测试：禁止拷贝/移动（父子指针与
 // 焦点链都按地址走）。几何与 interaction::immediate 的坐标约定一致——
 // 本层不做"格坐标 → 数据坐标"换算，鼠标格坐标原样进入 hit_test。
-class Widget {
+class Widget : public interaction::RouteNode {
 public:
     explicit Widget(std::string id);
     virtual ~Widget();
@@ -20871,6 +21229,18 @@ public:
     // 再递归子容器"，从而一次 relayout() 拍平整棵控件树。Widget 基类不定义
     // layout（那是容器的事），所以这里只提供安全的递归落点。
     virtual void relayout() noexcept {}
+
+    // 生命周期钩子（Textual on_mount/on_unmount/on_resize 的 C++ 翻译）。
+    // 默认空实现；set_bounds 在几何实际变化时调用 on_resize。
+    virtual void on_mount() noexcept {}
+    virtual void on_unmount() noexcept {}
+    virtual void on_resize(Rect old_bounds, Rect new_bounds) noexcept {
+        (void)old_bounds;
+        (void)new_bounds;
+    }
+
+    // RouteNode 的默认落点：不捕获、不处理、继续冒泡。子类按需覆写。
+    bool on_event(const interaction::Event&) noexcept override { return false; }
 
 private:
     std::string id_;
@@ -21060,9 +21430,18 @@ public:
     void set_alignment(Alignment a) noexcept { align_ = a; set_dirty(); }
     [[nodiscard]] Alignment alignment() const noexcept { return align_; }
 
+    // CSS `fr` 的 C++ 翻译：每列一个权重，按正数权重瓜分扣除 spacing 后的可用宽度。
+    // 空权重表 = 旧行为（列宽均分）；长度不足的列权重按 1 处理。
+    void set_column_weights(std::vector<double> weights) noexcept {
+        weights_ = std::move(weights);
+        set_dirty();
+    }
+    [[nodiscard]] const std::vector<double>& column_weights() const noexcept { return weights_; }
+
     void layout() override;
 
 private:
+    std::vector<double> weights_;
     std::size_t columns_ = 1;
     double spacing_ = 0.0;
     double padding_ = 0.0;
@@ -21287,6 +21666,85 @@ private:
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/progress_bar.hpp =====
+// progress_bar.hpp —— 无状态即时进度条
+//
+// 与 button/checkbox 同模型：value 由调用方持有并每帧传入，本组件不记忆。
+// 退化几何只跳过绘制，不影响任何语义（本组件不返回意图）。
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+// 画比例填充条（'█' 填充 + '░' 轨道），宽度足够时在条内叠加百分比文字。
+// value 被钳到 [0,1]；NaN/Inf 按 0 处理。
+TERMCHART_API void progress_bar(canvas::Canvas& canvas, Rect rect, double value,
+                                const ThemePalette& theme,
+                                const ControlState& state = {}) noexcept;
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/screen.hpp =====
+// screen.hpp —— 屏幕栈与模态（Textual Screen/ModalScreen 的 C++ 翻译）
+//
+// 翻译要点：Python 用 push_screen()/pop_screen() 隐式管理当前屏；C++ 没有全局
+// App，显式持有 ScreenStack。栈内从底到顶依次绘制，模态屏阻断向下事件分发。
+// 控件树复用 widget::Widget 的几何/旗标，事件类型复用 interaction::Event。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+class Screen : public Widget {
+public:
+    explicit Screen(std::string id);
+    ~Screen() override;
+
+    Screen(const Screen&) = delete;
+    Screen& operator=(const Screen&) = delete;
+
+    // 模态屏：可见但阻断下层交互（绘制仍从底到顶全画）。
+    [[nodiscard]] bool modal() const noexcept { return modal_; }
+    void set_modal(bool on) noexcept { modal_ = on; }
+
+    // 生命周期钩子（Textual on_mount/on_unmount 的 C++ 翻译）。默认空实现。
+    void on_mount() noexcept override {}
+    void on_unmount() noexcept override {}
+
+    virtual void render(canvas::Canvas& canvas, const ThemePalette& theme) = 0;
+    // 返回 true 表示已消费，停止向更下层传播。
+    virtual bool handle_event(const interaction::Event& event) noexcept;
+
+private:
+    bool modal_ = false;
+};
+
+class ScreenStack {
+public:
+    ScreenStack() = default;
+    ~ScreenStack();
+    ScreenStack(const ScreenStack&) = delete;
+    ScreenStack& operator=(const ScreenStack&) = delete;
+
+    void push(std::unique_ptr<Screen> screen);
+    [[nodiscard]] std::unique_ptr<Screen> pop();
+    [[nodiscard]] Screen* top() noexcept;
+    [[nodiscard]] const Screen* top() const noexcept;
+    [[nodiscard]] std::size_t depth() const noexcept { return screens_.size(); }
+
+    void render_all(canvas::Canvas& canvas, const ThemePalette& theme);
+    // 从顶向下分发；遇模态屏后不再继续向下（即使它未消费）。
+    bool dispatch(const interaction::Event& event) noexcept;
+
+private:
+    std::vector<std::unique_ptr<Screen>> screens_;
+};
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/scroll.hpp =====
 // scroll.hpp —— 可滚动容器（带视口偏移，裁剪由调用方负责）
 //
@@ -21330,6 +21788,31 @@ private:
     double off_x_ = 0.0;
     double off_y_ = 0.0;
 };
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/select.hpp =====
+// select.hpp —— 无状态即时单选框（标签 + 折叠值 + 弹出列表）
+//
+// 刻意不新造弹出列表：折叠/展开、导航、提交全部复用 controls.hpp 的 dropdown，
+// 本组件只负责"标签 + 列表区域"的几何拆分与意图透传。
+// 与 dropdown 一样：不持有 open/active/selected，全部由调用方每帧传入。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+struct SelectResult {
+    DropdownIntent intent = DropdownIntent::None;
+    std::size_t index = 0;
+};
+
+[[nodiscard]] TERMCHART_API SelectResult select(
+    canvas::Canvas& canvas, Rect rect, std::string_view label,
+    const std::vector<std::string>& items, std::size_t selected, bool open,
+    std::size_t active, const ThemePalette& theme, const ControlState& state = {}) noexcept;
 
 }  // namespace termchart::widget
 
@@ -21412,48 +21895,144 @@ struct WidgetStyle {
 }  // namespace termchart::widget
 
 // ===== include/termchart/widget/style_sheet.hpp =====
-// style_sheet.hpp —— 类名 → WidgetStyle 映射（header-only，无全局状态）
+// style_sheet.hpp —— 类名 → WidgetStyle 映射 + CSS 子集规则表（header-only，无全局状态）
 //
-// 即时模式下没有"控件持有自己样式"的说法，样式按类名查表取用：调用方给控件
-// 一个 class 名（如 "primary-button"），渲染时从 StyleSheet 取对应 WidgetStyle。
-// 与 CSS 的类选择器同构，但只做精确名匹配（不含继承/层叠）。
+// 旧接口（add_class/find/style_of/merge_into）保持精确类名匹配，既有调用方零改动。
+// 新接口（add_rule/style_for）按选择器特异性 + 声明顺序层叠：高优先级整条覆盖
+// 低优先级（粒度是 WidgetStyle 五态槽，逐字段合并留给未来的主题引擎）。
+// 与 CSS 文本的桥接：dsl::CssSheet 由上层解析后把声明转成 WidgetStyle 再 add_rule。
 
 
 
 namespace termchart::widget {
 
+struct StyleSelector {
+    std::string type;
+    std::string id;
+    std::string class_name;
+    std::string pseudo;
+    std::vector<std::string> ancestors;
+
+    [[nodiscard]] std::size_t specificity() const noexcept {
+        return (id.empty() ? 0u : 100u) + (class_name.empty() ? 0u : 10u) +
+               (pseudo.empty() ? 0u : 10u) + ancestors.size() + (type.empty() ? 0u : 1u);
+    }
+};
+
+struct StyleRule {
+    StyleSelector selector;
+    WidgetStyle style;
+    std::size_t order = 0;
+};
+
 class StyleSheet {
 public:
-    // 注册/覆盖一个类样式。
+    // 旧接口：注册/覆盖一个类样式。
     void add_class(std::string name, WidgetStyle style) {
         classes_.insert_or_assign(std::move(name), std::move(style));
     }
 
-    // 查表；找不到返回 nullptr（调用方据此回落默认样式）。
+    // 旧接口：查表；找不到返回 nullptr（调用方据此回落默认样式）。
     [[nodiscard]] const WidgetStyle* find(std::string_view name) const noexcept {
         auto it = classes_.find(std::string(name));
         return it == classes_.end() ? nullptr : &it->second;
     }
 
-    // 取样式：找不到返回 fallback（默认空样式）。
+    // 旧接口：取样式；找不到返回 fallback（默认空样式）。
     [[nodiscard]] WidgetStyle style_of(std::string_view name,
                                        const WidgetStyle& fallback = {}) const {
         auto it = classes_.find(std::string(name));
         return it == classes_.end() ? fallback : it->second;
     }
 
-    // 把某类样式整体赋给 into（覆盖）。
+    // 旧接口：把某类样式整体赋给 into（覆盖）。
     void merge_into(std::string_view name, WidgetStyle& into) const {
         if (const WidgetStyle* p = find(name)) {
             into = *p;
         }
     }
 
-    [[nodiscard]] bool empty() const noexcept { return classes_.empty(); }
+    // 新接口：规则表；同选择器重复添加时后添加者优先。
+    void add_rule(StyleSelector selector, WidgetStyle style) {
+        rules_.push_back(StyleRule{std::move(selector), std::move(style), rules_.size()});
+    }
+
+    // 按 specificity 再按声明顺序层叠；返回优先级最高的匹配项。
+    // 空 selector 字段是通配符；ancestors 只参与优先级计算，不做真实树遍历。
+    [[nodiscard]] WidgetStyle style_for(std::string_view type, std::string_view id,
+                                        std::string_view class_name,
+                                        std::string_view pseudo) const {
+        const StyleRule* best = nullptr;
+        for (const StyleRule& rule : rules_) {
+            if (!rule.selector.type.empty() && rule.selector.type != type) {
+                continue;
+            }
+            if (!rule.selector.id.empty() && rule.selector.id != id) {
+                continue;
+            }
+            if (!rule.selector.class_name.empty() && rule.selector.class_name != class_name) {
+                continue;
+            }
+            if (!rule.selector.pseudo.empty() && rule.selector.pseudo != pseudo) {
+                continue;
+            }
+            if (!best || higher(rule, *best)) {
+                best = &rule;
+            }
+        }
+        if (best) {
+            return best->style;
+        }
+        return class_name.empty() ? WidgetStyle{} : style_of(class_name);
+    }
+
+    [[nodiscard]] std::size_t rule_count() const noexcept { return rules_.size(); }
+    [[nodiscard]] bool empty() const noexcept { return classes_.empty() && rules_.empty(); }
 
 private:
+    static bool higher(const StyleRule& a, const StyleRule& b) noexcept {
+        const std::size_t sa = a.selector.specificity();
+        const std::size_t sb = b.selector.specificity();
+        return sa > sb || (sa == sb && a.order > b.order);
+    }
+
     std::unordered_map<std::string, WidgetStyle> classes_;
+    std::vector<StyleRule> rules_;
 };
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/text_area.hpp =====
+// text_area.hpp —— 无状态即时多行文本框
+//
+// 文本与光标由调用方持有，每帧传入；组件原地修改 lines 并返回新光标与意图。
+// 单行编辑沿用 controls.hpp::textbox 的"意图不返回沿"契约，多行只增加换行与滚动。
+
+
+
+namespace termchart::widget {
+
+using termchart::color::ThemePalette;
+
+struct TextAreaInput {
+    std::size_t caret_line = 0;
+    std::size_t caret_col = 0;  // 字节偏移
+    std::string_view inserted;
+    bool erase_back = false;
+    bool erase_forward = false;
+    bool submit = false;
+};
+
+struct TextAreaResult {
+    bool changed = false;
+    bool submitted = false;
+    std::size_t caret_line = 0;
+    std::size_t caret_col = 0;
+};
+
+[[nodiscard]] TERMCHART_API TextAreaResult text_area(
+    canvas::Canvas& canvas, Rect rect, std::vector<std::string>& lines,
+    const TextAreaInput& input, const ThemePalette& theme, const ControlState& state = {}) noexcept;
 
 }  // namespace termchart::widget
 
@@ -21726,67 +22305,6 @@ TERMCHART_API std::size_t load_static_plugins() noexcept;
 
 }  // namespace termchart::plugin
 
-// ===== include/termchart/app/animation.hpp =====
-// animation.hpp —— 动画与缓动
-//
-// 口径（全模块统一，调用方不需要再猜）：
-//   * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过缓动曲线；
-//     非有限 t（NaN/Inf）不可比较，一律视为界外 → 0；
-//   * 时间单位是**秒**（double），与 util/timer.hpp 一致；
-//   * 时钟可注入（AnimationClock）：单测与 headless 不依赖真实时间流逝，
-//     真实时间只是缺省实现（steady_clock，单调，见 util/timer.hpp 的理由）。
-
-
-
-namespace termchart::app {
-
-// 曲线族与 ease() 的唯一真源在 `util/easing.hpp`（L1）——下沉是因为消费方
-// `chart`(L12) 在本模块(L20)之下，反向依赖会被 check_layers 拦。
-// 这里保留同名别名，`app::Easing::Linear` / `app::ease(...)` 照旧可用。
-using util::Easing;
-using util::ease;
-
-// 时钟：返回"当前时刻"（秒）。缺省实现基于 steady_clock。
-using AnimationClock = std::function<double()>;
-
-// 单段动画：时长 + 缓动 + 起点。时间全部可注入（value_at / finished_at
-// 是纯函数，真实时钟版本只是包一层）。
-class Animation {
-public:
-    // duration_seconds <= 0 视为 0：start 后立即 finished、value 为 1。
-    explicit Animation(double duration_seconds, Easing easing = Easing::EaseInOutQuad,
-                       AnimationClock clock = AnimationClock{});
-
-    // 以当前时钟为起点。
-    void start() noexcept;
-
-    // 以指定时刻为起点（测试 / 与外部时钟对齐用）。
-    void start_at(double now_seconds) noexcept;
-
-    // 当前进度（缓动后，[0,1]）。未 start → 0。
-    [[nodiscard]] double value() noexcept;
-
-    // 纯函数版本：不读时钟。
-    [[nodiscard]] double value_at(double now_seconds) const noexcept;
-
-    [[nodiscard]] bool finished() noexcept;
-    [[nodiscard]] bool finished_at(double now_seconds) const noexcept;
-
-    [[nodiscard]] double duration() const noexcept { return duration_; }
-    [[nodiscard]] Easing easing() const noexcept { return easing_; }
-
-private:
-    [[nodiscard]] double now() const noexcept;
-
-    double duration_;
-    Easing easing_;
-    AnimationClock clock_;
-    double start_time_ = 0.0;
-    bool started_ = false;
-};
-
-}  // namespace termchart::app
-
 // ===== include/termchart/app/config.hpp =====
 // config.hpp —— 全局配置（键值对，线程安全）
 //
@@ -21975,6 +22493,18 @@ public:
     // 登记每帧回调，返回 id（从 1 起）；空回调被忽略并返回 0。
     TERMCHART_API std::uint64_t add_tick(TickFn fn);
 
+    // 定时器：基于本循环注入的时钟累计 delta，无新线程、headless 可测。
+    // seconds 非有限或 <= 0 被忽略（返回 0）；id 与 tick 共用同一序列。
+    using TimerFn = std::function<void()>;
+
+    // 周期定时器：每 seconds 秒触发一次；回调内增删定时器只影响下一帧。
+    TERMCHART_API std::uint64_t add_interval(double seconds, TimerFn fn);
+    // 一次性定时器：delay 秒后触发一次，随后自动移除。
+    TERMCHART_API std::uint64_t call_later(double seconds, TimerFn fn);
+    // 返回是否真的删了（不存在 → false）。
+    TERMCHART_API bool remove_timer(std::uint64_t id) noexcept;
+    [[nodiscard]] TERMCHART_API std::size_t timer_count() const noexcept;
+
     // 返回是否真的删了（不存在 → false）。
     TERMCHART_API bool remove_tick(std::uint64_t id);
 
@@ -21993,6 +22523,7 @@ public:
 
 private:
     [[nodiscard]] double now() const noexcept;
+    void advance_timers(double delta);
 
     ClockFn clock_;
     struct Ticker {
@@ -22000,6 +22531,13 @@ private:
         TickFn fn;
     };
     std::vector<Ticker> tickers_;
+    struct Timer {
+        std::uint64_t id;
+        double remaining;
+        double interval;  // 0 = one-shot
+        TimerFn fn;
+    };
+    std::vector<Timer> timers_;
     std::uint64_t next_id_ = 1;
     std::uint64_t iterations_ = 0;
     double max_delta_ = 0.1;
@@ -22007,6 +22545,86 @@ private:
     bool has_last_time_ = false;
     bool stopped_ = false;
 };
+
+}  // namespace termchart::app
+
+// ===== include/termchart/app/animation.hpp =====
+// animation.hpp —— 动画与缓动
+//
+// 口径（全模块统一，调用方不需要再猜）：
+//   * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过缓动曲线；
+//     非有限 t（NaN/Inf）不可比较，一律视为界外 → 0；
+//   * 时间单位是**秒**（double），与 util/timer.hpp 一致；
+//   * 时钟可注入（AnimationClock）：单测与 headless 不依赖真实时间流逝，
+//     真实时间只是缺省实现（steady_clock，单调，见 util/timer.hpp 的理由）。
+
+
+
+namespace termchart::app {
+
+// 曲线族与 ease() 的唯一真源在 `util/easing.hpp`（L1）——下沉是因为消费方
+// `chart`(L12) 在本模块(L20)之下，反向依赖会被 check_layers 拦。
+// 这里保留同名别名，`app::Easing::Linear` / `app::ease(...)` 照旧可用。
+using util::Easing;
+using util::ease;
+
+// 时钟：返回"当前时刻"（秒）。缺省实现基于 steady_clock。
+using AnimationClock = std::function<double()>;
+
+// 单段动画：时长 + 缓动 + 起点。时间全部可注入（value_at / finished_at
+// 是纯函数，真实时钟版本只是包一层）。
+class Animation {
+public:
+    // duration_seconds <= 0 视为 0：start 后立即 finished、value 为 1。
+    explicit Animation(double duration_seconds, Easing easing = Easing::EaseInOutQuad,
+                       AnimationClock clock = AnimationClock{});
+
+    // 以当前时钟为起点。
+    void start() noexcept;
+
+    // 以指定时刻为起点（测试 / 与外部时钟对齐用）。
+    void start_at(double now_seconds) noexcept;
+
+    // 当前进度（缓动后，[0,1]）。未 start → 0。
+    [[nodiscard]] double value() noexcept;
+
+    // 纯函数版本：不读时钟。
+    [[nodiscard]] double value_at(double now_seconds) const noexcept;
+
+    [[nodiscard]] bool finished() noexcept;
+    [[nodiscard]] bool finished_at(double now_seconds) const noexcept;
+
+    [[nodiscard]] double duration() const noexcept { return duration_; }
+    [[nodiscard]] Easing easing() const noexcept { return easing_; }
+
+private:
+    [[nodiscard]] double now() const noexcept;
+
+    double duration_;
+    Easing easing_;
+    AnimationClock clock_;
+    double start_time_ = 0.0;
+    bool started_ = false;
+};
+
+// 属性动画：把 [from,to] 按 easing 插值的每一帧喂给 setter，帧驱动挂到 Loop。
+// 返回 Loop 的 tick id（可用 loop.remove_tick 提前停止）；duration <= 0 时
+// 立即 set(to) 并返回 0。setter 捕获的引用由调用方保证生命周期。
+template <typename Setter>
+std::uint64_t animate(Loop& loop, Setter setter, double from, double to, double duration,
+                      Easing easing = Easing::EaseInOutQuad) {
+    if (!(duration > 0.0) || !std::isfinite(duration)) {
+        setter(to);
+        return 0;
+    }
+    auto elapsed = std::make_shared<double>(0.0);
+    return loop.add_tick([setter = std::move(setter), elapsed, from, to, duration,
+                          easing](double delta) {
+        *elapsed += delta;
+        const double t = *elapsed / duration;
+        setter(from + (to - from) * ease(easing, t));
+    });
+}
 
 }  // namespace termchart::app
 
@@ -22136,6 +22754,92 @@ public:
 private:
     mutable std::mutex mutex_;
     std::optional<T> slot_;
+};
+
+}  // namespace termchart::app
+
+// ===== include/termchart/app/test_pilot.hpp =====
+// test_pilot.hpp —— UI 测试驾驶舱（Textual run_test()/Pilot 的 C++ 翻译）
+//
+// 不碰真实终端：按键/事件排进 PostQueue，由 inject Loop 时钟的帧推进器
+// 逐帧消费；await_idle() 在队列连续两帧为空时返回，避免 sleep 式不确定等待。
+
+
+
+namespace termchart::app {
+
+class Pilot {
+public:
+    // dispatcher 非空时，投递的事件在帧推进时由它分发；空则只计为待处理任务。
+    explicit Pilot(Loop& loop, interaction::Dispatcher* dispatcher = nullptr) noexcept
+        : loop_(loop), dispatcher_(dispatcher) {}
+
+    // 便捷按键：等价于 post(KeyEvent{Key::Char, ch, mods})。
+    void press(char32_t ch, interaction::ModMask mods = interaction::mod::kNone) noexcept;
+    void post(interaction::Event event) noexcept;
+    // 直接投递任意 UI 任务（状态同步、重绘请求等）。
+    void post_task(PostQueue::Task task) noexcept;
+
+    [[nodiscard]] std::size_t pending() const noexcept { return pending_; }
+    // 逐帧推进并返回实际帧数；队列连续两帧为空即视为空闲。
+    [[nodiscard]] std::uint64_t await_idle(std::uint64_t max_frames = 1000);
+
+private:
+    Loop& loop_;
+    interaction::Dispatcher* dispatcher_ = nullptr;
+    PostQueue queue_;
+    std::size_t pending_ = 0;
+};
+
+}  // namespace termchart::app
+
+// ===== include/termchart/app/worker.hpp =====
+// worker.hpp —— 后台任务 + UI 线程回投（Textual @work 的 C++ 翻译）
+//
+// widget::Observable 明写"单线程不加锁"，因此后台线程绝不直接 set 状态：
+// 任务跑完后把状态变更排进 PostQueue，由 UI 主循环 drain() 时执行。
+// Observable 以 shared_ptr 持有，任务 lambda 捕获的是共享指针，Worker 先析构
+// 也不会让回投闭包悬空。
+
+#include <atomic>
+#include <thread>
+
+
+namespace termchart::app {
+
+class Worker {
+public:
+    enum class State : std::uint8_t { Idle, Running, Done, Failed, Cancelled };
+
+    using Task = std::function<void()>;
+
+    Worker();
+    ~Worker();
+    Worker(const Worker&) = delete;
+    Worker& operator=(const Worker&) = delete;
+
+    // 启动后台任务；已在运行时返回 false（不重复启动）。
+    [[nodiscard]] bool start(Task task, PostQueue& ui_queue);
+    // 请求取消（协作式：任务通过 cancelled() 轮询）；不强制杀线程。
+    void cancel() noexcept;
+    [[nodiscard]] bool cancelled() const noexcept { return cancel_requested_.load(); }
+    [[nodiscard]] State state() const noexcept { return state_.load(); }
+
+    // 两个 Observable 只在 UI 线程 set()；订阅者直接在 UI 线程收到通知。
+    [[nodiscard]] widget::Observable<State>& state_observable() noexcept { return *state_changed_; }
+    [[nodiscard]] widget::Observable<double>& progress_observable() noexcept { return *progress_; }
+    // 后台线程报告进度（线程安全：只写原子值，真正的 set 由 sync() 回投）。
+    void report_progress(double value) noexcept;
+    // 在主线程调用：把尚未同步的状态/进度投进 ui_queue。
+    void sync(PostQueue& ui_queue);
+
+private:
+    std::atomic<State> state_{State::Idle};
+    std::atomic<bool> cancel_requested_{false};
+    std::atomic<double> pending_progress_{0.0};
+    std::shared_ptr<widget::Observable<State>> state_changed_;
+    std::shared_ptr<widget::Observable<double>> progress_;
+    std::jthread thread_;
 };
 
 }  // namespace termchart::app
@@ -22271,6 +22975,9 @@ TERMCHART_API Status print_chart(chart::Chart& chart, const ApiOptions& opts = {
 // 为什么单独一个文件：输出是**唯一会触碰进程全局状态的动作**。
 // 把它收在一处，headless / CI / 测试就能整体替换（或直接不调用）。
 // 约定：不做 locale 相关转换；写的是渲染管线产出的原始字节。
+// Renderer 产出的行尾是 CRLF；Windows 文本模式会把 '\n' 再翻成 CRLF，重定向时
+// 变成 CR CR LF（编辑器里表现为整行空格 + 整行空行）。write_stdout/write_stderr
+// 在 Windows 上会把流切到二进制模式后再写；不要用 std::cout 直接输出渲染字节。
 
 
 
@@ -22324,6 +23031,8 @@ TERMCHART_API Status hello(const ApiOptions& opts = {}) noexcept;
 // 目标：新手 `api::plot(x, y)` 一行即见图，**无需注册 backend、无需选字体、无需懂
 // Scene/Chart/Backend 分层**。内部固定走 CellBuffer → Canvas → chart → Renderer →
 // stdout（ANSI），把 backend 选择/颜色降级全藏在壳里。headless / 测试用 render_*。
+// render_* 返回完整一帧：Renderer 只在行与行之间写 CRLF，这里在末尾再补一个 CRLF，
+// 连续 plot()/bar() 才不会把两张图拼到同一物理行上。
 
 struct PlotOpts {
     std::uint32_t width = 80;
@@ -22334,6 +23043,7 @@ struct PlotOpts {
 };
 
 // 折线图：(x[i], y[i]) 逐点连线 + 数据点标记。
+// render_* 返回完整一帧（行尾 CRLF、末尾也带 CRLF），连续调用可直接拼接。
 TERMCHART_API Result<std::string> render_plot(const std::vector<double>& x,
                                               const std::vector<double>& y,
                                               const PlotOpts& opts = {}) noexcept;
@@ -23139,14 +23849,6 @@ private:
 
 }  // namespace termchart::gui
 
-// ===== include/termchart/termchart_full.hpp =====
-// termchart_full.hpp —— 全量伞形头（自动生成，请勿手改；见 tools/gen_full_header.py）
-// 包含整个 termchart 公共 API：termchart.hpp 覆盖 core/util/color/term/render/api，
-// 这里再补齐 chart/graph/scale/raster/dsl/widget/gui/backend/interaction 等全部子模块。
-
-
-namespace tc = termchart;
-
 // ===== include/termchart/gui/hover_chart.hpp =====
 // hover_chart.hpp —— GUI 悬停层：命中 → 把浮层翻译成 Scene 图元
 //
@@ -23201,5 +23903,13 @@ private:
 };
 
 }  // namespace termchart::gui
+
+// ===== include/termchart/termchart_full.hpp =====
+// termchart_full.hpp —— 全量伞形头（自动生成，请勿手改；见 tools/gen_full_header.py）
+// 包含整个 termchart 公共 API：termchart.hpp 覆盖 core/util/color/term/render/api，
+// 这里再补齐 chart/graph/scale/raster/dsl/widget/gui/backend/interaction 等全部子模块。
+
+
+namespace tc = termchart;
 
 #endif  // TERMCHART_SINGLE_HEADER
