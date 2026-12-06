@@ -8,6 +8,14 @@
 namespace termchart::media::encoder::av1 {
 namespace {
 
+// 边的滤波宽度按 spec/dav1d 由变换块尺寸决定（luma: 4<<idx，chroma: 4+2*idx）。
+int luma_filter_width(int tx) {
+    return tx <= 4 ? 4 : tx <= 8 ? 8 : 16;
+}
+int chroma_filter_width(int tx) {
+    return tx <= 4 ? 4 : 6;
+}
+
 int clip_pixel(int v) { return termchart::media::encoder::gpa::clip_pixel(v); }
 int clip_diff(int v) { return std::clamp(v, -128, 127); }
 
@@ -68,10 +76,11 @@ void filter_segment(std::uint8_t* dst, int stridea, int strideb, int wd,
             dst[1 * strideb]  = static_cast<std::uint8_t>((p1 + p0 + q0 + q1*2 + q2 + q3*2 + 4) >> 3);
             dst[2 * strideb]  = static_cast<std::uint8_t>((p0 + q0 + q1 + q2*2 + q3*3 + 4) >> 3);
         } else if (wd == 6 && flat8in) {
+            // 6-tap（dav1d loopfilter_tmpl.c 同款系数）。
             dst[-2 * strideb] = static_cast<std::uint8_t>((p2*3 + p1*2 + p0*2 + q0 + 4) >> 3);
-            dst[-1 * strideb] = static_cast<std::uint8_t>((p2*2 + p1*2 + p0*2 + q0 + q1 + 4) >> 3);
-            dst[0]              = static_cast<std::uint8_t>((p1*2 + p0*2 + q0*2 + q1 + q2 + 4) >> 3);
-            dst[1 * strideb]  = static_cast<std::uint8_t>((p0*2 + q0*2 + q1*2 + q2*2 + 4) >> 3);
+            dst[-1 * strideb] = static_cast<std::uint8_t>((p2 + p1*2 + p0*2 + q0*2 + q1 + 4) >> 3);
+            dst[0]              = static_cast<std::uint8_t>((p1 + p0*2 + q0*2 + q1*2 + q2 + 4) >> 3);
+            dst[1 * strideb]  = static_cast<std::uint8_t>((p0 + q0*2 + q1*2 + q2*3 + 4) >> 3);
         } else {
             const bool hev = std::abs(p1 - p0) > H || std::abs(q1 - q0) > H;
             if (hev) {
@@ -123,23 +132,28 @@ void av1_deblock_edge(std::uint8_t* buf, int stride, int x, int y,
 }
 
 void av1_deblock_luma_grid(std::uint8_t* y, int stride, int w, int h,
-                           const Av1DeblockParams& params) {
-    for (int x = 8; x < w; x += 8)
+                           const Av1DeblockParams& params, int tx_size) {
+    // 变换尺寸既决定滤波宽度（4/8/16）也决定内部变换边的间距。
+    const int wd = luma_filter_width(tx_size);
+    const int step = std::clamp(tx_size, 4, 16);
+    for (int x = step; x < w; x += step)
         for (int sy = 0; sy + 4 <= h; sy += 4)
-            av1_deblock_edge(y, stride, x, sy, true, 4, 4, params);
-    for (int yy = 8; yy < h; yy += 8)
+            av1_deblock_edge(y, stride, x, sy, true, 4, wd, params);
+    for (int yy = step; yy < h; yy += step)
         for (int sx = 0; sx + 4 <= w; sx += 4)
-            av1_deblock_edge(y, stride, sx, yy, false, 4, 4, params);
+            av1_deblock_edge(y, stride, sx, yy, false, 4, wd, params);
 }
 
 void av1_deblock_chroma_grid(std::uint8_t* plane, int stride, int w, int h,
-                             const Av1DeblockParams& params) {
-    for (int x = 4; x < w; x += 4)
+                             const Av1DeblockParams& params, int tx_size) {
+    const int wd = chroma_filter_width(tx_size);
+    const int step = std::clamp(tx_size, 4, 16);
+    for (int x = step; x < w; x += step)
         for (int sy = 0; sy + 4 <= h; sy += 4)
-            av1_deblock_edge(plane, stride, x, sy, true, 4, 4, params);
-    for (int yy = 4; yy < h; yy += 4)
+            av1_deblock_edge(plane, stride, x, sy, true, 4, wd, params);
+    for (int yy = step; yy < h; yy += step)
         for (int sx = 0; sx + 4 <= w; sx += 4)
-            av1_deblock_edge(plane, stride, sx, yy, false, 4, 4, params);
+            av1_deblock_edge(plane, stride, sx, yy, false, 4, wd, params);
 }
 
 }  // namespace termchart::media::encoder::av1

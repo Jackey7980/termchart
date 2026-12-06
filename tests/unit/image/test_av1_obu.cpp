@@ -69,32 +69,38 @@ struct ResidualDecoder {
         return static_cast<std::size_t>((y + 2) * 12 + (x + 2));
     }
     unsigned char level(int x, int y) const { return levels[at(x, y)]; }
-    // levels 存的是 token 表示：低位 token 原值，高位 token 只存额外值；
-    // 与写入端 CoefficientEncoder::set_level 完全对齐。
+    // levels 存的是 dav1d 风格打包值：0=零；0x41/0x82=幅值 1/2（token 值）；
+    // 高幅值 = 0b11<<6 | min(幅值,15)。与写入端 CoefficientEncoder::pack_level
+    // 完全对齐。
+    static unsigned char pack_level(int magnitude) {
+        if (magnitude <= 0) return 0;
+        if (magnitude < 3)
+            return static_cast<unsigned char>(magnitude * 0x41);
+        return static_cast<unsigned char>(192 | std::min(magnitude, 15));
+    }
     void set_token(int rc, int magnitude) {
-        levels[at(rc >> 3, rc & 7)] =
-            static_cast<unsigned char>(magnitude >= 3 ? magnitude - 3 : magnitude);
+        levels[at(rc >> 3, rc & 7)] = pack_level(magnitude);
     }
 
     unsigned low_ctx(int rc) const {
-        // 与编码端一致：DC（coeff_idx 0）的 base 上下文恒为 0
-        // （libaom get_nz_map_ctx_from_stats 直接 return 0）。
+        // dav1d get_lo_ctx（TX_CLASS_2D）：右/下/右下 + 右2/下2 五个邻居的字节和，
+        // 归一为 offset + (mag > 512 ? 4 : (mag + 64) >> 7)；DC 固定 ctx 0。
         if (rc == 0) return 0u;
         const int x = rc >> 3, y = rc & 7;
-        const int mag = std::min<int>(level(x, y + 1), 3) +
-                        std::min<int>(level(x + 1, y), 3) +
-                        std::min<int>(level(x + 1, y + 1), 3) +
-                        std::min<int>(level(x, y + 2), 3) +
-                        std::min<int>(level(x + 2, y), 3);
-        return av1::kLoCtxOffsetSquare[std::min(y, 4)][std::min(x, 4)] +
-               static_cast<unsigned>(std::min((mag + 1) >> 1, 4));
+        const unsigned mag = levels[at(x, y + 1)] + levels[at(x + 1, y)] +
+                             levels[at(x + 1, y + 1)] + levels[at(x, y + 2)] +
+                             levels[at(x + 2, y)];
+        const unsigned ctx = mag > 512 ? 4u : ((mag + 64) >> 7);
+        return av1::kLoCtxOffsetSquare[std::min(y, 4)][std::min(x, 4)] + ctx;
     }
 
     unsigned high_ctx(int rc) const {
         const int x = rc >> 3, y = rc & 7;
-        const int mag = (level(x + 1, y) & 63) + (level(x, y + 1) & 63) +
-                        (level(x + 1, y + 1) & 63);
-        const unsigned ctx = static_cast<unsigned>(std::min((mag + 1) >> 1, 6));
+        // 高位 token 上下文取三个邻居的低 6 位幅值和（不含非零/高位标记）。
+        const unsigned mag = (levels[at(x + 1, y)] & 63) +
+                             (levels[at(x, y + 1)] & 63) +
+                             (levels[at(x + 1, y + 1)] & 63);
+        const unsigned ctx = mag > 12 ? 6u : ((mag + 1) >> 1);
         if (rc == 0) return ctx;
         return ctx + (((x | y) < 2) ? 7u : 14u);
     }

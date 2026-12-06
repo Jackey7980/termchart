@@ -39,6 +39,34 @@ std::string encode_av1_minimal_ivf(const Bitmap& frame, Av1MinimalYuv* expected)
     return out;
 }
 
+std::string encode_av1_residual_ivf(const media::encoder::av1::Residual8x8& residual,
+                                    Av1MinimalYuv* expected, int base_q_idx) {
+    media::encoder::av1::SequenceHeaderConfig seq;
+    seq.width = 8;
+    seq.height = 8;
+    media::encoder::av1::FrameHeaderConfig fh;
+    fh.base_q_idx = base_q_idx;
+
+    std::string stream = media::encoder::av1::make_temporal_delimiter();
+    stream += media::encoder::av1::make_obu(media::encoder::av1::ObuType::SequenceHeader,
+                                            media::encoder::av1::write_sequence_header(seq));
+    stream += media::encoder::av1::make_temporal_delimiter();
+    stream += media::encoder::av1::make_obu(media::encoder::av1::ObuType::FrameHeader,
+                                            media::encoder::av1::write_frame_header(fh));
+    stream += media::encoder::av1::make_obu(media::encoder::av1::ObuType::TileGroup,
+                                            media::encoder::av1::write_tile_group_8x8(residual));
+
+    if (expected) {
+        expected->y = media::encoder::av1::reconstruct_luma_8x8(residual);
+        expected->u.fill(128);
+        expected->v.fill(128);
+    }
+
+    std::string out = media::encoder::av1::write_ivf_header(8, 8, 30, 1);
+    out += media::encoder::av1::write_ivf_frame(stream, 0);
+    return out;
+}
+
 namespace {
 
 bool av1_frame_size_ok(int w, int h) noexcept {
