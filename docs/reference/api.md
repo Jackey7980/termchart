@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **424 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **441 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -25,7 +25,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | media | L5 | 24 |
 | raster | L6 | 9 |
 | network | L7 | 5 |
-| term | L7 | 13 |
+| term | L7 | 14 |
 | document | L8 | 4 |
 | protocol | L9 | 7 |
 | canvas | L10 | 8 |
@@ -35,12 +35,12 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | chart4d | L12 | 2 |
 | graph | L13 | 46 |
 | render | L14 | 5 |
-| interaction | L15 | 20 |
+| interaction | L15 | 22 |
 | backend | L16 | 16 |
-| dsl | L17 | 14 |
-| widget | L18 | 18 |
+| dsl | L17 | 15 |
+| widget | L18 | 29 |
 | plugin | L19 | 4 |
-| app | L20 | 7 |
+| app | L20 | 9 |
 | api | L21 | 6 |
 | autoviz | L21 | 10 |
 | gui | L22 | 4 |
@@ -1513,9 +1513,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
 >
-> 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 image/png 都
+> 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 media/image/png 都
 > 面向它。通道数为 3（RGB）或 4（RGBA）；行按通道紧致对齐，row_bytes() 即步长。
-> 标量强度场是另一种东西，见 image/field.hpp（raster 的输入）。
+> 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
 > 纯值类型，列入 header_only。
 
 - `class Bitmap`
@@ -1595,7 +1595,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > field.hpp —— 光栅器消费的标量强度场（FloatField）
 >
 > raster/ 的所有光栅器都把"连续标量场"当成输入：场里每格是一个 0..1 的强度
-> （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 image/bitmap.hpp
+> （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 media/image/bitmap.hpp
 > 的彩色像素缓冲），因此单独成文件，避免一个 bitmap.hpp 既当像素又当标量。
 > 纯值类型（无虚函数、无堆外状态），列入 header_only。
 
@@ -2160,6 +2160,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `TERMCHART_API TerminalSize query_size() noexcept`
 - `TERMCHART_API TerminalSize size_from_env() noexcept`
 
+### `term/suspend.hpp`
+
+> suspend.hpp —— 把终端控制权临时还给外部程序
+>
+> 翻译自 Textual 的 App.suspend()：退出交替屏幕/raw/隐藏光标/鼠标模式 →
+> 执行外部命令（shell、编辑器、分页器）→ 重新进入并恢复先前状态。
+> C++ 侧没有全局 App/终端单例，因此显式传入持有状态的 Terminal；这与
+> term/terminal.hpp 的"唯一持有终端状态"纪律一致。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `term/terminal.hpp`
 
 > terminal.hpp —— 终端 RAII 门面
@@ -2261,7 +2272,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > iterm2_inline.hpp —— iTerm2 内联图像协议（OSC 1337）
 >
 > iTerm2（及其兼容终端 WezTerm 等）只认 **PNG** 负载：原始 RGBA 不会被识别，
-> 因此本编码器建立在内置的 image/png_encode 之上。
+> 因此本编码器建立在内置的 media/image/png_encode 之上。
 >
 > 序列形状（BEL 结束）：
 > ESC ] 1337 ; File = inline=1;size=<PNG字节数>;width=<w>px;height=<h>px : <base64> BEL
@@ -2285,7 +2296,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 >
 > 注：iTerm2 内联图像只认 PNG 负载（原始 RGBA 不被识别），其编码器
-> （protocol/iterm2_inline.hpp）建立在内置的 image/png_encode 之上。
+> （protocol/iterm2_inline.hpp）建立在内置的 media/image/png_encode 之上。
 
 - `enum class ProtocolKind`
 - `struct ProtocolOptions`
@@ -2311,7 +2322,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > * 本文件工作在**格**粒度：一个浮点坐标落到哪一格，就写那一格；
 > * 子像素（一格内 2×4 盲文点、半块上下双色）是 raster/ 的事——阶段 7 接入后
 > draw_line / fill_rect 会转而调用光栅器，本文件的对外接口**不变**。
-> 因此这里的图元字符是"占位级"的（线用 '*'、填充用 █），不是最终观感。
+> 因此填充仍是 '█'；正交折线由 draw_polyline 按邻接方向合成 ┌┐└┘├┤┬┴┼，
+> 单段 draw_line 保持 '*'（调用方显式指定字符）。
 
 - `class Canvas`
 
@@ -4631,6 +4643,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class PanGesture`
 
+### `interaction/route.hpp`
+
+> route.hpp —— 两阶段事件路由（捕获向下 → 目标 → 冒泡向上）
+>
+> Textual 的 message pump 有 capture/bubble 两趟；termchart 的 Dispatcher 是
+> 单阶段"订阅顺序 + 消费即停"。本文件补一个不依赖 widget(L18) 的纯路由接口：
+> interaction(L15) 只认识路径上的节点，Widget 在 L18 实现该接口。
+> 路径由调用方给出（根 → 叶），本文件不负责控件树遍历。
+
+- `class RouteNode`
+
 ### `interaction/select.hpp`
 
 > select.hpp —— 框选状态机（按下 → 拖动 → 松开/取消，纯几何，不吃 Event）
@@ -4660,6 +4683,19 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > （含左/上边界，不含右/下边界），从而与 HitRegion 的矩形命中可互推。
 
 - `class BoxSelect`
+
+### `interaction/selection.hpp`
+
+> selection.hpp —— 终端格矩形文本选区 + OSC52 复制
+>
+> Textual 的拖选/双击选词在 C++ 侧翻译为"格坐标矩形选区"：按下起点、拖拽
+> 更新终点、松手定稿；提取按行拼接（含空格、跳过宽字符续接格 U'\0'）。
+> 复制只生成 OSC52 序列（term::clipboard 已有写/读原语），是否生效由终端决定。
+
+- `struct TextSelection`
+- `void begin_selection(TextSelection& selection, Point at) noexcept`
+- `void update_selection(TextSelection& selection, Point at) noexcept`
+- `void end_selection(TextSelection& selection) noexcept`
 
 ### `interaction/spatial_index.hpp`
 
@@ -4769,7 +4805,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > backend/snapshot/png_screenshot.hpp —— CellBuffer → PNG 截图
 >
-> 复用 image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
+> 复用 media/image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
 > PNG 编码。每个字符格映射为 cell_w×cell_h 的像素块：整块先填背景色
 > （Style 未设色用 ResolveOptions 的默认背景），非空格再整块覆盖前景色。
 > 前景是"块状示意"而非字形光栅化——逐字形渲染需要字体栅格化器，超出
@@ -4925,6 +4961,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct TransparentStringHash`
 - `struct TransparentStringEqual`
 - `struct AstGraph`
+
+### `dsl/css.hpp`
+
+> css.hpp —— CSS 子集解析（L17）
+>
+> 支持范围（明确列出）：类型选择器、`#id`、`.class`、`:focus`/`:hover`/
+> `:active`/`:disabled`、后代选择器（仅记录祖先名，匹配由上层按语义做）、
+> `--var: value` 变量与 `$var` 引用、层叠顺序（后出现者优先级更高）。
+> 不支持：@media、伪元素、属性选择器、calc()、嵌套规则、CSS Grid 语法。
+
+- `struct CssSelector`
+- `struct CssDeclaration`
+- `struct CssRule`
+- `struct CssSheet`
 
 ### `dsl/csv_sniff.hpp`
 
@@ -5248,6 +5298,18 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ## widget（L18）
 
+### `widget/binding.hpp`
+
+> binding.hpp —— 显式数据绑定（Textual reactive/watch 的 C++ 翻译）
+>
+> C++ 没有反射/命名约定（watch_<name>），因此绑定必须是显式调用：
+> auto sub = bind(observable, [&w](int v) { w.set_value(v); });
+> 双向绑定把两个 Observable 互相订阅；Observable 自带的"值未变不通知"
+> 与重入挂起机制保证不会无限回环。
+
+- `class BindingBase`
+- `struct TwoWayBinding`
+
 ### `widget/border.hpp`
 
 > border.hpp —— 即时模式边框绘制（header-only，无状态）
@@ -5287,6 +5349,15 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct TextBoxInput`
 - `struct TextBoxResult`
 
+### `widget/data_table.hpp`
+
+> data_table.hpp —— 无状态即时表格控件
+>
+> 复用 document::TableModel（L8）作为数据契约，不在 widget 层另造表格模型。
+> 列宽按"表头 + 可见行"的最大字节宽计算；scroll 为数据行起始偏移。
+
+- `void data_table(canvas::Canvas& canvas, Rect rect, const document::TableModel& model, std::size_t scroll, const ThemePalette& theme) noexcept`
+
 ### `widget/dock.hpp`
 
 > dock.hpp —— 五区停靠布局（top/bottom/left/right/center）
@@ -5325,6 +5396,27 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct ControlState`
 
+### `widget/log_view.hpp`
+
+> log_view.hpp —— 无状态即时日志窗
+>
+> 最新一行贴底；scroll 表示从最新行往上滚的行数（0 = 显示末尾）。
+> 调用方持有 lines 与 scroll，本组件只负责裁剪与绘制。
+
+- `void log_view(canvas::Canvas& canvas, Rect rect, const std::vector<std::string>& lines, std::size_t scroll, const ThemePalette& theme) noexcept`
+
+### `widget/markdown.hpp`
+
+> markdown.hpp —— Markdown 渲染控件（薄封装，不新造解析器）
+>
+> 支持：ATX 标题（#..######）、无序列表（- / *）、引用（>）、围栏代码块（```），
+> 以及 GitHub-Flavored 管道表格——表格走 dsl::parse_markdown_table 产出
+> document::TableModel，本文件只做终端排版。其余行按原文输出。
+
+- `enum class MarkdownLineKind : std::uint8_t`
+- `struct MarkdownLine`
+- `TERMCHART_API void markdown(canvas::Canvas& canvas, Rect rect, std::string_view source, const ThemePalette& theme, std::size_t scroll = 0) noexcept`
+
 ### `widget/panel.hpp`
 
 > panel.hpp —— 带边框的容器（Container + Border）
@@ -5335,6 +5427,15 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > layout() 仅把子控件整体铺进内容区——嵌套布局容器即可获得真实排版。
 
 - `class Panel : public Container`
+
+### `widget/progress_bar.hpp`
+
+> progress_bar.hpp —— 无状态即时进度条
+>
+> 与 button/checkbox 同模型：value 由调用方持有并每帧传入，本组件不记忆。
+> 退化几何只跳过绘制，不影响任何语义（本组件不返回意图）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/reactive.hpp`
 
@@ -5357,6 +5458,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Subscription`
 - `class ListenerBook`
 
+### `widget/screen.hpp`
+
+> screen.hpp —— 屏幕栈与模态（Textual Screen/ModalScreen 的 C++ 翻译）
+>
+> 翻译要点：Python 用 push_screen()/pop_screen() 隐式管理当前屏；C++ 没有全局
+> App，显式持有 ScreenStack。栈内从底到顶依次绘制，模态屏阻断向下事件分发。
+> 控件树复用 widget::Widget 的几何/旗标，事件类型复用 interaction::Event。
+
+- `class Screen : public Widget`
+- `class ScreenStack`
+
 ### `widget/scroll.hpp`
 
 > scroll.hpp —— 可滚动容器（带视口偏移，裁剪由调用方负责）
@@ -5369,14 +5481,36 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class ScrollArea : public Container`
 
+### `widget/select.hpp`
+
+> select.hpp —— 无状态即时单选框（标签 + 折叠值 + 弹出列表）
+>
+> 刻意不新造弹出列表：折叠/展开、导航、提交全部复用 controls.hpp 的 dropdown，
+> 本组件只负责"标签 + 列表区域"的几何拆分与意图透传。
+> 与 dropdown 一样：不持有 open/active/selected，全部由调用方每帧传入。
+
+- `struct SelectResult`
+
+### `widget/sparkline.hpp`
+
+> sparkline.hpp —— 无状态即时迷你折线
+>
+> 每列取该列样本的均值，映射到 8 级块字符 ▁▂▃▄▅▆▇█；不做插值、不持有状态。
+> 数据为空或几何退化时只留空白，不报错。
+
+- `void sparkline(canvas::Canvas& canvas, Rect rect, std::span<const double> values, const ThemePalette& theme) noexcept`
+
 ### `widget/style_sheet.hpp`
 
-> style_sheet.hpp —— 类名 → WidgetStyle 映射（header-only，无全局状态）
+> style_sheet.hpp —— 类名 → WidgetStyle 映射 + CSS 子集规则表（header-only，无全局状态）
 >
-> 即时模式下没有"控件持有自己样式"的说法，样式按类名查表取用：调用方给控件
-> 一个 class 名（如 "primary-button"），渲染时从 StyleSheet 取对应 WidgetStyle。
-> 与 CSS 的类选择器同构，但只做精确名匹配（不含继承/层叠）。
+> 旧接口（add_class/find/style_of/merge_into）保持精确类名匹配，既有调用方零改动。
+> 新接口（add_rule/style_for）按选择器特异性 + 声明顺序层叠：高优先级整条覆盖
+> 低优先级（粒度是 WidgetStyle 五态槽，逐字段合并留给未来的主题引擎）。
+> 与 CSS 文本的桥接：dsl::CssSheet 由上层解析后把声明转成 WidgetStyle 再 add_rule。
 
+- `struct StyleSelector`
+- `struct StyleRule`
 - `class StyleSheet`
 
 ### `widget/styles.hpp`
@@ -5390,6 +5524,16 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class WidgetState`
 - `struct WidgetStyle`
+
+### `widget/text_area.hpp`
+
+> text_area.hpp —— 无状态即时多行文本框
+>
+> 文本与光标由调用方持有，每帧传入；组件原地修改 lines 并返回新光标与意图。
+> 单行编辑沿用 controls.hpp::textbox 的"意图不返回沿"契约，多行只增加换行与滚动。
+
+- `struct TextAreaInput`
+- `struct TextAreaResult`
 
 ### `widget/theme.hpp`
 
@@ -5430,6 +5574,29 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `widget/toast.hpp`
+
+> toast.hpp —— 通知浮层（Textual notify/Toast 的 C++ 翻译）
+>
+> 无全局状态、无线程：notify() 只入队，tick(delta) 推进剩余时间，render() 贴底绘制。
+> 生命周期由调用方从 app::Loop 的 tick 回调驱动，与终端主循环共用注入时钟。
+
+- `enum class ToastSeverity : std::uint8_t`
+- `struct Toast`
+- `class ToastLayer`
+
+### `widget/tree.hpp`
+
+> tree.hpp —— 无状态即时树控件
+>
+> 节点是轻量值类型（label + children），折叠集合由调用方以路径字符串持有
+> （"0/1/2" = 根的第 0 个孩子的第 1 个孩子的第 2 个孩子）。
+> 与 chart/hierarchical::tree_view 的分工：那里做几何布局/命中，
+> 这里只做终端文本缩进渲染，不重复实现布局算法。
+
+- `struct TreeNode`
+- `void tree(canvas::Canvas& canvas, Rect rect, const TreeNode& root, const std::unordered_set<std::string>& collapsed, const ThemePalette& theme) noexcept`
+
 ### `widget/vbox.hpp`
 
 > vbox.hpp —— 垂直盒子布局（子控件自上而下堆叠，主轴 = y）
@@ -5450,7 +5617,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > （层号规则：只能 include 层号 ≤ 自己的文件），"全局主题"就分裂成两套。
 > 这里保留 `termchart::widget::ThemePalette` 别名，既有写法一字不改。
 
-- `class Widget`
+- `class Widget : public interaction::RouteNode`
 
 ## plugin（L19）
 
@@ -5622,6 +5789,26 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class PostQueue`
 
+### `app/test_pilot.hpp`
+
+> test_pilot.hpp —— UI 测试驾驶舱（Textual run_test()/Pilot 的 C++ 翻译）
+>
+> 不碰真实终端：按键/事件排进 PostQueue，由 inject Loop 时钟的帧推进器
+> 逐帧消费；await_idle() 在队列连续两帧为空时返回，避免 sleep 式不确定等待。
+
+- `class Pilot`
+
+### `app/worker.hpp`
+
+> worker.hpp —— 后台任务 + UI 线程回投（Textual @work 的 C++ 翻译）
+>
+> widget::Observable 明写"单线程不加锁"，因此后台线程绝不直接 set 状态：
+> 任务跑完后把状态变更排进 PostQueue，由 UI 主循环 drain() 时执行。
+> Observable 以 shared_ptr 持有，任务 lambda 捕获的是共享指针，Worker 先析构
+> 也不会让回投闭包悬空。
+
+- `class Worker`
+
 ## api（L21）
 
 ### `api/autoviz_plot.hpp`
@@ -5693,6 +5880,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 为什么单独一个文件：输出是**唯一会触碰进程全局状态的动作**。
 > 把它收在一处，headless / CI / 测试就能整体替换（或直接不调用）。
 > 约定：不做 locale 相关转换；写的是渲染管线产出的原始字节。
+> Renderer 产出的行尾是 CRLF；Windows 文本模式会把 '\n' 再翻成 CRLF，重定向时
+> 变成 CR CR LF（编辑器里表现为整行空格 + 整行空行）。write_stdout/write_stderr
+> 在 Windows 上会把流切到二进制模式后再写；不要用 std::cout 直接输出渲染字节。
 
 - `TERMCHART_API Status write_to(std::FILE* stream, std::string_view bytes) noexcept`
 - `TERMCHART_API Status write_stdout(std::string_view bytes) noexcept`
