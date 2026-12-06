@@ -1,7 +1,7 @@
 // iterm2_inline.hpp —— iTerm2 内联图像协议（OSC 1337）
 //
 // iTerm2（及其兼容终端 WezTerm 等）只认 **PNG** 负载：原始 RGBA 不会被识别，
-// 因此本编码器建立在内置的 image/png_encode 之上。
+// 因此本编码器建立在内置的 media/image/png_encode 之上。
 //
 // 序列形状（BEL 结束）：
 //   ESC ] 1337 ; File = inline=1;size=<PNG字节数>;width=<w>px;height=<h>px : <base64> BEL
