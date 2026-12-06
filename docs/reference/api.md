@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **441 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **451 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -16,7 +16,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | math | L1 | 7 |
 | util | L1 | 19 |
 | color | L2 | 12 |
-| io | L2 | 4 |
+| io | L2 | 14 |
 | math3d | L3 | 3 |
 | math4d | L3 | 3 |
 | scale | L3 | 11 |
@@ -907,6 +907,57 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ## io（L2）
 
+### `io/binary_reader.hpp`
+
+> io/binary_reader.hpp —— 定长读取与字节序（L2，header-only）
+>
+> 给 parquet、自定义二进制源、PNG/MP4 这类「按字段解释字节」的场景用。
+>
+> 字节序：**不要手搓位运算**，也不要用 std::byteswap——那是 C++23 设施，本库定死
+> C++20（这条比文档原文更正：`std::byteswap` 属于 C++23，C++20 用不了）。
+> 这里的做法是按顺序取字节再移位组装，语义只有一处、不可能写反：
+> Little: v |= byte[i] << (8*i)     Big: v = (v << 8) | byte[i]
+> 浮点用「按位重解释」：先读整数，再 memcpy 到 float/double，不经过任何数值转换。
+>
+> 越界一律 ErrorCode::OutOfRange（调用方据此判断"文件被截断"），不做 clamp。
+
+- `enum class Endian : unsigned char`
+- `class BinaryReader`
+
+### `io/buffer_pool.hpp`
+
+> io/buffer_pool.hpp —— 线程本地块缓冲池（L2）
+>
+> 解决什么：分块读（文件兜底路径、stdin）每块都新建一个 64KB 缓冲，分配器压力不小；
+> 池化后稳态下零分配。
+>
+> 作用域（**刻意收窄**）：
+> * mmap 路径**不经本池**——映射区已经就绪，再借块就是多一次拷贝；
+> * 只服务流式读取（stdin / 分块文件 / 未来网络流）。
+>
+> 线程模型：每线程一份池（function-local thread_local），无锁。Lease 持有块的所有权，
+> 析构时**还回借出它的那个池**（池指针随 Lease 走），因此跨线程传 Lease 不会写错池。
+>
+> 为什么用 unique_ptr<块> 而不是池内索引：池的存储容器扩容会移动元素，索引一旦失效
+> 就是悬垂；直接让 Lease 持有所有权，归还时判断空闲槽上限即可，无索引无移动问题。
+
+- `class TERMCHART_API BufferPool`
+
+### `io/char_predicate.hpp`
+
+> io/char_predicate.hpp —— ASCII 字符判定（L2，header-only）
+>
+> 为什么不用 std::isdigit / std::isspace：
+> * 它们受 locale 影响（"C" 之外的 locale 会把别的字符判成数字/空白）；
+> * 它们要求参数是 unsigned char 或 EOF，传负值 char 是 UB；
+> * 它们是函数调用（某些实现走 locale 表指针），无法被内联成 SIMD 比较。
+> 这里全部是 constexpr 的纯范围比较，编译器可直接向量化，且与 locale 无关。
+>
+> 只覆盖 ASCII 0x00–0x7F：非 ASCII 字节在 UTF-8 里是多字节序列的一部分，
+> 「是不是数字」这类判断必须先解码（util/utf8.hpp），不能按字节猜。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `io/csv.hpp`
 
 > io/csv.hpp —— CSV 数值入口（零拷贝切分，L2）
@@ -933,6 +984,35 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct CsvOptions`
 - `struct CsvTable`
 
+### `io/csv_lexer.hpp`
+
+> io/csv_lexer.hpp —— 增量 CSV 词法器（L2）
+>
+> 与 io/csv.hpp 的分工：
+> * csv.hpp       整段已在内存里 → 数值表（列主序 vector<vector<double>>）；
+> * csv_lexer.hpp 按 Chunk 增量喂字节 → 字段流（行/列/原文），不认识数字、不认识表头。
+> 两条路径共用 RFC 4180 的语义，但**不共用实现**：一个要零拷贝切数字，一个要跨块
+> 保状态，硬合并会让两边都变慢。
+>
+> 为什么必须增量：CSV 允许引号内换行（"张三\n男"）。先按 \n 切行会把一个单元格切成
+> 两条残缺数据，后续列偏移全错。所以换行归属词法状态机，**line_reader 不得作为本类
+> 的前置喂料器**（见 io/line_reader.hpp 的用途说明）。
+>
+> 跨块保留（三样东西，缺一不可）：
+> 1. 引号开合状态；
+> 2. 未完成 token 的暂存（pending_）；
+> 3. 上一块末尾的 '\r'（等下一块首字节判断是 \r\n 还是单独的 \r）。
+>
+> 零拷贝口径：无引号字段且完整落在当前 Chunk 内 → 回调收到指向 Chunk 的 view；
+> 引号字段（因为 "" 转义使切片不连续）与跨块字段 → 指向内部缓冲。两者都只在
+> **回调期间有效**，要留存必须自己拷贝。
+>
+> 错误：未闭合引号、单字段超过 max_field_bytes → ErrorCode::ParseError / OutOfRange。
+
+- `struct CsvLexerOptions`
+- `struct CsvField`
+- `class TERMCHART_API CsvLexer`
+
 ### `io/diagnostic.hpp`
 
 > io/diagnostic.hpp —— 解析诊断（header-only，L2）
@@ -945,6 +1025,25 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > * 只保留第一个错误（后续错误往往是它引发的连锁噪声）。
 
 - `struct ParseDiagnostic`
+
+### `io/file_stream.hpp`
+
+> io/file_stream.hpp —— 本地文件字节流（L2）
+>
+> 两条读取路径，**互斥**（这是本文件的核心决策）：
+> 1. mmap 路径（默认优先）：整个文件映射进地址空间，read_chunk 直接把映射区的
+> 一段视图交出去，whole() 给出全量 span。零拷贝、零额外缓冲、**不经 buffer_pool**。
+> 2. 分块路径（兜底）：mmap 不可用（空文件、管道、/proc 类特殊文件、平台限制）时，
+> 退回 64KB 缓冲反复 fread。Chunk 只在下次 read_chunk 前有效。
+>
+> 为什么不用 std::ifstream：GB 级 CSV 用 iostream 读要走 streambuf 的逐字符拷贝，
+> 比 raw fread 慢一个量级；而且拿不到「整文件已就绪的连续地址」这件事，mmap 省掉的
+> 正是那一次全量拷贝。
+>
+> 中文路径：Windows 侧用 CreateFileW（UTF-8 → UTF-16 在 cpp 内转换），POSIX 侧直接
+> ::open。公开头里没有任何平台 #ifdef。
+
+- `class TERMCHART_API FileStream`
 
 ### `io/json.hpp`
 
@@ -970,19 +1069,116 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class JsonValue`
 - `struct JsonOptions`
 
-### `io/stream.hpp`
+### `io/json_lexer.hpp`
 
-> io/stream.hpp —— 分块行读取（L2）
+> io/json_lexer.hpp —— JSON token 分词器（L2）
 >
-> 用途：GB 级 CSV/日志不整文件入内存。内部 64KB 缓冲，逐行产出 string_view
-> （视图在下一次 next()/close() 前有效，要跨行保留请自行拷贝）。
-> 关键不变量：
-> * 任意长的单行都不 OOM：超长行走"compact + 续读"路径，缓冲最坏增长到
-> 该行自身长度（行必须放得下，没有第二条路）；
-> * 行尾口径：LF / CRLF / CR 均切行，行内容不含行尾符；
-> * 不抛异常：打开失败走 Result；读完 next() 返回 false。
+> 只分词，不建树：结构（对象/数组的装配）由上层适配器负责。与 io/json.hpp 的关系是
+> 「同一份语法、两个消费粒度」——json.hpp 直接交付 JsonValue，本文件交付 token 流，
+> 供需要自定义装配（列式、流式、只取部分字段）的调用方使用。
+>
+> 明确不支持（避免"以为支持"）：
+> ⛔ 跨 Chunk 续接：本类要求整段 source 在构造时给全。JSON 的字符串转义与数字
+> 前缀判定跨块代价高，而 JSON 文档普遍小于 CSV，先做拉取式。
+> ⛔ 注释、尾逗号、单引号字符串、NaN/Infinity。
+>
+> 深度：'[' / '{' 计一层，超过 max_depth 直接返回 OutOfRange（防 [[[[[... 打爆调用栈，
+> 本类不递归、无栈，但下游装配器可能递归，限额必须在这里就守住）。
 
-- `class LineReader`
+- `enum class JsonTokenType : unsigned char`
+- `struct JsonToken`
+- `struct JsonLexerOptions`
+- `class TERMCHART_API JsonLexer`
+
+### `io/line_reader.hpp`
+
+> io/line_reader.hpp —— 分块按行读取（L2）
+>
+> 用途**收窄**（看 io/csv_lexer.hpp 的说明）：只服务无引号语义的纯行文本（日志、
+> 纯文本行扫描、`.tsv` 这类没有"单元格内换行"的格式）。**严禁把它当成
+> csv_lexer / json_lexer 的前置喂料器**——先按行切会把引号内的换行切成两段残缺数据。
+>
+> 行尾口径：`\n`、`\r\n` 与**单独的 `\r`**（旧 Mac）都切行，行内容不含行尾符。
+> 单独的 `\r` 是真实数据里的常客：不认它，整段文件会被读成一行，或者行尾残留 `\r`
+> 让后续的 stod/atof 直接失败（文档 7.3 的防雷点）。
+>
+> 不 OOM：任意长的单行走"compact + 缓冲翻倍"续读，最坏只增长到该行自身长度
+> （行必须放得下，没有第二条路）。
+>
+> 生命周期：`next()` 交出的 string_view 指向内部缓冲（或 from_string 持有的串），
+> 有效期到下一次 next()/close() 为止；要跨行保留请自行拷贝。
+>
+> 另：`io/csv_lexer.hpp` 的 `CsvLexer` 才是认引号的、可跨 Chunk 续接的路径。
+
+- `class TERMCHART_API LineReader`
+
+### `io/memory_stream.hpp`
+
+> io/memory_stream.hpp —— 内存字节流（L2）
+>
+> 用途：内置数据、测试数据、已解码的 HTTP body。不涉及 I/O，read_chunk 只是把
+> 视图切成若干块交给调用方，因此「跨块」行为可以用极小 chunk 精确测出来。
+>
+> 两种所有权：
+> * MemoryStream(std::string_view) —— 不拥有，调用方保证 bytes 活到流析构；
+> * MemoryStream(std::string)      —— 拥有（move 进来），视图指向自身缓冲，
+> 因此本类 move 之后会重建视图，不会悬垂。
+
+- `class TERMCHART_API MemoryStream`
+
+### `io/stdin_stream.hpp`
+
+> io/stdin_stream.hpp —— 标准输入字节流（L2）
+>
+> 场景：`cat data.csv | ./chart`、CI 里的 heredoc、宿主把数据从管道灌进来。
+>
+> 三个约定：
+> * 不假设 stdin 可 seek，也不缓存整段：只按 chunk 反复 fread；
+> * 不做「读一行」语义（那是 io/line_reader.hpp 的 LineReader 的活），本类只给字节块；
+> * 构造时可以注入 FILE*，测试无需真重定向 stdin。
+
+- `class TERMCHART_API StdinStream`
+
+### `io/stream_base.hpp`
+
+> io/stream_base.hpp —— 字节流契约（L2，header-only）
+>
+> 本层只做「字节 → 文本/token」，流抽象只有一件事：交出一块字节，交不交得出来用
+> bool 表达。**Chunk 是字节块边界，不是行边界**：一行、一个字段、一个 JSON 字符串
+> 都可能横跨两次 read_chunk，词法状态机必须能跨块续接（见 io/csv_lexer.hpp）。
+>
+> 生命周期（最容易踩的坑）：
+> * Chunk 是 std::string_view，**不拥有内存**；它的有效期只到下一次 read_chunk /
+> 析构为止。要跨块保留必须拷进自己的缓冲（词法器内部就是这么做的）。
+> * 严禁让 Chunk 指向已被释放/被覆盖的临时缓冲——mmap 源能活到 close()，分块读
+> 源不能。
+>
+> 错误模型：全库唯一 Result<T, ErrorCode>（core/expected.hpp）。本文件不引入第二
+> 种错误类型；打开失败一律 Result，读过程中「没有更多字节」不是错误，返回 false。
+
+- `enum class StreamKind : unsigned char`
+
+### `io/text_decode.hpp`
+
+> io/text_decode.hpp —— 字节 → 文本（L2）
+>
+> 只做一件事：判断这段字节是不是合法 UTF-8，并给出**可以直接读的文本视图**。
+> 不做 Unicode 排版、不做归一化、不做 BOM 语义（BOM 由 csv/json 各自按需跳过）。
+>
+> 零拷贝口径（性能关键）：
+> * 合法 UTF-8 → `DecodedText::text` 直接指向入参 bytes，**不拷进 std::string**；
+> * 非法序列 → 按 U+FFFD 替换写进调用方给的 scratch，text 指向 scratch。
+> 因此返回值里的 view 有效期 = min(bytes, scratch) 的有效期，调用方负责别提前释放。
+>
+> 严格模式（DecodeMode::Strict）遇到非法序列返回 ErrorCode::MalformedUtf8，
+> 用于「必须干净」的输入（配置文件、DSL 源）；默认是 Replace，因为真实 CSV 里
+> 乱码很常见，崩掉不如替换成 并在诊断里说明。
+>
+> 实现复用 util/utf8.hpp 的解码器：UTF-8 的边界规则（超长编码、代理区、截断）
+> 只允许有一份实现，本文件不重复实现解码。
+
+- `enum class DecodeMode : unsigned char`
+- `struct DecodedText`
 
 ## math3d（L3）
 
