@@ -1,5 +1,11 @@
-# 交接文档：termchart 收尾冲刺
+# 交接文档：termchart 收尾冲刺（历史快照，已过期）
 
+> **本文件内容已过期（快照日期 2026-10-19，截至 2026-12 全部条目已落地）**：文中「未做」
+> 的 BMP 解码器、JPG/GIF/WebP（stb_image）、3D（math3d/camera/zbuffer/散点·曲面）、80 种图
+> 收尾、docs/画廊同步、插件/FFI/语言桥等，均已在主线上完成。阅读最新状态请看
+> `docs/reference/capability_matrix.md`；进度口径看 `ROADMAP.md` 修订记录。保留本文件只为
+> 存档当时的决策语境与架构红线，**不要再把正文当现状**。
+>
 > 生成日期：2026-10-19。用途：把"继续完成整个项目"的进度、决策、未提交 WIP、剩余路线图、架构红线一次性交代清楚，供下一位（人或 Agent）无缝接手。
 > 权威口径仍以 `ROADMAP.md` / `docs/reference/backlog.md` / `docs/reference/capability_matrix.md` 为准；本文件是某一时刻的快照。
 >

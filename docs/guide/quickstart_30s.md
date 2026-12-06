@@ -51,6 +51,13 @@ termchart::api::print_chart(chart, o);   // 渲染 + 写 stdout
 尺寸不自动探测终端（同一个 Chart 在 CI 与真终端里必须产出同样字节），
 要自适应请显式传 `term::query_size()` 的结果。
 
+> 输出字节约定：`render_*` 返回完整一帧，行尾是 CRLF 且末尾也带 CRLF，连续调用
+> `plot()` / `bar()` 会正确换行。写 stdout 请用 `api::write_stdout()`（Windows 下会切
+> 二进制模式），不要用 `std::cout << render_*` —— 后者会让文本模式把 `\n` 再翻成
+> CRLF，重定向到文件时变成 CR CR LF，编辑器里表现为「空格行 + 空行」交替。
+> 网格中间的空格是固定列宽画布的留白（竖线只画在刻度列），标题覆盖在网格上也会
+> 盖掉几个格，均属正常布局。
+
 ## 4. 速查
 
 | 想要 | API |

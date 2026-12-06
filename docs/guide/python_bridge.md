@@ -57,11 +57,18 @@ print(tc.plot([0, 1, 2, 3], [1, 4, 2, 8]))
 tc.save_png([0, 1, 2, 3], [1, 4, 2, 8], "out.png")
 ```
 
+> 输出约定：渲染返回串本身已带 CRLF 行尾且末尾也带 CRLF，可连续写多张图。要避免
+> `print()` 再补一个换行、以及 Windows 文本模式把 `\n` 再翻成 CRLF，写渲染串请用
+> `sys.stdout.write(...)`，并先 `sys.stdout.reconfigure(encoding="utf-8", newline="")`。
+> 重定向后的 CR CR LF 会被编辑器拆成「空格行 + 空行」交替，不是图表内容缺失。
+
 > **两套 Python 绑定**：上面是基于 pybind11、直接吃 C++ 头的 `termchart`（高层 `plot`/
 > `save_png`/`to_rgba` 等）。另有基于 **C ABI** 的 `termchart_capi` 包（纯 ctypes，无需编译
-> 扩展，且与 Rust/Java 桥共用同一 C 前置），提供句柄式 `Chart` / `set_prop` / `ansi` /
-> `to_svg` / `to_png`，并能在不碰 C++ 核心的前提下加坐标轴标签。新项目与跨语言桥对齐优先
-> 选它，详见 [C ABI 与 Python 桥](c_api.md)。
+> 扩展，且与 Rust/Java 桥共用同一 C 前置）。它的面比 pybind11 版本更宽：`Chart`（71 图种、
+> 七种数据形状、`set_prop` 属性通道）、`DataFrame`（容错 CSV）、`Image`（解码/像素/编码/多帧）、
+> `Graph` / `SequenceDiagram`、`Document`、`Terminal` / `Canvas` / `Renderer` / `InputParser` /
+> `Regions`、`Scene3D`，以及 `plot` / `bar` / `auto_plot` 等一行出图函数。新项目与跨语言桥对齐
+> 优先选它，详见 [C ABI 与 Python 桥](c_api.md) §7。
 
 ## numpy 零拷贝
 
