@@ -9,9 +9,13 @@
 #ifndef TERMCHART_APP_ANIMATION_HPP
 #define TERMCHART_APP_ANIMATION_HPP
 
+#include <cmath>
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <utility>
 
+#include "termchart/app/loop.hpp"
 #include "termchart/export.hpp"
 #include "termchart/util/easing.hpp"
 
@@ -61,6 +65,25 @@ private:
     double start_time_ = 0.0;
     bool started_ = false;
 };
+
+// 属性动画：把 [from,to] 按 easing 插值的每一帧喂给 setter，帧驱动挂到 Loop。
+// 返回 Loop 的 tick id（可用 loop.remove_tick 提前停止）；duration <= 0 时
+// 立即 set(to) 并返回 0。setter 捕获的引用由调用方保证生命周期。
+template <typename Setter>
+std::uint64_t animate(Loop& loop, Setter setter, double from, double to, double duration,
+                      Easing easing = Easing::EaseInOutQuad) {
+    if (!(duration > 0.0) || !std::isfinite(duration)) {
+        setter(to);
+        return 0;
+    }
+    auto elapsed = std::make_shared<double>(0.0);
+    return loop.add_tick([setter = std::move(setter), elapsed, from, to, duration,
+                          easing](double delta) {
+        *elapsed += delta;
+        const double t = *elapsed / duration;
+        setter(from + (to - from) * ease(easing, t));
+    });
+}
 
 }  // namespace termchart::app
 

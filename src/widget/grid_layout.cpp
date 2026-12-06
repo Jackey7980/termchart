@@ -23,8 +23,15 @@ void GridLayout::layout() {
     }
     const double cols = static_cast<double>(columns_);
     const double rows = static_cast<double>((n + columns_ - 1) / columns_);
-    const double cw = (iw - (cols - 1.0) * spacing_) / cols;
+    const double available_w = iw - (cols - 1.0) * spacing_;
+    double cw = available_w / cols;
     const double ch = (ih - (rows - 1.0) * spacing_) / rows;
+    double weight_total = 0.0;
+    for (double weight : weights_) {
+        if (weight > 0.0) {
+            weight_total += weight;
+        }
+    }
 
     std::size_t idx = 0;
     for (auto* c : children_) {
@@ -33,6 +40,12 @@ void GridLayout::layout() {
         }
         const std::size_t col = idx % columns_;
         const std::size_t row = idx / columns_;
+        if (weight_total > 0.0) {
+            const double weight = col < weights_.size() && weights_[col] > 0.0
+                                      ? weights_[col]
+                                      : 1.0;
+            cw = available_w * weight / weight_total;
+        }
         const Rect cell{ix + static_cast<double>(col) * (cw + spacing_),
                         iy + static_cast<double>(row) * (ch + spacing_), cw, ch};
         const Rect cb = c->bounds();
