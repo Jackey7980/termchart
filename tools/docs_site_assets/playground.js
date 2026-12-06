@@ -55,6 +55,17 @@ const state = {
   prebuilding: false,
 };
 
+// Emception 内核不可重入：预热、后台预编译、手动编译、运行 wasm 都从同一个
+// worker 进出，两个 em.run 同时在飞会直接 wasm trap（RuntimeError: unreachable）。
+// 典型触发：切到示例 02 后后台正在预编译，用户立刻点「编译并运行」。
+// 所有工具调用统一排队，任一时刻只允许一个 em.run。
+let emTail = Promise.resolve();
+function emRun(tool, args) {
+  const result = emTail.then(() => state.em.run(tool, args));
+  emTail = result.then(() => undefined, () => undefined);
+  return result;
+}
+
 /* ---------------------------------------------------------------- ANSI → HTML */
 
 const PALETTE = ['#3f444a', '#ff5f56', '#5af78e', '#f3f99d', '#57c7ff', '#ff6ac1', '#9aedfe', '#f1f1f0'];
@@ -289,9 +300,9 @@ async function warmup() {
   await ensureSdk();
   await loadCoveredHeaders();
   setStatus('预热编译器…');
-  await state.em.run(CLANG, [CLANG, '--version']);
+  await emRun(CLANG, [CLANG, '--version']);
   setStatus('预热链接器…');
-  await state.em.run(LLD, [LLD, '--version']);
+  await emRun(LLD, [LLD, '--version']);
   await buildPch();
   setStatus('合并静态库…');
   await buildCombinedLib();
@@ -308,7 +319,7 @@ async function buildCombinedLib() {
   try {
     // --whole-archive 全量拉入，库内确有同名弱重复定义（如 network::proxy::read_system），
     // 不放开 muldefs 会直接 duplicate symbol 失败。
-    const res = await state.em.run(LLD, [LLD, '-r', '--whole-archive', LIB,
+    const res = await emRun(LLD, [LLD, '-r', '--whole-archive', LIB,
       '--no-whole-archive', '--allow-multiple-definition', '--allow-undefined',
       '-o', COMBINED]);
     if (res.exitCode === 0) {
@@ -332,7 +343,7 @@ async function buildPch() {
   try {
     // -fno-pch-timestamp：Emception 的 VFS 不保证 mtime 稳定，带时间戳的 PCH 会在
     // 读取时被判为「已被修改」而整体失效（clang 直接 fatal error）。
-    const res = await state.em.run(CLANG, [CLANG, ...CC1_FRONTEND, '-emit-pch',
+    const res = await emRun(CLANG, [CLANG, ...CC1_FRONTEND, '-emit-pch',
       '-fno-pch-timestamp',
       ...CC1_CPP_INCLUDES, ...CC1_CPP_LANG,
       '-main-file-name', 'termchart_prelude.hpp', '-o', PCH,
@@ -356,7 +367,7 @@ async function buildWasm(source, quiet = false) {
   // 只有 PCH 真的生成成功，剥离 #include 才安全：否则头文件全丢，必然编译失败。
   const covered = state.pchReady ? await loadCoveredHeaders() : null;
   await state.em.workspace.writeFile(SRC_PATH, stripCoveredIncludes(source, covered));
-  const cc = await state.em.run(CLANG, clangArgs());
+  const cc = await emRun(CLANG, clangArgs());
   const ccLog = (cc.stdout || '') + (cc.stderr || '');
   if (!quiet) {
     if (cc.stdout) write(esc(cc.stdout), 'diag');
@@ -366,7 +377,7 @@ async function buildWasm(source, quiet = false) {
     throw new CompileError(`编译失败（clang 退出码 ${cc.exitCode}）\n${ccLog.trim()}`);
   }
 
-  const ld = await state.em.run(LLD, linkArgs());
+  const ld = await emRun(LLD, linkArgs());
   const ldLog = (ld.stdout || '') + (ld.stderr || '');
   if (!quiet) {
     if (ld.stdout) write(esc(ld.stdout), 'diag');
@@ -379,7 +390,7 @@ async function buildWasm(source, quiet = false) {
 }
 
 async function runWasm(baseline) {
-  const run = await state.em.run('wasi-run', ['x', WASM_PATH]);
+  const run = await emRun('wasi-run', ['x', WASM_PATH]);
   const t = performance.now();
   write(ansiToHtml(run.stdout || ''));
   if (run.stderr) write(esc(run.stderr), 'diag');
