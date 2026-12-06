@@ -5,7 +5,7 @@
 // 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 //
 // 注：iTerm2 内联图像只认 PNG 负载（原始 RGBA 不被识别），其编码器
-// （protocol/iterm2_inline.hpp）建立在内置的 image/png_encode 之上。
+// （protocol/iterm2_inline.hpp）建立在内置的 media/image/png_encode 之上。
 #ifndef TERMCHART_PROTOCOL_PROTOCOL_HPP
 #define TERMCHART_PROTOCOL_PROTOCOL_HPP
 
