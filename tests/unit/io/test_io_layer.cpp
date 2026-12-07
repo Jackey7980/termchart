@@ -451,3 +451,120 @@ TEST_CASE("io: char_predicate 覆盖 ASCII 边界且不受 locale 影响") {
     CHECK(to_lower('Q') == 'q');
     CHECK(equals_ignore_case("Content-Type", "content-type", 12));
 }
+
+namespace {
+
+// 只实现 read_chunk 的"裸流"：不提供 eof()/kind() 也必须满足 ByteStream。
+struct BareStream {
+    std::string_view remaining;
+    bool read_chunk(Chunk& out) {
+        if (remaining.empty()) return false;
+        out = remaining.substr(0, 2);
+        remaining.remove_prefix(out.size());
+        return true;
+    }
+};
+
+static_assert(ByteStream<BareStream>);
+static_assert(ByteStream<MemoryStream>);
+static_assert(ByteStream<FileStream>);
+static_assert(!ByteStream<int>);
+
+}  // namespace
+
+TEST_CASE("io: ByteStream 只要求 read_chunk，eof/kind 是可选元数据") {
+    BareStream bare{"abcdef"};
+    std::string all;
+    CHECK(read_all(bare, all) == 6);
+    CHECK(all == "abcdef");
+    CHECK(stream_kind(bare) == StreamKind::Memory);  // 没有 kind() → 安全默认值
+    CHECK_FALSE(stream_eof(bare));                   // 没有 eof() → 以 read_chunk 为准
+
+    MemoryStream mem(std::string("xy"), 8);
+    CHECK(stream_kind(mem) == StreamKind::Memory);
+    CHECK(stream_eof(mem) == mem.eof());
+
+    // 回调式流：接任意拉块源（网络/压缩流）而不改概念。
+    CallbackStream cb([pos = std::size_t{0}, data = std::string("a,b\nc,d")](
+                          Chunk& out) mutable {
+        if (pos >= data.size()) return false;
+        out = std::string_view(data).substr(pos, 1);
+        ++pos;
+        return true;
+    });
+    CsvLexer lexer;
+    std::vector<std::string> fields;
+    CHECK(lex_csv_stream(cb, lexer, [&fields](const CsvField& field) {
+              fields.emplace_back(field.text);
+          }) == ErrorCode::Ok);
+    CHECK(fields == std::vector<std::string>{"a", "b", "c", "d"});
+    CHECK(stream_eof(cb));  // 回调返回 false 后置位
+}
+
+TEST_CASE("io: FileStream 分块路径 eof() 与 read_chunk 同步") {
+    const std::string path = temp_path("termchart_io_eof.txt");
+    REQUIRE(write_file(path, "0123456789"));
+    auto stream = FileStream::open(path, 4, false);
+    REQUIRE(stream.has_value());
+
+    std::string all;
+    Chunk chunk;
+    while (stream->read_chunk(chunk)) all.append(chunk);
+    CHECK(all == "0123456789");
+    // 旧实现里 feof() 仅在越过末尾后才置位：刚读完最后一块时 eof() 仍是 false。
+    CHECK(stream->eof());
+    CHECK_FALSE(stream->read_chunk(chunk));
+    stream->close();
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("io: text_decode 严格模式、U+FFFD 替换与别名安全") {
+    const std::string good = "A\xE4\xBD\xA0";  // A你
+    std::string scratch = "garbage";
+    auto ok = decode_text(good, scratch);
+    REQUIRE(ok.has_value());
+    CHECK(ok->text == good);
+    CHECK(ok->text.data() == good.data());  // 合法路径零拷贝
+    CHECK(ok->replaced_count == 0);
+
+    const std::string bad("A\xE2" "B");  // 截断的 3 字节序列后跟合法 ASCII
+    auto strict = decode_text(bad, scratch, DecodeMode::Strict);
+    CHECK_FALSE(strict.has_value());
+    CHECK(strict.error() == ErrorCode::MalformedUtf8);
+
+    auto fixed = decode_text(bad, scratch);
+    REQUIRE(fixed.has_value());
+    CHECK(fixed->text == "A\xEF\xBF\xBD" "B");
+    CHECK(fixed->replaced_count == 1);  // 一个非法序列 = 一个 U+FFFD，B 不能被吞
+    CHECK(fixed->text.data() == scratch.data());
+
+    // 别名：bytes 与 scratch 是同一个 string，不能返回悬垂视图。
+    std::string alias("A\xE2" "B");
+    auto aliased = decode_text(alias, alias);
+    REQUIRE(aliased.has_value());
+    CHECK(aliased->text == "A\xEF\xBF\xBD" "B");
+    CHECK(aliased->text.data() == alias.data());
+
+    std::string valid_alias("\xE4\xBD\xA0");
+    auto valid = decode_text(valid_alias, valid_alias);
+    REQUIRE(valid.has_value());
+    CHECK(valid->text == valid_alias);
+    CHECK(valid->text.data() == valid_alias.data());
+}
+
+TEST_CASE("io: LineReader CRLF 恰好落在 64KB 缓冲边界") {
+    const std::string path = temp_path("termchart_io_cr_boundary.txt");
+    const std::string first(65535, 'x');  // 再加 '\r' 正好填满第一块
+    REQUIRE(write_file(path, first + "\r\n" + "tail"));
+
+    auto opened = LineReader::open(path);
+    REQUIRE(opened.has_value());
+    std::string_view line;
+    REQUIRE(opened->next(line));
+    CHECK(line == first);
+    REQUIRE(opened->next(line));
+    CHECK(line == "tail");  // 跨块 '\n' 必须被吞掉，不能读成空行
+    CHECK_FALSE(opened->next(line));
+    opened->close();
+    std::filesystem::remove(path);
+}

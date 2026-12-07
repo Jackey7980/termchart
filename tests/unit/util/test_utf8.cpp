@@ -57,6 +57,22 @@ TEST_CASE("util: 非法序列容错 —— 替换字符 + 只吃 1 字节") {
         CHECK(result.cp == kReplacementChar);
         CHECK(result.consumed == 1);
     }
+    SUBCASE("截断序列后跟合法 ASCII：绝不吞掉合法字符") {
+        const std::string bad("\xe2" "A", 2);  // E2 后本该是续字节，A 不是
+        const Utf8Decode result = decode(bad, 0);
+        CHECK_FALSE(result.ok);
+        CHECK_FALSE(result.incomplete);
+        CHECK(result.consumed == 1);  // 停在 A 之前，让下个游标正确消费它
+        CHECK(decode("A", 0).ok);
+    }
+    SUBCASE("非法第二字节范围（超长/代理前缀）同样停下") {
+        const std::string overlong_prefix("\xe0\x80", 2);
+        CHECK(decode(overlong_prefix, 0).consumed == 1);
+        const std::string surrogate_prefix("\xed\xa0", 2);
+        CHECK(decode(surrogate_prefix, 0).consumed == 1);
+        const std::string four_byte_prefix("\xf0\x80", 2);
+        CHECK(decode(four_byte_prefix, 0).consumed == 1);
+    }
 }
 
 TEST_CASE("util: 超长编码与代理码点被拒") {
@@ -100,6 +116,13 @@ TEST_CASE("util: sanitize 产出合法 UTF-8") {
     REQUIRE(cleaned.has_value());
     CHECK(is_valid(*cleaned));
     CHECK(codepoint_count(*cleaned) == 3);
+
+    const std::string truncated_then_ascii("\xe2" "A", 2);
+    const auto recovered = sanitize(truncated_then_ascii);
+    REQUIRE(recovered.has_value());
+    CHECK(is_valid(*recovered));
+    CHECK(codepoint_count(*recovered) == 2);  // U+FFFD + 'A'，一个都不能少
+    CHECK((*recovered)[3] == 'A');  // U+FFFD 编码为 EF BF BD，占 3 字节
 }
 
 TEST_CASE("util: 越界位置返回 consumed == 0") {
