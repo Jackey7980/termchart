@@ -30,11 +30,14 @@ termchart::CellBuffer build_buffer(termchart::ColorDepth depth) {
 
     termchart::Style hint;
     // 终端 SGR 无 alpha 通道：半透明前景须先压平到背景色再上屏。
-    // RGBA(182,143,190,128) 与背景混合 → 不透明前景（blend 在 color 层）。
+    // Rgba{58,160,180,82}（alpha 82/255，约 32% 不透明）与深灰背景混合 → 不透明前景。
     const termchart::Rgb bg = termchart::Rgb{30, 30, 36};
     const termchart::Rgb flat =
-        termchart::color::blend(termchart::color::Rgba{225, 72, 0, 1}, bg); // rgba(255, 72, 0, 1) 半透明前景
-    hint.set_bg(termchart::Color::rgb(flat)).set_fg(termchart::Color::rgb(flat));
+        termchart::color::blend(termchart::color::Rgba{58, 160, 180, 82}, bg);
+    // 前景取背景色再叠 Reverse：字形在混合色块上镂空，同时演示属性位叠加。
+    hint.set_bg(termchart::Color::rgb(flat))
+        .set_fg(termchart::Color::rgb(bg))
+        .set_attrs(termchart::Attr::Bold | termchart::Attr::Reverse | termchart::Attr::Underline);
     const std::string second = "hello, colored terminal";
     for (std::size_t i = 0; i < second.size(); ++i) {
         buffer.at(static_cast<std::uint32_t>(i), 1) =

@@ -1,0 +1,3 @@
+timer=4 tick_id=1 track_id=2 frames=3
+bound=42 mirrored=42 animated=9.2 markdown_lines=3 toasts=1
+canvas=60x8 first_cp=U+0074
