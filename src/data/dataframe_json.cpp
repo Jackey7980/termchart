@@ -12,7 +12,7 @@
 
 #include "src/data/cell_flags_internal.hpp"
 #include "termchart/data/scalar_parse.hpp"
-#include "termchart/io/json.hpp"
+#include "termchart/ingest/parsers/json.hpp"
 
 namespace termchart::data {
 namespace {
@@ -27,24 +27,24 @@ std::string number_text(double value) {
 // JSON 标量 → Cell。字符串走 scalar_parse（"$1,000"/"15%"/全角在 JSON 字符串
 // 里同样脏，清洗口径与 CSV 轨一致）；数字直接用 DOM 的 double（JSON 已定型，
 // 无需再猜）；bool 记 Text 原文；null → Empty。
-Cell cell_from_scalar(const io::JsonValue& value) {
+Cell cell_from_scalar(const ingest::JsonValue& value) {
     Cell cell;
     switch (value.type()) {
-    case io::JsonValue::Type::Null:
+    case ingest::JsonValue::Type::Null:
         cell.type = CellType::Empty;
         return cell;
-    case io::JsonValue::Type::Bool:
+    case ingest::JsonValue::Type::Bool:
         cell.raw = value.as_bool() ? "true" : "false";
         cell.type = CellType::Text;
         return cell;
-    case io::JsonValue::Type::Number: {
+    case ingest::JsonValue::Type::Number: {
         const double number = value.as_number();
         cell.raw = number_text(number);
         cell.num = number;
         cell.type = CellType::Numeric;
         return cell;
     }
-    case io::JsonValue::Type::String: {
+    case ingest::JsonValue::Type::String: {
         const std::string_view text = value.as_string();
         const ParsedScalar parsed = parse_scalar(text);
         cell.raw = std::string(text);
@@ -69,8 +69,8 @@ Cell cell_from_scalar(const io::JsonValue& value) {
         cell.unit = parsed.unit;
         return cell;
     }
-    case io::JsonValue::Type::Array:
-    case io::JsonValue::Type::Object:
+    case ingest::JsonValue::Type::Array:
+    case ingest::JsonValue::Type::Object:
         break;  // 容器由 flatten 处理，不会到这里
     }
     cell.type = CellType::Empty;
@@ -78,7 +78,7 @@ Cell cell_from_scalar(const io::JsonValue& value) {
 }
 
 // 递归展平：对象按键、数组按索引，点路径拼接。空容器不产列（没有可放的标量）。
-void flatten(const io::JsonValue& value, const std::string& prefix,
+void flatten(const ingest::JsonValue& value, const std::string& prefix,
              std::vector<std::pair<std::string, Cell>>& out) {
     if (value.is_object()) {
         for (const std::string& key : value.keys()) {
@@ -103,7 +103,7 @@ void flatten(const io::JsonValue& value, const std::string& prefix,
 // 行装配器：列序首次出现序，双向补空不错位。
 class FrameBuilder {
 public:
-    void add_record(const io::JsonValue& object) {
+    void add_record(const ingest::JsonValue& object) {
         std::vector<std::pair<std::string, Cell>> cells;
         flatten(object, {}, cells);
         // 顺序有讲究：先 ensure_column（新列为**既有行**补 Empty），再给所有列
@@ -136,7 +136,7 @@ public:
     // 已建立的 schema 同宽；宽度不同一律放弃：把 5 个元素强行摊到 14 列上，
     // "X004" 会落进 ts 列，得到一行看着合法、实际全错位的假记录。
     // 容器元素（对象/数组）塞不进标量格，按缺失处理——不替调用方序列化成字符串。
-    bool add_positional(const io::JsonValue& array) {
+    bool add_positional(const ingest::JsonValue& array) {
         if (order_.empty() || array.size() != order_.size()) {
             return false;
         }
@@ -184,7 +184,7 @@ private:
 };
 
 // 单行 JSON 值 → 0..N 条记录。返回记录数；非记录形态返回 0。
-std::size_t add_line(FrameBuilder& builder, const io::JsonValue& value) {
+std::size_t add_line(FrameBuilder& builder, const ingest::JsonValue& value) {
     if (value.is_object()) {
         builder.add_record(value);
         return 1;
@@ -252,7 +252,7 @@ Result<JsonFrameResult> dataframe_from_jsonl(std::string_view source,
         }
         ++consumed_lines;
 
-        const Result<io::JsonValue> parsed = io::parse_json(line);
+        const Result<ingest::JsonValue> parsed = ingest::parse_json(line);
         if (!parsed.has_value()) {
             if (!options.skip_invalid_lines) {
                 return Unexpected<ErrorCode>(parsed.error());
@@ -277,11 +277,11 @@ Result<JsonFrameResult> dataframe_from_jsonl(std::string_view source,
 
 Result<JsonFrameResult> dataframe_from_json(std::string_view source,
                                             const JsonFrameOptions& options) {
-    const Result<io::JsonValue> parsed = io::parse_json(source);
+    const Result<ingest::JsonValue> parsed = ingest::parse_json(source);
     if (!parsed.has_value()) {
         return Unexpected<ErrorCode>(parsed.error());
     }
-    const io::JsonValue& value = *parsed;
+    const ingest::JsonValue& value = *parsed;
 
     FrameBuilder builder;
     if (value.is_array()) {

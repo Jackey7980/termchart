@@ -16,7 +16,7 @@
 #include <cstdint>
 
 #include "termchart/core/rgb.hpp"
-#include "termchart/math/power.hpp"
+#include "termchart/math/scalar/power.hpp"
 
 namespace termchart::math {
 

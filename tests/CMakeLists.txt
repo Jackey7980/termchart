@@ -21,10 +21,14 @@ add_executable(termchart_tests
 
     # ── math ──
     unit/math/test_math.cpp
+    unit/math/test_math_layer.cpp
 
     # ── io ──
     unit/io/test_io.cpp
     unit/io/test_io_layer.cpp
+
+    # ── ingest ──（解析器已从 L01_io 迁入本层）
+    unit/ingest/test_ingest.cpp
 
     # ── data ──
     unit/data/test_data.cpp

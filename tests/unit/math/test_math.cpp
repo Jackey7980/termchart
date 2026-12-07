@@ -9,12 +9,12 @@
 #include <doctest.h>
 
 #include "termchart/math/color_space.hpp"
-#include "termchart/math/fft.hpp"
-#include "termchart/math/interpolate.hpp"
-#include "termchart/math/linalg.hpp"
-#include "termchart/math/power.hpp"
-#include "termchart/math/special.hpp"
-#include "termchart/math/stats.hpp"
+#include "termchart/math/signal/fft.hpp"
+#include "termchart/math/interpolate/interpolate.hpp"
+#include "termchart/math/matrix/linalg.hpp"
+#include "termchart/math/scalar/power.hpp"
+#include "termchart/math/scalar/special.hpp"
+#include "termchart/math/stats/stats.hpp"
 
 // 跨模块不变量测试需要 data::quartiles 作为对照真源
 #include "termchart/data/aggregate.hpp"

@@ -3,8 +3,10 @@
 # 直接 glob 所有公共头，避免手工漏列/错列，新增头也会自动纳入。
 import glob
 import os
+from pathlib import Path
 
-ROOT = r"c:/Users/琳琳/Desktop/刘梓祺/作品/termchart/include/termchart"
+# 相对脚本自身定位，杜绝硬编码绝对路径写到另一个工作树。
+ROOT = str(Path(__file__).resolve().parents[1] / "include" / "termchart")
 SKIP = {"termchart.hpp", "termchart_full.hpp"}
 
 headers = sorted(glob.glob(os.path.join(ROOT, "**", "*.hpp"), recursive=True))

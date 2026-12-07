@@ -3,7 +3,7 @@
 // sfnt 全大端。load 时整份数据拷进 Impl，各表指针直接指进去（调用方释放原
 // 缓冲无影响）。所有读取做边界检查：畸形字体返回 ParseError，不越界读。
 #include "termchart/media/image/ttf_font.hpp"
-#include "termchart/math/interpolate.hpp"  // 二次贝塞尔求值（与 canvas/Path 共用唯一真源）
+#include "termchart/math/interpolate/interpolate.hpp"  // 二次贝塞尔求值（与 canvas/Path 共用唯一真源）
 
 #include <algorithm>
 #include <cmath>

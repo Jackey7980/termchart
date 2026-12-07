@@ -17,9 +17,11 @@ CSV/JSON/流 ──io──► vector<double> ──data──► 清洗/均线/
                                               chart/api ◄─────────────┘
 ```
 
-## io：数据入口
+## io：数据入口（只负责读写）
 
-### CSV（`io/csv.hpp`）
+IO 层只出字节与文本；CSV/JSON 解析器已迁入 `ingest`（见下一节）。
+
+### CSV（`ingest/parsers/csv.hpp`，从 io 迁入）
 
 零拷贝 `std::string_view` 状态机 + `std::from_chars` 数值解析。设计成**数值列入口**（Fail-fast）：
 每列要么全是数字，要么空/`NA` 族映射 NaN——**非数字字段直接带行列诊断报错**
@@ -27,9 +29,9 @@ CSV/JSON/流 ──io──► vector<double> ──data──► 清洗/均线/
 脏值清洗、行列不齐不报错），走 [`data/dataframe`](#容错-csv-读取data-dataframehpp)。
 
 ```cpp
-#include "termchart/io/csv.hpp"
+#include "termchart/ingest/ingest.hpp"
 
-const auto table = termchart::io::parse_csv(text);  // string_view / std::string
+const auto table = termchart::ingest::parse_csv(text);  // string_view / std::string
 if (!table.has_value()) {
     // diag.line / diag.column / diag.code（可选 out 参数拿诊断）
     return;
@@ -42,7 +44,7 @@ for (const auto& col : table.value().columns) {
 自动处理：delimiter 自动嗅探（`,` `;` tab `|`，跨行计数）、BOM、`#` 注释行、
 CRLF、双引号转义（含 `""`）。`CsvOptions` 可显式指定 delimiter 与是否嗅探。
 
-### JSON（`io/json.hpp`）
+### JSON（`ingest/parsers/json.hpp`，从 io 迁入）
 
 完整 JSON 解析器（嵌套/转义/深度与体积上限/行列诊断）。`dsl/json.hpp` 是它的
 兼容 shim（`using` 别名），两份用法等价。
@@ -55,32 +57,31 @@ CRLF、双引号转义（含 `""`）。`CsvOptions` 可显式指定 delimiter �
 `from_chars`/`stod` 直接失败）。**用途收窄**：只服务无引号语义的纯行文本，不要拿它当
 CSV/JSON 的前置喂料器——先按行切会把引号内的换行切坏。
 
-### 字节流与增量词法（`io/stream_base.hpp` + `io/*_stream.hpp` + `io/*_lexer.hpp`）
-
-IO 层内部的"字节 → 文本/token"管道，由四段组成：
+### 字节流（`io/stream_base.hpp` + `io/*_stream.hpp`）
 
 | 段落 | 头文件 | 说明 |
 | --- | --- | --- |
 | 流契约 | `io/stream_base.hpp` | `Chunk = std::string_view`、`ByteStream` concept（**只要求 `read_chunk`**）、`stream_eof`/`stream_kind` 可选探测、`CallbackStream` 拉块适配器、`read_all` |
 | 三个源 | `io/memory_stream.hpp` / `io/file_stream.hpp` / `io/stdin_stream.hpp` | 内存（view 或拥有）、文件（mmap 零拷贝 / 分块 fread 兜底）、stdin（可注入 `FILE*`） |
-| 增量词法 | `io/csv_lexer.hpp` / `io/json_lexer.hpp` | CSV 认得引号内换行与 `""`，跨块续接；JSON 只分词不建树，深度上限防打爆调用栈 |
-| 辅助 | `io/text_decode.hpp` / `io/binary_reader.hpp` / `io/buffer_pool.hpp` / `io/char_predicate.hpp` | 文本编码判定与非法字节替换、二进制定长读取（大小端 + 浮点位重解释）、块缓冲复用、ASCII 字符分类 |
+| 辅助 | `io/text_decode.hpp` / `io/binary_reader.hpp` / `io/buffer_pool.hpp` / `io/char_predicate.hpp` | 文本编码判定与非法字节替换、二进制定长读取、块缓冲复用、ASCII 字符分类 |
 
-`Chunk` 生命周期只到下一次 `read_chunk` 为止，跨块必须自己拷贝；`CsvLexer` 内部已经处理了
-这件事（引号字段与跨块字段进内部暂存，回调里拿到的 `string_view` 是完整字段）。
-`lex_csv_stream(stream, lexer, callback)` 是"读块 → feed → finish"的一行式接线：
+`Chunk` 生命周期只到下一次 `read_chunk` 为止，跨块必须自己拷贝（ingest 的词法器内部已经处理）。
+
+## ingest：摄取与类型推断（`ingest/ingest.hpp`）
+
+IO 出字节，`ingest` 负责解析 → 清洗 → 推断 → `RawTable`，下游 `data::frame` 接管：
 
 ```cpp
-#include "termchart/io/csv_lexer.hpp"
+#include "termchart/ingest/ingest.hpp"
 
-termchart::io::CsvLexer lexer({});
-termchart::io::MemoryStream stream(text, 4096);
-if (const auto st = termchart::io::lex_csv_stream(stream, lexer, [](const auto& field) {
-        use(field.text, field.row, field.column, field.quoted);
-    }); st != termchart::ErrorCode::Ok) {
-    // ErrorCode::ParseError（引号未闭合）/ OutOfRange（单字段超限）
-}
+const auto table = termchart::ingest::read_csv(text);   // 一行出表
+// Fluent：Pipeline::csv().with_schema(...).with_infer(...).strict(true).run(text)
 ```
+
+流水线按 **解析 → 缺值标记 → 抽样推断 → schema 校验** 短路执行；CSV/JSON 适配器、
+词法器都在本层（`ingest/parsers/`），`RawTable` 强持有内存、可独立复用。
+无限流用 `read_csv_windows(stream, N)` 按窗口迭代，绝不把整流塞进一张表。
+详细结构点见 `docs/design/ingest_layer.md`。
 
 ## data：数据加工
 
@@ -101,7 +102,7 @@ mean/sum/stddev/min/max/median，右对齐或居中；`ema(values, window)` 是�
 
 ### 脏标量解析（`data/scalar_parse.hpp`）
 
-"赛博法医"入口：把 `io/csv` / `io/json` 读到的原始字符串尽力清洗成数值——千分位逗号、货币
+"赛博法医"入口：把 `ingest/parsers/csv` / `ingest/parsers/json` 读到的原始字符串尽力清洗成数值——千分位逗号、货币
 符号（`$`/`¥`/`€`/`£`/`RMB`/`USD`/`CNY` 与中文后缀 `元`/`美元`）、百分号 `15%→0.15`、会计括号
 `(123.45)→-123.45`、Unicode 负号 `−123`、全角数字/负号/句点、NA 族（`NA`/`N/A`/`null`/`-` 等
 → 缺失）。返回 `ParsedScalar{status, value, unit, flags}`：认不出 → `Invalid`（**保留原文**，
@@ -111,9 +112,9 @@ mean/sum/stddev/min/max/median，右对齐或居中；`ema(values, window)` 是�
 
 ### 容错 CSV 读取（`data/dataframe.hpp`）
 
-"法医级"宽容读取器，与 `io/csv` 的严格数值入口**刻意并存**（两份，不是遗漏）：
+"法医级"宽容读取器，与 `ingest/parsers/csv` 的严格数值入口**刻意并存**（两份，不是遗漏）：
 
-- `io/csv`：Fail-fast——列主序 `vector<vector<double>>`，文本列/脏值/行列不齐直接
+- `ingest/parsers/csv`：Fail-fast——列主序 `vector<vector<double>>`，文本列/脏值/行列不齐直接
   `ParseError`。适合"已知干净的数值表"（如 `examples/76`）。
 - `data/dataframe`：Fail-safe——每个字段是一个 `Cell{raw, num, type, flags, unit}`，**文本列
   保留原文**（分类维度）、脏值清洗成数并记 flag、缺列补 `Empty(Ragged)` 空位，**整张表绝不

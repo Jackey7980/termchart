@@ -18,7 +18,7 @@
 #include "termchart/chart/scene_animation.hpp"
 #include "termchart/scene/command.hpp"
 #include "termchart/scene/scene.hpp"
-#include "termchart/util/easing.hpp"
+#include "termchart/math/scalar/easing.hpp"
 
 namespace {
 
@@ -250,7 +250,7 @@ TEST_CASE("chart/animation_state: tick(dt) 增量步进") {
 
     state.tick(0.1);
     CHECK(state.progress() ==
-          doctest::Approx(util::ease(util::Easing::EaseOutCubic, 0.2)));
+          doctest::Approx(math::ease(math::Easing::EaseOutCubic, 0.2)));
 
     state.tick(0.4);
     CHECK(state.progress() == doctest::Approx(1.0));
@@ -263,14 +263,14 @@ TEST_CASE("chart/animation_state: tick(dt) 增量步进") {
     CHECK(state.progress() == doctest::Approx(1.0));  // reset 回到"未启动"
 
     // 延迟 + 线性：延迟内 0，之后按比例。
-    AnimationState delayed{AnimationTrack{0.2, 0.1, util::Easing::Linear}};
+    AnimationState delayed{AnimationTrack{0.2, 0.1, math::Easing::Linear}};
     delayed.tick(0.05);
     CHECK(delayed.progress() == doctest::Approx(0.0));
     delayed.tick(0.10);  // elapsed 0.15 → active 0.05 / 0.2 = 0.25
     CHECK(delayed.progress() == doctest::Approx(0.25));
 
     // 零时长：延迟一过立刻完成（首帧不能卡在 0）。
-    AnimationState instant{AnimationTrack{0.0, 0.0, util::Easing::Linear}};
+    AnimationState instant{AnimationTrack{0.0, 0.0, math::Easing::Linear}};
     instant.tick(0.0);
     CHECK(instant.progress() == doctest::Approx(1.0));
     CHECK(instant.finished());
