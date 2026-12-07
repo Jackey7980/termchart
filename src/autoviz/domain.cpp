@@ -5,7 +5,7 @@
 #include <cmath>  // std::abs(double)：不能依赖 <algorithm> 的传递包含
 #include <vector>
 
-#include "termchart/math/stats.hpp"
+#include "termchart/math/stats/stats.hpp"
 
 namespace termchart::autoviz {
 namespace {

@@ -17,15 +17,15 @@
 
 #include "termchart/app/loop.hpp"
 #include "termchart/export.hpp"
-#include "termchart/util/easing.hpp"
+#include "termchart/math/scalar/easing.hpp"
 
 namespace termchart::app {
 
 // 曲线族与 ease() 的唯一真源在 `util/easing.hpp`（L1）——下沉是因为消费方
 // `chart`(L12) 在本模块(L20)之下，反向依赖会被 check_layers 拦。
 // 这里保留同名别名，`app::Easing::Linear` / `app::ease(...)` 照旧可用。
-using util::Easing;
-using util::ease;
+using math::Easing;
+using math::ease;
 
 // 时钟：返回"当前时刻"（秒）。缺省实现基于 steady_clock。
 using AnimationClock = std::function<double()>;

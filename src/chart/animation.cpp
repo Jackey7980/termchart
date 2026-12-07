@@ -36,7 +36,7 @@ double AnimationState::progress() const noexcept {
     if (active <= 0.0) {
         return 0.0;
     }
-    return util::ease(track.easing, std::min(1.0, active / track.duration));
+    return math::ease(track.easing, std::min(1.0, active / track.duration));
 }
 
 bool AnimationState::finished() const noexcept {

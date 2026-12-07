@@ -9,7 +9,7 @@
 
 #include "catalog.hpp"
 
-#include "termchart/math/special.hpp"  // tc::math::erf/bessel_j0（termchart_full 不含 math 模块）
+#include "termchart/math/scalar/special.hpp"  // tc::math::erf/bessel_j0（termchart_full 不含 math 模块）
 
 namespace cat {
 namespace {

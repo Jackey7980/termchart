@@ -36,7 +36,7 @@
 #include "termchart/core/style.hpp"
 #include "termchart/render/renderer.hpp"
 #include "termchart/scene/command.hpp"
-#include "termchart/util/easing.hpp"
+#include "termchart/math/scalar/easing.hpp"
 
 namespace {
 
@@ -62,8 +62,8 @@ chart::LineChart make_lines() {
     cost.points = {{0.0, 2.0}, {1.0, 3.0}, {2.0, 3.0}, {3.0, 4.0},
                    {4.0, 4.0}, {5.0, 5.0}, {6.0, 5.0}};
 
-    chart.add_animation("收入", 0.6, util::Easing::EaseOutCubic, 0.0);
-    chart.add_animation("成本", 0.6, util::Easing::EaseOutCubic, 0.15);
+    chart.add_animation("收入", 0.6, math::Easing::EaseOutCubic, 0.0);
+    chart.add_animation("成本", 0.6, math::Easing::EaseOutCubic, 0.15);
     chart.add_series(std::move(revenue));
     chart.add_series(std::move(cost));
     return chart;
@@ -74,7 +74,7 @@ chart::BarChart make_bars() {
     chart::BarChart bar;
     bar.set_values({4.0, 7.0, 3.0, -2.0, 5.0},
                    {"一", "二", "三", "四", "五"}, Color::ansi16(4), "销量");
-    bar.add_animation("销量", 0.8, util::Easing::EaseOutQuad, 0.0);
+    bar.add_animation("销量", 0.8, math::Easing::EaseOutQuad, 0.0);
     return bar;
 }
 

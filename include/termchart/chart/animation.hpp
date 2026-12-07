@@ -14,12 +14,12 @@
 #define TERMCHART_CHART_ANIMATION_HPP
 
 #include "termchart/export.hpp"
-#include "termchart/util/easing.hpp"
+#include "termchart/math/scalar/easing.hpp"
 
 namespace termchart::chart {
 
-using util::ease;
-using util::Easing;
+using math::ease;
+using math::Easing;
 
 // 一段按名动画：延迟 + 时长 + 缓动曲线。
 // "名字"就是 `Series::name`（也就是图例上那行文本），用户不必知道任何内部 id。

@@ -23,6 +23,7 @@ set(TERMCHART_MODULE_LAYERS
     "math=1"
     "color=2"
     "io=2"
+    "ingest=3"          # L02：只依赖 io(L2)/core/util；解析器已从 L01_io 迁入本层
     "scale=3"
     "math3d=3"
     "math4d=3"
@@ -64,6 +65,9 @@ set(TERMCHART_FORBIDDEN_EDGES
     "backend>chart"       # backend 走 Document，不碰 chart 类型（层号 16 ≥ 12 管不住）
     "chart>render"        # chart 不碰渲染管线，保住 to_document()（层号已覆盖，显式记录）
     "render>interaction"  # 故意反向：interaction 要能 include render（层号已覆盖，显式记录）
+    "ingest>data"         # 摄取层只产出 RawTable，不碰 DataFrame/数值计算
+    "ingest>math"         # 层号允许，但文档明确禁止：类型推断自有状态机，不借 math
+    "ingest>scale"        # 同轴约束：刻度映射属于渲染侧
     "gui>canvas"          # GUI 平行栈不得碰终端呈现：字符格/CellBuffer 是终端专属（gui_stack.md）
     "gui>term"            # 同上：SGR/tty 是终端专属
     "gui>app"             # GUI 的事件循环自己写（native_loop），不借终端 loop

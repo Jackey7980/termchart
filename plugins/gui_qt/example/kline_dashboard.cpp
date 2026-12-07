@@ -42,13 +42,14 @@
 #include "termchart_gui/widget_tree/label.hpp"
 #include "termchart_gui/widget_tree/mount.hpp"
 #include "termchart_gui_qt/qt_backend.hpp"
-#include "termchart/io/json.hpp"          // network 模块拉回的 JSON 解析
+#include "termchart/ingest/parsers/json.hpp"  // network 模块拉回的 JSON 解析（L02_ingest）
 #include "termchart/network/http.hpp"     // 真实恒指行情的网络拉取
 #include "termchart/gui/font.hpp"         // 运行时指定 GUI 字体（替代环境变量）
 
 using namespace termchart_gui;
 using namespace termchart::io;
 using namespace termchart::network::http;
+using namespace termchart::ingest;
 
 namespace {
 

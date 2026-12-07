@@ -10,6 +10,7 @@
 | 1 | math | ≤0 |
 | 2 | color | ≤1 |
 | 2 | io | ≤1 |
+| 3 | ingest | ≤2 |
 | 3 | scale | ≤2 |
 | 3 | math3d | ≤2 |
 | 3 | math4d | ≤2 |
