@@ -1,18 +1,18 @@
                                                                                     
                                                                                     
-   layout ────────────────            ───── render                                  
+   layout ───────────────┐            ┌──── render                                  
                          │            │                                             
                          │            │       │                                     
                          │            │       │                                     
                          │            │       │                                     
                          │            │       │                                     
-   graph  ───────────│──────termchart─────│ chart                                   
+   graph  ───────────┬───┴──termchart─┴───┬ chart                                   
                      │                    │                                         
                      │                    │                                         
                      │                    │                                         
                      │                    │                                         
                      │                    │                                         
-    term  ────────────                    ─backend                                  
+    term  ───────────┘                    │backend                                  
                                                                                     
                                                                                     
                                                                                     
