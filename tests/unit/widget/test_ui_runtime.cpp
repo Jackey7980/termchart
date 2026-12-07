@@ -265,7 +265,7 @@ TEST_CASE("binding/animate: 双向绑定收敛且属性动画由 Loop 驱动") {
     app::Loop loop([&now]() { return now; });
     double value = 0.0;
     const auto id = app::animate(loop, [&value](double v) { value = v; }, 0.0, 10.0, 1.0,
-                                 util::Easing::Linear);
+                                 math::Easing::Linear);
     CHECK(id != 0);
     loop.set_max_delta(1.0);  // 让注入的 0.5s 步进不被默认 0.1s 钳制
     loop.run(1);              // 首帧 delta = 0

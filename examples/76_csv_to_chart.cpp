@@ -21,13 +21,13 @@
 #include "termchart/data/fill_missing.hpp"
 #include "termchart/data/rolling.hpp"
 #include "termchart/media/image/field.hpp"
-#include "termchart/io/csv.hpp"
+#include "termchart/ingest/parsers/csv.hpp"
 #include "termchart/layout/axis.hpp"
 #include "termchart/layout/grid.hpp"
 #include "termchart/layout/layout.hpp"
 #include "termchart/layout/legend.hpp"
 #include "termchart/layout/title.hpp"
-#include "termchart/math/stats.hpp"
+#include "termchart/math/stats/stats.hpp"
 #include "termchart/raster/rasterizer.hpp"
 #include "termchart/render/renderer.hpp"
 #include "termchart/scale/ticks.hpp"
@@ -96,7 +96,7 @@ int main() {
 
     // ── ① io/csv ──────────────────────────────────────────────────────────
     io::ParseDiagnostic diag;
-    const auto table = io::parse_csv(kCsv, io::CsvOptions{',', true, 0}, &diag);
+    const auto table = ingest::parse_csv(kCsv, ingest::CsvOptions{',', true, 0}, &diag);
     if (!table.has_value()) {
         std::fprintf(stderr, "CSV 解析失败：%s (line=%zu col=%zu)\n",
                      to_string(diag.code), diag.line, diag.column);

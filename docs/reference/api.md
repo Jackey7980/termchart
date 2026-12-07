@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **451 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **509 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -10,40 +10,41 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 | 模块 | 层 | 头文件数 |
 | --- | --- | --- |
-| （顶层头） | — | 5 |
+| （顶层头） | — | 6 |
+| api | ? | 6 |
+| app | ? | 9 |
+| autoviz | ? | 10 |
+| backend | ? | 16 |
+| canvas | ? | 8 |
+| chart | ? | 83 |
+| chart3d | ? | 4 |
+| chart4d | ? | 2 |
+| data | ? | 9 |
 | detail | L-1 | 9 |
+| document | ? | 4 |
+| dsl | ? | 15 |
+| graph | ? | 46 |
+| gui | ? | 4 |
+| interaction | ? | 22 |
+| layout | ? | 14 |
+| math3d | ? | 3 |
+| math4d | ? | 3 |
+| media | ? | 24 |
+| network | ? | 5 |
+| plugin | ? | 4 |
+| protocol | ? | 7 |
+| raster | ? | 9 |
+| render | ? | 5 |
+| scale | ? | 11 |
+| scene | ? | 6 |
+| term | ? | 14 |
+| widget | ? | 29 |
 | core | L0 | 13 |
-| math | L1 | 7 |
-| util | L1 | 19 |
+| math | L1 | 45 |
+| util | L1 | 18 |
 | color | L2 | 12 |
-| io | L2 | 14 |
-| math3d | L3 | 3 |
-| math4d | L3 | 3 |
-| scale | L3 | 11 |
-| data | L4 | 9 |
-| scene | L4 | 6 |
-| media | L5 | 24 |
-| raster | L6 | 9 |
-| network | L7 | 5 |
-| term | L7 | 14 |
-| document | L8 | 4 |
-| protocol | L9 | 7 |
-| canvas | L10 | 8 |
-| layout | L11 | 14 |
-| chart | L12 | 83 |
-| chart3d | L12 | 4 |
-| chart4d | L12 | 2 |
-| graph | L13 | 46 |
-| render | L14 | 5 |
-| interaction | L15 | 22 |
-| backend | L16 | 16 |
-| dsl | L17 | 15 |
-| widget | L18 | 29 |
-| plugin | L19 | 4 |
-| app | L20 | 9 |
-| api | L21 | 6 |
-| autoviz | L21 | 10 |
-| gui | L22 | 4 |
+| io | L2 | 10 |
+| ingest | L3 | 24 |
 
 ## （顶层头）
 
@@ -97,6 +98,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Renderer`
 - `class ApiOptions`
 
+### `math.hpp`
+
+> termchart/math.hpp —— L03 数学库总聚合头
+>
+> 使用限制（结构文档 5.3）：仅供**外部用户**一行拉齐数学能力，库内部代码禁止
+> include 本头——内部一律精确 include 具体子头，否则任何一次编译都要展开整层，
+> 编译期成本会退化成"核弹"。同理，math3d(3) / math4d(3) / data(4) 不在此聚合，
+> 它们层号高于 math(1)，聚合进来会让本头反向依赖上层。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `termchart.hpp`
 
 > termchart.hpp —— 伞形头（极简）
@@ -125,2388 +137,546 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-## detail（L-1，生成的数据表，禁手改）
+## api（层号未登记）
 
-### `detail/ansi_tables.hpp`
+### `api/autoviz_plot.hpp`
 
-> ansi_tables.hpp —— ANSI / 控制字符查表（层号 -1 横切数据表）
+> api/autoviz_plot.hpp —— AutoViz 一行出图薄壳（L21）
 >
-> 数据表职责：C0 控制码 ↔ 脱字符记号（^@、^[…）与助记名，以及 ESC 序列前缀。
-> **不负责生成着色序列** —— SGR 的唯一生成点是 render/sgr.hpp（见 ROADMAP 阶段 1）。
-> 本文件不依赖 termchart 其余文件；任何层都可 include。
-
-- `struct C0Entry`
-
-### `detail/block_chars.hpp`
-
-> block_chars.hpp —— 由 tools/gen_unicode_tables.py 生成，禁手改。
+> 定位（对应"新手默认路径零配置"）：给一个文件路径，引擎自动清洗、探测、
+> 选图、写到 stdout。本函数是**薄壳**——不猜列、不猜图种、不写业务判断；
+> 选图是 autoviz 引擎（L21）的事，出图是 print_chart 的事。
 >
-> 层号 -1：横切数据表，任何层都可 include；不依赖 termchart 其余文件。
-> 块元素（U+2580 系）的唯一来源：raster/block、chart/progress、indicator/* 共用。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `detail/box_chars.hpp`
-
-> box_chars.hpp —— 由 tools/gen_unicode_tables.py 生成，禁手改。
->
-> 层号 -1：横切数据表，任何层都可 include；不依赖 termchart 其余文件。
-> 制表符（U+2500 系）的唯一来源：graph/wiregrid、layout/box、widget/border 都走这里，
-> 不允许在别处硬编码 U+2500 序列。
->
-> 邻接掩码约定（bitOR）：Up = 1, Right = 2, Down = 4, Left = 8
-
-- `enum class BoxMask : std::uint8_t`
-- `enum class BoxWeight : std::uint8_t`
-
-### `detail/braille_table.hpp`
-
-> braille_table.hpp —— 由 tools/gen_braille_table.py 生成，禁手改。
->
-> 层号 -1：横切数据表，任何层都可 include 本文件；本文件不依赖 termchart 其余文件。
-> 盲文点阵 vil：**点 i ↔ bit (i-1)**，码点 = U+2800 | dots，这一约定只在本处定义。
+> 边界（与 autoviz 引擎同口径，显式列出避免"以为支持"）：
+> * 仅表头（0 数据行）→ InvalidArgument：没有数据不是可视化问题；
+> * **不自动识别 Unix 时间戳数字串**：1700000000 与 18 亿访问量/ID 无法
+> 区分，强行识别会把数值列画成时序线。要时序图显式传 opts.time_column；
+> * 格式嗅探只分两家的：首个非空白字符是 '{' 走 JSONL，其余走 CSV；
+> * 画布用 print_chart 默认 80×24（不探测终端——CI/无 tty 也要可复现）；
+> * 列名口径存疑（`DatasetFeatures::suspects`，如 amount 列里装的是支付方式）
+> → 经 util::write_log(Warn) 提示（默认 stderr），**只提示不参与选图**；
+> * AutoViz 是**探索性分析**工具：生产环境请显式指定图表类型与列映射
+> （见 docs/guide/autoviz.md）。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `detail/grapheme_tables.hpp`
+### `api/chart.hpp`
 
-> grapheme_tables.hpp —— 由 tools/gen_grapheme_tables.py 生成，禁手改。
+> chart.hpp —— 一行出图（chart 侧的 api 门面）
 >
-> 层号 -1：横切数据表，任何层都可 include 本文件；本文件不依赖 termchart 其余文件。
-> 只提供 Grapheme_Cluster_Break 属性（UAX #29 简化版）的区间数据。
-> 分割算法在 util/grapheme.hpp（L1）；core/grapheme.hpp 只定义数据结构。
-
-- `enum class Gb : std::uint8_t`
-- `struct GbRange`
-
-### `detail/sixel_table.hpp`
-
-> sixel_table.hpp —— Sixel 编码字符表（层号 -1 横切数据表）
+> 为什么要有它：examples/03 的"标准姿势"有五步（建 Canvas → 建 Chart → 喂 Series
+> → chart.draw({canvas}) → Renderer::render_full → 写 stdout），其中四步是纯样板，
+> 且**每一步都能写错**（忘了 render_full 会拿到空帧、忘了 flush 会丢半屏）。
+> `render_chart` 把它们收成一次调用：你只负责数据与图表类型。
 >
-> Sixel 每个 6 位数据值 v ∈ [0,63] 用一个可打印字符 0x3F+v 表示：
-> v=0  -> '?'（空/透明）      v=1  -> '@'     ...  v=63 -> '~'
-> 这张表把"值 ↔ 字符"这件事钉死在一处，protocol/sixel.hpp 与本PROTOCOL 旁的
-> 解码测试共用同一份定义。
+> 与 `quick::render`（CellBuffer → 字节）的分工：quick 面向"我已经有一块 buffer"，
+> 这里面向"我只有一个图表"。
+>
+> 尺寸规则是**刻板**的（见 cpp 里的实现注释）：不自动探测终端。理由——
+> 自动探测会让同一段代码在 CI/headless 与真终端里产出不同尺寸，测试和文档都没法
+> 复现；要自适应请显式传 `opts.width(height_of_terminal)`（另见 CODEBUDDY.md 坑 11：
+> 画布大于可视区会折行 + 滚动，图像错位）。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `detail/sort_network.hpp`
+### `api/export_image.hpp`
 
-> sort_network.hpp —— 小数组排序网络（层号 -1 横切数据表）
+> export_image.hpp —— 位图导出高层入口（chart → 文件）
 >
-> 为什么用排序网络：glibc 的 std::sort 对小 n 也有调用开销，而 layout/label_avoid、
-> raster 子像素合成里存在大量"固定长度 2~8 的数组、每帧排序"的热点。
-> 排序网络无分支预测失败、无递归，且 constexpr 可在编译期跑完。
->
-> 网络本体是"比较器下标对"表：pair {i, j} 表示无条件交换 a[i] 与 a[j]（若逆序）。
-
-- `struct ComparePair`
-
-### `detail/turbo_table.hpp`
-
-> turbo_table.hpp —— 由 tools/gen_turbo_table.py 生成，禁手改。
->
-> 数据源：assets/colormaps/turbo.dat（官方 Turbo 色表，Google，Apache-2.0）。
-> 生成器只做"数据搬运"，不参与任何数值加工——色值需要改就改 .dat 再重跑。
->
-> 层号 -1：横切数据表，任何层都可 include 本文件；它不依赖 termchart 其余文件。
-
-- `struct TurboEntry`
-
-### `detail/unicode_tables.hpp`
-
-> unicode_tables.hpp —— 由 tools/gen_unicode_tables.py 生成，禁手改。
->
-> 层号 -1：横切数据表，任何层都可 include；不依赖 termchart 其余文件。
-> 只回答"码点级朴素宽度"，不含 emoji 序列规则（见 docs/design/emoji_width.md）；
-> cluster 宽度由 util/wcwidth.hpp 结合 core/grapheme 数据结构给出。
-
-- `struct CpRange`
-
-## core（L0）
-
-### `core/arena.hpp`
-
-> arena.hpp —— 帧分配器
->
-> 用途：每帧大量的短命小对象（anvas 路径片段、布局候选矩形）。
-> 语义：**只能 reset()，不能单独释放**——一帧结束整块回收，无析构开销。
->
-> 硬约束（docs/design/memory_model.md）：
-> * 持有堆资源的类型**禁止**进 arena：create<T>() 用 static_assert 卡住
-> （非 trivially destructible 直接编译失败）。
-> * Arena 自身非拷贝非移动：它是"帧"的同义词。
-
-- `class Arena`
-
-### `core/attr.hpp`
-
-> attr.hpp —— 字符属性位（header-only）
->
-> 属性只有这五个：Bold / Dim / Italic / Underline / Reverse。
-> 位运算全部 constexpr，便于编译期组合常量样式。
-
-- `enum class Attr : std::uint16_t`
-
-### `core/buffer.hpp`
-
-> buffer.hpp —— CellBuffer：连续网格 + 稀疏侧面表
->
-> 全库的**中枢结构**（L0）：
-> * 终端实时路径：canvas to_buffer() → CellBuffer → render/renderer → 字节流；
-> * snapshot 导出：backend/snapshot/* 直接吃 CellBuffer；
-> * 差分开销由 prev/cur 两个 CellBuffer 逐行为单位比较（见 render/diff.hpp）。
->
-> 侧面表是**稀疏**的（unordered_map<index, Sides>）：绝大多数单元没有组合记号，
-> 逐单元存一个数组会让 CellBuffer 尺寸直接翻倍。
->
-> 注意：CellBuffer 持有堆资源，**禁止放进 arena**（见 core/arena.hpp）。
-
-- `class CellBuffer`
-
-### `core/cell.hpp`
-
-> cell.hpp —— 终端字符单元
->
-> 关键约定（破坏它等于破坏整个宽度模型）：
-> * Cell 只存**单个主码点**；组合记号绝不进 Cell。
-> * 组合序列（e.g. 'e' + U+0301）由 CellBuffer 的稀疏侧面表承载（side bearing），
-> 数据结构定义在 core/grapheme.hpp，分割在 util/grapheme.hpp。
-> * 于是 Cell 是 trivially copyable：差分遍历时可 memcpy/memcmp。
-
-- `struct Cell`
-- `TERMCHART_API bool is_blank(const Cell& cell) noexcept`
-
-### `core/color_depth.hpp`
-
-> color_depth.hpp —— 终端颜色能力档位（header-only）
->
-> 与具体后端无关：它描述"终端能吃下多少颜色"，由 term/caps.hpp 产出，
-> 被 render/sgr.hpp 与 color/quantize.hpp 消费。
-
-- `enum class ColorDepth : std::uint8_t`
-
-### `core/error.hpp`
-
-> error.hpp —— 错误枚举与类别
->
-> 错误处理边界见 docs/design/error_handling.md：
-> * **可恢复的、用户可能遇到的**失败 → Expected / Result<T>（本文件 + expected.hpp）；
-> * **契约破坏 / 内部不变量** → util/assert.hpp（Release 下 abort）；
-> * 渲染热路径一律不用异常：改为返回 Result 或钳位。
-
-- `enum class ErrorCode : std::int32_t`
-- `enum class ErrorCategory : std::uint8_t`
-- `const char* to_string(ErrorCode code) noexcept`
-- `const char* describe(ErrorCode code) noexcept`
-
-### `core/expected.hpp`
-
-> expected.hpp —— Expected<T, E> 与 Result<T> 别名
->
-> 为什么不直接用 std::expected：它是 C++23 库设施，本库要求 C++20；
-> 而且我们只需要"值或错误码"这个小子集。语义对齐 std::expected：
-> * has_value() / operator bool()；
-> * value() 在无值时**抛 std::logic_error**（调用方已是 bug）；
-> * error() 在有值时属 UB（与 std::expected 一致，此处以异常兜底）。
+> 这是「把一张图存成文件」的统一门面：编码（termchart::media::image::encode）+ 写盘（api::write_to）
+> 两步合一。chart / 应用层只调这一个函数即可，不必关心各编码器细节。所有格式经同一
+> ImageFormat 枚举选择，避免散落一堆 save_png / save_jpeg 游离函数。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `core/grapheme.hpp`
+### `api/opts.hpp`
 
-> grapheme.hpp —— 组合序列（grapheme cluster）的**数据结构**
+> opts.hpp —— ApiOptions 链式配置
 >
-> 分层约定（见 ROADMAP 阶段 1"一旦定错后续全错"）：
-> * 本文件**只定义结构，不做分割**；Splitter 在 util/grapheme.hpp（L1）；
-> * 宽度模型是"主码点 + 侧面列表"（side bearing）：Cell 存主码点，
-> CellBuffer 用稀疏表保存额外的组合记号。
+> 面向"一行出图"的入口：所有可选参数都在这一处，且**每个都有默认值**，
+> 于是 api::hello() 之类的调用可以完全零配置。
+> 语义：未设置的项（std::optional 为空）表示"由库自行决定"。
 >
-> 为什么定长内联数组而非 vector：CellBuffer 一帧内可能有大量侧面项，
-> 逐个堆分配会毁掉帧率与局部性。上限来自 UAX #15 的建议：
-> 实用文本极少超过 7 个组合记号，超限则丢弃尾部（并在 add 时返回 false）。
+> 命名与全库一致：`XxxOptions`（MetroOptions / SankeyOptions / …）。
 
-- `class GraphemeCluster`
+- `class ApiOptions`
 
-### `core/point.hpp`
+### `api/print.hpp`
 
-> point.hpp —— 浮点坐标点（header-only）
+> print.hpp —— stdout 输出封装
 >
-> canvas/ 用浮点，"最后一像素/半格"才能对齐；core 层只提供 POD 与必要算子。
+> 为什么单独一个文件：输出是**唯一会触碰进程全局状态的动作**。
+> 把它收在一处，headless / CI / 测试就能整体替换（或直接不调用）。
+> 约定：不做 locale 相关转换；写的是渲染管线产出的原始字节。
+> Renderer 产出的行尾是 CRLF；Windows 文本模式会把 '\n' 再翻成 CRLF，重定向时
+> 变成 CR CR LF（编辑器里表现为整行空格 + 整行空行）。write_stdout/write_stderr
+> 在 Windows 上会把流切到二进制模式后再写；不要用 std::cout 直接输出渲染字节。
 
-- `struct Point`
+- `TERMCHART_API Status write_to(std::FILE* stream, std::string_view bytes) noexcept`
+- `TERMCHART_API Status write_stdout(std::string_view bytes) noexcept`
+- `TERMCHART_API Status write_stderr(std::string_view bytes) noexcept`
+- `TERMCHART_API Status flush(std::FILE* stream) noexcept`
+- `TERMCHART_API Status flush_stdout() noexcept`
+- `TERMCHART_API std::string escape_for_debug(std::string_view bytes)`
 
-### `core/rect.hpp`
+### `api/quick.hpp`
 
-> rect.hpp —— 浮点矩形（header-only）
+> quick.hpp —— 总入口
 >
-> 约定：x/y 为左上角，宽高非负；所有关系谓词为闭-开区间（right/bottom 不含在内），
-> 与 canvas 的半开像素约定一致。
+> 两件事：
+> 1. init_core()：进程内一次性初始化（**std::call_once 守卫**，可重复调用）。
+> 初始化内容是"全局副作用"的最后容身处：日志级别、默认能力快照。
+> 注意：**注册表不在这里** —— 注册时机另有协议（见 docs/design/registry.md）。
+> 2. 一行出图的便捷接口：给定文本与样式，走完整的
+> CellBuffer → Renderer → stdout 链路。
 
-- `struct Rect`
+- `TERMCHART_API void init_core() noexcept`
+- `struct PlotOpts`
 
-### `core/rgb.hpp`
+## app（层号未登记）
 
-> rgb.hpp —— 颜色 POD（header-only，属 cmake/header_only.txt）
+### `app/animation.hpp`
+
+> animation.hpp —— 动画与缓动
 >
-> 只表达颜色本身，不含"如何输出"：输出编码在 render/sgr.hpp（唯一 SGR 生成点），
-> 降级策略在 color/quantize.hpp 与 term/color_fallback.hpp。
+> 口径（全模块统一，调用方不需要再猜）：
+> * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过缓动曲线；
+> 非有限 t（NaN/Inf）不可比较，一律视为界外 → 0；
+> * 时间单位是**秒**（double），与 util/timer.hpp 一致；
+> * 时钟可注入（AnimationClock）：单测与 headless 不依赖真实时间流逝，
+> 真实时间只是缺省实现（steady_clock，单调，见 util/timer.hpp 的理由）。
 
-- `struct Rgb`
+- `class Animation`
 
-### `core/span_utils.hpp`
+### `app/app.hpp`
 
-> span_utils.hpp —— span 安全切片（header-only）
+> app.hpp —— App：应用壳（构造时冻结注册表快照）
 >
-> CellBuffer 对外暴露 std::span<Cell>；所有"取子区间"必须走这里，
-> 让越界行为在一处定义：**钳位而非抛异常**（渲染热路径不允许异常）。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `core/style.hpp`
-
-> style.hpp —— 语义样式（属性位 + 前景 + 背景）
+> 职责边界：App 是宿主与库之间的**编排骨架**，不画图、不碰终端、不依赖
+> widget——GUI 栈会重写这层（docs/design/gui_stack 的分工），终端栈由
+> ImmediateApp / HeadlessSession 补足。
 >
-> Style 与后端无关：它不认识 SGR，不知道 A'tuin 终端能否显示斜体。
-> 从 Style 到字节流的唯一转换点在 render/sgr.hpp。
+> 快照语义（plugin/plugin.hpp 顶部注册时序协议的宿主侧落点）：
+> * 构造时对 PluginRegistry 做一次浅拷贝快照并**冻结**；
+> * 此后（包括 App 存活期内）的注册对**本实例**不可见；
+> * create_plugin 只查自己的快照，不回查全局注册表——宿主看到的插件
+> 集合在构造那一刻就确定了，不会因为别的代码注册新插件而漂移。
+
+- `class App`
+
+### `app/config.hpp`
+
+> config.hpp —— 全局配置（键值对，线程安全）
 >
-> Color 用"带判别标识的值"而非 variant：Cell 是逐帧遍历百万次的热结构，
-> sizeof(Color) 必须小而固定（8 字节），不能承担 variant 的分支与额外存储。
-
-- `enum class ColorKind : std::uint8_t`
-- `class Color`
-- `class Style`
-
-## math（L1）
-
-### `math/color_space.hpp`
-
-> color_space.hpp —— 色彩空间换算（header-only，属 cmake/header_only.txt）
+> global() 是 function-local static（与其他注册表同一套契约）；独立实例
+> 用于测试与多实例场景。
 >
-> 分层铁律：math 层只进标量与 core::Rgb，绝不 include color 层。所以这里的
-> "中间态"（HSV 的 h/s/v、Lab 的 L/a/b）一律走引用出参，不在本文件定义结构体；
-> 结构体（Rgba / Hsv）属 color 层，那是给用户与渲染管线用的参数包。
+> 类型口径：值是 variant，**读什么类型得什么类型**——跨类型读取回退默认值，
+> 不做隐式转换（字符串 "1" 不会当 bool 用）。配置错误应当显式暴露，
+> 而不是被静默宽容掉。
+
+- `class Config`
+- `TERMCHART_API void set_config(std::string_view key, ConfigValue value)`
+
+### `app/headless.hpp`
+
+> headless.hpp —— 无终端模式
 >
-> 关于 constexpr：hsv_to_rgb / rgb_to_hsv 全常量求值；sRGB 与 Lab 那条链要吃
-> std::pow（C++20 非 constexpr），因此只能是普通 inline 函数。别为了"全 constexpr"
-> 把它们硬塞进常量求值——那会重犯"近似代替真值"的错。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `math/fft.hpp`
-
-> math/fft.hpp —— 快速傅里叶变换（header-only）
+> 提供"渲染到 CellBuffer 而**不碰 stdout、不触碰 term/**"的入口封装：
+> Canvas（格粒度绘制）→ CellBuffer → render::Renderer → 字节串
 >
-> Radix-2 Cooley-Tukey，原地计算（除 twiddle 外零分配），re/im 双 span 布局
-> （复数交错由调用方决定，原语本身不替谁做决定）。
-> 设计约定：
-> * n 必须是 2 的幂且 re/im 等长——否则返回 false 且**不改数据**
-> （fail-loud：让调用方去 pad，不悄悄挑个邻近长度糊弄）。
-> * 逆变换缩放 1/N，保证 forward → inverse 往返恒等（与 scipy 口径一致）。
-> * twiddle 每个 stage 直接算 cos/sin 不用递推——递推的误差随 log N 累积，
-> 可视化频谱不需要为省几次 trig 赔上精度。
-> * 不抛异常；span 为空/不等长/非 2 幂均安全返回。
+> 与实时路径（Terminal → Renderer → stdout）共享同一个 Renderer，因此在
+> CI / headless / 单元测试里得到的字节流与真终端一致；差异只剩"谁来写
+> stdout"——这里谁都不写，字节串直接交给调用方（golden、断言、存文件）。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class HeadlessSession`
 
-### `math/interpolate.hpp`
+### `app/immediate_app.hpp`
 
-> math/interpolate.hpp —— 数据插值（header-only）
+> immediate_app.hpp —— 即时模式主循环
 >
-> 让生硬的折线瞬间丝滑：线性插值（零参数、保单调段）与自然三次样条（C² 连续）。
-> 设计约定：
-> * 输入 std::span<const double>，xs 必须**严格升序**（图表 x 轴的常态）。
-> * 越界**钳位**到首/末值（不外推：外推出的值没有数据支撑，画成图会骗人）。
-> * NaN 传播：查询点或两端任一为 NaN 时返回 NaN。
-> * 自然样条的二阶导在两端为 0；数据噪声大时可能轻微过冲，monotone (PCHIP)
-> 变体记入 backlog，刻意不塞进本文件。
-> * 与 graph/route/spline 的区别：那边是连线路由的 Catmull-Rom（途经点），
-> 这边是数据域的插值，互不相干。
-
-- `class CubicSpline`
-- `class PchipSpline`
-
-### `math/linalg.hpp`
-
-> math/linalg.hpp —— 稠密小矩阵线性代数 + 向量距离/相似度（行主序、span、无模板）
+> Dear ImGui 式"每帧重放"：**所有状态都在 frame 回调的捕获里**，本类不沉淀
+> 任何图表状态，只负责两件事——节奏（时钟、帧数上限、delta，复用 Loop 的
+> 语义）与渲染管线接入（经 HeadlessSession，全程不碰 stdout；换到真终端时
+> 只需把渲染段换成实时 Renderer，frame 回调原样保留）。
 >
-> 定位：服务 chart3d/chart4d 的 3D/4D 矩阵与数据拟合的最小公倍集——乘法、求逆、
-> 解方程、行列式，以及高维数据用的欧氏距离/余弦相似度。**刻意不做**通用矩阵类型
-> （那属于 Eigen 的生态位）：这里只认 span<const double> + 行主序 n×n，零分配、
-> 零模板、调用方自管缓冲。
-> * 矩阵运算：尺寸不匹配/奇异的输入返回 false 且不改 out —— fail-loud。
-> * 向量运算：长度不等取较短者；空、含 NaN 或零向量返回 NaN。
-> * 算法：部分选主元高斯消元（numerical stability 的底线）。
+> 每帧的顺序固定：清画布 → frame 回调作画 → 增量渲染进 frames_。
+> 清画布是即时模式的定义：画面完全由本帧的回调决定，前一帧不残留。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ImmediateApp`
 
-### `math/power.hpp`
+### `app/loop.hpp`
 
-> power.hpp —— 幂与开立方（header-only，属 cmake/header_only.txt）
+> loop.hpp —— 主事件循环
 >
-> 为什么不直接用 std::pow / std::cbrt：
-> * 两者在 C++20 都不是 constexpr，色相/亮度换算就进不了常量求值；
-> * std::pow(x, 1.0/3.0) 的精度天生不如专门的立方根迭代。
+> 节奏由**注入时钟**驱动（缺省 steady_clock 秒，同 util/timer.hpp 的理由）：
+> 每帧先读时钟算 delta（首帧 delta = 0），再依次调用 tick 回调。
 >
-> 刻意不提供 safe_pow：在色彩里把"定义域外"静默折成 0，等于把错误伪装成纯黑，
-> 比 NaN 更难查。需要兜底的调用点自己写清策略，这里只做数学上正确的那部分。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `math/special.hpp`
-
-> math/special.hpp —— 特殊函数（header-only）
+> delta 会被钳制到 max_delta（掉帧保护）：一次 10 秒的卡顿不应该让动画
+> 直接跳到终点。上限缺省 0.1 秒，可用 set_max_delta 调整（非有限或 <=0
+> 的值被忽略——"不限速"不是合法配置，那等于关掉保护）。
 >
-> Gamma / lnGamma / erf / erfc：对 C++11 <cmath> 数学特殊函数的薄封装——统一 NaN
-> 边界口径（阶乘在 0 与负整数无定义，标准库回 ±Inf 的场合这里显式 NaN），
-> 行为跨平台确定（MinGW/libstdc++/libc++ 的 tgamma 边界实现不一）。
-> Bessel J 系：标准库没有，自行实现——小/中参数幂级数 + 大参数 Hankel 渐近，
-> 分界 |x| = 20（两侧均留一位数余量）。
+> tick 回调里可以安全调用 stop() 与 remove_tick()：每帧在回调列表的副本上
+> 迭代，增删不影响当前帧。帧数极小（每秒几十），副本开销可忽略。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class Loop`
 
-### `math/stats.hpp`
+### `app/post.hpp`
 
-> math/stats.hpp —— 描述统计（header-only）
+> post.hpp —— 跨线程数据投递
 >
-> NumPy/pandas 统计函数的最小集：均值、中位数、方差/标准差、协方差、皮尔逊相关。
-> 设计约定：
-> * 输入一律 std::span<const double>，不用模板——调用方传 vector/array/C 数组皆可，
-> 且每个 TU 只编译一份展开，守住"编译极速"。
-> * NaN 视为缺失并**跳过**（与 util/data/rolling 同口径）；空输入或全 NaN 返回 quiet NaN。
-> * 均值用 Kahan 补偿求和；方差用 Welford 单遍算法——长序列上不丢有效位。
-> * 不抛异常、不分配堆内存（median 内部的局部 vector 除外）。
-
-- `struct TukeyFence`
-
-## util（L1）
-
-### `util/assert.hpp`
-
-> assert.hpp —— 断言宏（header-only）
+> 模型：生产线程 post()，消费线程（通常是主循环）take()/drain()。
+> 一把互斥锁护一个队列——这不是 lock-free 队列：投递频率是"用户事件"级
+> （键盘、网络回调、其他线程的刷新请求），正确性与可读性优先，吞吐不是目标。
 >
-> 错误处理的第二档（另一档是 core/error.hpp 的 Result）：
-> * TERMCHART_ASSERT       —— Release 下也生效（契约破坏必须早失败）；
-> * TERMCHART_DEBUG_ASSERT —— 仅 NDEBUG 未定义时生效（昂贵的不变量检查）；
-> * 渲染热路径**不要**用它做常规校验：那里用钳位或 Result。
->
-> 失败时直接 abort 而非抛异常：不动 ODR/ABI，也不让调用方以为"能 catch 回来"。
+> 两个原语各管一种形态：
+> * PostQueue  —— 闭包队列：每个消息自带"怎么处理"，适合事件投递；
+> * Mailbox<T> —— 类型化单值信箱：最新值语义（后写覆盖未消费旧值），
+> 适合"最新状态"型数据（鼠标位置、当前尺寸）。模板部分只能住在头文件。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PostQueue`
 
-### `util/base64.hpp`
+### `app/test_pilot.hpp`
 
-> base64.hpp —— 标准 base64（RFC 4648，含 '=' 填充）
+> test_pilot.hpp —— UI 测试驾驶舱（Textual run_test()/Pilot 的 C++ 翻译）
 >
-> 本文件是**规格文件清单之外的补充**，理由：OSC 52 剪贴板（term/，L2）与
-> kitty / iterm2 图像协议（protocol/，L9）都需要 base64，而 term 在 protocol 之下，
-> 不能反向依赖。把唯一实现放在最底层 util/，所有需要方都调这里，避免出现第二份
-> 实现后各自漂移（protocol 里原先那份内联实现已改调本文件）。
+> 不碰真实终端：按键/事件排进 PostQueue，由 inject Loop 时钟的帧推进器
+> 逐帧消费；await_idle() 在队列连续两帧为空时返回，避免 sleep 式不确定等待。
+
+- `class Pilot`
+
+### `app/worker.hpp`
+
+> worker.hpp —— 后台任务 + UI 线程回投（Textual @work 的 C++ 翻译）
 >
-> 纯函数、无状态、无 I/O；列入 header-only 清单。
+> widget::Observable 明写"单线程不加锁"，因此后台线程绝不直接 set 状态：
+> 任务跑完后把状态变更排进 PostQueue，由 UI 主循环 drain() 时执行。
+> Observable 以 shared_ptr 持有，任务 lambda 捕获的是共享指针，Worker 先析构
+> 也不会让回投闭包悬空。
+
+- `class Worker`
+
+## autoviz（层号未登记）
+
+### `autoviz/autoviz.hpp`
+
+> autoviz/autoviz.hpp —— AutoViz 伞形头（L21）
+>
+> "脏数据 → 选对图"的一站式入口。用法（新手路径，零配置）：
+>
+> #include "termchart/autoviz/autoviz.hpp"
+> const auto result = termchart::autoviz::auto_visualize_jsonl(text);
+> if (auto chart = result->build_chosen()) {
+> termchart::api::print_chart(*chart);   // 渲染交给 api 薄壳
+> }
+>
+> 分层：本模块只回答"画什么、为什么"（探测/路由/否决/打分），不回答"怎么写到
+> 终端"——那是 api（L21 同级，刻意不互相依赖）与 gui 的事。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `util/bits.hpp`
+### `autoviz/candidate.hpp`
 
-> bits.hpp —— 位操作（header-only）
+> autoviz/candidate.hpp —— 候选图：规格 + 惰性建图闭包 + 打分槽位（L21）
+
+- `struct ChartCandidate`
+
+### `autoviz/domain.hpp`
+
+> autoviz/domain.hpp —— 稳健 Y 轴域：分位数裁剪（L21）
 >
-> 光栅器（raster/*）与制表符绘制大量依赖位掩码：这里是**唯一**的位操作归口，
-> 避免各处手写 `1 << (n - 1)` 而错位。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `util/easing.hpp`
-
-> easing.hpp —— 缓动曲线族（纯数学，无状态）
+> 问题：一列里混进一个 1e21（脏数据/单位错/哨兵值），[min, max] 域会把其余
+> 全部数据压成贴地的一条平线——图还在画，信息量归零。商业 BI 的标准做法是
+> **分位数裁剪**：轴域不取极值，取"篱"内的范围，篱外的点钳到边缘并明确标注。
 >
-> 为什么在 util 而不是 app：缓动只依赖 `util::math`，没有任何时间/IO 语义；
-> 而消费方 `chart`(L12) 在 `app`(L20) 底下，按分层规则不能反向依赖 app。
-> 曲线族的唯一真源放在这里，`app::Easing` / `app::ease` 作为别名转发，
-> 老的调用点（`app/animation.hpp`、`examples/25`）零改动。
+> 为什么不用 P1/P99：这两个分位数对**小样本**毫无意义（11 个值时 P99 就是
+> max，裁不掉任何东西；本仓库真实脏订单 CSV 只有 6 个有效值）。改用 Tukey
+> 篱 Q1/Q3 ± k·IQR（箱线图的须），5 个点就能判、对单个极端值稳健。
 >
-> 口径（与 app::Animation 一致）：
-> * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过曲线；
-> 非有限 t（NaN/Inf）不可比较，一律视为界外 → 0。
-
-- `enum class Easing : std::uint8_t`
-
-### `util/file.hpp`
-
-> file.hpp —— 以 UTF-8 路径打开文件
+> 但"判得出离群"不等于"该裁轴"：样本太少（< kOutlierMinSamples）或越界占比
+> 过高（> kOutlierMaxClipRatio）时裁剪会把少数点强行拉满整根轴，读者会以为
+> 波动剧烈。两道保护闸见下，命中时退回原始域，但**告警照发**——脏值该被看见。
 >
-> 为什么需要这一层：Windows 上 `std::fopen(path, ...)` 的窄字符版本按**当前 ANSI
-> 代码页**解释路径，而库内路径一律是 UTF-8。用户名含中文时（`C:\Users\琳琳\...`）
-> 直接 fopen 必然失败——调用方明明传了正确路径，却拿到 IoError。
->
-> 收口策略：所有「按调用方给的路径读写」都走 fopen_utf8，平台差异只落在
-> src/util/file_win32.cpp / file_posix.cpp，公开头不出现任何 #ifdef。
+> 为什么不在 data::profile_columns 里算：那里是"整表单遍画像"的公共底座，
+> 目标是判定"这列像什么"，替所有调用方（含根本不画图的）付排序开销不合适。
+> 分位数只在**真要定轴**的地方算一次，且只对已聚合的少量值算。
 
-- `TERMCHART_API std::FILE* fopen_utf8(const std::string& path, const char* mode)`
+- `enum class ClipDecision`
+- `struct RobustDomain`
 
-### `util/format.hpp`
+### `autoviz/engine.hpp`
 
-> format.hpp —— 轻量整数 / 浮点格式化
+> autoviz/engine.hpp —— AutoViz 入口（规格书四阶段编排，L21）
 >
-> 为什么不用 iostream / std::format：
-> * iostream 受 locale 影响，同一份程序在不同机器上输出不同（golden 测试会炸）；
-> * std::format 依赖较新的标准库且体积大；项目只要"固定小数位 + 去尾零"两种。
-> 因此这里用 <charconv> 的 to_chars：locale 无关、无分配、最快。
+> 流程：detect_features（阶段二）→ route（阶段三）→ semantic_check（阶段四
+> 硬约束）→ analytic_score（海选）→ raster_confirm Top-N（决赛）→ 终排序。
+> 单遍 O(N) 只发生在探测与管道聚合；渲染打分只对 Top-N 付一次画布成本。
 
-- `TERMCHART_API std::string format_double(double value, int precision = 2)`
-- `TERMCHART_API std::string format_double_trimmed(double value, int precision = 2)`
-- `TERMCHART_API void append_double(std::string& out, double value, int precision = 2)`
-- `TERMCHART_API std::string format_int(std::int64_t value)`
-- `TERMCHART_API std::string format_compact(double value, int precision = 1)`
-- `TERMCHART_API std::string to_hex_string(const Rgb& color)`
+- `struct AutoVizResult`
 
-### `util/geo/geojson.hpp`
+### `autoviz/features.hpp`
 
-> util/geo/geojson.hpp —— GeoJSON 解析（最小集，仅 FeatureCollection）
+> autoviz/features.hpp —— 数据集特征探测（规格书阶段二在 autoviz 侧落地，L21）
 >
-> GeoJSON 规范参考 RFC 7946。本文件只覆盖：
-> * FeatureCollection → 一组 Polygon / MultiPolygon（边界数据）；
-> * 每个 Feature 的 `properties` 全部拷成 std::string → std::string；
-> * `geometry.type == "Polygon" | "MultiPolygon"`（其他类型抛错并返回 false）；
-> * 坐标数组 [lon, lat] → Point（高度忽略）。
->
-> 用途：把世界地图/中国省份/主要城市的边界从 assets/maps/*.json 读进 termchart，
-> 再走 util::geo::projection 投影到画布坐标系。
->
-> 故意不写：
-> * GeometryCollection（用得少，Poly/MultiPoly 已覆盖 ≥99% 边界数据）；
-> * 弧线（RFC 7946 §3.1.6 弧线段，termchart 用直线段足够）；
-> * 跨子午线环（antimeridian cutting）—— caller 自己预处理。
->
-> 错误：解析失败返回 false，错误信息通过 out_error 输出。
+> 在 data::ColumnProfile（列级画像）之上做**角色分配**：哪列是时间、哪两列
+> 是经纬度、哪列是可分组的分类、哪列是自由文本、哪些列该丢。探测本身极克制：
+> 复用 data 层的单遍画像 + 熔断，本文件只做归组，不再遍历数据。
 
-- `struct GeoPolygon`
-- `struct GeoFeatureCollection`
-- `struct GeoBounds`
+- `struct GeoPair`
+- `struct ColumnSuspect`
+- `struct ValueOutlier`
+- `struct DatasetFeatures`
 
-### `util/geo/projection.hpp`
+### `autoviz/options.hpp`
 
-> util/geo/projection.hpp —— 经纬度 → 平面投影
+> autoviz/options.hpp —— AutoViz 入口选项与管道枚举（L21）
 >
-> 极简集：4 种最常用投影，纯函数、零依赖、终端坐标友好（aspect 由 caller 自定）。
-> 输入：纬度（-90..90）+ 经度（-180..180）→ 输出：平面 (x, y)（单位无定义，
-> 调用方决定 1 单位 = 多少字符格 / 多少像素）。
+> 定位：autoviz 是"脏数据 → 选对图"的编排层（规格书四阶段 + 一校验）。
+> 本文件只放选项与枚举，不含逻辑；画像口径复用 data 层（L4），不重造。
+
+- `enum class PipelineKind : std::uint8_t`
+- `struct AutoVizOptions`
+
+### `autoviz/router.hpp`
+
+> autoviz/router.hpp —— 六条管道路由（规格书阶段三，L21）
 >
-> 约定：y 向上为正（北向上）；调用方需要"y 向下"时自行取负。
->
-> 边界：极点附近 Mercator / Equirectangular 输出趋于无穷，由 caller 钳制。
+> 输入 DataFrame + DatasetFeatures，输出候选图列表（每个候选带惰性建图闭包与
+> 打分元数据，不建图、不评分）。候选按管道优先级排列：Time > Geo > Event >
+> CategoryNumeric > Numeric > Text > Preview；评分与截断在 engine。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `util/geom.hpp`
+### `autoviz/score.hpp`
 
-> geom.hpp —— 平面几何：点线距离、线段关系、多边形面积/重心/凸包
+> autoviz/score.hpp —— 候选打分（规格书阶段四，L21）
 >
-> 只依赖 core（Point），纯函数、无状态、无 I/O。`graph/crossing` 的严格相交判定
-> 与这里是同一套规则，图模块直接复用本文件，不再各写一份。
+> 两段式（对"全量沙盒光栅化"的刻意修正）：
+> 1. analytic_score：纯元数据解析式打分——海选全部候选，零渲染成本；
+> 2. raster_confirm：只对通过校验的 Top-N 做**画布级**光栅化复核
+> （建图 → Canvas → CellBuffer 统计墨迹/行使用率），O(N×画布) 只付一次。
+> 覆盖率/遮挡率只当"决赛裁判"：糊满全屏的饼图覆盖率最高但最难看，所以
+> 它不参与海选，只在复核里把"空"和"糊"两种失败形态挡掉。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `struct RasterStats`
 
-### `util/grapheme.hpp`
+### `autoviz/semantic.hpp`
 
-> grapheme.hpp —— grapheme cluster 边界检测（UAX #29 简化版）
+> autoviz/semantic.hpp —— 一票否决层（规格书阶段四的硬约束，L21）
 >
-> 这里是**唯一做分割**的地方（core/grapheme.hpp 只定义数据结构）。
-> 属性区间表来自 detail/grapheme_tables.hpp（层号 -1，任何层可用）。
->
-> 实现的规则集：GB3（CR×LF）、GB4/GB5（控制符自成簇）、GB6–GB8（Hangul）、
-> GB9（×Extend/ZWJ）、GB9a（×SpacingMark）、GB9b（Prepend×）、
-> GB11（ZWJ×扩展象形）、GB12/GB13（地区旗标成对连缀）。
-> 未实现 emoji 序列的全部细则（UAX #51 的杂项键帽等）——见 ROADMAP 阶段 7。
-
-- `TERMCHART_API std::size_t next_boundary(std::string_view text, std::size_t pos) noexcept`
-- `TERMCHART_API std::size_t cluster_count(std::string_view text) noexcept`
-- `TERMCHART_API std::vector<GraphemeCluster> split_clusters(std::string_view text)`
-- `TERMCHART_API bool is_extended_pictographic(char32_t cp) noexcept`
-
-### `util/logging.hpp`
-
-> logging.hpp —— 分级日志，编译期可关
->
-> 两级开关：
-> * 运行期 set_log_level()：默认 Info；
-> * 编译期 TERMCHART_MAX_LOG_LEVEL（0..5），高于它的 TERMCHART_LOG_* 直接编译消失，
-> 保证 Release 里日志分支零成本。
-> sink 可替换：测试用 capture_log() 抓取输出，不写 stderr。
-
-- `enum class LogLevel : std::uint8_t`
-- `TERMCHART_API void set_log_level(LogLevel level) noexcept`
-- `TERMCHART_API LogLevel log_level() noexcept`
-- `TERMCHART_API const char* level_name(LogLevel level) noexcept`
-- `TERMCHART_API void write_log(LogLevel level, std::string_view message) noexcept`
-- `TERMCHART_API void capture_log_begin() noexcept`
-- `TERMCHART_API std::vector<std::string> capture_log_end() noexcept`
-
-### `util/math.hpp`
-
-> math.hpp —— 标量数学（header-only）
->
-> 只提供终端绘图真正需要的那几个函数；依赖 <cmath> 但不引入 eigen/boost。
-> 所有函数 constexpr / noexcept：布局与缩放是在热路径上跑的。
+> 在沙盒打分**之前**执行：不合格的候选直接出局，根本不值得光栅化。
+> 每条否决都返回**结构化理由**（规则码: 人话）——静默丢弃候选是排障噩梦，
+> 也与全库 fail-loud 文化一致。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `util/random.hpp`
+### `autoviz/time_parse.hpp`
 
-> random.hpp —— 可复现伪随机（header-only）
+> autoviz/time_parse.hpp —— 时间形状 → epoch 秒（L21）
 >
-> 为什么自带：**可复现**是硬需求。散点抖动、力导向初始布局、用例 fixture
-> 都要"同一个种子得到同一个结果"，std::random_device/mt19937 的默认初始化做不到。
-> 算法：splitmix64（无状态争用、质量足够、实现 20 行）。
-
-- `class Rng`
-
-### `util/scheduler.hpp`
-
-> scheduler.hpp —— 单线程定时任务调度器
->
-> 不建线程、不读时钟：**调用方每个 tick 传入"现在"**，调度器据此决定谁到期。
-> 于是它是纯逻辑，可以确定性地测（配合 util/timer 的注入时间点），也不会出现
-> "库内部偷偷起了个线程"这种事。线程与事件循环属于 app/（L20）。
->
-> 周期任务采用**固定间隔、不补偿追赶**：每次触发后从当次时刻重排下一次。
-> 长时间卡顿（例如调试器断住）之后不会一次补跑几十次——那会让界面雪崩。
-
-- `class Scheduler`
-
-### `util/task.hpp`
-
-> task.hpp —— 可取消任务句柄
->
-> 用途：把"这件事还要不要继续做"从执行体里解耦出来。执行体只持有只读的
-> `CancellationToken`（随时问一句 cancelled()），发起方持有 `TaskHandle`
-> （可 cancel、可在收尾时 finish）。两者共享一份原子状态，因此 cancel 可以在
-> 别的线程发生。
->
-> 边界说明：这里**不建线程、不排队、不调度**——只提供取消语义。要定时请用
-> util/scheduler，要线程请用 app/（L20）。
-
-- `class TaskState`
-- `class CancellationToken`
-- `class TaskHandle`
-
-### `util/text.hpp`
-
-> text.hpp —— 文本排版：截断、对齐、换行、填充
->
-> 所有操作以**显示宽度**而非码点数为单位——这是终端排版与 Web 的根本差异之一。
-> 因此全部依赖 util/wcwidth.hpp 与 util/grapheme.hpp。
-
-- `enum class Align : std::uint8_t`
-- `TERMCHART_API std::string repeat(char32_t cp, std::size_t n)`
-- `TERMCHART_API std::string pad(std::string_view text, int width, Align align = Align::Left, char32_t pad_char = U' ')`
-- `TERMCHART_API std::string truncate(std::string_view text, int max_width, Align align = Align::Left, std::string_view ellipsis = "...")`
-- `TERMCHART_API std::vector<std::string> wrap(std::string_view text, int width, bool force_break = true)`
-- `TERMCHART_API std::string fit(std::string_view text, int max_width, Align align = Align::Left)`
-
-### `util/timer.hpp`
-
-> timer.hpp —— 单调时钟、秒表、帧计时、超时判断
->
-> 全部基于 `std::chrono::steady_clock`：它单调递增，不受系统时间调整影响，
-> 适合测耗时；而"墙上时间"应当用 system_clock，本模块不掺和。
->
-> 可测试性：帧计时与超时都提供**注入时间点**的接口（tick_at / expired_at），
-> 单测因此不依赖真实时间流逝（也不会因为机器慢而抖动）。
-
-- `class Stopwatch`
-- `class FrameTimer`
-- `class Timeout`
-
-### `util/utf8.hpp`
-
-> utf8.hpp —— UTF-8 编解码，对非法序列容错
->
-> 容错策略（这是本文件的核心决策）：**永不抛异常、永不 UB**。
-> 输入可能来自 CSV、来自管道、来自 fuzz（tests/fuzz/fuzz_utf8.cpp）：
-> * 非法序列 → 产出 U+FFFD，**只消耗 1 字节**后继续（保证游标一定前进）；
-> * 截断序列 → 同上；调用方可选地把 "consumed < 期望" 当作"数据还没到"。
-
-- `struct Utf8Decode`
-- `TERMCHART_API Utf8Decode decode(std::string_view bytes, std::size_t pos) noexcept`
-- `TERMCHART_API std::size_t encode(char32_t cp, char* out) noexcept`
-- `TERMCHART_API void append(std::string& out, char32_t cp)`
-- `TERMCHART_API std::string to_utf8(char32_t cp)`
-- `TERMCHART_API std::size_t codepoint_count(std::string_view text) noexcept`
-- `TERMCHART_API bool is_valid(std::string_view text) noexcept`
-- `TERMCHART_API Result<std::string> sanitize(std::string_view text) noexcept`
-
-### `util/wcwidth.hpp`
-
-> wcwidth.hpp —— 显示宽度
->
-> 宽度模型：**主码点决定宽度，组合记号 (side bearing) 宽 0**（详情见
-> docs/design/utf8_handling.md）。因此宽度查询的输入可以是码点或
-> GraphemeCluster，二者语义一致。emoji 宽度策略见 docs/design/emoji_width.md。
-
-- `struct WidthOptions`
-
-## color（L2）
-
-### `color/colormap.hpp`
-
-> colormap.hpp —— 连续色表：viridis / inferno / magma / plasma / turbo
->
-> 为什么用**多项式拟合**而不是数据文件：
-> * 避免把原始数据（CC0）打包进仓库，也避免需要在运行期加载 asset；
-> * 拟合的最大误差约 2/255，终端着色场景不可分辨；
-> * 于是 colormap 是纯函数，无状态、线程安全、无需初始化。
-> 拟合系数来自公开的多项式拟合（Google, "Analytic Approximations for Colormaps"），
-> 见 docs/reference/module_matrix.md 之外的说明；需要权威数据时用 utile/sample 表替换。
-
-- `enum class ColormapKind : std::uint8_t`
-- `TERMCHART_API Rgb sample(ColormapKind kind, double t) noexcept`
-- `TERMCHART_API std::span<const Rgb> stops(ColormapKind kind, std::size_t count = 256)`
-- `TERMCHART_API const char* colormap_name(ColormapKind kind) noexcept`
-
-### `color/gradient.hpp`
-
-> gradient.hpp —— 渐变生成
->
-> 线性多段渐变：给色阶条、热度标尺、流式明暗用；真·连续色表走 colormap.hpp。
-> 这里是无状态值类型：构造后只读，可被 style/theme 复用。
-
-- `enum class GradientMode`
-- `class Gradient`
-- `TERMCHART_API Rgb mix(Rgb from, Rgb to, double t) noexcept`
-- `TERMCHART_API Rgb mix(Rgb from, Rgb to, double t, GradientMode mode) noexcept`
-- `TERMCHART_API Rgb contrasting_text_color(Rgb background) noexcept`
-
-### `color/named_colors.hpp`
-
-> named_colors.hpp —— CSS 颜色名查找表（header-only）
->
-> 用途：让用户能写 "#2f6f4f" 之外的 "seagreen"，也让示例代码更可读。
-> 表按名字升序存放，查询走二分——**因此顺序与内容是契约**：新增必须保持有序
-> （重新生成见 tools/gen_colormap.py 的同名策略）。
->
-> 当前为 **CSS Color 命名色全集 148 色**（含 gray/grey 两套拼法与 rebeccapurple，
-> 即 CSS Color Module Level 4 的完整列表，不含 `transparent`/`currentcolor`
-> 这两个关键字——它们不是颜色值，由 Color 侧单独处理）。
-> 查不到的名字由 Color 侧回落到 "不是颜色名" 而非魔数。
->
-> 契约由 `tests/unit/color/test_color.cpp` 守住：表必须严格升序、无重复、
-> 数量等于 kNamedColorCount、抽查若干色值与 CSS 规范一致。
-
-- `struct NamedColorEntry`
-
-### `color/palette.hpp`
-
-> palette.hpp —— 命名调色板
->
-> 与 colormap 的区别：**离散**。系列图例、多条折线要的是"彼此可区分的一组色"，
-> 而不是连续色带。因此 palette 是一份条目顺序重要的数组（第 i 个系列取第 i 色）。
-
-- `enum class PaletteKind : std::uint8_t`
-- `TERMCHART_API std::span<const Rgb> palette(PaletteKind kind) noexcept`
-- `TERMCHART_API std::span<const Rgb> palette_by_name(std::string_view name) noexcept`
-- `TERMCHART_API Rgb series_color(PaletteKind kind, std::size_t index) noexcept`
-- `TERMCHART_API std::size_t palette_size(PaletteKind kind) noexcept`
-- `TERMCHART_API const char* palette_name(PaletteKind kind) noexcept`
-
-### `color/quantize.hpp`
-
-> quantize.hpp —— 真彩 → 256 → 16 降级
->
-> 颜色管线的一环（docs/design/color_pipeline.md）：
-> 真彩 Rgb →（终端能力）→ Ansi256 / Ansi16 / None。
-> 能力本身由 term/caps.hpp 给出，本文件只做"退化算法"，不知道终端是否存在。
-
-- `TERMCHART_API std::uint8_t to_index_256(Rgb color) noexcept`
-- `TERMCHART_API std::uint8_t to_index_16(Rgb color) noexcept`
-- `TERMCHART_API Rgb from_index_256(std::uint8_t index) noexcept`
-- `TERMCHART_API Rgb from_index_16(std::uint8_t index) noexcept`
-- `TERMCHART_API Color degrade(Color color, ColorDepth depth) noexcept`
-- `TERMCHART_API Style degrade(Style style, ColorDepth depth) noexcept`
-
-### `color/resolve.hpp`
-
-> resolve.hpp —— Color / Style → 真正的 RGB（GUI 与位图输出的分界点）
->
-> 终端侧通常把 `Color` 原样交给 SGR 序列化，由终端去解释（16 色/256 色/真彩）；
-> 但 GUI 和位图输出（PNG 截图、sixel 预览）必须拿到**具体像素色**。这个文件就是
-> 那道转换，而且是唯一实现：
-> * None  → 用调用方给的默认色（终端默认前景/背景），不是黑色；
-> * Ansi16 / Indexed → 查表；
-> * Rgb   → 先按 ColorDepth 量化再取色，保证"GUI 里看到的颜色"与"终端实际
-> 显示的颜色"一致（深度不足时不假装能显示真彩）。
-
-- `struct ResolveOptions`
-- `struct ResolvedStyle`
-
-### `color/rgba.hpp`
-
-> rgba.hpp —— 带透明度的颜色参数包（header-only，属 cmake/header_only.txt）
->
-> 分层：这是 L2 color 层的"管线中间态"，不是底层像素格式。core::Rgb 永远只有
-> 3 字节，alpha 只活在这里与调用方手里；压平（blend）之后才落回 Rgb 上屏。
->
-> 为什么 blend 在这里而不是 math：math 是 L1，不能 include L2 的 Rgba。把具体
-> 业务类型当参数传给 math 就是分层违规，所以混合留在这层。
-
-- `struct Rgba`
-
-### `color/theme.hpp`
-
-> theme.hpp —— 主题聚合 + 按名取用（header-only）
->
-> Theme 把名字与 ThemePalette 绑在一起，theme_by_name() 提供按名取用的薄入口
-> （dark/light/mono），语义色板常量来自 theme_dark/light/mono。无注册表、无全局
-> 状态——要扩展主题就再加一张 constexpr 表并在这个 switch 里加一行。
->
-> 与色板同处 color/（L2）：图表（chart=L12）也要按名取主题，住在 widget/（L18）
-> 的话图表引用不到。
-
-- `struct Theme`
-
-### `color/theme_dark.hpp`
-
-> theme_dark.hpp —— 深色主题：值语义色板常量表（header-only，不可变）
->
-> 无全局状态、无注册表：要用就按值取用这张 constexpr 表。色值取向是
-> 深底浅字的终端默认观感（背景接近纯黑、强调色取终端常见的蓝）。
+> 与 data::split_timestamp_shape 的分工（**唯一真源在 data 层，此处不重复
+> 实现格式族**）：那里管"像不像时间"（列画像的类型判定，只认形状不验历法），
+> 这里管"能不能算"（历法校验 + epoch 换算）。支持族见 data/column_profile.hpp
+> 的 split_timestamp_shape 文档，要点：
+> ✅ YYYY[-/./年]M[-/./月]D[ T日][H[:时]M[:分]S[.fff]]][Z|±HH[:MM]]
+> ✅ 月/日/时/分/秒 1-2 位（真实导出常不补零）；
+> ✅ 2 月 30 号、2026/13/40 这类**形状合法但历法非法 → 拒绝**（nullopt）；
+> ⛔ Unix 时间戳数字串（1740787200）刻意不认——与普通大整数不可区分，
+> 要时序图请显式 opts.time_column 或先用 data 层转好。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `color/theme_light.hpp`
+## backend（层号未登记）
 
-> theme_light.hpp —— 浅色主题：值语义色板常量表（header-only，不可变）
->
-> 与 theme_dark 同构，槽位一致；背景亮、文字暗。浅底下的"高亮底色"
-> 用淡蓝而不是加深前景，保证与 background 的对比方向一致。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `color/theme_mono.hpp`
-
-> theme_mono.hpp —— 单色主题：值语义色板常量表（header-only，不可变）
->
-> 只用灰阶（r==g==b），给无真彩/无 16 色降级路径与黑白终端用。
-> success/danger 与前景同白：亮度编码不了语义，语义差异由组件自己的
-> 字符形态承担（如 checkbox 的 'x'/' '、按钮的按压反白）。图表侧的四个槽同理取灰阶。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `color/theme_palette.hpp`
-
-> theme_palette.hpp —— 全局调色板（值语义，header-only，不可变）
->
-> **为什么住在 color/（L2）而不是 widget/**：这份色板要同时驱动 **图表**
-> （chart=L12）与 **控件**（widget=L18）。原先它住在 widget/（L18），而分层规则是
-> "文件只能 include 层号 ≤ 自己模块的文件"——chart(12) 根本引用不到 widget(18) 的
-> 东西，于是"全局主题"实际分裂成两套互不相通的配色：控件走 ThemePalette，图表走
-> 另一套 DefaultColor。下沉到 color/(L2) 后两侧都能引用，**一份色板驱动全局**。
->
-> 无全局状态、无注册表：色板本身是纯值聚合，用法按值取用（也可整体替换）。
-
-- `struct ThemePalette`
-
-## io（L2）
-
-### `io/binary_reader.hpp`
-
-> io/binary_reader.hpp —— 定长读取与字节序（L2，header-only）
->
-> 给 parquet、自定义二进制源、PNG/MP4 这类「按字段解释字节」的场景用。
->
-> 字节序：**不要手搓位运算**，也不要用 std::byteswap——那是 C++23 设施，本库定死
-> C++20（这条比文档原文更正：`std::byteswap` 属于 C++23，C++20 用不了）。
-> 这里的做法是按顺序取字节再移位组装，语义只有一处、不可能写反：
-> Little: v |= byte[i] << (8*i)     Big: v = (v << 8) | byte[i]
-> 浮点用「按位重解释」：先读整数，再 memcpy 到 float/double，不经过任何数值转换。
->
-> 越界一律 ErrorCode::OutOfRange（调用方据此判断"文件被截断"），不做 clamp。
-
-- `enum class Endian : unsigned char`
-- `class BinaryReader`
-
-### `io/buffer_pool.hpp`
-
-> io/buffer_pool.hpp —— 线程本地块缓冲池（L2）
->
-> 解决什么：分块读（文件兜底路径、stdin）每块都新建一个 64KB 缓冲，分配器压力不小；
-> 池化后稳态下零分配。
->
-> 作用域（**刻意收窄**）：
-> * mmap 路径**不经本池**——映射区已经就绪，再借块就是多一次拷贝；
-> * 只服务流式读取（stdin / 分块文件 / 未来网络流）。
->
-> 线程模型：每线程一份池（function-local thread_local），无锁。Lease 持有块的所有权，
-> 析构时**还回借出它的那个池**（池指针随 Lease 走），因此跨线程传 Lease 不会写错池。
->
-> 为什么用 unique_ptr<块> 而不是池内索引：池的存储容器扩容会移动元素，索引一旦失效
-> 就是悬垂；直接让 Lease 持有所有权，归还时判断空闲槽上限即可，无索引无移动问题。
-
-- `class TERMCHART_API BufferPool`
-
-### `io/char_predicate.hpp`
-
-> io/char_predicate.hpp —— ASCII 字符判定（L2，header-only）
->
-> 为什么不用 std::isdigit / std::isspace：
-> * 它们受 locale 影响（"C" 之外的 locale 会把别的字符判成数字/空白）；
-> * 它们要求参数是 unsigned char 或 EOF，传负值 char 是 UB；
-> * 它们是函数调用（某些实现走 locale 表指针），无法被内联成 SIMD 比较。
-> 这里全部是 constexpr 的纯范围比较，编译器可直接向量化，且与 locale 无关。
->
-> 只覆盖 ASCII 0x00–0x7F：非 ASCII 字节在 UTF-8 里是多字节序列的一部分，
-> 「是不是数字」这类判断必须先解码（util/utf8.hpp），不能按字节猜。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `io/csv.hpp`
-
-> io/csv.hpp —— CSV 数值入口（零拷贝切分，L2）
->
-> 与 dsl/csv_sniff 的分工（**刻意两份，不是遗漏**）：
-> * 本文件：数值数据进图表的快路径——string_view 切分 + from_chars 直转
-> double，列主序 vector<vector<double>>，空字段/NA 落 NaN；
-> * dsl/csv_sniff：方言分析与表格文档（列类型推断 → document::TableModel），
-> 它依赖 document（L8），而 io=2 不能 include L8，**结构上无法下沉合并**；
-> 未来若合并，需先把它的 TableModel 组装层拆到 L8+，记入 backlog。
->
-> 支持范围（明确列出，避免"以为支持"）：
-> ✅ 单字符 delimiter，0 = 自动嗅探（, ; \t | 中引号外出现最多者）；
-> ✅ 表头可选；UTF-8 BOM 跳过；注释行（comment 前缀，允许前导空白）；
-> ✅ 引号字段 "..."：内含分隔符与换行；"" 表示一个字面引号；
-> 无转义的字段走零拷贝 view 快路径，含 "" 的字段退化为一次分配；
-> ✅ 行尾 LF / CRLF / CR；
-> ✅ 缺值口径：空字段与 "NaN"/"nan"/"NA"（大小写不敏感）→ quiet NaN。
-> ⛔ 非数字字段（如文本列）→ ParseError（带行列诊断）：这是数值入口，
-> 要容忍文本请走 dsl/csv_sniff 的 TableModel；
-> ⛔ 数字前导 + 号（from_chars 口径，与 io/json 一致）；
-> ⛔ 反斜杠转义、多字符分隔符、`sep=` 指令。
-
-- `struct CsvOptions`
-- `struct CsvTable`
-
-### `io/csv_lexer.hpp`
-
-> io/csv_lexer.hpp —— 增量 CSV 词法器（L2）
->
-> 与 io/csv.hpp 的分工：
-> * csv.hpp       整段已在内存里 → 数值表（列主序 vector<vector<double>>）；
-> * csv_lexer.hpp 按 Chunk 增量喂字节 → 字段流（行/列/原文），不认识数字、不认识表头。
-> 两条路径共用 RFC 4180 的语义，但**不共用实现**：一个要零拷贝切数字，一个要跨块
-> 保状态，硬合并会让两边都变慢。
->
-> 为什么必须增量：CSV 允许引号内换行（"张三\n男"）。先按 \n 切行会把一个单元格切成
-> 两条残缺数据，后续列偏移全错。所以换行归属词法状态机，**line_reader 不得作为本类
-> 的前置喂料器**（见 io/line_reader.hpp 的用途说明）。
->
-> 跨块保留（三样东西，缺一不可）：
-> 1. 引号开合状态；
-> 2. 未完成 token 的暂存（pending_）；
-> 3. 上一块末尾的 '\r'（等下一块首字节判断是 \r\n 还是单独的 \r）。
->
-> 零拷贝口径：无引号字段且完整落在当前 Chunk 内 → 回调收到指向 Chunk 的 view；
-> 引号字段（因为 "" 转义使切片不连续）与跨块字段 → 指向内部缓冲。两者都只在
-> **回调期间有效**，要留存必须自己拷贝。
->
-> 错误：未闭合引号、单字段超过 max_field_bytes → ErrorCode::ParseError / OutOfRange。
-
-- `struct CsvLexerOptions`
-- `struct CsvField`
-- `class TERMCHART_API CsvLexer`
-
-### `io/diagnostic.hpp`
-
-> io/diagnostic.hpp —— 解析诊断（header-only，L2）
->
-> 从 dsl/parser_base.hpp 下沉而来：io 的 csv/json 解析需要同口径的诊断
-> （ErrorCode + 行列 + 字节偏移），而 io=2 不能 include dsl=17（层号硬墙）。
-> dsl/parser_base.hpp 现以 using 别名 re-export 本类型，既有调用点零改动。
-> 设计口径（与 core/error.hpp 的错误策略一致）：
-> * 解析不抛异常：错误记录进 ParseDiagnostic，由入口转成 Result 错误码；
-> * 只保留第一个错误（后续错误往往是它引发的连锁噪声）。
-
-- `struct ParseDiagnostic`
-
-### `io/file_stream.hpp`
-
-> io/file_stream.hpp —— 本地文件字节流（L2）
->
-> 两条读取路径，**互斥**（这是本文件的核心决策）：
-> 1. mmap 路径（默认优先）：整个文件映射进地址空间，read_chunk 直接把映射区的
-> 一段视图交出去，whole() 给出全量 span。零拷贝、零额外缓冲、**不经 buffer_pool**。
-> 2. 分块路径（兜底）：mmap 不可用（空文件、管道、/proc 类特殊文件、平台限制）时，
-> 退回 64KB 缓冲反复 fread。Chunk 只在下次 read_chunk 前有效。
->
-> 为什么不用 std::ifstream：GB 级 CSV 用 iostream 读要走 streambuf 的逐字符拷贝，
-> 比 raw fread 慢一个量级；而且拿不到「整文件已就绪的连续地址」这件事，mmap 省掉的
-> 正是那一次全量拷贝。
->
-> 中文路径：Windows 侧用 CreateFileW（UTF-8 → UTF-16 在 cpp 内转换），POSIX 侧直接
-> ::open。公开头里没有任何平台 #ifdef。
-
-- `class TERMCHART_API FileStream`
-
-### `io/json.hpp`
-
-> io/json.hpp —— JSON 解析（L2）
->
-> 解析核心与方言无关，dsl 及其余上层模块直接复用本文件（"数据入口归 io"）。
->
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ 完整 JSON 值：null / true / false / 数字 / 字符串 / 数组 / 对象，任意嵌套；
-> ✅ 数字：负号、小数、科学计数法（1e5、-2.5E-3）；按 double 存储（大整数
-> 会丢精度，如实记录而非假装精确）；
-> ✅ 字符串转义：\" \\ \/ \b \f \n \r \t \uXXXX（含代理对 → UTF-8）；
-> ✅ 对象保持**插入序**（vector<pair> 而非 map），重复键后者覆盖前者；
-> ✅ 嵌套深度上限（默认 64）与输入长度上限（默认 16MB），超限返回错误而非
-> 栈爆/内存爆；
-> ✅ 诊断：首个错误带行列与字节偏移（与 io/csv 同口径）。
-> ⛔ 不支持：注释、尾逗号、单引号字符串、NaN/Infinity、数字前导 + 号、
-> 控制字符未转义直出（按 JSON 规范拒绝）。
->
-> 错误：解析失败返回 ErrorCode::ParseError / OutOfRange / InvalidArgument，
-> 可选地把**首个**诊断写到 out_diagnostic。
-
-- `class JsonValue`
-- `struct JsonOptions`
-
-### `io/json_lexer.hpp`
-
-> io/json_lexer.hpp —— JSON token 分词器（L2）
->
-> 只分词，不建树：结构（对象/数组的装配）由上层适配器负责。与 io/json.hpp 的关系是
-> 「同一份语法、两个消费粒度」——json.hpp 直接交付 JsonValue，本文件交付 token 流，
-> 供需要自定义装配（列式、流式、只取部分字段）的调用方使用。
->
-> 明确不支持（避免"以为支持"）：
-> ⛔ 跨 Chunk 续接：本类要求整段 source 在构造时给全。JSON 的字符串转义与数字
-> 前缀判定跨块代价高，而 JSON 文档普遍小于 CSV，先做拉取式。
-> ⛔ 注释、尾逗号、单引号字符串、NaN/Infinity。
->
-> 深度：'[' / '{' 计一层，超过 max_depth 直接返回 OutOfRange（防 [[[[[... 打爆调用栈，
-> 本类不递归、无栈，但下游装配器可能递归，限额必须在这里就守住）。
-
-- `enum class JsonTokenType : unsigned char`
-- `struct JsonToken`
-- `struct JsonLexerOptions`
-- `class TERMCHART_API JsonLexer`
-
-### `io/line_reader.hpp`
-
-> io/line_reader.hpp —— 分块按行读取（L2）
->
-> 用途**收窄**（看 io/csv_lexer.hpp 的说明）：只服务无引号语义的纯行文本（日志、
-> 纯文本行扫描、`.tsv` 这类没有"单元格内换行"的格式）。**严禁把它当成
-> csv_lexer / json_lexer 的前置喂料器**——先按行切会把引号内的换行切成两段残缺数据。
->
-> 行尾口径：`\n`、`\r\n` 与**单独的 `\r`**（旧 Mac）都切行，行内容不含行尾符。
-> 单独的 `\r` 是真实数据里的常客：不认它，整段文件会被读成一行，或者行尾残留 `\r`
-> 让后续的 stod/atof 直接失败（文档 7.3 的防雷点）。
->
-> 不 OOM：任意长的单行走"compact + 缓冲翻倍"续读，最坏只增长到该行自身长度
-> （行必须放得下，没有第二条路）。
->
-> 生命周期：`next()` 交出的 string_view 指向内部缓冲（或 from_string 持有的串），
-> 有效期到下一次 next()/close() 为止；要跨行保留请自行拷贝。
->
-> 另：`io/csv_lexer.hpp` 的 `CsvLexer` 才是认引号的、可跨 Chunk 续接的路径。
-
-- `class TERMCHART_API LineReader`
-
-### `io/memory_stream.hpp`
-
-> io/memory_stream.hpp —— 内存字节流（L2）
->
-> 用途：内置数据、测试数据、已解码的 HTTP body。不涉及 I/O，read_chunk 只是把
-> 视图切成若干块交给调用方，因此「跨块」行为可以用极小 chunk 精确测出来。
->
-> 两种所有权：
-> * MemoryStream(std::string_view) —— 不拥有，调用方保证 bytes 活到流析构；
-> * MemoryStream(std::string)      —— 拥有（move 进来），视图指向自身缓冲，
-> 因此本类 move 之后会重建视图，不会悬垂。
-
-- `class TERMCHART_API MemoryStream`
-
-### `io/stdin_stream.hpp`
-
-> io/stdin_stream.hpp —— 标准输入字节流（L2）
->
-> 场景：`cat data.csv | ./chart`、CI 里的 heredoc、宿主把数据从管道灌进来。
->
-> 三个约定：
-> * 不假设 stdin 可 seek，也不缓存整段：只按 chunk 反复 fread；
-> * 不做「读一行」语义（那是 io/line_reader.hpp 的 LineReader 的活），本类只给字节块；
-> * 构造时可以注入 FILE*，测试无需真重定向 stdin。
-
-- `class TERMCHART_API StdinStream`
-
-### `io/stream_base.hpp`
-
-> io/stream_base.hpp —— 字节流契约（L2，header-only）
->
-> 本层只做「字节 → 文本/token」，流抽象只有一件事：交出一块字节，交不交得出来用
-> bool 表达。**Chunk 是字节块边界，不是行边界**：一行、一个字段、一个 JSON 字符串
-> 都可能横跨两次 read_chunk，词法状态机必须能跨块续接（见 io/csv_lexer.hpp）。
->
-> 生命周期（最容易踩的坑）：
-> * Chunk 是 std::string_view，**不拥有内存**；它的有效期只到下一次 read_chunk /
-> 析构为止。要跨块保留必须拷进自己的缓冲（词法器内部就是这么做的）。
-> * 严禁让 Chunk 指向已被释放/被覆盖的临时缓冲——mmap 源能活到 close()，分块读
-> 源不能。
->
-> 错误模型：全库唯一 Result<T, ErrorCode>（core/expected.hpp）。本文件不引入第二
-> 种错误类型；打开失败一律 Result，读过程中「没有更多字节」不是错误，返回 false。
-
-- `enum class StreamKind : unsigned char`
-
-### `io/text_decode.hpp`
-
-> io/text_decode.hpp —— 字节 → 文本（L2）
->
-> 只做一件事：判断这段字节是不是合法 UTF-8，并给出**可以直接读的文本视图**。
-> 不做 Unicode 排版、不做归一化、不做 BOM 语义（BOM 由 csv/json 各自按需跳过）。
->
-> 零拷贝口径（性能关键）：
-> * 合法 UTF-8 → `DecodedText::text` 直接指向入参 bytes，**不拷进 std::string**；
-> * 非法序列 → 按 U+FFFD 替换写进调用方给的 scratch，text 指向 scratch。
-> 因此返回值里的 view 有效期 = min(bytes, scratch) 的有效期，调用方负责别提前释放。
->
-> 严格模式（DecodeMode::Strict）遇到非法序列返回 ErrorCode::MalformedUtf8，
-> 用于「必须干净」的输入（配置文件、DSL 源）；默认是 Replace，因为真实 CSV 里
-> 乱码很常见，崩掉不如替换成 U+FFFD 并在诊断里说明。
-> bytes 与 scratch 可以是同一个 std::string（内部会检测别名并先复制，绝不返回悬垂视图）。
->
-> 实现复用 util/utf8.hpp 的解码器：UTF-8 的边界规则（超长编码、代理区、截断）
-> 只允许有一份实现，本文件不重复实现解码。
-
-- `enum class DecodeMode : unsigned char`
-- `struct DecodedText`
-
-## math3d（L3）
-
-### `math3d/camera.hpp`
-
-> camera.hpp —— 轨道相机 + 透视投影到画布坐标（header-only）
->
-> 设计取舍：3D 渲染**不**自造 z-buffer/终端光栅器，而是把 3D 点投影到 2D 画布坐标
-> 后，作为 Scene 图元交给已有的 Scene→Canvas（braille/halfblock）管线。深度只用来
-> 决定着色（近亮远暗），得到可辨识的立体感而不重复造轮子。
->
-> project() 返回的屏幕坐标即画布格坐标（左上为原点，y 向下），直接喂给 Scene 的
-> MoveTo/LineTo/RectOp 即可被 render_scene 消费。
-
-- `struct Projected`
-- `struct Camera`
-
-### `math3d/mat4.hpp`
-
-> mat4.hpp —— 4×4 矩阵（header-only，行主序）
->
-> 约定（与绝大多数图形教材一致）：矩阵 × 列向量。元素 m[r*4+c] 即第 r 行第 c 列。
-> `transform(p)` 计算 M·p（齐次 w=1）。投影链 = perspective · look_at，即
-> clip = perspective(look_at(p))。所有函数 constexpr，便于单测断言确定性结果。
-
-- `struct Mat4`
-
-### `math3d/vec3.hpp`
-
-> vec3.hpp —— 三维向量（header-only）
->
-> 仅放 3D 投影真正需要的那几个运算；依赖 <cmath>，不引入 eigen/glm。
-> 约定：行主序矩阵 × 列向量（见 mat4.hpp），本文件只负责向量代数。
-
-- `struct Vec3`
-
-## math4d（L3）
-
-### `math4d/camera4.hpp`
-
-> camera4.hpp —— 4D→3D 透视投影（header-only，"除以 W"的齐次除法）
->
-> 这是 4D 管线第一阶段的世界→3D 相机：把 4D 相机架在第 4 轴（W）上、看向
-> 原点，对一个 Vec4 做透视除法，产出 math3d::Vec3（交给下游 chart3d 的 3D
-> 轨道相机做第二阶段 3D→2D）。与 math3d::Camera 的关系：后者吃 Vec3 出画布
-> 坐标，本结构吃 Vec4 出 Vec3——两者串起来就是完整的 4D→2D 链。
->
-> 之所以返回 math3d::Vec3 而不是 math4d 自有类型：3D 向量的语义归 math3d，
-> 且下游（chart4d）本来就要把它喂给 math3d 的相机；math4d 与 math3d 同为 L3，
-> 该依赖方向被层号允许。
-
-- `struct Projected4`
-- `struct Camera4`
-
-### `math4d/mat5.hpp`
-
-> mat5.hpp —— 5×5 矩阵（header-only，行主序，4D 齐次坐标）
->
-> 约定与 mat4.hpp 一致：矩阵 × 列向量。用 5×5（而非 4×4）是为了容纳 4D
-> 齐次坐标 (x,y,z,w,1)：`transform(p)` 计算 M·(x,y,z,w,1) 并取前四个分量，
-> 于是平移也落进同一个矩阵（与 mat4 的 w=1 齐次平移同思路）。所有函数
-> constexpr，便于单测断言确定性结果。
->
-> 4D 旋转与 3D 的本质区别：3D 只有 3 个坐标轴、旋转发生在**轴正交的平面**里
-> （XY/XZ/YZ）；4D 有 4 个轴，任取两轴张成一个旋转平面，共 C(4,2)=6 个：
-> XY(0,1) XZ(0,2) XW(0,3) YZ(1,2) YW(1,3) ZW(2,3)。
-> 每个都是在对应二维子平面上嵌一个标准 2D 旋转、其余对角线为 1。
-
-- `struct Mat5`
-
-### `math4d/vec4.hpp`
-
-> vec4.hpp —— 四维向量（header-only）
->
-> math3d::Vec3 的 4D 对应物。仅放 4D 投影真正需要的运算；依赖 <cmath>，
-> 不引入 eigen/glm。约定与 vec3.hpp 一致：行主序矩阵 × 列向量（见 mat5.hpp），
-> 本文件只负责向量代数。4D 没有叉积的直推（那是 7D 才有），故不提供 cross。
-
-- `struct Vec4`
-
-## scale（L3）
-
-### `scale/auto_domain.hpp`
-
-> auto_domain.hpp —— 由数据范围反推「好看」的值域
->
-> 图表不该把轴正好卡在 min/max 上（看着压抑且易出界）。这里按 5% 留白后，
-> 把两端对齐到 nice 步长；可选 include_zero 让坐标轴穿过原点（财务/差值图常用）。
-
-- `struct Domain`
-- `TERMCHART_API Domain nice_domain(double data_min, double data_max, bool include_zero = false) noexcept`
-
-### `scale/band.hpp`
-
-> band.hpp —— 带状比例尺（每个类别占一条等宽带，forward 返回带中心）
->
-> 与 CategoryScale 把类别压成"网格点"不同，BandScale 把 [range_min, range_max]
-> 均分成 n 条等宽带，第 i 个类别落在第 i 条带的中心。柱状/条形图让柱体落在带
-> 内、两侧留 padding 时观感最自然。band_width() 暴露单带宽度供绘制。
-
-- `class BandScale final : public Scale`
-
-### `scale/category.hpp`
-
-> category.hpp —— 类别比例尺（离散类别等距排布）
->
-> 把 0..n-1 的类别索引线性映射到 [range_min, range_max]：第 i 个类别落在
-> 等距网格点上。柱形/条形/分类型坐标轴常用。forward(类别索引) 取对应网格点，
-> inverse(像素) 反算最近类别索引（用于命中判定）。
-
-- `class CategoryScale final : public Scale`
-
-### `scale/linear.hpp`
-
-> linear.hpp —— 线性比例尺（最常用，也是其他比例尺的退化形态）
->
-> 默认构造即「单位映射」domain [0,1] → range [0,1]，方便在未知数据范围时
-> 先占位、后 set_domain。clamp 默认开启：绘图 API 的越界输入极其常见，
-> 默认密封比默认崩溃友好。
-
-- `class LinearScale final : public Scale`
-
-### `scale/log.hpp`
-
-> log.hpp —— 对数比例尺
->
-> 域必须为正（或同时为负，这里只支持正域——负域先取绝对值再映射，调用方处理）。
-> 零与负数在 forward 里返回 NaN：对数域里它们没有位置，UI 应在此之前过滤或
-> 切到线性子段，而不是让整张图消失。
-
-- `class LogScale final : public Scale`
-
-### `scale/nice.hpp`
-
-> nice.hpp —— nice number 算法（刻度与值域对齐的核心）
->
-> 「好看的数」= 1 / 2 / 5 × 10^k。它让轴标签对人类可读，而不是 0.317、3.142…
-> 这是 Heckbert「Graphics Gems」经典算法的最小可用版，被 ticks/auto_domain 复用。
-
-- `TERMCHART_API double nice_number(double x, bool round = false) noexcept`
-- `TERMCHART_API double nice_step(double span, int target_ticks) noexcept`
-
-### `scale/registry.hpp`
-
-> registry.hpp —— 比例尺注册表（与 chart/raster 同一套契约）
->
-> instance() 用 function-local static：**构造前注册、构造后只读**（调用方在自身构造
-> 时对注册表做浅拷贝快照并冻结，运行期注册属 UB——见 docs/design/registry.md）。
-> 内置 `linear` / `log` 直接在 create() 里给出；自定义比例尺用 register_scale()
-> 登记，重名以最后一次为准（便于测试里临时替换）。
-
-- `class ScaleRegistry`
-
-### `scale/scale.hpp`
-
-> scale.hpp —— 数据坐标 ↔ 显示坐标的抽象（比例尺基类）
->
-> 终端图表和 GUI 控件都要把「数据域」映射到「像素/归一域」。把这件事抽成
-> 一个多态基类，是为了让 chart / graph / canvas 在**不知道具体映射**的情况下
-> 工作：换线性为对数、换连续为分类，调用方代码一行不动。
->
-> 不变量（所有派生类必须遵守）：
-> * forward(data) 单调；inverse(forward(x)) ≈ x（在 valid 域内）；
-> * 越界输入走 NaN 或夹紧，绝不未定义行为（数据来自用户 CSV，含 NaN）。
-
-- `class Scale`
-
-### `scale/symlog.hpp`
-
-> symlog.hpp —— 对称对数比例尺（SymLog）
->
-> 普通对数轴无法表达负数与零（它们在 log 域没有位置，只能丢弃整段数据）。
-> SymLog 在零附近保留一段「线性区」（阈值 C = linthresh），线性区之外再走对数，
-> 因此能在同一张轴上同时容纳大跨度的正负数据，且平滑穿过 0。变换：
->
-> T(x) = sign(x) * log10(1 + |x| / C)
->
-> 当 C → 0 时退化为纯对数；当 C → ∞ 时退化为纯线性。C 越大，零附近线性区越宽。
-
-- `class SymLogScale final : public Scale`
-
-### `scale/ticks.hpp`
-
-> ticks.hpp —— 刻度生成
->
-> 两种入口：
-> * nice_ticks：纯数据轴，无需比例尺，直接给 [dmin,dmax] 上的 nice 刻度；
-> * ticks_for：已有 Scale（线性/对数都行），在其 range 上均匀取点，但刻度
-> 值对应 nice 的数据坐标——所以对数轴上刻度是 1/10/100 而非等距空格。
-
-- `TERMCHART_API std::vector<double> nice_ticks(double domain_min, double domain_max, int target = 5) noexcept`
-- `TERMCHART_API std::vector<double> ticks_for(const Scale& scale, int target = 5) noexcept`
-- `TERMCHART_API std::vector<double> symlog_ticks(const SymLogScale& scale, int target = 5) noexcept`
-
-### `scale/time.hpp`
-
-> time.hpp —— 时间比例尺（时间戳数值线性映射，语义化时间轴）
->
-> 把时间（以数值表示的时间戳，例如 Unix 秒/毫秒；单位由调用方统一）线性映射到
-> 显示域。calendar-aware 的刻度（年/月/日/时）由 ticks 模块按数据范围选取，
-> 本类只负责坐标变换。与 LinearScale 同构，单列一类以明确"这是时间轴"语义，
-> 便于图表层识别并切换到时间刻度策略。
-
-- `class TimeScale final : public Scale`
-
-## data（L4）
-
-### `data/aggregate.hpp`
-
-> util/data/aggregate.hpp —— 聚合（group by + reducer）
->
-> 设计目标：pandas DataFrame.groupby().agg() 的"够用版"，零依赖。
-> 数据模型：`DataView` 是对外部 std::vector<double> 的非持有视图（指针+长度），
-> 调用方负责生命周期；多列对齐靠 `Columns` —— 一组同长度 DataView，
-> "分组键"由第一列决定（或显式指定 key column）。
->
-> 用途：等宽直方图、按类目求和、按时间桶聚合、箱线图四分位数（min/25/50/75/max）。
->
-> 约束：单线程；不抛异常；空输入返回空结果。
-
-- `struct DataView`
-- `enum class Reducer : std::uint8_t`
-- `struct Group`
-- `struct MultiReduceResult`
-- `struct HistogramBin`
-- `struct Quartiles`
-
-### `data/column_profile.hpp`
-
-> data/column_profile.hpp —— 列级画像：AutoViz 阶段二"特征探测"的底座（L4）
->
-> 定位（对应 AutoViz 规格书阶段二）：
-> 在 DataFrame 之上做**极其克制**的单遍探测——类型判定抽样、基数熔断、
-> 空值率分桶。这里只回答"这列像什么、能干什么用"，不做任何绘图决策；
-> 路由与否决在 autoviz 模块（L21）。
->
-> 与 dsl/csv_sniff.hpp 的 ColumnProfile 分工（刻意两份）：
-> * dsl::ColumnProfile：服务文档表格渲染，只要 filled/empty 计数；
-> * 本文件：服务 AutoViz，要 distinct/基数分档/空值率/极值/单调性。
-> 合并会让文档渲染背上统计成本，反过来会让 AutoViz 缺关键词，故并存。
->
-> 性能口径：profile_columns 对整表是 O(列数 × 行数) 的单遍（每个 Cell 只
-> 碰一次），distinct 探测带熔断（超过 distinct_cap 立即停），类型判定只抽样
-> 前 sample_rows 行。不在此处计算方差/相关系数——那些按需、在聚合管线的
-> 目的地才算，防止"解析阶段算尽统计量"的性能灾难。
-
-- `enum class ColumnKind : std::uint8_t`
-- `enum class CardinalityTier : std::uint8_t`
-- `struct CardinalityPolicy`
-- `struct ColumnProfile`
-- `struct ProfileOptions`
-- `struct BucketNullRate`
-- `struct CivilParts`
-
-### `data/dataframe.hpp`
-
-- `enum class CellType : std::uint8_t`
-- `enum class CellFlag : std::uint8_t`
-- `struct Cell`
-- `struct DataFrame`
-- `struct DataFrameOptions`
-
-### `data/dataframe_json.hpp`
-
-> data/dataframe_json.hpp —— JSON/JSONL → DataFrame（保 Key 入口，L4）
->
-> 对应 AutoViz 规格书阶段一"双轨制解析"的 JSON 轨：
-> * **绝对保留原始 Key**：列序 = 首个对象的键插入序（io/json 的对象保序），
-> 其后对象的新键按出现顺序追加（并集），绝不重命名、绝不按字母序重排；
-> * 嵌套对象/数组展平为**点路径**（loc.lat、tags.0）——键名不丢失，只是
-> 换了一种可列名化的写法；
-> * 缺失键 → Empty 单元格（不编造、不错位、不用上一行的值填充）；
-> * 单行解析失败默认跳过并计数（脏数据流不该因一行畸形全表报废），
-> 显式要 fail-loud 的调用方把 skip_invalid_lines 置 false。
-> * 本阶段**不计算任何统计量**——输出的 DataFrame 只是轻底座，画像/路由
-> 是 column_profile 与 autoviz 的事。
->
-> 为什么住在 data（L4）而不是 io（L2）：产物是 DataFrame（L4 类型），io 不
-> 许依赖上层；io/json 只提供 DOM 与 keys()，装配在这里做。
-
-- `struct JsonFrameOptions`
-- `struct JsonFrameResult`
-
-### `data/fill_missing.hpp`
-
-> util/data/fill_missing.hpp —— 缺失值处理（NaN 视为缺失）
->
-> NaN 判定：std::isnan(value) —— IEEE 754 静默 NaN / 信号 NaN 都算缺失。
-> 三种策略：
-> ForwardFill   ：沿用前一个非缺失值（适合时间序列）
-> LinearInterp  ：相邻非缺失值线性插值（端点外用前/后端值延拓）
-> Drop          ：返回新 vector 仅含非缺失值
->
-> 输出：就地把目标 vector 改写（Fill 类）或返回新 vector（Drop）。
-
-- `enum class FillStrategy : std::uint8_t`
-
-### `data/ohlc.hpp`
-
-> data/ohlc.hpp —— 时间轴重采样 → K 线 OHLC（L4）
->
-> 按等宽时间桶把 (timestamp, value) 序列聚合成 K 线四价：open/high/low/close。
-> 与 resample.hpp 的分工：那边按**值域**分桶（直方图式），这边按**时间轴**
-> 分桶（金融序列式）——K 线图（chart/cartesian/candlestick）的数据入口。
->
-> 约定：
-> * timestamps 必须**非降序**（时间序列常态；io/csv 读入天然有序。
-> 乱序输入行为未定义——调用方需先自行排序）；
-> * 桶边界**锚定在每个桶的首个样本**（不规则采样下的合理口径，且单遍 O(N)）；
-> * 空桶不产生 bar（顺序合并不感知未来样本，无法回填空桶）；
-> * NaN 值的样本跳过（不参与任何价格）；
-> * bucket_seconds ≤ 0 = 单桶（全量一根，用于"整段统计"）。
-> * 单位为秒（Unix 时间戳口径）；调用方持有分钟/小时刻度自行换算。
-
-- `struct OhlcBar`
-- `struct OhlcOptions`
-
-### `data/resample.hpp`
-
-> util/data/resample.hpp —— 重采样（按规则桶聚合）
->
-> 用途：把不规则间隔的时间序列按"每 N 个一桶"或"按显式桶边界"降采样，
-> 输出每桶的聚合值（mean / sum / min / max / first / last）。
->
-> 与 `aggregate::histogram` 的差异：resample 不要求等宽，
-> 桶边界由 `BinEdges` 显式给出（等宽也只是其中一种生成方式）。
-
-- `struct ResampleBin`
-
-### `data/rolling.hpp`
-
-> data/rolling.hpp —— 滚动窗口聚合
->
-> 滚动统计（pandas Series.rolling(window).mean() 的最小集）。
-> 中心约定：
-> * 窗口长度 = window，**右对齐**：第 i 个输出由 [i-window+1, i] 决定；
-> 前 i < window-1 个输出按 partial = true 处理（NaN 或 min_periods 触发）。
-> * min_periods：窗口内最少非缺失值，少于则输出 NaN。
-> * 支持：mean / sum / stddev / min / max / median。
-> * 不抛异常；空 vector 返回空 vector。
->
-> 另提供 EMA（指数移动平均）：O(N) 单遍递推，alpha = 2/(window+1)。
->
-> 2026-10-22 重写后，rolling() 全体统计量均为 **O(N)** 滑动窗口（不再每步重算整个窗口）：
-> * Mean / Sum  ：滑动和（SlidingSum，add/remove 各 O(1)）
-> * Stddev      ：Welford 加/减（数值稳定，O(N)）
-> * Min / Max   ：单调双端队列（O(N)）
-> * Median      ：有序双 multiset（O(N log W)）
-> 此前"纯 SMA 的 O(N) 滑动求和作为已知优化点"的 backlog 描述已过时——本文件现已是 O(N) 家族，
-> 旧注释保留仅作历史对照。
+### `backend/backend.hpp`
 
-- `enum class RollingStat : std::uint8_t`
-- `struct RollingOptions`
-
-### `data/scalar_parse.hpp`
-
-- `enum class ScalarStatus : std::uint8_t`
-- `enum class ScalarFlag : std::uint8_t`
-- `struct ParsedScalar`
-
-## scene（L4）
-
-### `scene/bounds.hpp`
-
-> bounds.hpp —— Scene 的几何包围盒
->
-> 为什么需要它：GUI 侧的 `render/scene_renderer` 要先知道"这份 Scene 有多大"才能
-> 决定画布/无效区；终端侧也可以用它预分配画布。放在 scene/（L2）而不是 canvas/，
-> 因为消费 Scene 的**每个**前端都需要它——不只终端那一条路径。
+> backend.hpp —— 所有后端的抽象基类（begin/end 生命周期）
 >
-> 计算口径（刻意保守，宁可略大也不要漏）：
-> * 线段取两端点；
-> * 圆弧取"圆心 ± 半径"的正方形（不做最小包围盒）；
-> * 文本按**显示宽度** × 1 行估算（宽字符算 2 列）；
-> * 图片取它的矩形；
-> * **不计描边宽度**：线宽会让实际墨迹略微外扩，本函数只保证几何上包得住。
+> 后端的铁律（见 ROADMAP 阶段 3 约束）：**不做跨渲染模型转换**。
+> 输入是 CellBuffer、Scene 还是 Document，由子接口在类型上钉死：
+> * backend/snapshot/*    ← CellBuffer
+> * backend/vector/*      ← Scene
+> * backend/structured/*  ← Document
+> 因此 backend 不需要认识 chart 类型（backend > chart 是禁止边）。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class Backend`
 
-### `scene/builder.hpp`
+### `backend/snapshot/ansi_backend.hpp`
 
-> builder.hpp —— 流式构建辅助
+> backend/snapshot/ansi_backend.hpp —— CellBuffer → 完整 ANSI 字节流
 >
-> 存在的唯一理由：让"往 Scene 里追加图元"这件事读起来像绘图代码。
-> 它**不持有** Scene（只持有引用），也不缓存当前路径——路径状态属于消费者。
+> **唯一**允许 include render/sgr 的 backend 文件（收窄边，见 TermchartModules.cmake）。
+> 一次性、无 diff、无 prev 状态、可重入；不自建 SGR——序列化规则改动只在 sgr.hpp。
 
-- `class SceneBuilder`
+- `class AnsiBackend final : public SnapshotBackend`
 
-### `scene/command.hpp`
+### `backend/snapshot/backend.hpp`
 
-> command.hpp —— Scene 的指令集（header-only）
->
-> Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI
-> 都能消费的图元与状态指令（含路径、变换、裁剪、渐变、透明度、虚线、
-> 线宽/线帽、混合模式）。把"状态机"放进 IR，可避免在各后端重复实现。
->
-> 指令一律用聚合体 + std::variant：
-> * variant 的 index() 就是指令类别，不需要额外的 kind 字段；
-> * 聚合体天然可 constexpr 构造、可 operator==，于是 Scene 可整体比较。
+> backend/snapshot/backend.hpp —— 快照物种子接口（CellBuffer → bytes）
 >
-> 扩编约定（2026-10-26）：
-> * 新增指令一律**追加在 variant 末尾**；CommandKind 同步追加。kind_of()
-> 是 index 直映射，插在中间会把 0..8 的数值顶翻（那套值要进快照/序列化）。
-> * CommandVisitor / StatefulVisitor 对新指令提供**默认空 visit**，旧后端
-> 无需改动即可编译；要真实渲染的后端自行 override 对应 hook。
->
-> 本文件是 header-only（见 cmake/header_only.txt），不得有同名 src 实现。
-
-- `struct MoveTo`
-- `struct LineTo`
-- `struct RectOp`
-- `struct ArcOp`
-- `struct FillOp`
-- `struct StrokeOp`
-- `struct TextOp`
-- `struct ImageOp`
-- `struct GroupOp`
-- `struct CurveTo`
-- `struct Transform`
-- `struct PushTransformOp`
-- `struct PopTransformOp`
-- `struct ClipOp`
-- `struct BeginPathOp`
-- `struct ClosePathOp`
-- `struct GradientStop`
-- `struct LinearGradientOp`
-- `struct RadialGradientOp`
-- `struct GlobalAlphaOp`
-- `struct DashOp`
-- `enum class StrokeCap : std::uint8_t`
-- `struct SetLineWidthOp`
-- `struct SetStrokeCapOp`
-- `enum class BlendMode : std::uint8_t`
-- `struct BlendModeOp`
-- `enum class CommandKind : std::uint8_t`
-
-### `scene/scene.hpp`
-
-> scene.hpp —— 绘制指令序列（矢量 IR）
->
-> 三条渲染路径在它这里分岔：
-> * 终端实时：Scene → canvas/scene_renderer → Canvas → to_buffer() → CellBuffer → renderer；
-> * vector 导出：Scene → backend/vector/*（svg / latex-TikZ）；
-> * Document：scene 被 document/block.hpp 的 Chart 块持有，走 structured 导出。
->
-> 因此 Scene 只有两个承诺：**可顺序回放**与**可整体比较**（golden 与
-> roundtrip 测试都依赖后者）。它不理解颜色、不做裁剪、不算布局。
+> 快照导出是一次性的：无 diff、无 prev 状态、可重入。所有具体后端（ansi/text/
+> html_pre/json）都只是把同一个 CellBuffer 用不同字节流表达。
 
-- `class Scene`
+- `struct SnapshotOptions`
+- `class SnapshotBackend : public Backend`
 
-### `scene/stateful_visitor.hpp`
+### `backend/snapshot/html_pre_backend.hpp`
 
-> stateful_visitor.hpp —— 有状态 Scene 消费者基类
+> backend/snapshot/html_pre_backend.hpp —— CellBuffer → <pre> 包装的 HTML
 >
-> 把"Fill/Stroke 是状态指令、路径需累积、Rect 有填充/描边分支"这套时序
-> 收在一处。派生类只实现"往哪画"，不管"什么时候画"。
->
-> 为什么需要它：canvas 的 ScenePainter 与 backend/vector 的 SVG 后端各自
-> 写了一遍同一套状态机（MoveTo/LineTo 累积、遇到状态指令先按旧状态收口、
-> Rect 按有无填充色分两支）。两处独立演化就会出现"同一份 Scene、两种画法"
-> 的偏差；这里是那个偏差的唯一收敛点。
->
-> 时序约定（与 svg_backend / scene_renderer 原行为一致）：
-> * MoveTo     —— 更新 current_，不 flush（允许多子路径合成一条 <path>）；
-> * LineTo     —— 首个 LineTo 触发 begin_path，其余 extend_path；
-> * Fill/Stroke—— 先 end_path() 收口旧状态，再更新；重置 path_open_；
-> * Rect/Arc/Text/Image —— 先 end_path() 收口，再 emit，并重置 path_open_；
-> * run() 结束 —— 收尾一次。
->
-> 两条容易写错的约束（写错就是静默错图，不是编译错误）：
-> 1. end_path() 必须**无条件**调用，不能在基类里加 `if (path_open_)` 守卫：
-> MoveTo 会把 path_open_ 置 false，但派生类累积的几何可能已经 dirty，
-> 一守卫就漏掉这次收口。判空交给实现自己（d_.empty() / dirty 标志）。
-> 2. end_path() 里读到的 fill_/stroke_ 是**旧值**——因为 FillOp/StrokeOp
-> 的处理顺序是「先收口、后赋值」。这正是想要的：几何按它出现时的状态着色。
+> 只做最小转义（& < >），颜色/属性留白——需要彩色 HTML 用 backend/structured。
 
-- `class StatefulVisitor : public CommandVisitor`
+- `class HtmlPreBackend final : public SnapshotBackend`
 
-### `scene/visitor.hpp`
+### `backend/snapshot/json_backend.hpp`
 
-> visitor.hpp —— 指令访问者接口
->
-> 为什么既给 std::visit 又给这套虚函数接口：
-> * std::visit 适合"一次性、无状态"的消费（统计、序列化），零分配；
-> * 虚函数访问者适合"有状态、可复用"的消费者（canvas 的光栅化器、
-> SVG 后端），它们需要把状态挂在对象上而不是塞进 lambda 捕获。
+> backend/snapshot/json_backend.hpp —— CellBuffer + 属性 → 结构化 JSON
 >
-> accept() 的实现放在 cpp：variant 的访问模板只实例化一次，不进头文件。
+> 逐格序列化：码点、UTF-8 字符、前/背景（含 kind/index/rgb）、属性位掩码。
+> 供机器消费（比如把终端产物喂给前端做 diff 比对）。
 
-- `class CommandVisitor`
-- `TERMCHART_API void accept(const Command& command, CommandVisitor& visitor)`
-- `TERMCHART_API void accept_all(const Scene& scene, CommandVisitor& visitor)`
+- `class JsonBackend final : public SnapshotBackend`
 
-## media（L5）
+### `backend/snapshot/png_screenshot.hpp`
 
-### `media/encoder/gpa/bit_ops.hpp`
-
-> bit_ops.hpp —— 无状态、零格式依赖的基础整数原语。
+> backend/snapshot/png_screenshot.hpp —— CellBuffer → PNG 截图
 >
-> 只接受基础整数类型，返回基础整数类型；不持有 Context / State / CDF，
-> 不接收 AV1Block / HEVCBlock 之类的编码器专属结构。AV1 与 HEVC 的像素限幅
-> 语义在此统一为同一份实现，语法层仍各自保留调用点，避免改动码流基线。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `media/encoder/gpa/metrics.hpp`
-
-> metrics.hpp —— 无状态失真度量原语（累加器类型由调用方决定）。
+> 复用 media/image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
+> PNG 编码。每个字符格映射为 cell_w×cell_h 的像素块：整块先填背景色
+> （Style 未设色用 ResolveOptions 的默认背景），非空格再整块覆盖前景色。
+> 前景是"块状示意"而非字形光栅化——逐字形渲染需要字体栅格化器，超出
+> 本后端职责（要带字形请走 protocol/ 的 sixel/kitty 路径）。
 >
-> AV1 与 HEVC 的内核循环在此统一，精度/溢出口径仍由调用方选 AccumType：
-> AV1 走 uint64_t，HEVC 的 4K 块走 long long。侧 stride 必须可分别指定——
-> 源图与重建缓冲的行距本来就不同，单 stride 模板套不进真实调用点。
-> 语义只含 diff 与累加，不夹带任何 band / RD 统计。
+> 注：继承 SnapshotOptions 里的 depth / trim_trailing_blank 对 PNG 无意义，
+> 保留只是为了共用快照物种的生命周期与 render_snapshot 便捷入口。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PngScreenshotBackend final : public SnapshotBackend`
 
-### `media/encoder/i_encoder.hpp`
+### `backend/snapshot/text_backend.hpp`
 
-> i_encoder.hpp —— 编码器统一接口：只负责「裸帧 → 码流」，不碰容器封装。
->
-> 与 docs/design/registry.md 的统一模式一致：Creator + function-local static
-> instance()。gpa/ 下的纯数学核保持静态调用，不进注册表。
+> backend/snapshot/text_backend.hpp —— CellBuffer → 纯文本（无 SGR）
 
-- `class IEncoder`
-- `class EncoderRegistry`
+- `class TextBackend final : public SnapshotBackend`
 
-### `media/image/bitmap.hpp`
+### `backend/structured/backend.hpp`
 
-> bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
+> backend/structured/backend.hpp —— 结构化物种子接口（Document → bytes）
 >
-> 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 media/image/png 都
-> 面向它。通道数为 3（RGB）或 4（RGBA）；行按通道紧致对齐，row_bytes() 即步长。
-> 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
-> 纯值类型，列入 header_only。
+> 结构化导出把 Document（语义块）翻成 HTML/Markdown 等"带结构"的文本格式。
+> 输入是 Document 而非 chart：backend > chart 是禁止边，这就是它成立的原因。
 
-- `class Bitmap`
+- `struct StructuredOptions`
+- `class StructuredBackend : public Backend`
 
-### `media/image/bmp.hpp`
+### `backend/structured/html_backend.hpp`
 
-> bmp.hpp —— BMP 解码（自主实现，零依赖；输出 RGBA）
->
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ 文件头 'BM' + BITMAPINFOHEADER（40 字节）与后续更长的 V4/V5 头；
-> ✅ 位深 1 / 4 / 8（调色板，BI_RGB）、24（BGR）、32（BGRX 或 BITFIELDS）、
-> 16（BITFIELDS 或默认 RGB555）；
-> ✅ 压缩 0（BI_RGB）与 3（BI_BITFIELDS，带 3~4 个 DWORD 掩码）；
-> ✅ 行序 bottom-up（height 为正）与 top-down（height 为负）；
-> ✅ 行 4 字节对齐、调色板缺省色表（bpp ≤ 8 且 ciColors 为 0 时按 2^bpp 项）；
-> ⛔ 不支持：RLE4/RLE8 压缩（返回 Unsupported）、OS/2 的 12 字节旧头
-> （返回 Unsupported）、每通道超过 8 位的 16bpp 掩码组合（按能处理的
-> 掩码解析，掩码不连续/不覆盖时返回 ParseError）。
-> 错误：头结构非法/尺寸越界/掩码不可解析 → ParseError；魔数或压缩不支持 →
-> Unsupported。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `media/image/convert.hpp`
-
-> convert.hpp —— 位图与标量场的互转（GUI 与终端共用）
->
-> 本文件是**规格清单之外的补充**，理由：GUI 侧的图片控件要把 RGBA 位图转成标量场
-> 再喂给 raster/（盲文/密度预览），终端侧的图像预览走的也是同一条转换。把唯一实现
-> 放在 image/ 里，比让每个上层各写一遍亮度公式可靠。
->
-> 两点约定（刻意如此，别再"优化"）：
-> * 亮度用 Rec. 601 系数（0.299 / 0.587 / 0.114），**不做 gamma 校正** ——
-> GUI 与终端必须看到同一个亮度，加 gamma 只会让两边不一致且难以解释；
-> * alpha 不参与亮度，而是**乘进结果**：全透明像素在场里就是 0，
-> 不会因为"透明黑"而变成一块黑斑。
->
-> 纯函数、无状态；列入 header-only 清单。
+> backend/structured/html_backend.hpp —— Document → HTML
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class HtmlBackend final : public StructuredBackend`
 
-### `media/image/decoder.hpp`
+### `backend/structured/markdown_backend.hpp`
 
-> decoder.hpp —— 图像解码入口（按魔数识别格式后分发）
->
-> 为什么先"识别再分发"：调用方拿到的常常是一段来路不明的字节（剪贴板、文件、
-> 网络），先嗅探格式再交给对应解码器，比让每个解码器各自试一遍要清楚。
->
-> 目前 **PNG（自带 inflate）与 BMP（自带解析）是原生零依赖解码器**；JPEG / GIF /
-> WebP 走 vendored `stb_image`（可选依赖 `TERMCHART_ENABLE_STB_IMAGE`，默认关，
-> 关时如实 `Unsupported`）。所有"识别得出但无解码器"的情况都返回
-> `ErrorCode::Unsupported`，不做"猜着解"。解码器注册表等到第四种格式落地再引入
-> （与 raster/chart 同构），现在引入只会是空壳。
+> backend/structured/markdown_backend.hpp —— Document → Markdown
 
-- `enum class DetectedFormat : std::uint8_t`
+- `class MarkdownBackend final : public StructuredBackend`
 
-### `media/image/encode.hpp`
+### `backend/vector/backend.hpp`
 
-> encode.hpp —— 统一位图编码分发器（自包含编码器入口）
->
-> 与现有 encode_png / encode_jpeg 同哲学：零外部依赖，每个编码器把 Bitmap 编码成
-> 完整文件字节流（std::string）。本文件只提供一个按格式分流的薄入口，新增格式
-> （WebP / GIF / MP4 / AVIF）只需：① 在 ImageFormat 追加枚举值；② 实现对应的
-> encode_* 函数（返回字节流）；③ 在 encode() 里加一个 case。既有 encode_png /
-> encode_jpeg 保持不变，对外契约不动。
+> backend/vector/backend.hpp —— 矢量物种子接口（Scene → bytes）
 >
-> 视频/动画格式（GIF / MP4 / AVIF）走多帧重载 encode(std::span<const Bitmap>)，单帧
-> 重载会退化成 1 帧调用，二者共用同一入口。
+> 矢量导出把 Scene（非完备图形 IR）翻成某种向量格式。与 snapshot 不同，这里
+> 输入是**保留几何**的 Scene，因此能无损缩放（SVG viewBox / TikZ 坐标）。
+> 后端不做跨渲染模型转换：Scene 进来，字节流出去。
 
-- `enum class ImageFormat`
-- `enum class VideoCodec`
-- `enum class VideoEncodeMode`
-- `struct EncodeOptions`
+- `struct VectorOptions`
+- `class VectorBackend : public Backend`
 
-### `media/image/field.hpp`
+### `backend/vector/eps_backend.hpp`
 
-> field.hpp —— 光栅器消费的标量强度场（FloatField）
+> backend/vector/eps_backend.hpp —— Scene → EPS（PostScript 子集，EPSF-1.2）
 >
-> raster/ 的所有光栅器都把"连续标量场"当成输入：场里每格是一个 0..1 的强度
-> （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 media/image/bitmap.hpp
-> 的彩色像素缓冲），因此单独成文件，避免一个 bitmap.hpp 既当像素又当标量。
-> 纯值类型（无虚函数、无堆外状态），列入 header_only。
-
-- `class FloatField`
-
-### `media/image/gif_encode.hpp`
-
-> gif_encode.hpp —— 最小 GIF89a 编码器（自包含 LZW，支持多帧动画）
+> 设计目标：与 svg_backend / pdf_backend 同款接口形态（Options + render + bytes()/str()）。
+> 范围：
+> * Scene 的子集：MoveTo / LineTo / RectOp (fill+stroke) / FillOp / StrokeOp /
+> TextOp（仅 ASCII / Helvetica 字族，不嵌入字体）/ ArcOp（以折线逼近）；
+> * 真彩 RGB（颜色类型 / PostScript rg/RG）；
+> * 单页（多页留给后续切片）。
 >
-> 零外部依赖：自带调色板量化（median-cut，≤256 色）+ GIF LZW 压缩，输出合规的
-> GIF89a 字节流，任何解码器（ffmpeg / ImageMagick / 浏览器）都能读。多帧 frames
-> 经 opts.loop_count / delay_ms 控制循环与帧间隔，单帧退化为静态图；透明通道当前
-> 忽略（输出不透明 GIF）。公开接口与 encode_png / encode_jpeg / encode_mp4 同形。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `media/image/h264_encode.hpp`
-
-> h264_encode.hpp —— 自写 H.264（baseline AVC）编码器
+> 故意不写 / 未做（与 pdf_backend 一致）：
+> * 圆弧（ArcOp 以折线逼近，非原生圆弧算子）；贝塞尔（未做）；
+> * 位图嵌入（ImageOp 落白占位矩形，未内嵌位图）；
+> * 透明度 / 混合模式；字体嵌入（用标准字体零成本，但 ASCII only）。
 >
-> 零依赖：自己写 NAL/SPS/PPS/slice 语法、YUV 转换与码流封装，不调用 libx264/ffmpeg。
-> 当前实现为 **I_PCM 档**：每个宏块直接输出原始采样（无损、无变换/量化/熵编码），
-> 用最少的码流语法把整条 YUV→NAL→MP4 链路打通并能被 ffprobe 解码。帧内预测 +
-> 整数变换 + CAVLC 压缩档作为「高质量」第二阶段叠加，复用同一 NAL/容器骨架。
+> 实现说明：EPS 是 PostScript 子集，而 PDF 的内容流算子（M/L/re/f/S/B/rg/RG/w/
+> BT/Tf/Td/Tj/ET/q/Q）在 PostScript 里同样有效。因此本后端几乎逐行镜像 pdf_backend，
+> 只是去掉 xref / 对象表、改为 %!PS-Adobe 头 + %%BoundingBox 包裹。坐标系同样
+> 翻转（Scene y 向下 → PostScript y 向上 = height_pt_ - y）。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `struct EpsOptions`
+- `class EpsBackend final : public VectorBackend`
 
-### `media/image/hevc_encode.hpp`
+### `backend/vector/latex_backend.hpp`
 
-> hevc_encode.hpp —— 自写 HEVC（H.265, Main profile）编码器
+> backend/vector/latex_backend.hpp —— CellBuffer → LaTeX（TikZ）
 >
-> 零依赖：自己写 NAL/VPS/SPS/PPS/slice 语法、YUV 转换与码流封装，不调用 libx265/ffmpeg。
-> 三个档位：
-> Pcm   —— I_PCM 无损档，字节级稳定，作为 diag_hevc.py 的黄金回归基线；
-> Intra —— 阶段一真帧内压缩：35 种亮度模式逐 CU 决策 + 4x4 变换量化 + 残差 CABAC，
-> 三套系数扫描随模式切换，已通过 FFmpeg 软/硬解逐像素门禁；
-> Inter —— 阶段二帧间档：P 片真实现，Merge/AMVP + 1/4 像素插值（8-tap/4-tap）
-> + 可选双参考 L0=[POC-1,POC-2]（hevc_multi_ref）。整数/亚像素/多参考
-> 三条路径均经 ffmpeg 真解码 recon==dec 门禁，默认开关保字节级基线。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `media/image/jpeg_encode.hpp`
-
-> jpeg_encode.hpp —— 最小 baseline JPEG 编码器（8 位，3 通道 YCbCr 4:4:4，无隔行/无算术编码）
+> 与 svg_backend 同款接口形态：Options 结构 + render 入口 + bytes()/str() 返回
+> 字符串 + 便捷函数 render_latex（对齐 render_vector / render_snapshot）。
+> 差异只在输入物种：按 backend/backend.hpp 的铁律"不做跨渲染模型转换"，
+> 快照导出的输入恒为 CellBuffer，因此这里不继承 VectorBackend（它的 render
+> 把输入钉死在 Scene），而是直接实现 Backend 生命周期。
 >
-> 与 png_encode 同哲学：零外部依赖，自带 FDCT / 量化 / 霍夫曼，输出合规 JFIF 流，
-> 任何解码器（stb_image / Pillow / 浏览器）都能读。范围刻意最小：
-> * 顺序（sequential）baseline，非渐进（progressive）；
-> * 哈夫曼（Huffman）编码，非算术（arithmetic）编码；
-> * 3 个分量 Y/Cb/Cr，4:4:4 不子采样（最简单且不失色）；
-> * 标准量化表 + 标准 DC/AC 哈夫曼表（JPEG 规范 Annex K），按 quality 缩放。
-> 颜色：先 RGB → YCbCr（BT.601），每个 8×8 块独立编码；图像尺寸补到 8 的倍数。
-
-- `TERMCHART_API std::string encode_jpeg(const Bitmap& bitmap, int quality = 85)`
-
-### `media/image/mp4.hpp`
-
-> mp4.hpp —— MP4（ISO-BMFF）视频封装封装入口
->
-> 零依赖：自己写 box 组装，不调用 libavformat/ffmpeg。把一串视频帧（Bitmap）按
-> EncodeOptions::video_codec 选内部码流编码器，再封装成可被标准播放器/ffprobe 读取的
-> MP4。video_codec=H264 / H265 走自写编码器；AV1 尚未实现——此时**显式返回空串**
-> （绝不静默降级成 H.264），可用 is_video_codec_supported() 预检。
+> 映射口径：
+> * 坐标：格 (x, y) → TikZ (x, -y)；单位由 tikzpicture 的 x/y 选项定成
+> scale pt，y 翻转让第一行落在最上方（TikZ 坐标向上为正）。
+> * 非空格（空白格与宽字符续接格不输出）→ \node，文字经 LaTeX 转义。
+> * 横向连续的 U+2500（─）→ \draw 直线段（格中心连线）；
+> U+2588（█）→ \fill 实心矩形（左右各扩半格，视觉上无缝）。
+> * 颜色：Style 前景色经 color::resolve 解析成 RGB，用 xcolor 的
+> {rgb,255:red,R;green,G;blue,B} 模型内联；None 不发色键，沿用默认黑。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `struct LatexOptions`
+- `class LatexBackend final : public Backend`
 
-### `media/image/png.hpp`
+### `backend/vector/pdf_backend.hpp`
 
-> png.hpp —— PNG 解码（8/16 位、非隔行；输出 RGBA）
->
-> 与 png_encode.hpp 对称：编码器自带（零依赖），解码器也自带——同样是为了不把
-> zlib 变成硬依赖。解码器包含一个完整的 **inflate**（stored / 固定 Huffman /
-> 动态 Huffman 三种块），因此能读任意常规 PNG，而不只是本库自己写出的那种。
+> backend/vector/pdf_backend.hpp —— Scene → PDF（极简 PDF 1.4）
 >
-> 支持范围与刻意的限制（都在返回值里明确报错，不静默出错图）：
-> * 位深：1 / 2 / 4 / 8 / 16；
-> * 颜色类型：0 灰度、2 真彩、3 调色板、4 灰度+alpha、6 真彩+alpha；
-> * tRNS：调色板透明与"单一透明色"（灰度/真彩）都处理；
-> * **不支持隔行（Adam7）**：返回 `ErrorCode::Unsupported`；
-> * 16 位样本**取高字节**降为 8 位（终端与 GUI 都用不到 16 位深度）；
-> * 每个 chunk 的 CRC 都要对，错一个即返回 `ErrorCode::ParseError`。
-> 输出恒为 4 通道 RGBA（调用方要 RGB 用 `Bitmap::without_alpha()`）。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `media/image/png_encode.hpp`
-
-> png_encode.hpp —— 最小 PNG 编码器（8 位 RGB / RGBA，非隔行）
+> 设计目标：与 svg_backend 同款接口形态（Options + render + bytes()/str()）。
+> 范围：
+> * Scene 的子集：MoveTo / LineTo / RectOp (fill+stroke) / FillOp / StrokeOp /
+> TextOp（仅 ASCII / Helvetica 字族，不嵌入字体）；
+> * 真彩 RGB（颜色类型 / PDF Color Operators rg/RG）；
+> * 单页（多页留给后续切片，初始只支持 1 页）；
+> * 文本流：仅 BaseFont / Helvetica（PDF 14 标准字体之一，零嵌入）。
 >
-> 为什么自带而不是用 libpng/zlib：本仓库的硬约束是"每个外部依赖都必须可缺失"
-> （`TERMCHART_ENABLE_PNG` 默认 OFF）。这里只实现 PNG 必需的最小集合：
+> 故意不写 / 未做：
+> * 圆弧（ArcOp 以折线逼近，非原生圆弧算子）；贝塞尔（未做）；
+> * 位图嵌入（ImageOp 落 1×1 白占位 XObject，未内嵌 PNG）；
+> * 透明度 / 混合模式；
+> * 字体嵌入（用标准字体零成本，但 ASCII only）。
 >
-> * CRC-32（IEEE 802.3）—— 每个 chunk 的校验字段；
-> * Adler-32 —— zlib 流尾校验；
-> * zlib 流里的 **stored（未压缩）deflate 块** —— 不需要字典与霍夫曼编码，
-> 体积比压缩版大约多 0.03%，但完全合规，任何解码器都能读。
->
-> 将来接入真 deflate（或可选 zlib）时只换内部实现，公开接口不变。
-> 代价说清楚：stored 块的输出体积 ≈ 原始像素 + 每 65535 字节 5 字节开销，
-> 用于截图/内联图像足够，不适合当压缩格式用。
-
-- `TERMCHART_API std::uint32_t crc32(const std::uint8_t* data, std::size_t len) noexcept`
-- `TERMCHART_API std::uint32_t adler32(const std::uint8_t* data, std::size_t len) noexcept`
-- `TERMCHART_API std::string encode_png(const Bitmap& bitmap)`
+> 输出：完整 PDF 字节流（%PDF-1.4 + objects + xref + trailer），可在浏览器/Acrobat 打开。
 
-### `media/image/ttf_font.hpp`
-
-> ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
-> 贝塞尔轮廓光栅化 + glyph cache），输出 8-bit 灰度位图
->
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ sfnt 版本 0x00010000（TrueType）与 'true' 变体；'ttcf' 集合取第一个字体；
-> ✅ cmap format 4（BMP，含代理对段）与 format 12（全 Unicode），平台子表
-> 选择序：(3,10) > (3,1) > (0,x) > 任意 format 4/12；
-> ✅ glyf 简单轮廓（on/off 曲线 + REPEAT 旗标 + 隐含中点）与复合轮廓
-> （ARGS_ARE_XY_VALUES / 缩放矩阵 / 分量变换，深度上限 8，循环引用防护）；
-> ✅ loca 短/长格式（head.indexToLocFormat）；hhea 行高度量；hmtx 步进宽；
-> ✅ 光栅化：二次贝塞尔自适应展平 → 扫描线非零环绕 → 4x4 超采样 → alpha；
-> ✅ glyph cache：按（码点, 0.25px 量化后的尺寸）缓存位图。
-> ⛔ 不执行 hinting 字节码（指令区正确跳过但不执行）；不解析可变字体
-> （fvar/gvar）；不解析位图字形表（EBDT/CBDT → 该字形回退 .notdef）；
-> 不解析 OpenType CFF（'CFF ' 轮廓，无 'glyf' → load 即 Unsupported）。
-> 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
-> 复合轮廓过深或表长度声明溢出 → OutOfRange。
-
-- `struct TtfMetrics`
-- `struct TtfGlyph`
-- `struct GlyphOutline`
 - `class TtfFont`
+- `struct PdfOptions`
+- `class PdfBackend final : public VectorBackend`
 
-### `media/image/webp_decode.hpp`
+### `backend/vector/svg_backend.hpp`
+
+> backend/vector/svg_backend.hpp —— Scene → SVG
+
+- `class SvgBackend final : public VectorBackend`
+
+### `backend/vector/svg_entities.hpp`
+
+> svg_entities.hpp —— SVG 序列化原语（转义 / 颜色 / 数字格式）
+>
+> header-only：纯函数，无状态。颜色复用 color/ 的调色板换算（from_index_16 /
+> from_index_256），因此 SVG 与终端两条路径对同一 Color 的观感一致。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `media/image/webp_encode.hpp`
-
-> webp_encode.hpp —— 自包含 VP8L lossless WebP 编码器（零依赖）
->
-> 与 png_encode / jpeg_encode / gif_encode 同哲学：把 Bitmap 编码成完整文件字节流，
-> 不引入任何外部依赖。当前实现 v1：
-> · 单帧无损（无变换 / 无色彩缓存 / 平铺 8-bit 霍夫曼码 + 字面量像素）；
-> · 编码后字节流逐字节可由 ffmpeg 解码（codec=webp, 子流 vp8l）。
-> 后续增强（独立任务，不阻塞 v1 正确性）：频率自适应霍夫曼、LZ77 反向引用、
-> VP8X/ANIM 多帧动画、有损 VP8。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `media/io/file_sink.hpp`
-
-> file_sink.hpp —— 本地文件输出流。仅此文件包含具体文件系统逻辑。
-
-- `class FileSink final : public IByteSink`
-
-### `media/io/i_byte_sink.hpp`
-
-> i_byte_sink.hpp —— 抽象输出流：编码器只认这个接口，不认具体文件系统。
->
-> C ABI 的两段式缓冲用 memory_sink；落盘用 file_sink。接口刻意保持极小，
-> 与 std::ostream 解耦，避免把 iostream 的 locale/异常语义带进媒体层。
-
-- `class IByteSink`
-
-### `media/io/memory_sink.hpp`
-
-> memory_sink.hpp —— 内存输出流：给 C ABI 两段式缓冲与单测用。
-
-- `class MemorySink final : public IByteSink`
-
-### `media/media.hpp`
-
-> media.hpp —— 媒体层门面：按注册名把裸帧编码为完整文件字节流。
->
-> 底层 encode_* 保持原样，字节基线不变；本层只做注册表驱动的格式路由与容器
-> 能力查询。C ABI 与按字符串选格式的调用方都走这里，不再手写 if-else 分流。
-> 内置编码器由 register_all_builtin_codecs() 显式登记，不依赖静态初始化，
-> 因此静态链接不会被裁掉。
-
-- `void register_all_builtin_codecs()`
-
-### `media/video/muxer/i_video_muxer.hpp`
-
-> i_video_muxer.hpp —— 容器封装器接口与注册表。
->
-> 与 EncoderRegistry 同样的模式，但这里管的是「容器」：png/jpeg/gif 单图，
-> mp4/ivf 多帧。C ABI 的字符串路由只需查这里，不再手写 if-else。
-
-- `enum class MuxKind : std::uint8_t`
-- `class IVideoMuxer`
-- `class MuxerRegistry`
-
-## raster（L6）
-
-### `raster/ascii.hpp`
-
-> ascii.hpp —— 密度字符 1×1 光栅器（最朴素、零依赖）
->
-> 用 . : - = + * # % @ 把强度映射成由淡到浓的 ASCII 字符。适合纯文本环境、
-> 不能显示块字符的终端，以及 golden 快照的可读对照。
-
-- `class AsciiRasterizer final : public Rasterizer`
-
-### `raster/auto_select.hpp`
-
-> auto_select.hpp —— 按终端能力自动挑光栅器
->
-> 注意：本文件**不**依赖 term/（term 是更高层），能力以扁平布尔传入，与
-> TerminalCaps 解耦——这样光栅器层就能在不知晓终端对象的情况下完成选择。
-
-- `struct RasterCaps`
-- `TERMCHART_API RasterKind pick_raster(const RasterCaps& caps, RasterKind preferred = RasterKind::Braille) noexcept`
-
-### `raster/block.hpp`
-
-> block.hpp —— 八级竖条 1×1 光栅器
->
-> 每格按平均强度取 1/8 高度的填充块（▁▂▃▄▅▆▇█）。分辨率最低但零子像素开销，
-> 适合大色块、进度条、密度概览。invert 翻转强度（照片负片）。
-
-- `class BlockRasterizer final : public Rasterizer`
-
-### `raster/braille.hpp`
-
-> braille.hpp —— 盲文 2×4 子像素光栅器（分辨率最高）
->
-> 每个终端格 = 2 列 × 4 行的点阵，点亮的点拼成 U+2800 系盲文字形。子像素→点
-> 位的几何约定全部在 detail/braille_table.hpp，本文件只做"采样 + 查表"。
-
-- `class BrailleRasterizer final : public Rasterizer`
-
-### `raster/halfblock.hpp`
-
-> halfblock.hpp —— 半块 1×2 光栅器（上下双色）
->
-> 一个格 = 上、下两半。▀ 上半亮、▄ 下半亮、█ 全亮、空格全灭。因为半块字符让
-> 上/下两半分别取前景/背景，单格即可表现两种颜色——这是比盲文更"彩色"的选择。
-
-- `class HalfBlockRasterizer final : public Rasterizer`
-
-### `raster/quadrant.hpp`
-
-> quadrant.hpp —— 象限块 2×2 光栅器
->
-> 一个格 = 2×2 子像素。标准象限块字符（U+2596–U+259F）只覆盖 10 种图案，
-> 缺 3 点亮的组合，所以那种情况改画"唯一的熄灭象限"为熄灭色、其余为点亮色——
-> 视觉效果等同 3 点亮。几何与点位约定见 src/raster/quadrant.cpp 的映射表。
-
-- `class QuadrantRasterizer final : public Rasterizer`
-
-### `raster/rasterizer.hpp`
-
-> rasterizer.hpp —— 子像素光栅化基类与公共契约
->
-> 终端字符是低分辨率网格，但一个字符格能塞下多个"子像素"：盲文 2×4、半块 1×2、
-> 象限 2×2。光栅器把一个标量场（termchart::media::image::FloatField）压进这种子像素网格，产出
-> CellBuffer——同一份场，换光栅器就是换分辨率/风格，GUI 控件与终端后端复用同一套。
->
-> 不变量：
-> * rasterize 无副作用、不抛异常、不写 stdout；
-> * 输出的 CellBuffer 尺寸 = field / (subpixel_w, subpixel_h)；
-> * 单色光栅器：点亮处用 opts.fg，熄灭处用 opts.bg（invert 交换二者并反相）。
-
-- `enum class RasterKind`
-- `struct RasterOptions`
-- `class Rasterizer`
-- `TERMCHART_API const char* raster_name(RasterKind kind) noexcept`
-
-### `raster/registry.hpp`
-
-> registry.hpp —— 光栅器注册表（可扩展、构造期冻结）
->
-> 用 function-local static 的 instance() 保证"构造前注册、构造后只读"的注册表
-> 契约（见 docs/design/registry.md）。
->
-> 两类来源：
-> * 内置种类（Braille/HalfBlock/...）：硬编码在编译单元里，create(kind) 直接给；
-> * 自定义种类：通过 register_raster(name, creator) 登记，create(name) 查表。
-> 后者是**扩展点**——新增光栅器不必改本模块的枚举或 switch（见
-> tests/integration/replace_raster_custom.cpp）。
->
-> 全仓六个注册表统一提供 names()/size()/empty() 枚举三件套。
-
-- `class RasterRegistry`
-
-### `raster/sextant.hpp`
-
-> sextant.hpp —— 六分仪字符光栅器（2×3 子像素，Unicode 1FB00 区）
->
-> 保真度介于象限(2×2=4) 与盲文(2×4=8) 之间，是终端字符图里"中等保真度"的一档。
-> 每个字符格切成 2 列 × 3 行的 6 个 sextant 区域，按填充情况映射到 Unicode
-> "Symbols for Legacy Computing" 的六分仪块（U+1FB00 起，码点 = 0x1FB00 + 6 位掩码；
-> 位序约定：左上 0 / 左中 1 / 左下 2 / 右上 3 / 右中 4 / 右下 5）。
-
-- `class SextantRasterizer final : public Rasterizer`
-
-## network（L7）
-
-### `network/http.hpp`
-
-> http.hpp —— HTTP/1.1 客户端（network 模块，L7）
->
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ http:// 明文与 https://（TLS 走 network/tls 注册表的后端，fail-loud）；
-> ✅ 代理：显式 `HttpOptions::proxy`（"http://h:p" / "socks5://h:p" / 裸 "h:p"）
-> 或**自动探测**（环境变量 HTTPS_PROXY/HTTP_PROXY/ALL_PROXY + NO_PROXY，
-> Windows 注册表系统代理 / macOS SystemConfiguration；都没有则直连）；
-> ✅ 请求：任意 method、自定义头、请求体（Content-Length 自动补）；
-> ✅ 响应：状态行 + 响应头 + 响应体；体长按 Content-Length / chunked /
-> 读到连接关闭三种规则解析（HEAD 与 204/304 按规范不收体）；
-> ✅ 重定向：301/302/303/307/308 跟 Location（默认上限 5 次；303 降为 GET）；
-> ✅ 每请求独立连接，发 `Connection: close`（库内不做连接池——图表库的
-> 拉取场景一次一个 URL，池化是纯负担）；
-> ⛔ 不支持：HTTP/2、Cookie 管理、摘要认证、请求体流式分块上传、
-> 非 ASCII 头的原始字节透传（按 std::string 收）。
-> 代理语义（分级 fail-loud）：
-> * 显式配了代理却连不上/隧道建不起 → **报错**（不静默回落直连）；
-> * 探测来的代理（环境变量/系统设置）不可用 → warn 后回落直连
-> （代理是可选加速路径，直连是正确默认行为，curl/requests 同款行为）。
-> 错误：连接失败 IoError；TLS 后端缺失/握手失败 Unsupported / IoError；
-> 响应超限 OutOfRange；协议解析失败 ParseError。
-
-- `struct Uri`
-- `struct Request`
-- `struct Response`
-- `struct HttpOptions`
-
-### `network/socket.hpp`
-
-> socket.hpp —— 跨平台 TCP socket 抽象（network 模块，L7）
->
-> 平台差异全部落在 src/network/socket_posix.cpp 与 socket_win32.cpp，
-> 公开头**没有任何 #ifdef**（与 term/terminal.hpp 同哲学）。
->
-> 契约：
-> * 不抛异常：失败返回 Result（IoError / PlatformError / InvalidArgument）；
-> * connect 超时由 poll/select **显式实现**（非阻塞 connect + 等待 + 恢复阻塞）
-> ——SO_SNDTIMEO 在 Linux 上对 connect() 无效，不能靠它；
-> * 单次读/写超时经 SO_RCVTIMEO / SO_SNDTIMEO 实现；
-> * DNS 解析（域名 → 地址）在 connect 内完成（进程级 TTL 缓存，见
-> src/network/dns_cache.cpp），调用方无需自己 getaddrinfo；
-> * 移动语义（PIMPL），拷贝删除——一个 socket 只有一份底层句柄。
-
-- `struct SocketOptions`
-- `class TcpSocket`
-
-### `network/tls/backend.hpp`
-
-> backend.hpp —— TLS 后端抽象接口（network/tls，L7）
->
-> 可插拔契约（与 raster/chart/scale 注册表同构，见 docs/design/registry.md）：
-> * 内置后端（network/tls/builtin/，自主实现）与第三方后端（BearSSL/mbedTLS…）
-> 实现同一接口，经 TlsRegistry 注册，调用方按名字取用；
-> * 命名项缺失时**显式报错**（fail-loud），不静默降级——请求 "builtin" 而
-> 未链接该后端即 Unsupported，绝不偷偷退回明文；
-> * 后端只做"客户端 TLS 记录层"：握手 + 加解密读写 + close_notify。
-> 证书链验证由后端负责（hostname 同时用于 SNI 与主机名校验）。
-
-- `class TlsBackend`
-
-### `network/tls/registry.hpp`
-
-> registry.hpp —— TLS 后端注册表（可扩展、构造期冻结）
->
-> 与 raster/registry.hpp 同构（docs/design/registry.md 的口径）：
-> * instance() 一律 function-local static；
-> * 构造后只读（拷贝/赋值删除）；注册的唯一安全时机是 App 构造前；
-> * 注册的是**工厂**（每次 create 给新实例），不是原型；
-> * 查询：supports(name) / create(name)；未知名字返回 nullptr，
-> 由调用方显式报错（fail-loud，不静默降级——绝不偷偷退回明文）。
-
-- `class TlsRegistry`
-
-### `network/tls/schannel.hpp`
-
-> schannel.hpp —— Windows 原生 TLS 后端（SChannel / Schannel SSP）
->
-> 平台后端之一（另一支是 OpenSSL，随可选依赖编译）：
-> * 实现 TlsBackend（握手 + 记录层加解密 + close_notify）；
-> * 一个后端实例服务**一条连接**（握手掌状态 CtxtHandle 在实例里）——
-> 每次 create() 拿新实例，勿跨连接复用；
-> * 证书链与主机名**手动验证**（SCH_CRED_MANUAL_CRED_VALIDATION +
-> CertGetCertificateChain / CertVerifyCertificateChainPolicy(SSL)），
-> 失败即握手失败，绝不接受"链错了但握手过了"的连接；
-> * 注册：registry.cpp 构造注册表时直接把本后端登记进去（显式引用
-> create_backend，避免"静态库里无人引用的 TU 被链接器丢弃"陷阱）；
-> register_backend() 留给需要显式控制注册时机的调用方。
->
-> 已知环境限制：**已无**。2026-10-21 修复了此前被误判为"沙箱策略限制"的真 bug：
-> MinGW-w64 的 schannel.h 结构体已是 V4（含 dwCredFormat），但 SCH_CRED_VERSION
-> 宏仍停留在 0x00000002；SChannel 对 dwVersion 精确匹配，传 2 会被
-> AcquireCredentialsHandleW 以 SEC_E_UNKNOWN_CREDENTIALS（0x8009030D）拒绝，
-> 导致**所有** https 握手失败（不止沙箱——真机同样命中）。修复为显式传 4。
-> 若未来再遇该错误码，先查 dwVersion，勿再归因于环境。
-
-- `TERMCHART_API void register_backend() noexcept`
-
-## term（L7）
-
-### `term/ansi.hpp`
-
-> ansi.hpp —— ANSI 序列常量与生成
->
-> 边界（重要，别在这里加东西）：
-> * 本文件只管 **光标/擦除/屏幕切换** 这类控制序列；
-> * 颜色与属性序列（SGR）的唯一生成点是 render/sgr.hpp —— 收窄边已登记，
-> 任何别的模块都不许自己拼 ESC[...m。
-> 序列常量表见 detail/ansi_tables.hpp。
-
-- `TERMCHART_API void append_cursor_to(std::string& out, int row, int col) noexcept`
-- `TERMCHART_API void append_cursor_up(std::string& out, int n = 1) noexcept`
-- `TERMCHART_API void append_cursor_down(std::string& out, int n = 1) noexcept`
-- `TERMCHART_API void append_cursor_forward(std::string& out, int n = 1) noexcept`
-- `TERMCHART_API void append_cursor_back(std::string& out, int n = 1) noexcept`
-- `TERMCHART_API void append_cursor_home(std::string& out) noexcept`
-- `TERMCHART_API std::string cursor_to(int row, int col) noexcept`
-- `TERMCHART_API std::string cursor_home() noexcept`
-- `TERMCHART_API void append_erase_to_end_of_line(std::string& out) noexcept`
-- `TERMCHART_API void append_erase_line(std::string& out) noexcept`
-- `TERMCHART_API void append_erase_display(std::string& out) noexcept`
-- `TERMCHART_API std::string erase_line() noexcept`
-- `TERMCHART_API std::string hide_cursor() noexcept`
-- `TERMCHART_API std::string show_cursor() noexcept`
-- `TERMCHART_API std::string enter_alt_screen() noexcept`
-- `TERMCHART_API std::string exit_alt_screen() noexcept`
-- `TERMCHART_API void append_move(std::string& out, int from_row, int from_col, int to_row, int to_col) noexcept`
-
-### `term/capability_query.hpp`
-
-> capability_query.hpp —— DA1 / DA2 主动探测
->
-> 环境变量（见 term/caps.hpp）只能"猜"，DA 是终端**自报**的能力，二者互补：
-> DA1  ESC [ c     → 终端回 ESC [ ? Ps ; … c
-> DA2  ESC [ > c   → 终端回 ESC [ > Ps ; … c
->
-> 本模块只做两件事：生成查询序列、解析回复。真正的读写终端由 term/terminal 或
-> app/ 负责——保持这里无 I/O，单测才能确定性地验证解析（含畸形输入）。
-
-- `struct DeviceAttributes`
-- `struct Da1Features`
-
-### `term/caps.hpp`
-
-> caps.hpp —— 终端能力探测
->
-> 优先级规则见 docs/reference/terminal_capabilities.md：
-> 显式环境变量 > TERM 名称 > 默认保守值。
-> **纯函数**：能力探测不读写终端、不发查询序列，输入是环境变量快照 + 是否 tty。
-> 因此 CI / 单元测试可以把环境变量塞进来，完全可复现。
-
-- `enum class ImageProtocolKind : std::uint8_t`
-- `struct CapEnvironment`
-- `struct TerminalCaps`
-- `TERMCHART_API TerminalCaps detect(const CapEnvironment& env, bool tty) noexcept`
-- `TERMCHART_API TerminalCaps minimal() noexcept`
-- `TERMCHART_API ColorDepth color_depth_for(const CapEnvironment& env) noexcept`
-- `TERMCHART_API ImageProtocolKind image_protocol_for(const CapEnvironment& env) noexcept`
-- `TERMCHART_API bool unicode_for(const CapEnvironment& env) noexcept`
-- `TERMCHART_API const char* image_protocol_name(ImageProtocolKind kind) noexcept`
-
-### `term/clipboard.hpp`
-
-> clipboard.hpp —— OSC 52 剪贴板
->
-> 写入： ESC ] 52 ; <target> ; <base64 文本> ST
-> 读取： 同样发一条，但 base64 为空，终端会**回包**同样形状的序列
->
-> 安全提醒：OSC 52 是否生效由终端决定——很多终端默认关闭写入，也有终端只允许
-> 读取。因此本模块只生成序列，不假设它一定成功；调用方不应把剪贴板当作可靠存储。
-
-- `enum class ClipboardTarget : char`
-
-### `term/color_fallback.hpp`
-
-> color_fallback.hpp —— 颜色降级（TerminalCaps → 实际可用的颜色深度）
->
-> 降级**算法只有一份**，在 color/quantize（L1）：真彩 → 256 色 → 16 色 → 无色的
-> 量化与最邻近匹配都在那里。本文件是 term 层的桥接：从 TerminalCaps 取出实际可用
-> 的 ColorDepth，再转发给 quantize::degrade，避免"每个调用点自己判断一遍"。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `term/daemon_safe.hpp`
-
-> daemon_safe.hpp —— 非 tty 安全模式
->
-> 场景：库被 cron / systemd / CI / 管道用。此时若照常发 ANSI 序列，
-> 日志里会留下 \x1b[2J 之类的噪声，而用户只会反馈"输出脏了"。
->
-> 策略（与本文件同名的 docs 节点保持一致）：
-> * 非 tty → 不发颜色、不进交替屏幕、不隐藏光标、不进原始模式；
-> * CI 明确要求"可预期输出"时，进一步把颜色档位打到 None。
-
-- `struct DaemonSafeSettings`
-- `TERMCHART_API DaemonSafeSettings daemon_safe_for(bool tty, bool ci) noexcept`
-- `TERMCHART_API TerminalCaps apply(const TerminalCaps& caps, const DaemonSafeSettings& safe) noexcept`
-- `TERMCHART_API TerminalOptions apply(const TerminalOptions& options, const DaemonSafeSettings& safe) noexcept`
-
-### `term/hyperlink.hpp`
-
-> hyperlink.hpp —— OSC 8 超链接
->
-> 序列形状（OSC 8 用 ST `ESC \` 结束，不用 BEL）：
-> 打开： ESC ] 8 ; [id=<id>;]<uri> ST
-> 文本
-> 关闭： ESC ] 8 ; ; ST
->
-> 支持的范围很广（iTerm2 / kitty / WezTerm / Windows Terminal / VTE 系），
-> 不支持的终端会**原样显示** URI 与文本——因此 hyperlink() 只在明确需要时才用。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `term/mouse_mode.hpp`
-
-> mouse_mode.hpp —— 鼠标上报开关（DECSET / DECRST）
->
-> 只生成序列，不写 stdout、不改自身状态：调用方（term/terminal 或 app/）决定何时
-> 打开、何时关闭，并负责在异常退出时复位（见 term/terminal 的 RAII 门面）。
->
-> 模式与坐标编码是**两组独立开关**，必须分别设置：
-> * 模式（9 / 1000 / 1002 / 1003）决定"什么时候上报"；
-> * 编码（1005 / 1006 / 1015）决定"怎么编码坐标"。
-> 默认编码是 X10 风格，坐标上限 223 列且有歧义，所以实际使用一律建议配 SGR(1006)。
-
-- `enum class MouseMode : std::uint16_t`
-- `enum class MouseEncoding : std::uint16_t`
-
-### `term/raw_mode.hpp`
-
-> raw_mode.hpp —— 原始模式 RAII
->
-> 关键约束：**即使抛异常也必须恢复终端**。因此这里只提供 RAII 一种用法，
-> 不暴露裸 enable/disable 给用户——"忘记恢复"是这类 bug 的一半来源。
-> 平台差异全部在 src/term/terminal_posix.cpp / terminal_win32.cpp，头文件无 #ifdef。
-
-- `class RawMode`
-
-### `term/signal.hpp`
-
-> signal.hpp —— SIGWINCH 转发给主线程
->
-> 铁律：**信号处理器里只做两件事**——置 atomic 标志 + 唤醒 waker。
-> 其余（重新布局、重绘、QString 那样的任何分配）一律带回主线程做。
-> 违反这条的后果是" resize 时偶发死锁/堆损坏"，且不可复现。
->
-> 平台差异：Windows 没有 SIGWINCH（靠 ReadConsoleInput 的 WINDOW_BUFFER_SIZE_EVENT），
-> 因此本头文件导出的是"安装/卸载 resize 转发"的**抽象动作**而非具体信号。
-
-- `TERMCHART_API bool install_resize_forwarding(Waker& waker) noexcept`
-- `TERMCHART_API void uninstall_resize_forwarding() noexcept`
-- `TERMCHART_API bool take_resize_flag() noexcept`
-- `TERMCHART_API void simulate_resize_for_test() noexcept`
-
-### `term/size.hpp`
-
-> size.hpp —— 终端尺寸查询与 SIGWINCH
->
-> 尺寸是"终端说了算"的外部状态：任何时候都可能变（用户拉窗口）。
-> 这里只提供**查询**；真正的循环怎么响应 resize 在 app/loop.hpp，
-> 信号转发走 term/signal.hpp + term/waker.hpp（绝不进 signal handler 干活）。
-
-- `struct TerminalSize`
-- `TERMCHART_API TerminalSize query_size() noexcept`
-- `TERMCHART_API TerminalSize size_from_env() noexcept`
-
-### `term/suspend.hpp`
-
-> suspend.hpp —— 把终端控制权临时还给外部程序
->
-> 翻译自 Textual 的 App.suspend()：退出交替屏幕/raw/隐藏光标/鼠标模式 →
-> 执行外部命令（shell、编辑器、分页器）→ 重新进入并恢复先前状态。
-> C++ 侧没有全局 App/终端单例，因此显式传入持有状态的 Terminal；这与
-> term/terminal.hpp 的"唯一持有终端状态"纪律一致。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `term/terminal.hpp`
-
-> terminal.hpp —— 终端 RAII 门面
->
-> 唯一"拥有"终端状态的地方：
-> * 构造时不改动任何东西，调用 enter() 才真正进入；
-> * 析构（含异常栈展开）必定**按相反顺序**撤销 enter() 做过的每一件事；
-> * daemon_safe.hpp 负责"非 tty 时退行为"。
->
-> 平台差异全部落在 src/term/terminal_posix.cpp 与 terminal_win32.cpp：
-> **本头文件没有任何 #ifdef**（违反这条就是架构泄漏）。
->
-> 返回值约定：只回报"成功与否"的操作返回 Status（即 ErrorCode）；
-> 需要携带值的才用 Result<T>（见 core/expected.hpp）。
-
-- `struct TerminalOptions`
-- `class Terminal`
-
-### `term/waker.hpp`
-
-> waker.hpp —— 跨线程唤醒原语
->
-> 并发模型（docs/design/concurrency.md）：
-> 单线程主循环 + select/poll。后台线程**不得**触碰任何绘制对象，
-> 只能通过 app/post.hpp 投递数据，然后 notify() 唤醒主线程。
-> POSIX 用 self-pipe，Windows 用手动重置 event —— 差异封在实现里，头文件无 #ifdef。
-
-- `class Waker`
-
-## document（L8）
-
-### `document/block.hpp`
-
-> block.hpp —— Document 的内容块（语义单元）
->
-> 一个 Block 是 Paragraph / Heading / Code / Table / Chart 之一。Chart 块持有
-> Scene（矢量 IR）——于是"图表"作为文档元素不需要 backend 认识 chart 类型，
-> 这正是 backend > chart 禁止边成立的前提。
-
-- `enum class BlockKind`
-- `class Block`
-
-### `document/document.hpp`
-
-> document.hpp —— Document：内容块容器（structured 物种的输入）
->
-> Document 是 backend/structured 的输入：它只表达语义（段落/标题/表格/图表），
-> 不含任何渲染或像素决策。`to_plain_text()` 是给测试与 text 导出的最小序列化，
-> 真正的 HTML/Markdown 由 backend/structured/* 负责。
-
-- `class Document`
-
-### `document/span.hpp`
-
-> span.hpp —— 带样式的文本片段（Document IR 的叶）
->
-> Span 是"语义文本 + 样式"，不含像素/位置信息：位置由后端或上层决定。
-> header-only 值类型。
-
-- `struct Span`
-
-### `document/table_model.hpp`
-
-> table_model.hpp —— 表格的语义模型（行列字符串，非像素）
->
-> backend/structured 负责把它排版成 HTML/Markdown；本层只表达"表头 + 若干行"。
-> header-only 值类型。
-
-- `class TableModel`
-
-## protocol（L9）
-
-### `protocol/detect.hpp`
-
-> detect.hpp —— 从环境变量探测终端支持的图像协议
-
-- `TERMCHART_API ProtocolCaps detect_protocol_caps() noexcept`
-
-### `protocol/fallback.hpp`
-
-> fallback.hpp —— 图像协议降级：能力 → ProtocolKind
->
-> 与 raster/auto_select 同一套思路：能力以扁平布尔传入，协议层不依赖 term/。
-
-- `struct ProtocolCaps`
-- `TERMCHART_API ProtocolKind pick_protocol(const ProtocolCaps& caps) noexcept`
-
-### `protocol/halfblock_image.hpp`
-
-> halfblock_image.hpp —— 真彩半块字符图像（任何 24-bit 终端可用的降级）
->
-> 每格塞 2 个像素：上像素当前景、下像素当背景，字符恒为 ▀（U+2580）。
-> 于是 1 格 = 1×2 像素，观感接近位图，且不需要任何图形协议。
-
-- `class HalfBlockProtocol final : public Protocol`
-
-### `protocol/iterm2_inline.hpp`
-
-> iterm2_inline.hpp —— iTerm2 内联图像协议（OSC 1337）
->
-> iTerm2（及其兼容终端 WezTerm 等）只认 **PNG** 负载：原始 RGBA 不会被识别，
-> 因此本编码器建立在内置的 media/image/png_encode 之上。
->
-> 序列形状（BEL 结束）：
-> ESC ] 1337 ; File = inline=1;size=<PNG字节数>;width=<w>px;height=<h>px : <base64> BEL
->
-> 与 sixel/kitty 一致，编码结果不含光标定位——放哪儿由调用方决定。
-
-- `class Iterm2Inline final : public Protocol`
-
-### `protocol/kitty_graphics.hpp`
-
-> kitty_graphics.hpp —— Kitty 图形协议（ESC_G，原始 RGBA/RGB + base64 分块）
-
-- `class KittyProtocol final : public Protocol`
-
-### `protocol/protocol.hpp`
-
-> protocol.hpp —— 终端图形协议抽象基类
->
-> protocol/ 只负责一件事：把 termchart::media::image::Bitmap **编码成可写入终端的字节流**。
-> 它不做布局、不移动光标、不写 stdout——定位由调用方决定。于是同一张位图可以
-> 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
->
-> 注：iTerm2 内联图像只认 PNG 负载（原始 RGBA 不被识别），其编码器
-> （protocol/iterm2_inline.hpp）建立在内置的 media/image/png_encode 之上。
-
-- `enum class ProtocolKind`
-- `struct ProtocolOptions`
-- `class Protocol`
-- `TERMCHART_API const char* protocol_name(ProtocolKind kind) noexcept`
-
-### `protocol/sixel.hpp`
-
-> sixel.hpp —— DEC sixel 编码器（DCS 0;0;0q … ST）
-
-- `class SixelProtocol final : public Protocol`
-
-## canvas（L10）
+## canvas（层号未登记）
 
 ### `canvas/canvas.hpp`
 
@@ -2624,180 +794,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class Transform`
 
-## layout（L11）
-
-### `layout/annotation.hpp`
-
-> annotation.hpp —— 参考线、区域高亮、标注
->
-> 三者都是"叠在数据之上"的辅助标记，共用 `PlotArea` 的数据 ↔ 格映射，并且一律
-> **裁剪在绘图区内**（不会画到轴标签上，也不会溢出画布）。
->
-> 区域高亮的语义刻意做成"只改背景色"：终端里"高亮一个区间"应当是让原有数据
-> 换底色，而不是把数据涂掉。需要填充字符时才用 fill_char。
-
-- `class Canvas`
-- `enum class Orientation`
-- `struct ReferenceLine`
-- `struct HighlightBand`
-- `struct Annotation`
-
-### `layout/auto_margin.hpp`
-
-> auto_margin.hpp —— 由内容反推四边留白
->
-> 终端图表的留白不是美学问题，而是"标签放得下吗"的问题：y 刻度标签占左边、
-> x 刻度标签占下边、标题占上边、图例占右边。把这几项**显式建模**成输入再算，
-> 比在 chart 里散落一堆硬编码数字（然后每次换数据就压字）可靠得多。
->
-> 口径：所有留白**向上取整到整格**（字符网格上没有半格），并保证每边至少为 padding。
-
-- `struct MarginInputs`
-
-### `layout/axis.hpp`
-
-> axis.hpp —— 坐标轴绘制（左 y 轴 / 下 x 轴）：轴体 + 刻度 + 数字标签 + 轴名
-
-- `class Canvas`
-- `class Sink`
-
-### `layout/box.hpp`
-
-> box.hpp —— 绘图区（PlotArea）：画布留白 + 数据↔格 比例尺
->
-> 一个 PlotArea 把"画布尺寸 + 四边留白 + 数据域"固化成两个 LinearScale：
-> * x_scale_：数据 x → [inner.left, inner.right]
-> * y_scale_：数据 y → [inner.bottom, inner.top]（注意 y 反转，格坐标向下增长）
-> 于是 chart 只需 cell_of(x,y) 就能把任意数据点落到正确的格。
-
-- `class PlotArea`
-
-### `layout/canvas_sink.hpp`
-
-> canvas_sink.hpp —— 把布局落笔到字符格
->
-> 行为与 Sink 化之前**逐字节一致**：同一对端点、同一个字符、同一个样式，
-> 调的都是同一个 Canvas 方法。它存在只是为了把 layout 的布局逻辑从
-> "必须持有 Canvas"里解耦出来，好让 SceneSink 复用同一份布局。
-
-- `class CanvasSink final : public Sink`
-
-### `layout/facet.hpp`
-
-> facet.hpp —— 纯几何的矩形划分（facet 布局）
->
-> 只做一件事：把一块矩形按 rows × cols 切成带间距的小矩形。**不建图、不画图**，
-> 也不认识 chart —— 调用方拿到 Rect 列表后自己决定每格画什么（这正是分面图与
-> 仪表盘拼版需要的原语，也让本文件可以被 GUI/布局层无条件复用）。
->
-> 两个约定：
-> * 行优先：索引 row * cols + col，facet(0,0) 在左上角；
-> * 尺寸除不尽时，余数按"从左到右、从上到下"逐格 +1 分配，各格尺寸最多相差
-> 一格；分配后宽度或高度不足 1 格的格子返回空矩形（w 或 h 为 0），
-> 由调用方跳过 —— 不产生"看起来有其实画不下"的格子。
-
-- `struct FacetOptions`
-
-### `layout/grid.hpp`
-
-> grid.hpp —— 网格线（虚线），在刻度位置铺背景参照
-
-- `class Canvas`
-- `class Sink`
-
-### `layout/label.hpp`
-
-> label.hpp —— 轴名标签（轴下方的 x 轴名 / 轴左侧的 y 轴名）
-
-- `class Canvas`
-- `class Sink`
-
-### `layout/label_avoid.hpp`
-
-> label_avoid.hpp —— 标签避让（通用实现，位于 layout 层）
->
-> 为什么在 layout 而不是 graph：图模块（L13）与图表模块（L12）都要用同一套避让
-> 规则，而它们只能向下依赖。把唯一实现放在 layout，上层转引即可 —— 否则同一条
-> "候选位顺序 + 不相交 + 不越界"的规则会各写一份，迟早分叉。
->
-> 规则（与既有 graph 侧行为完全一致，gap 默认 1 即"紧贴锚点外侧一格"）：
-> * 候选顺序：右、左、上、下；
-> * 候选位必须不与 occupied 中任何矩形相交（半开区间，共边不算相交），
-> 且不越出左/上边界与可选的整体 bounds；
-> * 全部不可用时返回首选位并置 placed = false —— 调用方应**放弃绘制**，
-> 而不是硬画上去覆盖别人的内容。
-
-- `struct LabelBox`
-- `struct LabelAvoidOptions`
-- `struct LabelSlot`
-
-### `layout/layout.hpp`
-
-> layout.hpp —— 图表布局公共类型与工具
->
-> layout/ 是 stage 3 的几何层：在 canvas（格粒度画布）之上做"轴/网格/图例/标题"
-> 的划分与绘制，本身不碰渲染管线（render 层更高，chart 不依赖 render）。所有
-> 绘制函数直接作用于 canvas::Canvas，与未来的 GUI 平行栈共用同一套几何。
-
-- `struct Margin`
-- `enum class Side`
-- `enum class HAlign`
-- `enum class VAlign`
-- `TERMCHART_API std::string format_tick(double value) noexcept`
-
-### `layout/legend.hpp`
-
-> legend.hpp —— 图例：色块 + 名称，水平排布在给定矩形内
-
-- `class Canvas`
-- `struct LegendEntry`
-- `struct LegendOptions`
-- `class Sink`
-
-### `layout/reference.hpp`
-
-> reference.hpp —— y 轴零线参考线 + 负区底色（SymLog 等跨零轴的视觉辅助）
->
-> 设计：与 PlotArea 解耦——几何（inner 矩形）与映射（Scale）分开传，因此同一个
-> 实现既能服务 LinearScale，也能服务 SymLogScale（只要调用方把对应的 y_scale 传
-> 进来；PlotArea 当前只内置 LinearScale，SymLog 接线是另一件事）。
->
-> 默认行为完全不变：这些函数只在「数据域确实含 0 / 含负数」时才落笔，且需调用方
-> 显式调用——不接就不画。零线是横向参考线（数据值 = 0 处），默认加粗（Attr::Bold）；
-> 负区底色给数据 < 0 的区域铺一层背景，便于在跨零轴上识别负数区。
-
-- `class Canvas`
-- `class Sink`
-
-### `layout/sink.hpp`
-
-> sink.hpp —— 布局落笔的抽象出口
->
-> 为什么需要这层：轴、网格、标题、图例的**布局决策**（刻度落在第几列、
-> 标签怎么对齐、拐角画在哪一格）只应该有一份；但"落笔"的目标有两种：
-> * canvas::Canvas —— 终端字符格；
-> * Scene —— 矢量 IR（svg / pdf / 未来的交互层）。
-> 之前每个 draw_xxx 都直接吃 `canvas::Canvas&`，想导 Scene 就只能把布局
-> 逻辑抄一遍，两份实现对同一个刻度迟早会算出不一样的列——这正是
-> `canvas/scene_renderer.hpp` 开头警告的"两份解释会分叉"。
->
-> 接口刻意按**语义**命名而不是按字符：
-> * put()  —— 字符艺术（角、刻度钩），只能以字符形式存在；
-> * text() —— 一段文本，起点是左上格；
-> * line() —— "这里有一条线"，用实线还是虚线由调用方按语义指定，
-> 至于最终是 ─ 还是盲文点，交给 sink 的实现决定。
-
-- `enum class LineStyle : std::uint8_t`
-- `class Sink`
-
-### `layout/title.hpp`
-
-> title.hpp —— 标题（居中/左/右对齐到给定矩形）
-
-- `class Canvas`
-- `class Sink`
-
-## chart（L12）
+## chart（层号未登记）
 
 ### `chart/animation.hpp`
 
@@ -3775,7 +1772,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct WordcloudOptions`
 - `class Wordcloud final : public Chart`
 
-## chart3d（L12）
+## chart3d（层号未登记）
 
 ### `chart3d/common.hpp`
 
@@ -3824,7 +1821,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct Surface3dOpts`
 
-## chart4d（L12）
+## chart4d（层号未登记）
 
 ### `chart4d/projector4d.hpp`
 
@@ -3854,7 +1851,657 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct Wire4dOpts`
 
-## graph（L13）
+## data（层号未登记）
+
+### `data/aggregate.hpp`
+
+> util/data/aggregate.hpp —— 聚合（group by + reducer）
+>
+> 设计目标：pandas DataFrame.groupby().agg() 的"够用版"，零依赖。
+> 数据模型：`DataView` 是对外部 std::vector<double> 的非持有视图（指针+长度），
+> 调用方负责生命周期；多列对齐靠 `Columns` —— 一组同长度 DataView，
+> "分组键"由第一列决定（或显式指定 key column）。
+>
+> 用途：等宽直方图、按类目求和、按时间桶聚合、箱线图四分位数（min/25/50/75/max）。
+>
+> 约束：单线程；不抛异常；空输入返回空结果。
+
+- `struct DataView`
+- `enum class Reducer : std::uint8_t`
+- `struct Group`
+- `struct MultiReduceResult`
+- `struct HistogramBin`
+- `struct Quartiles`
+
+### `data/column_profile.hpp`
+
+> data/column_profile.hpp —— 列级画像：AutoViz 阶段二"特征探测"的底座（L4）
+>
+> 定位（对应 AutoViz 规格书阶段二）：
+> 在 DataFrame 之上做**极其克制**的单遍探测——类型判定抽样、基数熔断、
+> 空值率分桶。这里只回答"这列像什么、能干什么用"，不做任何绘图决策；
+> 路由与否决在 autoviz 模块（L21）。
+>
+> 与 dsl/csv_sniff.hpp 的 ColumnProfile 分工（刻意两份）：
+> * dsl::ColumnProfile：服务文档表格渲染，只要 filled/empty 计数；
+> * 本文件：服务 AutoViz，要 distinct/基数分档/空值率/极值/单调性。
+> 合并会让文档渲染背上统计成本，反过来会让 AutoViz 缺关键词，故并存。
+>
+> 性能口径：profile_columns 对整表是 O(列数 × 行数) 的单遍（每个 Cell 只
+> 碰一次），distinct 探测带熔断（超过 distinct_cap 立即停），类型判定只抽样
+> 前 sample_rows 行。不在此处计算方差/相关系数——那些按需、在聚合管线的
+> 目的地才算，防止"解析阶段算尽统计量"的性能灾难。
+
+- `enum class ColumnKind : std::uint8_t`
+- `enum class CardinalityTier : std::uint8_t`
+- `struct CardinalityPolicy`
+- `struct ColumnProfile`
+- `struct ProfileOptions`
+- `struct BucketNullRate`
+- `struct CivilParts`
+
+### `data/dataframe.hpp`
+
+- `enum class CellType : std::uint8_t`
+- `enum class CellFlag : std::uint8_t`
+- `struct Cell`
+- `struct DataFrame`
+- `struct DataFrameOptions`
+
+### `data/dataframe_json.hpp`
+
+> data/dataframe_json.hpp —— JSON/JSONL → DataFrame（保 Key 入口，L4）
+>
+> 对应 AutoViz 规格书阶段一"双轨制解析"的 JSON 轨：
+> * **绝对保留原始 Key**：列序 = 首个对象的键插入序（io/json 的对象保序），
+> 其后对象的新键按出现顺序追加（并集），绝不重命名、绝不按字母序重排；
+> * 嵌套对象/数组展平为**点路径**（loc.lat、tags.0）——键名不丢失，只是
+> 换了一种可列名化的写法；
+> * 缺失键 → Empty 单元格（不编造、不错位、不用上一行的值填充）；
+> * 单行解析失败默认跳过并计数（脏数据流不该因一行畸形全表报废），
+> 显式要 fail-loud 的调用方把 skip_invalid_lines 置 false。
+> * 本阶段**不计算任何统计量**——输出的 DataFrame 只是轻底座，画像/路由
+> 是 column_profile 与 autoviz 的事。
+>
+> 为什么住在 data（L4）而不是 io（L2）：产物是 DataFrame（L4 类型），io 不
+> 许依赖上层；io/json 只提供 DOM 与 keys()，装配在这里做。
+
+- `struct JsonFrameOptions`
+- `struct JsonFrameResult`
+
+### `data/fill_missing.hpp`
+
+> util/data/fill_missing.hpp —— 缺失值处理（NaN 视为缺失）
+>
+> NaN 判定：std::isnan(value) —— IEEE 754 静默 NaN / 信号 NaN 都算缺失。
+> 三种策略：
+> ForwardFill   ：沿用前一个非缺失值（适合时间序列）
+> LinearInterp  ：相邻非缺失值线性插值（端点外用前/后端值延拓）
+> Drop          ：返回新 vector 仅含非缺失值
+>
+> 输出：就地把目标 vector 改写（Fill 类）或返回新 vector（Drop）。
+
+- `enum class FillStrategy : std::uint8_t`
+
+### `data/ohlc.hpp`
+
+> data/ohlc.hpp —— 时间轴重采样 → K 线 OHLC（L4）
+>
+> 按等宽时间桶把 (timestamp, value) 序列聚合成 K 线四价：open/high/low/close。
+> 与 resample.hpp 的分工：那边按**值域**分桶（直方图式），这边按**时间轴**
+> 分桶（金融序列式）——K 线图（chart/cartesian/candlestick）的数据入口。
+>
+> 约定：
+> * timestamps 必须**非降序**（时间序列常态；io/csv 读入天然有序。
+> 乱序输入行为未定义——调用方需先自行排序）；
+> * 桶边界**锚定在每个桶的首个样本**（不规则采样下的合理口径，且单遍 O(N)）；
+> * 空桶不产生 bar（顺序合并不感知未来样本，无法回填空桶）；
+> * NaN 值的样本跳过（不参与任何价格）；
+> * bucket_seconds ≤ 0 = 单桶（全量一根，用于"整段统计"）。
+> * 单位为秒（Unix 时间戳口径）；调用方持有分钟/小时刻度自行换算。
+
+- `struct OhlcBar`
+- `struct OhlcOptions`
+
+### `data/resample.hpp`
+
+> util/data/resample.hpp —— 重采样（按规则桶聚合）
+>
+> 用途：把不规则间隔的时间序列按"每 N 个一桶"或"按显式桶边界"降采样，
+> 输出每桶的聚合值（mean / sum / min / max / first / last）。
+>
+> 与 `aggregate::histogram` 的差异：resample 不要求等宽，
+> 桶边界由 `BinEdges` 显式给出（等宽也只是其中一种生成方式）。
+
+- `struct ResampleBin`
+
+### `data/rolling.hpp`
+
+> data/rolling.hpp —— 滚动窗口聚合
+>
+> 滚动统计（pandas Series.rolling(window).mean() 的最小集）。
+> 中心约定：
+> * 窗口长度 = window，**右对齐**：第 i 个输出由 [i-window+1, i] 决定；
+> 前 i < window-1 个输出按 partial = true 处理（NaN 或 min_periods 触发）。
+> * min_periods：窗口内最少非缺失值，少于则输出 NaN。
+> * 支持：mean / sum / stddev / min / max / median。
+> * 不抛异常；空 vector 返回空 vector。
+>
+> 另提供 EMA（指数移动平均）：O(N) 单遍递推，alpha = 2/(window+1)。
+>
+> 2026-10-22 重写后，rolling() 全体统计量均为 **O(N)** 滑动窗口（不再每步重算整个窗口）：
+> * Mean / Sum  ：滑动和（SlidingSum，add/remove 各 O(1)）
+> * Stddev      ：Welford 加/减（数值稳定，O(N)）
+> * Min / Max   ：单调双端队列（O(N)）
+> * Median      ：有序双 multiset（O(N log W)）
+> 此前"纯 SMA 的 O(N) 滑动求和作为已知优化点"的 backlog 描述已过时——本文件现已是 O(N) 家族，
+> 旧注释保留仅作历史对照。
+
+- `enum class RollingStat : std::uint8_t`
+- `struct RollingOptions`
+
+### `data/scalar_parse.hpp`
+
+- `enum class ScalarStatus : std::uint8_t`
+- `enum class ScalarFlag : std::uint8_t`
+- `struct ParsedScalar`
+
+## detail（L-1，生成的数据表，禁手改）
+
+### `detail/ansi_tables.hpp`
+
+> ansi_tables.hpp —— ANSI / 控制字符查表（层号 -1 横切数据表）
+>
+> 数据表职责：C0 控制码 ↔ 脱字符记号（^@、^[…）与助记名，以及 ESC 序列前缀。
+> **不负责生成着色序列** —— SGR 的唯一生成点是 render/sgr.hpp（见 ROADMAP 阶段 1）。
+> 本文件不依赖 termchart 其余文件；任何层都可 include。
+
+- `struct C0Entry`
+
+### `detail/block_chars.hpp`
+
+> block_chars.hpp —— 由 tools/gen_unicode_tables.py 生成，禁手改。
+>
+> 层号 -1：横切数据表，任何层都可 include；不依赖 termchart 其余文件。
+> 块元素（U+2580 系）的唯一来源：raster/block、chart/progress、indicator/* 共用。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `detail/box_chars.hpp`
+
+> box_chars.hpp —— 由 tools/gen_unicode_tables.py 生成，禁手改。
+>
+> 层号 -1：横切数据表，任何层都可 include；不依赖 termchart 其余文件。
+> 制表符（U+2500 系）的唯一来源：graph/wiregrid、layout/box、widget/border 都走这里，
+> 不允许在别处硬编码 U+2500 序列。
+>
+> 邻接掩码约定（bitOR）：Up = 1, Right = 2, Down = 4, Left = 8
+
+- `enum class BoxMask : std::uint8_t`
+- `enum class BoxWeight : std::uint8_t`
+
+### `detail/braille_table.hpp`
+
+> braille_table.hpp —— 由 tools/gen_braille_table.py 生成，禁手改。
+>
+> 层号 -1：横切数据表，任何层都可 include 本文件；本文件不依赖 termchart 其余文件。
+> 盲文点阵 vil：**点 i ↔ bit (i-1)**，码点 = U+2800 | dots，这一约定只在本处定义。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `detail/grapheme_tables.hpp`
+
+> grapheme_tables.hpp —— 由 tools/gen_grapheme_tables.py 生成，禁手改。
+>
+> 层号 -1：横切数据表，任何层都可 include 本文件；本文件不依赖 termchart 其余文件。
+> 只提供 Grapheme_Cluster_Break 属性（UAX #29 简化版）的区间数据。
+> 分割算法在 util/grapheme.hpp（L1）；core/grapheme.hpp 只定义数据结构。
+
+- `enum class Gb : std::uint8_t`
+- `struct GbRange`
+
+### `detail/sixel_table.hpp`
+
+> sixel_table.hpp —— Sixel 编码字符表（层号 -1 横切数据表）
+>
+> Sixel 每个 6 位数据值 v ∈ [0,63] 用一个可打印字符 0x3F+v 表示：
+> v=0  -> '?'（空/透明）      v=1  -> '@'     ...  v=63 -> '~'
+> 这张表把"值 ↔ 字符"这件事钉死在一处，protocol/sixel.hpp 与本PROTOCOL 旁的
+> 解码测试共用同一份定义。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `detail/sort_network.hpp`
+
+> sort_network.hpp —— 小数组排序网络（层号 -1 横切数据表）
+>
+> 为什么用排序网络：glibc 的 std::sort 对小 n 也有调用开销，而 layout/label_avoid、
+> raster 子像素合成里存在大量"固定长度 2~8 的数组、每帧排序"的热点。
+> 排序网络无分支预测失败、无递归，且 constexpr 可在编译期跑完。
+>
+> 网络本体是"比较器下标对"表：pair {i, j} 表示无条件交换 a[i] 与 a[j]（若逆序）。
+
+- `struct ComparePair`
+
+### `detail/turbo_table.hpp`
+
+> turbo_table.hpp —— 由 tools/gen_turbo_table.py 生成，禁手改。
+>
+> 数据源：assets/colormaps/turbo.dat（官方 Turbo 色表，Google，Apache-2.0）。
+> 生成器只做"数据搬运"，不参与任何数值加工——色值需要改就改 .dat 再重跑。
+>
+> 层号 -1：横切数据表，任何层都可 include 本文件；它不依赖 termchart 其余文件。
+
+- `struct TurboEntry`
+
+### `detail/unicode_tables.hpp`
+
+> unicode_tables.hpp —— 由 tools/gen_unicode_tables.py 生成，禁手改。
+>
+> 层号 -1：横切数据表，任何层都可 include；不依赖 termchart 其余文件。
+> 只回答"码点级朴素宽度"，不含 emoji 序列规则（见 docs/design/emoji_width.md）；
+> cluster 宽度由 util/wcwidth.hpp 结合 core/grapheme 数据结构给出。
+
+- `struct CpRange`
+
+## document（层号未登记）
+
+### `document/block.hpp`
+
+> block.hpp —— Document 的内容块（语义单元）
+>
+> 一个 Block 是 Paragraph / Heading / Code / Table / Chart 之一。Chart 块持有
+> Scene（矢量 IR）——于是"图表"作为文档元素不需要 backend 认识 chart 类型，
+> 这正是 backend > chart 禁止边成立的前提。
+
+- `enum class BlockKind`
+- `class Block`
+
+### `document/document.hpp`
+
+> document.hpp —— Document：内容块容器（structured 物种的输入）
+>
+> Document 是 backend/structured 的输入：它只表达语义（段落/标题/表格/图表），
+> 不含任何渲染或像素决策。`to_plain_text()` 是给测试与 text 导出的最小序列化，
+> 真正的 HTML/Markdown 由 backend/structured/* 负责。
+
+- `class Document`
+
+### `document/span.hpp`
+
+> span.hpp —— 带样式的文本片段（Document IR 的叶）
+>
+> Span 是"语义文本 + 样式"，不含像素/位置信息：位置由后端或上层决定。
+> header-only 值类型。
+
+- `struct Span`
+
+### `document/table_model.hpp`
+
+> table_model.hpp —— 表格的语义模型（行列字符串，非像素）
+>
+> backend/structured 负责把它排版成 HTML/Markdown；本层只表达"表头 + 若干行"。
+> header-only 值类型。
+
+- `class TableModel`
+
+## dsl（层号未登记）
+
+### `dsl/ast.hpp`
+
+> ast.hpp —— DSL 解析结果的中立模型（L17）
+>
+> 设计要点：AST **不依赖任何绘图类型**，但字段与 `graph::Graph` 一一对应，
+> 于是"方言 → AST → Graph"是一条没有信息损失的单向路（见 to_graph）。
+>
+> 为什么不让方言直接吐 Graph：
+> 1. 同一张 AST 可以被吐成图、表格、树三种产物（table_markdown / csv_sniff 也要用）；
+> 2. 解析期的诊断需要带原文位置，而 Graph 里没有位置概念；
+> 3. 后续 DSL（plantuml / d2）的差异可以只在 AST 上体现，下游零改动。
+
+- `enum class ArrowKind : std::uint8_t`
+- `struct AstAttribute`
+- `struct AstNode`
+- `struct AstEdge`
+- `struct TransparentStringHash`
+- `struct TransparentStringEqual`
+- `struct AstGraph`
+
+### `dsl/css.hpp`
+
+> css.hpp —— CSS 子集解析（L17）
+>
+> 支持范围（明确列出）：类型选择器、`#id`、`.class`、`:focus`/`:hover`/
+> `:active`/`:disabled`、后代选择器（仅记录祖先名，匹配由上层按语义做）、
+> `--var: value` 变量与 `$var` 引用、层叠顺序（后出现者优先级更高）。
+> 不支持：@media、伪元素、属性选择器、calc()、嵌套规则、CSS Grid 语法。
+
+- `struct CssSelector`
+- `struct CssDeclaration`
+- `struct CssRule`
+- `struct CssSheet`
+
+### `dsl/csv_sniff.hpp`
+
+> csv_sniff.hpp —— CSV 解析与列类型推断（L17）
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ 自定义单字符 delimiter；表头可选（has_header=false 时列名为 col1..colN）
+> ✅ 引号字段 "..."：内含分隔符与换行；"" 表示一个引号；未闭合 → ParseError
+> ✅ 开头 UTF-8 BOM 跳过（首个列名不带 BOM）
+> ✅ 列类型推断：Boolean → Integer → Real → Date → Text；整列空 → Empty
+> ⛔ 认出但忽略：闭合引号后到分隔符/行尾的剩余字符按字面并入字段（宽松，不报错）；
+> 引号字段内的 CR/LF 原样保留
+> ⛔ 本切片不支持：多字符分隔符、注释行、`sep=` 指令、反斜杠转义
+> （CSV 只认引号翻倍）、delimiter 之外的方言自动识别
+>
+> 行/列策略：完全空白的行被跳过；推断时缺失的列按"空"计。
+> 类型判定顺序（先命中先定；列内所有非空样本须全部满足）：
+> Empty（无非空样本）→ Boolean → Integer → Real → Date → Text。
+> Boolean：true/false/yes/no/0/1（大小写不敏感）；
+> Integer：可选正负号 + 纯数字；Real：十进制 / 科学计数法；
+> Date：YYYY-MM-DD，可选 (空格|T) HH:MM(:SS)。
+> 样本前先裁剪首尾空白；sniff_rows==0 表示用全部数据行，否则只用前 N 个数据行。
+>
+> 诊断：解析失败返回错误码，可选地把**首个**诊断写到 out_diagnostic；
+> 未闭合引号的位置指向**起始引号**。
+
+- `enum class ColumnType : std::uint8_t`
+- `struct ColumnProfile`
+- `struct CsvOptions`
+- `class TERMCHART_API CsvRowSink`
+
+### `dsl/d2.hpp`
+
+> d2.hpp —— D2 语法（L17）
+>
+> ✅ 支持
+> `name: Type` 节点声明（`Type` 映射到图元形状，原值记进节点属性 `d2_shape`）
+> `name: { … }` 块：容器节点（属性 `container=true`），块内子节点记 `parent`
+> `label: 文字` / `shape: 圆` / `width|height|near|tooltip|icon|link|classes: v`
+> —— 作用于当前块（或顶层最近声明的节点）
+> `name.prop: value` 形式（同上，但显式指定节点）
+> 连接：`a -> b`、`a <- b`、`a -- b`（无箭头）、链 `a -> b -> c`、`a -> b: 标签`
+> `direction: right|left|up|down` → AstGraph::direction（LR/RL/BT/TB）
+> `style: { … }` 顶层样式块 → **对所有节点生效**（逐条落成节点属性 `style.<名>`）
+> `vars: { … }` 变量块 → 落进图级属性 `var.<名>`（目前只解析，**不做** `${}` 替换）
+> `classes: { 名字: { … } }` 类定义 → 落进图级属性 `class.<名>.<属性>`；
+> 被 `x.classes: 名字` 引用的节点自动套用该类样式
+> `x.style: { … }` 节点级样式块 → 逐条落成节点属性 `style.<名>`
+> ⛔ 认出但忽略：`#` 注释、未知键值对
+> ⛔ 不支持：`...` 常量节点、泛型 `**a**` 强调语法、SQL/class/markdown 等嵌入块、
+> `a -> b: { label: x }` 这种"边上的属性块"（按普通边解析，标签取不到）
+>
+> 与 graphviz_dot 的关系：两者都是"文本 → 图"，但 D2 的**默认形状语义**不同
+> （`name: Type` 是形状声明而不是属性），因此不复用 DOT 的解析器。
+
+- `struct D2ParseOptions`
+
+### `dsl/dsl_registry.hpp`
+
+> dsl_registry.hpp —— 方言注册表（L17）
+>
+> 与 chart / raster / scale 注册表同构（docs/design/registry.md，五注册表统一模式）：
+> * `instance()` 用 **function-local static**，规避静态初始化顺序问题；
+> * 注册表不持有对象所有权，只持有**函数指针 + 字符串视图**（方言入口是纯函数）；
+> * 注册的唯一安全时机是 `App` 构造之前；`App` 构造时做浅拷贝快照并冻结；
+> * 内置方言由 `register_builtin_dsls()` 在静态初始化期登记（幂等，std::call_once 守卫）。
+>
+> 与另四个注册表的差别：方言入口签名是"纯函数"，因此描述符是 trivially copyable 的，
+> 快照即一次 vector 拷贝——没有工厂对象生命周期问题。
+
+- `struct DslOptions`
+- `struct DslDescriptor`
+- `class DslRegistry`
+- `TERMCHART_API bool register_builtin_dsls() noexcept`
+
+### `dsl/graphviz_dot.hpp`
+
+> graphviz_dot.hpp —— Graphviz DOT 语法（L17）
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ 头部 `digraph [名字] {` / `graph [名字] {`（`strict` 前缀忽略）；`}` 收尾（缺失 → ParseError）
+> ✅ 方向：`rankdir=LR|TB|BT|RL` / `rankdir="LR"`，以及属性行 `graph [rankdir=LR]`
+> （值统一转大写写进 AstGraph::direction；DOT 默认 TB，故未写时留空，由渲染侧取默认）
+> ✅ 节点：`a;`、`a [label="文字", shape=box]`、多条属性列表 `a [k=v][k2="v2"]`
+> （`label`→AstNode::label；`shape` 认 box/ellipse/diamond/hexagon/cylinder/round，
+> 其余 shape 原样落进 AstNode::attributes，不静默丢弃）
+> ✅ 边：`a -> b`（有向）、`a -- b`（无向）、链 `a -> b -> c`、`a -> b [label="x"]`
+> （边属性 `style=dashed|dotted`→line_style="dashed"，`style=bold`→"thick"，
+> `dir=both`→ArrowKind::Both）
+> ✅ 并列节点集：`a -> {b c}`、`{a b} -> c`、`a -> {b c} -> d`（按笛卡尔积展开为多条边）
+> ⛔ 认出但**忽略**（不产生节点/边）：
+> `strict`；`graph/node/edge [attr]` 默认属性行（`graph` 行里的 rankdir 仍会被取用）；
+> `subgraph 名称 { … }` 块（块头与 `}` 被吞掉，块内语句按顶层继续解析，不建分组属性）；
+> `id = value` 形式的图属性赋值（仅 `rankdir` 有效，其余丢弃）
+> ⛔ **不支持**（不做或降级，且不假装支持）：
+> HTML 风格标签 `<…>`（会被当作标点拆散，含它的语句报 ParseError）；
+> 端口 `a:port`（端口被跳过、port 名丢失）；一个文件里多张图（只解析第一张）；
+> `->` 之外带属性语义的复杂边（如 `dir=none` 之外的方向微调）
+>
+> 为什么这样切：DOT 的属性列表允许任意 k=v 且值可含空格/标点/中文，按 token 拼接极易出错，
+> 因此属性一律用**原文切片**读取（`[` 到配对 `]` 之间），再在切片上按逗号/等号切分——
+> 于是 `label="a -> b"` 这类"引号里长得像箭头"的内容天然不会被误解。
+>
+> 诊断：失败返回解析器错误码（ParseError 语法错 / OutOfRange 超 max_nodes），
+> 可选地把首个诊断写到 out_diagnostic；任何路径都**不抛异常**。
+
+- `struct DotParseOptions`
+
+### `dsl/lexer.hpp`
+
+> lexer.hpp —— DSL 词法分析器（L17）
+>
+> 各 DSL（mermaid / dot / plantuml / d2）的**词法骨架是同一个**：
+> 标识符、字符串、数字、箭头、标点、换行、注释。差异只有两处，都以参数表达：
+> * 关键字集合（方言自定义）；
+> * 注释前缀（mermaid "%%"、dot "//" 与 "#"、plantuml "'"）。
+>
+> 契约：
+> * **永不抛异常**；非法输入产出 TokenKind::Invalid 并带位置，由 parser 决定是否致命；
+> * 位置（行列）从 1 开始，用于诊断信息，不参与语义；
+> * 长度为 0 的 token 只可能是 End（防止调用方死循环）。
+
+- `enum class TokenKind : std::uint8_t`
+- `struct Token`
+- `class KeywordSet`
+- `struct LexerOptions`
+- `class Lexer`
+
+### `dsl/mermaid.hpp`
+
+> mermaid.hpp —— Mermaid 总入口（L17）
+>
+> 职责只有两件：
+> 1. **识别**首行指令，判断这是哪种图（docs/guide/dsl_reference.md 的表格口径）；
+> 2. 分发到对应方言解析器。
+>
+> 分发去处的产物类型不同，这是刻意的：
+> flowchart / classDiagram / stateDiagram → `AstGraph`（可 to_graph 落到 graph::Graph）
+> sequenceDiagram                        → **不在这里**：序列图是时间轴模型，
+> 见 mermaid_sequence.hpp 的 `parse_sequence()`；本入口对它返回 `Unsupported`
+> 并在诊断里说明原因，**绝不假装解析成功**。
+>
+> 自动识别规则（首个非空、非注释行）：
+> flowchart / graph   → Flowchart
+> sequenceDiagram     → Sequence
+> classDiagram        → Class
+> stateDiagram(-v2)   → State
+> 其它                → Unknown（由调用方决定是报错还是继续探测别的方言）
+
+- `enum class MermaidDiagram : std::uint8_t`
+- `struct MermaidOptions`
+
+### `dsl/mermaid_class.hpp`
+
+> mermaid_class.hpp —— Mermaid classDiagram（L17）
+>
+> 类图是"图 + 节点内容"，因此产物仍是 `AstGraph`：
+> * 类 = 节点，类体与方法逐行原文进节点属性 `member`（多条）；
+> * 关系 = 边，**语义写进边属性 `relation`**：inheritance / composition /
+> aggregation / association / dependency / realization；
+> * 布局仍交给 `graph::layout`，渲染交给 `graph/diagrams`（本层不画东西）。
+>
+> ✅ 支持
+> `classDiagram` 头部；`direction LR`
+> `class 名称`、`class 名称 { … }`、`class 名称 as 别名`、`class 名称["显示名"]`
+> `A <|-- B`、`A --|> B`、`A *-- B`、`A o-- B`、`A --> B`、`A ..> B`、`A ..|> B`
+> `A --> B : 标签`、`A "1" --> "*" B`（多重度进边属性 `from_multiplicity` / `to_multiplicity`）
+> `A : +成员()`（单行成员补写）
+> `<<interface>>` / `<<abstract>>` 构造型 → 节点属性 `stereotype`
+> ⛔ 认出但忽略：`note for`、`style`/`classDef`/`class` 着色语句、`namespace`/`package`（记 `namespace` 属性）
+> ⛔ 不支持：泛型 `~T~` 的语义解释（原文保留在成员文本里）、关系方向的双箭头细节
+>
+> 方向语义（最容易搞反，测试锁死）：
+> `A <|-- B` → B 继承 A，边 from=B to=A（三角指向父类 A）
+> `A --|> B` → A 继承 B，边 from=A to=B
+
+- `struct ClassParseOptions`
+
+### `dsl/mermaid_flow.hpp`
+
+> mermaid_flow.hpp —— Mermaid flowchart 语法（L17）
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ 头部 `flowchart TD` / `graph LR` / `graph G { }`（图名与方向）
+> ✅ 节点：裸引用 `A`、`A[标签]`、`A(标签)`、`A([标签])`、`A((标签))`、
+> `A{标签}`、`A{{标签}}`、`A>标签]`
+> ✅ 边：`-->` `---` `-.->` `-.-` `==>` `===` `<-->` `--x` `--o`
+> ✅ 边标签两种写法：`A -->|文字| B` 与 `A -- 文字 --> B`
+> ✅ 边链：`A --> B --> C`
+> ✅ 子图：`subgraph 名称` … `end`（子图名记为节点属性 `group`，不做嵌套布局）
+> ⛔ 忽略但**不报错**的指令：`classDef` / `class` / `click` / `style` / `linkStyle` /
+> `direction`（后者的值仍会被记录到 AstGraph::direction）
+> ⛔ 本切片不支持的：节点 `:::class` 后缀、`&` 并列节点、`--o`/`--x` 的
+> 方向语义细节（统一按 AtTarget 处理）
+>
+> 诊断：解析失败返回解析器的错误码，可选地把首个诊断写到 out_diagnostic。
+
+- `struct FlowchartParseOptions`
+
+### `dsl/mermaid_sequence.hpp`
+
+> mermaid_sequence.hpp —— Mermaid sequenceDiagram（L17）
+>
+> **为什么这里不是 AstGraph**：序列图的时间轴语义（消息顺序、激活、生命线）
+> 无法用"节点 + 边"无损表达——硬塞进去会得到一个既不是图、也不能画序列图的
+> 半成品。这与本库对"三物种后端不做跨渲染模型转换"的态度一致：
+> 模型不匹配就承认，不硬套。
+>
+> 因此本方言导出**自己的类型** `AstSequence`，并且**不登记进 DslRegistry**
+> （注册表的契约是 `Result<AstGraph>`，见 dsl_registry.hpp）。序列图渲染器落地时
+> 直接消费 `AstSequence` 即可，不需要改动本层。
+>
+> ✅ 支持
+> `sequenceDiagram` 头部
+> `participant A as 别名` / `actor A` / `database A`
+> `A->>B: 文本`、`A-->>B: 文本`（虚线）、`A-)B`（开口）、`A-xB`（叉）、
+> `A->B` / `A-->B`（无箭头），后接 `+` / `-` 的激活简写
+> `activate A` / `deactivate A`（记到**上一条消息**的 `activate`/`deactivate`）
+> `Note left of A: 文本` / `Note right of A: …` / `Note over A,B: …`
+> `loop`/`alt`/`else`/`opt`/`par`/`critical`/`rect`/`break` 块语句：块标签、嵌套深度、
+> 分支（alt 的 else / par 的 and）以及每条消息的归属都进 AST（见 SequenceBlock）
+> `%%` 注释
+> ⛔ 认出但忽略：`autonumber`、`title`、`box`、`link`、`links`、`create`/`destroy`
+> 参与者、`participant` 的样式参数
+> ⛔ 不支持：递归激活栈的精确配对
+
+- `enum class MessageKind : std::uint8_t`
+- `struct SequenceParticipant`
+- `struct SequenceBranch`
+- `struct SequenceBlock`
+- `struct SequenceMessage`
+- `struct SequenceNote`
+- `struct AstSequence`
+- `struct SequenceParseOptions`
+
+### `dsl/mermaid_state.hpp`
+
+> mermaid_state.hpp —— Mermaid stateDiagram（L17）
+>
+> 状态机天然是**图**（状态=节点、迁移=边），因此本方言的产物就是 `AstGraph`，
+> 可以直接 `to_graph()` 落到 `graph::Graph` 复用分层布局与正交路由。
+>
+> ✅ 支持
+> `stateDiagram` / `stateDiagram-v2` 头部、`direction LR` 等方向
+> `A --> B`、`A --> B : 事件[守卫]/动作`、`A -- B`（等价于 -->）
+> `[*] --> A`（A 记为初始态，节点属性 `initial=true`）
+> `A --> [*]`（A 记为终态，节点属性 `final=true`）
+> `state X { … }` 组合态：X 记 `composite=true`，块内状态记 `parent=X`（不做嵌套布局）
+> `state X as 显示名`、`state "显示名" as X`
+> `note left of X : …` / `note right of X : …` → 节点属性 `note`
+> ⛔ 认出但忽略（不影响图结构）：`note` 的其它形态、`classDef`/`class`/`style`/`click`
+> ⛔ 不支持：`--` 上的并发区域（`--` 分行）、`<<choice>>`/`<<fork>>` 等构造型语义
+
+- `struct StateParseOptions`
+
+### `dsl/parser_base.hpp`
+
+> parser_base.hpp —— 递归下降解析框架（L17）
+>
+> 所有方言共用同一套"读 token 的手感"：peek/advance/match/skip_line + 诊断记录。
+> 设计取向（与 core/error.hpp 的错误策略一致）：
+> * 解析**不抛异常**：错误记录进 ParseDiagnostic，由方言入口转成 Result 的错误码；
+> * 只保留**第一个**错误（后续错误往往是它引发的连锁噪声）；
+> * 关键不变量：任何循环都必须保证 index 前进，否则 fuzz 输入会让解析器挂死。
+
+- `class ParserBase`
+
+### `dsl/plantuml.hpp`
+
+> plantuml.hpp —— PlantUML 类图语法（L17）
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ 包裹：`@startuml [名字]` … `@enduml`（任一端缺失 → ParseError）
+> ✅ 注释：`'` 行注释、单行 `/' … '/` 块注释（多行块注释见"不支持"）
+> ✅ 类声明：`class 名称`、`class 名称 as 别名`、`class 名称 { …体… }`，
+> 另把 `interface` / `enum` / `abstract class` 当同类处理（都建一个节点）
+> ✅ 类体：`{` … `}` 内**每一行原文**落进该节点 attributes（键 "member"，可多条），
+> **不解析**成员语法（可见性/类型/方法一律原样保留）
+> ✅ 关系：`-->`、`--`、`--|>`、`<|--`、`..>`、`..|>`、`*--`、`o--`（另收 `--*`/`--o`/`<|..`）
+> —— 语义写进 AstEdge::attributes 键 "relation"：
+> inheritance / composition / aggregation / association / dependency；
+> 虚线（`..`）写进 AstEdge::line_style="dashed"；箭头统一用 ArrowKind；
+> `A <|-- B` 这类"箭头在左端"的写法会**交换** from/to（B 继承 A ⇒ from=B,to=A）
+> ✅ 关系标签 `A --> B : label`（取 `:` 到行尾的原文）
+> ✅ 多重度 `A "1" --> "*" B`（写进 edge attributes 键 from_multiplicity / to_multiplicity）
+> ⛔ 认出但**忽略**（不改变图结构）：`note`（单行 `note … : …` 与块 `note …`/`end note`）、
+> `skinparam`、`title`/`caption`/`legend`、`package`/`namespace` 块头（块内语句仍按顶层解析）、
+> 以及一切既不是类声明也不是已识别关系的行——**整行跳过、继续**
+> ⛔ **不支持**：多行 `/' … '/` 块注释（词法层按行注释处理，内部行会被当作未识别行）、
+> 泛型 `Foo<T>`、构造型 `<<…>>`、`hide/show` 的过滤语义、组件/时序/活动等其他 PlantUML 图族
+>
+> 为什么宽松：PlantUML 方言极杂且大量语法与布局有关。这里只承诺"类图的关系骨架"，
+> 其余一律不猜——**认不出就整行跳过**，绝不让未识别的行静默改变已解析出的节点/边。
+>
+> 诊断：失败返回解析器错误码（ParseError 语法错 / OutOfRange 超 max_nodes），
+> 可选地把首个诊断写到 out_diagnostic；任何路径都**不抛异常**。
+
+- `struct PlantUmlParseOptions`
+
+### `dsl/table_markdown.hpp`
+
+> table_markdown.hpp —— GitHub-Flavored Markdown 管道表格（L17）
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ 表头行 + 分隔行（`---` / `:---` / `---:` / `:---:`）+ 若干数据行
+> ✅ 行首尾的 `|` 可省；单元格前后空白被裁剪
+> ✅ 单元格内 `\|` 还原为字面 `|`；反引号代码段内的 `|` 不作列分隔
+> ✅ 对齐信息（None/Left/Center/Right）经 TableAlignment 出参返回
+> ⛔ 认出但忽略：除 `\|` 与 `\\` 外的反斜杠转义按原文保留，不做解释；
+> 未闭合的反引号按普通文本处理（不报错）
+> ⛔ 本切片不支持：HTML `<table>`、单元格内换行、colspan/rowspan、嵌套表格
+>
+> 列数策略：**以表头列数为准**。数据行多出的列被裁剪、缺失的列补空串；
+> 分隔行必须与表头列数一致，否则按解析错误处理（GFM 要求相等）。
+> 表格在首个空行或首个不含 `|` 的行处结束。
+>
+> 诊断：解析失败返回错误码，可选地把**首个**诊断写到 out_diagnostic。
+
+- `struct TableAlignment`
+- `struct MarkdownTableOptions`
+
+## graph（层号未登记）
 
 ### `graph/arrow.hpp`
 
@@ -4488,74 +3135,107 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class WireGrid`
 
-## render（L14）
+## gui（层号未登记）
 
-### `render/compositor.hpp`
+### `gui/cells.hpp`
 
-> compositor.hpp —— 多图层合成（把若干 CellBuffer 按偏移叠加成最终帧）
+> cells.hpp —— 字符网格（CellBuffer）→ 位图：把"终端里看到的画面"直接存成 PNG
 >
-> GUI / 重叠元素 / 多 Pass 渲染都需要"图层"概念：本组件把任意数量的图层
-> （每个是一个 CellBuffer + 左上角偏移）合成到一张目标缓冲。后绘制的图层覆盖
-> 先绘制的；transparent 时，空格单元不覆盖下层（透出底色）。
-
-- `struct Layer`
-- `class Compositor`
-
-### `render/damage.hpp`
-
-> damage.hpp —— 脏区域跟踪
+> 为什么补这条通路：库里原本只有两条位图出口——
+> * termchart::media::image::encode_png(Bitmap)：位图编码；
+> * gui::SceneRenderer：Scene IR → 位图（矢量语义 + 5×7 点阵字形）。
+> 但**终端画面本身**（canvas::Canvas::to_buffer() 的字符网格 + 每格样式）没有位图出口：
+> 想把终端里真实看到的样子存成 PNG，只能靠外部工具去解析 ANSI 字节流——那是旁路，
+> 引擎不参与，画质与终端实际渲染脱节（颜色被降级、盲文/半块被当普通字形处理）。
 >
-> 与 diff.hpp 的分工：
-> * diff.hpp 回答"两个 buffer 之间哪里变了"（纯函数，可测）；
-> * 本文件维护"本帧累计的脏区"（有状态），供 renderer 决定重绘范围与
-> 将来 canvas 的部分重绘。
-> 存储形态：每行若干条**已合并**的半开区间 [begin, end)。
-
-- `class DamageTracker`
-
-### `render/diff.hpp`
-
-> diff.hpp —— 差分重绘
+> 本文件补上正路：CellBuffer → Bitmap，字形语义与终端一致——
+> * 盲文 U+2800–U+28FF：按 Unicode Braille Patterns 的 2×4 点阵**直接画点**
+> （盲文在终端里本就是点阵语义，不是字形）；
+> * 方块元素 U+2580–U+259F：按字符语义画矩形/与背景混色（半块热力图靠它表达数值，
+> 上半=前景色、下半=背景色）；
+> * 其余码点：gui::draw_text（内置 5×7 点阵 + 系统 TTF，CJK 走 TTF）。
 >
-> 纯函数层：输入两个 CellBuffer，输出"变化的连续段"。
-> 合并规则：同一行内相邻/重叠的变化段合并成一段（多写一个字节的跳转序列
-> 比多写十个字节的样式重置便宜得多）。
+> 用途：README 配图、文档插图、把终端里好看的样子存成图片分享。
 
-- `struct DiffRegion`
-- `TERMCHART_API bool identical(const CellBuffer& previous, const CellBuffer& current) noexcept`
-- `TERMCHART_API std::vector<DiffRegion> diff(const CellBuffer& previous, const CellBuffer& current, std::uint32_t merge_gap = 4) noexcept`
+- `class CellBuffer`
+- `struct CellBitmapOptions`
 
-### `render/renderer.hpp`
+### `gui/font.hpp`
 
-> renderer.hpp —— 终端实时渲染管线（输出点）
+> font.hpp —— GUI 文本的唯一出口（对调用方透明的混合字体后端）
 >
-> 终端实时路径的最后一环：CellBuffer → 增量字节流。
-> * 持有 prev 状态与 damage 跟踪，因此**一帧只输出变化的部分**；
-> * 与 snapshot 导出（backend/snapshot/*）的区别就在"有 prev 状态、有 diff"；
-> * 本类只生成字节，不写 stdout —— 写由 api/print.hpp 或调用方负责，
-> 于是渲染在 CI / headless / 单元测试里完全可用。
-
-- `class Renderer`
-
-### `render/sgr.hpp`
-
-> sgr.hpp —— SGR（颜色 / 属性）序列的**唯一生成点**
+> 渲染后端分工（接口不变，底层实现见 font.cpp）：
+> * 全部码点（含 ASCII 0x20..0x7E）：优先用系统 TTF 光栅化——按平台候选
+> 清单加载一族字体（拉丁在前、CJK 在后），每个码点取首个含其轮廓的字体，
+> 矢量 4×4 超采样 → 清晰且带字距，不再用内置 5×7 点阵硬撑；
+> * 内置 5×7 点阵 + 虚线占位框：TTF 整体不可用（无系统字体 / 解析失败 /
+> 某码点无轮廓）时的 fail-safe 兜底——不抛异常、不崩溃、不留白。
+> 系统字体发现：优先用运行时 set_font_file() 指定的字体文件；其次环境变量
+> TERMCHART_GUI_FONT；否则按平台候选清单（Windows 的 Segoe UI/Arial/Consolas…
+> 与雅黑/黑体；Linux 的 DejaVu/Liberation 与 Noto CJK/WQY；macOS 的
+> Helvetica/PingFang…）逐个解析。
+> 等宽语义不变：列数由 util 的显示宽度决定（CJK 占 2 列），每格 advance
+> 恒等于 cell_w；字体只决定格内像素，不参与排版步进（无 shaping/hinting，
+> 不存在字距把布局挤歪的问题）。
 >
-> 阶段 1 的硬决策（ROADMAP R2）：所有 SGR 只从这里出去。
-> * 终端实时路径（render/renderer.hpp）用它；
-> * snapshot 导出（backend/snapshot/ansi_backend.hpp）也用它 —— 为此登记了
-> 唯一收窄边 `backend/snapshot/ansi_backend > render/sgr`（见 cmake/TermchartModules.cmake）。
-> 后果：改序列化规则只需改本文件，所有路径同步生效，不会出现"两套 SGR"。
+> 字形是 5×7 列位点阵（数据与位序约定见 font.cpp 的 kFont5x7），渲染时映射进
+> cell_w×cell_h 的整数格：字形画在前 5/6 格宽、前 7/8 格高（末列/末行留作
+> 字距），保证 advance == cell_w 整数对齐。TTF 也没有覆盖到的码点画"虚线
+> 占位框"而不是留白——中文标签掉成空白比掉成虚框更难排查，可见且可度量是底线。
 
-- `TERMCHART_API void append_style(std::string& out, const Style& style, ColorDepth depth) noexcept`
-- `TERMCHART_API std::string style_sequence(const Style& style, ColorDepth depth) noexcept`
-- `TERMCHART_API void append_style_delta(std::string& out, const Style& from, const Style& to, ColorDepth depth) noexcept`
-- `TERMCHART_API std::string reset() noexcept`
-- `TERMCHART_API void append_attr_off(std::string& out, AttrMask off_bits) noexcept`
-- `TERMCHART_API void append_attr_on(std::string& out, AttrMask on_bits) noexcept`
-- `TERMCHART_API void append_color_params(std::string& out, const Color& color, bool foreground, ColorDepth depth) noexcept`
+- `struct TextMetrics`
+- `class TERMCHART_API FontBackend`
+- `TERMCHART_API void set_font_file(std::string path)`
+- `TERMCHART_API void clear_font_file() noexcept`
 
-## interaction（L15）
+### `gui/hover_chart.hpp`
+
+> hover_chart.hpp —— GUI 悬停层：命中 → 把浮层翻译成 Scene 图元
+>
+> 定位：GUI 平行栈的交互呈现。核心设计是"**悬停不改渲染器，只改 Scene**"——
+> gui::SceneRenderer 根本不知道交互存在，它只是又消费了一份 Scene。
+>
+> 复用面（都是既有件，不是新写的状态机）：
+> * chart::HitRegion         —— 图表渲染时登记的命中形状 + 不透明 payload，
+> 是 chart → interaction 的唯一契约；
+> * interaction::topmost_hit —— 纯几何判定（最后登记者在上），禁图表名；
+> * scene::SceneBuilder      —— 浮层就是普通的 RectOp / TextOp 图元。
+>
+> 与终端侧 interaction::Tooltip 的关系：**刻意不共用实现**。终端 tooltip 是
+> cell 补丁语义（记住被改写的格、clear() 后逐格还原），因为它画在字符画布上、
+> 覆盖即破坏；GUI 每帧重建整份 Scene，浮层只是"这一帧多塞几个图元"，既不需要
+> patch/restore，也不该把"字符格"这个概念带进像素域。二者共享的只有上游的
+> HitRegion / topmost_hit，以及"贴边要翻方向"这条直觉。
+>
+> 坐标系：HitRegion 与浮层坐标都在 **Scene 坐标系**里，与底图同一坐标系。
+> 调用方负责把窗口/鼠标像素换算成 Scene 坐标；autofit=false 时二者恒等。
+
+- `class HoverLayer`
+
+### `gui/scene_renderer.hpp`
+
+> scene_renderer.hpp —— Scene → Bitmap（GUI 平行栈的第一块落地）
+>
+> 定位（docs/design/gui_stack.md）：GUI 与终端是平行栈，共享到 `scene`（L4）
+> 为止。本文件是 GUI 侧的 `render/scene_renderer`——消费与终端/SVG **同一份**
+> Scene 指令集、**同一份** StatefulVisitor 时序；区别只在"往哪画"：
+> 终端往字符格画，这里往 termchart::media::image::Bitmap 画。
+>
+> 渲染质量决策（为什么这样画）：
+> * 几何（线/弧/矩形）走 **S×S 超采样 + 盒式降采样**得到抗锯齿——实现小、
+> 质量对得起"生产级"，且不需要解析覆盖率这类容易写错的数学；
+> * 文本**不参与超采样**：gui/font 是位图点阵字体，超采样只会把它糊掉，
+> 所以文本在下采样后按最终分辨率直绘，且**永远在几何之上**
+> （图表标签/图例压在网格线上是生产惯例）；
+> * 线宽语义与 SVG 同构：StrokeOp.width 是 Scene 单位，随 autofit 缩放。
+>
+> 不做的事（边界）：不解析 ImageOp 的像素（Scene 不持有位图，画占位棋盘格）；
+> 不做渐变/裁剪/图层（Scene 刻意不是完备 IR，见 scene/command.hpp）。
+
+- `struct RenderOptions`
+- `class SceneRenderer final : private scene::StatefulVisitor`
+
+## interaction（层号未登记）
 
 ### `interaction/brush.hpp`
 
@@ -4947,553 +3627,1443 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct ViewportOptions`
 - `class Viewport`
 
-## backend（L16）
+## layout（层号未登记）
 
-### `backend/backend.hpp`
+### `layout/annotation.hpp`
 
-> backend.hpp —— 所有后端的抽象基类（begin/end 生命周期）
+> annotation.hpp —— 参考线、区域高亮、标注
 >
-> 后端的铁律（见 ROADMAP 阶段 3 约束）：**不做跨渲染模型转换**。
-> 输入是 CellBuffer、Scene 还是 Document，由子接口在类型上钉死：
-> * backend/snapshot/*    ← CellBuffer
-> * backend/vector/*      ← Scene
-> * backend/structured/*  ← Document
-> 因此 backend 不需要认识 chart 类型（backend > chart 是禁止边）。
-
-- `class Backend`
-
-### `backend/snapshot/ansi_backend.hpp`
-
-> backend/snapshot/ansi_backend.hpp —— CellBuffer → 完整 ANSI 字节流
+> 三者都是"叠在数据之上"的辅助标记，共用 `PlotArea` 的数据 ↔ 格映射，并且一律
+> **裁剪在绘图区内**（不会画到轴标签上，也不会溢出画布）。
 >
-> **唯一**允许 include render/sgr 的 backend 文件（收窄边，见 TermchartModules.cmake）。
-> 一次性、无 diff、无 prev 状态、可重入；不自建 SGR——序列化规则改动只在 sgr.hpp。
+> 区域高亮的语义刻意做成"只改背景色"：终端里"高亮一个区间"应当是让原有数据
+> 换底色，而不是把数据涂掉。需要填充字符时才用 fill_char。
 
-- `class AnsiBackend final : public SnapshotBackend`
+- `class Canvas`
+- `enum class Orientation`
+- `struct ReferenceLine`
+- `struct HighlightBand`
+- `struct Annotation`
 
-### `backend/snapshot/backend.hpp`
+### `layout/auto_margin.hpp`
 
-> backend/snapshot/backend.hpp —— 快照物种子接口（CellBuffer → bytes）
+> auto_margin.hpp —— 由内容反推四边留白
 >
-> 快照导出是一次性的：无 diff、无 prev 状态、可重入。所有具体后端（ansi/text/
-> html_pre/json）都只是把同一个 CellBuffer 用不同字节流表达。
-
-- `struct SnapshotOptions`
-- `class SnapshotBackend : public Backend`
-
-### `backend/snapshot/html_pre_backend.hpp`
-
-> backend/snapshot/html_pre_backend.hpp —— CellBuffer → <pre> 包装的 HTML
+> 终端图表的留白不是美学问题，而是"标签放得下吗"的问题：y 刻度标签占左边、
+> x 刻度标签占下边、标题占上边、图例占右边。把这几项**显式建模**成输入再算，
+> 比在 chart 里散落一堆硬编码数字（然后每次换数据就压字）可靠得多。
 >
-> 只做最小转义（& < >），颜色/属性留白——需要彩色 HTML 用 backend/structured。
+> 口径：所有留白**向上取整到整格**（字符网格上没有半格），并保证每边至少为 padding。
 
-- `class HtmlPreBackend final : public SnapshotBackend`
+- `struct MarginInputs`
 
-### `backend/snapshot/json_backend.hpp`
+### `layout/axis.hpp`
 
-> backend/snapshot/json_backend.hpp —— CellBuffer + 属性 → 结构化 JSON
+> axis.hpp —— 坐标轴绘制（左 y 轴 / 下 x 轴）：轴体 + 刻度 + 数字标签 + 轴名
+
+- `class Canvas`
+- `class Sink`
+
+### `layout/box.hpp`
+
+> box.hpp —— 绘图区（PlotArea）：画布留白 + 数据↔格 比例尺
 >
-> 逐格序列化：码点、UTF-8 字符、前/背景（含 kind/index/rgb）、属性位掩码。
-> 供机器消费（比如把终端产物喂给前端做 diff 比对）。
+> 一个 PlotArea 把"画布尺寸 + 四边留白 + 数据域"固化成两个 LinearScale：
+> * x_scale_：数据 x → [inner.left, inner.right]
+> * y_scale_：数据 y → [inner.bottom, inner.top]（注意 y 反转，格坐标向下增长）
+> 于是 chart 只需 cell_of(x,y) 就能把任意数据点落到正确的格。
 
-- `class JsonBackend final : public SnapshotBackend`
+- `class PlotArea`
 
-### `backend/snapshot/png_screenshot.hpp`
+### `layout/canvas_sink.hpp`
 
-> backend/snapshot/png_screenshot.hpp —— CellBuffer → PNG 截图
+> canvas_sink.hpp —— 把布局落笔到字符格
 >
-> 复用 media/image/png_encode 的 encode_png（零依赖 stored deflate），不重复实现
-> PNG 编码。每个字符格映射为 cell_w×cell_h 的像素块：整块先填背景色
-> （Style 未设色用 ResolveOptions 的默认背景），非空格再整块覆盖前景色。
-> 前景是"块状示意"而非字形光栅化——逐字形渲染需要字体栅格化器，超出
-> 本后端职责（要带字形请走 protocol/ 的 sixel/kitty 路径）。
+> 行为与 Sink 化之前**逐字节一致**：同一对端点、同一个字符、同一个样式，
+> 调的都是同一个 Canvas 方法。它存在只是为了把 layout 的布局逻辑从
+> "必须持有 Canvas"里解耦出来，好让 SceneSink 复用同一份布局。
+
+- `class CanvasSink final : public Sink`
+
+### `layout/facet.hpp`
+
+> facet.hpp —— 纯几何的矩形划分（facet 布局）
 >
-> 注：继承 SnapshotOptions 里的 depth / trim_trailing_blank 对 PNG 无意义，
-> 保留只是为了共用快照物种的生命周期与 render_snapshot 便捷入口。
-
-- `class PngScreenshotBackend final : public SnapshotBackend`
-
-### `backend/snapshot/text_backend.hpp`
-
-> backend/snapshot/text_backend.hpp —— CellBuffer → 纯文本（无 SGR）
-
-- `class TextBackend final : public SnapshotBackend`
-
-### `backend/structured/backend.hpp`
-
-> backend/structured/backend.hpp —— 结构化物种子接口（Document → bytes）
+> 只做一件事：把一块矩形按 rows × cols 切成带间距的小矩形。**不建图、不画图**，
+> 也不认识 chart —— 调用方拿到 Rect 列表后自己决定每格画什么（这正是分面图与
+> 仪表盘拼版需要的原语，也让本文件可以被 GUI/布局层无条件复用）。
 >
-> 结构化导出把 Document（语义块）翻成 HTML/Markdown 等"带结构"的文本格式。
-> 输入是 Document 而非 chart：backend > chart 是禁止边，这就是它成立的原因。
+> 两个约定：
+> * 行优先：索引 row * cols + col，facet(0,0) 在左上角；
+> * 尺寸除不尽时，余数按"从左到右、从上到下"逐格 +1 分配，各格尺寸最多相差
+> 一格；分配后宽度或高度不足 1 格的格子返回空矩形（w 或 h 为 0），
+> 由调用方跳过 —— 不产生"看起来有其实画不下"的格子。
 
-- `struct StructuredOptions`
-- `class StructuredBackend : public Backend`
+- `struct FacetOptions`
 
-### `backend/structured/html_backend.hpp`
+### `layout/grid.hpp`
 
-> backend/structured/html_backend.hpp —— Document → HTML
+> grid.hpp —— 网格线（虚线），在刻度位置铺背景参照
 
-- `class HtmlBackend final : public StructuredBackend`
+- `class Canvas`
+- `class Sink`
 
-### `backend/structured/markdown_backend.hpp`
+### `layout/label.hpp`
 
-> backend/structured/markdown_backend.hpp —— Document → Markdown
+> label.hpp —— 轴名标签（轴下方的 x 轴名 / 轴左侧的 y 轴名）
 
-- `class MarkdownBackend final : public StructuredBackend`
+- `class Canvas`
+- `class Sink`
 
-### `backend/vector/backend.hpp`
+### `layout/label_avoid.hpp`
 
-> backend/vector/backend.hpp —— 矢量物种子接口（Scene → bytes）
+> label_avoid.hpp —— 标签避让（通用实现，位于 layout 层）
 >
-> 矢量导出把 Scene（非完备图形 IR）翻成某种向量格式。与 snapshot 不同，这里
-> 输入是**保留几何**的 Scene，因此能无损缩放（SVG viewBox / TikZ 坐标）。
-> 后端不做跨渲染模型转换：Scene 进来，字节流出去。
-
-- `struct VectorOptions`
-- `class VectorBackend : public Backend`
-
-### `backend/vector/eps_backend.hpp`
-
-> backend/vector/eps_backend.hpp —— Scene → EPS（PostScript 子集，EPSF-1.2）
+> 为什么在 layout 而不是 graph：图模块（L13）与图表模块（L12）都要用同一套避让
+> 规则，而它们只能向下依赖。把唯一实现放在 layout，上层转引即可 —— 否则同一条
+> "候选位顺序 + 不相交 + 不越界"的规则会各写一份，迟早分叉。
 >
-> 设计目标：与 svg_backend / pdf_backend 同款接口形态（Options + render + bytes()/str()）。
-> 范围：
-> * Scene 的子集：MoveTo / LineTo / RectOp (fill+stroke) / FillOp / StrokeOp /
-> TextOp（仅 ASCII / Helvetica 字族，不嵌入字体）/ ArcOp（以折线逼近）；
-> * 真彩 RGB（颜色类型 / PostScript rg/RG）；
-> * 单页（多页留给后续切片）。
+> 规则（与既有 graph 侧行为完全一致，gap 默认 1 即"紧贴锚点外侧一格"）：
+> * 候选顺序：右、左、上、下；
+> * 候选位必须不与 occupied 中任何矩形相交（半开区间，共边不算相交），
+> 且不越出左/上边界与可选的整体 bounds；
+> * 全部不可用时返回首选位并置 placed = false —— 调用方应**放弃绘制**，
+> 而不是硬画上去覆盖别人的内容。
+
+- `struct LabelBox`
+- `struct LabelAvoidOptions`
+- `struct LabelSlot`
+
+### `layout/layout.hpp`
+
+> layout.hpp —— 图表布局公共类型与工具
 >
-> 故意不写 / 未做（与 pdf_backend 一致）：
-> * 圆弧（ArcOp 以折线逼近，非原生圆弧算子）；贝塞尔（未做）；
-> * 位图嵌入（ImageOp 落白占位矩形，未内嵌位图）；
-> * 透明度 / 混合模式；字体嵌入（用标准字体零成本，但 ASCII only）。
+> layout/ 是 stage 3 的几何层：在 canvas（格粒度画布）之上做"轴/网格/图例/标题"
+> 的划分与绘制，本身不碰渲染管线（render 层更高，chart 不依赖 render）。所有
+> 绘制函数直接作用于 canvas::Canvas，与未来的 GUI 平行栈共用同一套几何。
+
+- `struct Margin`
+- `enum class Side`
+- `enum class HAlign`
+- `enum class VAlign`
+- `TERMCHART_API std::string format_tick(double value) noexcept`
+
+### `layout/legend.hpp`
+
+> legend.hpp —— 图例：色块 + 名称，水平排布在给定矩形内
+
+- `class Canvas`
+- `struct LegendEntry`
+- `struct LegendOptions`
+- `class Sink`
+
+### `layout/reference.hpp`
+
+> reference.hpp —— y 轴零线参考线 + 负区底色（SymLog 等跨零轴的视觉辅助）
 >
-> 实现说明：EPS 是 PostScript 子集，而 PDF 的内容流算子（M/L/re/f/S/B/rg/RG/w/
-> BT/Tf/Td/Tj/ET/q/Q）在 PostScript 里同样有效。因此本后端几乎逐行镜像 pdf_backend，
-> 只是去掉 xref / 对象表、改为 %!PS-Adobe 头 + %%BoundingBox 包裹。坐标系同样
-> 翻转（Scene y 向下 → PostScript y 向上 = height_pt_ - y）。
-
-- `struct EpsOptions`
-- `class EpsBackend final : public VectorBackend`
-
-### `backend/vector/latex_backend.hpp`
-
-> backend/vector/latex_backend.hpp —— CellBuffer → LaTeX（TikZ）
+> 设计：与 PlotArea 解耦——几何（inner 矩形）与映射（Scale）分开传，因此同一个
+> 实现既能服务 LinearScale，也能服务 SymLogScale（只要调用方把对应的 y_scale 传
+> 进来；PlotArea 当前只内置 LinearScale，SymLog 接线是另一件事）。
 >
-> 与 svg_backend 同款接口形态：Options 结构 + render 入口 + bytes()/str() 返回
-> 字符串 + 便捷函数 render_latex（对齐 render_vector / render_snapshot）。
-> 差异只在输入物种：按 backend/backend.hpp 的铁律"不做跨渲染模型转换"，
-> 快照导出的输入恒为 CellBuffer，因此这里不继承 VectorBackend（它的 render
-> 把输入钉死在 Scene），而是直接实现 Backend 生命周期。
+> 默认行为完全不变：这些函数只在「数据域确实含 0 / 含负数」时才落笔，且需调用方
+> 显式调用——不接就不画。零线是横向参考线（数据值 = 0 处），默认加粗（Attr::Bold）；
+> 负区底色给数据 < 0 的区域铺一层背景，便于在跨零轴上识别负数区。
+
+- `class Canvas`
+- `class Sink`
+
+### `layout/sink.hpp`
+
+> sink.hpp —— 布局落笔的抽象出口
 >
-> 映射口径：
-> * 坐标：格 (x, y) → TikZ (x, -y)；单位由 tikzpicture 的 x/y 选项定成
-> scale pt，y 翻转让第一行落在最上方（TikZ 坐标向上为正）。
-> * 非空格（空白格与宽字符续接格不输出）→ \node，文字经 LaTeX 转义。
-> * 横向连续的 U+2500（─）→ \draw 直线段（格中心连线）；
-> U+2588（█）→ \fill 实心矩形（左右各扩半格，视觉上无缝）。
-> * 颜色：Style 前景色经 color::resolve 解析成 RGB，用 xcolor 的
-> {rgb,255:red,R;green,G;blue,B} 模型内联；None 不发色键，沿用默认黑。
-
-- `struct LatexOptions`
-- `class LatexBackend final : public Backend`
-
-### `backend/vector/pdf_backend.hpp`
-
-> backend/vector/pdf_backend.hpp —— Scene → PDF（极简 PDF 1.4）
+> 为什么需要这层：轴、网格、标题、图例的**布局决策**（刻度落在第几列、
+> 标签怎么对齐、拐角画在哪一格）只应该有一份；但"落笔"的目标有两种：
+> * canvas::Canvas —— 终端字符格；
+> * Scene —— 矢量 IR（svg / pdf / 未来的交互层）。
+> 之前每个 draw_xxx 都直接吃 `canvas::Canvas&`，想导 Scene 就只能把布局
+> 逻辑抄一遍，两份实现对同一个刻度迟早会算出不一样的列——这正是
+> `canvas/scene_renderer.hpp` 开头警告的"两份解释会分叉"。
 >
-> 设计目标：与 svg_backend 同款接口形态（Options + render + bytes()/str()）。
-> 范围：
-> * Scene 的子集：MoveTo / LineTo / RectOp (fill+stroke) / FillOp / StrokeOp /
-> TextOp（仅 ASCII / Helvetica 字族，不嵌入字体）；
-> * 真彩 RGB（颜色类型 / PDF Color Operators rg/RG）；
-> * 单页（多页留给后续切片，初始只支持 1 页）；
-> * 文本流：仅 BaseFont / Helvetica（PDF 14 标准字体之一，零嵌入）。
+> 接口刻意按**语义**命名而不是按字符：
+> * put()  —— 字符艺术（角、刻度钩），只能以字符形式存在；
+> * text() —— 一段文本，起点是左上格；
+> * line() —— "这里有一条线"，用实线还是虚线由调用方按语义指定，
+> 至于最终是 ─ 还是盲文点，交给 sink 的实现决定。
+
+- `enum class LineStyle : std::uint8_t`
+- `class Sink`
+
+### `layout/title.hpp`
+
+> title.hpp —— 标题（居中/左/右对齐到给定矩形）
+
+- `class Canvas`
+- `class Sink`
+
+## math3d（层号未登记）
+
+### `math3d/camera.hpp`
+
+> camera.hpp —— 轨道相机 + 透视投影到画布坐标（header-only）
 >
-> 故意不写 / 未做：
-> * 圆弧（ArcOp 以折线逼近，非原生圆弧算子）；贝塞尔（未做）；
-> * 位图嵌入（ImageOp 落 1×1 白占位 XObject，未内嵌 PNG）；
-> * 透明度 / 混合模式；
-> * 字体嵌入（用标准字体零成本，但 ASCII only）。
+> 设计取舍：3D 渲染**不**自造 z-buffer/终端光栅器，而是把 3D 点投影到 2D 画布坐标
+> 后，作为 Scene 图元交给已有的 Scene→Canvas（braille/halfblock）管线。深度只用来
+> 决定着色（近亮远暗），得到可辨识的立体感而不重复造轮子。
 >
-> 输出：完整 PDF 字节流（%PDF-1.4 + objects + xref + trailer），可在浏览器/Acrobat 打开。
+> project() 返回的屏幕坐标即画布格坐标（左上为原点，y 向下），直接喂给 Scene 的
+> MoveTo/LineTo/RectOp 即可被 render_scene 消费。
 
-- `class TtfFont`
-- `struct PdfOptions`
-- `class PdfBackend final : public VectorBackend`
+- `struct Projected`
+- `struct Camera`
 
-### `backend/vector/svg_backend.hpp`
+### `math3d/mat4.hpp`
 
-> backend/vector/svg_backend.hpp —— Scene → SVG
-
-- `class SvgBackend final : public VectorBackend`
-
-### `backend/vector/svg_entities.hpp`
-
-> svg_entities.hpp —— SVG 序列化原语（转义 / 颜色 / 数字格式）
+> mat4.hpp —— 4×4 矩阵（header-only，行主序）
 >
-> header-only：纯函数，无状态。颜色复用 color/ 的调色板换算（from_index_16 /
-> from_index_256），因此 SVG 与终端两条路径对同一 Color 的观感一致。
+> 约定（与绝大多数图形教材一致）：矩阵 × 列向量。元素 m[r*4+c] 即第 r 行第 c 列。
+> `transform(p)` 计算 M·p（齐次 w=1）。投影链 = perspective · look_at，即
+> clip = perspective(look_at(p))。所有函数 constexpr，便于单测断言确定性结果。
+
+- `struct Mat4`
+
+### `math3d/vec3.hpp`
+
+> vec3.hpp —— 三维向量（header-only）
+>
+> 仅放 3D 投影真正需要的那几个运算；依赖 <cmath>，不引入 eigen/glm。
+> 约定：行主序矩阵 × 列向量（见 mat4.hpp），本文件只负责向量代数。
+
+- `struct Vec3`
+
+## math4d（层号未登记）
+
+### `math4d/camera4.hpp`
+
+> camera4.hpp —— 4D→3D 透视投影（header-only，"除以 W"的齐次除法）
+>
+> 这是 4D 管线第一阶段的世界→3D 相机：把 4D 相机架在第 4 轴（W）上、看向
+> 原点，对一个 Vec4 做透视除法，产出 math3d::Vec3（交给下游 chart3d 的 3D
+> 轨道相机做第二阶段 3D→2D）。与 math3d::Camera 的关系：后者吃 Vec3 出画布
+> 坐标，本结构吃 Vec4 出 Vec3——两者串起来就是完整的 4D→2D 链。
+>
+> 之所以返回 math3d::Vec3 而不是 math4d 自有类型：3D 向量的语义归 math3d，
+> 且下游（chart4d）本来就要把它喂给 math3d 的相机；math4d 与 math3d 同为 L3，
+> 该依赖方向被层号允许。
+
+- `struct Projected4`
+- `struct Camera4`
+
+### `math4d/mat5.hpp`
+
+> mat5.hpp —— 5×5 矩阵（header-only，行主序，4D 齐次坐标）
+>
+> 约定与 mat4.hpp 一致：矩阵 × 列向量。用 5×5（而非 4×4）是为了容纳 4D
+> 齐次坐标 (x,y,z,w,1)：`transform(p)` 计算 M·(x,y,z,w,1) 并取前四个分量，
+> 于是平移也落进同一个矩阵（与 mat4 的 w=1 齐次平移同思路）。所有函数
+> constexpr，便于单测断言确定性结果。
+>
+> 4D 旋转与 3D 的本质区别：3D 只有 3 个坐标轴、旋转发生在**轴正交的平面**里
+> （XY/XZ/YZ）；4D 有 4 个轴，任取两轴张成一个旋转平面，共 C(4,2)=6 个：
+> XY(0,1) XZ(0,2) XW(0,3) YZ(1,2) YW(1,3) ZW(2,3)。
+> 每个都是在对应二维子平面上嵌一个标准 2D 旋转、其余对角线为 1。
+
+- `struct Mat5`
+
+### `math4d/vec4.hpp`
+
+> vec4.hpp —— 四维向量（header-only）
+>
+> math3d::Vec3 的 4D 对应物。仅放 4D 投影真正需要的运算；依赖 <cmath>，
+> 不引入 eigen/glm。约定与 vec3.hpp 一致：行主序矩阵 × 列向量（见 mat5.hpp），
+> 本文件只负责向量代数。4D 没有叉积的直推（那是 7D 才有），故不提供 cross。
+
+- `struct Vec4`
+
+## media（层号未登记）
+
+### `media/encoder/gpa/bit_ops.hpp`
+
+> bit_ops.hpp —— 无状态、零格式依赖的基础整数原语。
+>
+> 只接受基础整数类型，返回基础整数类型；不持有 Context / State / CDF，
+> 不接收 AV1Block / HEVCBlock 之类的编码器专属结构。AV1 与 HEVC 的像素限幅
+> 语义在此统一为同一份实现，语法层仍各自保留调用点，避免改动码流基线。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-## dsl（L17）
+### `media/encoder/gpa/metrics.hpp`
 
-### `dsl/ast.hpp`
-
-> ast.hpp —— DSL 解析结果的中立模型（L17）
+> metrics.hpp —— 无状态失真度量原语（累加器类型由调用方决定）。
 >
-> 设计要点：AST **不依赖任何绘图类型**，但字段与 `graph::Graph` 一一对应，
-> 于是"方言 → AST → Graph"是一条没有信息损失的单向路（见 to_graph）。
+> AV1 与 HEVC 的内核循环在此统一，精度/溢出口径仍由调用方选 AccumType：
+> AV1 走 uint64_t，HEVC 的 4K 块走 long long。侧 stride 必须可分别指定——
+> 源图与重建缓冲的行距本来就不同，单 stride 模板套不进真实调用点。
+> 语义只含 diff 与累加，不夹带任何 band / RD 统计。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/encoder/i_encoder.hpp`
+
+> i_encoder.hpp —— 编码器统一接口：只负责「裸帧 → 码流」，不碰容器封装。
 >
-> 为什么不让方言直接吐 Graph：
-> 1. 同一张 AST 可以被吐成图、表格、树三种产物（table_markdown / csv_sniff 也要用）；
-> 2. 解析期的诊断需要带原文位置，而 Graph 里没有位置概念；
-> 3. 后续 DSL（plantuml / d2）的差异可以只在 AST 上体现，下游零改动。
+> 与 docs/design/registry.md 的统一模式一致：Creator + function-local static
+> instance()。gpa/ 下的纯数学核保持静态调用，不进注册表。
 
-- `enum class ArrowKind : std::uint8_t`
-- `struct AstAttribute`
-- `struct AstNode`
-- `struct AstEdge`
-- `struct TransparentStringHash`
-- `struct TransparentStringEqual`
-- `struct AstGraph`
+- `class IEncoder`
+- `class EncoderRegistry`
 
-### `dsl/css.hpp`
+### `media/image/bitmap.hpp`
 
-> css.hpp —— CSS 子集解析（L17）
+> bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
 >
-> 支持范围（明确列出）：类型选择器、`#id`、`.class`、`:focus`/`:hover`/
-> `:active`/`:disabled`、后代选择器（仅记录祖先名，匹配由上层按语义做）、
-> `--var: value` 变量与 `$var` 引用、层叠顺序（后出现者优先级更高）。
-> 不支持：@media、伪元素、属性选择器、calc()、嵌套规则、CSS Grid 语法。
+> 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 media/image/png 都
+> 面向它。通道数为 3（RGB）或 4（RGBA）；行按通道紧致对齐，row_bytes() 即步长。
+> 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
+> 纯值类型，列入 header_only。
 
-- `struct CssSelector`
-- `struct CssDeclaration`
-- `struct CssRule`
-- `struct CssSheet`
+- `class Bitmap`
 
-### `dsl/csv_sniff.hpp`
+### `media/image/bmp.hpp`
 
-> csv_sniff.hpp —— CSV 解析与列类型推断（L17）
+> bmp.hpp —— BMP 解码（自主实现，零依赖；输出 RGBA）
 >
 > 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ 自定义单字符 delimiter；表头可选（has_header=false 时列名为 col1..colN）
-> ✅ 引号字段 "..."：内含分隔符与换行；"" 表示一个引号；未闭合 → ParseError
-> ✅ 开头 UTF-8 BOM 跳过（首个列名不带 BOM）
-> ✅ 列类型推断：Boolean → Integer → Real → Date → Text；整列空 → Empty
-> ⛔ 认出但忽略：闭合引号后到分隔符/行尾的剩余字符按字面并入字段（宽松，不报错）；
-> 引号字段内的 CR/LF 原样保留
-> ⛔ 本切片不支持：多字符分隔符、注释行、`sep=` 指令、反斜杠转义
-> （CSV 只认引号翻倍）、delimiter 之外的方言自动识别
+> ✅ 文件头 'BM' + BITMAPINFOHEADER（40 字节）与后续更长的 V4/V5 头；
+> ✅ 位深 1 / 4 / 8（调色板，BI_RGB）、24（BGR）、32（BGRX 或 BITFIELDS）、
+> 16（BITFIELDS 或默认 RGB555）；
+> ✅ 压缩 0（BI_RGB）与 3（BI_BITFIELDS，带 3~4 个 DWORD 掩码）；
+> ✅ 行序 bottom-up（height 为正）与 top-down（height 为负）；
+> ✅ 行 4 字节对齐、调色板缺省色表（bpp ≤ 8 且 ciColors 为 0 时按 2^bpp 项）；
+> ⛔ 不支持：RLE4/RLE8 压缩（返回 Unsupported）、OS/2 的 12 字节旧头
+> （返回 Unsupported）、每通道超过 8 位的 16bpp 掩码组合（按能处理的
+> 掩码解析，掩码不连续/不覆盖时返回 ParseError）。
+> 错误：头结构非法/尺寸越界/掩码不可解析 → ParseError；魔数或压缩不支持 →
+> Unsupported。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/convert.hpp`
+
+> convert.hpp —— 位图与标量场的互转（GUI 与终端共用）
 >
-> 行/列策略：完全空白的行被跳过；推断时缺失的列按"空"计。
-> 类型判定顺序（先命中先定；列内所有非空样本须全部满足）：
-> Empty（无非空样本）→ Boolean → Integer → Real → Date → Text。
-> Boolean：true/false/yes/no/0/1（大小写不敏感）；
-> Integer：可选正负号 + 纯数字；Real：十进制 / 科学计数法；
-> Date：YYYY-MM-DD，可选 (空格|T) HH:MM(:SS)。
-> 样本前先裁剪首尾空白；sniff_rows==0 表示用全部数据行，否则只用前 N 个数据行。
+> 本文件是**规格清单之外的补充**，理由：GUI 侧的图片控件要把 RGBA 位图转成标量场
+> 再喂给 raster/（盲文/密度预览），终端侧的图像预览走的也是同一条转换。把唯一实现
+> 放在 image/ 里，比让每个上层各写一遍亮度公式可靠。
 >
-> 诊断：解析失败返回错误码，可选地把**首个**诊断写到 out_diagnostic；
-> 未闭合引号的位置指向**起始引号**。
-
-- `enum class ColumnType : std::uint8_t`
-- `struct ColumnProfile`
-- `struct CsvOptions`
-- `class TERMCHART_API CsvRowSink`
-
-### `dsl/d2.hpp`
-
-> d2.hpp —— D2 语法（L17）
+> 两点约定（刻意如此，别再"优化"）：
+> * 亮度用 Rec. 601 系数（0.299 / 0.587 / 0.114），**不做 gamma 校正** ——
+> GUI 与终端必须看到同一个亮度，加 gamma 只会让两边不一致且难以解释；
+> * alpha 不参与亮度，而是**乘进结果**：全透明像素在场里就是 0，
+> 不会因为"透明黑"而变成一块黑斑。
 >
-> ✅ 支持
-> `name: Type` 节点声明（`Type` 映射到图元形状，原值记进节点属性 `d2_shape`）
-> `name: { … }` 块：容器节点（属性 `container=true`），块内子节点记 `parent`
-> `label: 文字` / `shape: 圆` / `width|height|near|tooltip|icon|link|classes: v`
-> —— 作用于当前块（或顶层最近声明的节点）
-> `name.prop: value` 形式（同上，但显式指定节点）
-> 连接：`a -> b`、`a <- b`、`a -- b`（无箭头）、链 `a -> b -> c`、`a -> b: 标签`
-> `direction: right|left|up|down` → AstGraph::direction（LR/RL/BT/TB）
-> `style: { … }` 顶层样式块 → **对所有节点生效**（逐条落成节点属性 `style.<名>`）
-> `vars: { … }` 变量块 → 落进图级属性 `var.<名>`（目前只解析，**不做** `${}` 替换）
-> `classes: { 名字: { … } }` 类定义 → 落进图级属性 `class.<名>.<属性>`；
-> 被 `x.classes: 名字` 引用的节点自动套用该类样式
-> `x.style: { … }` 节点级样式块 → 逐条落成节点属性 `style.<名>`
-> ⛔ 认出但忽略：`#` 注释、未知键值对
-> ⛔ 不支持：`...` 常量节点、泛型 `**a**` 强调语法、SQL/class/markdown 等嵌入块、
-> `a -> b: { label: x }` 这种"边上的属性块"（按普通边解析，标签取不到）
+> 纯函数、无状态；列入 header-only 清单。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/decoder.hpp`
+
+> decoder.hpp —— 图像解码入口（按魔数识别格式后分发）
 >
-> 与 graphviz_dot 的关系：两者都是"文本 → 图"，但 D2 的**默认形状语义**不同
-> （`name: Type` 是形状声明而不是属性），因此不复用 DOT 的解析器。
-
-- `struct D2ParseOptions`
-
-### `dsl/dsl_registry.hpp`
-
-> dsl_registry.hpp —— 方言注册表（L17）
+> 为什么先"识别再分发"：调用方拿到的常常是一段来路不明的字节（剪贴板、文件、
+> 网络），先嗅探格式再交给对应解码器，比让每个解码器各自试一遍要清楚。
 >
-> 与 chart / raster / scale 注册表同构（docs/design/registry.md，五注册表统一模式）：
-> * `instance()` 用 **function-local static**，规避静态初始化顺序问题；
-> * 注册表不持有对象所有权，只持有**函数指针 + 字符串视图**（方言入口是纯函数）；
-> * 注册的唯一安全时机是 `App` 构造之前；`App` 构造时做浅拷贝快照并冻结；
-> * 内置方言由 `register_builtin_dsls()` 在静态初始化期登记（幂等，std::call_once 守卫）。
+> 目前 **PNG（自带 inflate）与 BMP（自带解析）是原生零依赖解码器**；JPEG / GIF /
+> WebP 走 vendored `stb_image`（可选依赖 `TERMCHART_ENABLE_STB_IMAGE`，默认关，
+> 关时如实 `Unsupported`）。所有"识别得出但无解码器"的情况都返回
+> `ErrorCode::Unsupported`，不做"猜着解"。解码器注册表等到第四种格式落地再引入
+> （与 raster/chart 同构），现在引入只会是空壳。
+
+- `enum class DetectedFormat : std::uint8_t`
+
+### `media/image/encode.hpp`
+
+> encode.hpp —— 统一位图编码分发器（自包含编码器入口）
 >
-> 与另四个注册表的差别：方言入口签名是"纯函数"，因此描述符是 trivially copyable 的，
-> 快照即一次 vector 拷贝——没有工厂对象生命周期问题。
+> 与现有 encode_png / encode_jpeg 同哲学：零外部依赖，每个编码器把 Bitmap 编码成
+> 完整文件字节流（std::string）。本文件只提供一个按格式分流的薄入口，新增格式
+> （WebP / GIF / MP4 / AVIF）只需：① 在 ImageFormat 追加枚举值；② 实现对应的
+> encode_* 函数（返回字节流）；③ 在 encode() 里加一个 case。既有 encode_png /
+> encode_jpeg 保持不变，对外契约不动。
+>
+> 视频/动画格式（GIF / MP4 / AVIF）走多帧重载 encode(std::span<const Bitmap>)，单帧
+> 重载会退化成 1 帧调用，二者共用同一入口。
 
-- `struct DslOptions`
-- `struct DslDescriptor`
-- `class DslRegistry`
-- `TERMCHART_API bool register_builtin_dsls() noexcept`
+- `enum class ImageFormat`
+- `enum class VideoCodec`
+- `enum class VideoEncodeMode`
+- `struct EncodeOptions`
 
-### `dsl/graphviz_dot.hpp`
+### `media/image/field.hpp`
 
-> graphviz_dot.hpp —— Graphviz DOT 语法（L17）
+> field.hpp —— 光栅器消费的标量强度场（FloatField）
+>
+> raster/ 的所有光栅器都把"连续标量场"当成输入：场里每格是一个 0..1 的强度
+> （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 media/image/bitmap.hpp
+> 的彩色像素缓冲），因此单独成文件，避免一个 bitmap.hpp 既当像素又当标量。
+> 纯值类型（无虚函数、无堆外状态），列入 header_only。
+
+- `class FloatField`
+
+### `media/image/gif_encode.hpp`
+
+> gif_encode.hpp —— 最小 GIF89a 编码器（自包含 LZW，支持多帧动画）
+>
+> 零外部依赖：自带调色板量化（median-cut，≤256 色）+ GIF LZW 压缩，输出合规的
+> GIF89a 字节流，任何解码器（ffmpeg / ImageMagick / 浏览器）都能读。多帧 frames
+> 经 opts.loop_count / delay_ms 控制循环与帧间隔，单帧退化为静态图；透明通道当前
+> 忽略（输出不透明 GIF）。公开接口与 encode_png / encode_jpeg / encode_mp4 同形。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/h264_encode.hpp`
+
+> h264_encode.hpp —— 自写 H.264（baseline AVC）编码器
+>
+> 零依赖：自己写 NAL/SPS/PPS/slice 语法、YUV 转换与码流封装，不调用 libx264/ffmpeg。
+> 当前实现为 **I_PCM 档**：每个宏块直接输出原始采样（无损、无变换/量化/熵编码），
+> 用最少的码流语法把整条 YUV→NAL→MP4 链路打通并能被 ffprobe 解码。帧内预测 +
+> 整数变换 + CAVLC 压缩档作为「高质量」第二阶段叠加，复用同一 NAL/容器骨架。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/hevc_encode.hpp`
+
+> hevc_encode.hpp —— 自写 HEVC（H.265, Main profile）编码器
+>
+> 零依赖：自己写 NAL/VPS/SPS/PPS/slice 语法、YUV 转换与码流封装，不调用 libx265/ffmpeg。
+> 三个档位：
+> Pcm   —— I_PCM 无损档，字节级稳定，作为 diag_hevc.py 的黄金回归基线；
+> Intra —— 阶段一真帧内压缩：35 种亮度模式逐 CU 决策 + 4x4 变换量化 + 残差 CABAC，
+> 三套系数扫描随模式切换，已通过 FFmpeg 软/硬解逐像素门禁；
+> Inter —— 阶段二帧间档：P 片真实现，Merge/AMVP + 1/4 像素插值（8-tap/4-tap）
+> + 可选双参考 L0=[POC-1,POC-2]（hevc_multi_ref）。整数/亚像素/多参考
+> 三条路径均经 ffmpeg 真解码 recon==dec 门禁，默认开关保字节级基线。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/jpeg_encode.hpp`
+
+> jpeg_encode.hpp —— 最小 baseline JPEG 编码器（8 位，3 通道 YCbCr 4:4:4，无隔行/无算术编码）
+>
+> 与 png_encode 同哲学：零外部依赖，自带 FDCT / 量化 / 霍夫曼，输出合规 JFIF 流，
+> 任何解码器（stb_image / Pillow / 浏览器）都能读。范围刻意最小：
+> * 顺序（sequential）baseline，非渐进（progressive）；
+> * 哈夫曼（Huffman）编码，非算术（arithmetic）编码；
+> * 3 个分量 Y/Cb/Cr，4:4:4 不子采样（最简单且不失色）；
+> * 标准量化表 + 标准 DC/AC 哈夫曼表（JPEG 规范 Annex K），按 quality 缩放。
+> 颜色：先 RGB → YCbCr（BT.601），每个 8×8 块独立编码；图像尺寸补到 8 的倍数。
+
+- `TERMCHART_API std::string encode_jpeg(const Bitmap& bitmap, int quality = 85)`
+
+### `media/image/mp4.hpp`
+
+> mp4.hpp —— MP4（ISO-BMFF）视频封装封装入口
+>
+> 零依赖：自己写 box 组装，不调用 libavformat/ffmpeg。把一串视频帧（Bitmap）按
+> EncodeOptions::video_codec 选内部码流编码器，再封装成可被标准播放器/ffprobe 读取的
+> MP4。video_codec=H264 / H265 走自写编码器；AV1 尚未实现——此时**显式返回空串**
+> （绝不静默降级成 H.264），可用 is_video_codec_supported() 预检。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/png.hpp`
+
+> png.hpp —— PNG 解码（8/16 位、非隔行；输出 RGBA）
+>
+> 与 png_encode.hpp 对称：编码器自带（零依赖），解码器也自带——同样是为了不把
+> zlib 变成硬依赖。解码器包含一个完整的 **inflate**（stored / 固定 Huffman /
+> 动态 Huffman 三种块），因此能读任意常规 PNG，而不只是本库自己写出的那种。
+>
+> 支持范围与刻意的限制（都在返回值里明确报错，不静默出错图）：
+> * 位深：1 / 2 / 4 / 8 / 16；
+> * 颜色类型：0 灰度、2 真彩、3 调色板、4 灰度+alpha、6 真彩+alpha；
+> * tRNS：调色板透明与"单一透明色"（灰度/真彩）都处理；
+> * **不支持隔行（Adam7）**：返回 `ErrorCode::Unsupported`；
+> * 16 位样本**取高字节**降为 8 位（终端与 GUI 都用不到 16 位深度）；
+> * 每个 chunk 的 CRC 都要对，错一个即返回 `ErrorCode::ParseError`。
+> 输出恒为 4 通道 RGBA（调用方要 RGB 用 `Bitmap::without_alpha()`）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/png_encode.hpp`
+
+> png_encode.hpp —— 最小 PNG 编码器（8 位 RGB / RGBA，非隔行）
+>
+> 为什么自带而不是用 libpng/zlib：本仓库的硬约束是"每个外部依赖都必须可缺失"
+> （`TERMCHART_ENABLE_PNG` 默认 OFF）。这里只实现 PNG 必需的最小集合：
+>
+> * CRC-32（IEEE 802.3）—— 每个 chunk 的校验字段；
+> * Adler-32 —— zlib 流尾校验；
+> * zlib 流里的 **stored（未压缩）deflate 块** —— 不需要字典与霍夫曼编码，
+> 体积比压缩版大约多 0.03%，但完全合规，任何解码器都能读。
+>
+> 将来接入真 deflate（或可选 zlib）时只换内部实现，公开接口不变。
+> 代价说清楚：stored 块的输出体积 ≈ 原始像素 + 每 65535 字节 5 字节开销，
+> 用于截图/内联图像足够，不适合当压缩格式用。
+
+- `TERMCHART_API std::uint32_t crc32(const std::uint8_t* data, std::size_t len) noexcept`
+- `TERMCHART_API std::uint32_t adler32(const std::uint8_t* data, std::size_t len) noexcept`
+- `TERMCHART_API std::string encode_png(const Bitmap& bitmap)`
+
+### `media/image/ttf_font.hpp`
+
+> ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
+> 贝塞尔轮廓光栅化 + glyph cache），输出 8-bit 灰度位图
 >
 > 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ 头部 `digraph [名字] {` / `graph [名字] {`（`strict` 前缀忽略）；`}` 收尾（缺失 → ParseError）
-> ✅ 方向：`rankdir=LR|TB|BT|RL` / `rankdir="LR"`，以及属性行 `graph [rankdir=LR]`
-> （值统一转大写写进 AstGraph::direction；DOT 默认 TB，故未写时留空，由渲染侧取默认）
-> ✅ 节点：`a;`、`a [label="文字", shape=box]`、多条属性列表 `a [k=v][k2="v2"]`
-> （`label`→AstNode::label；`shape` 认 box/ellipse/diamond/hexagon/cylinder/round，
-> 其余 shape 原样落进 AstNode::attributes，不静默丢弃）
-> ✅ 边：`a -> b`（有向）、`a -- b`（无向）、链 `a -> b -> c`、`a -> b [label="x"]`
-> （边属性 `style=dashed|dotted`→line_style="dashed"，`style=bold`→"thick"，
-> `dir=both`→ArrowKind::Both）
-> ✅ 并列节点集：`a -> {b c}`、`{a b} -> c`、`a -> {b c} -> d`（按笛卡尔积展开为多条边）
-> ⛔ 认出但**忽略**（不产生节点/边）：
-> `strict`；`graph/node/edge [attr]` 默认属性行（`graph` 行里的 rankdir 仍会被取用）；
-> `subgraph 名称 { … }` 块（块头与 `}` 被吞掉，块内语句按顶层继续解析，不建分组属性）；
-> `id = value` 形式的图属性赋值（仅 `rankdir` 有效，其余丢弃）
-> ⛔ **不支持**（不做或降级，且不假装支持）：
-> HTML 风格标签 `<…>`（会被当作标点拆散，含它的语句报 ParseError）；
-> 端口 `a:port`（端口被跳过、port 名丢失）；一个文件里多张图（只解析第一张）；
-> `->` 之外带属性语义的复杂边（如 `dir=none` 之外的方向微调）
->
-> 为什么这样切：DOT 的属性列表允许任意 k=v 且值可含空格/标点/中文，按 token 拼接极易出错，
-> 因此属性一律用**原文切片**读取（`[` 到配对 `]` 之间），再在切片上按逗号/等号切分——
-> 于是 `label="a -> b"` 这类"引号里长得像箭头"的内容天然不会被误解。
->
-> 诊断：失败返回解析器错误码（ParseError 语法错 / OutOfRange 超 max_nodes），
-> 可选地把首个诊断写到 out_diagnostic；任何路径都**不抛异常**。
+> ✅ sfnt 版本 0x00010000（TrueType）与 'true' 变体；'ttcf' 集合取第一个字体；
+> ✅ cmap format 4（BMP，含代理对段）与 format 12（全 Unicode），平台子表
+> 选择序：(3,10) > (3,1) > (0,x) > 任意 format 4/12；
+> ✅ glyf 简单轮廓（on/off 曲线 + REPEAT 旗标 + 隐含中点）与复合轮廓
+> （ARGS_ARE_XY_VALUES / 缩放矩阵 / 分量变换，深度上限 8，循环引用防护）；
+> ✅ loca 短/长格式（head.indexToLocFormat）；hhea 行高度量；hmtx 步进宽；
+> ✅ 光栅化：二次贝塞尔自适应展平 → 扫描线非零环绕 → 4x4 超采样 → alpha；
+> ✅ glyph cache：按（码点, 0.25px 量化后的尺寸）缓存位图。
+> ⛔ 不执行 hinting 字节码（指令区正确跳过但不执行）；不解析可变字体
+> （fvar/gvar）；不解析位图字形表（EBDT/CBDT → 该字形回退 .notdef）；
+> 不解析 OpenType CFF（'CFF ' 轮廓，无 'glyf' → load 即 Unsupported）。
+> 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
+> 复合轮廓过深或表长度声明溢出 → OutOfRange。
 
-- `struct DotParseOptions`
+- `struct TtfMetrics`
+- `struct TtfGlyph`
+- `struct GlyphOutline`
+- `class TtfFont`
 
-### `dsl/lexer.hpp`
+### `media/image/webp_decode.hpp`
 
-> lexer.hpp —— DSL 词法分析器（L17）
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/image/webp_encode.hpp`
+
+> webp_encode.hpp —— 自包含 VP8L lossless WebP 编码器（零依赖）
 >
-> 各 DSL（mermaid / dot / plantuml / d2）的**词法骨架是同一个**：
-> 标识符、字符串、数字、箭头、标点、换行、注释。差异只有两处，都以参数表达：
-> * 关键字集合（方言自定义）；
-> * 注释前缀（mermaid "%%"、dot "//" 与 "#"、plantuml "'"）。
+> 与 png_encode / jpeg_encode / gif_encode 同哲学：把 Bitmap 编码成完整文件字节流，
+> 不引入任何外部依赖。当前实现 v1：
+> · 单帧无损（无变换 / 无色彩缓存 / 平铺 8-bit 霍夫曼码 + 字面量像素）；
+> · 编码后字节流逐字节可由 ffmpeg 解码（codec=webp, 子流 vp8l）。
+> 后续增强（独立任务，不阻塞 v1 正确性）：频率自适应霍夫曼、LZ77 反向引用、
+> VP8X/ANIM 多帧动画、有损 VP8。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `media/io/file_sink.hpp`
+
+> file_sink.hpp —— 本地文件输出流。仅此文件包含具体文件系统逻辑。
+
+- `class FileSink final : public IByteSink`
+
+### `media/io/i_byte_sink.hpp`
+
+> i_byte_sink.hpp —— 抽象输出流：编码器只认这个接口，不认具体文件系统。
+>
+> C ABI 的两段式缓冲用 memory_sink；落盘用 file_sink。接口刻意保持极小，
+> 与 std::ostream 解耦，避免把 iostream 的 locale/异常语义带进媒体层。
+
+- `class IByteSink`
+
+### `media/io/memory_sink.hpp`
+
+> memory_sink.hpp —— 内存输出流：给 C ABI 两段式缓冲与单测用。
+
+- `class MemorySink final : public IByteSink`
+
+### `media/media.hpp`
+
+> media.hpp —— 媒体层门面：按注册名把裸帧编码为完整文件字节流。
+>
+> 底层 encode_* 保持原样，字节基线不变；本层只做注册表驱动的格式路由与容器
+> 能力查询。C ABI 与按字符串选格式的调用方都走这里，不再手写 if-else 分流。
+> 内置编码器由 register_all_builtin_codecs() 显式登记，不依赖静态初始化，
+> 因此静态链接不会被裁掉。
+
+- `void register_all_builtin_codecs()`
+
+### `media/video/muxer/i_video_muxer.hpp`
+
+> i_video_muxer.hpp —— 容器封装器接口与注册表。
+>
+> 与 EncoderRegistry 同样的模式，但这里管的是「容器」：png/jpeg/gif 单图，
+> mp4/ivf 多帧。C ABI 的字符串路由只需查这里，不再手写 if-else。
+
+- `enum class MuxKind : std::uint8_t`
+- `class IVideoMuxer`
+- `class MuxerRegistry`
+
+## network（层号未登记）
+
+### `network/http.hpp`
+
+> http.hpp —— HTTP/1.1 客户端（network 模块，L7）
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ http:// 明文与 https://（TLS 走 network/tls 注册表的后端，fail-loud）；
+> ✅ 代理：显式 `HttpOptions::proxy`（"http://h:p" / "socks5://h:p" / 裸 "h:p"）
+> 或**自动探测**（环境变量 HTTPS_PROXY/HTTP_PROXY/ALL_PROXY + NO_PROXY，
+> Windows 注册表系统代理 / macOS SystemConfiguration；都没有则直连）；
+> ✅ 请求：任意 method、自定义头、请求体（Content-Length 自动补）；
+> ✅ 响应：状态行 + 响应头 + 响应体；体长按 Content-Length / chunked /
+> 读到连接关闭三种规则解析（HEAD 与 204/304 按规范不收体）；
+> ✅ 重定向：301/302/303/307/308 跟 Location（默认上限 5 次；303 降为 GET）；
+> ✅ 每请求独立连接，发 `Connection: close`（库内不做连接池——图表库的
+> 拉取场景一次一个 URL，池化是纯负担）；
+> ⛔ 不支持：HTTP/2、Cookie 管理、摘要认证、请求体流式分块上传、
+> 非 ASCII 头的原始字节透传（按 std::string 收）。
+> 代理语义（分级 fail-loud）：
+> * 显式配了代理却连不上/隧道建不起 → **报错**（不静默回落直连）；
+> * 探测来的代理（环境变量/系统设置）不可用 → warn 后回落直连
+> （代理是可选加速路径，直连是正确默认行为，curl/requests 同款行为）。
+> 错误：连接失败 IoError；TLS 后端缺失/握手失败 Unsupported / IoError；
+> 响应超限 OutOfRange；协议解析失败 ParseError。
+
+- `struct Uri`
+- `struct Request`
+- `struct Response`
+- `struct HttpOptions`
+
+### `network/socket.hpp`
+
+> socket.hpp —— 跨平台 TCP socket 抽象（network 模块，L7）
+>
+> 平台差异全部落在 src/network/socket_posix.cpp 与 socket_win32.cpp，
+> 公开头**没有任何 #ifdef**（与 term/terminal.hpp 同哲学）。
 >
 > 契约：
-> * **永不抛异常**；非法输入产出 TokenKind::Invalid 并带位置，由 parser 决定是否致命；
-> * 位置（行列）从 1 开始，用于诊断信息，不参与语义；
-> * 长度为 0 的 token 只可能是 End（防止调用方死循环）。
+> * 不抛异常：失败返回 Result（IoError / PlatformError / InvalidArgument）；
+> * connect 超时由 poll/select **显式实现**（非阻塞 connect + 等待 + 恢复阻塞）
+> ——SO_SNDTIMEO 在 Linux 上对 connect() 无效，不能靠它；
+> * 单次读/写超时经 SO_RCVTIMEO / SO_SNDTIMEO 实现；
+> * DNS 解析（域名 → 地址）在 connect 内完成（进程级 TTL 缓存，见
+> src/network/dns_cache.cpp），调用方无需自己 getaddrinfo；
+> * 移动语义（PIMPL），拷贝删除——一个 socket 只有一份底层句柄。
 
-- `enum class TokenKind : std::uint8_t`
-- `struct Token`
-- `class KeywordSet`
-- `struct LexerOptions`
-- `class Lexer`
+- `struct SocketOptions`
+- `class TcpSocket`
 
-### `dsl/mermaid.hpp`
+### `network/tls/backend.hpp`
 
-> mermaid.hpp —— Mermaid 总入口（L17）
+> backend.hpp —— TLS 后端抽象接口（network/tls，L7）
 >
-> 职责只有两件：
-> 1. **识别**首行指令，判断这是哪种图（docs/guide/dsl_reference.md 的表格口径）；
-> 2. 分发到对应方言解析器。
+> 可插拔契约（与 raster/chart/scale 注册表同构，见 docs/design/registry.md）：
+> * 内置后端（network/tls/builtin/，自主实现）与第三方后端（BearSSL/mbedTLS…）
+> 实现同一接口，经 TlsRegistry 注册，调用方按名字取用；
+> * 命名项缺失时**显式报错**（fail-loud），不静默降级——请求 "builtin" 而
+> 未链接该后端即 Unsupported，绝不偷偷退回明文；
+> * 后端只做"客户端 TLS 记录层"：握手 + 加解密读写 + close_notify。
+> 证书链验证由后端负责（hostname 同时用于 SNI 与主机名校验）。
+
+- `class TlsBackend`
+
+### `network/tls/registry.hpp`
+
+> registry.hpp —— TLS 后端注册表（可扩展、构造期冻结）
 >
-> 分发去处的产物类型不同，这是刻意的：
-> flowchart / classDiagram / stateDiagram → `AstGraph`（可 to_graph 落到 graph::Graph）
-> sequenceDiagram                        → **不在这里**：序列图是时间轴模型，
-> 见 mermaid_sequence.hpp 的 `parse_sequence()`；本入口对它返回 `Unsupported`
-> 并在诊断里说明原因，**绝不假装解析成功**。
+> 与 raster/registry.hpp 同构（docs/design/registry.md 的口径）：
+> * instance() 一律 function-local static；
+> * 构造后只读（拷贝/赋值删除）；注册的唯一安全时机是 App 构造前；
+> * 注册的是**工厂**（每次 create 给新实例），不是原型；
+> * 查询：supports(name) / create(name)；未知名字返回 nullptr，
+> 由调用方显式报错（fail-loud，不静默降级——绝不偷偷退回明文）。
+
+- `class TlsRegistry`
+
+### `network/tls/schannel.hpp`
+
+> schannel.hpp —— Windows 原生 TLS 后端（SChannel / Schannel SSP）
 >
-> 自动识别规则（首个非空、非注释行）：
-> flowchart / graph   → Flowchart
-> sequenceDiagram     → Sequence
-> classDiagram        → Class
-> stateDiagram(-v2)   → State
-> 其它                → Unknown（由调用方决定是报错还是继续探测别的方言）
-
-- `enum class MermaidDiagram : std::uint8_t`
-- `struct MermaidOptions`
-
-### `dsl/mermaid_class.hpp`
-
-> mermaid_class.hpp —— Mermaid classDiagram（L17）
+> 平台后端之一（另一支是 OpenSSL，随可选依赖编译）：
+> * 实现 TlsBackend（握手 + 记录层加解密 + close_notify）；
+> * 一个后端实例服务**一条连接**（握手掌状态 CtxtHandle 在实例里）——
+> 每次 create() 拿新实例，勿跨连接复用；
+> * 证书链与主机名**手动验证**（SCH_CRED_MANUAL_CRED_VALIDATION +
+> CertGetCertificateChain / CertVerifyCertificateChainPolicy(SSL)），
+> 失败即握手失败，绝不接受"链错了但握手过了"的连接；
+> * 注册：registry.cpp 构造注册表时直接把本后端登记进去（显式引用
+> create_backend，避免"静态库里无人引用的 TU 被链接器丢弃"陷阱）；
+> register_backend() 留给需要显式控制注册时机的调用方。
 >
-> 类图是"图 + 节点内容"，因此产物仍是 `AstGraph`：
-> * 类 = 节点，类体与方法逐行原文进节点属性 `member`（多条）；
-> * 关系 = 边，**语义写进边属性 `relation`**：inheritance / composition /
-> aggregation / association / dependency / realization；
-> * 布局仍交给 `graph::layout`，渲染交给 `graph/diagrams`（本层不画东西）。
+> 已知环境限制：**已无**。2026-10-21 修复了此前被误判为"沙箱策略限制"的真 bug：
+> MinGW-w64 的 schannel.h 结构体已是 V4（含 dwCredFormat），但 SCH_CRED_VERSION
+> 宏仍停留在 0x00000002；SChannel 对 dwVersion 精确匹配，传 2 会被
+> AcquireCredentialsHandleW 以 SEC_E_UNKNOWN_CREDENTIALS（0x8009030D）拒绝，
+> 导致**所有** https 握手失败（不止沙箱——真机同样命中）。修复为显式传 4。
+> 若未来再遇该错误码，先查 dwVersion，勿再归因于环境。
+
+- `TERMCHART_API void register_backend() noexcept`
+
+## plugin（层号未登记）
+
+### `plugin/dynamic.hpp`
+
+> dynamic.hpp —— 动态库加载（可选能力）
 >
-> ✅ 支持
-> `classDiagram` 头部；`direction LR`
-> `class 名称`、`class 名称 { … }`、`class 名称 as 别名`、`class 名称["显示名"]`
-> `A <|-- B`、`A --|> B`、`A *-- B`、`A o-- B`、`A --> B`、`A ..> B`、`A ..|> B`
-> `A --> B : 标签`、`A "1" --> "*" B`（多重度进边属性 `from_multiplicity` / `to_multiplicity`）
-> `A : +成员()`（单行成员补写）
-> `<<interface>>` / `<<abstract>>` 构造型 → 节点属性 `stereotype`
-> ⛔ 认出但忽略：`note for`、`style`/`classDef`/`class` 着色语句、`namespace`/`package`（记 `namespace` 属性）
-> ⛔ 不支持：泛型 `~T~` 的语义解释（原文保留在成员文本里）、关系方向的双箭头细节
+> 平台差异全部落在 src/plugin/dynamic.cpp（公开头里没有 #ifdef，与 term/ 的
+> 平台隔离约定一致）。本模块是**可选能力**：静态插件与注册表路径不依赖它，
+> 在禁用动态加载的环境下照常工作。
 >
-> 方向语义（最容易搞反，测试锁死）：
-> `A <|-- B` → B 继承 A，边 from=B to=A（三角指向父类 A）
-> `A --|> B` → A 继承 B，边 from=A to=B
+> 入口点约定：动态库导出
+> extern "C" const termchart::plugin::Manifest* termchart_plugin_entry();
+> 返回**静态存储期**的 Manifest（不得为 nullptr）；宿主据其 name/version
+> 决定是否加载。Manifest 指向宿主不会修改的静态数据，因此指针语义安全。
 
-- `struct ClassParseOptions`
+- `class DynamicLibrary`
 
-### `dsl/mermaid_flow.hpp`
+### `plugin/loader.hpp`
 
-> mermaid_flow.hpp —— Mermaid flowchart 语法（L17）
+> loader.hpp —— 静态插件注册与加载
 >
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ 头部 `flowchart TD` / `graph LR` / `graph G { }`（图名与方向）
-> ✅ 节点：裸引用 `A`、`A[标签]`、`A(标签)`、`A([标签])`、`A((标签))`、
-> `A{标签}`、`A{{标签}}`、`A>标签]`
-> ✅ 边：`-->` `---` `-.->` `-.-` `==>` `===` `<-->` `--x` `--o`
-> ✅ 边标签两种写法：`A -->|文字| B` 与 `A -- 文字 --> B`
-> ✅ 边链：`A --> B --> C`
-> ✅ 子图：`subgraph 名称` … `end`（子图名记为节点属性 `group`，不做嵌套布局）
-> ⛔ 忽略但**不报错**的指令：`classDef` / `class` / `click` / `style` / `linkStyle` /
-> `direction`（后者的值仍会被记录到 AstGraph::direction）
-> ⛔ 本切片不支持的：节点 `:::class` 后缀、`&` 并列节点、`--o`/`--x` 的
-> 方向语义细节（统一按 AtTarget 处理）
+> 两种静态供给方式：
+> 1. 直接向 PluginRegistry::instance().add(...) 登记描述符；
+> 2. 用 add_static(bootstrap) 登记"引导函数"（往下游注册表做一次性注入、
+> 一次性初始化），由 load_static_plugins() 统一执行。
 >
-> 诊断：解析失败返回解析器的错误码，可选地把首个诊断写到 out_diagnostic。
-
-- `struct FlowchartParseOptions`
-
-### `dsl/mermaid_sequence.hpp`
-
-> mermaid_sequence.hpp —— Mermaid sequenceDiagram（L17）
+> 引导函数只执行一次（执行后即移出队列，失败的也不重试）：重复调用
+> load_static_plugins() 只会执行新登记的引导。
 >
-> **为什么这里不是 AstGraph**：序列图的时间轴语义（消息顺序、激活、生命线）
-> 无法用"节点 + 边"无损表达——硬塞进去会得到一个既不是图、也不能画序列图的
-> 半成品。这与本库对"三物种后端不做跨渲染模型转换"的态度一致：
-> 模型不匹配就承认，不硬套。
+> 图表插件：register_chart_plugin() 把"一个 Chart 工厂"包装成插件——
+> 加载时把工厂注入 chart::ChartRegistry，同时插件本身可按名字 create()。
+> chart::Chart 的子类即可注册（examples/31"注册自定义图表"走这条路）。
+> plugin(L19) → chart(L12) 的依赖由分层规则允许：插件的本质就是往
+> L12–L18 的注册表里注入能力。
+
+- `class ChartPlugin final : public Plugin`
+- `TERMCHART_API bool register_chart_plugin(std::string_view name, std::string_view version, ChartFactory factory)`
+- `TERMCHART_API bool add_static(BootstrapFn bootstrap)`
+- `TERMCHART_API std::size_t load_static_plugins() noexcept`
+
+### `plugin/manifest.hpp`
+
+> manifest.hpp —— 插件元数据
 >
-> 因此本方言导出**自己的类型** `AstSequence`，并且**不登记进 DslRegistry**
-> （注册表的契约是 `Result<AstGraph>`，见 dsl_registry.hpp）。序列图渲染器落地时
-> 直接消费 `AstSequence` 即可，不需要改动本层。
+> 纯值类型：可拷贝、可比较。注册表快照（App 构造期冻结）就是一次深拷贝，
+> 因此 Manifest 不持有任何句柄或引用。
+
+- `struct Manifest`
+
+### `plugin/plugin.hpp`
+
+> plugin.hpp —— 插件基类与插件注册表（L19）
 >
-> ✅ 支持
-> `sequenceDiagram` 头部
-> `participant A as 别名` / `actor A` / `database A`
-> `A->>B: 文本`、`A-->>B: 文本`（虚线）、`A-)B`（开口）、`A-xB`（叉）、
-> `A->B` / `A-->B`（无箭头），后接 `+` / `-` 的激活简写
-> `activate A` / `deactivate A`（记到**上一条消息**的 `activate`/`deactivate`）
-> `Note left of A: 文本` / `Note right of A: …` / `Note over A,B: …`
-> `loop`/`alt`/`else`/`opt`/`par`/`critical`/`rect`/`break` 块语句：块标签、嵌套深度、
-> 分支（alt 的 else / par 的 and）以及每条消息的归属都进 AST（见 SequenceBlock）
-> `%%` 注释
-> ⛔ 认出但忽略：`autonumber`、`title`、`box`、`link`、`links`、`create`/`destroy`
-> 参与者、`participant` 的样式参数
-> ⛔ 不支持：递归激活栈的精确配对
+> 注册时序协议（与 chart / raster / scale / dsl 注册表同构，docs/design/registry.md
+> 的统一模式；api/quick.hpp 顶部"注册时机另有协议"指的就是这一条）：
+> * PluginRegistry::instance() 是 **function-local static**，规避静态初始化顺序问题；
+> * 注册的唯一安全时机是 **App 构造之前**（单线程）：App 构造时对注册表做
+> 浅拷贝快照并冻结，之后注册的插件对已构造的 App 不可见；
+> * 注册的是**工厂而非实例**：create() 每次返回新实例，生命周期归调用方，
+> 没有原型 clone、没有共享所有权；
+> * 本注册表不跨线程：注册与创建都假定发生在宿主线程（跨线程数据走
+> app/post.hpp，不经过注册表）。
 
-- `enum class MessageKind : std::uint8_t`
-- `struct SequenceParticipant`
-- `struct SequenceBranch`
-- `struct SequenceBlock`
-- `struct SequenceMessage`
-- `struct SequenceNote`
-- `struct AstSequence`
-- `struct SequenceParseOptions`
+- `class Plugin`
+- `struct PluginDescriptor`
+- `class PluginRegistry`
 
-### `dsl/mermaid_state.hpp`
+## protocol（层号未登记）
 
-> mermaid_state.hpp —— Mermaid stateDiagram（L17）
+### `protocol/detect.hpp`
+
+> detect.hpp —— 从环境变量探测终端支持的图像协议
+
+- `TERMCHART_API ProtocolCaps detect_protocol_caps() noexcept`
+
+### `protocol/fallback.hpp`
+
+> fallback.hpp —— 图像协议降级：能力 → ProtocolKind
 >
-> 状态机天然是**图**（状态=节点、迁移=边），因此本方言的产物就是 `AstGraph`，
-> 可以直接 `to_graph()` 落到 `graph::Graph` 复用分层布局与正交路由。
+> 与 raster/auto_select 同一套思路：能力以扁平布尔传入，协议层不依赖 term/。
+
+- `struct ProtocolCaps`
+- `TERMCHART_API ProtocolKind pick_protocol(const ProtocolCaps& caps) noexcept`
+
+### `protocol/halfblock_image.hpp`
+
+> halfblock_image.hpp —— 真彩半块字符图像（任何 24-bit 终端可用的降级）
 >
-> ✅ 支持
-> `stateDiagram` / `stateDiagram-v2` 头部、`direction LR` 等方向
-> `A --> B`、`A --> B : 事件[守卫]/动作`、`A -- B`（等价于 -->）
-> `[*] --> A`（A 记为初始态，节点属性 `initial=true`）
-> `A --> [*]`（A 记为终态，节点属性 `final=true`）
-> `state X { … }` 组合态：X 记 `composite=true`，块内状态记 `parent=X`（不做嵌套布局）
-> `state X as 显示名`、`state "显示名" as X`
-> `note left of X : …` / `note right of X : …` → 节点属性 `note`
-> ⛔ 认出但忽略（不影响图结构）：`note` 的其它形态、`classDef`/`class`/`style`/`click`
-> ⛔ 不支持：`--` 上的并发区域（`--` 分行）、`<<choice>>`/`<<fork>>` 等构造型语义
+> 每格塞 2 个像素：上像素当前景、下像素当背景，字符恒为 ▀（U+2580）。
+> 于是 1 格 = 1×2 像素，观感接近位图，且不需要任何图形协议。
 
-- `struct StateParseOptions`
+- `class HalfBlockProtocol final : public Protocol`
 
-### `dsl/parser_base.hpp`
+### `protocol/iterm2_inline.hpp`
 
-> parser_base.hpp —— 递归下降解析框架（L17）
+> iterm2_inline.hpp —— iTerm2 内联图像协议（OSC 1337）
 >
-> 所有方言共用同一套"读 token 的手感"：peek/advance/match/skip_line + 诊断记录。
-> 设计取向（与 core/error.hpp 的错误策略一致）：
-> * 解析**不抛异常**：错误记录进 ParseDiagnostic，由方言入口转成 Result 的错误码；
-> * 只保留**第一个**错误（后续错误往往是它引发的连锁噪声）；
-> * 关键不变量：任何循环都必须保证 index 前进，否则 fuzz 输入会让解析器挂死。
-
-- `class ParserBase`
-
-### `dsl/plantuml.hpp`
-
-> plantuml.hpp —— PlantUML 类图语法（L17）
+> iTerm2（及其兼容终端 WezTerm 等）只认 **PNG** 负载：原始 RGBA 不会被识别，
+> 因此本编码器建立在内置的 media/image/png_encode 之上。
 >
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ 包裹：`@startuml [名字]` … `@enduml`（任一端缺失 → ParseError）
-> ✅ 注释：`'` 行注释、单行 `/' … '/` 块注释（多行块注释见"不支持"）
-> ✅ 类声明：`class 名称`、`class 名称 as 别名`、`class 名称 { …体… }`，
-> 另把 `interface` / `enum` / `abstract class` 当同类处理（都建一个节点）
-> ✅ 类体：`{` … `}` 内**每一行原文**落进该节点 attributes（键 "member"，可多条），
-> **不解析**成员语法（可见性/类型/方法一律原样保留）
-> ✅ 关系：`-->`、`--`、`--|>`、`<|--`、`..>`、`..|>`、`*--`、`o--`（另收 `--*`/`--o`/`<|..`）
-> —— 语义写进 AstEdge::attributes 键 "relation"：
-> inheritance / composition / aggregation / association / dependency；
-> 虚线（`..`）写进 AstEdge::line_style="dashed"；箭头统一用 ArrowKind；
-> `A <|-- B` 这类"箭头在左端"的写法会**交换** from/to（B 继承 A ⇒ from=B,to=A）
-> ✅ 关系标签 `A --> B : label`（取 `:` 到行尾的原文）
-> ✅ 多重度 `A "1" --> "*" B`（写进 edge attributes 键 from_multiplicity / to_multiplicity）
-> ⛔ 认出但**忽略**（不改变图结构）：`note`（单行 `note … : …` 与块 `note …`/`end note`）、
-> `skinparam`、`title`/`caption`/`legend`、`package`/`namespace` 块头（块内语句仍按顶层解析）、
-> 以及一切既不是类声明也不是已识别关系的行——**整行跳过、继续**
-> ⛔ **不支持**：多行 `/' … '/` 块注释（词法层按行注释处理，内部行会被当作未识别行）、
-> 泛型 `Foo<T>`、构造型 `<<…>>`、`hide/show` 的过滤语义、组件/时序/活动等其他 PlantUML 图族
+> 序列形状（BEL 结束）：
+> ESC ] 1337 ; File = inline=1;size=<PNG字节数>;width=<w>px;height=<h>px : <base64> BEL
 >
-> 为什么宽松：PlantUML 方言极杂且大量语法与布局有关。这里只承诺"类图的关系骨架"，
-> 其余一律不猜——**认不出就整行跳过**，绝不让未识别的行静默改变已解析出的节点/边。
+> 与 sixel/kitty 一致，编码结果不含光标定位——放哪儿由调用方决定。
+
+- `class Iterm2Inline final : public Protocol`
+
+### `protocol/kitty_graphics.hpp`
+
+> kitty_graphics.hpp —— Kitty 图形协议（ESC_G，原始 RGBA/RGB + base64 分块）
+
+- `class KittyProtocol final : public Protocol`
+
+### `protocol/protocol.hpp`
+
+> protocol.hpp —— 终端图形协议抽象基类
 >
-> 诊断：失败返回解析器错误码（ParseError 语法错 / OutOfRange 超 max_nodes），
-> 可选地把首个诊断写到 out_diagnostic；任何路径都**不抛异常**。
-
-- `struct PlantUmlParseOptions`
-
-### `dsl/table_markdown.hpp`
-
-> table_markdown.hpp —— GitHub-Flavored Markdown 管道表格（L17）
+> protocol/ 只负责一件事：把 termchart::media::image::Bitmap **编码成可写入终端的字节流**。
+> 它不做布局、不移动光标、不写 stdout——定位由调用方决定。于是同一张位图可以
+> 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 >
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ 表头行 + 分隔行（`---` / `:---` / `---:` / `:---:`）+ 若干数据行
-> ✅ 行首尾的 `|` 可省；单元格前后空白被裁剪
-> ✅ 单元格内 `\|` 还原为字面 `|`；反引号代码段内的 `|` 不作列分隔
-> ✅ 对齐信息（None/Left/Center/Right）经 TableAlignment 出参返回
-> ⛔ 认出但忽略：除 `\|` 与 `\\` 外的反斜杠转义按原文保留，不做解释；
-> 未闭合的反引号按普通文本处理（不报错）
-> ⛔ 本切片不支持：HTML `<table>`、单元格内换行、colspan/rowspan、嵌套表格
->
-> 列数策略：**以表头列数为准**。数据行多出的列被裁剪、缺失的列补空串；
-> 分隔行必须与表头列数一致，否则按解析错误处理（GFM 要求相等）。
-> 表格在首个空行或首个不含 `|` 的行处结束。
->
-> 诊断：解析失败返回错误码，可选地把**首个**诊断写到 out_diagnostic。
+> 注：iTerm2 内联图像只认 PNG 负载（原始 RGBA 不被识别），其编码器
+> （protocol/iterm2_inline.hpp）建立在内置的 media/image/png_encode 之上。
 
-- `struct TableAlignment`
-- `struct MarkdownTableOptions`
+- `enum class ProtocolKind`
+- `struct ProtocolOptions`
+- `class Protocol`
+- `TERMCHART_API const char* protocol_name(ProtocolKind kind) noexcept`
 
-## widget（L18）
+### `protocol/sixel.hpp`
+
+> sixel.hpp —— DEC sixel 编码器（DCS 0;0;0q … ST）
+
+- `class SixelProtocol final : public Protocol`
+
+## raster（层号未登记）
+
+### `raster/ascii.hpp`
+
+> ascii.hpp —— 密度字符 1×1 光栅器（最朴素、零依赖）
+>
+> 用 . : - = + * # % @ 把强度映射成由淡到浓的 ASCII 字符。适合纯文本环境、
+> 不能显示块字符的终端，以及 golden 快照的可读对照。
+
+- `class AsciiRasterizer final : public Rasterizer`
+
+### `raster/auto_select.hpp`
+
+> auto_select.hpp —— 按终端能力自动挑光栅器
+>
+> 注意：本文件**不**依赖 term/（term 是更高层），能力以扁平布尔传入，与
+> TerminalCaps 解耦——这样光栅器层就能在不知晓终端对象的情况下完成选择。
+
+- `struct RasterCaps`
+- `TERMCHART_API RasterKind pick_raster(const RasterCaps& caps, RasterKind preferred = RasterKind::Braille) noexcept`
+
+### `raster/block.hpp`
+
+> block.hpp —— 八级竖条 1×1 光栅器
+>
+> 每格按平均强度取 1/8 高度的填充块（▁▂▃▄▅▆▇█）。分辨率最低但零子像素开销，
+> 适合大色块、进度条、密度概览。invert 翻转强度（照片负片）。
+
+- `class BlockRasterizer final : public Rasterizer`
+
+### `raster/braille.hpp`
+
+> braille.hpp —— 盲文 2×4 子像素光栅器（分辨率最高）
+>
+> 每个终端格 = 2 列 × 4 行的点阵，点亮的点拼成 U+2800 系盲文字形。子像素→点
+> 位的几何约定全部在 detail/braille_table.hpp，本文件只做"采样 + 查表"。
+
+- `class BrailleRasterizer final : public Rasterizer`
+
+### `raster/halfblock.hpp`
+
+> halfblock.hpp —— 半块 1×2 光栅器（上下双色）
+>
+> 一个格 = 上、下两半。▀ 上半亮、▄ 下半亮、█ 全亮、空格全灭。因为半块字符让
+> 上/下两半分别取前景/背景，单格即可表现两种颜色——这是比盲文更"彩色"的选择。
+
+- `class HalfBlockRasterizer final : public Rasterizer`
+
+### `raster/quadrant.hpp`
+
+> quadrant.hpp —— 象限块 2×2 光栅器
+>
+> 一个格 = 2×2 子像素。标准象限块字符（U+2596–U+259F）只覆盖 10 种图案，
+> 缺 3 点亮的组合，所以那种情况改画"唯一的熄灭象限"为熄灭色、其余为点亮色——
+> 视觉效果等同 3 点亮。几何与点位约定见 src/raster/quadrant.cpp 的映射表。
+
+- `class QuadrantRasterizer final : public Rasterizer`
+
+### `raster/rasterizer.hpp`
+
+> rasterizer.hpp —— 子像素光栅化基类与公共契约
+>
+> 终端字符是低分辨率网格，但一个字符格能塞下多个"子像素"：盲文 2×4、半块 1×2、
+> 象限 2×2。光栅器把一个标量场（termchart::media::image::FloatField）压进这种子像素网格，产出
+> CellBuffer——同一份场，换光栅器就是换分辨率/风格，GUI 控件与终端后端复用同一套。
+>
+> 不变量：
+> * rasterize 无副作用、不抛异常、不写 stdout；
+> * 输出的 CellBuffer 尺寸 = field / (subpixel_w, subpixel_h)；
+> * 单色光栅器：点亮处用 opts.fg，熄灭处用 opts.bg（invert 交换二者并反相）。
+
+- `enum class RasterKind`
+- `struct RasterOptions`
+- `class Rasterizer`
+- `TERMCHART_API const char* raster_name(RasterKind kind) noexcept`
+
+### `raster/registry.hpp`
+
+> registry.hpp —— 光栅器注册表（可扩展、构造期冻结）
+>
+> 用 function-local static 的 instance() 保证"构造前注册、构造后只读"的注册表
+> 契约（见 docs/design/registry.md）。
+>
+> 两类来源：
+> * 内置种类（Braille/HalfBlock/...）：硬编码在编译单元里，create(kind) 直接给；
+> * 自定义种类：通过 register_raster(name, creator) 登记，create(name) 查表。
+> 后者是**扩展点**——新增光栅器不必改本模块的枚举或 switch（见
+> tests/integration/replace_raster_custom.cpp）。
+>
+> 全仓六个注册表统一提供 names()/size()/empty() 枚举三件套。
+
+- `class RasterRegistry`
+
+### `raster/sextant.hpp`
+
+> sextant.hpp —— 六分仪字符光栅器（2×3 子像素，Unicode 1FB00 区）
+>
+> 保真度介于象限(2×2=4) 与盲文(2×4=8) 之间，是终端字符图里"中等保真度"的一档。
+> 每个字符格切成 2 列 × 3 行的 6 个 sextant 区域，按填充情况映射到 Unicode
+> "Symbols for Legacy Computing" 的六分仪块（U+1FB00 起，码点 = 0x1FB00 + 6 位掩码；
+> 位序约定：左上 0 / 左中 1 / 左下 2 / 右上 3 / 右中 4 / 右下 5）。
+
+- `class SextantRasterizer final : public Rasterizer`
+
+## render（层号未登记）
+
+### `render/compositor.hpp`
+
+> compositor.hpp —— 多图层合成（把若干 CellBuffer 按偏移叠加成最终帧）
+>
+> GUI / 重叠元素 / 多 Pass 渲染都需要"图层"概念：本组件把任意数量的图层
+> （每个是一个 CellBuffer + 左上角偏移）合成到一张目标缓冲。后绘制的图层覆盖
+> 先绘制的；transparent 时，空格单元不覆盖下层（透出底色）。
+
+- `struct Layer`
+- `class Compositor`
+
+### `render/damage.hpp`
+
+> damage.hpp —— 脏区域跟踪
+>
+> 与 diff.hpp 的分工：
+> * diff.hpp 回答"两个 buffer 之间哪里变了"（纯函数，可测）；
+> * 本文件维护"本帧累计的脏区"（有状态），供 renderer 决定重绘范围与
+> 将来 canvas 的部分重绘。
+> 存储形态：每行若干条**已合并**的半开区间 [begin, end)。
+
+- `class DamageTracker`
+
+### `render/diff.hpp`
+
+> diff.hpp —— 差分重绘
+>
+> 纯函数层：输入两个 CellBuffer，输出"变化的连续段"。
+> 合并规则：同一行内相邻/重叠的变化段合并成一段（多写一个字节的跳转序列
+> 比多写十个字节的样式重置便宜得多）。
+
+- `struct DiffRegion`
+- `TERMCHART_API bool identical(const CellBuffer& previous, const CellBuffer& current) noexcept`
+- `TERMCHART_API std::vector<DiffRegion> diff(const CellBuffer& previous, const CellBuffer& current, std::uint32_t merge_gap = 4) noexcept`
+
+### `render/renderer.hpp`
+
+> renderer.hpp —— 终端实时渲染管线（输出点）
+>
+> 终端实时路径的最后一环：CellBuffer → 增量字节流。
+> * 持有 prev 状态与 damage 跟踪，因此**一帧只输出变化的部分**；
+> * 与 snapshot 导出（backend/snapshot/*）的区别就在"有 prev 状态、有 diff"；
+> * 本类只生成字节，不写 stdout —— 写由 api/print.hpp 或调用方负责，
+> 于是渲染在 CI / headless / 单元测试里完全可用。
+
+- `class Renderer`
+
+### `render/sgr.hpp`
+
+> sgr.hpp —— SGR（颜色 / 属性）序列的**唯一生成点**
+>
+> 阶段 1 的硬决策（ROADMAP R2）：所有 SGR 只从这里出去。
+> * 终端实时路径（render/renderer.hpp）用它；
+> * snapshot 导出（backend/snapshot/ansi_backend.hpp）也用它 —— 为此登记了
+> 唯一收窄边 `backend/snapshot/ansi_backend > render/sgr`（见 cmake/TermchartModules.cmake）。
+> 后果：改序列化规则只需改本文件，所有路径同步生效，不会出现"两套 SGR"。
+
+- `TERMCHART_API void append_style(std::string& out, const Style& style, ColorDepth depth) noexcept`
+- `TERMCHART_API std::string style_sequence(const Style& style, ColorDepth depth) noexcept`
+- `TERMCHART_API void append_style_delta(std::string& out, const Style& from, const Style& to, ColorDepth depth) noexcept`
+- `TERMCHART_API std::string reset() noexcept`
+- `TERMCHART_API void append_attr_off(std::string& out, AttrMask off_bits) noexcept`
+- `TERMCHART_API void append_attr_on(std::string& out, AttrMask on_bits) noexcept`
+- `TERMCHART_API void append_color_params(std::string& out, const Color& color, bool foreground, ColorDepth depth) noexcept`
+
+## scale（层号未登记）
+
+### `scale/auto_domain.hpp`
+
+> auto_domain.hpp —— 由数据范围反推「好看」的值域
+>
+> 图表不该把轴正好卡在 min/max 上（看着压抑且易出界）。这里按 5% 留白后，
+> 把两端对齐到 nice 步长；可选 include_zero 让坐标轴穿过原点（财务/差值图常用）。
+
+- `struct Domain`
+- `TERMCHART_API Domain nice_domain(double data_min, double data_max, bool include_zero = false) noexcept`
+
+### `scale/band.hpp`
+
+> band.hpp —— 带状比例尺（每个类别占一条等宽带，forward 返回带中心）
+>
+> 与 CategoryScale 把类别压成"网格点"不同，BandScale 把 [range_min, range_max]
+> 均分成 n 条等宽带，第 i 个类别落在第 i 条带的中心。柱状/条形图让柱体落在带
+> 内、两侧留 padding 时观感最自然。band_width() 暴露单带宽度供绘制。
+
+- `class BandScale final : public Scale`
+
+### `scale/category.hpp`
+
+> category.hpp —— 类别比例尺（离散类别等距排布）
+>
+> 把 0..n-1 的类别索引线性映射到 [range_min, range_max]：第 i 个类别落在
+> 等距网格点上。柱形/条形/分类型坐标轴常用。forward(类别索引) 取对应网格点，
+> inverse(像素) 反算最近类别索引（用于命中判定）。
+
+- `class CategoryScale final : public Scale`
+
+### `scale/linear.hpp`
+
+> linear.hpp —— 线性比例尺（最常用，也是其他比例尺的退化形态）
+>
+> 默认构造即「单位映射」domain [0,1] → range [0,1]，方便在未知数据范围时
+> 先占位、后 set_domain。clamp 默认开启：绘图 API 的越界输入极其常见，
+> 默认密封比默认崩溃友好。
+
+- `class LinearScale final : public Scale`
+
+### `scale/log.hpp`
+
+> log.hpp —— 对数比例尺
+>
+> 域必须为正（或同时为负，这里只支持正域——负域先取绝对值再映射，调用方处理）。
+> 零与负数在 forward 里返回 NaN：对数域里它们没有位置，UI 应在此之前过滤或
+> 切到线性子段，而不是让整张图消失。
+
+- `class LogScale final : public Scale`
+
+### `scale/nice.hpp`
+
+> nice.hpp —— nice number 算法（刻度与值域对齐的核心）
+>
+> 「好看的数」= 1 / 2 / 5 × 10^k。它让轴标签对人类可读，而不是 0.317、3.142…
+> 这是 Heckbert「Graphics Gems」经典算法的最小可用版，被 ticks/auto_domain 复用。
+
+- `TERMCHART_API double nice_number(double x, bool round = false) noexcept`
+- `TERMCHART_API double nice_step(double span, int target_ticks) noexcept`
+
+### `scale/registry.hpp`
+
+> registry.hpp —— 比例尺注册表（与 chart/raster 同一套契约）
+>
+> instance() 用 function-local static：**构造前注册、构造后只读**（调用方在自身构造
+> 时对注册表做浅拷贝快照并冻结，运行期注册属 UB——见 docs/design/registry.md）。
+> 内置 `linear` / `log` 直接在 create() 里给出；自定义比例尺用 register_scale()
+> 登记，重名以最后一次为准（便于测试里临时替换）。
+
+- `class ScaleRegistry`
+
+### `scale/scale.hpp`
+
+> scale.hpp —— 数据坐标 ↔ 显示坐标的抽象（比例尺基类）
+>
+> 终端图表和 GUI 控件都要把「数据域」映射到「像素/归一域」。把这件事抽成
+> 一个多态基类，是为了让 chart / graph / canvas 在**不知道具体映射**的情况下
+> 工作：换线性为对数、换连续为分类，调用方代码一行不动。
+>
+> 不变量（所有派生类必须遵守）：
+> * forward(data) 单调；inverse(forward(x)) ≈ x（在 valid 域内）；
+> * 越界输入走 NaN 或夹紧，绝不未定义行为（数据来自用户 CSV，含 NaN）。
+
+- `class Scale`
+
+### `scale/symlog.hpp`
+
+> symlog.hpp —— 对称对数比例尺（SymLog）
+>
+> 普通对数轴无法表达负数与零（它们在 log 域没有位置，只能丢弃整段数据）。
+> SymLog 在零附近保留一段「线性区」（阈值 C = linthresh），线性区之外再走对数，
+> 因此能在同一张轴上同时容纳大跨度的正负数据，且平滑穿过 0。变换：
+>
+> T(x) = sign(x) * log10(1 + |x| / C)
+>
+> 当 C → 0 时退化为纯对数；当 C → ∞ 时退化为纯线性。C 越大，零附近线性区越宽。
+
+- `class SymLogScale final : public Scale`
+
+### `scale/ticks.hpp`
+
+> ticks.hpp —— 刻度生成
+>
+> 两种入口：
+> * nice_ticks：纯数据轴，无需比例尺，直接给 [dmin,dmax] 上的 nice 刻度；
+> * ticks_for：已有 Scale（线性/对数都行），在其 range 上均匀取点，但刻度
+> 值对应 nice 的数据坐标——所以对数轴上刻度是 1/10/100 而非等距空格。
+
+- `TERMCHART_API std::vector<double> nice_ticks(double domain_min, double domain_max, int target = 5) noexcept`
+- `TERMCHART_API std::vector<double> ticks_for(const Scale& scale, int target = 5) noexcept`
+- `TERMCHART_API std::vector<double> symlog_ticks(const SymLogScale& scale, int target = 5) noexcept`
+
+### `scale/time.hpp`
+
+> time.hpp —— 时间比例尺（时间戳数值线性映射，语义化时间轴）
+>
+> 把时间（以数值表示的时间戳，例如 Unix 秒/毫秒；单位由调用方统一）线性映射到
+> 显示域。calendar-aware 的刻度（年/月/日/时）由 ticks 模块按数据范围选取，
+> 本类只负责坐标变换。与 LinearScale 同构，单列一类以明确"这是时间轴"语义，
+> 便于图表层识别并切换到时间刻度策略。
+
+- `class TimeScale final : public Scale`
+
+## scene（层号未登记）
+
+### `scene/bounds.hpp`
+
+> bounds.hpp —— Scene 的几何包围盒
+>
+> 为什么需要它：GUI 侧的 `render/scene_renderer` 要先知道"这份 Scene 有多大"才能
+> 决定画布/无效区；终端侧也可以用它预分配画布。放在 scene/（L2）而不是 canvas/，
+> 因为消费 Scene 的**每个**前端都需要它——不只终端那一条路径。
+>
+> 计算口径（刻意保守，宁可略大也不要漏）：
+> * 线段取两端点；
+> * 圆弧取"圆心 ± 半径"的正方形（不做最小包围盒）；
+> * 文本按**显示宽度** × 1 行估算（宽字符算 2 列）；
+> * 图片取它的矩形；
+> * **不计描边宽度**：线宽会让实际墨迹略微外扩，本函数只保证几何上包得住。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `scene/builder.hpp`
+
+> builder.hpp —— 流式构建辅助
+>
+> 存在的唯一理由：让"往 Scene 里追加图元"这件事读起来像绘图代码。
+> 它**不持有** Scene（只持有引用），也不缓存当前路径——路径状态属于消费者。
+
+- `class SceneBuilder`
+
+### `scene/command.hpp`
+
+> command.hpp —— Scene 的指令集（header-only）
+>
+> Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI
+> 都能消费的图元与状态指令（含路径、变换、裁剪、渐变、透明度、虚线、
+> 线宽/线帽、混合模式）。把"状态机"放进 IR，可避免在各后端重复实现。
+>
+> 指令一律用聚合体 + std::variant：
+> * variant 的 index() 就是指令类别，不需要额外的 kind 字段；
+> * 聚合体天然可 constexpr 构造、可 operator==，于是 Scene 可整体比较。
+>
+> 扩编约定（2026-10-26）：
+> * 新增指令一律**追加在 variant 末尾**；CommandKind 同步追加。kind_of()
+> 是 index 直映射，插在中间会把 0..8 的数值顶翻（那套值要进快照/序列化）。
+> * CommandVisitor / StatefulVisitor 对新指令提供**默认空 visit**，旧后端
+> 无需改动即可编译；要真实渲染的后端自行 override 对应 hook。
+>
+> 本文件是 header-only（见 cmake/header_only.txt），不得有同名 src 实现。
+
+- `struct MoveTo`
+- `struct LineTo`
+- `struct RectOp`
+- `struct ArcOp`
+- `struct FillOp`
+- `struct StrokeOp`
+- `struct TextOp`
+- `struct ImageOp`
+- `struct GroupOp`
+- `struct CurveTo`
+- `struct Transform`
+- `struct PushTransformOp`
+- `struct PopTransformOp`
+- `struct ClipOp`
+- `struct BeginPathOp`
+- `struct ClosePathOp`
+- `struct GradientStop`
+- `struct LinearGradientOp`
+- `struct RadialGradientOp`
+- `struct GlobalAlphaOp`
+- `struct DashOp`
+- `enum class StrokeCap : std::uint8_t`
+- `struct SetLineWidthOp`
+- `struct SetStrokeCapOp`
+- `enum class BlendMode : std::uint8_t`
+- `struct BlendModeOp`
+- `enum class CommandKind : std::uint8_t`
+
+### `scene/scene.hpp`
+
+> scene.hpp —— 绘制指令序列（矢量 IR）
+>
+> 三条渲染路径在它这里分岔：
+> * 终端实时：Scene → canvas/scene_renderer → Canvas → to_buffer() → CellBuffer → renderer；
+> * vector 导出：Scene → backend/vector/*（svg / latex-TikZ）；
+> * Document：scene 被 document/block.hpp 的 Chart 块持有，走 structured 导出。
+>
+> 因此 Scene 只有两个承诺：**可顺序回放**与**可整体比较**（golden 与
+> roundtrip 测试都依赖后者）。它不理解颜色、不做裁剪、不算布局。
+
+- `class Scene`
+
+### `scene/stateful_visitor.hpp`
+
+> stateful_visitor.hpp —— 有状态 Scene 消费者基类
+>
+> 把"Fill/Stroke 是状态指令、路径需累积、Rect 有填充/描边分支"这套时序
+> 收在一处。派生类只实现"往哪画"，不管"什么时候画"。
+>
+> 为什么需要它：canvas 的 ScenePainter 与 backend/vector 的 SVG 后端各自
+> 写了一遍同一套状态机（MoveTo/LineTo 累积、遇到状态指令先按旧状态收口、
+> Rect 按有无填充色分两支）。两处独立演化就会出现"同一份 Scene、两种画法"
+> 的偏差；这里是那个偏差的唯一收敛点。
+>
+> 时序约定（与 svg_backend / scene_renderer 原行为一致）：
+> * MoveTo     —— 更新 current_，不 flush（允许多子路径合成一条 <path>）；
+> * LineTo     —— 首个 LineTo 触发 begin_path，其余 extend_path；
+> * Fill/Stroke—— 先 end_path() 收口旧状态，再更新；重置 path_open_；
+> * Rect/Arc/Text/Image —— 先 end_path() 收口，再 emit，并重置 path_open_；
+> * run() 结束 —— 收尾一次。
+>
+> 两条容易写错的约束（写错就是静默错图，不是编译错误）：
+> 1. end_path() 必须**无条件**调用，不能在基类里加 `if (path_open_)` 守卫：
+> MoveTo 会把 path_open_ 置 false，但派生类累积的几何可能已经 dirty，
+> 一守卫就漏掉这次收口。判空交给实现自己（d_.empty() / dirty 标志）。
+> 2. end_path() 里读到的 fill_/stroke_ 是**旧值**——因为 FillOp/StrokeOp
+> 的处理顺序是「先收口、后赋值」。这正是想要的：几何按它出现时的状态着色。
+
+- `class StatefulVisitor : public CommandVisitor`
+
+### `scene/visitor.hpp`
+
+> visitor.hpp —— 指令访问者接口
+>
+> 为什么既给 std::visit 又给这套虚函数接口：
+> * std::visit 适合"一次性、无状态"的消费（统计、序列化），零分配；
+> * 虚函数访问者适合"有状态、可复用"的消费者（canvas 的光栅化器、
+> SVG 后端），它们需要把状态挂在对象上而不是塞进 lambda 捕获。
+>
+> accept() 的实现放在 cpp：variant 的访问模板只实例化一次，不进头文件。
+
+- `class CommandVisitor`
+- `TERMCHART_API void accept(const Command& command, CommandVisitor& visitor)`
+- `TERMCHART_API void accept_all(const Scene& scene, CommandVisitor& visitor)`
+
+## term（层号未登记）
+
+### `term/ansi.hpp`
+
+> ansi.hpp —— ANSI 序列常量与生成
+>
+> 边界（重要，别在这里加东西）：
+> * 本文件只管 **光标/擦除/屏幕切换** 这类控制序列；
+> * 颜色与属性序列（SGR）的唯一生成点是 render/sgr.hpp —— 收窄边已登记，
+> 任何别的模块都不许自己拼 ESC[...m。
+> 序列常量表见 detail/ansi_tables.hpp。
+
+- `TERMCHART_API void append_cursor_to(std::string& out, int row, int col) noexcept`
+- `TERMCHART_API void append_cursor_up(std::string& out, int n = 1) noexcept`
+- `TERMCHART_API void append_cursor_down(std::string& out, int n = 1) noexcept`
+- `TERMCHART_API void append_cursor_forward(std::string& out, int n = 1) noexcept`
+- `TERMCHART_API void append_cursor_back(std::string& out, int n = 1) noexcept`
+- `TERMCHART_API void append_cursor_home(std::string& out) noexcept`
+- `TERMCHART_API std::string cursor_to(int row, int col) noexcept`
+- `TERMCHART_API std::string cursor_home() noexcept`
+- `TERMCHART_API void append_erase_to_end_of_line(std::string& out) noexcept`
+- `TERMCHART_API void append_erase_line(std::string& out) noexcept`
+- `TERMCHART_API void append_erase_display(std::string& out) noexcept`
+- `TERMCHART_API std::string erase_line() noexcept`
+- `TERMCHART_API std::string hide_cursor() noexcept`
+- `TERMCHART_API std::string show_cursor() noexcept`
+- `TERMCHART_API std::string enter_alt_screen() noexcept`
+- `TERMCHART_API std::string exit_alt_screen() noexcept`
+- `TERMCHART_API void append_move(std::string& out, int from_row, int from_col, int to_row, int to_col) noexcept`
+
+### `term/capability_query.hpp`
+
+> capability_query.hpp —— DA1 / DA2 主动探测
+>
+> 环境变量（见 term/caps.hpp）只能"猜"，DA 是终端**自报**的能力，二者互补：
+> DA1  ESC [ c     → 终端回 ESC [ ? Ps ; … c
+> DA2  ESC [ > c   → 终端回 ESC [ > Ps ; … c
+>
+> 本模块只做两件事：生成查询序列、解析回复。真正的读写终端由 term/terminal 或
+> app/ 负责——保持这里无 I/O，单测才能确定性地验证解析（含畸形输入）。
+
+- `struct DeviceAttributes`
+- `struct Da1Features`
+
+### `term/caps.hpp`
+
+> caps.hpp —— 终端能力探测
+>
+> 优先级规则见 docs/reference/terminal_capabilities.md：
+> 显式环境变量 > TERM 名称 > 默认保守值。
+> **纯函数**：能力探测不读写终端、不发查询序列，输入是环境变量快照 + 是否 tty。
+> 因此 CI / 单元测试可以把环境变量塞进来，完全可复现。
+
+- `enum class ImageProtocolKind : std::uint8_t`
+- `struct CapEnvironment`
+- `struct TerminalCaps`
+- `TERMCHART_API TerminalCaps detect(const CapEnvironment& env, bool tty) noexcept`
+- `TERMCHART_API TerminalCaps minimal() noexcept`
+- `TERMCHART_API ColorDepth color_depth_for(const CapEnvironment& env) noexcept`
+- `TERMCHART_API ImageProtocolKind image_protocol_for(const CapEnvironment& env) noexcept`
+- `TERMCHART_API bool unicode_for(const CapEnvironment& env) noexcept`
+- `TERMCHART_API const char* image_protocol_name(ImageProtocolKind kind) noexcept`
+
+### `term/clipboard.hpp`
+
+> clipboard.hpp —— OSC 52 剪贴板
+>
+> 写入： ESC ] 52 ; <target> ; <base64 文本> ST
+> 读取： 同样发一条，但 base64 为空，终端会**回包**同样形状的序列
+>
+> 安全提醒：OSC 52 是否生效由终端决定——很多终端默认关闭写入，也有终端只允许
+> 读取。因此本模块只生成序列，不假设它一定成功；调用方不应把剪贴板当作可靠存储。
+
+- `enum class ClipboardTarget : char`
+
+### `term/color_fallback.hpp`
+
+> color_fallback.hpp —— 颜色降级（TerminalCaps → 实际可用的颜色深度）
+>
+> 降级**算法只有一份**，在 color/quantize（L1）：真彩 → 256 色 → 16 色 → 无色的
+> 量化与最邻近匹配都在那里。本文件是 term 层的桥接：从 TerminalCaps 取出实际可用
+> 的 ColorDepth，再转发给 quantize::degrade，避免"每个调用点自己判断一遍"。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `term/daemon_safe.hpp`
+
+> daemon_safe.hpp —— 非 tty 安全模式
+>
+> 场景：库被 cron / systemd / CI / 管道用。此时若照常发 ANSI 序列，
+> 日志里会留下 \x1b[2J 之类的噪声，而用户只会反馈"输出脏了"。
+>
+> 策略（与本文件同名的 docs 节点保持一致）：
+> * 非 tty → 不发颜色、不进交替屏幕、不隐藏光标、不进原始模式；
+> * CI 明确要求"可预期输出"时，进一步把颜色档位打到 None。
+
+- `struct DaemonSafeSettings`
+- `TERMCHART_API DaemonSafeSettings daemon_safe_for(bool tty, bool ci) noexcept`
+- `TERMCHART_API TerminalCaps apply(const TerminalCaps& caps, const DaemonSafeSettings& safe) noexcept`
+- `TERMCHART_API TerminalOptions apply(const TerminalOptions& options, const DaemonSafeSettings& safe) noexcept`
+
+### `term/hyperlink.hpp`
+
+> hyperlink.hpp —— OSC 8 超链接
+>
+> 序列形状（OSC 8 用 ST `ESC \` 结束，不用 BEL）：
+> 打开： ESC ] 8 ; [id=<id>;]<uri> ST
+> 文本
+> 关闭： ESC ] 8 ; ; ST
+>
+> 支持的范围很广（iTerm2 / kitty / WezTerm / Windows Terminal / VTE 系），
+> 不支持的终端会**原样显示** URI 与文本——因此 hyperlink() 只在明确需要时才用。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `term/mouse_mode.hpp`
+
+> mouse_mode.hpp —— 鼠标上报开关（DECSET / DECRST）
+>
+> 只生成序列，不写 stdout、不改自身状态：调用方（term/terminal 或 app/）决定何时
+> 打开、何时关闭，并负责在异常退出时复位（见 term/terminal 的 RAII 门面）。
+>
+> 模式与坐标编码是**两组独立开关**，必须分别设置：
+> * 模式（9 / 1000 / 1002 / 1003）决定"什么时候上报"；
+> * 编码（1005 / 1006 / 1015）决定"怎么编码坐标"。
+> 默认编码是 X10 风格，坐标上限 223 列且有歧义，所以实际使用一律建议配 SGR(1006)。
+
+- `enum class MouseMode : std::uint16_t`
+- `enum class MouseEncoding : std::uint16_t`
+
+### `term/raw_mode.hpp`
+
+> raw_mode.hpp —— 原始模式 RAII
+>
+> 关键约束：**即使抛异常也必须恢复终端**。因此这里只提供 RAII 一种用法，
+> 不暴露裸 enable/disable 给用户——"忘记恢复"是这类 bug 的一半来源。
+> 平台差异全部在 src/term/terminal_posix.cpp / terminal_win32.cpp，头文件无 #ifdef。
+
+- `class RawMode`
+
+### `term/signal.hpp`
+
+> signal.hpp —— SIGWINCH 转发给主线程
+>
+> 铁律：**信号处理器里只做两件事**——置 atomic 标志 + 唤醒 waker。
+> 其余（重新布局、重绘、QString 那样的任何分配）一律带回主线程做。
+> 违反这条的后果是" resize 时偶发死锁/堆损坏"，且不可复现。
+>
+> 平台差异：Windows 没有 SIGWINCH（靠 ReadConsoleInput 的 WINDOW_BUFFER_SIZE_EVENT），
+> 因此本头文件导出的是"安装/卸载 resize 转发"的**抽象动作**而非具体信号。
+
+- `TERMCHART_API bool install_resize_forwarding(Waker& waker) noexcept`
+- `TERMCHART_API void uninstall_resize_forwarding() noexcept`
+- `TERMCHART_API bool take_resize_flag() noexcept`
+- `TERMCHART_API void simulate_resize_for_test() noexcept`
+
+### `term/size.hpp`
+
+> size.hpp —— 终端尺寸查询与 SIGWINCH
+>
+> 尺寸是"终端说了算"的外部状态：任何时候都可能变（用户拉窗口）。
+> 这里只提供**查询**；真正的循环怎么响应 resize 在 app/loop.hpp，
+> 信号转发走 term/signal.hpp + term/waker.hpp（绝不进 signal handler 干活）。
+
+- `struct TerminalSize`
+- `TERMCHART_API TerminalSize query_size() noexcept`
+- `TERMCHART_API TerminalSize size_from_env() noexcept`
+
+### `term/suspend.hpp`
+
+> suspend.hpp —— 把终端控制权临时还给外部程序
+>
+> 翻译自 Textual 的 App.suspend()：退出交替屏幕/raw/隐藏光标/鼠标模式 →
+> 执行外部命令（shell、编辑器、分页器）→ 重新进入并恢复先前状态。
+> C++ 侧没有全局 App/终端单例，因此显式传入持有状态的 Terminal；这与
+> term/terminal.hpp 的"唯一持有终端状态"纪律一致。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `term/terminal.hpp`
+
+> terminal.hpp —— 终端 RAII 门面
+>
+> 唯一"拥有"终端状态的地方：
+> * 构造时不改动任何东西，调用 enter() 才真正进入；
+> * 析构（含异常栈展开）必定**按相反顺序**撤销 enter() 做过的每一件事；
+> * daemon_safe.hpp 负责"非 tty 时退行为"。
+>
+> 平台差异全部落在 src/term/terminal_posix.cpp 与 terminal_win32.cpp：
+> **本头文件没有任何 #ifdef**（违反这条就是架构泄漏）。
+>
+> 返回值约定：只回报"成功与否"的操作返回 Status（即 ErrorCode）；
+> 需要携带值的才用 Result<T>（见 core/expected.hpp）。
+
+- `struct TerminalOptions`
+- `class Terminal`
+
+### `term/waker.hpp`
+
+> waker.hpp —— 跨线程唤醒原语
+>
+> 并发模型（docs/design/concurrency.md）：
+> 单线程主循环 + select/poll。后台线程**不得**触碰任何绘制对象，
+> 只能通过 app/post.hpp 投递数据，然后 notify() 唤醒主线程。
+> POSIX 用 self-pipe，Windows 用手动重置 event —— 差异封在实现里，头文件无 #ifdef。
+
+- `class Waker`
+
+## widget（层号未登记）
 
 ### `widget/binding.hpp`
 
@@ -5816,519 +5386,1444 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class Widget : public interaction::RouteNode`
 
-## plugin（L19）
+## core（L0）
 
-### `plugin/dynamic.hpp`
+### `core/arena.hpp`
 
-> dynamic.hpp —— 动态库加载（可选能力）
+> arena.hpp —— 帧分配器
 >
-> 平台差异全部落在 src/plugin/dynamic.cpp（公开头里没有 #ifdef，与 term/ 的
-> 平台隔离约定一致）。本模块是**可选能力**：静态插件与注册表路径不依赖它，
-> 在禁用动态加载的环境下照常工作。
+> 用途：每帧大量的短命小对象（anvas 路径片段、布局候选矩形）。
+> 语义：**只能 reset()，不能单独释放**——一帧结束整块回收，无析构开销。
 >
-> 入口点约定：动态库导出
-> extern "C" const termchart::plugin::Manifest* termchart_plugin_entry();
-> 返回**静态存储期**的 Manifest（不得为 nullptr）；宿主据其 name/version
-> 决定是否加载。Manifest 指向宿主不会修改的静态数据，因此指针语义安全。
+> 硬约束（docs/design/memory_model.md）：
+> * 持有堆资源的类型**禁止**进 arena：create<T>() 用 static_assert 卡住
+> （非 trivially destructible 直接编译失败）。
+> * Arena 自身非拷贝非移动：它是"帧"的同义词。
 
-- `class DynamicLibrary`
+- `class Arena`
 
-### `plugin/loader.hpp`
+### `core/attr.hpp`
 
-> loader.hpp —— 静态插件注册与加载
+> attr.hpp —— 字符属性位（header-only）
 >
-> 两种静态供给方式：
-> 1. 直接向 PluginRegistry::instance().add(...) 登记描述符；
-> 2. 用 add_static(bootstrap) 登记"引导函数"（往下游注册表做一次性注入、
-> 一次性初始化），由 load_static_plugins() 统一执行。
+> 属性只有这五个：Bold / Dim / Italic / Underline / Reverse。
+> 位运算全部 constexpr，便于编译期组合常量样式。
+
+- `enum class Attr : std::uint16_t`
+
+### `core/buffer.hpp`
+
+> buffer.hpp —— CellBuffer：连续网格 + 稀疏侧面表
 >
-> 引导函数只执行一次（执行后即移出队列，失败的也不重试）：重复调用
-> load_static_plugins() 只会执行新登记的引导。
+> 全库的**中枢结构**（L0）：
+> * 终端实时路径：canvas to_buffer() → CellBuffer → render/renderer → 字节流；
+> * snapshot 导出：backend/snapshot/* 直接吃 CellBuffer；
+> * 差分开销由 prev/cur 两个 CellBuffer 逐行为单位比较（见 render/diff.hpp）。
 >
-> 图表插件：register_chart_plugin() 把"一个 Chart 工厂"包装成插件——
-> 加载时把工厂注入 chart::ChartRegistry，同时插件本身可按名字 create()。
-> chart::Chart 的子类即可注册（examples/31"注册自定义图表"走这条路）。
-> plugin(L19) → chart(L12) 的依赖由分层规则允许：插件的本质就是往
-> L12–L18 的注册表里注入能力。
-
-- `class ChartPlugin final : public Plugin`
-- `TERMCHART_API bool register_chart_plugin(std::string_view name, std::string_view version, ChartFactory factory)`
-- `TERMCHART_API bool add_static(BootstrapFn bootstrap)`
-- `TERMCHART_API std::size_t load_static_plugins() noexcept`
-
-### `plugin/manifest.hpp`
-
-> manifest.hpp —— 插件元数据
+> 侧面表是**稀疏**的（unordered_map<index, Sides>）：绝大多数单元没有组合记号，
+> 逐单元存一个数组会让 CellBuffer 尺寸直接翻倍。
 >
-> 纯值类型：可拷贝、可比较。注册表快照（App 构造期冻结）就是一次深拷贝，
-> 因此 Manifest 不持有任何句柄或引用。
-
-- `struct Manifest`
-
-### `plugin/plugin.hpp`
-
-> plugin.hpp —— 插件基类与插件注册表（L19）
->
-> 注册时序协议（与 chart / raster / scale / dsl 注册表同构，docs/design/registry.md
-> 的统一模式；api/quick.hpp 顶部"注册时机另有协议"指的就是这一条）：
-> * PluginRegistry::instance() 是 **function-local static**，规避静态初始化顺序问题；
-> * 注册的唯一安全时机是 **App 构造之前**（单线程）：App 构造时对注册表做
-> 浅拷贝快照并冻结，之后注册的插件对已构造的 App 不可见；
-> * 注册的是**工厂而非实例**：create() 每次返回新实例，生命周期归调用方，
-> 没有原型 clone、没有共享所有权；
-> * 本注册表不跨线程：注册与创建都假定发生在宿主线程（跨线程数据走
-> app/post.hpp，不经过注册表）。
-
-- `class Plugin`
-- `struct PluginDescriptor`
-- `class PluginRegistry`
-
-## app（L20）
-
-### `app/animation.hpp`
-
-> animation.hpp —— 动画与缓动
->
-> 口径（全模块统一，调用方不需要再猜）：
-> * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过缓动曲线；
-> 非有限 t（NaN/Inf）不可比较，一律视为界外 → 0；
-> * 时间单位是**秒**（double），与 util/timer.hpp 一致；
-> * 时钟可注入（AnimationClock）：单测与 headless 不依赖真实时间流逝，
-> 真实时间只是缺省实现（steady_clock，单调，见 util/timer.hpp 的理由）。
-
-- `class Animation`
-
-### `app/app.hpp`
-
-> app.hpp —— App：应用壳（构造时冻结注册表快照）
->
-> 职责边界：App 是宿主与库之间的**编排骨架**，不画图、不碰终端、不依赖
-> widget——GUI 栈会重写这层（docs/design/gui_stack 的分工），终端栈由
-> ImmediateApp / HeadlessSession 补足。
->
-> 快照语义（plugin/plugin.hpp 顶部注册时序协议的宿主侧落点）：
-> * 构造时对 PluginRegistry 做一次浅拷贝快照并**冻结**；
-> * 此后（包括 App 存活期内）的注册对**本实例**不可见；
-> * create_plugin 只查自己的快照，不回查全局注册表——宿主看到的插件
-> 集合在构造那一刻就确定了，不会因为别的代码注册新插件而漂移。
-
-- `class App`
-
-### `app/config.hpp`
-
-> config.hpp —— 全局配置（键值对，线程安全）
->
-> global() 是 function-local static（与其他注册表同一套契约）；独立实例
-> 用于测试与多实例场景。
->
-> 类型口径：值是 variant，**读什么类型得什么类型**——跨类型读取回退默认值，
-> 不做隐式转换（字符串 "1" 不会当 bool 用）。配置错误应当显式暴露，
-> 而不是被静默宽容掉。
-
-- `class Config`
-- `TERMCHART_API void set_config(std::string_view key, ConfigValue value)`
-
-### `app/headless.hpp`
-
-> headless.hpp —— 无终端模式
->
-> 提供"渲染到 CellBuffer 而**不碰 stdout、不触碰 term/**"的入口封装：
-> Canvas（格粒度绘制）→ CellBuffer → render::Renderer → 字节串
->
-> 与实时路径（Terminal → Renderer → stdout）共享同一个 Renderer，因此在
-> CI / headless / 单元测试里得到的字节流与真终端一致；差异只剩"谁来写
-> stdout"——这里谁都不写，字节串直接交给调用方（golden、断言、存文件）。
-
-- `class HeadlessSession`
-
-### `app/immediate_app.hpp`
-
-> immediate_app.hpp —— 即时模式主循环
->
-> Dear ImGui 式"每帧重放"：**所有状态都在 frame 回调的捕获里**，本类不沉淀
-> 任何图表状态，只负责两件事——节奏（时钟、帧数上限、delta，复用 Loop 的
-> 语义）与渲染管线接入（经 HeadlessSession，全程不碰 stdout；换到真终端时
-> 只需把渲染段换成实时 Renderer，frame 回调原样保留）。
->
-> 每帧的顺序固定：清画布 → frame 回调作画 → 增量渲染进 frames_。
-> 清画布是即时模式的定义：画面完全由本帧的回调决定，前一帧不残留。
-
-- `class ImmediateApp`
-
-### `app/loop.hpp`
-
-> loop.hpp —— 主事件循环
->
-> 节奏由**注入时钟**驱动（缺省 steady_clock 秒，同 util/timer.hpp 的理由）：
-> 每帧先读时钟算 delta（首帧 delta = 0），再依次调用 tick 回调。
->
-> delta 会被钳制到 max_delta（掉帧保护）：一次 10 秒的卡顿不应该让动画
-> 直接跳到终点。上限缺省 0.1 秒，可用 set_max_delta 调整（非有限或 <=0
-> 的值被忽略——"不限速"不是合法配置，那等于关掉保护）。
->
-> tick 回调里可以安全调用 stop() 与 remove_tick()：每帧在回调列表的副本上
-> 迭代，增删不影响当前帧。帧数极小（每秒几十），副本开销可忽略。
-
-- `class Loop`
-
-### `app/post.hpp`
-
-> post.hpp —— 跨线程数据投递
->
-> 模型：生产线程 post()，消费线程（通常是主循环）take()/drain()。
-> 一把互斥锁护一个队列——这不是 lock-free 队列：投递频率是"用户事件"级
-> （键盘、网络回调、其他线程的刷新请求），正确性与可读性优先，吞吐不是目标。
->
-> 两个原语各管一种形态：
-> * PostQueue  —— 闭包队列：每个消息自带"怎么处理"，适合事件投递；
-> * Mailbox<T> —— 类型化单值信箱：最新值语义（后写覆盖未消费旧值），
-> 适合"最新状态"型数据（鼠标位置、当前尺寸）。模板部分只能住在头文件。
-
-- `class PostQueue`
-
-### `app/test_pilot.hpp`
-
-> test_pilot.hpp —— UI 测试驾驶舱（Textual run_test()/Pilot 的 C++ 翻译）
->
-> 不碰真实终端：按键/事件排进 PostQueue，由 inject Loop 时钟的帧推进器
-> 逐帧消费；await_idle() 在队列连续两帧为空时返回，避免 sleep 式不确定等待。
-
-- `class Pilot`
-
-### `app/worker.hpp`
-
-> worker.hpp —— 后台任务 + UI 线程回投（Textual @work 的 C++ 翻译）
->
-> widget::Observable 明写"单线程不加锁"，因此后台线程绝不直接 set 状态：
-> 任务跑完后把状态变更排进 PostQueue，由 UI 主循环 drain() 时执行。
-> Observable 以 shared_ptr 持有，任务 lambda 捕获的是共享指针，Worker 先析构
-> 也不会让回投闭包悬空。
-
-- `class Worker`
-
-## api（L21）
-
-### `api/autoviz_plot.hpp`
-
-> api/autoviz_plot.hpp —— AutoViz 一行出图薄壳（L21）
->
-> 定位（对应"新手默认路径零配置"）：给一个文件路径，引擎自动清洗、探测、
-> 选图、写到 stdout。本函数是**薄壳**——不猜列、不猜图种、不写业务判断；
-> 选图是 autoviz 引擎（L21）的事，出图是 print_chart 的事。
->
-> 边界（与 autoviz 引擎同口径，显式列出避免"以为支持"）：
-> * 仅表头（0 数据行）→ InvalidArgument：没有数据不是可视化问题；
-> * **不自动识别 Unix 时间戳数字串**：1700000000 与 18 亿访问量/ID 无法
-> 区分，强行识别会把数值列画成时序线。要时序图显式传 opts.time_column；
-> * 格式嗅探只分两家的：首个非空白字符是 '{' 走 JSONL，其余走 CSV；
-> * 画布用 print_chart 默认 80×24（不探测终端——CI/无 tty 也要可复现）；
-> * 列名口径存疑（`DatasetFeatures::suspects`，如 amount 列里装的是支付方式）
-> → 经 util::write_log(Warn) 提示（默认 stderr），**只提示不参与选图**；
-> * AutoViz 是**探索性分析**工具：生产环境请显式指定图表类型与列映射
-> （见 docs/guide/autoviz.md）。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `api/chart.hpp`
-
-> chart.hpp —— 一行出图（chart 侧的 api 门面）
->
-> 为什么要有它：examples/03 的"标准姿势"有五步（建 Canvas → 建 Chart → 喂 Series
-> → chart.draw({canvas}) → Renderer::render_full → 写 stdout），其中四步是纯样板，
-> 且**每一步都能写错**（忘了 render_full 会拿到空帧、忘了 flush 会丢半屏）。
-> `render_chart` 把它们收成一次调用：你只负责数据与图表类型。
->
-> 与 `quick::render`（CellBuffer → 字节）的分工：quick 面向"我已经有一块 buffer"，
-> 这里面向"我只有一个图表"。
->
-> 尺寸规则是**刻板**的（见 cpp 里的实现注释）：不自动探测终端。理由——
-> 自动探测会让同一段代码在 CI/headless 与真终端里产出不同尺寸，测试和文档都没法
-> 复现；要自适应请显式传 `opts.width(height_of_terminal)`（另见 CODEBUDDY.md 坑 11：
-> 画布大于可视区会折行 + 滚动，图像错位）。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `api/export_image.hpp`
-
-> export_image.hpp —— 位图导出高层入口（chart → 文件）
->
-> 这是「把一张图存成文件」的统一门面：编码（termchart::media::image::encode）+ 写盘（api::write_to）
-> 两步合一。chart / 应用层只调这一个函数即可，不必关心各编码器细节。所有格式经同一
-> ImageFormat 枚举选择，避免散落一堆 save_png / save_jpeg 游离函数。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `api/opts.hpp`
-
-> opts.hpp —— ApiOptions 链式配置
->
-> 面向"一行出图"的入口：所有可选参数都在这一处，且**每个都有默认值**，
-> 于是 api::hello() 之类的调用可以完全零配置。
-> 语义：未设置的项（std::optional 为空）表示"由库自行决定"。
->
-> 命名与全库一致：`XxxOptions`（MetroOptions / SankeyOptions / …）。
-
-- `class ApiOptions`
-
-### `api/print.hpp`
-
-> print.hpp —— stdout 输出封装
->
-> 为什么单独一个文件：输出是**唯一会触碰进程全局状态的动作**。
-> 把它收在一处，headless / CI / 测试就能整体替换（或直接不调用）。
-> 约定：不做 locale 相关转换；写的是渲染管线产出的原始字节。
-> Renderer 产出的行尾是 CRLF；Windows 文本模式会把 '\n' 再翻成 CRLF，重定向时
-> 变成 CR CR LF（编辑器里表现为整行空格 + 整行空行）。write_stdout/write_stderr
-> 在 Windows 上会把流切到二进制模式后再写；不要用 std::cout 直接输出渲染字节。
-
-- `TERMCHART_API Status write_to(std::FILE* stream, std::string_view bytes) noexcept`
-- `TERMCHART_API Status write_stdout(std::string_view bytes) noexcept`
-- `TERMCHART_API Status write_stderr(std::string_view bytes) noexcept`
-- `TERMCHART_API Status flush(std::FILE* stream) noexcept`
-- `TERMCHART_API Status flush_stdout() noexcept`
-- `TERMCHART_API std::string escape_for_debug(std::string_view bytes)`
-
-### `api/quick.hpp`
-
-> quick.hpp —— 总入口
->
-> 两件事：
-> 1. init_core()：进程内一次性初始化（**std::call_once 守卫**，可重复调用）。
-> 初始化内容是"全局副作用"的最后容身处：日志级别、默认能力快照。
-> 注意：**注册表不在这里** —— 注册时机另有协议（见 docs/design/registry.md）。
-> 2. 一行出图的便捷接口：给定文本与样式，走完整的
-> CellBuffer → Renderer → stdout 链路。
-
-- `TERMCHART_API void init_core() noexcept`
-- `struct PlotOpts`
-
-## autoviz（L21）
-
-### `autoviz/autoviz.hpp`
-
-> autoviz/autoviz.hpp —— AutoViz 伞形头（L21）
->
-> "脏数据 → 选对图"的一站式入口。用法（新手路径，零配置）：
->
-> #include "termchart/autoviz/autoviz.hpp"
-> const auto result = termchart::autoviz::auto_visualize_jsonl(text);
-> if (auto chart = result->build_chosen()) {
-> termchart::api::print_chart(*chart);   // 渲染交给 api 薄壳
-> }
->
-> 分层：本模块只回答"画什么、为什么"（探测/路由/否决/打分），不回答"怎么写到
-> 终端"——那是 api（L21 同级，刻意不互相依赖）与 gui 的事。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `autoviz/candidate.hpp`
-
-> autoviz/candidate.hpp —— 候选图：规格 + 惰性建图闭包 + 打分槽位（L21）
-
-- `struct ChartCandidate`
-
-### `autoviz/domain.hpp`
-
-> autoviz/domain.hpp —— 稳健 Y 轴域：分位数裁剪（L21）
->
-> 问题：一列里混进一个 1e21（脏数据/单位错/哨兵值），[min, max] 域会把其余
-> 全部数据压成贴地的一条平线——图还在画，信息量归零。商业 BI 的标准做法是
-> **分位数裁剪**：轴域不取极值，取"篱"内的范围，篱外的点钳到边缘并明确标注。
->
-> 为什么不用 P1/P99：这两个分位数对**小样本**毫无意义（11 个值时 P99 就是
-> max，裁不掉任何东西；本仓库真实脏订单 CSV 只有 6 个有效值）。改用 Tukey
-> 篱 Q1/Q3 ± k·IQR（箱线图的须），5 个点就能判、对单个极端值稳健。
->
-> 但"判得出离群"不等于"该裁轴"：样本太少（< kOutlierMinSamples）或越界占比
-> 过高（> kOutlierMaxClipRatio）时裁剪会把少数点强行拉满整根轴，读者会以为
-> 波动剧烈。两道保护闸见下，命中时退回原始域，但**告警照发**——脏值该被看见。
->
-> 为什么不在 data::profile_columns 里算：那里是"整表单遍画像"的公共底座，
-> 目标是判定"这列像什么"，替所有调用方（含根本不画图的）付排序开销不合适。
-> 分位数只在**真要定轴**的地方算一次，且只对已聚合的少量值算。
-
-- `enum class ClipDecision`
-- `struct RobustDomain`
-
-### `autoviz/engine.hpp`
-
-> autoviz/engine.hpp —— AutoViz 入口（规格书四阶段编排，L21）
->
-> 流程：detect_features（阶段二）→ route（阶段三）→ semantic_check（阶段四
-> 硬约束）→ analytic_score（海选）→ raster_confirm Top-N（决赛）→ 终排序。
-> 单遍 O(N) 只发生在探测与管道聚合；渲染打分只对 Top-N 付一次画布成本。
-
-- `struct AutoVizResult`
-
-### `autoviz/features.hpp`
-
-> autoviz/features.hpp —— 数据集特征探测（规格书阶段二在 autoviz 侧落地，L21）
->
-> 在 data::ColumnProfile（列级画像）之上做**角色分配**：哪列是时间、哪两列
-> 是经纬度、哪列是可分组的分类、哪列是自由文本、哪些列该丢。探测本身极克制：
-> 复用 data 层的单遍画像 + 熔断，本文件只做归组，不再遍历数据。
-
-- `struct GeoPair`
-- `struct ColumnSuspect`
-- `struct ValueOutlier`
-- `struct DatasetFeatures`
-
-### `autoviz/options.hpp`
-
-> autoviz/options.hpp —— AutoViz 入口选项与管道枚举（L21）
->
-> 定位：autoviz 是"脏数据 → 选对图"的编排层（规格书四阶段 + 一校验）。
-> 本文件只放选项与枚举，不含逻辑；画像口径复用 data 层（L4），不重造。
-
-- `enum class PipelineKind : std::uint8_t`
-- `struct AutoVizOptions`
-
-### `autoviz/router.hpp`
-
-> autoviz/router.hpp —— 六条管道路由（规格书阶段三，L21）
->
-> 输入 DataFrame + DatasetFeatures，输出候选图列表（每个候选带惰性建图闭包与
-> 打分元数据，不建图、不评分）。候选按管道优先级排列：Time > Geo > Event >
-> CategoryNumeric > Numeric > Text > Preview；评分与截断在 engine。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `autoviz/score.hpp`
-
-> autoviz/score.hpp —— 候选打分（规格书阶段四，L21）
->
-> 两段式（对"全量沙盒光栅化"的刻意修正）：
-> 1. analytic_score：纯元数据解析式打分——海选全部候选，零渲染成本；
-> 2. raster_confirm：只对通过校验的 Top-N 做**画布级**光栅化复核
-> （建图 → Canvas → CellBuffer 统计墨迹/行使用率），O(N×画布) 只付一次。
-> 覆盖率/遮挡率只当"决赛裁判"：糊满全屏的饼图覆盖率最高但最难看，所以
-> 它不参与海选，只在复核里把"空"和"糊"两种失败形态挡掉。
-
-- `struct RasterStats`
-
-### `autoviz/semantic.hpp`
-
-> autoviz/semantic.hpp —— 一票否决层（规格书阶段四的硬约束，L21）
->
-> 在沙盒打分**之前**执行：不合格的候选直接出局，根本不值得光栅化。
-> 每条否决都返回**结构化理由**（规则码: 人话）——静默丢弃候选是排障噩梦，
-> 也与全库 fail-loud 文化一致。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `autoviz/time_parse.hpp`
-
-> autoviz/time_parse.hpp —— 时间形状 → epoch 秒（L21）
->
-> 与 data::split_timestamp_shape 的分工（**唯一真源在 data 层，此处不重复
-> 实现格式族**）：那里管"像不像时间"（列画像的类型判定，只认形状不验历法），
-> 这里管"能不能算"（历法校验 + epoch 换算）。支持族见 data/column_profile.hpp
-> 的 split_timestamp_shape 文档，要点：
-> ✅ YYYY[-/./年]M[-/./月]D[ T日][H[:时]M[:分]S[.fff]]][Z|±HH[:MM]]
-> ✅ 月/日/时/分/秒 1-2 位（真实导出常不补零）；
-> ✅ 2 月 30 号、2026/13/40 这类**形状合法但历法非法 → 拒绝**（nullopt）；
-> ⛔ Unix 时间戳数字串（1740787200）刻意不认——与普通大整数不可区分，
-> 要时序图请显式 opts.time_column 或先用 data 层转好。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-## gui（L22）
-
-### `gui/cells.hpp`
-
-> cells.hpp —— 字符网格（CellBuffer）→ 位图：把"终端里看到的画面"直接存成 PNG
->
-> 为什么补这条通路：库里原本只有两条位图出口——
-> * termchart::media::image::encode_png(Bitmap)：位图编码；
-> * gui::SceneRenderer：Scene IR → 位图（矢量语义 + 5×7 点阵字形）。
-> 但**终端画面本身**（canvas::Canvas::to_buffer() 的字符网格 + 每格样式）没有位图出口：
-> 想把终端里真实看到的样子存成 PNG，只能靠外部工具去解析 ANSI 字节流——那是旁路，
-> 引擎不参与，画质与终端实际渲染脱节（颜色被降级、盲文/半块被当普通字形处理）。
->
-> 本文件补上正路：CellBuffer → Bitmap，字形语义与终端一致——
-> * 盲文 U+2800–U+28FF：按 Unicode Braille Patterns 的 2×4 点阵**直接画点**
-> （盲文在终端里本就是点阵语义，不是字形）；
-> * 方块元素 U+2580–U+259F：按字符语义画矩形/与背景混色（半块热力图靠它表达数值，
-> 上半=前景色、下半=背景色）；
-> * 其余码点：gui::draw_text（内置 5×7 点阵 + 系统 TTF，CJK 走 TTF）。
->
-> 用途：README 配图、文档插图、把终端里好看的样子存成图片分享。
+> 注意：CellBuffer 持有堆资源，**禁止放进 arena**（见 core/arena.hpp）。
 
 - `class CellBuffer`
-- `struct CellBitmapOptions`
 
-### `gui/font.hpp`
+### `core/cell.hpp`
 
-> font.hpp —— GUI 文本的唯一出口（对调用方透明的混合字体后端）
+> cell.hpp —— 终端字符单元
 >
-> 渲染后端分工（接口不变，底层实现见 font.cpp）：
-> * 全部码点（含 ASCII 0x20..0x7E）：优先用系统 TTF 光栅化——按平台候选
-> 清单加载一族字体（拉丁在前、CJK 在后），每个码点取首个含其轮廓的字体，
-> 矢量 4×4 超采样 → 清晰且带字距，不再用内置 5×7 点阵硬撑；
-> * 内置 5×7 点阵 + 虚线占位框：TTF 整体不可用（无系统字体 / 解析失败 /
-> 某码点无轮廓）时的 fail-safe 兜底——不抛异常、不崩溃、不留白。
-> 系统字体发现：优先用运行时 set_font_file() 指定的字体文件；其次环境变量
-> TERMCHART_GUI_FONT；否则按平台候选清单（Windows 的 Segoe UI/Arial/Consolas…
-> 与雅黑/黑体；Linux 的 DejaVu/Liberation 与 Noto CJK/WQY；macOS 的
-> Helvetica/PingFang…）逐个解析。
-> 等宽语义不变：列数由 util 的显示宽度决定（CJK 占 2 列），每格 advance
-> 恒等于 cell_w；字体只决定格内像素，不参与排版步进（无 shaping/hinting，
-> 不存在字距把布局挤歪的问题）。
->
-> 字形是 5×7 列位点阵（数据与位序约定见 font.cpp 的 kFont5x7），渲染时映射进
-> cell_w×cell_h 的整数格：字形画在前 5/6 格宽、前 7/8 格高（末列/末行留作
-> 字距），保证 advance == cell_w 整数对齐。TTF 也没有覆盖到的码点画"虚线
-> 占位框"而不是留白——中文标签掉成空白比掉成虚框更难排查，可见且可度量是底线。
+> 关键约定（破坏它等于破坏整个宽度模型）：
+> * Cell 只存**单个主码点**；组合记号绝不进 Cell。
+> * 组合序列（e.g. 'e' + U+0301）由 CellBuffer 的稀疏侧面表承载（side bearing），
+> 数据结构定义在 core/grapheme.hpp，分割在 util/grapheme.hpp。
+> * 于是 Cell 是 trivially copyable：差分遍历时可 memcpy/memcmp。
 
-- `struct TextMetrics`
-- `class TERMCHART_API FontBackend`
-- `TERMCHART_API void set_font_file(std::string path)`
-- `TERMCHART_API void clear_font_file() noexcept`
+- `struct Cell`
+- `TERMCHART_API bool is_blank(const Cell& cell) noexcept`
 
-### `gui/hover_chart.hpp`
+### `core/color_depth.hpp`
 
-> hover_chart.hpp —— GUI 悬停层：命中 → 把浮层翻译成 Scene 图元
+> color_depth.hpp —— 终端颜色能力档位（header-only）
 >
-> 定位：GUI 平行栈的交互呈现。核心设计是"**悬停不改渲染器，只改 Scene**"——
-> gui::SceneRenderer 根本不知道交互存在，它只是又消费了一份 Scene。
->
-> 复用面（都是既有件，不是新写的状态机）：
-> * chart::HitRegion         —— 图表渲染时登记的命中形状 + 不透明 payload，
-> 是 chart → interaction 的唯一契约；
-> * interaction::topmost_hit —— 纯几何判定（最后登记者在上），禁图表名；
-> * scene::SceneBuilder      —— 浮层就是普通的 RectOp / TextOp 图元。
->
-> 与终端侧 interaction::Tooltip 的关系：**刻意不共用实现**。终端 tooltip 是
-> cell 补丁语义（记住被改写的格、clear() 后逐格还原），因为它画在字符画布上、
-> 覆盖即破坏；GUI 每帧重建整份 Scene，浮层只是"这一帧多塞几个图元"，既不需要
-> patch/restore，也不该把"字符格"这个概念带进像素域。二者共享的只有上游的
-> HitRegion / topmost_hit，以及"贴边要翻方向"这条直觉。
->
-> 坐标系：HitRegion 与浮层坐标都在 **Scene 坐标系**里，与底图同一坐标系。
-> 调用方负责把窗口/鼠标像素换算成 Scene 坐标；autofit=false 时二者恒等。
+> 与具体后端无关：它描述"终端能吃下多少颜色"，由 term/caps.hpp 产出，
+> 被 render/sgr.hpp 与 color/quantize.hpp 消费。
 
-- `class HoverLayer`
+- `enum class ColorDepth : std::uint8_t`
 
-### `gui/scene_renderer.hpp`
+### `core/error.hpp`
 
-> scene_renderer.hpp —— Scene → Bitmap（GUI 平行栈的第一块落地）
+> error.hpp —— 错误枚举与类别
 >
-> 定位（docs/design/gui_stack.md）：GUI 与终端是平行栈，共享到 `scene`（L4）
-> 为止。本文件是 GUI 侧的 `render/scene_renderer`——消费与终端/SVG **同一份**
-> Scene 指令集、**同一份** StatefulVisitor 时序；区别只在"往哪画"：
-> 终端往字符格画，这里往 termchart::media::image::Bitmap 画。
->
-> 渲染质量决策（为什么这样画）：
-> * 几何（线/弧/矩形）走 **S×S 超采样 + 盒式降采样**得到抗锯齿——实现小、
-> 质量对得起"生产级"，且不需要解析覆盖率这类容易写错的数学；
-> * 文本**不参与超采样**：gui/font 是位图点阵字体，超采样只会把它糊掉，
-> 所以文本在下采样后按最终分辨率直绘，且**永远在几何之上**
-> （图表标签/图例压在网格线上是生产惯例）；
-> * 线宽语义与 SVG 同构：StrokeOp.width 是 Scene 单位，随 autofit 缩放。
->
-> 不做的事（边界）：不解析 ImageOp 的像素（Scene 不持有位图，画占位棋盘格）；
-> 不做渐变/裁剪/图层（Scene 刻意不是完备 IR，见 scene/command.hpp）。
+> 错误处理边界见 docs/design/error_handling.md：
+> * **可恢复的、用户可能遇到的**失败 → Expected / Result<T>（本文件 + expected.hpp）；
+> * **契约破坏 / 内部不变量** → util/assert.hpp（Release 下 abort）；
+> * 渲染热路径一律不用异常：改为返回 Result 或钳位。
 
-- `struct RenderOptions`
-- `class SceneRenderer final : private scene::StatefulVisitor`
+- `enum class ErrorCode : std::int32_t`
+- `enum class ErrorCategory : std::uint8_t`
+- `const char* to_string(ErrorCode code) noexcept`
+- `const char* describe(ErrorCode code) noexcept`
+
+### `core/expected.hpp`
+
+> expected.hpp —— Expected<T, E> 与 Result<T> 别名
+>
+> 为什么不直接用 std::expected：它是 C++23 库设施，本库要求 C++20；
+> 而且我们只需要"值或错误码"这个小子集。语义对齐 std::expected：
+> * has_value() / operator bool()；
+> * value() 在无值时**抛 std::logic_error**（调用方已是 bug）；
+> * error() 在有值时属 UB（与 std::expected 一致，此处以异常兜底）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `core/grapheme.hpp`
+
+> grapheme.hpp —— 组合序列（grapheme cluster）的**数据结构**
+>
+> 分层约定（见 ROADMAP 阶段 1"一旦定错后续全错"）：
+> * 本文件**只定义结构，不做分割**；Splitter 在 util/grapheme.hpp（L1）；
+> * 宽度模型是"主码点 + 侧面列表"（side bearing）：Cell 存主码点，
+> CellBuffer 用稀疏表保存额外的组合记号。
+>
+> 为什么定长内联数组而非 vector：CellBuffer 一帧内可能有大量侧面项，
+> 逐个堆分配会毁掉帧率与局部性。上限来自 UAX #15 的建议：
+> 实用文本极少超过 7 个组合记号，超限则丢弃尾部（并在 add 时返回 false）。
+
+- `class GraphemeCluster`
+
+### `core/point.hpp`
+
+> point.hpp —— 浮点坐标点（header-only）
+>
+> canvas/ 用浮点，"最后一像素/半格"才能对齐；core 层只提供 POD 与必要算子。
+
+- `struct Point`
+
+### `core/rect.hpp`
+
+> rect.hpp —— 浮点矩形（header-only）
+>
+> 约定：x/y 为左上角，宽高非负；所有关系谓词为闭-开区间（right/bottom 不含在内），
+> 与 canvas 的半开像素约定一致。
+
+- `struct Rect`
+
+### `core/rgb.hpp`
+
+> rgb.hpp —— 颜色 POD（header-only，属 cmake/header_only.txt）
+>
+> 只表达颜色本身，不含"如何输出"：输出编码在 render/sgr.hpp（唯一 SGR 生成点），
+> 降级策略在 color/quantize.hpp 与 term/color_fallback.hpp。
+
+- `struct Rgb`
+
+### `core/span_utils.hpp`
+
+> span_utils.hpp —— span 安全切片（header-only）
+>
+> CellBuffer 对外暴露 std::span<Cell>；所有"取子区间"必须走这里，
+> 让越界行为在一处定义：**钳位而非抛异常**（渲染热路径不允许异常）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `core/style.hpp`
+
+> style.hpp —— 语义样式（属性位 + 前景 + 背景）
+>
+> Style 与后端无关：它不认识 SGR，不知道 A'tuin 终端能否显示斜体。
+> 从 Style 到字节流的唯一转换点在 render/sgr.hpp。
+>
+> Color 用"带判别标识的值"而非 variant：Cell 是逐帧遍历百万次的热结构，
+> sizeof(Color) 必须小而固定（8 字节），不能承担 variant 的分支与额外存储。
+
+- `enum class ColorKind : std::uint8_t`
+- `class Color`
+- `class Style`
+
+## math（L1）
+
+### `math/color_space.hpp`
+
+> color_space.hpp —— 色彩空间换算（header-only，属 cmake/header_only.txt）
+>
+> 分层铁律：math 层只进标量与 core::Rgb，绝不 include color 层。所以这里的
+> "中间态"（HSV 的 h/s/v、Lab 的 L/a/b）一律走引用出参，不在本文件定义结构体；
+> 结构体（Rgba / Hsv）属 color 层，那是给用户与渲染管线用的参数包。
+>
+> 关于 constexpr：hsv_to_rgb / rgb_to_hsv 全常量求值；sRGB 与 Lab 那条链要吃
+> std::pow（C++20 非 constexpr），因此只能是普通 inline 函数。别为了"全 constexpr"
+> 把它们硬塞进常量求值——那会重犯"近似代替真值"的错。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/geom/aabb.hpp`
+
+> math/geom/aabb.hpp —— 轴对齐包围盒（header-only）
+
+- `struct Aabb2`
+
+### `math/geom/arc.hpp`
+
+> math/geom/arc.hpp —— 圆弧/扇形/弓形（header-only）
+
+- `struct Arc`
+
+### `math/geom/bezier.hpp`
+
+> math/geom/bezier.hpp —— 二次/三次贝塞尔（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/geom/circle.hpp`
+
+> math/geom/circle.hpp —— 圆（header-only）
+
+- `struct Circle`
+
+### `math/geom/ellipse.hpp`
+
+> math/geom/ellipse.hpp —— 椭圆（header-only）
+
+- `struct Ellipse`
+
+### `math/geom/plane.hpp`
+
+> math/geom/plane.hpp —— 2D 直线/半平面（header-only）
+
+- `struct Plane2`
+
+### `math/geom/polygon.hpp`
+
+> math/geom/polygon.hpp —— 多边形面积/重心/点包含（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/geom/ray.hpp`
+
+> math/geom/ray.hpp —— 射线（header-only）
+
+- `struct Ray2`
+
+### `math/geom/segment.hpp`
+
+> math/geom/segment.hpp —— 线段度量与相交（header-only）
+
+- `struct Segment2`
+
+### `math/geom/spline.hpp`
+
+> math/geom/spline.hpp —— Catmull-Rom 样条（header-only）
+>
+> 与 math/interpolate.hpp 的自然三次样条互补：这里给的是**途经点**样条（图形/CAD），
+> 那边是数据域插值（图表补点）。两者不互相替代。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/interpolate/interp_1d.hpp`
+
+> math/interp_1d.hpp —— 一维插值子命名空间入口（header-only）
+>
+> 实现真源在 math/interpolate.hpp（linear_at / CubicSpline / PchipSpline 已全量落地），
+> 本文件只按结构文档 5.4 暴露 math::interpolate 子命名空间，不复制算法。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/interpolate/interp_2d.hpp`
+
+> math/interp_2d.hpp —— 双线性/双三次插值（header-only）
+>
+> 网格按行主序：grid[y * cols + x]；越界钳位，不外推。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/interpolate/interpolate.hpp`
+
+> math/interpolate.hpp —— 数据插值（header-only）
+>
+> 让生硬的折线瞬间丝滑：线性插值（零参数、保单调段）与自然三次样条（C² 连续）。
+> 设计约定：
+> * 输入 std::span<const double>，xs 必须**严格升序**（图表 x 轴的常态）。
+> * 越界**钳位**到首/末值（不外推：外推出的值没有数据支撑，画成图会骗人）。
+> * NaN 传播：查询点或两端任一为 NaN 时返回 NaN。
+> * 自然样条的二阶导在两端为 0；数据噪声大时可能轻微过冲，monotone (PCHIP)
+> 变体记入 backlog，刻意不塞进本文件。
+> * 与 graph/route/spline 的区别：那边是连线路由的 Catmull-Rom（途经点），
+> 这边是数据域的插值，互不相干。
+
+- `class CubicSpline`
+- `class PchipSpline`
+
+### `math/matrix/linalg.hpp`
+
+> math/linalg.hpp —— 稠密小矩阵线性代数 + 向量距离/相似度（行主序、span、无模板）
+>
+> 定位：服务 chart3d/chart4d 的 3D/4D 矩阵与数据拟合的最小公倍集——乘法、求逆、
+> 解方程、行列式，以及高维数据用的欧氏距离/余弦相似度。**刻意不做**通用矩阵类型
+> （那属于 Eigen 的生态位）：这里只认 span<const double> + 行主序 n×n，零分配、
+> 零模板、调用方自管缓冲。
+> * 矩阵运算：尺寸不匹配/奇异的输入返回 false 且不改 out —— fail-loud。
+> * 向量运算：长度不等取较短者；空、含 NaN 或零向量返回 NaN。
+> * 算法：部分选主元高斯消元（numerical stability 的底线）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/matrix/mat2.hpp`
+
+> math/matrix/mat2.hpp —— 2×2 矩阵（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/matrix/mat2x3.hpp`
+
+> math/matrix/affine2x3.hpp —— 2D 仿射变换（header-only）
+>
+> 用 3×3 齐次矩阵表达平移/缩放/旋转/剪切；行主序，列向量约定。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/matrix/mat3.hpp`
+
+> math/matrix/mat3.hpp —— 3×3 矩阵（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/matrix/mat4.hpp`
+
+> math/matrix/mat4.hpp —— 4×4 矩阵（header-only）
+>
+> 只做纯矩阵代数：Mat4 是通用 `Matrix<4, 4, Scalar>` 的别名，行列式与逆用带
+> 部分主元的高斯消元。3D/4D 的变换语义（平移/投影/四元数）在 math3d / math4d（L3），
+> 本层不能反向依赖它们（math 是 L1），否则 check_layers 直接拦。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/matrix/mat_decompose.hpp`
+
+> math/matrix/decompose.hpp —— 2D 仿射矩阵分解（header-only）
+>
+> 提取平移 / 缩放 / 旋转 / 剪切：M = T(x,y) · R(θ) · Sh(sx,sy) · Sc。
+> 采用 Gram-Schmidt：列向量归一化得到旋转，剩余点积得到剪切，列长得到缩放。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/matrix/matrix.hpp`
+
+> math/matrix/matrix.hpp —— 通用定长矩阵（header-only，L1）
+>
+> 行主序 Scalar data[Rows][Cols]；只放线性代数原语，不引入投影/相机语义。
+> 4x4 已有 math3d::Mat4，本模板不替代它；2x2/3x3 从这里取别名。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/mesh/mesh_prim.hpp`
+
+> math/mesh_prim.hpp —— 基础网格生成（header-only）
+
+- `struct Mesh`
+
+### `math/mesh/mesh_utils.hpp`
+
+> math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/random/random.hpp`
+
+> math/random.hpp —— 可复现随机数（header-only）
+>
+> 不依赖 <random> 的全局状态：xorshift64* 单状态 RNG，同 seed 跨平台可复现。
+
+- `class Rng`
+
+### `math/random/random_distro.hpp`
+
+> math/random_distro.hpp —— 几何分布采样（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/approx.hpp`
+
+> math/approx.hpp —— 性能近似函数（header-only）
+>
+> 只在"渲染热路径 + 误差可接受"时使用；需要精确结果请直接调 std::sqrt/std::atan。
+> fast_sqrt 用两次牛顿迭代（初值来自位重解释），相对误差 < 1e-4；
+> fast_atan 用有理多项式逼近，绝对误差 < 0.005（足够做角度粗分类/光照方向）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/easing.hpp`
+
+> math/scalar/easing.hpp —— 缓动曲线族（纯数学，无状态）
+>
+> 位置：结构文档 3.2 归入 scalar/。缓动只依赖标量比较与乘法，没有任何时间/IO
+> 语义，属于纯数学；消费方 `chart`(L12) / `app`(L20) 都在 L1 之上，正向依赖合法。
+> `app::Easing` / `app::ease` 保留同名别名转发，旧调用点不需要改命名空间。
+>
+> 口径（与 app::Animation 一致）：
+> * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过曲线；
+> 非有限 t（NaN/Inf）不可比较，一律视为界外 → 0。
+
+- `enum class Easing : std::uint8_t`
+
+### `math/scalar/power.hpp`
+
+> power.hpp —— 幂与开立方（header-only，属 cmake/header_only.txt）
+>
+> 为什么不直接用 std::pow / std::cbrt：
+> * 两者在 C++20 都不是 constexpr，色相/亮度换算就进不了常量求值；
+> * std::pow(x, 1.0/3.0) 的精度天生不如专门的立方根迭代。
+>
+> 刻意不提供 safe_pow：在色彩里把"定义域外"静默折成 0，等于把错误伪装成纯黑，
+> 比 NaN 更难查。需要兜底的调用点自己写清策略，这里只做数学上正确的那部分。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/scalar_base.hpp`
+
+> math/scalar_base.hpp —— 标量数值安全与比较（header-only）
+>
+> 口径：
+> * 全部 constexpr / noexcept，热路径直接内联；
+> * NaN 不做"聪明"处理：clamp/wrap/remap 遇 NaN 原样返回 NaN，调用方显式判；
+> * safe_div 的 0 分母返回 fallback，不产生 inf/NaN 污染图表数据。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/special.hpp`
+
+> math/special.hpp —— 特殊函数（header-only）
+>
+> Gamma / lnGamma / erf / erfc：对 C++11 <cmath> 数学特殊函数的薄封装——统一 NaN
+> 边界口径（阶乘在 0 与负整数无定义，标准库回 ±Inf 的场合这里显式 NaN），
+> 行为跨平台确定（MinGW/libstdc++/libc++ 的 tgamma 边界实现不一）。
+> Bessel J 系：标准库没有，自行实现——小/中参数幂级数 + 大参数 Hankel 渐近，
+> 分界 |x| = 20（两侧均留一位数余量）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/special_scalar.hpp`
+
+> math/special_scalar.hpp —— 特殊标量函数（header-only）
+>
+> 既有 math/special.hpp 的 erf/gamma 仍留在 termchart::math 兼容入口（全仓调用点不改）；
+> 本文件按结构文档要求落在 math::special 子命名空间，补 sigmoid/logit/softplus/sinc/阶乘/组合数。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/trig_ext.hpp`
+
+> math/trig_ext.hpp —— 角度/弧度与周期波形（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/signal/fft.hpp`
+
+> math/fft.hpp —— 快速傅里叶变换（header-only）
+>
+> Radix-2 Cooley-Tukey，原地计算（除 twiddle 外零分配），re/im 双 span 布局
+> （复数交错由调用方决定，原语本身不替谁做决定）。
+> 设计约定：
+> * n 必须是 2 的幂且 re/im 等长——否则返回 false 且**不改数据**
+> （fail-loud：让调用方去 pad，不悄悄挑个邻近长度糊弄）。
+> * 逆变换缩放 1/N，保证 forward → inverse 往返恒等（与 scipy 口径一致）。
+> * twiddle 每个 stage 直接算 cos/sin 不用递推——递推的误差随 log N 累积，
+> 可视化频谱不需要为省几次 trig 赔上精度。
+> * 不抛异常；span 为空/不等长/非 2 幂均安全返回。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/signal/signal_deriv_integral.hpp`
+
+> math/signal_deriv_integral.hpp —— 离散差分与累加（header-only）
+>
+> 命名空间 math::signal 下刻意不叫 mean()，避免与 stats::mean 冲突（结构文档 5.4）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/signal/signal_window.hpp`
+
+> math/signal_window.hpp —— 窗函数（header-only）
+
+- `enum class WindowType : std::uint8_t`
+
+### `math/stats/stats.hpp`
+
+> math/stats.hpp —— 描述统计（header-only）
+>
+> NumPy/pandas 统计函数的最小集：均值、中位数、方差/标准差、协方差、皮尔逊相关。
+> 设计约定：
+> * 输入一律 std::span<const double>，不用模板——调用方传 vector/array/C 数组皆可，
+> 且每个 TU 只编译一份展开，守住"编译极速"。
+> * NaN 视为缺失并**跳过**（与 util/data/rolling 同口径）；空输入或全 NaN 返回 quiet NaN。
+> * 均值用 Kahan 补偿求和；方差用 Welford 单遍算法——长序列上不丢有效位。
+> * 不抛异常、不分配堆内存（median 内部的局部 vector 除外）。
+
+- `struct TukeyFence`
+
+### `math/stats/stats_filter.hpp`
+
+> math/stats_filter.hpp —— 滑动统计滤波（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/stats/stats_fit.hpp`
+
+> math/stats_fit.hpp —— 线性/多项式拟合与 R²（header-only）
+
+- `struct LinearFit`
+
+### `math/stats/stats_histogram.hpp`
+
+> math/stats_histogram.hpp —— 分箱/直方图/密度估计（header-only）
+
+- `struct Histogram`
+
+### `math/vec/unit.hpp`
+
+> math/vec/unit.hpp —— 唯一向量模板 Unit<Dim, Scalar>（策略 A，L1）
+>
+> 设计取舍（相对策略 A 文档的两处刻意偏差）：
+> 1. 文档用"匿名 union + 命名成员"实现 v.x/v.y；匿名 struct 是 GNU 扩展，
+> 本工程 -Wpedantic + CI -Werror 会直接报错。改为 Dim=2/3 偏特化**直接放命名成员**，
+> operator[] 用 constexpr switch 映射，同样零额外内存、标准合规。
+> 2. 不对齐强加 alignas：Unit<3,float> 强对齐到 16 会多占 4 字节且制造平台差异，
+> 自然对齐才是稳定的 ABI 基线（见结构文档对照表）。
+>
+> 主力四组（2/3 维 × float/double）在 .cpp 显式实例化 + 头文件 extern template；
+> 其它组合照常隐式实例化，无运行时分支。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/vec/vec2.hpp`
+
+> math/vec/vec2.hpp —— 2D 向量别名（header-only）
+>
+> 策略 A：结构体只有 `Unit<Dim, Scalar>` 一份，本头只给 2D 常用组合起人话名字，
+> 不引入新类型、不做任何运算转发（运算一律在 unit.hpp 的 UnitOps 里）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/vec/vec3.hpp`
+
+> math/vec/vec3.hpp —— 3D 向量别名（header-only）
+>
+> 同 vec2.hpp：别名头，真源是 unit.hpp 的 `Unit<3, Scalar>`。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/vec/vec4.hpp`
+
+> math/vec/vec4.hpp —— 4D 向量别名（header-only）
+>
+> 同 vec2.hpp：别名头，真源是 unit.hpp 的 `Unit<4, Scalar>`。
+> 注意 4×4 齐次变换本体在 math3d/math4d（L3），本层只提供向量代数。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/vec/vec_swizzle.hpp`
+
+> math/vec/swizzle.hpp —— 分量重组/洗牌（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/vec/vec_utils.hpp`
+
+> math/vec/utils.hpp —— 向量插值、限长、反射/折射、投影、正交（header-only）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+## util（L1）
+
+### `util/assert.hpp`
+
+> assert.hpp —— 断言宏（header-only）
+>
+> 错误处理的第二档（另一档是 core/error.hpp 的 Result）：
+> * TERMCHART_ASSERT       —— Release 下也生效（契约破坏必须早失败）；
+> * TERMCHART_DEBUG_ASSERT —— 仅 NDEBUG 未定义时生效（昂贵的不变量检查）；
+> * 渲染热路径**不要**用它做常规校验：那里用钳位或 Result。
+>
+> 失败时直接 abort 而非抛异常：不动 ODR/ABI，也不让调用方以为"能 catch 回来"。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `util/base64.hpp`
+
+> base64.hpp —— 标准 base64（RFC 4648，含 '=' 填充）
+>
+> 本文件是**规格文件清单之外的补充**，理由：OSC 52 剪贴板（term/，L2）与
+> kitty / iterm2 图像协议（protocol/，L9）都需要 base64，而 term 在 protocol 之下，
+> 不能反向依赖。把唯一实现放在最底层 util/，所有需要方都调这里，避免出现第二份
+> 实现后各自漂移（protocol 里原先那份内联实现已改调本文件）。
+>
+> 纯函数、无状态、无 I/O；列入 header-only 清单。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `util/bits.hpp`
+
+> bits.hpp —— 位操作（header-only）
+>
+> 光栅器（raster/*）与制表符绘制大量依赖位掩码：这里是**唯一**的位操作归口，
+> 避免各处手写 `1 << (n - 1)` 而错位。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `util/file.hpp`
+
+> file.hpp —— 以 UTF-8 路径打开文件
+>
+> 为什么需要这一层：Windows 上 `std::fopen(path, ...)` 的窄字符版本按**当前 ANSI
+> 代码页**解释路径，而库内路径一律是 UTF-8。用户名含中文时（`C:\Users\琳琳\...`）
+> 直接 fopen 必然失败——调用方明明传了正确路径，却拿到 IoError。
+>
+> 收口策略：所有「按调用方给的路径读写」都走 fopen_utf8，平台差异只落在
+> src/util/file_win32.cpp / file_posix.cpp，公开头不出现任何 #ifdef。
+
+- `TERMCHART_API std::FILE* fopen_utf8(const std::string& path, const char* mode)`
+
+### `util/format.hpp`
+
+> format.hpp —— 轻量整数 / 浮点格式化
+>
+> 为什么不用 iostream / std::format：
+> * iostream 受 locale 影响，同一份程序在不同机器上输出不同（golden 测试会炸）；
+> * std::format 依赖较新的标准库且体积大；项目只要"固定小数位 + 去尾零"两种。
+> 因此这里用 <charconv> 的 to_chars：locale 无关、无分配、最快。
+
+- `TERMCHART_API std::string format_double(double value, int precision = 2)`
+- `TERMCHART_API std::string format_double_trimmed(double value, int precision = 2)`
+- `TERMCHART_API void append_double(std::string& out, double value, int precision = 2)`
+- `TERMCHART_API std::string format_int(std::int64_t value)`
+- `TERMCHART_API std::string format_compact(double value, int precision = 1)`
+- `TERMCHART_API std::string to_hex_string(const Rgb& color)`
+
+### `util/geo/geojson.hpp`
+
+> util/geo/geojson.hpp —— GeoJSON 解析（最小集，仅 FeatureCollection）
+>
+> GeoJSON 规范参考 RFC 7946。本文件只覆盖：
+> * FeatureCollection → 一组 Polygon / MultiPolygon（边界数据）；
+> * 每个 Feature 的 `properties` 全部拷成 std::string → std::string；
+> * `geometry.type == "Polygon" | "MultiPolygon"`（其他类型抛错并返回 false）；
+> * 坐标数组 [lon, lat] → Point（高度忽略）。
+>
+> 用途：把世界地图/中国省份/主要城市的边界从 assets/maps/*.json 读进 termchart，
+> 再走 util::geo::projection 投影到画布坐标系。
+>
+> 故意不写：
+> * GeometryCollection（用得少，Poly/MultiPoly 已覆盖 ≥99% 边界数据）；
+> * 弧线（RFC 7946 §3.1.6 弧线段，termchart 用直线段足够）；
+> * 跨子午线环（antimeridian cutting）—— caller 自己预处理。
+>
+> 错误：解析失败返回 false，错误信息通过 out_error 输出。
+
+- `struct GeoPolygon`
+- `struct GeoFeatureCollection`
+- `struct GeoBounds`
+
+### `util/geo/projection.hpp`
+
+> util/geo/projection.hpp —— 经纬度 → 平面投影
+>
+> 极简集：4 种最常用投影，纯函数、零依赖、终端坐标友好（aspect 由 caller 自定）。
+> 输入：纬度（-90..90）+ 经度（-180..180）→ 输出：平面 (x, y)（单位无定义，
+> 调用方决定 1 单位 = 多少字符格 / 多少像素）。
+>
+> 约定：y 向上为正（北向上）；调用方需要"y 向下"时自行取负。
+>
+> 边界：极点附近 Mercator / Equirectangular 输出趋于无穷，由 caller 钳制。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `util/geom.hpp`
+
+> geom.hpp —— 平面几何：点线距离、线段关系、多边形面积/重心/凸包
+>
+> 只依赖 core（Point），纯函数、无状态、无 I/O。`graph/crossing` 的严格相交判定
+> 与这里是同一套规则，图模块直接复用本文件，不再各写一份。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `util/grapheme.hpp`
+
+> grapheme.hpp —— grapheme cluster 边界检测（UAX #29 简化版）
+>
+> 这里是**唯一做分割**的地方（core/grapheme.hpp 只定义数据结构）。
+> 属性区间表来自 detail/grapheme_tables.hpp（层号 -1，任何层可用）。
+>
+> 实现的规则集：GB3（CR×LF）、GB4/GB5（控制符自成簇）、GB6–GB8（Hangul）、
+> GB9（×Extend/ZWJ）、GB9a（×SpacingMark）、GB9b（Prepend×）、
+> GB11（ZWJ×扩展象形）、GB12/GB13（地区旗标成对连缀）。
+> 未实现 emoji 序列的全部细则（UAX #51 的杂项键帽等）——见 ROADMAP 阶段 7。
+
+- `TERMCHART_API std::size_t next_boundary(std::string_view text, std::size_t pos) noexcept`
+- `TERMCHART_API std::size_t cluster_count(std::string_view text) noexcept`
+- `TERMCHART_API std::vector<GraphemeCluster> split_clusters(std::string_view text)`
+- `TERMCHART_API bool is_extended_pictographic(char32_t cp) noexcept`
+
+### `util/logging.hpp`
+
+> logging.hpp —— 分级日志，编译期可关
+>
+> 两级开关：
+> * 运行期 set_log_level()：默认 Info；
+> * 编译期 TERMCHART_MAX_LOG_LEVEL（0..5），高于它的 TERMCHART_LOG_* 直接编译消失，
+> 保证 Release 里日志分支零成本。
+> sink 可替换：测试用 capture_log() 抓取输出，不写 stderr。
+
+- `enum class LogLevel : std::uint8_t`
+- `TERMCHART_API void set_log_level(LogLevel level) noexcept`
+- `TERMCHART_API LogLevel log_level() noexcept`
+- `TERMCHART_API const char* level_name(LogLevel level) noexcept`
+- `TERMCHART_API void write_log(LogLevel level, std::string_view message) noexcept`
+- `TERMCHART_API void capture_log_begin() noexcept`
+- `TERMCHART_API std::vector<std::string> capture_log_end() noexcept`
+
+### `util/math.hpp`
+
+> math.hpp —— 标量数学（header-only）
+>
+> 只提供终端绘图真正需要的那几个函数；依赖 <cmath> 但不引入 eigen/boost。
+> 所有函数 constexpr / noexcept：布局与缩放是在热路径上跑的。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `util/random.hpp`
+
+> random.hpp —— 可复现伪随机（header-only）
+>
+> 为什么自带：**可复现**是硬需求。散点抖动、力导向初始布局、用例 fixture
+> 都要"同一个种子得到同一个结果"，std::random_device/mt19937 的默认初始化做不到。
+> 算法：splitmix64（无状态争用、质量足够、实现 20 行）。
+
+- `class Rng`
+
+### `util/scheduler.hpp`
+
+> scheduler.hpp —— 单线程定时任务调度器
+>
+> 不建线程、不读时钟：**调用方每个 tick 传入"现在"**，调度器据此决定谁到期。
+> 于是它是纯逻辑，可以确定性地测（配合 util/timer 的注入时间点），也不会出现
+> "库内部偷偷起了个线程"这种事。线程与事件循环属于 app/（L20）。
+>
+> 周期任务采用**固定间隔、不补偿追赶**：每次触发后从当次时刻重排下一次。
+> 长时间卡顿（例如调试器断住）之后不会一次补跑几十次——那会让界面雪崩。
+
+- `class Scheduler`
+
+### `util/task.hpp`
+
+> task.hpp —— 可取消任务句柄
+>
+> 用途：把"这件事还要不要继续做"从执行体里解耦出来。执行体只持有只读的
+> `CancellationToken`（随时问一句 cancelled()），发起方持有 `TaskHandle`
+> （可 cancel、可在收尾时 finish）。两者共享一份原子状态，因此 cancel 可以在
+> 别的线程发生。
+>
+> 边界说明：这里**不建线程、不排队、不调度**——只提供取消语义。要定时请用
+> util/scheduler，要线程请用 app/（L20）。
+
+- `class TaskState`
+- `class CancellationToken`
+- `class TaskHandle`
+
+### `util/text.hpp`
+
+> text.hpp —— 文本排版：截断、对齐、换行、填充
+>
+> 所有操作以**显示宽度**而非码点数为单位——这是终端排版与 Web 的根本差异之一。
+> 因此全部依赖 util/wcwidth.hpp 与 util/grapheme.hpp。
+
+- `enum class Align : std::uint8_t`
+- `TERMCHART_API std::string repeat(char32_t cp, std::size_t n)`
+- `TERMCHART_API std::string pad(std::string_view text, int width, Align align = Align::Left, char32_t pad_char = U' ')`
+- `TERMCHART_API std::string truncate(std::string_view text, int max_width, Align align = Align::Left, std::string_view ellipsis = "...")`
+- `TERMCHART_API std::vector<std::string> wrap(std::string_view text, int width, bool force_break = true)`
+- `TERMCHART_API std::string fit(std::string_view text, int max_width, Align align = Align::Left)`
+
+### `util/timer.hpp`
+
+> timer.hpp —— 单调时钟、秒表、帧计时、超时判断
+>
+> 全部基于 `std::chrono::steady_clock`：它单调递增，不受系统时间调整影响，
+> 适合测耗时；而"墙上时间"应当用 system_clock，本模块不掺和。
+>
+> 可测试性：帧计时与超时都提供**注入时间点**的接口（tick_at / expired_at），
+> 单测因此不依赖真实时间流逝（也不会因为机器慢而抖动）。
+
+- `class Stopwatch`
+- `class FrameTimer`
+- `class Timeout`
+
+### `util/utf8.hpp`
+
+> utf8.hpp —— UTF-8 编解码，对非法序列容错
+>
+> 容错策略（这是本文件的核心决策）：**永不抛异常、永不 UB**。
+> 输入可能来自 CSV、来自管道、来自 fuzz（tests/fuzz/fuzz_utf8.cpp）：
+> * 非法序列 → 产出 U+FFFD，**只消耗 1 字节**后继续（保证游标一定前进）；
+> * 截断序列 → 同上；调用方可选地把 "consumed < 期望" 当作"数据还没到"。
+
+- `struct Utf8Decode`
+- `TERMCHART_API Utf8Decode decode(std::string_view bytes, std::size_t pos) noexcept`
+- `TERMCHART_API std::size_t encode(char32_t cp, char* out) noexcept`
+- `TERMCHART_API void append(std::string& out, char32_t cp)`
+- `TERMCHART_API std::string to_utf8(char32_t cp)`
+- `TERMCHART_API std::size_t codepoint_count(std::string_view text) noexcept`
+- `TERMCHART_API bool is_valid(std::string_view text) noexcept`
+- `TERMCHART_API Result<std::string> sanitize(std::string_view text) noexcept`
+
+### `util/wcwidth.hpp`
+
+> wcwidth.hpp —— 显示宽度
+>
+> 宽度模型：**主码点决定宽度，组合记号 (side bearing) 宽 0**（详情见
+> docs/design/utf8_handling.md）。因此宽度查询的输入可以是码点或
+> GraphemeCluster，二者语义一致。emoji 宽度策略见 docs/design/emoji_width.md。
+
+- `struct WidthOptions`
+
+## color（L2）
+
+### `color/colormap.hpp`
+
+> colormap.hpp —— 连续色表：viridis / inferno / magma / plasma / turbo
+>
+> 为什么用**多项式拟合**而不是数据文件：
+> * 避免把原始数据（CC0）打包进仓库，也避免需要在运行期加载 asset；
+> * 拟合的最大误差约 2/255，终端着色场景不可分辨；
+> * 于是 colormap 是纯函数，无状态、线程安全、无需初始化。
+> 拟合系数来自公开的多项式拟合（Google, "Analytic Approximations for Colormaps"），
+> 见 docs/reference/module_matrix.md 之外的说明；需要权威数据时用 utile/sample 表替换。
+
+- `enum class ColormapKind : std::uint8_t`
+- `TERMCHART_API Rgb sample(ColormapKind kind, double t) noexcept`
+- `TERMCHART_API std::span<const Rgb> stops(ColormapKind kind, std::size_t count = 256)`
+- `TERMCHART_API const char* colormap_name(ColormapKind kind) noexcept`
+
+### `color/gradient.hpp`
+
+> gradient.hpp —— 渐变生成
+>
+> 线性多段渐变：给色阶条、热度标尺、流式明暗用；真·连续色表走 colormap.hpp。
+> 这里是无状态值类型：构造后只读，可被 style/theme 复用。
+
+- `enum class GradientMode`
+- `class Gradient`
+- `TERMCHART_API Rgb mix(Rgb from, Rgb to, double t) noexcept`
+- `TERMCHART_API Rgb mix(Rgb from, Rgb to, double t, GradientMode mode) noexcept`
+- `TERMCHART_API Rgb contrasting_text_color(Rgb background) noexcept`
+
+### `color/named_colors.hpp`
+
+> named_colors.hpp —— CSS 颜色名查找表（header-only）
+>
+> 用途：让用户能写 "#2f6f4f" 之外的 "seagreen"，也让示例代码更可读。
+> 表按名字升序存放，查询走二分——**因此顺序与内容是契约**：新增必须保持有序
+> （重新生成见 tools/gen_colormap.py 的同名策略）。
+>
+> 当前为 **CSS Color 命名色全集 148 色**（含 gray/grey 两套拼法与 rebeccapurple，
+> 即 CSS Color Module Level 4 的完整列表，不含 `transparent`/`currentcolor`
+> 这两个关键字——它们不是颜色值，由 Color 侧单独处理）。
+> 查不到的名字由 Color 侧回落到 "不是颜色名" 而非魔数。
+>
+> 契约由 `tests/unit/color/test_color.cpp` 守住：表必须严格升序、无重复、
+> 数量等于 kNamedColorCount、抽查若干色值与 CSS 规范一致。
+
+- `struct NamedColorEntry`
+
+### `color/palette.hpp`
+
+> palette.hpp —— 命名调色板
+>
+> 与 colormap 的区别：**离散**。系列图例、多条折线要的是"彼此可区分的一组色"，
+> 而不是连续色带。因此 palette 是一份条目顺序重要的数组（第 i 个系列取第 i 色）。
+
+- `enum class PaletteKind : std::uint8_t`
+- `TERMCHART_API std::span<const Rgb> palette(PaletteKind kind) noexcept`
+- `TERMCHART_API std::span<const Rgb> palette_by_name(std::string_view name) noexcept`
+- `TERMCHART_API Rgb series_color(PaletteKind kind, std::size_t index) noexcept`
+- `TERMCHART_API std::size_t palette_size(PaletteKind kind) noexcept`
+- `TERMCHART_API const char* palette_name(PaletteKind kind) noexcept`
+
+### `color/quantize.hpp`
+
+> quantize.hpp —— 真彩 → 256 → 16 降级
+>
+> 颜色管线的一环（docs/design/color_pipeline.md）：
+> 真彩 Rgb →（终端能力）→ Ansi256 / Ansi16 / None。
+> 能力本身由 term/caps.hpp 给出，本文件只做"退化算法"，不知道终端是否存在。
+
+- `TERMCHART_API std::uint8_t to_index_256(Rgb color) noexcept`
+- `TERMCHART_API std::uint8_t to_index_16(Rgb color) noexcept`
+- `TERMCHART_API Rgb from_index_256(std::uint8_t index) noexcept`
+- `TERMCHART_API Rgb from_index_16(std::uint8_t index) noexcept`
+- `TERMCHART_API Color degrade(Color color, ColorDepth depth) noexcept`
+- `TERMCHART_API Style degrade(Style style, ColorDepth depth) noexcept`
+
+### `color/resolve.hpp`
+
+> resolve.hpp —— Color / Style → 真正的 RGB（GUI 与位图输出的分界点）
+>
+> 终端侧通常把 `Color` 原样交给 SGR 序列化，由终端去解释（16 色/256 色/真彩）；
+> 但 GUI 和位图输出（PNG 截图、sixel 预览）必须拿到**具体像素色**。这个文件就是
+> 那道转换，而且是唯一实现：
+> * None  → 用调用方给的默认色（终端默认前景/背景），不是黑色；
+> * Ansi16 / Indexed → 查表；
+> * Rgb   → 先按 ColorDepth 量化再取色，保证"GUI 里看到的颜色"与"终端实际
+> 显示的颜色"一致（深度不足时不假装能显示真彩）。
+
+- `struct ResolveOptions`
+- `struct ResolvedStyle`
+
+### `color/rgba.hpp`
+
+> rgba.hpp —— 带透明度的颜色参数包（header-only，属 cmake/header_only.txt）
+>
+> 分层：这是 L2 color 层的"管线中间态"，不是底层像素格式。core::Rgb 永远只有
+> 3 字节，alpha 只活在这里与调用方手里；压平（blend）之后才落回 Rgb 上屏。
+>
+> 为什么 blend 在这里而不是 math：math 是 L1，不能 include L2 的 Rgba。把具体
+> 业务类型当参数传给 math 就是分层违规，所以混合留在这层。
+
+- `struct Rgba`
+
+### `color/theme.hpp`
+
+> theme.hpp —— 主题聚合 + 按名取用（header-only）
+>
+> Theme 把名字与 ThemePalette 绑在一起，theme_by_name() 提供按名取用的薄入口
+> （dark/light/mono），语义色板常量来自 theme_dark/light/mono。无注册表、无全局
+> 状态——要扩展主题就再加一张 constexpr 表并在这个 switch 里加一行。
+>
+> 与色板同处 color/（L2）：图表（chart=L12）也要按名取主题，住在 widget/（L18）
+> 的话图表引用不到。
+
+- `struct Theme`
+
+### `color/theme_dark.hpp`
+
+> theme_dark.hpp —— 深色主题：值语义色板常量表（header-only，不可变）
+>
+> 无全局状态、无注册表：要用就按值取用这张 constexpr 表。色值取向是
+> 深底浅字的终端默认观感（背景接近纯黑、强调色取终端常见的蓝）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `color/theme_light.hpp`
+
+> theme_light.hpp —— 浅色主题：值语义色板常量表（header-only，不可变）
+>
+> 与 theme_dark 同构，槽位一致；背景亮、文字暗。浅底下的"高亮底色"
+> 用淡蓝而不是加深前景，保证与 background 的对比方向一致。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `color/theme_mono.hpp`
+
+> theme_mono.hpp —— 单色主题：值语义色板常量表（header-only，不可变）
+>
+> 只用灰阶（r==g==b），给无真彩/无 16 色降级路径与黑白终端用。
+> success/danger 与前景同白：亮度编码不了语义，语义差异由组件自己的
+> 字符形态承担（如 checkbox 的 'x'/' '、按钮的按压反白）。图表侧的四个槽同理取灰阶。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `color/theme_palette.hpp`
+
+> theme_palette.hpp —— 全局调色板（值语义，header-only，不可变）
+>
+> **为什么住在 color/（L2）而不是 widget/**：这份色板要同时驱动 **图表**
+> （chart=L12）与 **控件**（widget=L18）。原先它住在 widget/（L18），而分层规则是
+> "文件只能 include 层号 ≤ 自己模块的文件"——chart(12) 根本引用不到 widget(18) 的
+> 东西，于是"全局主题"实际分裂成两套互不相通的配色：控件走 ThemePalette，图表走
+> 另一套 DefaultColor。下沉到 color/(L2) 后两侧都能引用，**一份色板驱动全局**。
+>
+> 无全局状态、无注册表：色板本身是纯值聚合，用法按值取用（也可整体替换）。
+
+- `struct ThemePalette`
+
+## io（L2）
+
+### `io/binary_reader.hpp`
+
+> io/binary_reader.hpp —— 定长读取与字节序（L2，header-only）
+>
+> 给 parquet、自定义二进制源、PNG/MP4 这类「按字段解释字节」的场景用。
+>
+> 字节序：**不要手搓位运算**，也不要用 std::byteswap——那是 C++23 设施，本库定死
+> C++20（这条比文档原文更正：`std::byteswap` 属于 C++23，C++20 用不了）。
+> 这里的做法是按顺序取字节再移位组装，语义只有一处、不可能写反：
+> Little: v |= byte[i] << (8*i)     Big: v = (v << 8) | byte[i]
+> 浮点用「按位重解释」：先读整数，再 memcpy 到 float/double，不经过任何数值转换。
+>
+> 越界一律 ErrorCode::OutOfRange（调用方据此判断"文件被截断"），不做 clamp。
+
+- `enum class Endian : unsigned char`
+- `class BinaryReader`
+
+### `io/buffer_pool.hpp`
+
+> io/buffer_pool.hpp —— 线程本地块缓冲池（L2）
+>
+> 解决什么：分块读（文件兜底路径、stdin）每块都新建一个 64KB 缓冲，分配器压力不小；
+> 池化后稳态下零分配。
+>
+> 作用域（**刻意收窄**）：
+> * mmap 路径**不经本池**——映射区已经就绪，再借块就是多一次拷贝；
+> * 只服务流式读取（stdin / 分块文件 / 未来网络流）。
+>
+> 线程模型：每线程一份池（function-local thread_local），无锁。Lease 持有块的所有权，
+> 析构时**还回借出它的那个池**（池指针随 Lease 走），因此跨线程传 Lease 不会写错池。
+>
+> 为什么用 unique_ptr<块> 而不是池内索引：池的存储容器扩容会移动元素，索引一旦失效
+> 就是悬垂；直接让 Lease 持有所有权，归还时判断空闲槽上限即可，无索引无移动问题。
+
+- `class TERMCHART_API BufferPool`
+
+### `io/char_predicate.hpp`
+
+> io/char_predicate.hpp —— ASCII 字符判定（L2，header-only）
+>
+> 为什么不用 std::isdigit / std::isspace：
+> * 它们受 locale 影响（"C" 之外的 locale 会把别的字符判成数字/空白）；
+> * 它们要求参数是 unsigned char 或 EOF，传负值 char 是 UB；
+> * 它们是函数调用（某些实现走 locale 表指针），无法被内联成 SIMD 比较。
+> 这里全部是 constexpr 的纯范围比较，编译器可直接向量化，且与 locale 无关。
+>
+> 只覆盖 ASCII 0x00–0x7F：非 ASCII 字节在 UTF-8 里是多字节序列的一部分，
+> 「是不是数字」这类判断必须先解码（util/utf8.hpp），不能按字节猜。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `io/diagnostic.hpp`
+
+> io/diagnostic.hpp —— 解析诊断（header-only，L2）
+>
+> 从 dsl/parser_base.hpp 下沉而来：io 的 csv/json 解析需要同口径的诊断
+> （ErrorCode + 行列 + 字节偏移），而 io=2 不能 include dsl=17（层号硬墙）。
+> dsl/parser_base.hpp 现以 using 别名 re-export 本类型，既有调用点零改动。
+> 设计口径（与 core/error.hpp 的错误策略一致）：
+> * 解析不抛异常：错误记录进 ParseDiagnostic，由入口转成 Result 错误码；
+> * 只保留第一个错误（后续错误往往是它引发的连锁噪声）。
+
+- `struct ParseDiagnostic`
+
+### `io/file_stream.hpp`
+
+> io/file_stream.hpp —— 本地文件字节流（L2）
+>
+> 两条读取路径，**互斥**（这是本文件的核心决策）：
+> 1. mmap 路径（默认优先）：整个文件映射进地址空间，read_chunk 直接把映射区的
+> 一段视图交出去，whole() 给出全量 span。零拷贝、零额外缓冲、**不经 buffer_pool**。
+> 2. 分块路径（兜底）：mmap 不可用（空文件、管道、/proc 类特殊文件、平台限制）时，
+> 退回 64KB 缓冲反复 fread。Chunk 只在下次 read_chunk 前有效。
+>
+> 为什么不用 std::ifstream：GB 级 CSV 用 iostream 读要走 streambuf 的逐字符拷贝，
+> 比 raw fread 慢一个量级；而且拿不到「整文件已就绪的连续地址」这件事，mmap 省掉的
+> 正是那一次全量拷贝。
+>
+> 中文路径：Windows 侧用 CreateFileW（UTF-8 → UTF-16 在 cpp 内转换），POSIX 侧直接
+> ::open。公开头里没有任何平台 #ifdef。
+
+- `class TERMCHART_API FileStream`
+
+### `io/line_reader.hpp`
+
+> io/line_reader.hpp —— 分块按行读取（L2）
+>
+> 用途**收窄**（看 io/csv_lexer.hpp 的说明）：只服务无引号语义的纯行文本（日志、
+> 纯文本行扫描、`.tsv` 这类没有"单元格内换行"的格式）。**严禁把它当成
+> csv_lexer / json_lexer 的前置喂料器**——先按行切会把引号内的换行切成两段残缺数据。
+>
+> 行尾口径：`\n`、`\r\n` 与**单独的 `\r`**（旧 Mac）都切行，行内容不含行尾符。
+> 单独的 `\r` 是真实数据里的常客：不认它，整段文件会被读成一行，或者行尾残留 `\r`
+> 让后续的 stod/atof 直接失败（文档 7.3 的防雷点）。
+>
+> 不 OOM：任意长的单行走"compact + 缓冲翻倍"续读，最坏只增长到该行自身长度
+> （行必须放得下，没有第二条路）。
+>
+> 生命周期：`next()` 交出的 string_view 指向内部缓冲（或 from_string 持有的串），
+> 有效期到下一次 next()/close() 为止；要跨行保留请自行拷贝。
+>
+> 另：`io/csv_lexer.hpp` 的 `CsvLexer` 才是认引号的、可跨 Chunk 续接的路径。
+
+- `class TERMCHART_API LineReader`
+
+### `io/memory_stream.hpp`
+
+> io/memory_stream.hpp —— 内存字节流（L2）
+>
+> 用途：内置数据、测试数据、已解码的 HTTP body。不涉及 I/O，read_chunk 只是把
+> 视图切成若干块交给调用方，因此「跨块」行为可以用极小 chunk 精确测出来。
+>
+> 两种所有权：
+> * MemoryStream(std::string_view) —— 不拥有，调用方保证 bytes 活到流析构；
+> * MemoryStream(std::string)      —— 拥有（move 进来），视图指向自身缓冲，
+> 因此本类 move 之后会重建视图，不会悬垂。
+
+- `class TERMCHART_API MemoryStream`
+
+### `io/stdin_stream.hpp`
+
+> io/stdin_stream.hpp —— 标准输入字节流（L2）
+>
+> 场景：`cat data.csv | ./chart`、CI 里的 heredoc、宿主把数据从管道灌进来。
+>
+> 三个约定：
+> * 不假设 stdin 可 seek，也不缓存整段：只按 chunk 反复 fread；
+> * 不做「读一行」语义（那是 io/line_reader.hpp 的 LineReader 的活），本类只给字节块；
+> * 构造时可以注入 FILE*，测试无需真重定向 stdin。
+
+- `class TERMCHART_API StdinStream`
+
+### `io/stream_base.hpp`
+
+> io/stream_base.hpp —— 字节流契约（L2，header-only）
+>
+> 本层只做「字节 → 文本/token」，流抽象只有一件事：交出一块字节，交不交得出来用
+> bool 表达。**Chunk 是字节块边界，不是行边界**：一行、一个字段、一个 JSON 字符串
+> 都可能横跨两次 read_chunk，词法状态机必须能跨块续接（见 io/csv_lexer.hpp）。
+>
+> 生命周期（最容易踩的坑）：
+> * Chunk 是 std::string_view，**不拥有内存**；它的有效期只到下一次 read_chunk /
+> 析构为止。要跨块保留必须拷进自己的缓冲（词法器内部就是这么做的）。
+> * 严禁让 Chunk 指向已被释放/被覆盖的临时缓冲——mmap 源能活到 close()，分块读
+> 源不能。
+>
+> 错误模型：全库唯一 Result<T, ErrorCode>（core/expected.hpp）。本文件不引入第二
+> 种错误类型；打开失败一律 Result，读过程中「没有更多字节」不是错误，返回 false。
+
+- `enum class StreamKind : unsigned char`
+
+### `io/text_decode.hpp`
+
+> io/text_decode.hpp —— 字节 → 文本（L2）
+>
+> 只做一件事：判断这段字节是不是合法 UTF-8，并给出**可以直接读的文本视图**。
+> 不做 Unicode 排版、不做归一化、不做 BOM 语义（BOM 由 csv/json 各自按需跳过）。
+>
+> 零拷贝口径（性能关键）：
+> * 合法 UTF-8 → `DecodedText::text` 直接指向入参 bytes，**不拷进 std::string**；
+> * 非法序列 → 按 U+FFFD 替换写进调用方给的 scratch，text 指向 scratch。
+> 因此返回值里的 view 有效期 = min(bytes, scratch) 的有效期，调用方负责别提前释放。
+>
+> 严格模式（DecodeMode::Strict）遇到非法序列返回 ErrorCode::MalformedUtf8，
+> 用于「必须干净」的输入（配置文件、DSL 源）；默认是 Replace，因为真实 CSV 里
+> 乱码很常见，崩掉不如替换成 U+FFFD 并在诊断里说明。
+> bytes 与 scratch 可以是同一个 std::string（内部会检测别名并先复制，绝不返回悬垂视图）。
+>
+> 实现复用 util/utf8.hpp 的解码器：UTF-8 的边界规则（超长编码、代理区、截断）
+> 只允许有一份实现，本文件不重复实现解码。
+
+- `enum class DecodeMode : unsigned char`
+- `struct DecodedText`
+
+## ingest（L3）
+
+### `ingest/adapters/adapter_base.hpp`
+
+> ingest/adapters/adapter_base.hpp —— 适配器通用约定（L3，纯头）
+>
+> 防雷（文档 4.3）：**没有 virtual class IAdapter**。适配器是函数模板或满足 concept
+> 的具体类，虚表开销在这里没有收益，数据流是静态分发的。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/adapters/csv_adapter.hpp`
+
+> ingest/adapters/csv_adapter.hpp —— CSV 摄取适配器（L3）
+>
+> 防雷（文档 4.3）：只把 token 收成**原始单元格字符串**，类型推断交给 type_infer。
+> 复用已迁入的 ingest/parsers/csv_lexer.hpp（quote/换行/跨块状态都在那里）。
+
+- `struct CsvAdapterOptions`
+- `class CsvRowCollector`
+
+### `ingest/adapters/excel_adapter.hpp`
+
+> ingest/adapters/excel_adapter.hpp —— Excel 表格扩展点（L3，纯头）
+>
+> 显式 Unsupported：xls/xlsx 解码是可选外部依赖；CSV/JSON 已覆盖纯文本表格。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/adapters/json_adapter.hpp`
+
+> ingest/adapters/json_adapter.hpp —— JSON → RawTable（L3）
+>
+> 防雷（文档 4.3）：**缺字段必须补齐**。先收集所有对象的键（插入序）得到列集合，
+> 再逐行 append：某行缺 key 就 push nullopt。每列长度恒等于 rows()，下游不会越界。
+> 复用已迁入的 ingest/parsers/json.hpp，不重复实现 JSON 解析。
+
+- `struct JsonAdapterOptions`
+
+### `ingest/adapters/parquet_adapter.hpp`
+
+> ingest/adapters/parquet_adapter.hpp —— Parquet 扩展点（L3，纯头）
+>
+> 显式 Unsupported：不引第三方依赖，不静默降级。接入真实 Parquet reader 时只需替换
+> 本函数实现，调用方与 RawTable 契约不变。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/adapters/sql_adapter.hpp`
+
+> ingest/adapters/sql_adapter.hpp —— SQL 结果集扩展点（L3，纯头）
+>
+> 显式 Unsupported：SQL 客户端是可选外部依赖，接入时只需替换本函数实现。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/adapters/stream_adapter.hpp`
+
+> ingest/adapters/stream_adapter.hpp —— 流式结构化源的分块迭代（L3，纯头）
+>
+> 防雷（文档 4.3）：无限流**绝不整流入一个 RawTable**。CsvWindowReader::next()
+> 每次最多产出 window_rows 行；调用方用完即弃，内存恒定。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/ingest.hpp`
+
+> ingest/ingest.hpp —— L02_ingest 总对外入口（纯头伞形头）
+>
+> 使用者只需要 include 这一个头。链路：
+> L01_io 字节流 → ingest/parsers（已从 io 迁入）→ adapters → type_infer → RawTable
+> → L04_data::frame（下游桥接）→ math
+>
+> 【架构防雷】本层绝不 include L04_data / L03_math / L03_scale；RawTable 本身
+> 只用标准库，可单独拎到别的 C++ 项目。错误码来自 core（ErrorCode），不是业务绑定。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/model/raw_column.hpp`
+
+> ingest/model/raw_column.hpp —— 通用原始列（L3）
+>
+> 防雷（文档 5.1）：**绝不存 string_view**。io 的 Chunk 只在下次 read_chunk 前有效，
+> ingest 是接收终端，必须强持有内存。
+>
+> 存储布局（2026-12-07 审查后改为 arena）：
+> append 阶段：一块连续字符 arena + 每格一条 Entry{offset,length,valid}。
+> 2000 万格 → 2000 万条 12 字节索引 + 一块连续字节，零小字符串分配；
+> 读取 = arena.data() + offset，一次指针偏移，缓存友好。
+> 物化阶段：按 dtype 转成 typed vector 并**释放 arena**，避免两份真相。
+> arena 偏移是 uint32_t，单列超过 4GB 显式报错，绝不静默截断。
+>
+> 依赖：C++ 标准库 + core/expected（项目统一错误码）。不依赖 data/math，可独立复用。
+
+- `enum class RawDtype : std::uint8_t`
+- `class RawColumn`
+
+### `ingest/model/raw_table.hpp`
+
+> ingest/model/raw_table.hpp —— ingest 对外唯一标准输出（L3）
+>
+> 防雷（2026-12-07 审查后收紧）：
+> * 按行 append、内部转置到列；不变量 rows == columns_[0].size() 是**唯一真相**，
+> rows_ 缓存成员已删除，外部也拿不到可破坏不变量的 vector<RawColumn>&。
+> * 写操作必须过校验：set_columns / append_row / append_null_row 返回 AppendResult，
+> 失败时带"期望 N、收到 M"；edit_column 是受控单列写入，强制长度不变。
+> * 只有 span 版 append_row：删掉 initializer_list<string_view> 重载，
+> 堵住 `append_row({x, std::to_string(n)})` 这类临时对象转 view 的悬垂入口。
+> * 列名走 unordered_map O(1)；"找不到"统一用 std::optional<size_t>。
+
+- `enum class AppendError : std::uint8_t`
+- `struct AppendIssue`
+- `class RawTable`
+
+### `ingest/parsers/csv.hpp`
+
+> ingest/parsers/csv.hpp —— CSV 数值入口（零拷贝切分，L3）
+> 从 L01_io 迁入：IO 层只负责字节读写，解析语义归 ingest。
+>
+> 与 dsl/csv_sniff 的分工（**刻意两份，不是遗漏**）：
+> * 本文件：数值数据进图表的快路径——string_view 切分 + from_chars 直转
+> double，列主序 vector<vector<double>>，空字段/NA 落 NaN；
+> * dsl/csv_sniff：方言分析与表格文档（列类型推断 → document::TableModel），
+> 它依赖 document（L8），而 io=2 不能 include L8，**结构上无法下沉合并**；
+> 未来若合并，需先把它的 TableModel 组装层拆到 L8+，记入 backlog。
+>
+> 支持范围（明确列出，避免"以为支持"）：
+> ✅ 单字符 delimiter，0 = 自动嗅探（, ; \t | 中引号外出现最多者）；
+> ✅ 表头可选；UTF-8 BOM 跳过；注释行（comment 前缀，允许前导空白）；
+> ✅ 引号字段 "..."：内含分隔符与换行；"" 表示一个字面引号；
+> 无转义的字段走零拷贝 view 快路径，含 "" 的字段退化为一次分配；
+> ✅ 行尾 LF / CRLF / CR；
+> ✅ 缺值口径：空字段与 "NaN"/"nan"/"NA"（大小写不敏感）→ quiet NaN。
+> ⛔ 非数字字段（如文本列）→ ParseError（带行列诊断）：这是数值入口，
+> 要容忍文本请走 dsl/csv_sniff 的 TableModel；
+> ⛔ 数字前导 + 号（from_chars 口径，与 io/json 一致）；
+> ⛔ 反斜杠转义、多字符分隔符、`sep=` 指令。
+
+- `struct CsvOptions`
+- `struct CsvTable`
+
+### `ingest/parsers/csv_lexer.hpp`
+
+> ingest/parsers/csv_lexer.hpp —— 增量 CSV 词法器（L3）
+> 从 L01_io 迁入：IO 层只负责字节读写，词法/解析语义归 ingest。
+>
+> 与 io/csv.hpp 的分工：
+> * csv.hpp       整段已在内存里 → 数值表（列主序 vector<vector<double>>）；
+> * csv_lexer.hpp 按 Chunk 增量喂字节 → 字段流（行/列/原文），不认识数字、不认识表头。
+> 两条路径共用 RFC 4180 的语义，但**不共用实现**：一个要零拷贝切数字，一个要跨块
+> 保状态，硬合并会让两边都变慢。
+>
+> 为什么必须增量：CSV 允许引号内换行（"张三\n男"）。先按 \n 切行会把一个单元格切成
+> 两条残缺数据，后续列偏移全错。所以换行归属词法状态机，**line_reader 不得作为本类
+> 的前置喂料器**（见 io/line_reader.hpp 的用途说明）。
+>
+> 跨块保留（三样东西，缺一不可）：
+> 1. 引号开合状态；
+> 2. 未完成 token 的暂存（pending_）；
+> 3. 上一块末尾的 '\r'（等下一块首字节判断是 \r\n 还是单独的 \r）。
+>
+> 零拷贝口径：无引号字段且完整落在当前 Chunk 内 → 回调收到指向 Chunk 的 view；
+> 引号字段（因为 "" 转义使切片不连续）与跨块字段 → 指向内部缓冲。两者都只在
+> **回调期间有效**，要留存必须自己拷贝。
+>
+> 错误：未闭合引号、单字段超过 max_field_bytes → ErrorCode::ParseError / OutOfRange。
+
+- `struct CsvLexerOptions`
+- `struct CsvField`
+- `class TERMCHART_API CsvLexer`
+
+### `ingest/parsers/json.hpp`
+
+> ingest/parsers/json.hpp —— JSON 解析（L3）
+> 从 L01_io 迁入：IO 层只负责字节读写，解析语义归 ingest。
+>
+> 解析核心与方言无关，dsl 及其余上层模块直接复用本文件（"数据入口归 io"）。
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ 完整 JSON 值：null / true / false / 数字 / 字符串 / 数组 / 对象，任意嵌套；
+> ✅ 数字：负号、小数、科学计数法（1e5、-2.5E-3）；按 double 存储（大整数
+> 会丢精度，如实记录而非假装精确）；
+> ✅ 字符串转义：\" \\ \/ \b \f \n \r \t \uXXXX（含代理对 → UTF-8）；
+> ✅ 对象保持**插入序**（vector<pair> 而非 map），重复键后者覆盖前者；
+> ✅ 嵌套深度上限（默认 64）与输入长度上限（默认 16MB），超限返回错误而非
+> 栈爆/内存爆；
+> ✅ 诊断：首个错误带行列与字节偏移（与 io/csv 同口径）。
+> ⛔ 不支持：注释、尾逗号、单引号字符串、NaN/Infinity、数字前导 + 号、
+> 控制字符未转义直出（按 JSON 规范拒绝）。
+>
+> 错误：解析失败返回 ErrorCode::ParseError / OutOfRange / InvalidArgument，
+> 可选地把**首个**诊断写到 out_diagnostic。
+
+- `class JsonValue`
+- `struct JsonOptions`
+
+### `ingest/parsers/json_lexer.hpp`
+
+> ingest/parsers/json_lexer.hpp —— JSON token 分词器（L3）
+> 从 L01_io 迁入：IO 层只负责字节读写，词法/解析语义归 ingest。
+>
+> 只分词，不建树：结构（对象/数组的装配）由上层适配器负责。与 io/json.hpp 的关系是
+> 「同一份语法、两个消费粒度」——json.hpp 直接交付 JsonValue，本文件交付 token 流，
+> 供需要自定义装配（列式、流式、只取部分字段）的调用方使用。
+>
+> 明确不支持（避免"以为支持"）：
+> ⛔ 跨 Chunk 续接：本类要求整段 source 在构造时给全。JSON 的字符串转义与数字
+> 前缀判定跨块代价高，而 JSON 文档普遍小于 CSV，先做拉取式。
+> ⛔ 注释、尾逗号、单引号字符串、NaN/Infinity。
+>
+> 深度：'[' / '{' 计一层，超过 max_depth 直接返回 OutOfRange（防 [[[[[... 打爆调用栈，
+> 本类不递归、无栈，但下游装配器可能递归，限额必须在这里就守住）。
+
+- `enum class JsonTokenType : unsigned char`
+- `struct JsonToken`
+- `struct JsonLexerOptions`
+- `class TERMCHART_API JsonLexer`
+
+### `ingest/pipeline/pipeline.hpp`
+
+> ingest/pipeline/pipeline.hpp —— 摄取流水线（L3）
+>
+> 防雷（文档 4.6）：Fluent API + **每步短路**：任一步失败立刻 return error，
+> 绝不带着半成品往下走。串联已迁入的 parsers → adapters → type_infer → schema。
+
+- `class Pipeline`
+
+### `ingest/schema/schema_builder.hpp`
+
+> ingest/schema/schema_builder.hpp —— Fluent schema 构造（L3，纯头）
+
+- `class SchemaBuilder`
+
+### `ingest/schema/schema_spec.hpp`
+
+> ingest/schema/schema_spec.hpp —— Schema 描述（L3，纯头）
+
+- `enum class SchemaPolicy : std::uint8_t`
+- `struct ColumnSpec`
+- `struct SchemaSpec`
+- `struct SchemaViolation`
+- `struct SchemaReport`
+
+### `ingest/schema/schema_validate.hpp`
+
+> ingest/schema/schema_validate.hpp —— schema 校验（L3）
+>
+> 防雷（文档 4.5）：**validate 只做逻辑判断，绝不修改 RawTable**。宽松模式要置缺失
+> 时显式调用 coerce_violations()，避免"校验函数顺手改数据"的隐式副作用。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/type_infer/datetime_parser.hpp`
+
+> ingest/type_infer/datetime_parser.hpp —— 时间文本 → UTC 毫秒（L3）
+>
+> 防雷（文档 4.4 / 5.3）：不绑第三方日期库；**无时区一律按 UTC**（不猜本地时区），
+> 带偏移则换算成 UTC。这样跨时区画图不会出现"早 8 小时 / 晚 8 小时"错位。
+>
+> 支持：YYYY-MM-DD / YYYY/MM/DD（可跟 T 或空格 + HH:MM[:SS[.mmm]]），
+> Z / +HH:MM / -HH:MM 偏移，10 位 epoch 秒 / 13 位 epoch 毫秒。
+> 不支持：月份名称、闰秒、本地时区名（Explicit Unsupported，不猜）。
+
+- `struct ParsedDateTime`
+
+### `ingest/type_infer/dtype_infer.hpp`
+
+> ingest/type_infer/dtype_infer.hpp —— 列类型推断（L3）
+>
+> 防雷（文档 4.4 / 5.2）：禁正则，**状态机逐字符扫描**；只抽样前 N 行（默认 1000），
+> 一旦定型，整列按同一类型解析，解析失败按策略置缺失或报错。
+
+- `struct InferOptions`
+
+### `ingest/type_infer/missing_detect.hpp`
+
+> ingest/type_infer/missing_detect.hpp —— 缺失值识别（L3）
+>
+> 防雷（文档 4.4）：内置标记（"" / NA / NaN / NULL / null / nil / N/A / - ...）
+> 预先 FNV-1a 散列成常量集合，匹配时先 O(1) 查 hash，再比长度/字符串防碰撞。
+> 自定义标记数量通常很小，线性扫描即可，但同样先比 hash。
+
+- `struct MissingOptions`
+
+### `ingest/utils/ingest_print.hpp`
+
+> ingest/utils/ingest_print.hpp —— RawTable 调试打印（L3）
+
+- `TERMCHART_API void print_raw_table(const RawTable& table, std::ostream& output, std::size_t sample_rows = 5)`
+
+### `ingest/utils/str_helpers.hpp`
+
+> ingest/utils/str_helpers.hpp —— ingest 内部字符串辅助（L3，纯头，不对外暴露）
+>
+> 缺失值匹配用的 FNV-1a 64 位 hash 在这里：missing_detect 用它把内置标记预散列成
+> 常量集合，匹配时 O(1)，不拿源字符串逐个 ==（文档 4.4 防雷）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `ingest/utils/string_trim.hpp`
+
+> ingest/utils/string_trim.hpp —— 零拷贝 trim（L3，纯头）
+>
+> 防雷（文档 4.7）：只挪首尾指针，绝不 new std::string。千万行 CSV 里，
+> 一次 trim 一次拷贝 = 千万次分配，这是硬性能门槛。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 

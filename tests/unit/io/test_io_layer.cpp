@@ -18,9 +18,9 @@
 #include "termchart/io/binary_reader.hpp"
 #include "termchart/io/buffer_pool.hpp"
 #include "termchart/io/char_predicate.hpp"
-#include "termchart/io/csv_lexer.hpp"
+#include "termchart/ingest/parsers/csv_lexer.hpp"
 #include "termchart/io/file_stream.hpp"
-#include "termchart/io/json_lexer.hpp"
+#include "termchart/ingest/parsers/json_lexer.hpp"
 #include "termchart/io/line_reader.hpp"
 #include "termchart/io/memory_stream.hpp"
 #include "termchart/io/stdin_stream.hpp"
@@ -28,6 +28,7 @@
 
 using namespace termchart;
 using namespace termchart::io;
+using namespace termchart::ingest;
 
 namespace {
 

@@ -24,12 +24,12 @@
 #include "termchart/data/aggregate.hpp"
 #include "termchart/data/ohlc.hpp"
 #include "termchart/data/rolling.hpp"
-#include "termchart/io/csv.hpp"
-#include "termchart/math/fft.hpp"
-#include "termchart/math/interpolate.hpp"
-#include "termchart/math/linalg.hpp"
-#include "termchart/math/special.hpp"
-#include "termchart/math/stats.hpp"
+#include "termchart/ingest/parsers/csv.hpp"
+#include "termchart/math/signal/fft.hpp"
+#include "termchart/math/interpolate/interpolate.hpp"
+#include "termchart/math/matrix/linalg.hpp"
+#include "termchart/math/scalar/special.hpp"
+#include "termchart/math/stats/stats.hpp"
 #include "termchart/math3d/vec3.hpp"
 #include "termchart/util/random.hpp"
 
@@ -454,7 +454,7 @@ inline std::string price_matrix_csv(const Panorama& p) {
 // 解析回表并返回行数（0 表示失败）
 inline std::size_t csv_roundtrip_rows(const Panorama& p) {
     const std::string csv = price_matrix_csv(p);
-    auto tbl = tc::io::parse_csv(csv);
+    auto tbl = tc::ingest::parse_csv(csv);
     if (!tbl) {
         return 0;
     }

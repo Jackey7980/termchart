@@ -9,12 +9,13 @@
 
 #include <string>
 
-#include "termchart/io/json.hpp"
+#include "termchart/ingest/parsers/json.hpp"
 
 namespace {
 
 using namespace termchart;
-using namespace termchart::io;
+using namespace termchart::ingest;  // parse_json / JsonValue 已从 L01_io 迁入 L02_ingest
+using namespace termchart::io;      // ParseDiagnostic 仍是共用诊断值类型
 
 TEST_CASE("dsl/json: 标量与顶层值") {
     SUBCASE("null / true / false") {

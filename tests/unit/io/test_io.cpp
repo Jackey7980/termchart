@@ -9,11 +9,12 @@
 #include <doctest.h>
 
 #include "termchart/core/error.hpp"
-#include "termchart/io/csv.hpp"
-#include "termchart/io/json.hpp"
+#include "termchart/ingest/parsers/csv.hpp"
+#include "termchart/ingest/parsers/json.hpp"
 #include "termchart/io/line_reader.hpp"
 
 using namespace termchart::io;
+using namespace termchart::ingest;
 
 namespace {
 }  // namespace
@@ -134,7 +135,7 @@ TEST_CASE("io::json::解析与取值（含 dsl shim 别名）") {
     CHECK(v.find("missing") == nullptr);
 
     // dsl shim：同一实现，dsl 命名空间别名必须可用
-    const auto r2 = termchart::io::parse_json(text);
+    const auto r2 = termchart::ingest::parse_json(text);
     REQUIRE(r2.has_value());
     CHECK(r2.value().find("n")->as_number() == 42.0);
 }

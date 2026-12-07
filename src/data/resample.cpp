@@ -11,7 +11,7 @@
 #include <span>
 #include <vector>
 
-#include "termchart/math/stats.hpp"
+#include "termchart/math/stats/stats.hpp"
 
 namespace termchart::data {
 
