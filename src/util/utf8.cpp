@@ -20,6 +20,16 @@ int trailing_count(unsigned char lead) noexcept {
     return -1;  // 0x80..0xC1 与 0xF5..0xFF：非法首字节
 }
 
+// 三/四字节序列的第二字节有额外范围限制（否则是超长编码或代理区）。
+// 截断场景必须按 maximal subpart 停在非法字节之前，不能把它一起吞掉。
+bool valid_second(unsigned char lead, unsigned char cont) noexcept {
+    if (lead == 0xE0u) return cont >= 0xA0u;
+    if (lead == 0xEDu) return cont <= 0x9Fu;
+    if (lead == 0xF0u) return cont >= 0x90u;
+    if (lead == 0xF4u) return cont <= 0x8Fu;
+    return true;
+}
+
 }  // namespace
 
 Utf8Decode decode(std::string_view bytes, std::size_t pos) noexcept {
@@ -37,6 +47,18 @@ Utf8Decode decode(std::string_view bytes, std::size_t pos) noexcept {
     const std::size_t available = bytes.size() - pos - 1;
     const std::size_t need = static_cast<std::size_t>(trailing);
     if (available < need) {
+        // 逐字节确认已有部分确实是该序列的合法前缀。反例：E2 41（3 字节序列只来了
+        // 2 字节）里 0x41 不是续字节，必须停在它之前，否则 U+FFFD 会把合法字符 'A' 吞掉。
+        // 同理 E0 80 / ED A0 / F0 80 / F4 90 这些不可能构成合法序列的第二字节。
+        for (std::size_t i = 0; i < available; ++i) {
+            const unsigned char cont = static_cast<unsigned char>(bytes[pos + 1 + i]);
+            const bool cont_ok = (cont & 0xC0u) == 0x80u && (i != 0 || valid_second(lead, cont));
+            if (!cont_ok) {
+                out.cp = kReplacementChar;
+                out.consumed = static_cast<int>(i + 1);  // 首字节 + 前面合法的续字节
+                return out;
+            }
+        }
         out.cp = kReplacementChar;
         out.consumed = static_cast<int>(available + 1);
         out.incomplete = true;

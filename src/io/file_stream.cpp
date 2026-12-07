@@ -1,7 +1,9 @@
 #include "termchart/io/file_stream.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <string_view>
 #include <utility>
 
@@ -107,7 +109,10 @@ bool FileStream::map_file(const std::string& path) noexcept {
                                 OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) return false;
     LARGE_INTEGER size{};
-    if (!::GetFileSizeEx(file, &size) || size.QuadPart <= 0) {
+    if (!::GetFileSizeEx(file, &size) || size.QuadPart <= 0 ||
+        static_cast<std::uint64_t>(size.QuadPart) >
+            static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {
+        // 空文件 / 32 位进程里超过 size_t 的文件：退回分块路径，绝不截断 size_。
         ::CloseHandle(file);
         return false;
     }
@@ -130,7 +135,9 @@ bool FileStream::map_file(const std::string& path) noexcept {
     const int fd = ::open(path.c_str(), O_RDONLY);
     if (fd < 0) return false;
     struct stat info {};
-    if (::fstat(fd, &info) != 0 || !S_ISREG(info.st_mode) || info.st_size <= 0) {
+    if (::fstat(fd, &info) != 0 || !S_ISREG(info.st_mode) || info.st_size <= 0 ||
+        static_cast<std::uintmax_t>(info.st_size) >
+            static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max())) {
         ::close(fd);
         return false;
     }
@@ -152,12 +159,27 @@ bool FileStream::open_buffered(const std::string& path) noexcept {
     file_handle_ = file;
     open_ = true;
     mapped_ = false;
-    // 大小只为 size() 服务（不参与读取）；取不到就记 0，不影响流式读。
-    if (std::fseek(file, 0, SEEK_END) == 0) {
-        const long end = std::ftell(file);
-        if (end > 0) size_ = static_cast<std::size_t>(end);
-        std::fseek(file, 0, SEEK_SET);
+    // 大小只为 size()/eof() 服务（不参与读取）；取不到就记 0，不影响流式读。
+    // Windows 的 long 是 32 位，>2GB 文件用 fseek/ftell 会溢出 → 必须走 64 位变体。
+#if defined(_WIN32)
+    if (_fseeki64(file, 0, SEEK_END) == 0) {
+        const std::int64_t end = _ftelli64(file);
+        if (end > 0 && static_cast<std::uint64_t>(end) <=
+                           static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {
+            size_ = static_cast<std::size_t>(end);
+        }
+        _fseeki64(file, 0, SEEK_SET);
     }
+#else
+    if (::fseeko(file, 0, SEEK_END) == 0) {
+        const off_t end = ::ftello(file);
+        if (end > 0 && static_cast<std::uintmax_t>(end) <=
+                           static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max())) {
+            size_ = static_cast<std::size_t>(end);
+        }
+        ::fseeko(file, 0, SEEK_SET);
+    }
+#endif
     buf_.assign(chunk_, '\0');
     return true;
 }
@@ -185,8 +207,12 @@ bool FileStream::read_chunk(Chunk& out) noexcept {
 bool FileStream::eof() const noexcept {
     if (!open_) return true;
     if (mapped_) return pos_ >= size_;
-    auto* file = static_cast<std::FILE*>(file_handle_);
-    return file == nullptr || std::feof(file) != 0;
+    std::FILE* file = static_cast<std::FILE*>(file_handle_);
+    if (file == nullptr) return true;
+    // feof() 只有在 fread 尝试越过末尾之后才置位：刚读完最后一块时它还是 false，
+    // 会让 eof() 与 read_chunk() 自相矛盾。已知文件大小时按游标精确判定。
+    if (size_ > 0 && pos_ >= size_) return true;
+    return std::feof(file) != 0;  // 未知大小（管道等）：只能靠 feof
 }
 
 std::span<const char> FileStream::whole() const noexcept {
