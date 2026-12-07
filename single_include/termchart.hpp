@@ -6503,17 +6503,67 @@ enum class StreamKind : unsigned char {
     Stdin = 3,
 };
 
-// 流契约（结构化概念，替代虚函数基类）：
+// 流契约（结构化概念，替代虚函数基类）——**只要求能交出字节块**：
 //   bool read_chunk(Chunk& out)  成功取到非空块返回 true；EOF 返回 false（out 不动）
-//   bool eof() const             是否已到末尾（调用方不必靠读一次才判断）
-//   StreamKind kind() const      来源类型
-// 刻意不用虚基类：流的生命周期都很短，虚表开销与 PIMPL 间接在这里没有收益。
+// 刻意不要求 eof()/kind()：它们只是"可选元数据"，不是"能不能喂给 L02"的判据。
+// 自定义流（网络、压缩、内存环形缓冲……）只要能交块就能直接用，不必为了满足概念
+// 去写一个假的 kind()。需要这两个信息时用下面的 stream_eof()/stream_kind() 探测：
+// 有就取，没有就给安全默认值，由 read_chunk 的 false 作为唯一权威的结束信号。
 template <class S>
 concept ByteStream = requires(S& stream, Chunk& out) {
-    { stream.read_chunk(out) } -> std::same_as<bool>;
-    { stream.eof() } -> std::convertible_to<bool>;
-    { stream.kind() } -> std::convertible_to<StreamKind>;
+    { stream.read_chunk(out) } -> std::convertible_to<bool>;
 };
+
+// 可选属性探测。SFINAE 分支用 if constexpr，绝不会硬实例化不存在的成员。
+template <class S>
+[[nodiscard]] StreamKind stream_kind(const S& stream) {
+    if constexpr (requires { { stream.kind() } -> std::convertible_to<StreamKind>; }) {
+        return static_cast<StreamKind>(stream.kind());
+    } else {
+        (void)stream;
+        return StreamKind::Memory;
+    }
+}
+
+template <class S>
+[[nodiscard]] bool stream_eof(const S& stream) {
+    if constexpr (requires { { stream.eof() } -> std::convertible_to<bool>; }) {
+        return static_cast<bool>(stream.eof());
+    } else {
+        (void)stream;
+        return false;  // 未知：以 read_chunk 的返回值为准
+    }
+}
+
+// 回调式流适配器：把任意"给我一块字节"的拉模式回调包成 ByteStream。
+// 这样 L02 接 gzip / socket / 自定义容器时不用再改 ByteStream 概念或写完整流类。
+template <class F>
+    requires std::invocable<F&, Chunk&> &&
+             std::convertible_to<std::invoke_result_t<F&, Chunk&>, bool>
+class CallbackStream {
+public:
+    explicit CallbackStream(F fn, StreamKind kind = StreamKind::Memory)
+        : fn_(std::move(fn)), kind_(kind) {}
+
+    [[nodiscard]] bool read_chunk(Chunk& out) {
+        if (eof_) return false;
+        if (!static_cast<bool>(std::invoke(fn_, out))) {
+            eof_ = true;
+            return false;
+        }
+        return true;
+    }
+    [[nodiscard]] bool eof() const noexcept { return eof_; }
+    [[nodiscard]] StreamKind kind() const noexcept { return kind_; }
+
+private:
+    F fn_;
+    StreamKind kind_ = StreamKind::Memory;
+    bool eof_ = false;
+};
+
+template <class F>
+CallbackStream(F, StreamKind = StreamKind::Memory) -> CallbackStream<std::decay_t<F>>;
 
 // 读完整个流到 out（用于小文件/测试；大文件请勿调用，直接流式消费）。
 template <ByteStream S>
@@ -6806,7 +6856,8 @@ private:
 //
 // 严格模式（DecodeMode::Strict）遇到非法序列返回 ErrorCode::MalformedUtf8，
 // 用于「必须干净」的输入（配置文件、DSL 源）；默认是 Replace，因为真实 CSV 里
-// 乱码很常见，崩掉不如替换成 并在诊断里说明。
+// 乱码很常见，崩掉不如替换成 U+FFFD 并在诊断里说明。
+// bytes 与 scratch 可以是同一个 std::string（内部会检测别名并先复制，绝不返回悬垂视图）。
 //
 // 实现复用 util/utf8.hpp 的解码器：UTF-8 的边界规则（超长编码、代理区、截断）
 // 只允许有一份实现，本文件不重复实现解码。

@@ -1,6 +1,8 @@
 #include "termchart/io/text_decode.hpp"
 
 #include <cstddef>
+#include <functional>
+#include <string>
 
 #include "termchart/util/utf8.hpp"
 
@@ -22,8 +24,24 @@ bool is_valid_utf8(std::string_view bytes) noexcept {
 
 Result<DecodedText> decode_text(std::string_view bytes, std::string& scratch,
                                 DecodeMode mode) noexcept {
+    // 别名防御：调用方可能写 decode_text(s, s, ...)，此时 scratch.clear() 会把
+    // bytes 指向的缓冲一起作废（悬垂视图 → UB）。用 std::less 做指针全序比较，
+    // 检测到重叠就先把输入拷到局部串，输出一律落回 scratch。
+    const char* const scratch_begin = scratch.data();
+    const std::less<const char*> less;
+    const bool aliased = !bytes.empty() && !scratch.empty() &&
+                         !less(bytes.data(), scratch_begin) &&
+                         less(bytes.data(), scratch_begin + scratch.size());
+    std::string alias_copy;
+    if (aliased) {
+        alias_copy.assign(bytes);
+        bytes = alias_copy;
+    }
+
     if (is_valid_utf8(bytes)) {
-        return DecodedText{bytes, false, 0};
+        if (!aliased) return DecodedText{bytes, false, 0};  // 合法且非别名：零拷贝
+        scratch.assign(bytes);  // 别名时局部串会在返回时销毁，必须落回 scratch
+        return DecodedText{std::string_view(scratch), false, 0};
     }
     if (mode == DecodeMode::Strict) {
         return Unexpected<ErrorCode>(ErrorCode::MalformedUtf8);
