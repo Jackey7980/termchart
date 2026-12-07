@@ -99,7 +99,7 @@ int main() {
     termchart::layout::draw_axis_label(canvas, "x", inner, termchart::layout::Side::Bottom);
     termchart::layout::draw_axis_label(canvas, "y", inner, termchart::layout::Side::Left);
 
-    blit(render_wave(area, termchart::Color::rgb(86, 197, 154)), canvas, inner);
+    blit(render_wave(area, termchart::Color::rgb(255, 175, 2)), canvas, inner);
 
     termchart::render::Renderer renderer(terminal.caps().color_depth);
     const std::string bytes = renderer.render_full(canvas.to_buffer());

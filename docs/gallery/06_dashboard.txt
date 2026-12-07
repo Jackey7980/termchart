@@ -1,6 +1,6 @@
 termchart dashboard :: line | bar | heatmap  (raster bypass, no chart API)      
                                                        bar: samples             
-      1 ⠙- sin  - cos ⡰⠋⠳⡄⡔⠋⠳⡀s ┆    ⢀⠞                                         
+      1 ⠙- sin  - cos ⡰⠛⠻⡄⡔⠛⠻⡀s ┆    ⢀⠞                                         
         │⠈⢇ ┆⠈⡆  ┆   ⢰⠁  ⠹⡀┆ ⢱  ┆    ⡎     │▀▀▀▀    ████                        
     0.5 ┤⡜⠘⡄┆┄⠸⡀┄┆┄┄⢀⠇┆┄⢠⠃⢇┆┄⠈⢇┄┆┄┄┄⡸┆┄┄   │████    ████                        
         ⢰⠃ ⢳┆  ⢣ ┆  ⡜ ┆ ⡞ ⠘⡆  ⠸⡀┆  ⢠⠃┆     │████    ████    ▀▀▀▀    ▀▀▀▀        
