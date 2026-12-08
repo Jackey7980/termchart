@@ -8,14 +8,15 @@
 - 计划（什么时候做）：`ROADMAP.md`
 - 本文件（当前真实能力与缺口）：这里
 
-数字口径（**2026-11-13 按源树重数 + 全量实跑**，替代此前 10-28 / 10-22 的旧值）：
-`include/termchart/**/*.hpp` **416 头** + 并列 `include/termchart_gui/**/*.hpp` **36 头**、
-`src/**/*.cpp` **366**、`examples/*.cpp` **87**、`tests/**/*.cpp` **193**、golden 14 份。
-`ctest`：**92 项全通过**（5 套件 + 87 示例；个别 bench 经 `--quick` 进冒烟；
+数字口径（**2026-12-08 按源树重数 + 全量实跑**，替代 11-13 / 11-16 的旧值）：
+`include/termchart/**/*.hpp` **564 头**（35 模块目录 + 横切 `detail/`）+ 并列
+`include/termchart_gui/**/*.hpp` **37 头**（另 `include/termchart/gui/` 4 头复用核心）、
+`src/**/*.cpp` **441**、`examples/*.cpp` **88**、`tests/**/*.cpp` **232**、golden 14 份。
+`ctest`：**96 项全通过**（5 套件 + 88 示例 + 3 个 bench `--quick` 冒烟；
 `ctest --preset fuzz` 另有 fuzz 自检）。
-doctest：**termchart_tests 1446 用例 / 261734 断言 / 0 失败**；`check_all` 全绿（**452 头**独立编译、生成物一致、分层通过）；仓库已有 `v1.0.0` tag。
-共享库构建（`TERMCHART_BUILD_SHARED=ON`，Windows MinGW DLL）亦链接通过并跑同一套 1446 用例，CI 有独立 `shared build` job 守符号导出面。
-下文各节里 396/399/333 头、81 示例、173 测试源、1053 用例等均为历史口径，不作现状引用。
+doctest：**termchart_tests 1680 用例 / 439537 断言 / 0 失败**；`check_all` 全绿（**601 头**独立编译、生成物一致、分层通过、CLI 回归通过）；仓库已有 `v1.0.0` tag。
+共享库构建（`TERMCHART_BUILD_SHARED=ON`，Windows MinGW DLL）亦链接通过，CI 有独立 `shared build` job 守符号导出面。
+下文中 416/399/333 头、81/87 示例、173/204 测试源、1053/1494 用例等均为**历史快照**，不作现状引用。
 改动后请重跑下列命令再更新本文件。
 
 ```bash
@@ -47,6 +48,7 @@ cmake --build --preset ninja --target check_all # 分层 + 自洽 + 生成物 + 
 | `io` | 2 | **新增（数据管线）** | `csv`（零拷贝 `string_view` 状态机 + `from_chars` 数值列；delimiter 自动嗅探/BOM/注释行/CRLF/引号转义；空与 NA 族 → NaN，非数字字段带行列诊断报错）、`json`（完整解析器——dsl/json 核心 git mv 下沉，`dsl/json.hpp` 留 using 别名 shim）、`stream`（`LineReader` 64KB 分块 + 超长行 compact/翻倍，GB 级不 OOM） | 与 `dsl/csv_sniff` 两份 CSV 解析并存（后者输出 `document::TableModel` L8，层号硬墙无法下沉；远期合并见 backlog） |
 | `data` | 4 | **新增（数据管线）** | `scalar_parse`（脏标量清洗器："赛博法医"入口；千分位/货币符号/百分号/会计括号/U+2212 负号/全角/NA 族 → `ParsedScalar{status,value,unit,flags}`，认不出标 Invalid 保留原文、缺失标 Empty，**绝不崩**）、`dataframe`（容错 CSV 读取：每个字段一个 `Cell{raw,num,type,flags,unit}`，文本列留原文、脏值清洗成数、缺列补 `Ragged` 空位、**整表绝不报错**——与 `io/csv` 的严格数值入口并存，两条哲学互补）、`fill_missing`（ForwardFill/LinearInterp/Drop；LinearInterp 两遍 O(N)）、`rolling`（mean/sum→滑动和；stddev→Welford 加/减；min/max→单调双端队列；median→双 multiset——全 O(N) 或 O(N log W)；`ema` O(N) 递推）、`ohlc`（时间轴等宽分桶 → open/high/low/close；时间戳**必须非降序**，否则 fail-loud 返回 `InvalidArgument`）、`resample`（单遍收集 + 每桶规约，统计收编 `math::stats`）、`aggregate`（histogram/quartiles/group_reduce，悬垂指针已修：owned 持有视图指向的堆缓冲）；示例 `76_csv_to_chart`（CSV→LinearInterp→EMA→braille 双曲线→统计行，确定性） | — |
 | `image` | 5 | 可用 | `Bitmap`（RGBA，含 `fill_rect`/`blit_over`/`scaled_to`/通道转换等合成原语）、`FloatField`（标量场）、`convert`（位图 ↔ 标量场：Rec.601 亮度、阈值双色）、`encode_png`（自包含 PNG 编码）、`encode_jpeg`（自包含 baseline JPEG 编码，零依赖；仅 *解码* 才需 stb_image）、`encode_mp4`（零依赖 MP4(ISO-BMFF) 封装 + 自写 H.264/H.265(I_PCM) 编码器，经 `EncodeOptions::video_codec` 选 H264/H265）、`encode_gif`（零依赖 GIF89a 封装：median-cut 调色板量化 + LZW，支持多帧动画）、`encode_webp`（零依赖自写 VP8L **lossless** WebP：RIFF 容器 + canonical Huffman 码字反转发码，逐像素精确；v1 为平面码长表 + 字面量像素，无 LZ77/无变换，故体积约 4 字节/像素）、`encode`（统一格式分发器，`ImageFormat` 枚举选 PNG/JPEG/MP4/GIF/WebP）、`api::save_image`（高层写盘入口，编码+写文件一步；**多帧重载**喂动画/GIF/MP4）、**`png` 解码**（自带完整 inflate：stored/固定/动态 Huffman + 五种滤波 + 颜色类型 0/2/3/4/6 + 1/2/4/8/16 位深 + tRNS）、`bmp` 解码（原生零依赖：1/4/8/24/32 位深、bottom-up/top-down、BITFIELDS）、**`decoder`**（按魔数识别格式并分发；PNG/BMP/**WebP** 原生零依赖，JPEG/GIF 经 vendored `stb_image`（可选，默认 OFF、缺失即 `Unsupported`）；WebP 原生解码器仅支持本库编码器产出的无损字面量流，含变换的外部 WebP 回落 stb） | 不支持 Adam7 隔行（报 `Unsupported`）；16 位取样到高字节；**JPEG/GIF *解码* 仍需 `TERMCHART_ENABLE_STB_IMAGE=ON`，否则 `Unsupported`；但 **WebP 解码现已原生零依赖**（仅支持本库编码器产出的无损字面量流，含变换的外部 WebP 回落 stb）；*编码*（JPEG baseline / **GIF89a** / **MP4-H.264/H.265** / **WebP VP8L**）本库自包含、零依赖；AVIF 编码尚未落地；WebP 编码为 v1（仅无损单帧、无 LZ77/无变换，体积未优化）** |
+| `font` | 6 | **新增** | **所有字体格式解析的唯一归口是 `font/parse/`**（当前 `ttf_font`：sfnt 目录 / cmap 4+12 / glyf 简单+复合 / loca 短长 / hmtx / 二次贝塞尔光栅化 + glyph cache；UPEM 级 `units_per_em` / `glyph_index` / `advance_units` / `identity()`）；`font_face`（唯一字体句柄，整形层只见度量）、`font_set`（覆盖优先回退链，CJK 与拉丁可分属不同字体）、`font_database`（平台字体目录 + 用户路径 + 家族名发现 + 缓存） | 仅 TTF-glyf；OTF-CFF / TTC 多 face / WOFF2 / Type1 按同目录约定待加；不执行 hinting、不解析可变字体 |
 | `raster` | 6 | 可用 | 盲文/半块/象限/竖条/密度字符 + 注册表 + 自动选择 | `sextant`（U+1FBxx 新区块，终端支持度低）显式推迟 |
 | `layout` | 11 | 可用 | `PlotArea`、轴/网格/图例/标题/标签、**`facet`（纯几何矩形划分，不认识 chart）**、**`auto_margin`（由标签宽度/标题/图例反推四边留白）**、**`label_avoid`（通用避让，graph 侧转引同一实现）**、**`annotation`（参考线/区域高亮/标注，一律裁剪在绘图区内）** | — （规格 11 个文件全部落地） |
 | `chart` | 12 | **可用（9 子目录规格齐备，68 文件）** | 基类 + 系列 + 注册表 + `context`（绘制开关）+ `dataset`；**cartesian 23/23**（在既有 7 个之上补齐 bubble/candlestick/boxplot/violin/contour/errorbar/waterfall/gantt/dumbbell/ridgeline/parallel/mosaic/qq/bullet/streamgraph）；**polar 8/8**（pie/donut/rose/radar/gauge/polar_bar/polar_line/polar_heat）；**statistical 11/11**（distribution/ecdf/corr/pca/regression/roc/forest/survival/autocorr/seasonal/bland_altman）；**hierarchical 6+1**（treemap/sunburst/dendrogram/pack/icicle/tree_view + node 辅助）；**financial 7/7**（depth/volume/renko/kagi/point_figure/yield_curve/drawdown）；**flow 2/2**（funnel/stream）；**geo 4/4**（字符图种 choropleth/tile_grid/hexbin/dot_density；真 GeoJSON 栅格化见下方 `chart/geo` 行）；**text 4/4**（wordcloud/tag_cloud/table/progress）；**indicator 5/5**（gauge_kpi/progress_ring/star_rating/status_light/thermometer）。测试：九个子目录测试文件全部接入（ctest 全绿，739 用例 / 190594 断言） | 各图种多系列/堆叠变体未做 |
@@ -54,16 +56,17 @@ cmake --build --preset ninja --target check_all # 分层 + 自洽 + 生成物 + 
 | `chart3d` | 12 | **新增** | 3D 图表（header-only，L12 与 `chart` 同层）：`scatter3d`（点云投影成 `scene::Scene`）、`surface3d`（线框曲面）；**复用 `render_scene → Canvas → Renderer` 终端管线**，深度→颜色着色，不另造 z-buffer | — |
 | `chart4d` | 12 | **新增** | 4D 图表（header-only，L12）：`Projector4D`（**两阶段** Vec4→(4D 旋转+透视除 W)→Vec3→内层 `IProjector`（通常 `Projector3D`）→画布；另覆写 Vec3 入口转发内层，故也能插进 scatter3d/surface3d）、`wire4d`（线框/点云发射：边按两端平均深度着色 + 顶点方块，两端任一不可见整段丢弃）；`chart3d` 已抽 `IProjector` 投影缝（可选尾参 `const IProjector*`，nullptr = 按 opts 现算，既有调用零改动）。示例 `74_hypercube_4d`（16 顶点/32 边超立方体，XW+YZ 自转，braille + HeadlessSession 差分重绘 60 帧）、`75_gui_cjk_4d`（+TTF 中文标题 + SceneRenderer 3× 超采样 → PNG，两次运行 SHA256 一致）、Win32 `hypercube_4d_demo`（拖拽/滚轮/暂停交互 + `--png` 无头） | 只到线框档：无实体填充/遮挡排序 |
 | `chart4d` | 12 | **新增** | 4D 图表（header-only，L12）：`Projector4D`（**两阶段** Vec4→(4D 旋转+透视除 W)→Vec3→内层 `IProjector`（通常 `Projector3D`）→画布；另覆写 Vec3 入口转发内层，故也能插进 scatter3d/surface3d）、`wire4d`（线框/点云发射：边按两端平均深度着色 + 顶点方块，两端任一不可见整段丢弃）；`chart3d` 已抽 `IProjector` 投影缝（可选尾参 `const IProjector*`，nullptr = 按 opts 现算，既有调用零改动）。示例 `74_hypercube_4d`（16 顶点/32 边超立方体，XW+YZ 自转，braille + HeadlessSession 差分重绘 60 帧）、`75_gui_cjk_4d`（+TTF 中文标题 + SceneRenderer 3× 超采样 → PNG，两次运行 SHA256 一致）、Win32 `hypercube_4d_demo`（拖拽/滚轮/暂停交互 + `--png` 无头） | 只到线框档：无实体填充/遮挡排序 |
+| `text_shaping` | 8 | **新增** | `ITextShaper` 契约 + `basic_shaper`（逐字形，UPEM 单位输出）+ `script_analyzer`（run 切分 / 基础方向 / Common 归属）+ `shape_pipeline`（`shape_run` / `shape_text` 归并、cluster 抬起、RTL 一级重排）+ `shape_cache`（LRU，字体 identity + 码点键）+ `shaper_registry` + `plugin/shaper_plugin` 动态库基座 | 无连写（阿拉伯文/印度语系）、无 CJK 直立变体、无 kerning；HarfBuzz 插件未落地 |
 | `document` | 8 | 可用 | Document/Block/Span/TableModel IR | — |
 | `graph` | 13 | 部分 | 节点/边/元数据/占用栅格/箭头/端口/标签避让/交叉计数（判定复用 `util/geom`）；布局（网格/分层/根树/力导向/**径向/圆周**——径向按子树扇区均分、半径按层递增，圆周按外接圆判据推半径保证不重叠；**`metro` 地铁 45°（链分解 + 之字 + 锚点候选对栅格路由）**/ **`cluster` 聚类** / **`kamada_kawai`（弹簧模型）**）；路由（直线/正交/**样条 `spline`**/**弧线 `arc`**/**`bundling` 边捆绑**/**`obstacle` 障碍避让**）；**形状八种**；图种（流程图/状态机图/思维导图/**组织架构图**/节点-连线/**`dag`（含环检测）**/**`dependency`**） | `sugiyama`（分层已覆盖其分层部分）；`18_uml_sequence` 示例（等序列渲染） |
 | `interaction` | 15 | **可用** | 输入解析（ANSI/UTF-8/SGR 鼠标流式，未完成序列有 **256 KiB 缓冲上限**）、事件、命中测试（`HitIndex` 空间哈希索引，重复查询近似 O(1)，20k 区域实测 604×）、分发、焦点、**视口缩放/平移**（`Viewport`：锚点缩放 + 双向夹取；`PanGesture`：纯几何拖拽状态机）、**悬停读数层 `crosshair`**（横/纵准线 + 轴侧读数，默认只改样式保留数据字符）、**浮层 `tooltip`**（边框 + 自动翻边 + 宽字符按 2 列算 + 超长截断）；后两者的核心不变量都是**`clear()` 逐格逐属性精确还原**（覆盖层不得永久污染画布）；**`highlight`**（高亮放大：锚点居中、跨度 /magnify）、**`select`**（框选状态机 begin/update/end/cancel，矩形归一化 + payloads_inside 保序）、**`brush`**（半径吸附刷选，首次顺序去重）、**`legend_toggle`**（id→可见性，payload 0 永不生效，click_at 复用 topmost_hit）、**`immediate`**（Event 流→Viewport/BoxSelect 的路由粘合层）。各配单测；`examples/30` 锁图例语义；**阶段 10 增补**：`route`（`RouteNode` 捕获向下→目标→冒泡向上，两趟都走，只有捕获消费才终止分发）、`selection`（格矩形选区 + `CellBuffer` 文本提取 + `term::clipboard` OSC52 写出） | 序列图/表格的交互绑定（等渲染侧落地） |
-| `backend` | 16 | 可用 | 三物种各至少一个后端：snapshot（ansi/text/html_pre/json）、vector（svg、**pdf（部分：线/填充/文本可用；ArcOp 以边界矩形近似、位图嵌入未做）**、**latex/tikz**）、structured（html/markdown） | `png_screenshot`；`pdf_backend` 的 ArcOp 与位图嵌入未完成 |
+| `backend` | 16 | 可用 | 三物种各至少一个后端：snapshot（ansi/text/html_pre/json）、vector（svg、**pdf（PDF 1.4：线/填充/文本/真彩；ArcOp 折线逼近；`text_outline` 可选把 TTF 字形转矢量路径做到自包含）**、**latex/tikz**）、structured（html/markdown） | `png_screenshot`；`pdf_backend` 的位图嵌入与多页未做 |
 | `protocol` | 9 | 可用 | sixel（量化+调色板+RLE）、kitty（原始 RGBA+base64 分块）、**iterm2 内联（PNG+base64+OSC 1337）**、半块图像、降级选择（Kitty > Iterm2 > Sixel > HalfBlock > None）、环境探测（含 WezTerm/Konsole/iTerm 与手动覆盖） | — |
 | `dsl` | 17 | **可用（14/14 文件齐备）** | 词法/框架：`lexer`（箭头感知切分 / UTF-8 标签 / 注释前缀可配 / 非法字节不阻塞游标）、`parser_base`（递归下降 + 首个诊断定位）、`ast`（+`to_graph` 唯一适配点）、`dsl_registry`（function-local static + 快照语义 + 幂等内置登记，登记 6 个图产出方言）。方言：`mermaid_flow`（8 形状 / 9 箭头 / 两种边标签 / 边链 / subgraph）、`mermaid_class`（类体成员 + 六种关系语义 + 多重度 + 构造型）、`mermaid_state`（`[*]` 起止 + 组合态 + note）、`mermaid_sequence`（**独立类型 `AstSequence`**：参与者 / 8 种消息 / note / 激活，刻意不进图模型）、`graphviz_dot`（rankdir / 属性按原文切片 / 并列节点集 / `{a b}->c` 展开）、`plantuml`（类体 + 五关系 + 多重度 + 宽松容错）、`d2`（`name: Type` 形状 / 连接 / 容器块 / `name.prop` 属性）、`table_markdown`（GFM 管道表格 + 转义竖线）、`csv_sniff`（引号字段跨行 / BOM / 七类列型推断）、**`css`（阶段 10：类型/`#id`/`.class`/伪类/后代选择器、`--var` 变量与 `$var` 展开、特异性 + 声明顺序；只解析文本，不牵扯 UI 树遍历）**。测试：`tests/unit/dsl/` 5 个文件、`tests/fixtures/` 4 份生成物、`fuzz_mermaid` + `fuzz_dsl_lexer`（`--self-test` 进 ctest）、`bench_mermaid_parse`（200/400/800/1600 节点四方言基线） | `table_markdown`/`csv_sniff` 的**渲染**侧（尚无表格图/表格后端）；DOT 的 HTML 标签与端口、PlantUML 的组件/活动图族、D2 的 SQL/markdown 嵌入块。注：`mermaid_sequence` 的渲染侧已由 `graph::render_uml_sequence` 接上（`examples/18`、`tc_seq_*`） |
 | `widget` | 18 | **可用（6 头 / 3 实现）** | `widget`（布局 + 生命周期 + 事件注入）、`immediate_widget`（每帧重建的即时模式）、`reactive`（信号式，脏标记 + 重建）、主题三份（`theme_dark` / `theme_light` / `theme_mono`）；**阶段 10 增补 UI 运行时**：`progress_bar`/`sparkline`/`log_view`/`select`（无状态即时四件）、`markdown`（标题/列表/引用/代码块 + GFM 表格走 `dsl::parse_markdown_table`）、`screen`（`ScreenStack`/`Modal`/生命周期）、`toast`（通知浮层 + TTL）、`binding`（显式单向/双向绑定）、`data_table`（复用 `document::TableModel`）、`tree`（缩进树 + 路径命中）、`text_area`（多行码点编辑）、`style_sheet`（选择器 + 特异性层叠规则表，旧类名接口保留）、`grid_layout`（`fr` 列权重）；`Widget` 接入 `interaction::RouteNode` 并新增 `on_mount/on_unmount/on_resize` | GUI 平行栈的 `widget` 层由 GUI 自己重写（设计选择，见第六节） |
 | `plugin` | 19 | **可用（4 头 / 4 实现）** | `plugin`（接口 + 生命周期）、`manifest`（元数据）、`loader`（静态插件引导 + `register_chart_plugin`）、`dynamic`（`DynamicLibrary::open` 真加载 `.dll`/`.so` + `read_manifest` 读入口点）；注册表为 function-local static + App 构造时冻结快照（见 `docs/design/registry.md`）。`examples/31` + `tests/unit/plugin/test_plugin.cpp` | 依赖解析 / 版本约束 / 热卸载；动态库路径只有单测，无独立跨进程示例 |
 | `app` | 20 | **可用（7 头 / 7 实现）** | `app`（reactive 主循环）/ `immediate_app`（即时模式循环）、`loop`（事件循环）、`headless`（无 tty 可测）、`animation`（帧调度）、`post`（帧后处理）、`config`（运行期配置）；**阶段 10 增补**：`loop` 的 `add_interval`/`call_later`/`remove_timer`（注入时钟、无新线程）、`worker`（`std::jthread` + `PostQueue` 回投 UI 线程，状态/进度用 `Observable`）、`test_pilot`（`Pilot` 脚本化按键 + `await_idle()`）、`animate`（Loop 帧驱动属性动画）、`suspend`（`term/suspend.hpp`，`leave()`→外部命令→`enter()` RAII 恢复） | 平台原生循环（GUI 侧自写） |
-| `gui` | 22 | **可用（3 头 / 3 实现）** | `font`（`FontBackend` 多态：ASCII 0x20..0x7E 走内置 5×7 点阵零成本契约；非 ASCII 码点惰性加载系统 TTF（`termchart::media::image::TtfFont`；优先级 = 运行时 `set_font_file()` > 环境变量 `TERMCHART_GUI_FONT` > 平台候选清单，Windows 自动试 `msyh.ttc`/`simhei.ttf`），缺失/解析失败 fail-safe 退回点阵占位框；UTF-8/显示宽度口径）、`scene_renderer`（Scene → RGBA Bitmap：3× 超采样盒式 AA、线宽随 autofit 与 SVG 同构、文本下采样后直绘置顶、透明背景）、`hover_chart`（悬停层：`chart::HitRegion` + `interaction::topmost_hit` 命中 → 浮层翻译成 RectOp/TextOp 叠进 Scene 副本 → 重放；渲染器零改动。`examples/55` 出底图、`examples/58` 出悬停帧） | 文本已支持系统 TTF（CJK 经 `examples/73_gui_cjk` / `75_gui_cjk_4d` 验证上屏）；真实窗口/鼠标事件循环在平行栈 `termchart_gui` 已落地（`Win32Backend` / `QtBackend` / `TkBackend` 均为完整实现，默认 OFF 仅因依赖外部运行时）；**Python 桥（`bindings/python`，pybind11）接受 numpy/pandas 零拷贝输入并暴露 `to_rgba/to_rgb/to_png_bytes` 像素接口**，给 Tkinter/PIL/Qt 嵌图用 |
+| `gui` | 22 | **可用（3 头 / 3 实现）** | `font`（`FontBackend` 多态：ASCII 0x20..0x7E 走内置 5×7 点阵零成本契约；非 ASCII 码点惰性加载系统 TTF（`termchart::font::parse::TtfFont`；优先级 = 运行时 `set_font_file()` > 环境变量 `TERMCHART_GUI_FONT` > 平台候选清单，Windows 自动试 `msyh.ttc`/`simhei.ttf`），缺失/解析失败 fail-safe 退回点阵占位框；UTF-8/显示宽度口径）、`scene_renderer`（Scene → RGBA Bitmap：3× 超采样盒式 AA、线宽随 autofit 与 SVG 同构、文本下采样后直绘置顶、透明背景）、`hover_chart`（悬停层：`chart::HitRegion` + `interaction::topmost_hit` 命中 → 浮层翻译成 RectOp/TextOp 叠进 Scene 副本 → 重放；渲染器零改动。`examples/55` 出底图、`examples/58` 出悬停帧） | 文本已支持系统 TTF（CJK 经 `examples/73_gui_cjk` / `75_gui_cjk_4d` 验证上屏）；真实窗口/鼠标事件循环在平行栈 `termchart_gui` 已落地（`Win32Backend` / `QtBackend` / `TkBackend` 均为完整实现，默认 OFF 仅因依赖外部运行时）；**Python 桥（`bindings/python`，pybind11）接受 numpy/pandas 零拷贝输入并暴露 `to_rgba/to_rgb/to_png_bytes` 像素接口**，给 Tkinter/PIL/Qt 嵌图用 |
 | `termchart_gui` | — | **平行栈已落地（见 `include/termchart_gui/`）** | 自写 `layout`/`widget_tree`/`native_loop`/`backend_tk`/`render::style_map`；呈现侧复用主库 `gui/font` + `gui/scene_renderer` + `gui/hover_chart`。**六套后端并列**：无头 `HeadlessBackend`（测试/PNG）、终端 `TuiBackend`（halfblock 真彩上屏）、原生 `Win32Backend`（`plugins/gui_win32`）、原生 `QtBackend`（`plugins/gui_qt`，Qt5/Qt6 Widgets + AUTOMOC + photo 可移植事件，已接 Take 2 句柄注入 + `show_bitmap`）、`TkBackend`（`plugins/gui_tk`，Tcl/Tk C API + `Tk_PhotoPutBlock` 贴图 + Tcl 层 bindings）已落地但本机无 Tcl/Tk 未编译验证；`X11Backend`（`gui_x11`，XPutImage + 位深打包）/ `CocoaBackend`（`gui_cocoa`，CGImage，按 isFlipped 翻 Y）/ `JniBackend`（`gui_jni`，jintArray ARGB 表面）三套 Take 2 后端由顶层按平台/依赖自动纳入 | Qt 后端已于 2026-11-07 在 Qt 6.8.3（`mingw_64` 动态构建）真编译 + `--smoke` 冒烟通过（355 TU，`qt_demo.exe` 依赖 `Qt6Core/Gui/Widgets.dll`——动态链接，非静态，LGPLv3 §4 合规）；Tk 后端仍未在本机编译（无 Tcl/Tk）。两者均 fail-loud（配置期找不到依赖即报错），Qt 侧另加静态链接拦截 |
 
 ## 二、三物种导出能力
@@ -76,7 +79,7 @@ cmake --build --preset ninja --target check_all # 分层 + 自洽 + 生成物 + 
 
 > 后端不做跨渲染模型转换：输入是哪一种物种，就在类型上钉死（见各 `backend/*/backend.hpp`）。
 
-## 三、示例索引（87 个源，规格示例 01–59 齐备，全部在 ctest 里冒烟）
+## 三、示例索引（88 个源，规格示例 01–59 齐备，全部在 ctest 里冒烟）
 
 | 示例 | 路径 | 渲染方式 | 备注 |
 | --- | --- | --- | --- |
@@ -155,12 +158,13 @@ build/ninja/bench/bench_<name> --quick    # ctest 冒烟档
 
 ## 五、规格差距总览（由代码清点得出，非估计）
 
-- 按 `结构.md` 的具名文件表核对（2026-11-13 重数）：`include/termchart/` 现有 **416 头**，
-  `src/` **366 个 `.cpp`**（另有并列 `termchart_gui` 36 头）。
-  规格具名头文件约 336–338 个，**经 `math3d`/`chart3d`/`math4d`/`chart4d`/`network`/`math`/`io`/`data`
-  八轮扩展后已远超规格（416 > 338），缺口由负转正**；`dsl/ widget/ plugin/ app/` 四个目录**均已落地**
-  （此前为零代码），`termchart_gui/` 属于 GUI 平行栈（见第六节；原生事件循环在 `plugins/gui_*`）。
-- `examples/`：规格 60 个，实存 **87 个源**（规格编号示例 01–59 全部齐备；
+- 按 `结构.md` 的具名文件表核对（2026-12-08 重数）：`include/termchart/` 现有 **564 头**，
+  `src/` **441 个 `.cpp`**（另有并列 `termchart_gui` 37 头，`include/termchart/gui/` 4 头复用核心）。
+  规格具名头文件约 336–338 个，**经 `math3d`/`chart3d`/`math4d`/`chart4d`/`network`/`math`/`io`/`data`/
+  `autoviz`/`media`/`font`/`text_shaping` 扩展后已远超规格（564 > 338），缺口由负转正**；
+  `dsl/ widget/ plugin/ app/` 四个目录**均已落地**（此前为零代码），`termchart_gui/` 属于 GUI 平行栈
+  （见第六节；原生事件循环在 `plugins/gui_*`）。
+- `examples/`：规格 60 个，实存 **88 个源**（规格编号示例 01–59 全部齐备；
   `03_function_plot`、`04_heatmap`、`05_showcase`、`06_dashboard`、`07_fractal`、
   `08_fractal_levels`、`40_advanced_master`、`71_fetch_stb`、`72_3d` 等为规格外补充，
   部分来自并行会话）。

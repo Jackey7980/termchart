@@ -34,15 +34,15 @@
 
 | 项 | 数值 |
 | --- | --- |
-| 模块 | 规格定义 22 个（L0–L21）+ 阶段 8 **GUI 平行栈 `termchart_gui`**；**L0–L22 与 `api` 全部落地**，`dsl` / `widget` / `plugin` / `app` / `gui` 均已实现 |
-| 代码量 | `include/` 共 **450** 个头（`termchart` 415 + `termchart_gui` 35）、`src/**/*.cpp` **347** 个；生成代码 0 行混入源树 |
-| 测试 | doctest **1387 用例 / 233431 断言**全绿（见 `docs/reference/capability_matrix.md`）；`ctest` **88 套件**（含 84 个示例冒烟 + bench 冒烟）；golden 快照 **14** 份；另有 fuzz 目标的自检（`ctest --preset fuzz`） |
-| 护栏 | `check_all` 通过：分层规则 + include↔src 自洽 + 生成物无 diff + **每头独立编译**（450 头）；全量重编 **0 warning**（`-Wall -Wextra -Wshadow -Wconversion` + `-Werror`） |
+| 模块 | 规格 22 个 + 阶段 8 **GUI 平行栈 `termchart_gui`** + 后续扩展（`autoviz` / `font` / `media` / `text_shaping` 等）= **35 个模块目录全部有真实实现**；层号 L0–L22 由 `cmake/TermchartModules.cmake` 机器强制 |
+| 代码量 | `include/termchart/` **564** 个头 + 并列 `include/termchart_gui/` **37** 个头（合计 **601**，每头独立编译验证）；`src/**/*.cpp` **441** 个；生成代码 0 行混入源树 |
+| 测试 | doctest **1680 用例 / 439537 断言**全绿（见 `docs/reference/capability_matrix.md`）；`ctest` **96 项**（88 示例 + 5 套件 + 3 个 bench quick 冒烟）；golden 快照 **14** 份；另有 fuzz 目标的自检（`ctest --preset fuzz`） |
+| 护栏 | `check_all` 通过：分层规则 + include↔src 自洽 + 生成物无 diff + CLI 回归 + **每头独立编译**（601 头）；全量重编 **0 warning**（`-Wall -Wextra -Wshadow -Wconversion` + `-Werror`） |
 | 编码器 | 位图侧：PNG / JPEG / **WebP(VP8L 无损)** / GIF(多帧+循环) 全部**自包含零依赖**；视频侧：MP4 容器 + **H.264 / H.265**（I_PCM 无损档）自写编码器 |
 | 解析器 | Mermaid（flow/sequence/class/state）、Graphviz DOT、PlantUML、D2、CSV —— 统一收敛到 `AstGraph` / `AstSequence`，AST 查找 O(1) |
 | 主题 | 调色板下沉到 `color/`（L2），**图表与控件共用一份**；`chart::set_default_palette()` 装一张即全局换肤 |
 | 基准 | `bench/` 2 条：`layout_layered` ≈ 线性、`layout_force` ≈ 平方（已知边界，大图需 Barnes-Hut） |
-| 已知边界 | PNG 解码不支持 Adam7 隔行；16 位样本取高字节；图表统一经 `to_scene` 产出 `Scene` IR（`to_scene` 大迁移已覆盖主要图种）；**GUI 栈（`termchart_gui/widget_tree/`）的渲染器仍有 ~80 处硬编码颜色**（`combo` / `hsi_kline` / `candlestick` / `polar` / `gauge` 等）——调色板已下沉到 `color/` 且 `chart` 侧已接上，GUI 侧改用调色板列入 v1.1（换肤在 GUI 里目前还做不到） |
+| 已知边界 | PNG 解码不支持 Adam7 隔行；16 位样本取高字节；图表统一经 `to_scene` 产出 `Scene` IR（`to_scene` 大迁移已覆盖主要图种）；**GUI 栈（`termchart_gui/widget_tree/`）的部分渲染器仍有硬编码颜色**（`combo` / `hsi_kline` / `candlestick` / `polar` / `gauge` 等）——调色板已下沉到 `color/` 且 `chart` 侧已接上，GUI 侧改用调色板列入 v1.1（换肤在 GUI 里目前还做不到） |
 
 精确的能力矩阵、示例索引与规格差距见 [`docs/reference/capability_matrix.md`](docs/reference/capability_matrix.md)；
 进度与阶段出口条件见 [`ROADMAP.md`](ROADMAP.md)；规格（做成什么样）见 [`结构.md`](结构.md)。
@@ -100,8 +100,8 @@ termchart::api::print_line("done", termchart::Style{}.set_attr(termchart::Attr::
 cmake --preset ninja              # 配置（预设见 CMakePresets.json）
 cmake --build --preset ninja -j    # 构建：库 + 测试 + 示例 + bench
 
-ctest --preset ninja               # 全部测试与冒烟（5 套件 + 81 示例 + bench 冒烟）
-./build/ninja/tests/termchart_tests             # doctest 全量（1053 用例 / 194246 断言）
+ctest --preset ninja               # 全部测试与冒烟（5 套件 + 88 示例 + 3 个 bench quick）
+./build/ninja/tests/termchart_tests             # doctest 全量（1680 用例 / 439537 断言）
 ./build/ninja/bench/bench_sugiyama --quick      # 性能基线（--quick 为冒烟档）
 ```
 
@@ -186,7 +186,7 @@ L22 gui           并列 header-only 库 `termchart_gui`：GUI 原生后端 + �
 
 | 路径 | 内容 |
 | --- | --- |
-| `include/termchart/` | 公共头（399 个）；并列 `include/termchart_gui/`（35 头）；`detail/` 是**生成的数据表**，禁手改 |
+| `include/termchart/` | 公共头（564 个，35 个模块目录 + 横切 `detail/`）；并列 `include/termchart_gui/`（37 头）；`detail/` 是**生成的数据表**，禁手改 |
 | `src/` | 实现，与 `include/` 同路径同名（`check_header_only` 强制） |
 | `tests/unit/` `tests/integration/` `tests/golden/` | doctest 用例、跨模块集成、ANSI/golden 快照 |
 | `examples/` | 可运行示例（每个都是阶段出口条件的可执行形式） |

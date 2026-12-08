@@ -47,7 +47,7 @@ termchart::api::flush_stdout();
 | 零强制依赖 | 库本体不链接任何第三方包；PNG 编解码自带 inflate，不依赖 zlib |
 | 子像素渲染 | 盲文 2×4（线）+ 半块 1×2（面），可叠加多份 Scene |
 | 按能力降级 | 真彩 / 256 / 16 色；sixel / kitty / iTerm2 / 半块，逐级回退 |
-| 三条出口 | 终端实时渲染；矢量导出（SVG / HTML / Mermaid / JSON）；位图（PNG） |
+| 三条出口 | 终端实时渲染；矢量导出（SVG / HTML / Mermaid / JSON / PDF / EPS）；位图（PNG / JPEG / WebP / GIF / MP4） |
 | 可扩展 | 光栅器 / 图表类型 / 比例尺注册表，核心零改动接入 |
 | 图可视化 | Graph → 布局（分层 / 力导向 / 网格 / metro）→ 路由 → 图种（流程图 / 状态机 / 思维导图等 21 种） |
 | GUI 与统一 Scene | 并列 header-only 库 `termchart_gui`（原生 Win32 / Tk / Qt 后端 + 部件树）；图表统一经 `to_scene` 产出 `Scene` IR |
@@ -61,9 +61,9 @@ cmake --build --preset ninja -j   # 2. 构建：库 + 测试 + 示例 + bench
 ctest --preset ninja              # 3. 全部测试与冒烟
 ```
 
-当前状态（诚实口径，权威口径见 [`ROADMAP.md`](ROADMAP.md)）：阶段 0–5 出口条件已
-满足，阶段 6 推进中；`ctest 50/50`、doctest `794 用例 / 190985 断言` 全绿；
-`check_all`（290 头 / 250 实现）通过。能力矩阵与示例画廊见
+当前状态（诚实口径，权威口径见 [`ROADMAP.md`](ROADMAP.md)）：阶段 0–9 出口条件已闭合，
+阶段 10（终端 UI 运行时）推进中；`ctest 96/96`、doctest `1680 用例 / 439537 断言` 全绿；
+`check_all`（601 头独立编译、35 个模块目录）通过。能力矩阵与示例画廊见
 `docs/reference/capability_matrix.md` 与 `docs/gallery.md`。
 
 ## 许可

@@ -65,7 +65,7 @@ SGR 序列只从 `render/sgr.hpp` 生成；平台差异只进 `src/term/*_posix.
 
 提交 PR 前逐项确认：
 
-- [ ] `ctest --preset ninja` 全绿（引用具体数字，如 `ctest 50/50`，不写"应该没问题"）；
+- [ ] `ctest --preset ninja` 全绿（引用具体数字，如 `ctest 96/96`，不写"应该没问题"）；
 - [ ] `check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）；
 - [ ] 全量重编 0 warning；
 - [ ] 新增头文件完成四件套；改过 `#include` 结构则 `check_layers` 无新豁免；

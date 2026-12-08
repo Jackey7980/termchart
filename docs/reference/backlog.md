@@ -163,10 +163,10 @@
 ## 四、文档 / 口径同步（P0，零风险）
 
 > phase7 落地 `dsl`/`widget`/`plugin`/`app`/`diagrams`/`single_include` + 大量 examples 后，下列文档数字曾失真并已在当时刷新（`capability_matrix` 自身要求"改动后重跑命令再更新"）。
-> **2026-11-16 按当前源树重数**：`include/termchart/**/*.hpp` **416 头**、`src/**/*.cpp` **369**、
-> `examples/*.cpp` **87**、`tests/**/*.cpp` **204**、golden 14 份；`ctest` **95/95 全通过**、
-> doctest **1494 用例 / 267222 断言全通过**、`check_all` **453 头独立编译**全绿、
-> shared 构建链接 + 同一套用例通过、`v1.0.0` tag 在。
+> **2026-12-08 按当前源树重数**：`include/termchart/**/*.hpp` **564 头**、`src/**/*.cpp` **441**、
+> `examples/*.cpp` **88**、`tests/**/*.cpp` **232**、golden 14 份；`ctest` **96/96 全通过**、
+> doctest **1680 用例 / 439537 断言全通过**、`check_all` **601 头独立编译 + CLI 回归**全绿、
+> shared 构建链接通过、`v1.0.0` tag 在；`--clean-first` 全量重编 0 warning。
 > 下列 `[x]` 条目中的 333 头 / 282 实现 / examples 57 等是 2026-10-13 的历史值，不作现状引用。
 
 - [x] `capability_matrix.md`：第五节"规格差距"按实测刷新（333 头 / 282 实现、缺口 ~26–28、
@@ -280,7 +280,7 @@
 
 > 除以下 1 条外，ROADMAP 历史 29 条 `[ ]` 与本节原 6 条缺口均已按代码实证核销/改勾（详见 ROADMAP 2026-11-16 两条修订记录）。
 > 本节是「当前真缺口」的唯一权威小节；前述各节 `[x]` 条目中的历史数字不作现状引用。
-> 实测数字（2026-11-16 三轮收口后）：416 头 / 369 cpp / 87 示例 / 204 测试源 / ctest 95/95 / doctest 1494 例全过。
+> 实测数字（2026-12-08 全量复核）：564 头 / 441 cpp / 88 示例 / 232 测试源 / ctest 96/96 / doctest 1680 例全过。
 
 - [x] **HEVC 多参考帧**（2026-11-16）：`hevc_multi_ref` 默认 false，L0=[POC-1, POC-2]，RPS 两负参考 + `ref_idx_l0` + DPB 两帧滚动 + merge/AMVP 带 ref_idx；`verify_hevc_multiref.py` 12/12 `neq=0`、ref=1 选中率 85.7%、cycle2 码率 −71.4%，接 CI。
 - [x] **HEVC 双向预测（B 片）**（2026-11-17）：GOP=3 重排（I0 P2 B1 P4 B3…），L0/L1 各 1 帧，SPS/VPS `max_num_reorder_pics=1` 保证解码端按 POC 输出；slice header 的 l1 计数 / `mvd_l1_zero_flag`、B CU 的 `inter_pred_idc` 与双向 bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全绿。
