@@ -36,7 +36,7 @@
 #include "termchart/chart/statistical/corr.hpp"
 #include "termchart/chart/text/table.hpp"
 #include "termchart/chart/text/wordcloud.hpp"
-#include "termchart/data/aggregate.hpp"
+#include "termchart/data/series/aggregate.hpp"
 
 namespace termchart::autoviz {
 namespace {

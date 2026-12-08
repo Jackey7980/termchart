@@ -18,9 +18,11 @@
 | 4 | data | ≤3 |
 | 5 | media | ≤4 |
 | 6 | raster | ≤5 |
+| 6 | font | ≤5 |
 | 7 | term | ≤6 |
 | 7 | network | ≤6 |
 | 8 | document | ≤7 |
+| 8 | text_shaping | ≤7 |
 | 9 | protocol | ≤8 |
 | 10 | canvas | ≤9 |
 | 11 | layout | ≤10 |

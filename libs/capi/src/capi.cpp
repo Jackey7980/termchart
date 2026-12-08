@@ -26,7 +26,7 @@
 #include "termchart/api/autoviz_plot.hpp"
 #include "termchart/api/chart.hpp"
 #include "termchart/autoviz/engine.hpp"
-#include "termchart/data/dataframe.hpp"
+#include "termchart/data/frame/dataframe.hpp"
 #include "termchart/api/quick.hpp"
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/decoder.hpp"
