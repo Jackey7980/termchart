@@ -1,0 +1,17 @@
+# @@NAME@@ —— 由 termchart-cli 生成（@@GENERATED_AT@@）
+cmake_minimum_required(VERSION 3.25)
+project(@@NAME@@ VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# 默认 Debug：新手第一次构建后要能直接下断点（Release 的优化会让体验变差）。
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "构建类型" FORCE)
+endif()
+
+@@TERMCHART@@
+
+add_executable(@@NAME@@ src/main.cpp)
+target_link_libraries(@@NAME@@ PRIVATE @@LINK_TARGET@@)

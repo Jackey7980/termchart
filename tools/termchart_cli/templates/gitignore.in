@@ -1,0 +1,18 @@
+# 构建产物
+build/
+out/
+
+# termchart-cli 的日志与备份
+.termchart/
+*.bak
+*.bak.*
+
+# 编辑器 / IDE
+.vs/
+.vscode/
+.idea/
+*.user
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
