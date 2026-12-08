@@ -105,6 +105,10 @@ ctest --preset ninja               # 全部测试与冒烟（5 套件 + 81 示�
 ./build/ninja/bench/bench_sugiyama --quick      # 性能基线（--quick 为冒烟档）
 ```
 
+新项目接入不用手搓 CMake：`python tools/setup_env.py init my-chart --yes` 生成能编译的
+起步工程，`doctor` / `add` / `vendor` 负责体检、注入依赖与单头分发，见
+[开发者 CLI](docs/guide/termchart_cli.md)。
+
 fuzz（默认不构建，用专用 preset）：
 
 ```bash

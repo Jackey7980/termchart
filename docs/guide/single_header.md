@@ -11,8 +11,12 @@
 ## 用法
 
 ```cpp
-#include "termchart_single.hpp"   // 以 single_include/ 实际文件名为准
+#include "termchart.hpp"   // single_include/termchart.hpp
 ```
+
+它**不是纯 header-only**：只有声明与内联实现，非内联部分仍在 `libtermchart.a`，
+用 `python tools/setup_env.py init my-chart --deps header` 生成的脚手架会自动把两者接好，
+见[开发者 CLI](termchart_cli.md)。
 
 ## 代价
 
@@ -26,8 +30,8 @@
 ## 建议
 
 - 快速评估/教学/单文件示例：单头合适；
-- 真实项目：走源码并入或 CMake 子目录（installation.md），享受按模块裁剪
-  与增量编译；
+- 真实项目：走源码并入或 CMake 子目录（`init --deps subdir`，见[开发者 CLI](termchart_cli.md)），
+  享受按模块裁剪与增量编译；
 - 两者混用会导致 ODR 风险：同一二进制内只用一种方式。
 
 ## 验证
