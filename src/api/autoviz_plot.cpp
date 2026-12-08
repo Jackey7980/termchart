@@ -12,7 +12,7 @@
 #include "termchart/api/chart.hpp"
 #include "termchart/api/print.hpp"
 #include "termchart/autoviz/autoviz.hpp"
-#include "termchart/data/dataframe.hpp"
+#include "termchart/data/frame/dataframe.hpp"
 #include "termchart/util/file.hpp"
 #include "termchart/util/logging.hpp"
 

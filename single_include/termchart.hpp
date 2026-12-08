@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 509 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 564 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -11249,242 +11249,1937 @@ private:
 
 }  // namespace termchart::chart
 
-// ===== include/termchart/data/aggregate.hpp =====
-// util/data/aggregate.hpp —— 聚合（group by + reducer）
+// ===== include/termchart/data/core/dtype.hpp =====
+// data/core/dtype.hpp —— 元素类型别名、标量码、通分与饱和转换。
 //
-// 设计目标：pandas DataFrame.groupby().agg() 的"够用版"，零依赖。
-// 数据模型：`DataView` 是对外部 std::vector<double> 的非持有视图（指针+长度），
-// 调用方负责生命周期；多列对齐靠 `Columns` —— 一组同长度 DataView，
-// "分组键"由第一列决定（或显式指定 key column）。
+// 规范来源：data_layer_conventions v5.0
+//   §3  标量别名与十种白名单
+//   §18 二元通分规则表（整数位宽公式 / 浮点分档 / >64 位拒绝）
+//   §19 浮点互转三态与 NaN/inf 传播
+//   §20 saturate_cast（能钳就钳，不能钳就报错）
+//   §21 标量白名单
 //
-// 用途：等宽直方图、按类目求和、按时间桶聚合、箱线图四分位数（min/25/50/75/max）。
-//
-// 约束：单线程；不抛异常；空输入返回空结果。
+// 与 L04 结构文档的差异（文档要求「运行时 dtype 枚举 + 65 格提升表」，与
+// conventions §8「禁止复刻完整 NumPy dtype 系统」冲突）：此处以 conventions 为准，
+// 通分在编译期由 trait 完成；运行期只保留一个不参与运算的 ScalarCode 用于
+// 渲染层类型擦除（§27.2）。
 
 
 
 namespace termchart::data {
 
-struct DataView {
-    const double* data = nullptr;
-    std::size_t   size = 0;
+// ---------------------------------------------------------------------------
+// §3 标量别名：f = 浮点（不指具体 float）、i = 有符号、u = 无符号
+// ---------------------------------------------------------------------------
+using f32 = float;
+using f64 = double;
+using i8 = std::int8_t;
+using i16 = std::int16_t;
+using i32 = std::int32_t;
+using i64 = std::int64_t;
+using u8 = std::uint8_t;
+using u16 = std::uint16_t;
+using u32 = std::uint32_t;
+using u64 = std::uint64_t;
+
+// ---------------------------------------------------------------------------
+// §21.1 白名单十种：u8/u16/u32/u64/i8/i16/i32/i64/f32/f64
+// ---------------------------------------------------------------------------
+template <class T>
+struct is_scalar
+    : std::bool_constant<std::is_same_v<T, u8> || std::is_same_v<T, u16> || std::is_same_v<T, u32> ||
+                         std::is_same_v<T, u64> || std::is_same_v<T, i8> || std::is_same_v<T, i16> ||
+                         std::is_same_v<T, i32> || std::is_same_v<T, i64> || std::is_same_v<T, f32> ||
+                         std::is_same_v<T, f64>> {};
+
+template <class T>
+inline constexpr bool is_scalar_v = is_scalar<T>::value;
+
+// ---------------------------------------------------------------------------
+// §27.2 运行期标量码：仅供渲染/跨动态库擦除层使用，**不参与运算通分**。
+// ---------------------------------------------------------------------------
+enum class ScalarCode : std::uint8_t { U8 = 0, U16, U32, U64, I8, I16, I32, I64, F32, F64 };
+
+template <class T>
+[[nodiscard]] constexpr ScalarCode scalar_code_of() noexcept {
+    static_assert(is_scalar_v<T>, "scalar_code_of 只接受十种白名单标量；其他类型请先转换");
+    if constexpr (std::is_same_v<T, u8>) {
+        return ScalarCode::U8;
+    } else if constexpr (std::is_same_v<T, u16>) {
+        return ScalarCode::U16;
+    } else if constexpr (std::is_same_v<T, u32>) {
+        return ScalarCode::U32;
+    } else if constexpr (std::is_same_v<T, u64>) {
+        return ScalarCode::U64;
+    } else if constexpr (std::is_same_v<T, i8>) {
+        return ScalarCode::I8;
+    } else if constexpr (std::is_same_v<T, i16>) {
+        return ScalarCode::I16;
+    } else if constexpr (std::is_same_v<T, i32>) {
+        return ScalarCode::I32;
+    } else if constexpr (std::is_same_v<T, i64>) {
+        return ScalarCode::I64;
+    } else if constexpr (std::is_same_v<T, f32>) {
+        return ScalarCode::F32;
+    } else {
+        return ScalarCode::F64;
+    }
+}
+
+template <ScalarCode C>
+struct scalar_of;
+template <>
+struct scalar_of<ScalarCode::U8> {
+    using type = u8;
+};
+template <>
+struct scalar_of<ScalarCode::U16> {
+    using type = u16;
+};
+template <>
+struct scalar_of<ScalarCode::U32> {
+    using type = u32;
+};
+template <>
+struct scalar_of<ScalarCode::U64> {
+    using type = u64;
+};
+template <>
+struct scalar_of<ScalarCode::I8> {
+    using type = i8;
+};
+template <>
+struct scalar_of<ScalarCode::I16> {
+    using type = i16;
+};
+template <>
+struct scalar_of<ScalarCode::I32> {
+    using type = i32;
+};
+template <>
+struct scalar_of<ScalarCode::I64> {
+    using type = i64;
+};
+template <>
+struct scalar_of<ScalarCode::F32> {
+    using type = f32;
+};
+template <>
+struct scalar_of<ScalarCode::F64> {
+    using type = f64;
 };
 
-enum class Reducer : std::uint8_t {
-    Sum, Mean, Min, Max, Count, First, Last, Median, Stddev,
+template <ScalarCode C>
+using scalar_of_t = typename scalar_of<C>::type;
+
+inline constexpr std::size_t kScalarCodeCount = 10;
+
+[[nodiscard]] constexpr std::size_t scalar_size_of(ScalarCode c) noexcept {
+    switch (c) {
+        case ScalarCode::U8:
+        case ScalarCode::I8:
+            return 1;
+        case ScalarCode::U16:
+        case ScalarCode::I16:
+            return 2;
+        case ScalarCode::U32:
+        case ScalarCode::I32:
+        case ScalarCode::F32:
+            return 4;
+        case ScalarCode::U64:
+        case ScalarCode::I64:
+        case ScalarCode::F64:
+            return 8;
+    }
+    return 0;
+}
+
+[[nodiscard]] constexpr const char* scalar_code_name(ScalarCode c) noexcept {
+    switch (c) {
+        case ScalarCode::U8:
+            return "u8";
+        case ScalarCode::U16:
+            return "u16";
+        case ScalarCode::U32:
+            return "u32";
+        case ScalarCode::U64:
+            return "u64";
+        case ScalarCode::I8:
+            return "i8";
+        case ScalarCode::I16:
+            return "i16";
+        case ScalarCode::I32:
+            return "i32";
+        case ScalarCode::I64:
+            return "i64";
+        case ScalarCode::F32:
+            return "f32";
+        case ScalarCode::F64:
+            return "f64";
+    }
+    return "?";
+}
+
+// ---------------------------------------------------------------------------
+// 元素结构自省（§2/§7）：Unit<N,S> 与标量两种形态；不递归、不摊平。
+// ---------------------------------------------------------------------------
+template <class T>
+struct is_unit_like : std::false_type {};
+template <std::size_t N, class S>
+struct is_unit_like<termchart::math::vec::Unit<N, S>> : std::true_type {};
+
+template <class T>
+inline constexpr bool is_unit_like_v = is_unit_like<T>::value;
+
+template <class T>
+inline constexpr std::size_t unit_n_of_v = 1;
+
+template <std::size_t N, class S>
+inline constexpr std::size_t unit_n_of_v<termchart::math::vec::Unit<N, S>> = N;
+
+template <class T>
+struct element_scalar {
+    using type = T;
+};
+template <std::size_t N, class S>
+struct element_scalar<termchart::math::vec::Unit<N, S>> {
+    using type = S;
+};
+template <class T>
+using element_scalar_t = typename element_scalar<T>::type;
+
+// ---------------------------------------------------------------------------
+// §18 二元通分：整数按「最大位宽 + 符号混合」取最小标准类型，浮点按分档。
+// ---------------------------------------------------------------------------
+namespace detail {
+
+template <class T>
+inline constexpr int bits_of_v = static_cast<int>(sizeof(T) * 8);
+
+template <class T>
+inline constexpr bool is_float_scalar_v = std::is_floating_point_v<T>;
+
+// 整数通分：need = max(wa, wb) + (符号混合 ? 1 : 0)
+template <class A, class B>
+[[nodiscard]] constexpr auto promote_int() noexcept {
+    constexpr int wa = bits_of_v<A>;
+    constexpr int wb = bits_of_v<B>;
+    constexpr bool mixed = std::is_signed_v<A> != std::is_signed_v<B>;
+    constexpr int need = (wa > wb ? wa : wb) + (mixed ? 1 : 0);
+    constexpr bool want_signed = std::is_signed_v<A> || std::is_signed_v<B>;
+    if constexpr (need <= 8) {
+        return want_signed ? i8{} : u8{};
+    } else if constexpr (need <= 16) {
+        return want_signed ? i16{} : u16{};
+    } else if constexpr (need <= 32) {
+        return want_signed ? i32{} : u32{};
+    } else {
+        return want_signed ? i64{} : u64{};
+    }
+}
+
+}  // namespace detail
+
+// 标量对通分（§18.2 整数 / §18.3 浮点分档）
+template <class A, class B>
+struct common_scalar {
+    static_assert(is_scalar_v<A> && is_scalar_v<B>,
+                  "通分只接受十种白名单标量；请确认元素类型的 Scalar 分量");
+
+    static constexpr bool af = detail::is_float_scalar_v<A>;
+    static constexpr bool bf = detail::is_float_scalar_v<B>;
+
+    static constexpr bool a_wide_int = (std::is_same_v<A, i64> || std::is_same_v<A, u64>);
+    static constexpr bool b_wide_int = (std::is_same_v<B, i64> || std::is_same_v<B, u64>);
+
+    // §18.3 档二：i64/u64 与浮点混合直接拒绝（会静默丢精度）
+    static_assert(!(af && b_wide_int) && !(bf && a_wide_int),
+                  "i64/u64 与浮点混合不允许自动通分：53 位尾数放不下；"
+                  "请显式 to<f64>() 或改用更窄整数");
+
+    using type = std::conditional_t<(af || bf),
+                                    std::conditional_t<std::is_same_v<A, f64> || std::is_same_v<B, f64>, f64, f32>,
+                                    decltype(detail::promote_int<A, B>())>;
 };
 
-[[nodiscard]] TERMCHART_API const char* reducer_name(Reducer r) noexcept;
+template <class A, class B>
+using common_scalar_t = typename common_scalar<A, B>::type;
 
-struct Group {
-    double                key = 0.0;       // 分组键（NaN 不参与聚合）
-    // 每列一个非持有视图。**所有权在 owned**：values_per_col[i] 指向
-    // owned[i] 的堆缓冲——vector<vector> 移动只转 24 字节描述符，内层
-    // 堆数据不动，指针跨 Group 移动/out push_back 始终有效。
-    // （2026-10-22 修复：此前在循环内声明 flat 后存 DataView，flat 析构
-    // 即成悬垂指针——UB，小数据下"碰巧不崩"正是其阴险处。）
-    std::vector<std::vector<double>> owned;
-    std::vector<DataView>            values_per_col;
+// 元素级通分（§24.8 分量级广播：一边是 Unit<1> 就广播，否则 N 必须相等）
+template <class A, class B>
+struct common_element {
+    static constexpr std::size_t na = unit_n_of_v<A>;
+    static constexpr std::size_t nb = unit_n_of_v<B>;
+    static_assert(na == nb || na == 1 || nb == 1,
+                  "元素分量数不同且没有一方为 1：分量级广播只有 Unit<1> 可扩展，"
+                  "需要外积请显式使用 outer(a,b)");
+    static constexpr std::size_t n = (na > nb ? na : nb);
+    static constexpr bool any_unit = is_unit_like_v<A> || is_unit_like_v<B>;
+    using scalar = common_scalar_t<element_scalar_t<A>, element_scalar_t<B>>;
+    using type = std::conditional_t<any_unit, termchart::math::vec::Unit<n, scalar>, scalar>;
 };
 
-// 基础聚合：单列按 key 分组，对 value 列施加 reducer。
-// `key_view` 与 `value_view` 必须同长度；NaN key 跳过。
-[[nodiscard]] TERMCHART_API std::vector<Group>
-group_reduce(DataView key_view, std::vector<DataView> value_views, Reducer reducer);
+template <class A, class B>
+using common_element_t = typename common_element<A, B>::type;
 
-// 多 reducer：同组输出多个聚合结果。
-struct MultiReduceResult {
-    std::vector<Group>   groups;   // 同一组只出现一次（按 key 升序）
-    std::vector<Reducer> reducers; // 与 groups[i].values_per_col 对应
+// ---------------------------------------------------------------------------
+// §18.1 策略标签：全库唯一定义处
+// ---------------------------------------------------------------------------
+struct Wrap {};     // 同类型窄整数回绕（语法糖默认）
+struct Promote {};  // 提升到更宽类型再算
+struct Checked {};  // 遇 NaN/inf/溢出立即失败
+
+// ---------------------------------------------------------------------------
+// §19.2 转换三态
+// ---------------------------------------------------------------------------
+enum class Convert : std::uint8_t { Exact = 0, Lossy, Overflow };
+
+// §19.2 无损判定：Exact 无损 / Lossy 丢精度不溢出 / Overflow 超范围
+template <class To, class From>
+[[nodiscard]] constexpr Convert is_lossless(From v) noexcept {
+    static_assert(is_scalar_v<To> && is_scalar_v<From>, "is_lossless 只接受白名单标量");
+    using C = std::common_type_t<To, From>;
+    constexpr bool to_f = std::is_floating_point_v<To>;
+    constexpr bool from_f = std::is_floating_point_v<From>;
+
+    if constexpr (to_f && from_f) {
+        if constexpr (sizeof(To) >= sizeof(From)) {
+            return Convert::Exact;
+        } else {
+            // f64 → f32：可能溢出，也可能丢精度
+            const f64 d = static_cast<f64>(v);
+            if (!std::isfinite(d)) {
+                return Convert::Exact;  // inf/NaN 在 f32 仍是 inf/NaN
+            }
+            if (std::fabs(d) > static_cast<f64>(std::numeric_limits<f32>::max())) {
+                return Convert::Overflow;
+            }
+            return (static_cast<f64>(static_cast<f32>(d)) == d) ? Convert::Exact : Convert::Lossy;
+        }
+    } else if constexpr (!to_f && !from_f) {
+        if constexpr (std::is_same_v<To, From>) {
+            return Convert::Exact;
+        } else {
+            if constexpr (std::is_signed_v<From> && !std::is_signed_v<To>) {
+                if (v < 0) {
+                    return Convert::Overflow;
+                }
+            }
+            const C cv = static_cast<C>(v);
+            if (cv > static_cast<C>(std::numeric_limits<To>::max())) {
+                return Convert::Overflow;
+            }
+            if constexpr (std::is_signed_v<To>) {
+                if (cv < static_cast<C>(std::numeric_limits<To>::min())) {
+                    return Convert::Overflow;
+                }
+            }
+            return Convert::Exact;
+        }
+    } else if constexpr (from_f && !to_f) {
+        if (!std::isfinite(static_cast<f64>(v))) {
+            return Convert::Overflow;
+        }
+        const f64 d = static_cast<f64>(v);
+        if (d > static_cast<f64>(std::numeric_limits<To>::max()) ||
+            d < static_cast<f64>(std::numeric_limits<To>::min())) {
+            return Convert::Overflow;
+        }
+        const f64 t = static_cast<f64>(static_cast<To>(d));
+        return (t == d) ? Convert::Exact : Convert::Lossy;
+    } else {  // 整数 → 浮点
+        const f64 d = static_cast<f64>(v);
+        const C back = static_cast<C>(d);
+        return (back == v) ? Convert::Exact : Convert::Lossy;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// §20 saturate_cast：能钳就钳（inf 有方向）、NaN 任何模式都失败。
+// ---------------------------------------------------------------------------
+namespace detail {
+
+template <class To, class From>
+[[nodiscard]] constexpr Result<To> saturate_one(From v) noexcept {
+    if constexpr (std::is_floating_point_v<From>) {
+        if (std::isnan(v)) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+        if (!std::isfinite(v)) {
+            const bool neg = (v < 0);
+            if constexpr (std::is_integral_v<To>) {
+                return neg ? std::numeric_limits<To>::min() : std::numeric_limits<To>::max();
+            } else {
+                return neg ? -std::numeric_limits<To>::infinity() : std::numeric_limits<To>::infinity();
+            }
+        }
+    }
+
+    if constexpr (std::is_integral_v<To> && std::is_floating_point_v<From>) {
+        const f64 d = static_cast<f64>(v);
+        // 用 2^N 边界判断，避免 max() 转 double 后舍入导致漏判
+        constexpr f64 hi = std::ldexp(1.0, static_cast<int>(sizeof(To) * 8) - (std::is_signed_v<To> ? 1 : 0));
+        constexpr f64 lo = std::is_signed_v<To> ? -hi : 0.0;
+        if (d >= hi) {
+            return std::numeric_limits<To>::max();
+        }
+        if (d <= lo) {
+            return std::numeric_limits<To>::min();
+        }
+        return static_cast<To>(d);
+    } else if constexpr (std::is_integral_v<To> && std::is_integral_v<From>) {
+        if constexpr (std::is_signed_v<From> && !std::is_signed_v<To>) {
+            if (v < 0) {
+                return To{0};
+            }
+        }
+        using Wide = std::conditional_t<(sizeof(To) >= sizeof(From)), To, From>;
+        const Wide w = static_cast<Wide>(v);
+        if (w > static_cast<Wide>(std::numeric_limits<To>::max())) {
+            return std::numeric_limits<To>::max();
+        }
+        if constexpr (std::is_signed_v<To>) {
+            if (w < static_cast<Wide>(std::numeric_limits<To>::min())) {
+                return std::numeric_limits<To>::min();
+            }
+        }
+        return static_cast<To>(w);
+    } else {
+        // 浮点目标或浮点→浮点：直接转换（NaN 已在上面拦掉）
+        return static_cast<To>(v);
+    }
+}
+
+}  // namespace detail
+
+// 标量版
+template <class To, class From>
+[[nodiscard]] constexpr Result<To> saturate_cast(From v) noexcept {
+    static_assert(is_scalar_v<To> && is_scalar_v<From>, "saturate_cast 只接受白名单标量");
+    return detail::saturate_one<To>(v);
+}
+
+// Unit 版：逐分量钳位，任一分量 NaN 即整体失败
+template <class To, class From>
+[[nodiscard]] constexpr Result<To> saturate_cast(const From& v) noexcept
+    requires(is_unit_like_v<To> || is_unit_like_v<From>) {
+    static_assert(unit_n_of_v<To> == unit_n_of_v<From>,
+                  "分量数不同不能饱和转换；需要广播请先 broadcast 或显式构造");
+    To out{};
+    for (std::size_t k = 0; k < unit_n_of_v<To>; ++k) {
+        const auto r = detail::saturate_one<element_scalar_t<To>>(v[k]);
+        if (!r) {
+            return Unexpected{r.error()};
+        }
+        out[k] = r.value();
+    }
+    return out;
+}
+
+// §20 Checked 版：inf 也失败（NaN 本就失败）
+namespace detail {
+template <class To, class From>
+[[nodiscard]] constexpr Result<To> saturate_checked_one(From v) noexcept {
+    if constexpr (std::is_floating_point_v<From>) {
+        if (!std::isfinite(static_cast<f64>(v))) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+    }
+    return saturate_one<To>(v);
+}
+}  // namespace detail
+
+template <class To, class From>
+[[nodiscard]] constexpr Result<To> saturate_cast(From v, Checked) noexcept {
+    static_assert(is_scalar_v<To> && is_scalar_v<From>, "saturate_cast 只接受白名单标量");
+    return detail::saturate_checked_one<To>(v);
+}
+
+template <class To, class From>
+[[nodiscard]] constexpr Result<To> saturate_cast(const From& v, Checked) noexcept
+    requires(is_unit_like_v<To> || is_unit_like_v<From>) {
+    To out{};
+    for (std::size_t k = 0; k < unit_n_of_v<To>; ++k) {
+        const auto r = detail::saturate_checked_one<element_scalar_t<To>>(v[k]);
+        if (!r) {
+            return Unexpected{r.error()};
+        }
+        out[k] = r.value();
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// §19.1 to<To>：库统一窄化入口（逐分量处理 Unit）
+// ---------------------------------------------------------------------------
+template <class To, class From>
+[[nodiscard]] constexpr To to(From v) noexcept {
+    if constexpr (is_unit_like_v<To> || is_unit_like_v<From>) {
+        static_assert(unit_n_of_v<To> == unit_n_of_v<From>,
+                      "分量数不同不能 to<>；需要广播请先 broadcast 或显式构造");
+        To out{};
+        for (std::size_t k = 0; k < unit_n_of_v<To>; ++k) {
+            out[k] = static_cast<element_scalar_t<To>>(v[k]);
+        }
+        return out;
+    } else {
+        static_assert(is_scalar_v<To> && is_scalar_v<From>, "to<> 只接受白名单标量或 Unit");
+        return static_cast<To>(v);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// §19.5 谓词与三分类（只判断不拦截）
+// ---------------------------------------------------------------------------
+enum class Classify : std::uint8_t { Finite = 0, Inf, NaN };
+
+template <class T>
+[[nodiscard]] constexpr Classify classify_scalar(T v) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        if (std::isnan(v)) {
+            return Classify::NaN;
+        }
+        if (!std::isfinite(v)) {
+            return Classify::Inf;
+        }
+        return Classify::Finite;
+    } else {
+        return Classify::Finite;
+    }
+}
+
+template <class T>
+[[nodiscard]] constexpr bool is_finite(T v) noexcept {
+    return classify_scalar(v) == Classify::Finite;
+}
+
+template <class T>
+[[nodiscard]] constexpr bool is_nan(T v) noexcept {
+    return classify_scalar(v) == Classify::NaN;
+}
+
+template <class T>
+[[nodiscard]] constexpr bool is_inf(T v) noexcept {
+    return classify_scalar(v) == Classify::Inf;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/core/mask.hpp =====
+// data/core/mask.hpp —— 有效位图 Bitset。
+//
+// 规范来源：data_layer_conventions v5.0 §31（缺失值不入 Data 层：
+// 「逐格缺失归系列层 Segment{data, Bitset}」）。因此本类型不是「掩码数组」，
+// 只是给 Series 逐格标记有效性的一维位图，**不随 DataArray 走、不参与运算**。
+//
+// 零成本特例（§31.7）：默认构造 / 长度为 0 的 Bitset 表示「全有效」，
+// 此时不分配任何 word；只有第一次 set(i, false) 才物化整张位图。
+
+
+
+namespace termchart::data {
+
+class TERMCHART_API Bitset {
+public:
+    Bitset() noexcept = default;
+
+    /// 构造 n 位；init_valid 决定初值（false = 全部无效）。
+    explicit Bitset(std::size_t n, bool init_valid = true);
+
+    [[nodiscard]] static Bitset all_valid(std::size_t n);
+    [[nodiscard]] static Bitset all_invalid(std::size_t n);
+
+    [[nodiscard]] std::size_t size() const noexcept { return n_; }
+
+    /// 是否处于「全有效且无位图」的零成本态。
+    [[nodiscard]] bool empty() const noexcept { return n_ == 0; }
+
+    /// 第 i 位的有效性；越界视为无效。
+    [[nodiscard]] bool test(std::size_t i) const noexcept;
+
+    /// 写第 i 位。首次写入 invalid 会物化整张位图（先全置 1 再清该位）。
+    void set(std::size_t i, bool value) noexcept;
+
+    void set_all(bool value) noexcept;
+
+    [[nodiscard]] std::size_t valid_count() const noexcept;
+    [[nodiscard]] std::size_t invalid_count() const noexcept;
+    [[nodiscard]] bool all_valid() const noexcept;
+    [[nodiscard]] bool any_invalid() const noexcept;
+    [[nodiscard]] bool any_valid() const noexcept;
+
+    [[nodiscard]] std::uint64_t* words() noexcept { return w_.data(); }
+    [[nodiscard]] const std::uint64_t* words() const noexcept { return w_.data(); }
+    [[nodiscard]] std::size_t word_count() const noexcept { return w_.size(); }
+
+    [[nodiscard]] bool operator==(const Bitset& other) const noexcept;
+    [[nodiscard]] bool operator!=(const Bitset& other) const noexcept { return !(*this == other); }
+
+    /// 改变长度；扩容部分按 init_valid 填。
+    void resize(std::size_t n, bool init_valid = true);
+
+    /// 回到「全有效」零成本态。
+    void clear() noexcept;
+
+private:
+    void materialize(bool init_valid) noexcept;
+
+    std::size_t n_ = 0;
+    std::vector<std::uint64_t> w_;
 };
-[[nodiscard]] TERMCHART_API MultiReduceResult
-group_reduce_multi(DataView key_view,
-                   std::vector<DataView> value_views,
-                   std::vector<Reducer> reducers);
 
-// 直方图：等宽 bin，bin 数由调用方给，返回每桶计数。
-struct HistogramBin {
-    double lo = 0.0;     // 包含
-    double hi = 0.0;     // 不包含（最后一桶包含 hi）
+// §31.7 便捷谓词：与 Bitset 成员等价，供泛型代码按自由函数形态调用。
+[[nodiscard]] TERMCHART_API std::size_t valid_count(const Bitset& bits) noexcept;
+[[nodiscard]] TERMCHART_API bool all_valid(const Bitset& bits) noexcept;
+[[nodiscard]] TERMCHART_API bool any_invalid(const Bitset& bits) noexcept;
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/core/shape_stride.hpp =====
+// data/core/shape_stride.hpp —— 运行时形状与步长。
+//
+// 规范来源：data_layer_conventions v5.0 §22.3（Shape<Rank> 只有 ext[Rank]）、
+// §24.5（Rank<0> 拒绝）、§24.8（分量级广播不得混入形状广播）、
+// §35.3 / §35.4（广播规格与 0 维退化）、§34（位置口径不自转）。
+//
+// 形状与步长是两个结构不是同一个：
+//   Shape<Rank>  —— 各维元素个数（std::size_t，无负值）
+//   Stride<Rank> —— 各维跳步（std::ptrdiff_t，**元素为单位**，允许负值）
+// 标量数据层不发明字节步长：字节数由元素类型在访问时相乘得到，
+// 这样同一份 stride 可以跨元素宽度共享（§22.2 共享缓冲区）。
+
+
+
+namespace termchart::data {
+
+inline constexpr std::size_t kMaxRank = 8;
+
+/// 运行时形状。Rank 在编译期固定，元素个数在各维运行期可变。
+template <std::size_t Rank>
+struct Shape {
+    static_assert(Rank >= 1, "Rank 至少为 1；标量语义请由调用方自行处理（§24.5）");
+    static_assert(Rank <= kMaxRank, "超出 8 维建议改用显式嵌套结构");
+
+    std::size_t ext[Rank]{};
+
+    [[nodiscard]] constexpr std::size_t& operator[](std::size_t i) noexcept { return ext[i]; }
+    [[nodiscard]] constexpr const std::size_t& operator[](std::size_t i) const noexcept { return ext[i]; }
+
+    /// 总元素个数（含 0 维退化：任一维为 0 则为 0）。
+    [[nodiscard]] constexpr std::size_t size() const noexcept {
+        std::size_t total = 1;
+        for (std::size_t i = 0; i < Rank; ++i) {
+            if (ext[i] == 0) {
+                return 0;
+            }
+            total *= ext[i];
+        }
+        return total;
+    }
+
+    [[nodiscard]] constexpr bool empty() const noexcept { return size() == 0; }
+
+    [[nodiscard]] constexpr bool operator==(const Shape& other) const noexcept {
+        for (std::size_t i = 0; i < Rank; ++i) {
+            if (ext[i] != other.ext[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    [[nodiscard]] constexpr bool operator!=(const Shape& other) const noexcept { return !(*this == other); }
+};
+
+/// 运行时步长（元素为单位）。负值合法（翻转视图），0 合法（广播视图）。
+template <std::size_t Rank>
+struct Stride {
+    static_assert(Rank >= 1, "Rank 至少为 1");
+    static_assert(Rank <= kMaxRank, "超出 8 维建议改用显式嵌套结构");
+
+    std::ptrdiff_t s[Rank]{};
+
+    [[nodiscard]] constexpr std::ptrdiff_t& operator[](std::size_t i) noexcept { return s[i]; }
+    [[nodiscard]] constexpr const std::ptrdiff_t& operator[](std::size_t i) const noexcept { return s[i]; }
+
+    [[nodiscard]] constexpr bool operator==(const Stride& other) const noexcept {
+        for (std::size_t i = 0; i < Rank; ++i) {
+            if (s[i] != other.s[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+};
+
+/// C 顺序（行主序）步长：最后一维步长 1，向前累乘。
+template <std::size_t Rank>
+[[nodiscard]] constexpr Stride<Rank> row_major_stride(const Shape<Rank>& shape) noexcept {
+    Stride<Rank> out{};
+    std::ptrdiff_t acc = 1;
+    for (std::size_t i = Rank; i-- > 0;) {
+        out[i] = acc;
+        acc *= static_cast<std::ptrdiff_t>(shape[i] == 0 ? 1 : shape[i]);
+    }
+    return out;
+}
+
+/// 连续判定：形状非空时，按行主序的步长必须逐维等于 row_major_stride。
+/// 空形状视为连续（无元素需要跳步）。
+template <std::size_t Rank>
+[[nodiscard]] constexpr bool is_contiguous(const Shape<Rank>& shape,
+                                           const Stride<Rank>& stride) noexcept {
+    if (shape.empty()) {
+        return true;
+    }
+    const Stride<Rank> canonical = row_major_stride(shape);
+    for (std::size_t i = 0; i < Rank; ++i) {
+        if (stride[i] != canonical[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// 多维下标 → 线性偏移（元素单位）。
+template <std::size_t Rank>
+[[nodiscard]] constexpr std::ptrdiff_t offset_of(const Shape<Rank>&, const Stride<Rank>& stride,
+                                                const std::size_t* indices) noexcept {
+    std::ptrdiff_t off = 0;
+    for (std::size_t i = 0; i < Rank; ++i) {
+        off += stride[i] * static_cast<std::ptrdiff_t>(indices[i]);
+    }
+    return off;
+}
+
+/// 广播形状（§35.3）：逐维相等取原值，一方为 1 取另一方，否则失败。
+template <std::size_t Rank>
+[[nodiscard]] constexpr Result<Shape<Rank>> broadcast_shape(const Shape<Rank>& a, const Shape<Rank>& b) noexcept {
+    Shape<Rank> out{};
+    for (std::size_t i = 0; i < Rank; ++i) {
+        if (a[i] == b[i]) {
+            out[i] = a[i];
+        } else if (a[i] == 1) {
+            out[i] = b[i];
+        } else if (b[i] == 1) {
+            out[i] = a[i];
+        } else {
+            return Unexpected{ErrorCode::InvalidArgument};  // 该维既不等又都不是 1
+        }
+    }
+    return out;
+}
+
+/// 把 src 的步长映射到 dst 形状：被扩宽的维步长置 0（广播视图，写时复制）。
+template <std::size_t Rank>
+[[nodiscard]] constexpr Stride<Rank> broadcast_stride(const Shape<Rank>& src_shape,
+                                                      const Stride<Rank>& src_stride,
+                                                      const Shape<Rank>& dst_shape) noexcept {
+    Stride<Rank> out{};
+    for (std::size_t i = 0; i < Rank; ++i) {
+        out[i] = (src_shape[i] == dst_shape[i]) ? src_stride[i] : 0;
+    }
+    return out;
+}
+
+/// 视图是否可写：任一步长为 0 即广播视图，多对一，必须复制后才能写（§22.5）。
+template <std::size_t Rank>
+[[nodiscard]] constexpr bool is_broadcast_view(const Stride<Rank>& stride) noexcept {
+    for (std::size_t i = 0; i < Rank; ++i) {
+        if (stride[i] == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/core/storage.hpp =====
+// data/core/storage.hpp —— 元素缓冲的持有者。
+//
+// 规范来源：data_layer_conventions v5.0 §14（缓冲三种归属 borrow/share/own）、
+// §20.5（共享单元生命周期由 shared_ptr 管理）、§36（零依赖底线）。
+//
+// Buffer 只描述「一块按 32 字节对齐的字节内存」，不认识元素类型；
+// 元素类型在 DataArray<T> 上，所以同一 Buffer 可被不同 T 的数组共享
+// （§22.2：int32 视图与 float 视图共用内存）。
+
+
+
+namespace termchart::data {
+
+/// SIMD 读取友好：行首按 32 字节对齐（AVX2 一条指令内读完）。
+inline constexpr std::size_t kBufferAlign = 32;
+
+class TERMCHART_API Buffer {
+public:
+    Buffer() = delete;
+
+    /// 分配 bytes 字节（32 字节对齐）。bytes==0 时合法且不分配。
+    explicit Buffer(std::size_t bytes);
+
+    ~Buffer();
+
+    Buffer(const Buffer&) = delete;
+    Buffer& operator=(const Buffer&) = delete;
+
+    /// 唯一推荐入口：共享所有权、可克隆、可跨 DataArray 共享。
+    [[nodiscard]] static std::shared_ptr<Buffer> allocate(std::size_t bytes);
+
+    [[nodiscard]] void* data() noexcept { return p_; }
+    [[nodiscard]] const void* data() const noexcept { return p_; }
+    [[nodiscard]] std::size_t bytes() const noexcept { return bytes_; }
+    [[nodiscard]] bool valid() const noexcept { return p_ != nullptr; }
+
+    /// 深拷贝（COW 的写时复制用）。
+    [[nodiscard]] std::shared_ptr<Buffer> clone() const;
+
+private:
+    void* p_ = nullptr;
+    std::size_t bytes_ = 0;
+};
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/core/data_array.hpp =====
+// data/core/data_array.hpp —— 一维同名、多维带 Rank 的 ndarray。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §22.1  DataArray<T>：形状 + 步长 + 起始偏移 + 一个 buffer 的 shared_ptr
+//   §22.4  容器只持有共享句柄；拷贝即共享（写法用 COW）
+//   §22.5  广播结果只读，要写必须先 clone
+//   §23.1  reshape 只改 shape/stride，不搬数据
+//   §24.3  按索引取值返回 Result（无异常）
+//   §26.3  COW：use_count()>1 的写必须复制
+//   §27.5  名字叫 DataArray，不叫 Tensor/Matrix/ndarray
+//
+// 与 L04 结构文档的差异：文档要求「运行时 dtype 枚举 + std::vector<size_t> shape」，
+// 与 conventions §8「禁止复刻 NumPy dtype 系统」、§22.3「Shape<Rank> 编译期维度」冲突，
+// 此处以 conventions 为准（见 data/core/dtype.hpp 顶部说明）。
+
+
+
+namespace termchart::data {
+
+/// 共享缓冲 + 形状/步长/偏移的只读语义容器。T 必须是可平凡复制元素
+/// （标量或 math::Unit<N,S>），禁止 std::string / std::vector 之类堆元素（§26.1）。
+template <class T, std::size_t Rank = 1>
+class DataArray {
+    static_assert(std::is_trivially_copyable_v<T>,
+                  "DataArray 元素必须可平凡复制（标量或 Unit<N,S>）；"
+                  "字符串/嵌套容器请用 Series 或 DataFrame");
+    static_assert(Rank >= 1, "Rank 至少为 1；标量语义由调用方处理（§24.5）");
+
+public:
+    using element_type = T;
+    using value_type = T;
+    static constexpr std::size_t rank = Rank;
+
+    // ---------------------------------------------------------------------
+    // 构造
+    // ---------------------------------------------------------------------
+    DataArray() noexcept = default;
+
+    /// own：库分配新内存（未初始化）。
+    [[nodiscard]] static DataArray create(Shape<Rank> shape) {
+        DataArray out;
+        out.shape_ = shape;
+        out.stride_ = row_major_stride(shape);
+        out.buf_ = Buffer::allocate(shape.size() * sizeof(T));
+        return out;
+    }
+
+    /// borrow：调用方内存，生命周期由调用方保证，库不释放（§14.1）。
+    [[nodiscard]] static DataArray borrow(T* data, Shape<Rank> shape, Stride<Rank> stride) noexcept {
+        DataArray out;
+        out.shape_ = shape;
+        out.stride_ = stride;
+        out.borrowed_ = data;
+        out.read_only_ = is_broadcast_view(stride);
+        return out;
+    }
+
+    /// borrow（只读）：const 指针，永不可写。
+    [[nodiscard]] static DataArray borrow(const T* data, Shape<Rank> shape, Stride<Rank> stride) noexcept {
+        DataArray out = borrow(const_cast<T*>(data), shape, stride);
+        out.read_only_ = true;
+        return out;
+    }
+
+    /// share：共享既有 buffer（含偏移），引用同一块内存（§14.2）。
+    [[nodiscard]] static DataArray share(std::shared_ptr<Buffer> buf, Shape<Rank> shape, Stride<Rank> stride,
+                                         std::ptrdiff_t offset = 0) noexcept {
+        DataArray out;
+        out.buf_ = std::move(buf);
+        out.shape_ = shape;
+        out.stride_ = stride;
+        out.offset_ = offset;
+        out.read_only_ = is_broadcast_view(stride);
+        return out;
+    }
+
+    // ---------------------------------------------------------------------
+    // 元信息
+    // ---------------------------------------------------------------------
+    [[nodiscard]] std::size_t size() const noexcept { return shape_.size(); }
+    [[nodiscard]] std::size_t rank_size() const noexcept { return Rank; }
+    [[nodiscard]] bool empty() const noexcept { return size() == 0; }
+    [[nodiscard]] const Shape<Rank>& shape() const noexcept { return shape_; }
+    [[nodiscard]] const Stride<Rank>& stride() const noexcept { return stride_; }
+    [[nodiscard]] std::ptrdiff_t offset() const noexcept { return offset_; }
+    [[nodiscard]] bool read_only() const noexcept { return read_only_; }
+    [[nodiscard]] bool contiguous() const noexcept { return is_contiguous(shape_, stride_); }
+
+    /// 是否与其他数组共享同一块 buffer（COW 判定用）。
+    [[nodiscard]] bool shared() const noexcept { return buf_ && buf_.use_count() > 1; }
+
+    [[nodiscard]] std::shared_ptr<Buffer> buffer() const noexcept { return buf_; }
+
+    // ---------------------------------------------------------------------
+    // 读访问
+    // ---------------------------------------------------------------------
+    [[nodiscard]] const T* data() const noexcept { return base() + offset_; }
+
+    /// 连续视图；非连续（转置、切片步长>1）时返回 OutOfRange（§24.3 无异常）。
+    [[nodiscard]] Result<std::span<const T>> as_span() const noexcept {
+        if (!contiguous()) {
+            return Unexpected{ErrorCode::Unsupported};
+        }
+        return std::span<const T>{data(), size()};
+    }
+
+    /// L04 文档别名（保持两套文档一致）。
+    [[nodiscard]] Result<std::span<const T>> to_span() const noexcept { return as_span(); }
+
+    /// 多维取值（值拷贝，支持 Unit 元素）。越界返回 OutOfRange。
+    template <class... Idx>
+        requires(sizeof...(Idx) == Rank)
+    [[nodiscard]] Result<T> at(Idx... idx) const noexcept {
+        const std::size_t idxs[Rank] = {static_cast<std::size_t>(idx)...};
+        for (std::size_t i = 0; i < Rank; ++i) {
+            if (idxs[i] >= shape_[i]) {
+                return Unexpected{ErrorCode::OutOfRange};
+            }
+        }
+        return data()[offset_of(shape_, stride_, idxs)];
+    }
+
+    /// 一维下标（仅 Rank==1），不做边界检查（热路径）。
+    [[nodiscard]] const T& operator[](std::size_t i) const noexcept {
+        TERMCHART_ASSERT(i < shape_[0]);
+        return data()[i * stride_[0]];
+    }
+
+    // ---------------------------------------------------------------------
+    // 写访问（COW + 广播物化）
+    // ---------------------------------------------------------------------
+    /// 连续首指针。非连续或广播视图会先物化成独立连续副本（写时整理）。
+    [[nodiscard]] T* mutable_data() {
+        detach_for_write(/*need_contiguous=*/true);
+        return base() + offset_;
+    }
+
+    /// 单元素写（不强制物化连续，仅处理广播/共享）。
+    template <class... Idx>
+        requires(sizeof...(Idx) == Rank)
+    Status set(Idx... idx, T value) {
+        const std::size_t idxs[Rank] = {static_cast<std::size_t>(idx)...};
+        for (std::size_t i = 0; i < Rank; ++i) {
+            if (idxs[i] >= shape_[i]) {
+                return ErrorCode::OutOfRange;
+            }
+        }
+        detach_for_write(/*need_contiguous=*/false);
+        const std::ptrdiff_t off = offset_of(shape_, stride_, idxs);
+        base()[offset_ + off] = value;
+        return ErrorCode::Ok;
+    }
+
+    /// 一维可写引用（仅 Rank==1）。
+    [[nodiscard]] T& operator[](std::size_t i) {
+        TERMCHART_ASSERT(i < shape_[0]);
+        detach_for_write(/*need_contiguous=*/false);
+        return base()[offset_ + i * stride_[0]];
+    }
+
+    // ---------------------------------------------------------------------
+    // 视图
+    // ---------------------------------------------------------------------
+
+    /// 深拷贝（独立 buffer）。
+    [[nodiscard]] DataArray clone() const {
+        DataArray out;
+        out.shape_ = shape_;
+        out.stride_ = row_major_stride(shape_);
+        out.buf_ = Buffer::allocate(size() * sizeof(T));
+        if (size() != 0) {
+            T* dst = static_cast<T*>(out.buf_->data());
+            copy_strided_to(dst, data());
+        }
+        return out;
+    }
+
+    /// 浅共享视图：拷贝句柄，同一块内存（§14.2）。
+    [[nodiscard]] DataArray share_view() const noexcept { return *this; }
+
+    /// 一维切片视图（Rank==1）。
+    [[nodiscard]] DataArray slice(std::size_t start, std::size_t count) const noexcept {
+        static_assert(Rank == 1, "slice 目前只提供一维；多维请用多维变参视图");
+        DataArray out = *this;
+        out.shape_[0] = count;
+        out.offset_ = offset_ + static_cast<std::ptrdiff_t>(start) * stride_[0];
+        return out;
+    }
+
+    /// 一维翻转视图（负步长，写时会物化）。
+    [[nodiscard]] DataArray flip() const noexcept {
+        static_assert(Rank == 1, "flip 目前只提供一维");
+        DataArray out = *this;
+        out.stride_[0] = -stride_[0];
+        out.offset_ = offset_ + static_cast<std::ptrdiff_t>(shape_[0] - 1) * stride_[0];
+        return out;
+    }
+
+    /// reshape：元素总数不变时只改 shape/stride，不搬数据（§23.1）。
+    /// 元素总数不等或视图非连续时失败。
+    template <std::size_t NewRank>
+    [[nodiscard]] Result<DataArray<T, NewRank>> reshape(Shape<NewRank> shape) const noexcept {
+        if (shape.size() != size()) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+        if (!contiguous()) {
+            return Unexpected{ErrorCode::Unsupported};
+        }
+        return DataArray<T, NewRank>::share(buf_, shape, row_major_stride(shape), offset_);
+    }
+
+    /// 广播到更大形状：返回步长为 0 的只读视图（§22.5，写时物化）。
+    template <std::size_t NewRank>
+    [[nodiscard]] Result<DataArray<T, NewRank>> broadcast_to(Shape<NewRank> shape) const noexcept
+        requires(NewRank >= Rank) {
+        if constexpr (NewRank != Rank) {
+            return Unexpected{ErrorCode::Unsupported};  // 升维广播需显式 expand_dims
+        } else {
+            const auto merged = broadcast_shape(shape_, shape);
+            if (!merged || merged.value() != shape) {
+                return Unexpected{ErrorCode::InvalidArgument};
+            }
+            DataArray out = DataArray::share(buf_, shape, broadcast_stride(shape_, stride_, shape), offset_);
+            out.read_only_ = true;
+            return out;
+        }
+    }
+
+private:
+    [[nodiscard]] T* base() const noexcept {
+        if (borrowed_ != nullptr) {
+            return borrowed_;
+        }
+        return buf_ ? static_cast<T*>(buf_->data()) : nullptr;
+    }
+
+    /// 非连续 / 广播 / 只读 → 按行主序物化成独立连续副本。
+    void materialize() {
+        const std::size_t n = size();
+        auto fresh = Buffer::allocate(n * sizeof(T));
+        T* dst = static_cast<T*>(fresh->data());
+        if (n != 0) {
+            copy_strided_to(dst, base() + offset_);
+        }
+        buf_ = std::move(fresh);
+        borrowed_ = nullptr;
+        offset_ = 0;
+        stride_ = row_major_stride(shape_);
+        read_only_ = false;
+    }
+
+    /// 多维步长拷贝：按 odometer 遍历。
+    void copy_strided_to(T* dst, const T* src) const {
+        const std::size_t n = size();
+        std::size_t idx[kMaxRank]{};
+        std::ptrdiff_t off = 0;
+        for (std::size_t flat = 0; flat < n; ++flat) {
+            dst[flat] = src[off];
+            for (std::size_t d = Rank; d-- > 0;) {
+                ++idx[d];
+                off += stride_[d];
+                if (idx[d] < shape_[d]) {
+                    break;
+                }
+                off -= static_cast<std::ptrdiff_t>(idx[d]) * stride_[d];
+                idx[d] = 0;
+            }
+        }
+    }
+
+    /// 写前处理：只读/广播视图物化；共享 buffer 复制。
+    void detach_for_write(bool need_contiguous) {
+        if (read_only_ || (need_contiguous && !contiguous())) {
+            materialize();
+            return;
+        }
+        if (buf_ && buf_.use_count() > 1) {
+            buf_ = buf_->clone();
+        }
+    }
+
+    std::shared_ptr<Buffer> buf_{};
+    T* borrowed_ = nullptr;
+    Shape<Rank> shape_{};
+    Stride<Rank> stride_{};
+    std::ptrdiff_t offset_ = 0;
+    bool read_only_ = false;
+};
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/core/array_iterator.hpp =====
+// data/core/array_iterator.hpp —— 适配任意步长的多维只读迭代器。
+//
+// 规范来源：data_layer_conventions v5.0 §30（连续性取舍：连续时走指针，非连续才走游标）、
+// §22.3（形状/步长运行期可变，秩编译期固定）。
+// 语义：行主序遍历；值语义（拷贝出去即元素副本），不提供写回。
+
+#include <iterator>
+
+
+namespace termchart::data {
+
+template <class T, std::size_t Rank>
+class ArrayIterator {
+public:
+    using iterator_category = std::forward_iterator_tag;
+    using value_type = T;
+    using difference_type = std::ptrdiff_t;
+    using pointer = const T*;
+    using reference = const T&;
+
+    ArrayIterator() noexcept = default;
+
+    ArrayIterator(const DataArray<T, Rank>& arr, bool at_end) noexcept : arr_(&arr) {
+        if (!at_end && arr.size() != 0) {
+            off_ = 0;
+        } else if (at_end) {
+            flat_ = arr.size();
+        }
+    }
+
+    [[nodiscard]] reference operator*() const noexcept { return arr_->data()[off_]; }
+    [[nodiscard]] pointer operator->() const noexcept { return &arr_->data()[off_]; }
+
+    ArrayIterator& operator++() noexcept {
+        ++flat_;
+        if (flat_ >= arr_->size()) {
+            return *this;
+        }
+        advance_cursor();
+        return *this;
+    }
+
+    ArrayIterator operator++(int) noexcept {
+        ArrayIterator tmp = *this;
+        ++(*this);
+        return tmp;
+    }
+
+    [[nodiscard]] bool operator==(const ArrayIterator& other) const noexcept {
+        return arr_ == other.arr_ && flat_ == other.flat_;
+    }
+    [[nodiscard]] bool operator!=(const ArrayIterator& other) const noexcept { return !(*this == other); }
+
+private:
+    void advance_cursor() noexcept {
+        const Shape<Rank>& shape = arr_->shape();
+        const Stride<Rank>& stride = arr_->stride();
+        for (std::size_t d = Rank; d-- > 0;) {
+            ++idx_[d];
+            off_ += stride[d];
+            if (idx_[d] < shape[d]) {
+                return;
+            }
+            off_ -= static_cast<std::ptrdiff_t>(idx_[d]) * stride[d];
+            idx_[d] = 0;
+        }
+    }
+
+    const DataArray<T, Rank>* arr_ = nullptr;
+    std::size_t flat_ = 0;
+    std::ptrdiff_t off_ = 0;
+    std::size_t idx_[kMaxRank]{};
+};
+
+/// 构造范围 for 用的迭代器对（不污染 DataArray 的成员接口）。
+template <class T, std::size_t Rank>
+[[nodiscard]] ArrayIterator<T, Rank> begin(const DataArray<T, Rank>& arr) noexcept {
+    return ArrayIterator<T, Rank>{arr, false};
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] ArrayIterator<T, Rank> end(const DataArray<T, Rank>& arr) noexcept {
+    return ArrayIterator<T, Rank>{arr, true};
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/creation/constants.hpp =====
+// data/creation/constants.hpp —— 填充常数的创建函数。
+//
+// 规范来源：data_layer_conventions v5.0 §14（新数组一律 own，独占所有权）、
+// §22.2（共享缓冲区）、§24.3（无异常，失败用 Result）。
+
+
+
+namespace termchart::data {
+
+/// 全 0（§14 own：独立缓冲）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> zeros(Shape<Rank> shape) {
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(shape);
+    if (out.size() != 0) {
+        T* p = out.mutable_data();
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            p[i] = T{};
+        }
+    }
+    return out;
+}
+
+/// 全 1。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> ones(Shape<Rank> shape) {
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(shape);
+    if (out.size() != 0) {
+        T* p = out.mutable_data();
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            p[i] = to<T>(1);
+        }
+    }
+    return out;
+}
+
+/// 未初始化（明确要求性能、且随后立即全量写入时用）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> empty(Shape<Rank> shape) {
+    return DataArray<T, Rank>::create(shape);
+}
+
+/// 全部填同一个值。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> full(Shape<Rank> shape, T value) {
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(shape);
+    if (out.size() != 0) {
+        T* p = out.mutable_data();
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            p[i] = value;
+        }
+    }
+    return out;
+}
+
+/// 二维单位阵的矩形推广：rows×cols，主对角放 diag_value。
+template <class T = f64>
+[[nodiscard]] DataArray<T, 2> eye(std::size_t rows, std::size_t cols, T diag_value = to<T>(1)) {
+    DataArray<T, 2> out = zeros<T, 2>(Shape<2>{rows, cols});
+    if (out.size() != 0) {
+        T* p = out.mutable_data();
+        const std::size_t n = rows < cols ? rows : cols;
+        for (std::size_t i = 0; i < n; ++i) {
+            p[i * cols + i] = diag_value;
+        }
+    }
+    return out;
+}
+
+/// 方阵单位阵。
+template <class T = f64>
+[[nodiscard]] DataArray<T, 2> identity(std::size_t n, T diag_value = to<T>(1)) {
+    return eye<T>(n, n, diag_value);
+}
+
+// ---------------------------------------------------------------------------
+// *_like：按既有数组的形状创建，不读它的元素
+// ---------------------------------------------------------------------------
+template <class T, class U, std::size_t Rank>
+[[nodiscard]] DataArray<U, Rank> zeros_like(const DataArray<T, Rank>& like) {
+    return zeros<U, Rank>(like.shape());
+}
+
+template <class T, class U, std::size_t Rank>
+[[nodiscard]] DataArray<U, Rank> ones_like(const DataArray<T, Rank>& like) {
+    return ones<U, Rank>(like.shape());
+}
+
+template <class T, class U, std::size_t Rank>
+[[nodiscard]] DataArray<U, Rank> full_like(const DataArray<T, Rank>& like, U value) {
+    return full<U, Rank>(like.shape(), value);
+}
+
+template <class T, class U, std::size_t Rank>
+[[nodiscard]] DataArray<U, Rank> empty_like(const DataArray<T, Rank>& like) {
+    return empty<U, Rank>(like.shape());
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/creation/from_buffer.hpp =====
+// data/creation/from_buffer.hpp —— 把外部内存包成视图（零拷贝）。
+//
+// 规范来源：data_layer_conventions v5.0 §14.1（borrow：库不释放、生命周期由调用方保证）、
+// §14.2（share）、§22.5（只读视图不可写，写前必须 clone）。
+// 用途：对接粒子缓冲、传感器缓冲、图表层已有的连续点数组。
+
+
+
+namespace termchart::data {
+
+/// 可写借用：按行主序解读外部内存。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> from_buffer(T* p, Shape<Rank> shape) noexcept {
+    return DataArray<T, Rank>::borrow(p, shape, row_major_stride(shape));
+}
+
+/// 只读借用。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> from_buffer(const T* p, Shape<Rank> shape) noexcept {
+    return DataArray<T, Rank>::borrow(p, shape, row_major_stride(shape));
+}
+
+/// span 版：元素个数必须与 shape 一致，否则拒绝（避免"看着对、其实越界"）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> from_buffer(std::span<T> buf, Shape<Rank> shape) noexcept {
+    if (buf.size() != shape.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return DataArray<T, Rank>::borrow(buf.data(), shape, row_major_stride(shape));
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> from_buffer(std::span<const T> buf, Shape<Rank> shape) noexcept {
+    if (buf.size() != shape.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return DataArray<T, Rank>::borrow(buf.data(), shape, row_major_stride(shape));
+}
+
+/// 带步长的借用：列优先（转置过的外部缓冲）、跨步采样都能直接包。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> from_buffer(T* p, Shape<Rank> shape, Stride<Rank> stride) noexcept {
+    return DataArray<T, Rank>::borrow(p, shape, stride);
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> from_buffer(const T* p, Shape<Rank> shape, Stride<Rank> stride) noexcept {
+    return DataArray<T, Rank>::borrow(p, shape, stride);
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/creation/meshgrid.hpp =====
+// data/creation/meshgrid.hpp —— 网格坐标。
+//
+// 规范来源：data_layer_conventions v5.0 §30（一次算完步长，循环里不重算形状）。
+// 热力图 / 3D 曲面：把一维坐标轴扩成二维网格，两个结果都是 ny×nx 的 own 数组。
+
+
+
+namespace termchart::data {
+
+/// np.meshgrid 的默认（'xy'）语义：
+///   X[i][j] = x[j]（沿列复制），Y[i][j] = y[i]（沿行复制）。
+/// 两个结果的形状都是 {ny, nx}，独立缓冲，可各自改写。
+template <class T>
+[[nodiscard]] std::pair<DataArray<T, 2>, DataArray<T, 2>> meshgrid(const DataArray<T, 1>& x,
+                                                                  const DataArray<T, 1>& y) {
+    const std::size_t nx = x.shape()[0];
+    const std::size_t ny = y.shape()[0];
+    DataArray<T, 2> gx = DataArray<T, 2>::create(Shape<2>{ny, nx});
+    DataArray<T, 2> gy = DataArray<T, 2>::create(Shape<2>{ny, nx});
+    if (nx == 0 || ny == 0) {
+        return {gx, gy};
+    }
+
+    T* px = gx.mutable_data();
+    T* py = gy.mutable_data();
+    const T* sx = x.data();
+    const T* sy = y.data();
+    for (std::size_t i = 0; i < ny; ++i) {
+        const T yv = sy[i * static_cast<std::size_t>(y.stride()[0])];
+        const std::size_t row = i * nx;
+        for (std::size_t j = 0; j < nx; ++j) {
+            px[row + j] = sx[j * static_cast<std::size_t>(x.stride()[0])];
+            py[row + j] = yv;
+        }
+    }
+    return {gx, gy};
+}
+
+/// 单轴网格：把一维坐标摊成 ny×nx 的 X 网格（无 Y）。
+template <class T>
+[[nodiscard]] DataArray<T, 2> meshgrid_x(const DataArray<T, 1>& x, std::size_t ny) {
+    const std::size_t nx = x.shape()[0];
+    DataArray<T, 2> gx = DataArray<T, 2>::create(Shape<2>{ny, nx});
+    if (nx == 0 || ny == 0) {
+        return gx;
+    }
+    T* px = gx.mutable_data();
+    const T* sx = x.data();
+    const std::ptrdiff_t step = x.stride()[0];
+    for (std::size_t i = 0; i < ny; ++i) {
+        const std::size_t row = i * nx;
+        for (std::size_t j = 0; j < nx; ++j) {
+            px[row + j] = sx[static_cast<std::ptrdiff_t>(j) * step];
+        }
+    }
+    return gx;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/creation/sequences.hpp =====
+// data/creation/sequences.hpp —— 等差 / 等比 / 对数序列。
+//
+// 规范来源：data_layer_conventions v5.0 §24.3（失败用 Result，不抛异常）、
+// §19（整型算术不做隐式浮点化）。
+
+
+
+namespace termchart::data {
+
+/// np.arange 语义：[start, stop)，按 step 递增；step 为 0 直接拒绝。
+/// 元素个数按 NumPy 的 (stop-start)/step 向上取整、截断到非负。
+template <class T = f64>
+[[nodiscard]] Result<DataArray<T, 1>> arange(T start, T stop, T step) {
+    if constexpr (std::is_floating_point_v<T>) {
+        if (!(step > T{0}) && !(step < T{0})) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+    } else {
+        if (step == T{0}) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+    }
+
+    const f64 span = (static_cast<f64>(stop) - static_cast<f64>(start)) / static_cast<f64>(step);
+    if (!(span > 0.0)) {
+        return DataArray<T, 1>::create(Shape<1>{0});
+    }
+    const std::size_t n = static_cast<std::size_t>(std::ceil(span - 1e-12));
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    T* p = out.mutable_data();
+    for (std::size_t i = 0; i < n; ++i) {
+        p[i] = static_cast<T>(static_cast<f64>(start) + static_cast<f64>(i) * static_cast<f64>(step));
+    }
+    return out;
+}
+
+/// arange 的默认步长 1 版本。
+template <class T = f64>
+[[nodiscard]] Result<DataArray<T, 1>> arange(T start, T stop) {
+    return arange<T>(start, stop, to<T>(1));
+}
+
+/// np.linspace 语义：闭区间 [start, stop] 上等距 n 个点；n<=1 时单点或空。
+template <class T = f64>
+[[nodiscard]] DataArray<T, 1> linspace(T start, T stop, std::size_t n) {
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    if (n == 0) {
+        return out;
+    }
+    T* p = out.mutable_data();
+    p[0] = start;
+    if (n == 1) {
+        return out;
+    }
+    if (n == 2) {
+        p[1] = stop;
+        return out;
+    }
+    const f64 first = static_cast<f64>(start);
+    const f64 step = (static_cast<f64>(stop) - first) / static_cast<f64>(n - 1);
+    for (std::size_t i = 1; i + 1 < n; ++i) {
+        p[i] = static_cast<T>(first + step * static_cast<f64>(i));
+    }
+    p[n - 1] = stop;  // 端点强制精确，避免累计误差
+    return out;
+}
+
+/// np.logspace 语义：base 的 [start_exp, stop_exp] 闭区间等距 n 个指数。
+template <class T = f64>
+[[nodiscard]] DataArray<T, 1> logspace(T start_exp, T stop_exp, std::size_t n, T base = to<T>(10)) {
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    if (n == 0) {
+        return out;
+    }
+    const DataArray<T, 1> exps = linspace<T>(start_exp, stop_exp, n);
+    T* p = out.mutable_data();
+    const T* e = exps.data();
+    for (std::size_t i = 0; i < n; ++i) {
+        p[i] = static_cast<T>(std::pow(static_cast<f64>(base), static_cast<f64>(e[i])));
+    }
+    return out;
+}
+
+/// np.geomspace 语义：[start, stop] 上等比 n 个点，等价于 exp(linspace(log start, log stop))。
+/// 端点异号或含 0 时无法取对数，返回错误（不静默产生 NaN）。
+template <class T = f64>
+[[nodiscard]] Result<DataArray<T, 1>> geomspace(T start, T stop, std::size_t n) {
+    const f64 s = static_cast<f64>(start);
+    const f64 t = static_cast<f64>(stop);
+    if (n == 0) {
+        return DataArray<T, 1>::create(Shape<1>{0});
+    }
+    if (s == 0.0 || t == 0.0 || (s < 0.0) != (t < 0.0)) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const DataArray<T, 1> exps = linspace<T>(static_cast<T>(std::log(std::fabs(s))),
+                                             static_cast<T>(std::log(std::fabs(t))), n);
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    T* p = out.mutable_data();
+    const T* e = exps.data();
+    const f64 sign = (s < 0.0) ? -1.0 : 1.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        p[i] = static_cast<T>(sign * std::exp(static_cast<f64>(e[i])));
+    }
+    p[0] = start;
+    p[n - 1] = stop;
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/creation/create.hpp =====
+// data/creation/create.hpp —— 创建入口聚合。
+//
+// 规范来源：data_layer_conventions v5.0 §14（三种归属）、§24.3（无异常）。
+// 使用提示：只需要一个聚合点时 include 本头，不必逐个子头 include。
+
+
+
+namespace termchart::data {
+
+/// 从初始化列表建一维数组（示例与小数据夹具最常用）。
+template <class T>
+[[nodiscard]] DataArray<T, 1> from_list(std::initializer_list<T> values) {
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{values.size()});
+    if (out.size() != 0) {
+        T* p = out.mutable_data();
+        std::size_t i = 0;
+        for (const T& v : values) {
+            p[i++] = v;
+        }
+    }
+    return out;
+}
+
+/// 元素类型由列表推导：from_list({1.0, 2.0}) 得到 f64 数组。
+template <class T>
+[[nodiscard]] DataArray<T, 1> make_1d(std::initializer_list<T> values) {
+    return from_list<T>(values);
+}
+
+/// 按行主序的扁平数据 + 形状建多维数组（数据被复制进 own 缓冲）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> from_flat(std::span<const T> flat, Shape<Rank> shape) {
+    if (flat.size() != shape.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(shape);
+    if (out.size() != 0) {
+        T* p = out.mutable_data();
+        for (std::size_t i = 0; i < out.size(); ++i) {
+            p[i] = flat[i];
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/indexing/slice_spec.hpp =====
+// data/indexing/slice_spec.hpp —— 切片描述与归一化。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §23.2  切片返回视图，不拷贝；负索引按长度归一
+//   §23.3  step 不可为 0；负 step 合法（翻转）
+//   §24.3  非法切片用 Result 报错，不抛异常
+//   §28    constexpr 范围：归一化是纯算术，可进 constexpr
+//
+// 与 L04 结构文档一致：支持省略号与 newaxis 标记，但两者只作为**描述**存在，
+// 由 indexing.hpp 在编译期决定秩，不做运行期变秩。
+
+
+
+namespace termchart::data {
+
+/// 一维切片描述。三种角色互斥：普通切片 / 整数索引 / newaxis / 省略号。
+struct SliceSpec {
+    enum class Kind : unsigned char { Slice = 0, Index, NewAxis, Ellipsis };
+
+    Kind kind = Kind::Slice;
+    std::ptrdiff_t start = 0;
+    /// 半开区间右端；kToEnd 表示"到该维末尾"（写 ":" 时的默认）。
+    std::ptrdiff_t stop = kToEnd;
+    std::ptrdiff_t step = 1;
+
+    static constexpr std::ptrdiff_t kToEnd = std::numeric_limits<std::ptrdiff_t>::max();
+
+    [[nodiscard]] constexpr bool is_slice() const noexcept { return kind == Kind::Slice; }
+    [[nodiscard]] constexpr bool is_index() const noexcept { return kind == Kind::Index; }
+    [[nodiscard]] constexpr bool is_newaxis() const noexcept { return kind == Kind::NewAxis; }
+    [[nodiscard]] constexpr bool is_ellipsis() const noexcept { return kind == Kind::Ellipsis; }
+};
+
+/// 归一化后的切片：start/count/step 三者即可确定视图。
+struct NormalizedSlice {
+    std::ptrdiff_t start = 0;
     std::size_t count = 0;
+    std::ptrdiff_t step = 1;
 };
-[[nodiscard]] TERMCHART_API std::vector<HistogramBin>
-histogram(DataView view, std::size_t num_bins);
 
-// 四分位数（min / Q1 / median / Q3 / max）。NaN 跳过；偶数样本中位数为两均值。
-struct Quartiles {
-    double minimum = 0.0;
-    double q1 = 0.0;
-    double median = 0.0;
-    double q3 = 0.0;
-    double maximum = 0.0;
-};
-[[nodiscard]] TERMCHART_API Quartiles quartiles(DataView view);
+// ---------------------------------------------------------------------------
+// 构造语法糖（与 NumPy 的 a[1:5:2] / a[3] / a[..., None] 对应）
+// ---------------------------------------------------------------------------
+[[nodiscard]] constexpr SliceSpec all() noexcept { return SliceSpec{}; }
+
+[[nodiscard]] constexpr SliceSpec range(std::ptrdiff_t start, std::ptrdiff_t stop,
+                                        std::ptrdiff_t step = 1) noexcept {
+    return SliceSpec{SliceSpec::Kind::Slice, start, stop, step};
+}
+
+[[nodiscard]] constexpr SliceSpec from(std::ptrdiff_t start) noexcept {
+    return SliceSpec{SliceSpec::Kind::Slice, start, SliceSpec::kToEnd, 1};
+}
+
+[[nodiscard]] constexpr SliceSpec upto(std::ptrdiff_t stop) noexcept {
+    return SliceSpec{SliceSpec::Kind::Slice, 0, stop, 1};
+}
+
+[[nodiscard]] constexpr SliceSpec every(std::ptrdiff_t step) noexcept {
+    return SliceSpec{SliceSpec::Kind::Slice, 0, SliceSpec::kToEnd, step};
+}
+
+[[nodiscard]] constexpr SliceSpec index(std::ptrdiff_t i) noexcept {
+    return SliceSpec{SliceSpec::Kind::Index, i, 0, 1};
+}
+
+[[nodiscard]] constexpr SliceSpec newaxis() noexcept { return SliceSpec{SliceSpec::Kind::NewAxis, 0, 0, 1}; }
+
+[[nodiscard]] constexpr SliceSpec ellipsis() noexcept { return SliceSpec{SliceSpec::Kind::Ellipsis, 0, 0, 1}; }
+
+[[nodiscard]] constexpr SliceSpec flip_all() noexcept {
+    return SliceSpec{SliceSpec::Kind::Slice, 0, SliceSpec::kToEnd, -1};
+}
+
+// ---------------------------------------------------------------------------
+// 归一化：负索引按 dim 归一；越界钳到边界（与 Python 一致）；step==0 报错
+// ---------------------------------------------------------------------------
+[[nodiscard]] constexpr Result<NormalizedSlice> normalize(const SliceSpec& spec, std::size_t dim) noexcept {
+    if (spec.step == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const std::ptrdiff_t n = static_cast<std::ptrdiff_t>(dim);
+    const bool forward = spec.step > 0;
+
+    std::ptrdiff_t first = spec.start;
+    std::ptrdiff_t last = (spec.stop == SliceSpec::kToEnd) ? (forward ? n : -1) : spec.stop;
+
+    if (first < 0) {
+        first += n;
+    }
+    if (last < 0 && spec.stop != SliceSpec::kToEnd) {
+        last += n;
+    }
+    if (first < 0) {
+        first = forward ? 0 : -1;
+    }
+    if (first > n) {
+        first = forward ? n : n - 1;
+    }
+    if (last > n) {
+        last = n;
+    }
+    if (last < (forward ? 0 : -1)) {
+        last = forward ? 0 : -1;
+    }
+
+    const std::ptrdiff_t span = last - first;
+    std::size_t count = 0;
+    if (forward) {
+        count = span > 0 ? static_cast<std::size_t>((span + spec.step - 1) / spec.step) : 0;
+    } else {
+        const std::ptrdiff_t back = first - last;
+        count = back > 0 ? static_cast<std::size_t>((back + (-spec.step) - 1) / (-spec.step)) : 0;
+    }
+    return NormalizedSlice{first, count, spec.step};
+}
+
+// ---------------------------------------------------------------------------
+// 文本解析（供 DSL / 绘图表达式使用）："1:5:2" / ":" / "3" / "-1" / "..." / "None"
+// ---------------------------------------------------------------------------
+[[nodiscard]] TERMCHART_API Result<SliceSpec> parse_slice(std::string_view text) noexcept;
 
 }  // namespace termchart::data
 
-// ===== include/termchart/data/fill_missing.hpp =====
-// util/data/fill_missing.hpp —— 缺失值处理（NaN 视为缺失）
+// ===== include/termchart/data/indexing/indexing.hpp =====
+// data/indexing/indexing.hpp —— 视图索引调度。
 //
-// NaN 判定：std::isnan(value) —— IEEE 754 静默 NaN / 信号 NaN 都算缺失。
-// 三种策略：
-//   ForwardFill   ：沿用前一个非缺失值（适合时间序列）
-//   LinearInterp  ：相邻非缺失值线性插值（端点外用前/后端值延拓）
-//   Drop          ：返回新 vector 仅含非缺失值
+// 规范来源：data_layer_conventions v5.0
+//   §23.2  切片一律返回视图（共享 buffer + 偏移 + 步长），不拷贝
+//   §23.4  秩在编译期固定：压维用 drop_axis，增维用 insert_axis，不做运行期变秩
+//   §24.3  越界 / 非法 spec 返回 Result
 //
-// 输出：就地把目标 vector 改写（Fill 类）或返回新 vector（Drop）。
+// 布尔掩码索引与花式索引必然产生新形状，因此它们不走视图，走 take()（见 take_put.hpp）。
 
 
 
 namespace termchart::data {
 
-enum class FillStrategy : std::uint8_t {
-    ForwardFill,
-    LinearInterp,
-    Drop,
-};
+/// 多维切片视图：specs 个数必须等于 Rank；每个 spec 只能是 Slice（Ellipsis 视作整维）。
+/// 整数索引请用 drop_axis（它改变秩）。
+template <class T, std::size_t Rank, class... Specs>
+    requires(sizeof...(Specs) == Rank)
+[[nodiscard]] Result<DataArray<T, Rank>> subview(const DataArray<T, Rank>& arr, Specs... specs) noexcept {
+    const SliceSpec list[Rank] = {specs...};
+    NormalizedSlice norm[kMaxRank]{};
+    std::ptrdiff_t offset = 0;
+    Shape<Rank> shape{};
+    Stride<Rank> stride{};
 
-[[nodiscard]] TERMCHART_API const char* fill_strategy_name(FillStrategy s) noexcept;
+    for (std::size_t d = 0; d < Rank; ++d) {
+        const SliceSpec spec = list[d].is_ellipsis() ? all() : list[d];
+        if (!spec.is_slice()) {
+            return Unexpected{ErrorCode::InvalidArgument};  // 压维/增维请用专门入口
+        }
+        const auto n = normalize(spec, arr.shape()[d]);
+        if (!n) {
+            return Unexpected{n.error()};
+        }
+        norm[d] = n.value();
+        shape[d] = norm[d].count;
+        stride[d] = arr.stride()[d] * norm[d].step;
+        offset += arr.stride()[d] * norm[d].start;
+    }
 
-// 改写入参；全 NaN 全部保持 NaN（ForwardFill/LinearInterp 都这样）。
-[[nodiscard]] TERMCHART_API std::size_t
-fill_missing(std::vector<double>& values, FillStrategy strategy) noexcept;
+    return DataArray<T, Rank>::share(arr.buffer(), shape, stride, arr.offset() + offset);
+}
 
-// Drop：返回新 vector（仅非缺失值）。
-[[nodiscard]] TERMCHART_API std::vector<double>
-drop_missing(const std::vector<double>& values);
+/// 压掉一维：Dim 维取第 i 个，其余维保持原顺序（编译期降秩）。
+/// Rank==1 时退化为取单元素（返回 T）。
+template <std::size_t Dim, class T, std::size_t Rank>
+[[nodiscard]] auto drop_axis(const DataArray<T, Rank>& arr, std::ptrdiff_t i) noexcept
+    -> std::conditional_t<(Rank == 1), Result<T>, Result<DataArray<T, (Rank > 1 ? Rank - 1 : 1)>>> {
+    static_assert(Dim < Rank, "drop_axis 的 Dim 必须小于数组秩");
+    if constexpr (Rank == 1) {
+        if (i < 0) {
+            i += static_cast<std::ptrdiff_t>(arr.shape()[0]);
+        }
+        if (i < 0 || static_cast<std::size_t>(i) >= arr.shape()[0]) {
+            return Unexpected{ErrorCode::OutOfRange};
+        }
+        return arr.data()[i * arr.stride()[0]];
+    } else {
+        constexpr std::size_t NewRank = Rank - 1;
+        if (i < 0) {
+            i += static_cast<std::ptrdiff_t>(arr.shape()[Dim]);
+        }
+        if (i < 0 || static_cast<std::size_t>(i) >= arr.shape()[Dim]) {
+            return Unexpected{ErrorCode::OutOfRange};
+        }
+        Shape<NewRank> shape{};
+        Stride<NewRank> stride{};
+        std::size_t w = 0;
+        for (std::size_t d = 0; d < Rank; ++d) {
+            if (d == Dim) {
+                continue;
+            }
+            shape[w] = arr.shape()[d];
+            stride[w] = arr.stride()[d];
+            ++w;
+        }
+        const std::ptrdiff_t offset = arr.offset() + arr.stride()[Dim] * i;
+        return DataArray<T, NewRank>::share(arr.buffer(), shape, stride, offset);
+    }
+}
 
-// 计数：返回 NaN 个数。
-[[nodiscard]] TERMCHART_API std::size_t
-count_missing(const std::vector<double>& values) noexcept;
+/// 取第 0 维的一行（Rank>=2），返回降秩视图。
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank - 1>> row(const DataArray<T, Rank>& arr, std::ptrdiff_t i) noexcept {
+    return drop_axis<0>(arr, i);
+}
 
-}  // namespace termchart::util::data
+/// 取最后一维的一列（Rank>=2），返回降秩视图。
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank - 1>> column(const DataArray<T, Rank>& arr, std::ptrdiff_t j) noexcept {
+    return drop_axis<Rank - 1>(arr, j);
+}
 
-// ===== include/termchart/data/ohlc.hpp =====
-// data/ohlc.hpp —— 时间轴重采样 → K 线 OHLC（L4）
-//
-// 按等宽时间桶把 (timestamp, value) 序列聚合成 K 线四价：open/high/low/close。
-// 与 resample.hpp 的分工：那边按**值域**分桶（直方图式），这边按**时间轴**
-// 分桶（金融序列式）——K 线图（chart/cartesian/candlestick）的数据入口。
-//
-// 约定：
-//   * timestamps 必须**非降序**（时间序列常态；io/csv 读入天然有序。
-//     乱序输入行为未定义——调用方需先自行排序）；
-//   * 桶边界**锚定在每个桶的首个样本**（不规则采样下的合理口径，且单遍 O(N)）；
-//   * 空桶不产生 bar（顺序合并不感知未来样本，无法回填空桶）；
-//   * NaN 值的样本跳过（不参与任何价格）；
-//   * bucket_seconds ≤ 0 = 单桶（全量一根，用于"整段统计"）。
-//   * 单位为秒（Unix 时间戳口径）；调用方持有分钟/小时刻度自行换算。
+/// 一维取标量（带负索引归一）。
+template <class T>
+[[nodiscard]] Result<T> index(const DataArray<T, 1>& arr, std::ptrdiff_t i) noexcept {
+    if (i < 0) {
+        i += static_cast<std::ptrdiff_t>(arr.shape()[0]);
+    }
+    if (i < 0 || static_cast<std::size_t>(i) >= arr.shape()[0]) {
+        return Unexpected{ErrorCode::OutOfRange};
+    }
+    return arr.data()[i * arr.stride()[0]];
+}
 
-
-
-namespace termchart::data {
-
-struct OhlcBar {
-    double t0 = 0.0;       // 桶起点（本桶首个样本的时间戳）
-    double open = 0.0;     // 本桶首个非 NaN 样本
-    double high = 0.0;     // 桶内最大
-    double low = 0.0;      // 桶内最小
-    double close = 0.0;    // 桶内最后一个非 NaN 样本
-    std::size_t count = 0; // 桶内非 NaN 样本数
-};
-
-struct OhlcOptions {
-    double bucket_seconds = 60.0;  // 桶宽（秒）；≤ 0 = 单桶全量
-};
-
-// 聚合为 OHLC 序列。t/v 取较短长度；空输入返回空 vector。
-// timestamps 必须**非降序**——违反时 fail-loud 返回 InvalidArgument
-// （2026-10-22 加固：无序输入会把 K 线切成一堆错乱桶，静默产出比报错
-// 更糟；并发收到的数据请调用方先自行排序）。
-[[nodiscard]] TERMCHART_API Result<std::vector<OhlcBar>> ohlc(
-    std::span<const double> timestamps, std::span<const double> values,
-    const OhlcOptions& options = {}) noexcept;
+/// 二维取标量。
+template <class T>
+[[nodiscard]] Result<T> index(const DataArray<T, 2>& arr, std::ptrdiff_t i, std::ptrdiff_t j) noexcept {
+    const auto r = row(arr, i);
+    if (!r) {
+        return Unexpected{r.error()};
+    }
+    return index(r.value(), j);
+}
 
 }  // namespace termchart::data
 
-// ===== include/termchart/data/resample.hpp =====
-// util/data/resample.hpp —— 重采样（按规则桶聚合）
+// ===== include/termchart/data/indexing/take_put.hpp =====
+// data/indexing/take_put.hpp —— 按索引批量取值 / 写值。
 //
-// 用途：把不规则间隔的时间序列按"每 N 个一桶"或"按显式桶边界"降采样，
-// 输出每桶的聚合值（mean / sum / min / max / first / last）。
-//
-// 与 `aggregate::histogram` 的差异：resample 不要求等宽，
-// 桶边界由 `BinEdges` 显式给出（等宽也只是其中一种生成方式）。
+// 规范来源：data_layer_conventions v5.0
+//   §23.5  花式索引必然产生新形状 → 返回 own 数组（不做视图）
+//   §24.3  越界下标返回 Result，不静默跳过
+//   §30    一次算完尾部循环，避免每元素重算下标
 
 
 
 namespace termchart::data {
 
-// 等宽桶：lo..hi 切成 n 桶（最后一桶包含 hi）。
-[[nodiscard]] TERMCHART_API std::vector<double>
-linspace_edges(double lo, double hi, std::size_t n);
+/// 沿第 0 维按 idx 重排行：out[i, ...] = a[idx[i], ...]。
+/// idx 越界（含负索引归一后仍越界）直接报 OutOfRange。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> take(const DataArray<T, Rank>& a, const DataArray<i64, 1>& idx) {
+    const std::size_t n0 = a.shape()[0];
+    const std::size_t m = idx.shape()[0];
+    Shape<Rank> shape = a.shape();
+    shape[0] = m;
 
-// 重采样：把 values 按 edges 切桶，每桶施加 reducer。
-// edges 必须升序且至少 2 个元素；values 越界的不进任何桶。
-struct ResampleBin {
-    double      lo = 0.0;       // 包含
-    double      hi = 0.0;       // 不包含（最后一桶包含 hi）
-    double      value = 0.0;    // 该桶聚合结果（NaN 表示空桶）
-    std::size_t count = 0;      // 该桶样本数
-};
-[[nodiscard]] TERMCHART_API std::vector<ResampleBin>
-resample(const std::vector<double>& values, const std::vector<double>& edges,
-         Reducer reducer);
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(shape);
+    if (out.size() == 0) {
+        return out;
+    }
 
-}  // namespace termchart::util::data
+    const std::size_t cell = (n0 == 0) ? 0 : a.size() / n0;
+    const i64* pi = idx.data();
+    const std::ptrdiff_t istep = idx.stride()[0];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
 
-// ===== include/termchart/data/rolling.hpp =====
-// data/rolling.hpp —— 滚动窗口聚合
-//
-// 滚动统计（pandas Series.rolling(window).mean() 的最小集）。
-// 中心约定：
-//   * 窗口长度 = window，**右对齐**：第 i 个输出由 [i-window+1, i] 决定；
-//     前 i < window-1 个输出按 partial = true 处理（NaN 或 min_periods 触发）。
-//   * min_periods：窗口内最少非缺失值，少于则输出 NaN。
-//   * 支持：mean / sum / stddev / min / max / median。
-//   * 不抛异常；空 vector 返回空 vector。
-//
-// 另提供 EMA（指数移动平均）：O(N) 单遍递推，alpha = 2/(window+1)。
-//
-// 2026-10-22 重写后，rolling() 全体统计量均为 **O(N)** 滑动窗口（不再每步重算整个窗口）：
-//   * Mean / Sum  ：滑动和（SlidingSum，add/remove 各 O(1)）
-//   * Stddev      ：Welford 加/减（数值稳定，O(N)）
-//   * Min / Max   ：单调双端队列（O(N)）
-//   * Median      ：有序双 multiset（O(N log W)）
-// 此前"纯 SMA 的 O(N) 滑动求和作为已知优化点"的 backlog 描述已过时——本文件现已是 O(N) 家族，
-// 旧注释保留仅作历史对照。
+    // 尾部各维步长（第 0 维之外）
+    std::size_t tail_idx[kMaxRank]{};
+    for (std::size_t k = 0; k < m; ++k) {
+        std::ptrdiff_t r = static_cast<std::ptrdiff_t>(pi[static_cast<std::ptrdiff_t>(k) * istep]);
+        if (r < 0) {
+            r += static_cast<std::ptrdiff_t>(n0);
+        }
+        if (r < 0 || static_cast<std::size_t>(r) >= n0) {
+            return Unexpected{ErrorCode::OutOfRange};
+        }
+        const std::ptrdiff_t row_off = a.stride()[0] * r;
+        std::ptrdiff_t off = row_off;
+        for (std::size_t d = 1; d < Rank; ++d) {
+            tail_idx[d] = 0;
+        }
+        const std::size_t base = k * cell;
+        for (std::size_t t = 0; t < cell; ++t) {
+            dst[base + t] = src[off];
+            if constexpr (Rank > 1) {
+                for (std::size_t d = Rank; d-- > 1;) {
+                    ++tail_idx[d];
+                    off += a.stride()[d];
+                    if (tail_idx[d] < a.shape()[d]) {
+                        break;
+                    }
+                    off -= static_cast<std::ptrdiff_t>(tail_idx[d]) * a.stride()[d];
+                    tail_idx[d] = 0;
+                }
+            }
+        }
+    }
+    return out;
+}
 
+/// 一维取值：out[i] = a[idx[i]]。
+template <class T>
+[[nodiscard]] Result<DataArray<T, 1>> take(const DataArray<T, 1>& a, const DataArray<i64, 1>& idx) {
+    return take<T, 1>(a, idx);
+}
 
+/// 写回：a[idx[i]] = values[i]。要求两者元素个数一致；写前自动处理 COW。
+/// idx 重复时后写覆盖前写（与 NumPy 一致，不做累加）。
+template <class T>
+[[nodiscard]] Status put(DataArray<T, 1>& a, const DataArray<i64, 1>& idx, const DataArray<T, 1>& values) {
+    if (idx.shape()[0] != values.shape()[0]) {
+        return ErrorCode::InvalidArgument;
+    }
+    const std::size_t n = a.shape()[0];
+    T* dst = a.mutable_data();
+    const i64* pi = idx.data();
+    const T* pv = values.data();
+    const std::ptrdiff_t istep = idx.stride()[0];
+    const std::ptrdiff_t vstep = values.stride()[0];
+    const std::ptrdiff_t astep = a.stride()[0];
 
-namespace termchart::data {
+    // 先做全量越界检查，避免"写了一半才失败"
+    for (std::size_t k = 0; k < idx.shape()[0]; ++k) {
+        std::ptrdiff_t r = static_cast<std::ptrdiff_t>(pi[static_cast<std::ptrdiff_t>(k) * istep]);
+        if (r < 0) {
+            r += static_cast<std::ptrdiff_t>(n);
+        }
+        if (r < 0 || static_cast<std::size_t>(r) >= n) {
+            return ErrorCode::OutOfRange;
+        }
+    }
+    for (std::size_t k = 0; k < idx.shape()[0]; ++k) {
+        std::ptrdiff_t r = static_cast<std::ptrdiff_t>(pi[static_cast<std::ptrdiff_t>(k) * istep]);
+        if (r < 0) {
+            r += static_cast<std::ptrdiff_t>(n);
+        }
+        dst[r * astep] = pv[static_cast<std::ptrdiff_t>(k) * vstep];
+    }
+    return ErrorCode::Ok;
+}
 
-enum class RollingStat : std::uint8_t {
-    Mean, Sum, Stddev, Min, Max, Median,
-};
-
-[[nodiscard]] TERMCHART_API const char* rolling_stat_name(RollingStat s) noexcept;
-
-struct RollingOptions {
-    std::size_t window = 3;
-    std::size_t min_periods = 0;       // 0 = 与 window 同；NaN 跳过
-    bool        right_aligned = true;  // false = 中心（左右各半）
-};
-
-[[nodiscard]] TERMCHART_API std::vector<double>
-rolling(const std::vector<double>& values, RollingStat stat,
-        const RollingOptions& options = {}) noexcept;
-
-// 指数移动平均（EMA）。alpha = 2/(window+1)（pandas ewm(span=window).mean() 口径）。
-//   * O(N) 单遍递推；首个非 NaN 样本作种子，其输出 = 种子本身；
-//   * NaN 输入透传 NaN，但**保持**已有 EMA 状态（后续非 NaN 继续递推）；
-//   * window == 0 或空输入返回空 vector。
-[[nodiscard]] TERMCHART_API std::vector<double>
-ema(const std::vector<double>& values, std::size_t window) noexcept;
+/// 布尔掩码压缩：把 mask 为真的元素按原顺序抽成一维（对标 a[mask]）。
+template <class T>
+[[nodiscard]] Result<DataArray<T, 1>> compress(const DataArray<T, 1>& a, const DataArray<bool, 1>& mask) {
+    if (a.shape()[0] != mask.shape()[0]) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    std::size_t n = 0;
+    const bool* pm = mask.data();
+    const std::ptrdiff_t mstep = mask.stride()[0];
+    for (std::size_t i = 0; i < mask.shape()[0]; ++i) {
+        if (pm[static_cast<std::ptrdiff_t>(i) * mstep]) {
+            ++n;
+        }
+    }
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    if (n == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    const std::ptrdiff_t astep = a.stride()[0];
+    std::size_t w = 0;
+    for (std::size_t i = 0; i < mask.shape()[0]; ++i) {
+        if (pm[static_cast<std::ptrdiff_t>(i) * mstep]) {
+            dst[w++] = src[static_cast<std::ptrdiff_t>(i) * astep];
+        }
+    }
+    return out;
+}
 
 }  // namespace termchart::data
 
-// ===== include/termchart/data/scalar_parse.hpp =====
+// ===== include/termchart/data/parse/scalar_parse.hpp =====
 
 // data/scalar_parse.hpp —— 脏标量清洗器（L4）
 //
@@ -11538,7 +13233,7 @@ struct ParsedScalar {
 
 }  // namespace termchart::data
 
-// ===== include/termchart/data/dataframe.hpp =====
+// ===== include/termchart/data/frame/dataframe.hpp =====
 
 // data/dataframe.hpp —— 容错 CSV 读取（"法医级"宽容读取器，L4）
 //
@@ -11619,7 +13314,7 @@ struct DataFrameOptions {
 
 }  // namespace termchart::data
 
-// ===== include/termchart/data/column_profile.hpp =====
+// ===== include/termchart/data/frame/column_profile.hpp =====
 // data/column_profile.hpp —— 列级画像：AutoViz 阶段二"特征探测"的底座（L4）
 //
 // 定位（对应 AutoViz 规格书阶段二）：
@@ -11953,7 +13648,7 @@ struct DatasetFeatures {
 
 }  // namespace termchart::autoviz
 
-// ===== include/termchart/data/dataframe_json.hpp =====
+// ===== include/termchart/data/frame/dataframe_json.hpp =====
 // data/dataframe_json.hpp —— JSON/JSONL → DataFrame（保 Key 入口，L4）
 //
 // 对应 AutoViz 规格书阶段一"双轨制解析"的 JSON 轨：
@@ -12007,6 +13702,3613 @@ struct JsonFrameResult {
     std::string_view source, const JsonFrameOptions& options = {});
 
 }  // namespace termchart::data
+
+// ===== include/termchart/data/reshape/expand_squeeze.hpp =====
+// data/reshape/expand_squeeze.hpp —— 增维 / 降维（秩在编译期变化）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §23.4  增降维必须由编译期参数指定（模板参数 Dim），不做运行期变秩
+//   §23.8  均为步长操作，返回视图
+
+
+
+namespace termchart::data {
+
+/// 在第 Dim 维插入长度 1 的轴（视图）。
+template <std::size_t Dim, class T, std::size_t Rank>
+    requires(Dim <= Rank)
+[[nodiscard]] DataArray<T, Rank + 1> insert_axis(const DataArray<T, Rank>& a) noexcept {
+    Shape<Rank + 1> shape{};
+    Stride<Rank + 1> stride{};
+    std::size_t w = 0;
+    for (std::size_t d = 0; d < Rank + 1; ++d) {
+        if (d == Dim) {
+            shape[d] = 1;
+            // 新轴步长取相邻轴的步长，保证偏移不越界（长度为 1 时步长本身不参与寻址）
+            stride[d] = (Rank == 0) ? 1 : ((d < Rank) ? a.stride()[d] : a.stride()[Rank - 1]);
+        } else {
+            shape[d] = a.shape()[w];
+            stride[d] = a.stride()[w];
+            ++w;
+        }
+    }
+    return DataArray<T, Rank + 1>::share(a.buffer(), shape, stride, a.offset());
+}
+
+/// numpy 名：expand_dims。
+template <std::size_t Dim, class T, std::size_t Rank>
+    requires(Dim <= Rank)
+[[nodiscard]] DataArray<T, Rank + 1> expand_dims(const DataArray<T, Rank>& a) noexcept {
+    return insert_axis<Dim>(a);
+}
+
+/// 压掉第 Dim 维（要求该维长度为 1，否则 InvalidArgument；视图）。
+template <std::size_t Dim, class T, std::size_t Rank>
+    requires(Dim < Rank && Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank - 1>> squeeze(const DataArray<T, Rank>& a) noexcept {
+    if (a.shape()[Dim] != 1) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    Shape<Rank - 1> shape{};
+    Stride<Rank - 1> stride{};
+    std::size_t w = 0;
+    for (std::size_t d = 0; d < Rank; ++d) {
+        if (d == Dim) {
+            continue;
+        }
+        shape[w] = a.shape()[d];
+        stride[w] = a.stride()[d];
+        ++w;
+    }
+    return DataArray<T, Rank - 1>::share(a.buffer(), shape, stride, a.offset());
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/reshape/reshape.hpp =====
+// data/reshape/reshape.hpp —— 重塑形状（可改秩）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §23.6  元素数必须守恒，否则 InvalidArgument
+//   §23.7  连续数组重塑返回视图；非连续物化后再共享
+// 说明：DataArray 自带成员 reshape<NewRank>(Shape)，此处只提供自由函数外观，
+//       让算法代码不必写 a.reshape<>(...) 的模板尖括号。
+
+
+
+namespace termchart::data {
+
+/// 重塑（元素数守恒）。NewRank 可不同于 Rank。
+template <class T, std::size_t Rank, std::size_t NewRank>
+[[nodiscard]] Result<DataArray<T, NewRank>> reshape_to(const DataArray<T, Rank>& a, Shape<NewRank> shape) noexcept {
+    return a.template reshape<NewRank>(shape);
+}
+
+/// 一维 → 二维（rows×cols），元素数不一致直接失败。
+template <class T>
+[[nodiscard]] Result<DataArray<T, 2>> reshape_to(const DataArray<T, 1>& a, std::size_t rows, std::size_t cols) noexcept {
+    if (rows * cols != a.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return a.template reshape<2>(Shape<2>{rows, cols});
+}
+
+/// 二维 → 一维（行主序）。
+template <class T>
+[[nodiscard]] DataArray<T, 1> flatten_to_1d(const DataArray<T, 2>& a) noexcept {
+    const auto r = a.template reshape<1>(Shape<1>{a.size()});
+    if (!r) {
+        return DataArray<T, 1>{};
+    }
+    return r.value();
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/reshape/transpose.hpp =====
+// data/reshape/transpose.hpp —— 维度重排（转置）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §23.8  转置是纯步长重排，必须返回视图（零拷贝）
+//   §23.9  置换必须构成 0..Rank-1 的排列，否则 InvalidArgument
+
+
+
+namespace termchart::data {
+
+/// 二维转置（视图）。
+template <class T>
+[[nodiscard]] DataArray<T, 2> transpose(const DataArray<T, 2>& a) noexcept {
+    return DataArray<T, 2>::share(a.buffer(), Shape<2>{a.shape()[1], a.shape()[0]},
+                                  Stride<2>{a.stride()[1], a.stride()[0]}, a.offset());
+}
+
+/// 交换任意两维（视图）。
+template <std::size_t A, std::size_t B, class T, std::size_t Rank>
+    requires(A < Rank && B < Rank)
+[[nodiscard]] DataArray<T, Rank> swap_axes(const DataArray<T, Rank>& a) noexcept {
+    Shape<Rank> shape = a.shape();
+    Stride<Rank> stride = a.stride();
+    const std::size_t ts = shape[A];
+    shape[A] = shape[B];
+    shape[B] = ts;
+    const std::ptrdiff_t td = stride[A];
+    stride[A] = stride[B];
+    stride[B] = td;
+    return DataArray<T, Rank>::share(a.buffer(), shape, stride, a.offset());
+}
+
+/// 一般置换：perm[new_axis] = 旧轴号。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> transpose(const DataArray<T, Rank>& a, const std::size_t (&perm)[Rank]) {
+    // 校验是排列
+    std::size_t seen[kMaxRank]{};
+    for (std::size_t i = 0; i < Rank; ++i) {
+        if (perm[i] >= Rank || seen[perm[i]] != 0) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+        seen[perm[i]] = 1;
+    }
+    Shape<Rank> shape{};
+    Stride<Rank> stride{};
+    for (std::size_t i = 0; i < Rank; ++i) {
+        shape[i] = a.shape()[perm[i]];
+        stride[i] = a.stride()[perm[i]];
+    }
+    return DataArray<T, Rank>::share(a.buffer(), shape, stride, a.offset());
+}
+
+/// 三维转置的常用别名（图像/体素场景）。
+template <class T>
+[[nodiscard]] Result<DataArray<T, 3>> transpose(const DataArray<T, 3>& a, std::size_t p0, std::size_t p1,
+                                                std::size_t p2) {
+    const std::size_t perm[3] = {p0, p1, p2};
+    return transpose<T, 3>(a, perm);
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/series/aggregate.hpp =====
+// util/data/aggregate.hpp —— 聚合（group by + reducer）
+//
+// 设计目标：pandas DataFrame.groupby().agg() 的"够用版"，零依赖。
+// 数据模型：`DataView` 是对外部 std::vector<double> 的非持有视图（指针+长度），
+// 调用方负责生命周期；多列对齐靠 `Columns` —— 一组同长度 DataView，
+// "分组键"由第一列决定（或显式指定 key column）。
+//
+// 用途：等宽直方图、按类目求和、按时间桶聚合、箱线图四分位数（min/25/50/75/max）。
+//
+// 约束：单线程；不抛异常；空输入返回空结果。
+
+
+
+namespace termchart::data {
+
+// 对调用方内存的非持有视图。融入 L04 数值内核后，它就是一个「一维连续只读数组」的
+// 最轻描述：需要参与新层算法时用 as_array() 零拷贝升级成 DataArray 只读视图。
+struct DataView {
+    const double* data = nullptr;
+    std::size_t   size = 0;
+
+    [[nodiscard]] DataArray<f64, 1> as_array() const noexcept {
+        return DataArray<f64, 1>::borrow(data, Shape<1>{size}, Stride<1>{1});
+    }
+};
+
+/// DataArray → DataView（反向零拷贝；调用方保证数组生命周期）。
+template <class T>
+[[nodiscard]] DataView as_view(const DataArray<T, 1>& a) noexcept {
+    static_assert(std::is_same_v<T, f64>, "DataView 只承载 f64 列");
+    return DataView{a.data(), a.size()};
+}
+
+enum class Reducer : std::uint8_t {
+    Sum, Mean, Min, Max, Count, First, Last, Median, Stddev,
+};
+
+[[nodiscard]] TERMCHART_API const char* reducer_name(Reducer r) noexcept;
+
+struct Group {
+    double                key = 0.0;       // 分组键（NaN 不参与聚合）
+    // 每列一个非持有视图。**所有权在 owned**：values_per_col[i] 指向
+    // owned[i] 的堆缓冲——vector<vector> 移动只转 24 字节描述符，内层
+    // 堆数据不动，指针跨 Group 移动/out push_back 始终有效。
+    // （2026-10-22 修复：此前在循环内声明 flat 后存 DataView，flat 析构
+    // 即成悬垂指针——UB，小数据下"碰巧不崩"正是其阴险处。）
+    std::vector<std::vector<double>> owned;
+    std::vector<DataView>            values_per_col;
+};
+
+// 基础聚合：单列按 key 分组，对 value 列施加 reducer。
+// `key_view` 与 `value_view` 必须同长度；NaN key 跳过。
+[[nodiscard]] TERMCHART_API std::vector<Group>
+group_reduce(DataView key_view, std::vector<DataView> value_views, Reducer reducer);
+
+// 多 reducer：同组输出多个聚合结果。
+struct MultiReduceResult {
+    std::vector<Group>   groups;   // 同一组只出现一次（按 key 升序）
+    std::vector<Reducer> reducers; // 与 groups[i].values_per_col 对应
+};
+[[nodiscard]] TERMCHART_API MultiReduceResult
+group_reduce_multi(DataView key_view,
+                   std::vector<DataView> value_views,
+                   std::vector<Reducer> reducers);
+
+// 直方图：等宽 bin，bin 数由调用方给，返回每桶计数。
+struct HistogramBin {
+    double lo = 0.0;     // 包含
+    double hi = 0.0;     // 不包含（最后一桶包含 hi）
+    std::size_t count = 0;
+};
+[[nodiscard]] TERMCHART_API std::vector<HistogramBin>
+histogram(DataView view, std::size_t num_bins);
+
+// 四分位数（min / Q1 / median / Q3 / max）。NaN 跳过；偶数样本中位数为两均值。
+struct Quartiles {
+    double minimum = 0.0;
+    double q1 = 0.0;
+    double median = 0.0;
+    double q3 = 0.0;
+    double maximum = 0.0;
+};
+[[nodiscard]] TERMCHART_API Quartiles quartiles(DataView view);
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/series/fill_missing.hpp =====
+// data/series/fill_missing.hpp —— 缺失值处理（NaN 视为缺失）。
+//
+// NaN 判定：std::isnan(value) —— IEEE 754 静默 NaN / 信号 NaN 都算缺失。
+// 三种策略：
+//   ForwardFill   ：沿用前一个非缺失值（适合时间序列）
+//   LinearInterp  ：相邻非缺失值线性插值（端点外用前/后端值延拓）
+//   Drop          ：只保留非缺失值
+//
+// 数据面：与 L04 数值内核统一——`DataArray<f64,1>` 与 `std::vector<double>` 两个入口
+// 共用同一份算法（vector 版本经只读/可变视图转发到数组版本），不再各写一套。
+
+
+
+namespace termchart::data {
+
+enum class FillStrategy : std::uint8_t {
+    ForwardFill,
+    LinearInterp,
+    Drop,
+};
+
+[[nodiscard]] TERMCHART_API const char* fill_strategy_name(FillStrategy s) noexcept;
+
+// ── 序列（vector）入口：就地改写 ──────────────────────────────────────────
+// 全 NaN 全部保持 NaN（ForwardFill/LinearInterp 都这样）。返回被填充的个数。
+[[nodiscard]] TERMCHART_API std::size_t fill_missing(std::vector<double>& values, FillStrategy strategy) noexcept;
+
+// Drop：返回新 vector（仅非缺失值）。
+[[nodiscard]] TERMCHART_API std::vector<double> drop_missing(const std::vector<double>& values);
+
+// 计数：返回 NaN 个数。
+[[nodiscard]] TERMCHART_API std::size_t count_missing(const std::vector<double>& values) noexcept;
+
+// ── 数组（DataArray）入口：同一份算法，就地改写；只读视图返回 0 ──────────
+[[nodiscard]] TERMCHART_API std::size_t fill_missing(DataArray<f64, 1>& values, FillStrategy strategy) noexcept;
+
+[[nodiscard]] TERMCHART_API DataArray<f64, 1> drop_missing(const DataArray<f64, 1>& values);
+
+[[nodiscard]] TERMCHART_API std::size_t count_missing(const DataArray<f64, 1>& values) noexcept;
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/series/ohlc.hpp =====
+// data/ohlc.hpp —— 时间轴重采样 → K 线 OHLC（L4）
+//
+// 按等宽时间桶把 (timestamp, value) 序列聚合成 K 线四价：open/high/low/close。
+// 与 resample.hpp 的分工：那边按**值域**分桶（直方图式），这边按**时间轴**
+// 分桶（金融序列式）——K 线图（chart/cartesian/candlestick）的数据入口。
+//
+// 约定：
+//   * timestamps 必须**非降序**（时间序列常态；io/csv 读入天然有序。
+//     乱序输入行为未定义——调用方需先自行排序）；
+//   * 桶边界**锚定在每个桶的首个样本**（不规则采样下的合理口径，且单遍 O(N)）；
+//   * 空桶不产生 bar（顺序合并不感知未来样本，无法回填空桶）；
+//   * NaN 值的样本跳过（不参与任何价格）；
+//   * bucket_seconds ≤ 0 = 单桶（全量一根，用于"整段统计"）。
+//   * 单位为秒（Unix 时间戳口径）；调用方持有分钟/小时刻度自行换算。
+
+
+
+namespace termchart::data {
+
+struct OhlcBar {
+    double t0 = 0.0;       // 桶起点（本桶首个样本的时间戳）
+    double open = 0.0;     // 本桶首个非 NaN 样本
+    double high = 0.0;     // 桶内最大
+    double low = 0.0;      // 桶内最小
+    double close = 0.0;    // 桶内最后一个非 NaN 样本
+    std::size_t count = 0; // 桶内非 NaN 样本数
+};
+
+struct OhlcOptions {
+    double bucket_seconds = 60.0;  // 桶宽（秒）；≤ 0 = 单桶全量
+};
+
+// 聚合为 OHLC 序列。t/v 取较短长度；空输入返回空 vector。
+// timestamps 必须**非降序**——违反时 fail-loud 返回 InvalidArgument
+// （2026-10-22 加固：无序输入会把 K 线切成一堆错乱桶，静默产出比报错
+// 更糟；并发收到的数据请调用方先自行排序）。
+[[nodiscard]] TERMCHART_API Result<std::vector<OhlcBar>> ohlc(
+    std::span<const double> timestamps, std::span<const double> values,
+    const OhlcOptions& options = {}) noexcept;
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/series/resample.hpp =====
+// util/data/resample.hpp —— 重采样（按规则桶聚合）
+//
+// 用途：把不规则间隔的时间序列按"每 N 个一桶"或"按显式桶边界"降采样，
+// 输出每桶的聚合值（mean / sum / min / max / first / last）。
+//
+// 与 `aggregate::histogram` 的差异：resample 不要求等宽，
+// 桶边界由 `BinEdges` 显式给出（等宽也只是其中一种生成方式）。
+
+
+
+namespace termchart::data {
+
+// 等宽桶：lo..hi 切成 n 桶（最后一桶包含 hi）。
+[[nodiscard]] TERMCHART_API std::vector<double>
+linspace_edges(double lo, double hi, std::size_t n);
+
+// 重采样：把 values 按 edges 切桶，每桶施加 reducer。
+// edges 必须升序且至少 2 个元素；values 越界的不进任何桶。
+struct ResampleBin {
+    double      lo = 0.0;       // 包含
+    double      hi = 0.0;       // 不包含（最后一桶包含 hi）
+    double      value = 0.0;    // 该桶聚合结果（NaN 表示空桶）
+    std::size_t count = 0;      // 该桶样本数
+};
+[[nodiscard]] TERMCHART_API std::vector<ResampleBin>
+resample(const std::vector<double>& values, const std::vector<double>& edges,
+         Reducer reducer);
+
+}  // namespace termchart::util::data
+
+// ===== include/termchart/data/series/rolling.hpp =====
+// data/rolling.hpp —— 滚动窗口聚合
+//
+// 滚动统计（pandas Series.rolling(window).mean() 的最小集）。
+// 中心约定：
+//   * 窗口长度 = window，**右对齐**：第 i 个输出由 [i-window+1, i] 决定；
+//     前 i < window-1 个输出按 partial = true 处理（NaN 或 min_periods 触发）。
+//   * min_periods：窗口内最少非缺失值，少于则输出 NaN。
+//   * 支持：mean / sum / stddev / min / max / median。
+//   * 不抛异常；空 vector 返回空 vector。
+//
+// 另提供 EMA（指数移动平均）：O(N) 单遍递推，alpha = 2/(window+1)。
+//
+// 2026-10-22 重写后，rolling() 全体统计量均为 **O(N)** 滑动窗口（不再每步重算整个窗口）：
+//   * Mean / Sum  ：滑动和（SlidingSum，add/remove 各 O(1)）
+//   * Stddev      ：Welford 加/减（数值稳定，O(N)）
+//   * Min / Max   ：单调双端队列（O(N)）
+//   * Median      ：有序双 multiset（O(N log W)）
+// 此前"纯 SMA 的 O(N) 滑动求和作为已知优化点"的 backlog 描述已过时——本文件现已是 O(N) 家族，
+// 旧注释保留仅作历史对照。
+
+
+
+namespace termchart::data {
+
+enum class RollingStat : std::uint8_t {
+    Mean, Sum, Stddev, Min, Max, Median,
+};
+
+[[nodiscard]] TERMCHART_API const char* rolling_stat_name(RollingStat s) noexcept;
+
+struct RollingOptions {
+    std::size_t window = 3;
+    std::size_t min_periods = 0;       // 0 = 与 window 同；NaN 跳过
+    bool        right_aligned = true;  // false = 中心（左右各半）
+};
+
+// 数据面：与 L04 数值内核统一——vector 与 DataArray 两个入口共用同一份 O(N) 实现，
+// 后者允许切片/步长视图（不要求连续）。
+[[nodiscard]] TERMCHART_API std::vector<double>
+rolling(const std::vector<double>& values, RollingStat stat,
+        const RollingOptions& options = {}) noexcept;
+
+[[nodiscard]] TERMCHART_API DataArray<f64, 1>
+rolling(const DataArray<f64, 1>& values, RollingStat stat,
+        const RollingOptions& options = {}) noexcept;
+
+// 指数移动平均（EMA）。alpha = 2/(window+1)（pandas ewm(span=window).mean() 口径）。
+//   * O(N) 单遍递推；首个非 NaN 样本作种子，其输出 = 种子本身；
+//   * NaN 输入透传 NaN，但**保持**已有 EMA 状态（后续非 NaN 继续递推）；
+//   * window == 0 或空输入返回空序列。
+[[nodiscard]] TERMCHART_API std::vector<double>
+ema(const std::vector<double>& values, std::size_t window) noexcept;
+
+[[nodiscard]] TERMCHART_API DataArray<f64, 1>
+ema(const DataArray<f64, 1>& values, std::size_t window) noexcept;
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/utils/data_algo_aux.hpp =====
+// data/utils/data_algo_aux.hpp —— 逐元素遍历与元素级运算的内部骨架。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §24.8 分量级广播：Unit<1> 可扩到 Unit<N>，否则 N 必须相等
+//   §30   连续性：一次性算完步长游标，循环体内不再解 shape
+//   §8    禁止复刻 NumPy dtype 系统：分量处理靠 trait，不靠运行期分发
+//
+// 本头是内部实现，**不进 data.hpp 对外导出面**；上层 ufunc 只用这里的
+// element_map / element_map2 与 cursor 遍历器，避免每个 ufunc 各写一套。
+
+
+
+namespace termchart::data::detail {
+
+// ---------------------------------------------------------------------------
+// 标量规范化：C++ 内建标量 → 十种白名单 dtype 之一（字面量 int / double 也能直接参与运算）
+// ---------------------------------------------------------------------------
+template <class S>
+struct norm_scalar {
+    static constexpr bool f = std::is_floating_point_v<S>;
+    static constexpr bool s = std::is_signed_v<S>;
+    static constexpr std::size_t n = sizeof(S);
+    using type = std::conditional_t<
+        f, std::conditional_t<(n >= 8), f64, f32>,
+        std::conditional_t<s, std::conditional_t<(n >= 8), i64, std::conditional_t<(n >= 4), i32, i16>>,
+                           std::conditional_t<(n >= 8), u64, std::conditional_t<(n >= 4), u32, u16>>>>;
+};
+
+template <class S>
+using norm_scalar_t = typename norm_scalar<S>::type;
+
+template <class S>
+[[nodiscard]] constexpr norm_scalar_t<S> norm_scalar_value(S v) noexcept {
+    return static_cast<norm_scalar_t<S>>(v);
+}
+
+/// 标量实参判定：只有内建算术类型与 Unit 能走"数组×标量"路径。
+template <class S>
+inline constexpr bool is_scalar_arg_v = std::is_arithmetic_v<std::remove_cvref_t<S>> ||
+                                       is_unit_like_v<std::remove_cvref_t<S>>;
+
+// ---------------------------------------------------------------------------
+// 轴降维：去掉 Rank 维中的 axis 维，得到 Rank-1 维 Shape/Stride
+// （归约、排序等一切按轴操作共用的基础变换）
+// ---------------------------------------------------------------------------
+template <std::size_t Rank>
+[[nodiscard]] constexpr Shape<(Rank > 1 ? Rank - 1 : 1)> axis_shape(const Shape<Rank>& s,
+                                                                  std::size_t axis) noexcept {
+    Shape<(Rank > 1 ? Rank - 1 : 1)> out{};
+    std::size_t w = 0;
+    for (std::size_t d = 0; d < Rank; ++d) {
+        if (d != axis) {
+            out[w++] = s[d];
+        }
+    }
+    return out;
+}
+
+template <std::size_t Rank>
+[[nodiscard]] constexpr Stride<(Rank > 1 ? Rank - 1 : 1)> axis_stride(const Stride<Rank>& s,
+                                                                    std::size_t axis) noexcept {
+    Stride<(Rank > 1 ? Rank - 1 : 1)> out{};
+    std::size_t w = 0;
+    for (std::size_t d = 0; d < Rank; ++d) {
+        if (d != axis) {
+            out[w++] = s[d];
+        }
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// 元素分量数：标量为 1，Unit<N,S> 为 N
+// ---------------------------------------------------------------------------
+template <class T>
+inline constexpr std::size_t element_n_v = unit_n_of_v<T>;
+
+/// 逐元素映射（一元）。Out 的分量数必须能由 In 得到（相等，或 In 为 1）。
+template <class Out, class In, class F>
+[[nodiscard]] constexpr Out element_map(const In& v, F&& f) noexcept {
+    if constexpr (is_unit_like_v<Out>) {
+        Out out{};
+        for (std::size_t k = 0; k < element_n_v<Out>; ++k) {
+            const std::size_t src = (element_n_v<In> == 1) ? 0 : k;
+            out[k] = static_cast<element_scalar_t<Out>>(f(v[src]));
+        }
+        return out;
+    } else {
+        return static_cast<Out>(f(v));
+    }
+}
+
+/// 逐元素映射（二元）。任一方为标量另一端为 Unit 时，标量应用到全部分量。
+template <class Out, class A, class B, class F>
+[[nodiscard]] constexpr Out element_map2(const A& a, const B& b, F&& f) noexcept {
+    if constexpr (is_unit_like_v<Out>) {
+        Out out{};
+        for (std::size_t k = 0; k < element_n_v<Out>; ++k) {
+            const std::size_t ia = (element_n_v<A> == 1) ? 0 : k;
+            const std::size_t ib = (element_n_v<B> == 1) ? 0 : k;
+            out[k] = static_cast<element_scalar_t<Out>>(f(a[ia], b[ib]));
+        }
+        return out;
+    } else {
+        return static_cast<Out>(f(a, b));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 步长游标遍历：调用方给出输出形状与各路步长，回调收到各路的当前线性偏移。
+// 输出恒按行主序连续写（flat 索引直接从 0 递增），因此回调参数是
+// (flat, off_a) / (flat, off_a, off_b)，写侧不需要再算偏移。
+// ---------------------------------------------------------------------------
+template <std::size_t Rank, class F>
+constexpr void for_each_cursor1(const Shape<Rank>& shape, const Stride<Rank>& sa, F&& f) noexcept {
+    const std::size_t n = shape.size();
+    if (n == 0) {
+        return;
+    }
+    std::size_t idx[kMaxRank]{};
+    std::ptrdiff_t oa = 0;
+    for (std::size_t flat = 0; flat < n; ++flat) {
+        f(flat, oa);
+        for (std::size_t d = Rank; d-- > 0;) {
+            ++idx[d];
+            oa += sa[d];
+            if (idx[d] < shape[d]) {
+                break;
+            }
+            oa -= static_cast<std::ptrdiff_t>(idx[d]) * sa[d];
+            idx[d] = 0;
+        }
+    }
+}
+
+template <std::size_t Rank, class F>
+constexpr void for_each_cursor2(const Shape<Rank>& shape, const Stride<Rank>& sa, const Stride<Rank>& sb,
+                                F&& f) noexcept {
+    const std::size_t n = shape.size();
+    if (n == 0) {
+        return;
+    }
+    std::size_t idx[kMaxRank]{};
+    std::ptrdiff_t oa = 0;
+    std::ptrdiff_t ob = 0;
+    for (std::size_t flat = 0; flat < n; ++flat) {
+        f(flat, oa, ob);
+        for (std::size_t d = Rank; d-- > 0;) {
+            ++idx[d];
+            oa += sa[d];
+            ob += sb[d];
+            if (idx[d] < shape[d]) {
+                break;
+            }
+            oa -= static_cast<std::ptrdiff_t>(idx[d]) * sa[d];
+            ob -= static_cast<std::ptrdiff_t>(idx[d]) * sb[d];
+            idx[d] = 0;
+        }
+    }
+}
+
+/// 某维在归约后是否保留：axis 命中即被压掉（keepdims 时补 1）。
+template <std::size_t Rank>
+[[nodiscard]] constexpr bool axis_hit(const Shape<Rank>& shape, std::size_t axis) noexcept {
+    return axis < Rank && shape[axis] != 0;
+}
+
+}  // namespace termchart::data::detail
+
+// ===== include/termchart/data/conversion/astype.hpp =====
+// data/conversion/astype.hpp —— 数组级元素类型转换（对标 np.ndarray.astype）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §19.1  窄化必须显式：astype<U> 就是「显式写出来」的那一步
+//   §19.2  is_lossless 三态只判不拦；拦截交给 §20
+//   §19.3  浮点 ↔ 浮点：默认 IEEE 传播（NaN 保持 NaN、inf 保持 inf）
+//   §20    saturate_cast：能钳就钳（inf 有方向）、NaN 任何模式都失败
+//   §21.1  白名单十种标量；Unit<N,S> 逐分量同规则
+//   §24.8  分量级广播不得混入转换：Unit<N> ↔ Unit<N>，N 必须相等
+//   §31.7  int ↔ float 互转必须一并处理 mask —— 见 conversion/mask_convert.hpp
+//
+// 三种语义（刻意不提供 C 风格回绕）：
+//   astype<U>(a)            饱和：有限越界钳到 max/min、inf 按方向钳位；NaN 失败
+//   astype<U>(a, Checked{}) 严格：inf 也失败；有限越界仍钳位（钳位是 §20 的本职）
+//   astype<U, Checked>(a)   同上，模板标签版（与 add<Promote> 同构）
+// 浮点→浮点不受 §20 约束：NaN/inf 原样传播（Checked 时按 §19.3 拦截）。
+// 任一路径失败都返回 Unexpected 且不产出半成品数组。
+
+
+
+namespace termchart::data {
+
+namespace detail {
+
+/// 单元素转换：浮点→浮点走 IEEE 传播，其余组合走 §20 饱和规则。
+template <class U, class T, bool Strict>
+[[nodiscard]] constexpr Result<U> convert_element(const T& v) noexcept {
+    constexpr bool float_to_float = std::is_floating_point_v<element_scalar_t<T>> &&
+                                    std::is_floating_point_v<element_scalar_t<U>>;
+    if constexpr (float_to_float) {
+        if constexpr (Strict) {
+            bool bad = false;
+            if constexpr (is_unit_like_v<T>) {
+                for (std::size_t k = 0; k < unit_n_of_v<T>; ++k) {
+                    bad = bad || !std::isfinite(static_cast<f64>(v[k]));
+                }
+            } else {
+                bad = !std::isfinite(static_cast<f64>(v));
+            }
+            if (bad) {
+                return Unexpected{ErrorCode::InvalidArgument};
+            }
+        }
+        return element_map<U>(v, [](auto x) { return x; });
+    } else {
+        if constexpr (Strict) {
+            return saturate_cast<U>(v, Checked{});
+        } else {
+            return saturate_cast<U>(v);
+        }
+    }
+}
+
+template <class U, bool Strict, class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<U, Rank>> astype_impl(const DataArray<T, Rank>& a) {
+    static_assert(is_unit_like_v<U> == is_unit_like_v<T>,
+                  "astype 只做同形态元素转换（标量↔标量、Unit<N>↔Unit<N>）；"
+                  "形态不同请显式拆分或打包元素，不要靠转换暗渡");
+    static_assert(unit_n_of_v<U> == unit_n_of_v<T>,
+                  "Unit 分量数不同不能 astype；需要广播请显式构造 Unit");
+
+    if constexpr (std::is_same_v<U, T>) {
+        // 同类型仍然是一次显式拷贝（NumPy astype 同样默认 copy）
+        return a.clone();
+    } else {
+        DataArray<U, Rank> out = DataArray<U, Rank>::create(a.shape());
+        if (out.size() == 0) {
+            return out;
+        }
+        U* dst = out.mutable_data();
+        const T* src = a.data();
+        ErrorCode status = ErrorCode::Ok;
+        for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+            if (status != ErrorCode::Ok) {
+                return;
+            }
+            const auto r = convert_element<U, T, Strict>(src[off]);
+            if (!r) {
+                status = r.error();
+                return;
+            }
+            dst[flat] = r.value();
+        });
+        if (status != ErrorCode::Ok) {
+            return Unexpected{status};
+        }
+        return out;
+    }
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------------------
+// 主入口
+// ---------------------------------------------------------------------------
+/// 元素类型转换（默认饱和语义，NaN 失败）。
+template <class U, class Mode = void, class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<U, Rank>> astype(const DataArray<T, Rank>& a) {
+    if constexpr (std::is_same_v<Mode, void>) {
+        return detail::astype_impl<U, /*Strict=*/false>(a);
+    } else {
+        static_assert(std::is_same_v<Mode, Checked>,
+                      "astype 的策略标签只有 Checked（饱和是默认行为，不需要标签）");
+        return detail::astype_impl<U, /*Strict=*/true>(a);
+    }
+}
+
+/// 对象版标签：astype<U>(a, Checked{})。
+template <class U, class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<U, Rank>> astype(const DataArray<T, Rank>& a, Checked) {
+    return detail::astype_impl<U, /*Strict=*/true>(a);
+}
+
+// ---------------------------------------------------------------------------
+// 常用目标类型的便捷封装（绘图管线里最常走的两条：升 f64 / 落 i32）
+// ---------------------------------------------------------------------------
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f32, Rank>> to_f32(const DataArray<T, Rank>& a) {
+    return astype<f32>(a);
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, Rank>> to_f64(const DataArray<T, Rank>& a) {
+    return astype<f64>(a);
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<i32, Rank>> to_i32(const DataArray<T, Rank>& a) {
+    return astype<i32>(a);
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<i64, Rank>> to_i64(const DataArray<T, Rank>& a) {
+    return astype<i64>(a);
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/conversion/mask_convert.hpp =====
+// data/conversion/mask_convert.hpp —— 带有效性位图的类型转换。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §31.1  Unit / 标量「整体有值或整体无值」，不存在分量级部分缺失
+//   §31.3  Data 层不承载逐格缺失；位图归系列层（Segment）持有
+//   §31.7  int ↔ float 互转必须一并处理 mask，禁止把缺失位当 0；
+//          to_float_nan() 是 §31.7 列出的三条「解决缺失」入口之一
+//   §20    NaN 任何模式都失败 —— 因此缺失位**不参与转换**，直接写调用方给的占位值
+//
+// 这里只做「转换 + 位图沿用」，不定义 Masked 容器：位图归调用方持有，
+// 转换后形状不变、位图原样继续有效。逆向（NaN → 位图）用 valid_from_nan。
+
+
+
+namespace termchart::data {
+
+namespace detail {
+
+/// 与元素形态对应的浮点元素：标量 → f64，Unit<N,S> → Unit<N,f64>。
+template <class T>
+struct float_element {
+    using type = f64;
+};
+template <std::size_t N, class S>
+struct float_element<termchart::math::vec::Unit<N, S>> {
+    using type = termchart::math::vec::Unit<N, f64>;
+};
+
+template <class T>
+using float_element_t = typename float_element<T>::type;
+
+/// 逐分量 NaN 的占位元素（Unit 的每个分量都是 NaN）。
+template <class U>
+[[nodiscard]] U nan_element() noexcept {
+    if constexpr (is_unit_like_v<U>) {
+        U out{};
+        for (std::size_t k = 0; k < unit_n_of_v<U>; ++k) {
+            out[k] = std::numeric_limits<element_scalar_t<U>>::quiet_NaN();
+        }
+        return out;
+    } else {
+        return std::numeric_limits<U>::quiet_NaN();
+    }
+}
+
+/// 元素整体是否含 NaN（Unit 任一分量 NaN 即整体无值，§31.1）。
+template <class T>
+[[nodiscard]] constexpr bool element_has_nan(const T& v) noexcept {
+    if constexpr (is_unit_like_v<T>) {
+        for (std::size_t k = 0; k < unit_n_of_v<T>; ++k) {
+            if (std::isnan(static_cast<f64>(v[k]))) {
+                return true;
+            }
+        }
+        return false;
+    } else {
+        return std::isnan(static_cast<f64>(v));
+    }
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------------------
+// 转换 + 位图
+// ---------------------------------------------------------------------------
+/// 带位图的类型转换：无效位写 fill（不参与转换，故不会被 NaN 判死），
+/// 有效位按 §20 饱和规则转换。fill 是显式的「缺失占位」，绝不静默当 0。
+template <class U, class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<U, Rank>> astype_masked(const DataArray<T, Rank>& a, const Bitset& valid, U fill) {
+    if (!valid.empty() && valid.size() < a.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};  // 位图必须覆盖整列（§31.7 硬约束）
+    }
+    static_assert(is_unit_like_v<U> == is_unit_like_v<T>,
+                  "astype_masked 只做同形态元素转换；形态不同请显式拆分或打包");
+    static_assert(unit_n_of_v<U> == unit_n_of_v<T>, "Unit 分量数不同不能 astype_masked");
+
+    DataArray<U, Rank> out = DataArray<U, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    U* dst = out.mutable_data();
+    const T* src = a.data();
+    const bool all_valid = valid.empty();
+    ErrorCode status = ErrorCode::Ok;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        if (status != ErrorCode::Ok) {
+            return;
+        }
+        if (!all_valid && !valid.test(flat)) {
+            dst[flat] = fill;
+            return;
+        }
+        const auto r = detail::convert_element<U, T, /*Strict=*/false>(src[off]);
+        if (!r) {
+            status = r.error();
+            return;
+        }
+        dst[flat] = r.value();
+    });
+    if (status != ErrorCode::Ok) {
+        return Unexpected{status};
+    }
+    return out;
+}
+
+/// §31.7 的 to_float_nan：升格浮点 + NaN 标记缺失（空位图 = 全有效 = 纯升格）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<detail::float_element_t<T>, Rank>> to_float_nan(const DataArray<T, Rank>& a,
+                                                                               const Bitset& valid) {
+    using U = detail::float_element_t<T>;
+    return astype_masked<U>(a, valid, detail::nan_element<U>());
+}
+
+/// NaN → 位图（`test(i) == true` 表示有效）。全有限时返回零成本空位图。
+/// 整型元素没有 NaN 可用，逐格缺失属于系列层，这里编译期拒绝。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<Bitset> valid_from_nan(const DataArray<T, Rank>& a) {
+    static_assert(std::is_floating_point_v<element_scalar_t<T>>,
+                  "valid_from_nan 只接受浮点元素；整型缺失必须由系列层的 Bitset 承载（§31.6）");
+    const std::size_t n = a.size();
+    if (n == 0) {
+        return Bitset{};
+    }
+    const T* src = a.data();
+    bool any_nan = false;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (!any_nan && detail::element_has_nan(src[off])) {
+            any_nan = true;
+        }
+    });
+    if (!any_nan) {
+        return Bitset{};
+    }
+    Bitset bits(n, /*init_valid=*/true);
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        if (detail::element_has_nan(src[off])) {
+            bits.set(flat, false);
+        }
+    });
+    return bits;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/conversion/conversion.hpp =====
+// data/conversion/conversion.hpp —— 类型转换子模块的聚合入口。
+//
+// 规范来源：data_layer_conventions v5.0 §19 / §20 / §21 / §31.7
+//
+// 内容与分工：
+//   astype.hpp       数组级转换：astype<U> / astype<U>(a, Checked{}) /
+//                    to_f32 / to_f64 / to_i32 / to_i64
+//   mask_convert.hpp 带位图转换：astype_masked / to_float_nan / valid_from_nan
+//
+// 与 L04 结构文档的对应：frame/transform/astype.hpp（列类型转换）在 Series 落地后
+// 直接转发这里的数组级实现，并原样搬运 Segment 的 Bitset；标量级
+// saturate_cast / to<> / is_lossless 早已在 data/core/dtype.hpp，不在此重复。
+
+// ===== include/termchart/data/ops/binary.hpp =====
+// data/ops/binary.hpp —— 二元 ufunc（含标量重载与广播）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §18    通分由 common_element_t 在编译期给出（整数按位宽、浮点分档）
+//   §24.8  分量级广播：Unit<1> 可扩，否则 N 必须相等
+//   §30    标量左/右乘单独走 scalar 路径，绕过完整广播（无失败路径 → 返回裸数组）
+//   §25.4  整数除零返回 InvalidArgument；浮点除零按 IEEE（inf/NaN）
+//   §35.3  形状广播失败返回 InvalidArgument
+//
+// 重载集约束：标量重载必须被 is_scalar_arg_v 挡住，否则 DataArray 会按值绑定到
+// B scalar 上，进而实例化 norm_scalar<DataArray>（sizeof 无意义 → 通分断言爆炸）。
+
+
+
+namespace termchart::data {
+namespace detail {
+
+// 标量规范化（norm_scalar / norm_scalar_t / norm_scalar_value / is_scalar_arg_v）已下沉到
+// data_algo_aux.hpp：一切"数组×标量"的 ufunc（binary / clip / where …）共用同一套通分规则。
+
+/// 二元数组路径：形状广播 → 新 own 数组。
+template <class A, class B, std::size_t Rank, class F>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> binary_apply(const DataArray<A, Rank>& a,
+                                                                          const DataArray<B, Rank>& b, F&& f) {
+    using R = common_element_t<A, B>;
+    const auto shp = broadcast_shape(a.shape(), b.shape());
+    if (!shp) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<R, Rank> out = DataArray<R, Rank>::create(shp.value());
+    if (out.size() == 0) {
+        return out;
+    }
+    const Stride<Rank> sa = broadcast_stride(a.shape(), a.stride(), shp.value());
+    const Stride<Rank> sb = broadcast_stride(b.shape(), b.stride(), shp.value());
+    R* dst = out.mutable_data();
+    const A* pa = a.data();
+    const B* pb = b.data();
+    for_each_cursor2(shp.value(), sa, sb, [&](std::size_t flat, std::ptrdiff_t oa, std::ptrdiff_t ob) {
+        dst[flat] = element_map2<R>(pa[oa], pb[ob], f);
+    });
+    return out;
+}
+
+/// 标量路径（左标量 / 右标量都收敛到这里，由调用方决定实参顺序）。
+template <class A, class S, std::size_t Rank, class F>
+[[nodiscard]] DataArray<common_element_t<A, norm_scalar_t<S>>, Rank> binary_apply_scalar(const DataArray<A, Rank>& a,
+                                                                                        S scalar, F&& f) {
+    using N = norm_scalar_t<S>;
+    using R = common_element_t<A, N>;
+    const N sv = norm_scalar_value(scalar);
+    DataArray<R, Rank> out = DataArray<R, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    R* dst = out.mutable_data();
+    const A* src = a.data();
+    for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = element_map2<R>(src[off], sv, f);
+    });
+    return out;
+}
+
+/// 整数除零预检：整表看右操作数（已按广播展开）是否存在 0。
+template <class B, std::size_t Rank>
+[[nodiscard]] bool has_zero_divisor(const DataArray<B, Rank>& b) {
+    const B* pb = b.data();
+    bool bad = false;
+    for_each_cursor1(b.shape(), b.stride(), [&](std::size_t, std::ptrdiff_t ob) {
+        if (pb[ob] == B{0}) {
+            bad = true;
+        }
+    });
+    return bad;
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------------------
+// 加减乘
+// ---------------------------------------------------------------------------
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> add(const DataArray<A, Rank>& a,
+                                                                const DataArray<B, Rank>& b) {
+    return detail::binary_apply(a, b, [](auto x, auto y) { return x + y; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<B>
+[[nodiscard]] DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank> add(const DataArray<A, Rank>& a,
+                                                                               B scalar) {
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) { return x + y; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<A>
+[[nodiscard]] DataArray<common_element_t<detail::norm_scalar_t<A>, B>, Rank> add(A scalar,
+                                                                               const DataArray<B, Rank>& b) {
+    return detail::binary_apply_scalar(b, scalar, [](auto x, auto y) { return y + x; });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> sub(const DataArray<A, Rank>& a,
+                                                                const DataArray<B, Rank>& b) {
+    return detail::binary_apply(a, b, [](auto x, auto y) { return x - y; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<B>
+[[nodiscard]] DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank> sub(const DataArray<A, Rank>& a,
+                                                                               B scalar) {
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) { return x - y; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<A>
+[[nodiscard]] DataArray<common_element_t<detail::norm_scalar_t<A>, B>, Rank> sub(A scalar,
+                                                                               const DataArray<B, Rank>& b) {
+    return detail::binary_apply_scalar(b, scalar, [](auto x, auto y) { return y - x; });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> mul(const DataArray<A, Rank>& a,
+                                                                const DataArray<B, Rank>& b) {
+    return detail::binary_apply(a, b, [](auto x, auto y) { return x * y; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<B>
+[[nodiscard]] DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank> mul(const DataArray<A, Rank>& a,
+                                                                               B scalar) {
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) { return x * y; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<A>
+[[nodiscard]] DataArray<common_element_t<detail::norm_scalar_t<A>, B>, Rank> mul(A scalar,
+                                                                               const DataArray<B, Rank>& b) {
+    return detail::binary_apply_scalar(b, scalar, [](auto x, auto y) { return y * x; });
+}
+
+// ---------------------------------------------------------------------------
+// 除法：整数除零检查（§25.4），浮点走 IEEE
+// ---------------------------------------------------------------------------
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> div(const DataArray<A, Rank>& a,
+                                                                const DataArray<B, Rank>& b) {
+    using S = element_scalar_t<common_element_t<A, B>>;
+    if constexpr (!std::is_floating_point_v<S>) {
+        if (detail::has_zero_divisor(b)) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+    }
+    return detail::binary_apply(a, b, [](auto x, auto y) { return x / y; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<B>
+[[nodiscard]] Result<DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank>> div(const DataArray<A, Rank>& a,
+                                                                                        B scalar) {
+    using S = element_scalar_t<common_element_t<A, detail::norm_scalar_t<B>>>;
+    if constexpr (!std::is_floating_point_v<S>) {
+        if (detail::norm_scalar_value(scalar) == 0) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+    }
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) { return x / y; });
+}
+
+// ---------------------------------------------------------------------------
+// 取模 / 幂 / 取大取小
+// ---------------------------------------------------------------------------
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> mod(const DataArray<A, Rank>& a,
+                                                                const DataArray<B, Rank>& b) {
+    return detail::binary_apply(a, b, [](auto x, auto y) {
+        using R = std::decay_t<decltype(x)>;
+        if constexpr (std::is_floating_point_v<R>) {
+            return static_cast<R>(std::fmod(static_cast<f64>(x), static_cast<f64>(y)));
+        } else {
+            return static_cast<R>(x % y);
+        }
+    });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank>> mod(const DataArray<A, Rank>& a,
+                                                                                       B scalar) {
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) {
+        using R = std::decay_t<decltype(x)>;
+        if constexpr (std::is_floating_point_v<R>) {
+            return static_cast<R>(std::fmod(static_cast<f64>(x), static_cast<f64>(y)));
+        } else {
+            return static_cast<R>(x % y);
+        }
+    });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> pow(const DataArray<A, Rank>& a,
+                                                                const DataArray<B, Rank>& b) {
+    return detail::binary_apply(a, b, [](auto x, auto y) {
+        using R = std::decay_t<decltype(x)>;
+        if constexpr (std::is_floating_point_v<R>) {
+            return static_cast<R>(std::pow(static_cast<f64>(x), static_cast<f64>(y)));
+        } else {
+            R acc = 1;
+            for (R i = 0; i < static_cast<R>(y); ++i) {
+                acc = static_cast<R>(acc * x);
+            }
+            return acc;
+        }
+    });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank>> pow(const DataArray<A, Rank>& a,
+                                                                                       B scalar) {
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) {
+        using R = std::decay_t<decltype(x)>;
+        if constexpr (std::is_floating_point_v<R>) {
+            return static_cast<R>(std::pow(static_cast<f64>(x), static_cast<f64>(y)));
+        } else {
+            R acc = 1;
+            for (R i = 0; i < static_cast<R>(y); ++i) {
+                acc = static_cast<R>(acc * x);
+            }
+            return acc;
+        }
+    });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> maximum(const DataArray<A, Rank>& a,
+                                                                    const DataArray<B, Rank>& b) {
+    return detail::binary_apply(a, b, [](auto x, auto y) { return x < y ? y : x; });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> minimum(const DataArray<A, Rank>& a,
+                                                                    const DataArray<B, Rank>& b) {
+    return detail::binary_apply(a, b, [](auto x, auto y) { return y < x ? y : x; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<B>
+[[nodiscard]] DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank> maximum(const DataArray<A, Rank>& a,
+                                                                                   B scalar) {
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) { return x < y ? y : x; });
+}
+
+template <class A, class B, std::size_t Rank>
+    requires detail::is_scalar_arg_v<B>
+[[nodiscard]] DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank> minimum(const DataArray<A, Rank>& a,
+                                                                                   B scalar) {
+    return detail::binary_apply_scalar(a, scalar, [](auto x, auto y) { return y < x ? y : x; });
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/clip.hpp =====
+// data/ops/clip.hpp —— 元素钳位。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §25.6  钳位不改变元素类型；上下界按通分后的类型比较
+//   §19.4  NaN 传播：NaN 参与钳位仍得 NaN（不把 NaN 洗成边界值）
+// 内部转发 L03 的 clamp 语义（min/max 组合），不重写比较逻辑。
+
+
+
+namespace termchart::data {
+
+/// 标量上下界：a 中每个元素被夹到 [lo, hi]。
+template <class T, class L, class H, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> clip(const DataArray<T, Rank>& a, L lo, H hi) {
+    using Q = common_scalar_t<common_scalar_t<element_scalar_t<T>, detail::norm_scalar_t<L>>,
+                              detail::norm_scalar_t<H>>;
+    const Q qlo = static_cast<Q>(lo);
+    const Q qhi = static_cast<Q>(hi);
+    if (qlo > qhi) {
+        return Unexpected{ErrorCode::InvalidArgument};  // 上下界颠倒属于调用方错误
+    }
+
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = detail::element_map<T>(src[off], [qlo, qhi](auto v) {
+            using S = decltype(v);
+            if constexpr (std::is_floating_point_v<S>) {
+                if (std::isnan(static_cast<f64>(v))) {
+                    return v;  // NaN 原样传播
+                }
+            }
+            const Q c = static_cast<Q>(v);
+            const Q clamped = c < qlo ? qlo : (c > qhi ? qhi : c);
+            return static_cast<S>(clamped);
+        });
+    });
+    return out;
+}
+
+/// 数组上下界（逐元素），支持广播。
+template <class T, class L, class H, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> clip(const DataArray<T, Rank>& a, const DataArray<L, Rank>& lo,
+                                             const DataArray<H, Rank>& hi) {
+    const auto s1 = broadcast_shape(a.shape(), lo.shape());
+    if (!s1) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const auto s2 = broadcast_shape(s1.value(), hi.shape());
+    if (!s2) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank>& shape = s2.value();
+    const Stride<Rank> sa = broadcast_stride(a.shape(), a.stride(), shape);
+    const Stride<Rank> sl = broadcast_stride(lo.shape(), lo.stride(), shape);
+    const Stride<Rank> sh = broadcast_stride(hi.shape(), hi.stride(), shape);
+
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(shape);
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* pa = a.data();
+    const L* pl = lo.data();
+    const H* ph = hi.data();
+    std::size_t idx[kMaxRank]{};
+    std::ptrdiff_t oa = 0;
+    std::ptrdiff_t ol = 0;
+    std::ptrdiff_t oh = 0;
+    for (std::size_t flat = 0; flat < out.size(); ++flat) {
+        const auto l = pl[ol];
+        const auto h = ph[oh];
+        if (l > h) {
+            return Unexpected{ErrorCode::InvalidArgument};
+        }
+        dst[flat] = detail::element_map<T>(pa[oa], [l, h](auto v) {
+            using S = decltype(v);
+            if constexpr (std::is_floating_point_v<S>) {
+                if (std::isnan(static_cast<f64>(v))) {
+                    return v;
+                }
+            }
+            return v < static_cast<S>(l) ? static_cast<S>(l) : (v > static_cast<S>(h) ? static_cast<S>(h) : v);
+        });
+        for (std::size_t d = Rank; d-- > 0;) {
+            ++idx[d];
+            oa += sa[d];
+            ol += sl[d];
+            oh += sh[d];
+            if (idx[d] < shape[d]) {
+                break;
+            }
+            oa -= static_cast<std::ptrdiff_t>(idx[d]) * sa[d];
+            ol -= static_cast<std::ptrdiff_t>(idx[d]) * sl[d];
+            oh -= static_cast<std::ptrdiff_t>(idx[d]) * sh[d];
+            idx[d] = 0;
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/compare.hpp =====
+// data/ops/compare.hpp —— 比较运算，返回 bool 数组。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §25.5  比较结果不参与后续数值通分，用独立的 bool 数组承载
+//   §35.3  形状不一致时按广播规则处理
+// NaN 语义：任何比较含 NaN 均为 false（IEEE 顺序比较），equal(NaN,NaN) 也是 false；
+// 需要"NaN 视为相等"请用 nan_equal()。
+
+
+
+namespace termchart::data {
+namespace detail {
+
+template <class A, class B, std::size_t Rank, class F>
+[[nodiscard]] Result<DataArray<bool, Rank>> compare_apply(const DataArray<A, Rank>& a, const DataArray<B, Rank>& b,
+                                                        F&& f) {
+    const auto shp = broadcast_shape(a.shape(), b.shape());
+    if (!shp) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<bool, Rank> out = DataArray<bool, Rank>::create(shp.value());
+    if (out.size() == 0) {
+        return out;
+    }
+    const Stride<Rank> sa = broadcast_stride(a.shape(), a.stride(), shp.value());
+    const Stride<Rank> sb = broadcast_stride(b.shape(), b.stride(), shp.value());
+    bool* dst = out.mutable_data();
+    const A* pa = a.data();
+    const B* pb = b.data();
+    for_each_cursor2(shp.value(), sa, sb, [&](std::size_t flat, std::ptrdiff_t oa, std::ptrdiff_t ob) {
+        dst[flat] = f(pa[oa], pb[ob]);
+    });
+    return out;
+}
+
+template <class A, class S, std::size_t Rank, class F>
+[[nodiscard]] DataArray<bool, Rank> compare_scalar(const DataArray<A, Rank>& a, S scalar, F&& f) {
+    DataArray<bool, Rank> out = DataArray<bool, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    bool* dst = out.mutable_data();
+    const A* src = a.data();
+    const auto sv = norm_scalar_value(scalar);
+    for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = f(src[off], sv);
+    });
+    return out;
+}
+
+}  // namespace detail
+
+#define TERMCHART_DATA_COMPARE(NAME, OP)                                                                 \
+    template <class A, class B, std::size_t Rank>                                                        \
+    [[nodiscard]] Result<DataArray<bool, Rank>> NAME(const DataArray<A, Rank>& a, const DataArray<B, Rank>& b) { \
+        return detail::compare_apply(a, b, [](auto x, auto y) { return x OP y; });                       \
+    }                                                                                                    \
+    template <class A, class S, std::size_t Rank>                                                        \
+    [[nodiscard]] DataArray<bool, Rank> NAME(const DataArray<A, Rank>& a, S scalar) {                    \
+        return detail::compare_scalar(a, scalar, [](auto x, auto y) { return x OP y; });                 \
+    }                                                                                                    \
+    template <class A, class S, std::size_t Rank>                                                        \
+    [[nodiscard]] DataArray<bool, Rank> NAME(S scalar, const DataArray<A, Rank>& a) {                    \
+        return detail::compare_scalar(a, scalar, [](auto x, auto y) { return y OP x; });                 \
+    }
+
+TERMCHART_DATA_COMPARE(equal, ==)
+TERMCHART_DATA_COMPARE(not_equal, !=)
+TERMCHART_DATA_COMPARE(less, <)
+TERMCHART_DATA_COMPARE(less_equal, <=)
+TERMCHART_DATA_COMPARE(greater, >)
+TERMCHART_DATA_COMPARE(greater_equal, >=)
+
+#undef TERMCHART_DATA_COMPARE
+
+/// NaN 视为相等（数据清洗用）。
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<bool, Rank>> nan_equal(const DataArray<A, Rank>& a, const DataArray<B, Rank>& b) {
+    return detail::compare_apply(a, b, [](auto x, auto y) {
+        if constexpr (std::is_floating_point_v<decltype(x)>) {
+            if (is_nan(x) && is_nan(y)) {
+                return true;
+            }
+        }
+        return x == y;
+    });
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/logic.hpp =====
+// data/ops/logic.hpp —— 逻辑运算与 any/all 归约。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §25.5  布尔数组与数值数组分离；数值参与逻辑运算时按"非 0 即真"
+//   §31.4  缺失值（mask）不参与逻辑判断，调用方应先 fillna / dropna
+//   §24.3  归约失败（空数组）返回值用 Result
+
+
+
+namespace termchart::data {
+namespace detail {
+
+template <class T>
+[[nodiscard]] constexpr bool truthy(const T& v) noexcept {
+    if constexpr (is_unit_like_v<T>) {
+        for (std::size_t k = 0; k < unit_n_of_v<T>; ++k) {
+            if (v[k] != 0) {
+                return true;
+            }
+        }
+        return false;
+    } else {
+        return v != T{0};
+    }
+}
+
+template <class A, std::size_t Rank, class F>
+[[nodiscard]] DataArray<bool, Rank> logic_unary(const DataArray<A, Rank>& a, F&& f) {
+    DataArray<bool, Rank> out = DataArray<bool, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    bool* dst = out.mutable_data();
+    const A* src = a.data();
+    for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = f(truthy(src[off]));
+    });
+    return out;
+}
+
+template <class A, class B, std::size_t Rank, class F>
+[[nodiscard]] Result<DataArray<bool, Rank>> logic_binary(const DataArray<A, Rank>& a, const DataArray<B, Rank>& b,
+                                                        F&& f) {
+    const auto shp = broadcast_shape(a.shape(), b.shape());
+    if (!shp) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<bool, Rank> out = DataArray<bool, Rank>::create(shp.value());
+    if (out.size() == 0) {
+        return out;
+    }
+    const Stride<Rank> sa = broadcast_stride(a.shape(), a.stride(), shp.value());
+    const Stride<Rank> sb = broadcast_stride(b.shape(), b.stride(), shp.value());
+    bool* dst = out.mutable_data();
+    const A* pa = a.data();
+    const B* pb = b.data();
+    for_each_cursor2(shp.value(), sa, sb, [&](std::size_t flat, std::ptrdiff_t oa, std::ptrdiff_t ob) {
+        dst[flat] = f(truthy(pa[oa]), truthy(pb[ob]));
+    });
+    return out;
+}
+
+}  // namespace detail
+
+template <class A, std::size_t Rank>
+[[nodiscard]] DataArray<bool, Rank> logical_not(const DataArray<A, Rank>& a) {
+    return detail::logic_unary(a, [](bool v) { return !v; });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<bool, Rank>> logical_and(const DataArray<A, Rank>& a, const DataArray<B, Rank>& b) {
+    return detail::logic_binary(a, b, [](bool x, bool y) { return x && y; });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<bool, Rank>> logical_or(const DataArray<A, Rank>& a, const DataArray<B, Rank>& b) {
+    return detail::logic_binary(a, b, [](bool x, bool y) { return x || y; });
+}
+
+template <class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<bool, Rank>> logical_xor(const DataArray<A, Rank>& a, const DataArray<B, Rank>& b) {
+    return detail::logic_binary(a, b, [](bool x, bool y) { return x != y; });
+}
+
+/// any：空数组为 false。
+template <class A, std::size_t Rank>
+[[nodiscard]] bool any(const DataArray<A, Rank>& a) {
+    const A* src = a.data();
+    bool hit = false;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (!hit && detail::truthy(src[off])) {
+            hit = true;
+        }
+    });
+    return hit;
+}
+
+/// all：空数组为 true（与 std::all_of 一致）。
+template <class A, std::size_t Rank>
+[[nodiscard]] bool all(const DataArray<A, Rank>& a) {
+    const A* src = a.data();
+    bool ok = true;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (ok && !detail::truthy(src[off])) {
+            ok = false;
+        }
+    });
+    return ok;
+}
+
+/// 与 any 相反的便捷入口。
+template <class A, std::size_t Rank>
+[[nodiscard]] bool none(const DataArray<A, Rank>& a) {
+    return !any(a);
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/nan_ops.hpp =====
+// data/ops/nan_ops.hpp —— 忽略纳米级无效值 / 缺失值的归约。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §31.2  缺失值是"系列层标记 + 位图"（Bitset），**不写进 DataArray 的元素**
+//   §31.3  浮点 NaN 与位图缺失等价处理：两者都从归约中剔除
+//   §26.2  全缺失时 nanmean/nanmin/nanmax 返回 InvalidArgument，nansum 返回 0
+
+
+
+namespace termchart::data {
+namespace detail {
+
+/// 浮点且非 NaN 才算有效；整型永远有效。
+template <class T>
+[[nodiscard]] constexpr bool skip_payload(const T& v) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        return std::isnan(v);
+    } else {
+        return false;
+    }
+}
+
+}  // namespace detail
+
+/// 跳过 NaN 的求和。
+template <class T, std::size_t Rank>
+[[nodiscard]] T nansum(const DataArray<T, Rank>& a) {
+    T acc{};
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (!detail::skip_payload(src[off])) {
+            acc = acc + src[off];
+        }
+    });
+    return acc;
+}
+
+/// 跳过位图标记为无效的位置（系列层缺失值）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<T> nansum(const DataArray<T, Rank>& a, const Bitset& invalid) {
+    if (invalid.size() < a.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    T acc{};
+    const T* src = a.data();
+    std::size_t flat = 0;
+    bool bad = false;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        const bool ok = invalid.test(flat) && !detail::skip_payload(src[off]);
+        if (ok) {
+            acc = acc + src[off];
+        }
+        ++flat;
+    });
+    if (bad) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return acc;
+}
+
+/// 跳过 NaN 的均值（全部无效 → InvalidArgument）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> nanmean(const DataArray<T, Rank>& a) {
+    f64 acc = 0.0;
+    std::size_t n = 0;
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (!detail::skip_payload(src[off])) {
+            acc += static_cast<f64>(src[off]);
+            ++n;
+        }
+    });
+    if (n == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return acc / static_cast<f64>(n);
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> nanmean(const DataArray<T, Rank>& a, const Bitset& invalid) {
+    if (invalid.size() < a.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    f64 acc = 0.0;
+    std::size_t n = 0;
+    std::size_t flat = 0;
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (invalid.test(flat) && !detail::skip_payload(src[off])) {
+            acc += static_cast<f64>(src[off]);
+            ++n;
+        }
+        ++flat;
+    });
+    if (n == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return acc / static_cast<f64>(n);
+}
+
+/// 跳过 NaN 的最小值。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<T> nanmin(const DataArray<T, Rank>& a) {
+    const T* src = a.data();
+    bool has = false;
+    T best{};
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (detail::skip_payload(src[off])) {
+            return;
+        }
+        if (!has || src[off] < best) {
+            best = src[off];
+            has = true;
+        }
+    });
+    if (!has) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return best;
+}
+
+/// 跳过 NaN 的最大值。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<T> nanmax(const DataArray<T, Rank>& a) {
+    const T* src = a.data();
+    bool has = false;
+    T best{};
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (detail::skip_payload(src[off])) {
+            return;
+        }
+        if (!has || best < src[off]) {
+            best = src[off];
+            has = true;
+        }
+    });
+    if (!has) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    return best;
+}
+
+/// 跳过 NaN 的方差（ddof 默认 0）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> nanvar(const DataArray<T, Rank>& a, std::size_t ddof = 0) {
+    f64 s = 0.0;
+    std::size_t n = 0;
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (!detail::skip_payload(src[off])) {
+            s += static_cast<f64>(src[off]);
+            ++n;
+        }
+    });
+    if (n == 0 || n <= ddof) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const f64 mu = s / static_cast<f64>(n);
+    f64 m2 = 0.0;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (!detail::skip_payload(src[off])) {
+            const f64 d = static_cast<f64>(src[off]) - mu;
+            m2 += d * d;
+        }
+    });
+    return m2 / static_cast<f64>(n - ddof);
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/outer.hpp =====
+// data/ops/outer.hpp —— 外积 / 外运算。
+//
+// 规范来源：data_layer_conventions v5.0 §27.4（外积形状 {m, n}，行主序），
+// §24.8（若元素是 Unit，逐分量相乘）。
+
+
+
+namespace termchart::data {
+
+/// 外积：out[i, j] = a[i] * b[j]。
+template <class A, class B>
+[[nodiscard]] DataArray<common_element_t<A, B>, 2> outer(const DataArray<A, 1>& a, const DataArray<B, 1>& b) {
+    using R = common_element_t<A, B>;
+    const std::size_t m = a.shape()[0];
+    const std::size_t n = b.shape()[0];
+    DataArray<R, 2> out = DataArray<R, 2>::create(Shape<2>{m, n});
+    if (m == 0 || n == 0) {
+        return out;
+    }
+    R* dst = out.mutable_data();
+    const A* pa = a.data();
+    const B* pb = b.data();
+    const std::ptrdiff_t sa = a.stride()[0];
+    const std::ptrdiff_t sb = b.stride()[0];
+    for (std::size_t i = 0; i < m; ++i) {
+        const A av = pa[static_cast<std::ptrdiff_t>(i) * sa];
+        const std::size_t row = i * n;
+        for (std::size_t j = 0; j < n; ++j) {
+            dst[row + j] = detail::element_map2<R>(av, pb[static_cast<std::ptrdiff_t>(j) * sb],
+                                                  [](auto x, auto y) { return x * y; });
+        }
+    }
+    return out;
+}
+
+/// 外和：out[i, j] = a[i] + b[j]（热力图式的坐标叠加常用）。
+template <class A, class B>
+[[nodiscard]] DataArray<common_element_t<A, B>, 2> outer_sum(const DataArray<A, 1>& a, const DataArray<B, 1>& b) {
+    using R = common_element_t<A, B>;
+    const std::size_t m = a.shape()[0];
+    const std::size_t n = b.shape()[0];
+    DataArray<R, 2> out = DataArray<R, 2>::create(Shape<2>{m, n});
+    if (m == 0 || n == 0) {
+        return out;
+    }
+    R* dst = out.mutable_data();
+    const A* pa = a.data();
+    const B* pb = b.data();
+    const std::ptrdiff_t sa = a.stride()[0];
+    const std::ptrdiff_t sb = b.stride()[0];
+    for (std::size_t i = 0; i < m; ++i) {
+        const A av = pa[static_cast<std::ptrdiff_t>(i) * sa];
+        const std::size_t row = i * n;
+        for (std::size_t j = 0; j < n; ++j) {
+            dst[row + j] = detail::element_map2<R>(av, pb[static_cast<std::ptrdiff_t>(j) * sb],
+                                                  [](auto x, auto y) { return x + y; });
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/reduce.hpp =====
+// data/ops/reduce.hpp —— 归约（全归约与沿轴归约）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §26.1  归约顺序固定为行主序累加（结果可复现，不做并行重排）
+//   §26.2  空数组：sum/prod 为单位元 0/1；min/max/mean/var 返回 InvalidArgument
+//   §26.3  axis 为运行期参数，输出秩在编译期固定为 Rank-1
+//   §26.4  方差/标准差返回 f64，ddof 默认 0（总体），与 NumPy 一致
+//   §26.5  argmin/argmax 返回 i64，并列取第一个
+
+
+
+namespace termchart::data {
+
+// 轴降维工具（detail::axis_shape / detail::axis_stride）已下沉到 data_algo_aux.hpp，
+// 供 reduce / sort / 其它按轴操作的头共用，避免"靠间接包含才能编译"。
+
+// ===========================================================================
+// 全归约
+// ===========================================================================
+template <class T, std::size_t Rank>
+[[nodiscard]] T sum(const DataArray<T, Rank>& a) {
+    static_assert(!is_unit_like_v<T>, "Unit 元素请用 linalg 的范数入口，不做标量归约");
+    T acc{};
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) { acc = acc + src[off]; });
+    return acc;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] T prod(const DataArray<T, Rank>& a) {
+    static_assert(!is_unit_like_v<T>, "Unit 元素请用 linalg 的范数入口");
+    T acc = to<T>(1);
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) { acc = acc * src[off]; });
+    return acc;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> mean(const DataArray<T, Rank>& a) {
+    if (a.size() == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    f64 acc = 0.0;
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(),
+                             [&](std::size_t, std::ptrdiff_t off) { acc += static_cast<f64>(src[off]); });
+    return acc / static_cast<f64>(a.size());
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> var(const DataArray<T, Rank>& a, std::size_t ddof = 0) {
+    if (a.size() == 0 || a.size() <= ddof) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const auto m = mean(a);
+    if (!m) {
+        return Unexpected{m.error()};
+    }
+    const f64 mu = m.value();
+    f64 acc = 0.0;
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        const f64 d = static_cast<f64>(src[off]) - mu;
+        acc += d * d;
+    });
+    return acc / static_cast<f64>(a.size() - ddof);
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> std_dev(const DataArray<T, Rank>& a, std::size_t ddof = 0) {
+    const auto v = var(a, ddof);
+    if (!v) {
+        return Unexpected{v.error()};
+    }
+    return std::sqrt(v.value());
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<T> min(const DataArray<T, Rank>& a) {
+    if (a.size() == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const T* src = a.data();
+    T acc = src[0];
+    bool first = true;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (first) {
+            first = false;
+            return;
+        }
+        if (src[off] < acc) {
+            acc = src[off];
+        }
+    });
+    return acc;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<T> max(const DataArray<T, Rank>& a) {
+    if (a.size() == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const T* src = a.data();
+    T acc = src[0];
+    bool first = true;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (first) {
+            first = false;
+            return;
+        }
+        if (acc < src[off]) {
+            acc = src[off];
+        }
+    });
+    return acc;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<i64> argmin(const DataArray<T, Rank>& a) {
+    if (a.size() == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const T* src = a.data();
+    T best = src[0];
+    i64 best_i = 0;
+    i64 flat = 0;
+    bool first = true;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (first) {
+            first = false;
+            ++flat;
+            return;
+        }
+        if (src[off] < best) {
+            best = src[off];
+            best_i = flat;
+        }
+        ++flat;
+    });
+    return best_i;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<i64> argmax(const DataArray<T, Rank>& a) {
+    if (a.size() == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const T* src = a.data();
+    T best = src[0];
+    i64 best_i = 0;
+    i64 flat = 0;
+    bool first = true;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (first) {
+            first = false;
+            ++flat;
+            return;
+        }
+        if (best < src[off]) {
+            best = src[off];
+            best_i = flat;
+        }
+        ++flat;
+    });
+    return best_i;
+}
+
+// ===========================================================================
+// 沿轴归约（Rank>=2；一维请直接用上面的全归约）
+// ===========================================================================
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank - 1>> sum(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<T, Rank - 1> out = DataArray<T, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        T acc{};
+        for (std::size_t k = 0; k < n; ++k) {
+            acc = acc + src[off + astep * static_cast<std::ptrdiff_t>(k)];
+        }
+        dst[flat] = acc;
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank - 1>> prod(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<T, Rank - 1> out = DataArray<T, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        T acc = to<T>(1);
+        for (std::size_t k = 0; k < n; ++k) {
+            acc = acc * src[off + astep * static_cast<std::ptrdiff_t>(k)];
+        }
+        dst[flat] = acc;
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<f64, Rank - 1>> mean(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const std::size_t n = a.shape()[axis];
+    if (n == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<f64, Rank - 1> out = DataArray<f64, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    f64* dst = out.mutable_data();
+    const f64 inv = 1.0 / static_cast<f64>(n);
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        f64 acc = 0.0;
+        for (std::size_t k = 0; k < n; ++k) {
+            acc += static_cast<f64>(src[off + astep * static_cast<std::ptrdiff_t>(k)]);
+        }
+        dst[flat] = acc * inv;
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<f64, Rank - 1>> var(const DataArray<T, Rank>& a, std::size_t axis,
+                                                   std::size_t ddof = 0) {
+    if (axis >= Rank) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const std::size_t n = a.shape()[axis];
+    if (n == 0 || n <= ddof) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<f64, Rank - 1> out = DataArray<f64, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    f64* dst = out.mutable_data();
+    const f64 inv = 1.0 / static_cast<f64>(n - ddof);
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        f64 s = 0.0;
+        const std::ptrdiff_t base = off;
+        for (std::size_t k = 0; k < n; ++k) {
+            s += static_cast<f64>(src[base + astep * static_cast<std::ptrdiff_t>(k)]);
+        }
+        const f64 mu = s / static_cast<f64>(n);
+        f64 m2 = 0.0;
+        for (std::size_t k = 0; k < n; ++k) {
+            const f64 d = static_cast<f64>(src[base + astep * static_cast<std::ptrdiff_t>(k)]) - mu;
+            m2 += d * d;
+        }
+        dst[flat] = m2 * inv;
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<f64, Rank - 1>> std_dev(const DataArray<T, Rank>& a, std::size_t axis,
+                                                       std::size_t ddof = 0) {
+    const auto v = var(a, axis, ddof);
+    if (!v) {
+        return Unexpected{v.error()};
+    }
+    const DataArray<f64, Rank - 1>& src = v.value();
+    DataArray<f64, Rank - 1> out = DataArray<f64, Rank - 1>::create(src.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    const f64* p = src.data();
+    f64* dst = out.mutable_data();
+    detail::for_each_cursor1(src.shape(), src.stride(),
+                             [&](std::size_t flat, std::ptrdiff_t off) { dst[flat] = std::sqrt(p[off]); });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank - 1>> min(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank || a.shape()[axis] == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<T, Rank - 1> out = DataArray<T, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        T acc = src[off];
+        for (std::size_t k = 1; k < n; ++k) {
+            const T v = src[off + astep * static_cast<std::ptrdiff_t>(k)];
+            if (v < acc) {
+                acc = v;
+            }
+        }
+        dst[flat] = acc;
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank - 1>> max(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank || a.shape()[axis] == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<T, Rank - 1> out = DataArray<T, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        T acc = src[off];
+        for (std::size_t k = 1; k < n; ++k) {
+            const T v = src[off + astep * static_cast<std::ptrdiff_t>(k)];
+            if (acc < v) {
+                acc = v;
+            }
+        }
+        dst[flat] = acc;
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<i64, Rank - 1>> argmin(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank || a.shape()[axis] == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<i64, Rank - 1> out = DataArray<i64, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    i64* dst = out.mutable_data();
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        T best = src[off];
+        i64 at = 0;
+        for (std::size_t k = 1; k < n; ++k) {
+            const T v = src[off + astep * static_cast<std::ptrdiff_t>(k)];
+            if (v < best) {
+                best = v;
+                at = static_cast<i64>(k);
+            }
+        }
+        dst[flat] = at;
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<i64, Rank - 1>> argmax(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank || a.shape()[axis] == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> istr = detail::axis_stride(a.stride(), axis);
+    DataArray<i64, Rank - 1> out = DataArray<i64, Rank - 1>::create(oshape);
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t astep = a.stride()[axis];
+    const T* src = a.data();
+    i64* dst = out.mutable_data();
+    detail::for_each_cursor1(oshape, istr, [&](std::size_t flat, std::ptrdiff_t off) {
+        T best = src[off];
+        i64 at = 0;
+        for (std::size_t k = 1; k < n; ++k) {
+            const T v = src[off + astep * static_cast<std::ptrdiff_t>(k)];
+            if (best < v) {
+                best = v;
+                at = static_cast<i64>(k);
+            }
+        }
+        dst[flat] = at;
+    });
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/accumulate.hpp =====
+// data/ops/accumulate.hpp —— 累积归约（cumsum / cumprod / cummax / cummin）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §26.6  累积运算保持原形状、保持行主序；必然产生新缓冲 → 返回 own 数组
+//   §30    输入/输出两路步长一次算完，内层只做 base + step*k
+
+
+
+namespace termchart::data {
+
+/// 扁平累积和（按行主序，结果一维）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> cumsum_flat(const DataArray<T, Rank>& a) {
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{a.size()});
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    T acc{};
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        acc = acc + src[off];
+        dst[flat] = acc;
+    });
+    return out;
+}
+
+/// 扁平累积积。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> cumprod_flat(const DataArray<T, Rank>& a) {
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{a.size()});
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    T acc = to<T>(1);
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        acc = acc * src[off];
+        dst[flat] = acc;
+    });
+    return out;
+}
+
+namespace detail {
+
+/// 沿轴累积的统一骨架：Init 给初值，Step 更新累加器。
+template <class T, std::size_t Rank, class Init, class Step>
+[[nodiscard]] Result<DataArray<T, Rank>> accumulate_axis(const DataArray<T, Rank>& a, std::size_t axis, Init&& init,
+                                                         Step&& step) {
+    if (axis >= Rank) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t ain = a.stride()[axis];
+    const std::ptrdiff_t aout = out.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+
+    const Shape<Rank - 1> oshape = axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> sin = axis_stride(a.stride(), axis);
+    const Stride<Rank - 1> sout = axis_stride(out.stride(), axis);
+
+    for_each_cursor2(oshape, sin, sout, [&](std::size_t, std::ptrdiff_t off_in, std::ptrdiff_t off_out) {
+        T acc = init();
+        for (std::size_t k = 0; k < n; ++k) {
+            const std::ptrdiff_t ki = off_in + ain * static_cast<std::ptrdiff_t>(k);
+            const std::ptrdiff_t ko = off_out + aout * static_cast<std::ptrdiff_t>(k);
+            acc = step(acc, src[ki]);
+            dst[ko] = acc;
+        }
+    });
+    return out;
+}
+
+}  // namespace detail
+
+/// 沿轴累积和。
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank>> cumsum(const DataArray<T, Rank>& a, std::size_t axis) {
+    return detail::accumulate_axis(a, axis, [] { return T{}; }, [](T acc, T v) { return acc + v; });
+}
+
+/// 沿轴累积积。
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank>> cumprod(const DataArray<T, Rank>& a, std::size_t axis) {
+    return detail::accumulate_axis(a, axis, [] { return to<T>(1); }, [](T acc, T v) { return acc * v; });
+}
+
+/// 沿轴累积最大（首个元素作为初值，用 -inf 语义由第一次赋值完成）。
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank>> cummax(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank || a.shape()[axis] == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t ain = a.stride()[axis];
+    const std::ptrdiff_t aout = out.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> sin = detail::axis_stride(a.stride(), axis);
+    const Stride<Rank - 1> sout = detail::axis_stride(out.stride(), axis);
+    detail::for_each_cursor2(oshape, sin, sout, [&](std::size_t, std::ptrdiff_t oi, std::ptrdiff_t oo) {
+        T acc = src[oi];
+        dst[oo] = acc;
+        for (std::size_t k = 1; k < n; ++k) {
+            const T v = src[oi + ain * static_cast<std::ptrdiff_t>(k)];
+            if (acc < v) {
+                acc = v;
+            }
+            dst[oo + aout * static_cast<std::ptrdiff_t>(k)] = acc;
+        }
+    });
+    return out;
+}
+
+/// 沿轴累积最小。
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank>> cummin(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank || a.shape()[axis] == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t ain = a.stride()[axis];
+    const std::ptrdiff_t aout = out.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> sin = detail::axis_stride(a.stride(), axis);
+    const Stride<Rank - 1> sout = detail::axis_stride(out.stride(), axis);
+    detail::for_each_cursor2(oshape, sin, sout, [&](std::size_t, std::ptrdiff_t oi, std::ptrdiff_t oo) {
+        T acc = src[oi];
+        dst[oo] = acc;
+        for (std::size_t k = 1; k < n; ++k) {
+            const T v = src[oi + ain * static_cast<std::ptrdiff_t>(k)];
+            if (v < acc) {
+                acc = v;
+            }
+            dst[oo + aout * static_cast<std::ptrdiff_t>(k)] = acc;
+        }
+    });
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/unary.hpp =====
+// data/ops/unary.hpp —— 一元 ufunc。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §25.1  逐元素求值，不引入新的类型提升（同类型进出）
+//   §25.2  浮点定义域外不拦截：sqrt(-1) → NaN、log(0) → -inf（由 IEEE 决定）
+//   §25.3  整型只开放有整数语义的函数（abs/neg/sign），其余编译期拒绝
+//   §24.8  Unit 元素逐分量求值
+//
+// 与 L04 结构文档一致：数值计算转发 L03 标量数学函数；此处用 std:: 同名函数，
+// 语义完全相同（L03 的标量层同样是 IEEE 语义薄包装），避免 data 层为三角函数
+// 多经一层间接调用。
+
+
+
+namespace termchart::data {
+namespace detail {
+
+/// 一元 ufunc 的统一骨架：新 own 数组 + 逐元素映射。
+template <class T, std::size_t Rank, class F>
+[[nodiscard]] DataArray<T, Rank> unary_apply(const DataArray<T, Rank>& a, F&& f) {
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = element_map<T>(src[off], f);
+    });
+    return out;
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------------------
+// 整型 / 浮点都合法
+// ---------------------------------------------------------------------------
+/// 绝对值（无符号类型直接返回原值）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> abs(const DataArray<T, Rank>& a) {
+    return detail::unary_apply(a, [](auto v) {
+        using S = decltype(v);
+        if constexpr (std::is_unsigned_v<S>) {
+            return v;
+        } else {
+            return static_cast<S>(v < S{0} ? -v : v);
+        }
+    });
+}
+
+/// 取负。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> neg(const DataArray<T, Rank>& a) {
+    return detail::unary_apply(a, [](auto v) { return static_cast<decltype(v)>(-v); });
+}
+
+/// 符号：-1 / 0 / +1（无符号恒返回 0 或 1）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> sign(const DataArray<T, Rank>& a) {
+    return detail::unary_apply(a, [](auto v) {
+        using S = decltype(v);
+        if constexpr (std::is_unsigned_v<S>) {
+            return static_cast<S>(v > S{0} ? 1 : 0);
+        } else {
+            return static_cast<S>((v > S{0}) - (v < S{0}));
+        }
+    });
+}
+
+/// 逐元素钳位到 [lo, hi]（等价 L03 的 clamp）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> clamp(const DataArray<T, Rank>& a, T lo, T hi) {
+    return detail::unary_apply(a, [lo, hi](auto v) {
+        using S = decltype(v);
+        return static_cast<S>(v < lo ? lo : (v > hi ? hi : v));
+    });
+}
+
+/// 平方（整型/浮点都合法）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> square(const DataArray<T, Rank>& a) {
+    return detail::unary_apply(a, [](auto v) { return static_cast<decltype(v)>(v * v); });
+}
+
+// ---------------------------------------------------------------------------
+// 仅浮点（§25.3）：整型调用会在编译期拒绝并给出可读信息
+// ---------------------------------------------------------------------------
+#define TERMCHART_DATA_FLOAT_ONLY_UNARY(NAME, EXPR)                                                  \
+    template <class T, std::size_t Rank>                                                             \
+    [[nodiscard]] DataArray<T, Rank> NAME(const DataArray<T, Rank>& a) {                             \
+        static_assert(std::is_floating_point_v<element_scalar_t<T>>,                                 \
+                      #NAME " 只接受浮点元素；整型请先 astype 到 f32/f64（§25.3）");                 \
+        return detail::unary_apply(a, [](auto v) { return static_cast<decltype(v)>(EXPR); });        \
+    }
+
+TERMCHART_DATA_FLOAT_ONLY_UNARY(sqrt, std::sqrt(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(cbrt, std::cbrt(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(exp, std::exp(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(expm1, std::expm1(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(log, std::log(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(log2, std::log2(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(log10, std::log10(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(sin, std::sin(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(cos, std::cos(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(tan, std::tan(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(asin, std::asin(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(acos, std::acos(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(atan, std::atan(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(sinh, std::sinh(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(cosh, std::cosh(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(tanh, std::tanh(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(floor, std::floor(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(ceil, std::ceil(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(trunc, std::trunc(static_cast<f64>(v)))
+TERMCHART_DATA_FLOAT_ONLY_UNARY(round, std::nearbyint(static_cast<f64>(v)))
+
+#undef TERMCHART_DATA_FLOAT_ONLY_UNARY
+
+// ---------------------------------------------------------------------------
+// 谓词：返回 bool 数组（不参与通分，也不进 DataArray 的标量白名单）
+// ---------------------------------------------------------------------------
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<bool, Rank> isnan(const DataArray<T, Rank>& a) {
+    DataArray<bool, Rank> out = DataArray<bool, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    bool* dst = out.mutable_data();
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = is_nan(src[off]);
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<bool, Rank> isinf(const DataArray<T, Rank>& a) {
+    DataArray<bool, Rank> out = DataArray<bool, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    bool* dst = out.mutable_data();
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = is_inf(src[off]);
+    });
+    return out;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<bool, Rank> isfinite(const DataArray<T, Rank>& a) {
+    DataArray<bool, Rank> out = DataArray<bool, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    bool* dst = out.mutable_data();
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = is_finite(src[off]);
+    });
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/ops/where.hpp =====
+// data/ops/where.hpp —— 条件三目选择。
+//
+// 规范来源：data_layer_conventions v5.0 §35.3（三路广播必须同时成功）、
+// §24.3（不一致返回 Result）。语义与 np.where(cond, x, y) 一致。
+
+
+
+namespace termchart::data {
+
+/// 三路广播：cond 为真取 x，否则取 y。
+template <class C, class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, B>, Rank>> where(const DataArray<C, Rank>& cond,
+                                                                  const DataArray<A, Rank>& x,
+                                                                  const DataArray<B, Rank>& y) {
+    using R = common_element_t<A, B>;
+    const auto s1 = broadcast_shape(cond.shape(), x.shape());
+    if (!s1) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const auto s2 = broadcast_shape(s1.value(), y.shape());
+    if (!s2) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const Shape<Rank>& shape = s2.value();
+
+    DataArray<R, Rank> out = DataArray<R, Rank>::create(shape);
+    if (out.size() == 0) {
+        return out;
+    }
+
+    const Stride<Rank> sc = broadcast_stride(cond.shape(), cond.stride(), shape);
+    const Stride<Rank> sx = broadcast_stride(x.shape(), x.stride(), shape);
+    const Stride<Rank> sy = broadcast_stride(y.shape(), y.stride(), shape);
+
+    R* dst = out.mutable_data();
+    const C* pc = cond.data();
+    const A* px = x.data();
+    const B* py = y.data();
+
+    // 三路步长同时推进：借用两路遍历器 + 手动维护第三路
+    std::size_t idx[kMaxRank]{};
+    std::ptrdiff_t oc = 0;
+    std::ptrdiff_t ox = 0;
+    std::ptrdiff_t oy = 0;
+    for (std::size_t flat = 0; flat < out.size(); ++flat) {
+        dst[flat] = detail::truthy(pc[oc]) ? detail::element_map<R>(px[ox], [](auto v) { return v; })
+                                           : detail::element_map<R>(py[oy], [](auto v) { return v; });
+        for (std::size_t d = Rank; d-- > 0;) {
+            ++idx[d];
+            oc += sc[d];
+            ox += sx[d];
+            oy += sy[d];
+            if (idx[d] < shape[d]) {
+                break;
+            }
+            oc -= static_cast<std::ptrdiff_t>(idx[d]) * sc[d];
+            ox -= static_cast<std::ptrdiff_t>(idx[d]) * sx[d];
+            oy -= static_cast<std::ptrdiff_t>(idx[d]) * sy[d];
+            idx[d] = 0;
+        }
+    }
+    return out;
+}
+
+/// 标量版：cond 为真取 a，否则取 scalar。
+template <class C, class A, class B, std::size_t Rank>
+[[nodiscard]] Result<DataArray<common_element_t<A, detail::norm_scalar_t<B>>, Rank>> where(
+    const DataArray<C, Rank>& cond, const DataArray<A, Rank>& a, B scalar) {
+    using N = detail::norm_scalar_t<B>;
+    using R = common_element_t<A, N>;
+    const auto shp = broadcast_shape(cond.shape(), a.shape());
+    if (!shp) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<R, Rank> out = DataArray<R, Rank>::create(shp.value());
+    if (out.size() == 0) {
+        return out;
+    }
+    const Stride<Rank> sc = broadcast_stride(cond.shape(), cond.stride(), shp.value());
+    const Stride<Rank> sa = broadcast_stride(a.shape(), a.stride(), shp.value());
+    const N sv = detail::norm_scalar_value(scalar);
+    R* dst = out.mutable_data();
+    const C* pc = cond.data();
+    const A* pa = a.data();
+    std::size_t idx[kMaxRank]{};
+    std::ptrdiff_t oc = 0;
+    std::ptrdiff_t oa = 0;
+    for (std::size_t flat = 0; flat < out.size(); ++flat) {
+        dst[flat] = detail::truthy(pc[oc]) ? detail::element_map2<R>(pa[oa], pa[oa], [](auto v, auto) { return v; })
+                                           : static_cast<R>(sv);
+        for (std::size_t d = Rank; d-- > 0;) {
+            ++idx[d];
+            oc += sc[d];
+            oa += sa[d];
+            if (idx[d] < shp.value()[d]) {
+                break;
+            }
+            oc -= static_cast<std::ptrdiff_t>(idx[d]) * sc[d];
+            oa -= static_cast<std::ptrdiff_t>(idx[d]) * sa[d];
+            idx[d] = 0;
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/reshape/ravel_flatten.hpp =====
+// data/reshape/ravel_flatten.hpp —— 展平。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §23.7  ravel 能共享就共享（连续时视图），否则拷贝；flatten 永远拷贝
+//   §23.3  负步长视图（flip 结果）按逻辑顺序展平，因此也必须拷贝
+
+
+
+namespace termchart::data {
+
+/// 展平：连续且正向视图 → 零拷贝视图；否则按行主序物化（转置/负步长/切片都必须拷贝）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, 1>> ravel(const DataArray<T, Rank>& a) {
+    if (a.contiguous() && a.offset() == 0) {
+        auto view = a.template reshape<1>(Shape<1>{a.size()});
+        if (view) {
+            return view.value();
+        }
+    }
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{a.size()});
+    if (out.size() != 0) {
+        T* dst = out.mutable_data();
+        const T* src = a.data();
+        detail::for_each_cursor1(a.shape(), a.stride(),
+                                 [&](std::size_t flat, std::ptrdiff_t off) { dst[flat] = src[off]; });
+    }
+    return out;
+}
+
+/// 展平（总是副本，与 ravel 的区别是语义上保证独立）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> flatten(const DataArray<T, Rank>& a) {
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{a.size()});
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(),
+                             [&](std::size_t flat, std::ptrdiff_t off) { dst[flat] = src[off]; });
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/sort_search/search.hpp =====
+// data/sort_search/search.hpp —— 查找（线性 / 有序区间）。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §29.4  搜索返回"逻辑下标"（行主序），不是字节偏移
+//   §29.5  search_sorted 要求输入已升序，否则结果无意义（调用方责任，不逐元素校验）
+
+
+
+namespace termchart::data {
+
+/// 线性查找第一个等于 value 的逻辑下标；未找到 → OutOfRange。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<std::size_t> find_first(const DataArray<T, Rank>& a, T value) {
+    const T* src = a.data();
+    std::size_t found = a.size();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        if (found == a.size() && src[off] == value) {
+            found = flat;
+        }
+    });
+    if (found == a.size()) {
+        return Unexpected{ErrorCode::OutOfRange};
+    }
+    return found;
+}
+
+/// 有序数组二分查找：返回第一个 >= value 的下标（即 lower_bound），未找到返回 size()。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<std::size_t> search_sorted(const DataArray<T, Rank>& a, T value) {
+    if (!a.contiguous()) {
+        const DataArray<T, 1> flat = flatten(a);
+        return search_sorted(flat, value);
+    }
+    const T* src = a.data();
+    std::size_t lo = 0;
+    std::size_t hi = a.size();
+    // 逻辑序与行主序一致，因此可直接按扁平下标二分
+    auto at = [&](std::size_t i) { return src[i]; };
+    while (lo < hi) {
+        const std::size_t mid = lo + (hi - lo) / 2;
+        const T m = at(mid);
+        if (m < value) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    return lo;
+}
+
+/// 有序数组：返回精确命中的下标；未命中 → OutOfRange。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<std::size_t> index_of_sorted(const DataArray<T, Rank>& a, T value) {
+    const auto lb = search_sorted(a, value);
+    if (!lb) {
+        return Unexpected{lb.error()};
+    }
+    const std::size_t i = lb.value();
+    if (i >= a.size() || !(a.data()[i] == value)) {
+        return Unexpected{ErrorCode::OutOfRange};
+    }
+    return i;
+}
+
+/// 统计满足 predicate 的元素个数。
+template <class T, std::size_t Rank, class Pred>
+[[nodiscard]] std::size_t count_if(const DataArray<T, Rank>& a, Pred&& pred) {
+    const T* src = a.data();
+    std::size_t n = 0;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        if (pred(src[off])) {
+            ++n;
+        }
+    });
+    return n;
+}
+
+/// 非零元素个数。
+template <class T, std::size_t Rank>
+[[nodiscard]] std::size_t count_nonzero(const DataArray<T, Rank>& a) {
+    return count_if(a, [](const T& v) { return v != T{0}; });
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/sort_search/sort.hpp =====
+// data/sort_search/sort.hpp —— 排序。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §29.1  排序必然产生新顺序 → 返回 own 数组（不改原数组）
+//   §29.2  稳定性：argsort 用稳定排序，保证并列元素保持原相对顺序（图表去重依赖）
+//   §29.3  排序是 O(n log n)，不接受 NaN 以外的非法输入；NaN 排在末尾
+
+#include <numeric>
+
+
+namespace termchart::data {
+namespace detail {
+
+/// NaN 最大（排到末尾），其余按值比较。
+template <class T>
+[[nodiscard]] constexpr bool sort_less(const T& x, const T& y) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        const bool nx = std::isnan(x);
+        const bool ny = std::isnan(y);
+        if (nx || ny) {
+            return !nx && ny;
+        }
+    }
+    return x < y;
+}
+
+}  // namespace detail
+
+/// 展平后升序排序，返回一维新数组。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> sort_flat(const DataArray<T, Rank>& a) {
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{a.size()});
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) { dst[flat] = src[off]; });
+    std::stable_sort(dst, dst + out.size(), [](const T& x, const T& y) { return detail::sort_less(x, y); });
+    return out;
+}
+
+/// 稳定 argsort：返回把 a 升序排好的下标序列。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<i64, 1> argsort(const DataArray<T, Rank>& a) {
+    const std::size_t n = a.size();
+    std::vector<i64> idx(n);
+    std::iota(idx.begin(), idx.end(), i64{0});
+    std::vector<T> buf(n);
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) { buf[flat] = src[off]; });
+    std::stable_sort(idx.begin(), idx.end(),
+                     [&buf](i64 x, i64 y) { return detail::sort_less(buf[static_cast<std::size_t>(x)],
+                                                                      buf[static_cast<std::size_t>(y)]); });
+    DataArray<i64, 1> out = DataArray<i64, 1>::create(Shape<1>{n});
+    if (n != 0) {
+        i64* dst = out.mutable_data();
+        for (std::size_t i = 0; i < n; ++i) {
+            dst[i] = idx[i];
+        }
+    }
+    return out;
+}
+
+/// 沿 axis 排序（每一条轴向切片独立排序），形状不变。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> sort(const DataArray<T, Rank>& a, std::size_t axis) {
+    if (axis >= Rank) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::ptrdiff_t ain = a.stride()[axis];
+    const std::ptrdiff_t aout = out.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    const Shape<Rank> before = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank> sin = detail::axis_stride(a.stride(), axis);
+    const Stride<Rank> sout = detail::axis_stride(out.stride(), axis);
+
+    std::vector<T> line(n);
+    detail::for_each_cursor2(before, sin, sout, [&](std::size_t, std::ptrdiff_t oi, std::ptrdiff_t oo) {
+        for (std::size_t k = 0; k < n; ++k) {
+            line[k] = src[oi + ain * static_cast<std::ptrdiff_t>(k)];
+        }
+        std::stable_sort(line.begin(), line.end(), [](const T& x, const T& y) { return detail::sort_less(x, y); });
+        for (std::size_t k = 0; k < n; ++k) {
+            dst[oo + aout * static_cast<std::ptrdiff_t>(k)] = line[k];
+        }
+    });
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/sort_search/unique.hpp =====
+// data/sort_search/unique.hpp —— 去重。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §29.6  unique 返回升序（先排序后去重）；unique_stable 保首次出现顺序
+//   §29.7  计数用 i64，与 NumPy 的 return_counts 一致
+
+
+
+namespace termchart::data {
+
+/// 升序去重值。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> unique(const DataArray<T, Rank>& a) {
+    const DataArray<T, 1> sorted = sort_flat(a);
+    std::vector<T> values;
+    values.reserve(sorted.size());
+    const T* p = sorted.data();
+    for (std::size_t i = 0; i < sorted.size(); ++i) {
+        if (values.empty() || !(p[i] == values.back())) {
+            values.push_back(p[i]);
+        }
+    }
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{values.size()});
+    if (!values.empty()) {
+        T* dst = out.mutable_data();
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            dst[i] = values[i];
+        }
+    }
+    return out;
+}
+
+/// 升序去重值 + 每个值的出现次数。
+template <class T, std::size_t Rank>
+[[nodiscard]] std::pair<DataArray<T, 1>, DataArray<i64, 1>> unique_counts(const DataArray<T, Rank>& a) {
+    const DataArray<T, 1> sorted = sort_flat(a);
+    std::vector<T> values;
+    std::vector<i64> counts;
+    const T* p = sorted.data();
+    for (std::size_t i = 0; i < sorted.size(); ++i) {
+        if (values.empty() || !(p[i] == values.back())) {
+            values.push_back(p[i]);
+            counts.push_back(1);
+        } else {
+            ++counts.back();
+        }
+    }
+    DataArray<T, 1> v = DataArray<T, 1>::create(Shape<1>{values.size()});
+    DataArray<i64, 1> c = DataArray<i64, 1>::create(Shape<1>{counts.size()});
+    if (!values.empty()) {
+        T* pv = v.mutable_data();
+        i64* pc = c.mutable_data();
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            pv[i] = values[i];
+            pc[i] = counts[i];
+        }
+    }
+    return {v, c};
+}
+
+/// 保序去重（首次出现顺序），代价是 O(n) 查表。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> unique_stable(const DataArray<T, Rank>& a) {
+    const DataArray<T, 1> flat = flatten(a);
+    std::vector<T> values;
+    values.reserve(flat.size());
+    const T* p = flat.data();
+    for (std::size_t i = 0; i < flat.size(); ++i) {
+        bool seen = false;
+        for (const T& v : values) {
+            if (v == p[i]) {
+                seen = true;
+                break;
+            }
+        }
+        if (!seen) {
+            values.push_back(p[i]);
+        }
+    }
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{values.size()});
+    if (!values.empty()) {
+        T* dst = out.mutable_data();
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            dst[i] = values[i];
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/transform/fillna.hpp =====
+// data/transform/fillna.hpp —— 缺失值填补。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §31.5  填补只作用于标记位置，不改变数组形状
+//   §31.6  forward/backward 填补在首个有效值之前（或之后）保持原缺失
+//   §31.7  NaN 与位图缺失统一处理
+
+
+
+namespace termchart::data {
+namespace detail {
+
+template <class T>
+[[nodiscard]] constexpr bool is_missing_payload(const T& v) noexcept {
+    if constexpr (std::is_floating_point_v<T>) {
+        return std::isnan(static_cast<f64>(v));
+    } else {
+        return false;
+    }
+}
+
+}  // namespace detail
+
+/// 用常量替换 NaN（只对浮点有意义）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> fillna(const DataArray<T, Rank>& a, T value) {
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = detail::is_missing_payload(src[off]) ? value : src[off];
+    });
+    return out;
+}
+
+/// 用位图标记缺失位置并填定值（任意元素类型）。
+///
+/// 命名说明：`fill_missing` 这个名字归 data/series/fill_missing.hpp 的「按策略填充」
+/// （ForwardFill / LinearInterp / Drop）；本函数按位图 + 定值，语义不同，故叫 fill_invalid。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, Rank>> fill_invalid(const DataArray<T, Rank>& a, const Bitset& invalid, T value) {
+    if (invalid.size() < a.size()) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    std::size_t flat = 0;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t, std::ptrdiff_t off) {
+        dst[flat] = (invalid.test(flat) && !detail::is_missing_payload(src[off])) ? src[off] : value;
+        ++flat;
+    });
+    return out;
+}
+
+/// 前向填补（用上一个有效值）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> fill_forward(const DataArray<T, Rank>& a) {
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    bool has_last = false;
+    T last{};
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        if (detail::is_missing_payload(src[off])) {
+            dst[flat] = has_last ? last : src[off];
+        } else {
+            last = src[off];
+            has_last = true;
+            dst[flat] = src[off];
+        }
+    });
+    return out;
+}
+
+/// 后向填补（用下一个有效值）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, Rank> fill_backward(const DataArray<T, Rank>& a) {
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    // 逆序遍历：用显式扁平收集 + 反向写
+    const std::size_t n = a.size();
+    T* dst = out.mutable_data();
+    const T* src = a.data();
+    // 先把逻辑序抽出来（步长可能非连续）
+    std::size_t flat = 0;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t f, std::ptrdiff_t off) { dst[f] = src[off]; });
+    (void)flat;
+    bool has_next = false;
+    T next{};
+    for (std::size_t i = n; i-- > 0;) {
+        if (detail::is_missing_payload(dst[i])) {
+            if (has_next) {
+                dst[i] = next;
+            }
+        } else {
+            next = dst[i];
+            has_next = true;
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/transform/normalize.hpp =====
+// data/transform/normalize.hpp —— 归一化 / 标准化。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §34.1  缩放类算子统一输出 f64（避免整型截断把坐标压平）
+//   §34.2  退化情形（max==min、std==0、空数组）不产生 NaN，返回常量输出并记录语义
+//   §34.3  分位数走排序，不做直方图近似
+
+
+
+namespace termchart::data {
+
+/// 线性映射到 [lo, hi]（默认 [0,1]）。常量输入映射为 lo。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, Rank>> min_max_scale(const DataArray<T, Rank>& a, f64 lo = 0.0, f64 hi = 1.0) {
+    if (a.size() == 0) {
+        return DataArray<f64, Rank>::create(a.shape());
+    }
+    const auto mn = min(a);
+    const auto mx = max(a);
+    if (!mn || !mx) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const f64 vmin = static_cast<f64>(mn.value());
+    const f64 vmax = static_cast<f64>(mx.value());
+    const f64 span = vmax - vmin;
+
+    DataArray<f64, Rank> out = DataArray<f64, Rank>::create(a.shape());
+    f64* dst = out.mutable_data();
+    const T* src = a.data();
+    if (span <= 0.0) {
+        detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t) { dst[flat] = lo; });
+        return out;
+    }
+    const f64 scale = (hi - lo) / span;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = lo + (static_cast<f64>(src[off]) - vmin) * scale;
+    });
+    return out;
+}
+
+/// z-score 标准化：(x - mean) / std；std==0 时输出 0。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, Rank>> zscore(const DataArray<T, Rank>& a, std::size_t ddof = 0) {
+    if (a.size() == 0) {
+        return DataArray<f64, Rank>::create(a.shape());
+    }
+    const auto m = mean(a);
+    const auto s = std_dev(a, ddof);
+    if (!m || !s) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const f64 mu = m.value();
+    const f64 sd = s.value();
+    DataArray<f64, Rank> out = DataArray<f64, Rank>::create(a.shape());
+    f64* dst = out.mutable_data();
+    const T* src = a.data();
+    if (sd <= 0.0) {
+        detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t) { dst[flat] = 0.0; });
+        return out;
+    }
+    const f64 inv = 1.0 / sd;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = (static_cast<f64>(src[off]) - mu) * inv;
+    });
+    return out;
+}
+
+/// 分位数（线性插值，与 NumPy 默认 'linear' 一致）；q ∈ [0,1]。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> quantile(const DataArray<T, Rank>& a, f64 q) {
+    if (a.size() == 0 || q < 0.0 || q > 1.0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const DataArray<T, 1> sorted = sort_flat(a);
+    const f64 pos = q * static_cast<f64>(sorted.size() - 1);
+    const std::size_t i = static_cast<std::size_t>(pos);
+    const f64 frac = pos - static_cast<f64>(i);
+    const T* p = sorted.data();
+    if (i + 1 >= sorted.size()) {
+        return static_cast<f64>(p[sorted.size() - 1]);
+    }
+    const f64 lo = static_cast<f64>(p[i]);
+    const f64 hi = static_cast<f64>(p[i + 1]);
+    return lo + (hi - lo) * frac;
+}
+
+/// 中位数。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<f64> median(const DataArray<T, Rank>& a) {
+    return quantile(a, 0.5);
+}
+
+/// 稳健标准化：中位数中心 + IQR 尺度（异常值不放大）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, Rank>> robust_scale(const DataArray<T, Rank>& a) {
+    const auto med = median(a);
+    const auto q1 = quantile(a, 0.25);
+    const auto q3 = quantile(a, 0.75);
+    if (!med || !q1 || !q3) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const f64 iqr = q3.value() - q1.value();
+    DataArray<f64, Rank> out = DataArray<f64, Rank>::create(a.shape());
+    f64* dst = out.mutable_data();
+    const T* src = a.data();
+    const f64 c = med.value();
+    if (iqr <= 0.0) {
+        detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t) { dst[flat] = 0.0; });
+        return out;
+    }
+    const f64 inv = 1.0 / iqr;
+    detail::for_each_cursor1(a.shape(), a.stride(), [&](std::size_t flat, std::ptrdiff_t off) {
+        dst[flat] = (static_cast<f64>(src[off]) - c) * inv;
+    });
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/transform/pad.hpp =====
+// data/transform/pad.hpp —— 一维端部填充。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §34.10  填充只沿最外层序列方向（图表留白），返回一维
+//   §34.11  Reflect 模式镜像不含端点元素（与 NumPy 的 'reflect' 一致）
+
+
+
+namespace termchart::data {
+
+enum class PadMode : unsigned char { Constant = 0, Edge, Reflect };
+
+/// 端部填充：前面 before 个、后面 after 个。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, 1>> pad(const DataArray<T, Rank>& a, std::size_t before, std::size_t after,
+                                         T value, PadMode mode = PadMode::Constant) {
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    if (n == 0 && mode != PadMode::Constant) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const std::size_t total = before + n + after;
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{total});
+    if (total == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = flat.data();
+
+    auto sample = [&](std::ptrdiff_t raw) -> T {
+        if (raw >= 0 && static_cast<std::size_t>(raw) < n) {
+            return src[raw];
+        }
+        switch (mode) {
+            case PadMode::Constant:
+                return value;
+            case PadMode::Edge:
+                return (raw < 0) ? src[0] : src[n - 1];
+            case PadMode::Reflect: {
+                // 以周期 2(n-1) 折叠
+                if (n == 1) {
+                    return src[0];
+                }
+                const std::ptrdiff_t period = static_cast<std::ptrdiff_t>(2 * (n - 1));
+                std::ptrdiff_t p = raw % period;
+                if (p < 0) {
+                    p += period;
+                }
+                return (p < static_cast<std::ptrdiff_t>(n)) ? src[p] : src[period - p];
+            }
+        }
+        return value;
+    };
+
+    for (std::size_t i = 0; i < total; ++i) {
+        dst[i] = sample(static_cast<std::ptrdiff_t>(i) - static_cast<std::ptrdiff_t>(before));
+    }
+    return out;
+}
+
+/// 便捷入口：常数填充。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> pad_constant(const DataArray<T, Rank>& a, std::size_t before, std::size_t after,
+                                          T value) {
+    const auto r = pad(a, before, after, value, PadMode::Constant);
+    return r ? r.value() : flatten(a);
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/transform/roll.hpp =====
+// data/transform/roll.hpp —— 循环移位。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §34.12  roll 为循环（首尾相接），负移位向相反方向
+//   §34.13  结果必为 own 数组（顺序改变，无法用步长表达）
+
+
+
+namespace termchart::data {
+namespace detail {
+
+[[nodiscard]] inline std::size_t wrap_shift(i64 shift, std::size_t n) noexcept {
+    if (n == 0) {
+        return 0;
+    }
+    const i64 m = static_cast<i64>(n);
+    i64 s = shift % m;
+    if (s < 0) {
+        s += m;
+    }
+    return static_cast<std::size_t>(s);
+}
+
+}  // namespace detail
+
+/// 扁平循环移位（正数向右）。
+template <class T, std::size_t Rank>
+[[nodiscard]] DataArray<T, 1> roll(const DataArray<T, Rank>& a, i64 shift) {
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    if (n == 0) {
+        return out;
+    }
+    const std::size_t s = detail::wrap_shift(shift, n);
+    T* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < n; ++i) {
+        dst[(i + s) % n] = src[i];
+    }
+    return out;
+}
+
+/// 沿指定轴循环移位。
+template <class T, std::size_t Rank>
+    requires(Rank >= 2)
+[[nodiscard]] Result<DataArray<T, Rank>> roll(const DataArray<T, Rank>& a, i64 shift, std::size_t axis) {
+    if (axis >= Rank) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, Rank> out = DataArray<T, Rank>::create(a.shape());
+    if (out.size() == 0) {
+        return out;
+    }
+    const std::size_t n = a.shape()[axis];
+    const std::size_t s = detail::wrap_shift(shift, n);
+    const std::ptrdiff_t ain = a.stride()[axis];
+    const std::ptrdiff_t aout = out.stride()[axis];
+    const T* src = a.data();
+    T* dst = out.mutable_data();
+    const Shape<Rank - 1> oshape = detail::axis_shape(a.shape(), axis);
+    const Stride<Rank - 1> sin = detail::axis_stride(a.stride(), axis);
+    const Stride<Rank - 1> sout = detail::axis_stride(out.stride(), axis);
+    detail::for_each_cursor2(oshape, sin, sout, [&](std::size_t, std::ptrdiff_t oi, std::ptrdiff_t oo) {
+        for (std::size_t k = 0; k < n; ++k) {
+            const std::size_t to = (k + s) % n;
+            dst[oo + aout * static_cast<std::ptrdiff_t>(to)] = src[oi + ain * static_cast<std::ptrdiff_t>(k)];
+        }
+    });
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/transform/rolling.hpp =====
+// data/transform/rolling.hpp —— 滑动窗口统计。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §34.4  窗口不足的位置返回剩余部分的有效值（partial window），不补 NaN
+//   §34.5  centered=false 时右对齐（尾部对齐当前位置），centered=true 时居中
+//   §34.6  窗口长度 1 等价恒等，0 或大于长度 → InvalidArgument
+
+
+
+namespace termchart::data {
+
+namespace detail {
+
+/// 计算每个输出位置对应的输入窗口 [begin, end)。
+inline bool window_range(std::size_t i, std::size_t n, std::size_t window, bool centered, std::size_t& begin,
+                         std::size_t& end) noexcept {
+    if (centered) {
+        const std::size_t half = window / 2;
+        begin = (i > half) ? (i - half) : 0;
+        end = i + (window - half);
+        if (end > n) {
+            end = n;
+        }
+    } else {
+        end = i + 1;
+        begin = (end >= window) ? (end - window) : 0;
+    }
+    return begin < end;
+}
+
+}  // namespace detail
+
+/// 滑动均值。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, 1>> rolling_mean(const DataArray<T, Rank>& a, std::size_t window,
+                                                    bool centered = false) {
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    if (window == 0 || window > n) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<f64, 1> out = DataArray<f64, 1>::create(Shape<1>{n});
+    f64* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < n; ++i) {
+        std::size_t b = 0;
+        std::size_t e = 0;
+        detail::window_range(i, n, window, centered, b, e);
+        f64 s = 0.0;
+        for (std::size_t k = b; k < e; ++k) {
+            s += static_cast<f64>(src[k]);
+        }
+        dst[i] = s / static_cast<f64>(e - b);
+    }
+    return out;
+}
+
+/// 滑动求和。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, 1>> rolling_sum(const DataArray<T, Rank>& a, std::size_t window,
+                                                   bool centered = false) {
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    if (window == 0 || window > n) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<f64, 1> out = DataArray<f64, 1>::create(Shape<1>{n});
+    f64* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < n; ++i) {
+        std::size_t b = 0;
+        std::size_t e = 0;
+        detail::window_range(i, n, window, centered, b, e);
+        f64 s = 0.0;
+        for (std::size_t k = b; k < e; ++k) {
+            s += static_cast<f64>(src[k]);
+        }
+        dst[i] = s;
+    }
+    return out;
+}
+
+/// 滑动标准差。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, 1>> rolling_std(const DataArray<T, Rank>& a, std::size_t window,
+                                                   bool centered = false, std::size_t ddof = 0) {
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    if (window == 0 || window > n) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<f64, 1> out = DataArray<f64, 1>::create(Shape<1>{n});
+    f64* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < n; ++i) {
+        std::size_t b = 0;
+        std::size_t e = 0;
+        detail::window_range(i, n, window, centered, b, e);
+        const std::size_t cnt = e - b;
+        f64 s = 0.0;
+        for (std::size_t k = b; k < e; ++k) {
+            s += static_cast<f64>(src[k]);
+        }
+        const f64 mu = s / static_cast<f64>(cnt);
+        f64 m2 = 0.0;
+        for (std::size_t k = b; k < e; ++k) {
+            const f64 d = static_cast<f64>(src[k]) - mu;
+            m2 += d * d;
+        }
+        dst[i] = (cnt > ddof) ? std::sqrt(m2 / static_cast<f64>(cnt - ddof)) : 0.0;
+    }
+    return out;
+}
+
+/// 滑动极值（窗口内最大 / 最小）。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, 1>> rolling_max(const DataArray<T, Rank>& a, std::size_t window,
+                                                 bool centered = false) {
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    if (window == 0 || window > n) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    T* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < n; ++i) {
+        std::size_t b = 0;
+        std::size_t e = 0;
+        detail::window_range(i, n, window, centered, b, e);
+        T best = src[b];
+        for (std::size_t k = b + 1; k < e; ++k) {
+            if (best < src[k]) {
+                best = src[k];
+            }
+        }
+        dst[i] = best;
+    }
+    return out;
+}
+
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, 1>> rolling_min(const DataArray<T, Rank>& a, std::size_t window,
+                                                 bool centered = false) {
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    if (window == 0 || window > n) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{n});
+    T* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < n; ++i) {
+        std::size_t b = 0;
+        std::size_t e = 0;
+        detail::window_range(i, n, window, centered, b, e);
+        T best = src[b];
+        for (std::size_t k = b + 1; k < e; ++k) {
+            if (src[k] < best) {
+                best = src[k];
+            }
+        }
+        dst[i] = best;
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data/transform/sampling.hpp =====
+// data/transform/sampling.hpp —— 降采样与插值。
+//
+// 规范来源：data_layer_conventions v5.0
+//   §34.7  降采样 = 分块聚合（均值），块内不足因子时按实际个数平均
+//   §34.8  抽点（decimate）取每块首点，保留极值形态交给 lttb 类算法
+//   §34.9  线性插值要求 x 单调递增；越界查询钳到端点（不外插）
+
+
+
+namespace termchart::data {
+
+/// 分块均值降采样：输出长度 = ceil(n / factor)。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<f64, 1>> downsample_mean(const DataArray<T, Rank>& a, std::size_t factor) {
+    if (factor == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    const std::size_t m = (n + factor - 1) / factor;
+    DataArray<f64, 1> out = DataArray<f64, 1>::create(Shape<1>{m});
+    if (m == 0) {
+        return out;
+    }
+    f64* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < m; ++i) {
+        const std::size_t b = i * factor;
+        const std::size_t e = (b + factor < n) ? (b + factor) : n;
+        f64 s = 0.0;
+        for (std::size_t k = b; k < e; ++k) {
+            s += static_cast<f64>(src[k]);
+        }
+        dst[i] = s / static_cast<f64>(e - b);
+    }
+    return out;
+}
+
+/// 分块首点抽样：输出长度 = ceil(n / factor)。
+template <class T, std::size_t Rank>
+[[nodiscard]] Result<DataArray<T, 1>> decimate(const DataArray<T, Rank>& a, std::size_t factor) {
+    if (factor == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const DataArray<T, 1> flat = flatten(a);
+    const std::size_t n = flat.size();
+    const std::size_t m = (n + factor - 1) / factor;
+    DataArray<T, 1> out = DataArray<T, 1>::create(Shape<1>{m});
+    if (m == 0) {
+        return out;
+    }
+    T* dst = out.mutable_data();
+    const T* src = flat.data();
+    for (std::size_t i = 0; i < m; ++i) {
+        dst[i] = src[i * factor];
+    }
+    return out;
+}
+
+/// 线性插值：给定样本 (x[i], y[i])，求 xq 处的值；x 必须严格递增。
+template <class X, class Y, class Q>
+[[nodiscard]] Result<DataArray<f64, 1>> interpolate_linear(const DataArray<X, 1>& x, const DataArray<Y, 1>& y,
+                                                           const DataArray<Q, 1>& xq) {
+    const std::size_t n = x.shape()[0];
+    if (n != y.shape()[0] || n == 0) {
+        return Unexpected{ErrorCode::InvalidArgument};
+    }
+    const X* px = x.data();
+    const Y* py = y.data();
+    const Q* pq = xq.data();
+    const std::ptrdiff_t sx = x.stride()[0];
+    const std::ptrdiff_t sy = y.stride()[0];
+    const std::ptrdiff_t sq = xq.stride()[0];
+
+    DataArray<f64, 1> out = DataArray<f64, 1>::create(Shape<1>{xq.shape()[0]});
+    if (out.size() == 0) {
+        return out;
+    }
+    f64* dst = out.mutable_data();
+
+    for (std::size_t i = 0; i < xq.shape()[0]; ++i) {
+        const f64 q = static_cast<f64>(pq[static_cast<std::ptrdiff_t>(i) * sq]);
+        // 端点钳制
+        if (q <= static_cast<f64>(px[0])) {
+            dst[i] = static_cast<f64>(py[0]);
+            continue;
+        }
+        if (q >= static_cast<f64>(px[static_cast<std::ptrdiff_t>(n - 1) * sx])) {
+            dst[i] = static_cast<f64>(py[static_cast<std::ptrdiff_t>(n - 1) * sy]);
+            continue;
+        }
+        // 二分定位区间
+        std::size_t lo = 0;
+        std::size_t hi = n - 1;
+        while (hi - lo > 1) {
+            const std::size_t mid = lo + (hi - lo) / 2;
+            if (static_cast<f64>(px[static_cast<std::ptrdiff_t>(mid) * sx]) <= q) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        const f64 x0 = static_cast<f64>(px[static_cast<std::ptrdiff_t>(lo) * sx]);
+        const f64 x1 = static_cast<f64>(px[static_cast<std::ptrdiff_t>(hi) * sx]);
+        const f64 y0 = static_cast<f64>(py[static_cast<std::ptrdiff_t>(lo) * sy]);
+        const f64 y1 = static_cast<f64>(py[static_cast<std::ptrdiff_t>(hi) * sy]);
+        const f64 span = x1 - x0;
+        dst[i] = (span > 0.0) ? (y0 + (y1 - y0) * ((q - x0) / span)) : y0;
+    }
+    return out;
+}
+
+}  // namespace termchart::data
+
+// ===== include/termchart/data.hpp =====
+// data.hpp —— L04 数据层唯一入口（新数值内核 + 旧表/序列层的融合）。
+//
+// 分层（自下而上）：
+//   core/           DataArray<T,Rank>、Shape/Stride、dtype、Bitset
+//   utils/          逐元素骨架、广播、游标（被上层全部复用）
+//   creation/       构造（constants / sequences / meshgrid / from_buffer）
+//   indexing/       视图切片、take/put/compress
+//   ops/            ufunc / 归约 / 累积 / where / clip / nan 感知
+//   reshape/        reshape / transpose / expand_squeeze / ravel
+//   sort_search/    排序、argsort、搜索、去重
+//   transform/      归一化、滚动、重采样、pad、roll、fillna
+//   conversion/     astype / 位图转换（第 34 项）
+//   parse/          标量容错解析（表层入口）
+//   frame/          容错 DataFrame（Cell/列主序/JSON）
+//   series/         序列级算法（rolling / fill_missing / aggregate / resample / ohlc）
+//
+// 旧层（frame/series/parse）曾经平铺在 data/ 根目录、自持一套 vector<double> 算法；
+// 现统一归位到新层之下，并以 DataArray 视图为共同数据面（series 层可直接吃
+// transform/ops 的实现，frame 层负责把 Cell 列摊成数值数组）。
+
+// ── core ──
+
+// ── utils ──
+
+// ── creation ──
+
+// ── indexing ──
+
+// ── ops ──
+
+// ── reshape ──
+
+// ── sort_search ──
+
+// ── transform ──
+
+// ── conversion ──
+
+// ── parse / frame / series（原 data 根目录平铺层） ──
 
 // ===== include/termchart/document/span.hpp =====
 // span.hpp —— 带样式的文本片段（Document IR 的叶）
@@ -17193,6 +22495,282 @@ private:
 
 }  // namespace termchart::media::image
 
+// ===== include/termchart/font/parse/ttf_font.hpp =====
+// ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
+// 贝塞尔轮廓光栅化 + glyph cache），输出 8-bit 灰度位图
+//
+// 【目录约定】`font/parse/` 是**所有字体格式解析的唯一归口**：以后 OTF-CFF、
+// TTC 集合、WOFF/WOFF2、Type1/PCF/BDF 等解析器都作为同目录下的
+// `<format>_font.hpp` + `.cpp` 成对出现，不再散落到 `media/` 或其它模块。
+// media 只管图像/视频编解码，不碰字体。
+//
+// 支持范围（**明确列出，避免"以为支持"**）：
+//   ✅ sfnt 版本 0x00010000（TrueType）与 'true' 变体；'ttcf' 集合取第一个字体；
+//   ✅ cmap format 4（BMP，含代理对段）与 format 12（全 Unicode），平台子表
+//      选择序：(3,10) > (3,1) > (0,x) > 任意 format 4/12；
+//   ✅ glyf 简单轮廓（on/off 曲线 + REPEAT 旗标 + 隐含中点）与复合轮廓
+//      （ARGS_ARE_XY_VALUES / 缩放矩阵 / 分量变换，深度上限 8，循环引用防护）；
+//   ✅ loca 短/长格式（head.indexToLocFormat）；hhea 行高度量；hmtx 步进宽；
+//   ✅ 光栅化：二次贝塞尔自适应展平 → 扫描线非零环绕 → 4x4 超采样 → alpha；
+//   ✅ glyph cache：按（码点, 0.25px 量化后的尺寸）缓存位图。
+//   ⛔ 不执行 hinting 字节码（指令区正确跳过但不执行）；不解析可变字体
+//      （fvar/gvar）；不解析位图字形表（EBDT/CBDT → 该字形回退 .notdef）；
+//      不解析 OpenType CFF（'CFF ' 轮廓，无 'glyf' → load 即 Unsupported）。
+// 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
+// 复合轮廓过深或表长度声明溢出 → OutOfRange。
+
+
+
+namespace termchart::font::parse {
+
+// 行高度量（像素单位，按 pixel_size 从字体单位缩放）。
+struct TtfMetrics {
+    double ascent = 0.0;
+    double descent = 0.0;  // 通常是负值（y 向上坐标系）
+    double line_gap = 0.0;
+    // 建议行距：ascent - descent + line_gap。
+    [[nodiscard]] constexpr double line_height() const noexcept {
+        return ascent - descent + line_gap;
+    }
+};
+
+// 单个字形的位图。bitmap 为 4 通道 RGBA：RGB 恒为 255（白）、**A 通道是
+// 覆盖率**（0 透明 → 255 全覆盖）——Bitmap 只支持 3/4 通道，单通道灰度无处
+// 安放，用 alpha 承载覆盖率对合成（文字上色）最方便；
+// left/top 是位图左上角相对**笔触原点**的像素偏移（y 向下为正）；
+// advance_x 是排版步进宽度（像素）。无轮廓的字形 bitmap 为空（0x0）。
+struct TtfGlyph {
+    media::image::Bitmap bitmap;
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    double advance_x = 0.0;
+};
+
+// 字形矢量轮廓（文字轮廓化 / text-to-outline 用）。
+// contours：每个闭合轮廓的扁平化多边形点（像素空间，y 向下；原点 = 笔触基线原点，
+//   字形主体在基线上方 → y 为负）。已把 glyf 的二次贝塞尔展平成折线，可直接喂给
+//   SVG <path>/PDF 路径算子。
+// advance_x：排版步进宽度（像素）。left/top：轮廓外接框相对笔触原点的偏移
+//   （像素，top 通常为负，因字形位于基线上方），与 TtfGlyph 同义，便于定位。
+struct GlyphOutline {
+    std::vector<std::vector<Point>> contours;
+    double advance_x = 0.0;
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+};
+
+// 已解析的 TrueType 字体。拷贝共享同一份解析结果（表目录 + cmap 映射 +
+// cache），拷贝便宜；glyph() 带 cache 且无锁——多线程请每线程独立 load，
+// 或只调 advance()。
+class TtfFont {
+public:
+    static Result<TtfFont> load(const std::uint8_t* data, std::size_t size) noexcept;
+    static Result<TtfFont> load(std::string_view bytes) noexcept;
+    static Result<TtfFont> load(const std::vector<std::uint8_t>& bytes) noexcept {
+        return load(bytes.data(), bytes.size());
+    }
+
+    TtfFont() = default;
+    TtfFont(TtfFont&&) noexcept = default;
+    TtfFont& operator=(TtfFont&&) noexcept = default;
+    TtfFont(const TtfFont&) = default;
+    TtfFont& operator=(const TtfFont&) = default;
+    ~TtfFont() = default;
+
+    // 字体在指定像素大小下的行高度量。
+    [[nodiscard]] TtfMetrics metrics(double pixel_size) const noexcept;
+
+    // 取字形位图（带 cache；码点缺失回退 .notdef，再不行回退空白位图）。
+    // 按值返回（Result 不能承载引用）；pixel_size 按 0.25px 量化后查 cache。
+    [[nodiscard]] Result<TtfGlyph> glyph(char32_t codepoint, double pixel_size) noexcept;
+
+    // 步进宽度（像素），不生成位图——文本测量/排版用。
+    [[nodiscard]] double advance(char32_t codepoint, double pixel_size) const noexcept;
+
+    // ── UPEM 级裸度量（给上层整形/排版用，不做像素缩放）─────────────────
+    // 整形层要的是"字体单位"而不是像素：只有保留 UPEM 级整数，字形缓存才能
+    // 与输出尺寸/DPI 解耦（换字号不该重新整形）。这些查询不生成位图、无缓存、
+    // 无锁，可在任意线程调用。
+    [[nodiscard]] bool valid() const noexcept;                          // 是否持有已解析字体
+    [[nodiscard]] double units_per_em() const noexcept;                 // 无效字体返回 0
+    [[nodiscard]] std::uint16_t glyph_count() const noexcept;           // numGlyphs
+    [[nodiscard]] std::uint16_t glyph_index(char32_t codepoint) const noexcept;  // 0 = .notdef
+    [[nodiscard]] std::uint16_t advance_units(std::uint16_t glyph_index) const noexcept;
+    // 进程内唯一标识（每次成功 load 递增；缓存键用它防"字体换了缓存还活着"）。
+    [[nodiscard]] std::uint64_t identity() const noexcept;
+
+    // 取字形矢量轮廓（带 cache；码点缺失回退 .notdef，再不行回退空轮廓）。
+    // 与 glyph() 同源：glyf 轮廓 → 像素空间（y 翻转）→ 二次贝塞尔展平成多边形。
+    // 用于把文字转成自包含矢量路径（SVG/PDF 文字轮廓化），不再依赖渲染端字体。
+    [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t codepoint,
+                                                     double pixel_size) const noexcept;
+
+private:
+    struct Impl;
+    std::shared_ptr<Impl> impl_;
+    explicit TtfFont(std::shared_ptr<Impl> impl) noexcept;
+};
+
+}  // namespace termchart::font::parse
+
+// ===== include/termchart/font/font_face.hpp =====
+// font_face.hpp —— L06 字体门面：全库唯一的「字体句柄」
+//
+// 为什么需要这一层：字体解析（sfnt/cmap/loca/glyf/hmtx）已经在 L06 的
+// font/parse/ttf_font 里做完了。整形层（L08）与排版层（L11）真正需要的
+// 不是"一个 TTF 解析器"，而是三样东西：
+//
+//   1. **字体单位（UPEM）语义**。整形必须在 UPEM 空间完成，不能掺像素——
+//      否则换个字号就得重新整形，字形缓存与输出尺寸耦合（文档 5.2 的核心论点）。
+//   2. **稳定的 identity()**。字形缓存的键必须能区分字体实例，字体一换旧缓存
+//      就得自然失效；靠裸指针当地址用，会在释放后被复用地址骗到。
+//   3. **可回退的字体链**（见 font_set.hpp）。终端里 CJK 与拉丁常来自不同字体，
+//      "一个 run 一个字体"是错的。
+//
+// 所以本层只做包装：不重复解析、不缓存位图、不碰像素尺寸以外的任何东西。
+// 公开头里不做平台分支，加载的路径差异全部落在 .cpp。
+
+
+
+namespace termchart::font {
+
+// 一个已解析、不可变、可共享的字体。
+//
+// 线程安全：构造完成后所有查询都是只读，可跨线程并发调用。
+// 空对象（默认构造）是合法的"没有字体"，不是错误——查询全部返回 0/false。
+class TERMCHART_API FontFace {
+public:
+    FontFace() noexcept = default;
+
+    // 失败语义：内存不足/表缺失/越界 → ParseError；参数非法 → InvalidArgument；
+    // 文件打不开/读失败 → IoError。
+    static Result<FontFace> from_memory(const std::uint8_t* data, std::size_t size) noexcept;
+    static Result<FontFace> load_file(std::string_view path);
+
+    [[nodiscard]] bool valid() const noexcept;
+    // 进程内唯一（每次成功 load 递增）；空字体返回 0。缓存键用它。
+    [[nodiscard]] std::uint64_t identity() const noexcept;
+
+    // ── UPEM 级裸度量（整形层只用这些）──────────────────────────────────
+    [[nodiscard]] double units_per_em() const noexcept;
+    [[nodiscard]] std::uint16_t glyph_count() const noexcept;
+    // 0 表示 .notdef（该码点在字体里没有对应字形）。
+    [[nodiscard]] std::uint16_t glyph_index(char32_t codepoint) const noexcept;
+    [[nodiscard]] std::uint16_t advance_units(std::uint16_t glyph) const noexcept;
+    [[nodiscard]] bool has_glyph(char32_t codepoint) const noexcept;
+
+    // ── 像素级（排版层换算列宽/行高用，不参与整形）───────────────────────
+    [[nodiscard]] double advance_px(char32_t codepoint, double pixel_size) const noexcept;
+    [[nodiscard]] parse::TtfMetrics metrics_px(double pixel_size) const noexcept;
+
+    // 底层解析器：只给需要轮廓/位图的渲染侧（raster / gui）用。
+    // 整形层**不得**调用它——那正是本层要挡住的东西。
+    [[nodiscard]] const parse::TtfFont& ttf() const noexcept;
+
+    // 家族名仅用于展示与诊断；由 FontDatabase 在加载时填入。
+    [[nodiscard]] const std::string& name() const noexcept;
+    void set_name(std::string name);
+
+private:
+    parse::TtfFont ttf_{};
+    std::string name_{};
+};
+
+}  // namespace termchart::font
+
+// ===== include/termchart/font/font_database.hpp =====
+// font_database.hpp —— 字体发现与加载缓存
+//
+// 职责边界：
+//   * 找得到字体（平台默认目录 + 用户追加路径）；
+//   * 同一路径只解析一次（解析是整份 TTF 读入 + 建 cmap，很贵）；
+//   * 家族名 → 字体文件 的匹配**只做文件名级**（零依赖解析 name 表是低收益高成本）。
+//
+// 找不到就明确失败（IoError / ParseError），不做"随便挑一个"的静默降级——
+// 与全库 registry 的 fail-loud 取向一致：字体缺失是调用方必须知道的事实。
+
+
+
+namespace termchart::font {
+
+class TERMCHART_API FontDatabase {
+public:
+    static FontDatabase& instance();
+
+    // 追加/覆盖搜索目录（目录不存在不报错，查找时跳过）。
+    void add_search_path(std::string directory);
+    void set_search_paths(std::vector<std::string> directories);
+    [[nodiscard]] const std::vector<std::string>& search_paths() const noexcept;
+
+    // 路径可重复调用：命中缓存不重复解析。
+    Result<FontFace> load(std::string_view path);
+
+    // 按家族名找（大小写不敏感，匹配文件名主干，如 "msyh" / "DejaVuSans"）。
+    Result<FontFace> find_family(std::string_view family);
+
+    // 平台默认正文字体（Windows: msyh/segoeui；Linux: DejaVu/Noto；macOS: PingFang）。
+    Result<FontFace> default_font();
+
+    // 已加载的字体按 identity 排序返回（诊断 / 测试用）。
+    [[nodiscard]] std::vector<std::string> loaded_paths() const;
+
+    void clear_cache() noexcept;
+    [[nodiscard]] std::size_t cached_count() const noexcept;
+
+private:
+    FontDatabase();
+
+    std::vector<std::string> search_paths_{};
+    std::unordered_map<std::string, FontFace> cache_{};
+    std::string default_path_{};
+};
+
+}  // namespace termchart::font
+
+// ===== include/termchart/font/font_set.hpp =====
+// font_set.hpp —— 覆盖优先的字体链（主字体 + 后备字体）
+//
+// 终端里"一个 run 一个字体"是错的：同一行中文常来自字体 B、拉丁来自字体 A。
+// 所以整形层拿到的不是一个 FontFace，而是一个按覆盖关系解析的链：
+// 码点 c 归属「第一个声明覆盖 c 的字体」，都没覆盖才退回 primary 画 .notdef。
+//
+// 顺序即优先级，本类不做任何"更优字体"打分——那是 FontDatabase 的家族选择，
+// 不该混进覆盖解析（否则同一个码点在不同上下文落到不同字体，缓存全废）。
+
+
+
+namespace termchart::font {
+
+class TERMCHART_API FontSet {
+public:
+    FontSet() = default;
+
+    // 设定主字体（无效字体被忽略，链不变）。
+    void set_primary(FontFace face);
+    // 追加后备字体（无效字体被忽略）。
+    void add_fallback(FontFace face);
+
+    [[nodiscard]] bool empty() const noexcept;
+    [[nodiscard]] std::size_t size() const noexcept;
+    [[nodiscard]] const FontFace& at(std::size_t index) const noexcept;
+    [[nodiscard]] const FontFace& primary() const noexcept;
+
+    // 第一个覆盖该码点的字体；都不覆盖返回 nullptr（调用方决定 .notdef 策略）。
+    [[nodiscard]] const FontFace* resolve(char32_t codepoint) const noexcept;
+    // 覆盖解析失败时退回 primary：整形层要的是一个"能画 .notdef 的字体"。
+    [[nodiscard]] const FontFace* resolve_or_primary(char32_t codepoint) const noexcept;
+
+    // 链的指纹（identity 序列的 FNV-1a）。字形缓存键用它，字体换/顺序变即失效。
+    [[nodiscard]] std::uint64_t fingerprint() const noexcept;
+
+    void clear() noexcept;
+
+private:
+    std::vector<FontFace> faces_{};
+};
+
+}  // namespace termchart::font
+
 // ===== include/termchart/gui/cells.hpp =====
 // cells.hpp —— 字符网格（CellBuffer）→ 位图：把"终端里看到的画面"直接存成 PNG
 //
@@ -17914,107 +23492,6 @@ TERMCHART_API std::uint32_t adler32(const std::uint8_t* data, std::size_t len) n
 // 颜色类型按位图通道数选（3 → truecolor 2，4 → truecolor+alpha 6），位深恒为 8。
 // 宽或高为 0 的空位图返回空串（不产出非法文件）。
 TERMCHART_API std::string encode_png(const Bitmap& bitmap);
-
-}  // namespace termchart::media::image
-
-// ===== include/termchart/media/image/ttf_font.hpp =====
-// ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
-// 贝塞尔轮廓光栅化 + glyph cache），输出 8-bit 灰度位图
-//
-// 支持范围（**明确列出，避免"以为支持"**）：
-//   ✅ sfnt 版本 0x00010000（TrueType）与 'true' 变体；'ttcf' 集合取第一个字体；
-//   ✅ cmap format 4（BMP，含代理对段）与 format 12（全 Unicode），平台子表
-//      选择序：(3,10) > (3,1) > (0,x) > 任意 format 4/12；
-//   ✅ glyf 简单轮廓（on/off 曲线 + REPEAT 旗标 + 隐含中点）与复合轮廓
-//      （ARGS_ARE_XY_VALUES / 缩放矩阵 / 分量变换，深度上限 8，循环引用防护）；
-//   ✅ loca 短/长格式（head.indexToLocFormat）；hhea 行高度量；hmtx 步进宽；
-//   ✅ 光栅化：二次贝塞尔自适应展平 → 扫描线非零环绕 → 4x4 超采样 → alpha；
-//   ✅ glyph cache：按（码点, 0.25px 量化后的尺寸）缓存位图。
-//   ⛔ 不执行 hinting 字节码（指令区正确跳过但不执行）；不解析可变字体
-//      （fvar/gvar）；不解析位图字形表（EBDT/CBDT → 该字形回退 .notdef）；
-//      不解析 OpenType CFF（'CFF ' 轮廓，无 'glyf' → load 即 Unsupported）。
-// 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
-// 复合轮廓过深或表长度声明溢出 → OutOfRange。
-
-
-
-namespace termchart::media::image {
-
-// 行高度量（像素单位，按 pixel_size 从字体单位缩放）。
-struct TtfMetrics {
-    double ascent = 0.0;
-    double descent = 0.0;  // 通常是负值（y 向上坐标系）
-    double line_gap = 0.0;
-    // 建议行距：ascent - descent + line_gap。
-    [[nodiscard]] constexpr double line_height() const noexcept {
-        return ascent - descent + line_gap;
-    }
-};
-
-// 单个字形的位图。bitmap 为 4 通道 RGBA：RGB 恒为 255（白）、**A 通道是
-// 覆盖率**（0 透明 → 255 全覆盖）——Bitmap 只支持 3/4 通道，单通道灰度无处
-// 安放，用 alpha 承载覆盖率对合成（文字上色）最方便；
-// left/top 是位图左上角相对**笔触原点**的像素偏移（y 向下为正）；
-// advance_x 是排版步进宽度（像素）。无轮廓的字形 bitmap 为空（0x0）。
-struct TtfGlyph {
-    Bitmap bitmap;
-    std::int32_t left = 0;
-    std::int32_t top = 0;
-    double advance_x = 0.0;
-};
-
-// 字形矢量轮廓（文字轮廓化 / text-to-outline 用）。
-// contours：每个闭合轮廓的扁平化多边形点（像素空间，y 向下；原点 = 笔触基线原点，
-//   字形主体在基线上方 → y 为负）。已把 glyf 的二次贝塞尔展平成折线，可直接喂给
-//   SVG <path>/PDF 路径算子。
-// advance_x：排版步进宽度（像素）。left/top：轮廓外接框相对笔触原点的偏移
-//   （像素，top 通常为负，因字形位于基线上方），与 TtfGlyph 同义，便于定位。
-struct GlyphOutline {
-    std::vector<std::vector<Point>> contours;
-    double advance_x = 0.0;
-    std::int32_t left = 0;
-    std::int32_t top = 0;
-};
-
-// 已解析的 TrueType 字体。拷贝共享同一份解析结果（表目录 + cmap 映射 +
-// cache），拷贝便宜；glyph() 带 cache 且无锁——多线程请每线程独立 load，
-// 或只调 advance()。
-class TtfFont {
-public:
-    static Result<TtfFont> load(const std::uint8_t* data, std::size_t size) noexcept;
-    static Result<TtfFont> load(std::string_view bytes) noexcept;
-    static Result<TtfFont> load(const std::vector<std::uint8_t>& bytes) noexcept {
-        return load(bytes.data(), bytes.size());
-    }
-
-    TtfFont() = default;
-    TtfFont(TtfFont&&) noexcept = default;
-    TtfFont& operator=(TtfFont&&) noexcept = default;
-    TtfFont(const TtfFont&) = default;
-    TtfFont& operator=(const TtfFont&) = default;
-    ~TtfFont() = default;
-
-    // 字体在指定像素大小下的行高度量。
-    [[nodiscard]] TtfMetrics metrics(double pixel_size) const noexcept;
-
-    // 取字形位图（带 cache；码点缺失回退 .notdef，再不行回退空白位图）。
-    // 按值返回（Result 不能承载引用）；pixel_size 按 0.25px 量化后查 cache。
-    [[nodiscard]] Result<TtfGlyph> glyph(char32_t codepoint, double pixel_size) noexcept;
-
-    // 步进宽度（像素），不生成位图——文本测量/排版用。
-    [[nodiscard]] double advance(char32_t codepoint, double pixel_size) const noexcept;
-
-    // 取字形矢量轮廓（带 cache；码点缺失回退 .notdef，再不行回退空轮廓）。
-    // 与 glyph() 同源：glyf 轮廓 → 像素空间（y 翻转）→ 二次贝塞尔展平成多边形。
-    // 用于把文字转成自包含矢量路径（SVG/PDF 文字轮廓化），不再依赖渲染端字体。
-    [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t codepoint,
-                                                     double pixel_size) const noexcept;
-
-private:
-    struct Impl;
-    std::shared_ptr<Impl> impl_;
-    explicit TtfFont(std::shared_ptr<Impl> impl) noexcept;
-};
 
 }  // namespace termchart::media::image
 
@@ -24416,7 +29893,7 @@ private:
 
 
 
-namespace termchart::media::image {
+namespace termchart::font::parse {
 class TtfFont;  // 文字轮廓化字体（成员为 shared_ptr，仅需前向声明）
 }
 
@@ -24447,7 +29924,7 @@ public:
 private:
     PdfOptions opts_;
     std::string out_;
-    std::shared_ptr<termchart::media::image::TtfFont> outline_font_;  // 文字轮廓化字体缓存
+    std::shared_ptr<termchart::font::parse::TtfFont> outline_font_;  // 文字轮廓化字体缓存
 };
 
 // 便捷：begin + render + end，返回字节流拷贝。
@@ -26049,6 +31526,745 @@ namespace tc = termchart;
 namespace termchart {
 const char* version_string() noexcept;
 }
+
+// ===== include/termchart/text_shaping/glyph_allocator.hpp =====
+// glyph_allocator.hpp —— 字形输出的分配器适配
+//
+// 文档原本建议自造 `GlyphAllocator` 虚基类 + `void* ctx`。这里改用标准库的
+// `std::pmr::memory_resource`：它已经是"带 state 的分配器抽象"，Arena 只需继承
+// 它，测试可以用 `std::pmr::unsynchronized_pool_resource`，不需要再发明一层。
+//
+// FrameArena 是唯一自造的便利类：整形/排版按帧跑，每帧几百个字形，用栈上单调
+// 缓冲避免每帧 malloc。它不实现 memory_resource，而是**持有**一个
+// monotonic_buffer_resource 并把指针发出去——这样调用方拿到的仍是标准接口。
+
+#include <memory_resource>
+
+
+namespace termchart::text_shaping {
+
+using GlyphResource = std::pmr::memory_resource;
+
+[[nodiscard]] inline GlyphResource* default_glyph_resource() noexcept {
+    return std::pmr::get_default_resource();
+}
+
+// 每帧复用的单调缓冲。reset() 不归还内存，只回退指针——正是排版热路径想要的。
+class TERMCHART_API FrameArena {
+public:
+    explicit FrameArena(std::size_t bytes = 8192);
+    ~FrameArena();
+
+    FrameArena(const FrameArena&) = delete;
+    FrameArena& operator=(const FrameArena&) = delete;
+
+    [[nodiscard]] GlyphResource* resource() noexcept;
+    void reset() noexcept;
+
+private:
+    struct Impl;
+    Impl* impl_;
+};
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/types.hpp =====
+// types.hpp —— L08 字符整形的公共数据类型
+//
+// 设计要点（与"照抄文档"的区别）：
+//   * 度量一律是**字体单位（UPEM）**整数，不是 float 像素。整形与输出尺寸解耦，
+//     换字号不需要重新整形，字形缓存可以跨 DPI 复用。
+//   * 输出用 std::pmr::vector，而不是自造 GlyphAllocator 虚基类：<memory_resource>
+//     是标准库现成抽象，Arena 只需继承它，测试里可用栈上 pool 资源。
+//   * 字形 id 用 uint16_t（TTF 上限 65535）+ 独立 font 字段，而不是把字体指针
+//     塞进每个字形——回退字体混合时才不会退化成"每条字形一次指针解引用"。
+
+
+
+namespace termchart::text_shaping {
+
+// 书写方向。只区分行内方向：LTR / RTL。
+// 竖排（ttb）属于排版层（L11）的段落属性，不该进入整形接口——
+// 竖排在等宽终端里就是"换一种断行策略"，字形本身不变。
+enum class Direction : std::uint8_t { LeftToRight = 0, RightToLeft = 1 };
+
+// 脚本集合。刻意**不**照抄 Unicode 全量 160+ Script：终端里区分 Ogham 与 Runic
+// 没有任何下游用途（没有 GSUB 表可查），只会让 coverage 位图溢出 64 位。
+// 这里取"有方向差异 / 有断行差异 / 常见"的 51 个，其余归 Unknown。
+enum class Script : std::uint8_t {
+    Common = 0,
+    Inherited,
+    Latin,
+    Greek,
+    Cyrillic,
+    Armenian,
+    Hebrew,
+    Arabic,
+    Syriac,
+    Thaana,
+    Nko,
+    Samaritan,
+    Mandaic,
+    Devanagari,
+    Bengali,
+    Gurmukhi,
+    Gujarati,
+    Oriya,
+    Tamil,
+    Telugu,
+    Kannada,
+    Malayalam,
+    Sinhala,
+    Thai,
+    Lao,
+    Tibetan,
+    Myanmar,
+    Georgian,
+    Hangul,
+    Ethiopic,
+    Cherokee,
+    CanadianAboriginal,
+    Khmer,
+    Mongolian,
+    Hiragana,
+    Katakana,
+    Bopomofo,
+    Han,
+    Yi,
+    Braille,
+    Buginese,
+    Balinese,
+    Javanese,
+    Sundanese,
+    Batak,
+    Cham,
+    TaiTham,
+    TaiViet,
+    Lisu,
+    Vai,
+    Unknown,
+};
+
+// 字形属性位。
+inline constexpr std::uint8_t kGlyphMissing = 1u << 0;       // 该码点在所有字体里都缺字
+inline constexpr std::uint8_t kGlyphClusterStart = 1u << 1;  // 一个 cluster 的首个字形
+inline constexpr std::uint8_t kGlyphRtl = 1u << 2;           // 属于 RTL run
+
+// 一个输出字形。
+struct GlyphInfo {
+    std::uint16_t glyph = 0;      // 字形 id（0 = .notdef）
+    std::uint32_t cluster = 0;    // 该字形对应的首个码点在输入 run 中的下标
+    std::int32_t advance_x = 0;   // 字体单位（UPEM）
+    std::int32_t advance_y = 0;
+    std::int32_t offset_x = 0;    // 相对笔位的偏移（字体单位）
+    std::int32_t offset_y = 0;
+    std::uint64_t font = 0;       // FontFace::identity()，回退字体混合时区分来源
+    std::uint8_t flags = 0;       // kGlyph* 位
+};
+
+// 整形输入：**一个 run**（方向与脚本已确定）。整段文本请走 ShapePipeline。
+struct ShapeInput {
+    std::span<const char32_t> text{};
+    // 每个码点的 cluster 起始下标；为空表示 0..n-1（1 码点 1 cluster）。
+    std::span<const std::uint32_t> clusters{};
+    Direction direction = Direction::LeftToRight;
+    Script script = Script::Common;
+    // 字体链（非空才可整形）。整形层不持有字体所有权。
+    const font::FontSet* fonts = nullptr;
+    // 特性位（kFeature*）。basic shaper 忽略；留给 GSUB 级 shaper。
+    std::uint32_t features = 0;
+};
+
+inline constexpr std::uint32_t kFeatureKerning = 1u << 0;
+inline constexpr std::uint32_t kFeatureLigatures = 1u << 1;
+
+// 整形输出。glyphs 由传入的 memory_resource 分配。
+struct ShapeOutput {
+    std::pmr::vector<GlyphInfo> glyphs;
+    Direction direction = Direction::LeftToRight;
+    bool missing_glyphs = false;
+
+    explicit ShapeOutput(std::pmr::memory_resource* resource = std::pmr::get_default_resource())
+        : glyphs(resource) {}
+};
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/core/script.hpp =====
+// script.hpp —— 码点 → 脚本 / 方向判定（constexpr，零数据表依赖）
+//
+// 用紧凑区间判断而不是查 detail/unicode 表：这里只需要"能区分方向与断行策略"
+// 的粗粒度分类，逐区段 if 比 256KB 区间表更快（无 cache miss）也更小。
+// 判错的代价：某个冷门文字被判成 Unknown → 走默认 LTR + 通用断行，不会崩。
+
+
+
+namespace termchart::text_shaping {
+
+constexpr Script script_of(char32_t cp) noexcept {
+    // ASCII 快速路径：绝大多数文本走这里。
+    if (cp < 0x80) {
+        const bool letter = (cp >= U'A' && cp <= U'Z') || (cp >= U'a' && cp <= U'z');
+        return letter ? Script::Latin : Script::Common;
+    }
+    if (cp >= 0x0300 && cp <= 0x036F) {
+        return Script::Inherited;
+    }
+    if (cp <= 0x02AF || (cp >= 0x1E00 && cp <= 0x1EFF) || (cp >= 0x2C60 && cp <= 0x2C7F) ||
+        (cp >= 0xA720 && cp <= 0xA7FF) || (cp >= 0xAB30 && cp <= 0xAB6F)) {
+        return Script::Latin;
+    }
+    if ((cp >= 0x0370 && cp <= 0x03FF) || (cp >= 0x1F00 && cp <= 0x1FFF)) {
+        return Script::Greek;
+    }
+    if ((cp >= 0x0400 && cp <= 0x052F) || (cp >= 0x2DE0 && cp <= 0x2DFF) ||
+        (cp >= 0xA640 && cp <= 0xA69F)) {
+        return Script::Cyrillic;
+    }
+    if (cp >= 0x0530 && cp <= 0x058F) {
+        return Script::Armenian;
+    }
+    if (cp >= 0x0590 && cp <= 0x05FF) {
+        return Script::Hebrew;
+    }
+    if ((cp >= 0x0600 && cp <= 0x06FF) || (cp >= 0x0750 && cp <= 0x077F) ||
+        (cp >= 0x08A0 && cp <= 0x08FF) || (cp >= 0xFB50 && cp <= 0xFDFF) ||
+        (cp >= 0xFE70 && cp <= 0xFEFF)) {
+        return Script::Arabic;
+    }
+    if (cp >= 0x0700 && cp <= 0x074F) {
+        return Script::Syriac;
+    }
+    if (cp >= 0x0780 && cp <= 0x07BF) {
+        return Script::Thaana;
+    }
+    if (cp >= 0x07C0 && cp <= 0x07FF) {
+        return Script::Nko;
+    }
+    if (cp >= 0x0800 && cp <= 0x083F) {
+        return Script::Samaritan;
+    }
+    if (cp >= 0x0840 && cp <= 0x085F) {
+        return Script::Mandaic;
+    }
+    if (cp >= 0x0900 && cp <= 0x097F) {
+        return Script::Devanagari;
+    }
+    if (cp >= 0x0980 && cp <= 0x09FF) {
+        return Script::Bengali;
+    }
+    if (cp >= 0x0A00 && cp <= 0x0A7F) {
+        return Script::Gurmukhi;
+    }
+    if (cp >= 0x0A80 && cp <= 0x0AFF) {
+        return Script::Gujarati;
+    }
+    if (cp >= 0x0B00 && cp <= 0x0B7F) {
+        return Script::Oriya;
+    }
+    if (cp >= 0x0B80 && cp <= 0x0BFF) {
+        return Script::Tamil;
+    }
+    if (cp >= 0x0C00 && cp <= 0x0C7F) {
+        return Script::Telugu;
+    }
+    if (cp >= 0x0C80 && cp <= 0x0CFF) {
+        return Script::Kannada;
+    }
+    if (cp >= 0x0D00 && cp <= 0x0D7F) {
+        return Script::Malayalam;
+    }
+    if (cp >= 0x0D80 && cp <= 0x0DFF) {
+        return Script::Sinhala;
+    }
+    if (cp >= 0x0E00 && cp <= 0x0E7F) {
+        return Script::Thai;
+    }
+    if (cp >= 0x0E80 && cp <= 0x0EFF) {
+        return Script::Lao;
+    }
+    if (cp >= 0x0F00 && cp <= 0x0FFF) {
+        return Script::Tibetan;
+    }
+    if ((cp >= 0x1000 && cp <= 0x109F) || (cp >= 0xA9E0 && cp <= 0xA9FF) ||
+        (cp >= 0xAA60 && cp <= 0xAA7F)) {
+        return Script::Myanmar;
+    }
+    if ((cp >= 0x10A0 && cp <= 0x10FF) || (cp >= 0x1C90 && cp <= 0x1CBF) ||
+        (cp >= 0x2D00 && cp <= 0x2D2F)) {
+        return Script::Georgian;
+    }
+    if ((cp >= 0x1100 && cp <= 0x11FF) || (cp >= 0x3130 && cp <= 0x318F) ||
+        (cp >= 0xA960 && cp <= 0xA97F) || (cp >= 0xAC00 && cp <= 0xD7FF)) {
+        return Script::Hangul;
+    }
+    if ((cp >= 0x1200 && cp <= 0x139F) || (cp >= 0x2D80 && cp <= 0x2DDF) ||
+        (cp >= 0xAB00 && cp <= 0xAB2F)) {
+        return Script::Ethiopic;
+    }
+    if ((cp >= 0x13A0 && cp <= 0x13FF) || (cp >= 0xAB70 && cp <= 0xABBF)) {
+        return Script::Cherokee;
+    }
+    if ((cp >= 0x1400 && cp <= 0x167F) || (cp >= 0x18B0 && cp <= 0x18FF)) {
+        return Script::CanadianAboriginal;
+    }
+    if ((cp >= 0x1780 && cp <= 0x17FF) || (cp >= 0x19E0 && cp <= 0x19FF)) {
+        return Script::Khmer;
+    }
+    if ((cp >= 0x1800 && cp <= 0x18AF) || (cp >= 0x11660 && cp <= 0x1167F)) {
+        return Script::Mongolian;
+    }
+    if (cp >= 0x1A00 && cp <= 0x1A1F) {
+        return Script::Buginese;
+    }
+    if (cp >= 0x1A20 && cp <= 0x1AAF) {
+        return Script::TaiTham;
+    }
+    if (cp >= 0x1B00 && cp <= 0x1B7F) {
+        return Script::Balinese;
+    }
+    if ((cp >= 0x1B80 && cp <= 0x1BBF) || (cp >= 0x1CC0 && cp <= 0x1CCF)) {
+        return Script::Sundanese;
+    }
+    if (cp >= 0x1BC0 && cp <= 0x1BFF) {
+        return Script::Batak;
+    }
+    if (cp >= 0x1CD0 && cp <= 0x1CFF) {
+        return Script::Inherited;
+    }
+    if (cp >= 0x2800 && cp <= 0x28FF) {
+        return Script::Braille;
+    }
+    if (cp >= 0x2E80 && cp <= 0x2FDF) {
+        return Script::Han;  // 部首
+    }
+    if (cp >= 0x3000 && cp <= 0x303F) {
+        return Script::Common;  // CJK 标点
+    }
+    if (cp >= 0x3040 && cp <= 0x309F) {
+        return Script::Hiragana;
+    }
+    if ((cp >= 0x30A0 && cp <= 0x30FF) || (cp >= 0x31F0 && cp <= 0x31FF)) {
+        return Script::Katakana;
+    }
+    if ((cp >= 0x3100 && cp <= 0x312F) || (cp >= 0x31A0 && cp <= 0x31BF)) {
+        return Script::Bopomofo;
+    }
+    if ((cp >= 0x3400 && cp <= 0x4DBF) || (cp >= 0x4E00 && cp <= 0x9FFF) ||
+        (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0x20000 && cp <= 0x3FFFF)) {
+        return Script::Han;
+    }
+    if (cp >= 0xA000 && cp <= 0xA4CF) {
+        return Script::Yi;
+    }
+    if ((cp >= 0xA4D0 && cp <= 0xA4FF)) {
+        return Script::Lisu;
+    }
+    if (cp >= 0xA500 && cp <= 0xA63F) {
+        return Script::Vai;
+    }
+    if (cp >= 0xA980 && cp <= 0xA9DF) {
+        return Script::Javanese;
+    }
+    if (cp >= 0xAA80 && cp <= 0xAADF) {
+        return Script::TaiViet;
+    }
+    if (cp >= 0xAA00 && cp <= 0xAA5F) {
+        return Script::Cham;
+    }
+    // 通用符号 / 标点 / 数字 / 表情：归 Common，避免被误判成某种文字的 run。
+    if ((cp >= 0x2000 && cp <= 0x27FF) || (cp >= 0x2900 && cp <= 0x2BFF) ||
+        (cp >= 0xFF00 && cp <= 0xFF65) || (cp >= 0x1F000 && cp <= 0x1FAFF)) {
+        return Script::Common;
+    }
+    return Script::Unknown;
+}
+
+constexpr bool is_rtl(Script script) noexcept {
+    switch (script) {
+        case Script::Hebrew:
+        case Script::Arabic:
+        case Script::Syriac:
+        case Script::Thaana:
+        case Script::Nko:
+        case Script::Samaritan:
+        case Script::Mandaic:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// 脚本位：给 ITextShaper::coverage() 做 O(1) 判定。Script 数量必须 < 64。
+constexpr std::uint64_t script_bit(Script script) noexcept {
+    return 1ull << static_cast<unsigned>(script);
+}
+
+inline constexpr std::uint64_t kAllScriptsCovered = ~0ull;
+
+constexpr std::string_view script_name(Script script) noexcept {
+    switch (script) {
+        case Script::Common: return "Common";
+        case Script::Inherited: return "Inherited";
+        case Script::Latin: return "Latin";
+        case Script::Greek: return "Greek";
+        case Script::Cyrillic: return "Cyrillic";
+        case Script::Armenian: return "Armenian";
+        case Script::Hebrew: return "Hebrew";
+        case Script::Arabic: return "Arabic";
+        case Script::Syriac: return "Syriac";
+        case Script::Thaana: return "Thaana";
+        case Script::Nko: return "Nko";
+        case Script::Samaritan: return "Samaritan";
+        case Script::Mandaic: return "Mandaic";
+        case Script::Devanagari: return "Devanagari";
+        case Script::Bengali: return "Bengali";
+        case Script::Gurmukhi: return "Gurmukhi";
+        case Script::Gujarati: return "Gujarati";
+        case Script::Oriya: return "Oriya";
+        case Script::Tamil: return "Tamil";
+        case Script::Telugu: return "Telugu";
+        case Script::Kannada: return "Kannada";
+        case Script::Malayalam: return "Malayalam";
+        case Script::Sinhala: return "Sinhala";
+        case Script::Thai: return "Thai";
+        case Script::Lao: return "Lao";
+        case Script::Tibetan: return "Tibetan";
+        case Script::Myanmar: return "Myanmar";
+        case Script::Georgian: return "Georgian";
+        case Script::Hangul: return "Hangul";
+        case Script::Ethiopic: return "Ethiopic";
+        case Script::Cherokee: return "Cherokee";
+        case Script::CanadianAboriginal: return "CanadianAboriginal";
+        case Script::Khmer: return "Khmer";
+        case Script::Mongolian: return "Mongolian";
+        case Script::Hiragana: return "Hiragana";
+        case Script::Katakana: return "Katakana";
+        case Script::Bopomofo: return "Bopomofo";
+        case Script::Han: return "Han";
+        case Script::Yi: return "Yi";
+        case Script::Braille: return "Braille";
+        case Script::Buginese: return "Buginese";
+        case Script::Balinese: return "Balinese";
+        case Script::Javanese: return "Javanese";
+        case Script::Sundanese: return "Sundanese";
+        case Script::Batak: return "Batak";
+        case Script::Cham: return "Cham";
+        case Script::TaiTham: return "TaiTham";
+        case Script::TaiViet: return "TaiViet";
+        case Script::Lisu: return "Lisu";
+        case Script::Vai: return "Vai";
+        case Script::Unknown: break;
+    }
+    return "Unknown";
+}
+
+// 每个 Script 必须能放进 64 位 coverage。
+static_assert(static_cast<unsigned>(Script::Unknown) < 64,
+              "Script 数量超过 64，coverage 位图会溢出——请改用 span<Script>");
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/core/script_analyzer.hpp =====
+// script_analyzer.hpp —— 段落 → run 切分（方向 + 脚本）
+//
+// 这是"整形前的分段器"，不是完整 UBA（Unicode Bidirectional Algorithm）。
+// 实现的规则足以让中英混排、中英 + 数字、简单阿语/希语段落得到正确顺序：
+//
+//   * 强 LTR 字（拉丁/希腊/西里尔/亚美尼亚/格鲁吉亚…）→ LTR；
+//   * 强 RTL 字（希伯来/阿拉伯/叙利亚/塔纳/曼达）→ RTL；
+//   * 中性（Common/Inherited/Unknown）取**两侧最近强方向**：都是 RTL 才归 RTL；
+//   * 数字（Common 子集）保持 LTR——这是实务里最常见的"阿语里的 123"；
+//   * run 内再按 script 细分，Common/Inherited 跟随前一个非 Common 脚本。
+//
+// 明确不做：嵌套括号的镜像、EN/AN 优先级、显式嵌入控制符（RLE/LRE/PDF）。
+// 这些都是完整 UBA 才需要的，终端里的实际收益远小于复杂度；真要支持，
+// 换一个 ITextShaper/分析器插件即可。
+
+
+
+namespace termchart::text_shaping {
+
+// 一个 run：码点下标半开区间 [begin, end)，方向与脚本已确定。
+struct TextRun {
+    std::size_t begin = 0;
+    std::size_t end = 0;
+    Script script = Script::Common;
+    Direction direction = Direction::LeftToRight;
+
+    [[nodiscard]] std::size_t length() const noexcept { return end - begin; }
+};
+
+// 任何输入都能切（不返回 Result）：空文本 → 空 run 列表。
+TERMCHART_API std::vector<TextRun> analyze_runs(std::span<const char32_t> text);
+
+// 段落基础方向：首个强方向字符的方向；无强字符 → LTR。
+TERMCHART_API Direction paragraph_direction(std::span<const char32_t> text);
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/core/shape_cache.hpp =====
+// shape_cache.hpp —— 字形序列缓存（LRU）
+//
+// 缓存键 = 字体链指纹 + 脚本 + 方向 + 特性位 + 码点序列。
+//
+// **为什么键里必须有字体指纹**：文档要求"字体释放时缓存自动失效"。靠"字体
+// 释放时通知缓存"是易错的（谁负责通知？释放顺序？）；把 identity 编进键，
+// 字体换了键就变了，旧条目再也命中不到，最终被 LRU 挤出——失效是**结构性的**，
+// 不依赖任何一方记得清理。purge_font 只是加速收敛，不是正确性前提。
+//
+// 值类型用 std::vector 而不是 pmr 容器：缓存是长生命周期对象，不该被某一帧的
+// arena 绑定；命中时再按调用方 resource 拷出。
+
+#include <list>
+
+
+namespace termchart::text_shaping {
+
+// 缓存值：字形序列 + 方向 + 缺字标记。
+struct CachedShape {
+    std::vector<GlyphInfo> glyphs;
+    Direction direction = Direction::LeftToRight;
+    bool missing_glyphs = false;
+};
+
+class TERMCHART_API ShapeCache {
+public:
+    explicit ShapeCache(std::size_t capacity = 1024);
+    ~ShapeCache();
+
+    ShapeCache(const ShapeCache&) = delete;
+    ShapeCache& operator=(const ShapeCache&) = delete;
+
+    // 键的稳定编码（公开 static：测试与诊断要能独立算，不靠内部状态）。
+    [[nodiscard]] static std::string make_key(const ShapeInput& input);
+
+    // 命中返回内部引用（下一次 store/find 可能使其失效，不要长期持有）；
+    // 未命中返回 nullptr 并把 misses 加一。
+    [[nodiscard]] const CachedShape* find(const ShapeInput& input);
+    void store(const ShapeInput& input, CachedShape value);
+
+    void set_capacity(std::size_t capacity);
+    [[nodiscard]] std::size_t size() const noexcept;
+    [[nodiscard]] std::size_t capacity() const noexcept;
+    [[nodiscard]] std::uint64_t hits() const noexcept;
+    [[nodiscard]] std::uint64_t misses() const noexcept;
+
+    // 主动清理某字体的全部条目（字体 unloading 时调；不调也正确）。
+    void purge_font(std::uint64_t font_identity) noexcept;
+    void clear() noexcept;
+
+private:
+    struct Entry {
+        CachedShape value;
+        std::list<std::string>::iterator lru_position;
+    };
+
+    void touch(std::list<std::string>::iterator it);
+
+    std::size_t capacity_;
+    std::unordered_map<std::string, Entry> entries_{};
+    std::list<std::string> lru_{};  // front = 最近使用
+    std::uint64_t hits_ = 0;
+    std::uint64_t misses_ = 0;
+};
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/i_text_shaper.hpp =====
+// i_text_shaper.hpp —— 整形器插件契约
+//
+// 一个 shaper 只负责"给定一个 run（方向/脚本已定）→ 字形序列"。
+// 它**不**负责：切 run（ScriptAnalyzer）、缓存（ShapeCache）、回退字体选择
+// （FontSet::resolve）。这三件事在管道里各有一处，插件不能越界。
+//
+// 为什么返回 Result 而不是裸 ShapeOutput：整形失败是真实可发生的（字体为空、
+// 内存耗尽）。文档的裸返回值会让失败退化成"空 glyphs"，调用方分不清"空文本"
+// 和"整形炸了"。fail-loud 取向见 docs/design/registry.md。
+
+
+
+namespace termchart::text_shaping {
+
+class TERMCHART_API ITextShaper {
+public:
+    virtual ~ITextShaper();
+
+    ITextShaper(const ITextShaper&) = delete;
+    ITextShaper& operator=(const ITextShaper&) = delete;
+
+    [[nodiscard]] virtual std::string_view name() const noexcept = 0;
+
+    // 支持的脚本位图（script_bit 的或）。~0ull = 兜底，什么都能接。
+    [[nodiscard]] virtual std::uint64_t coverage() const noexcept = 0;
+
+    // 整形一个 run。glyphs 必须由 alloc 分配（FrameArena / pmr pool）。
+    // 前置条件：input.fonts 非空且至少有一个有效字体。
+    [[nodiscard]] virtual Result<ShapeOutput> shape(const ShapeInput& input,
+                                                   GlyphResource* alloc) = 0;
+
+    [[nodiscard]] bool supports(Script script) const noexcept {
+        return (coverage() & script_bit(script)) != 0;
+    }
+
+protected:
+    ITextShaper() = default;
+};
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/builtin/basic_shaper.hpp =====
+// basic_shaper.hpp —— 零依赖兜底整形器（cmap + hmtx，一比一映射）
+//
+// 能力边界（诚实声明）：
+//   * 一个码点 → 一个字形，cluster 保持原码点下标；
+//   * 只用 cmap 与 hmtx：没有 GSUB（连写/形态）、没有 GPOS（mark 定位/字距）；
+//   * 组合附加符输出为**独立字形**，advance 通常为 0，靠渲染侧的"零宽叠放"
+//     落到前一格上——不是完美排版，但不会吞字；
+//   * RTL run 输出前整体反转（视觉顺序），cluster 保留逻辑下标。
+//
+// coverage = 全脚本兜底：任何插件都缺席时它必须能接住，否则终端里连
+// "把字原样显示出来"都做不到。要做真的阿语连写，注册一个 coverage 覆盖
+// Arabic 的插件即可（registry 按 coverage 优先级选择，兜底永远排最后）。
+
+
+
+namespace termchart::text_shaping {
+
+class TERMCHART_API BasicShaper final : public ITextShaper {
+public:
+    [[nodiscard]] std::string_view name() const noexcept override;
+    [[nodiscard]] std::uint64_t coverage() const noexcept override;
+    [[nodiscard]] Result<ShapeOutput> shape(const ShapeInput& input,
+                                            GlyphResource* alloc) override;
+};
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/pipeline/shape_pipeline.hpp =====
+// shape_pipeline.hpp —— 整形唯一执行入口（run 内整形 / 整段整形）
+//
+// 文档把入口定成"传入纯净 run → 吐 GlyphInfo"。真正被上层（L11 排版、L10 画布、
+// L12 图表）调用的却是**整段文本**：没人愿意先自己切 Bidi、再为每个 run 造
+// ShapeInput。所以这里给两个入口，职责不重叠：
+//
+//   shape_run  ：一个 run（方向/脚本已定）→ 选 shaper → 查缓存 → 整形 → 回写缓存；
+//   shape_text ：整段文本 → analyze_runs 切 run → 逐 run 走 shape_run → 归并。
+//
+// 归并规则（也是本文件唯一有"算法"的地方）：
+//   * cluster 统一抬成**整段码点下标**（run 内 cluster 是 run 局部，加 begin 偏移）；
+//   * 基础方向为 RTL 时**倒序拼接 run**（一级重排），run 内字形顺序由 shaper 负责；
+//   * missing_glyphs 逐 run 或累积。
+//
+// 不做的事：不选字体（FontSet 覆盖解析）、不算像素（输出是 UPEM 单位）、不换行
+// （L11 的 ILineBreakPolicy）。越过这三条，整形层就会开始依赖上层策略。
+
+
+
+namespace termchart::text_shaping {
+
+// 单个 run 整形。
+//   cache 可为 nullptr（不做缓存）；arena 可为 nullptr（用默认 pmr 资源）。
+// 空文本 → 成功的空输出（不是错误）；fonts 为空/未设 → InvalidArgument。
+// shaper 返回的错误原样上抛：插件失败是 bug，不用"退回 basic"掩盖。
+[[nodiscard]] TERMCHART_API Result<ShapeOutput> shape_run(const ShapeInput& input,
+                                                          ShapeCache* cache = nullptr,
+                                                          GlyphResource* arena = nullptr);
+
+// 整段文本整形（一次调用出全部字形，按视觉顺序）。
+//   features 透传给每个 run；clusters 语义由 shaper 负责（这里恒为 1 码点 1 cluster）。
+[[nodiscard]] TERMCHART_API Result<ShapeOutput> shape_text(std::span<const char32_t> text,
+                                                           const font::FontSet& fonts,
+                                                           ShapeCache* cache = nullptr,
+                                                           GlyphResource* arena = nullptr,
+                                                           std::uint32_t features = 0);
+
+// 字形序列的总步进（UPEM 单位，含 advance_x 之和）。排版层算行宽用。
+[[nodiscard]] TERMCHART_API std::int64_t total_advance_units(const ShapeOutput& output) noexcept;
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/shaper_registry.hpp =====
+// shaper_registry.hpp —— 整形器注册表（与全库 registry 同构）
+//
+// 模型与 docs/design/registry.md 一致：
+//   * instance() 是 function-local static；
+//   * 注册的唯一安全时机是"任何整形发生之前"，freeze() 之后 add() 返回 false；
+//   * 内置 BasicShaper 永远在链尾且 coverage = all，保证"插件全缺也能出字"；
+//   * 选择顺序 = 注册顺序（先注册优先级高），不是"最后注册覆盖"。
+//
+// 为什么不自动静态注册：C++ 的跨 TU 静态初始化顺序不确定，sparkline 那种
+// 玩法会让"basic 还没构造就有人查表"。显式 add() + freeze() 是可预测的。
+
+
+
+namespace termchart::text_shaping {
+
+class TERMCHART_API ShaperRegistry {
+public:
+    static ShaperRegistry& instance();
+
+    // nullptr 或已冻结 → false（不抛异常：注册失败是可诊断的部署问题）。
+    bool add(std::unique_ptr<ITextShaper> shaper);
+
+    // 按注册顺序选第一个支持该脚本的；都不支持 → 内置 basic（非空）。
+    [[nodiscard]] ITextShaper* select(Script script) noexcept;
+
+    [[nodiscard]] std::vector<std::string> names() const;
+    [[nodiscard]] std::size_t size() const noexcept;
+
+    [[nodiscard]] bool frozen() const noexcept;
+    void freeze() noexcept;
+
+    // 清掉所有插件、恢复内置 basic、解冻。只给测试与"重配置"用。
+    void reset() noexcept;
+
+private:
+    ShaperRegistry();
+    void ensure_basic();
+
+    std::vector<std::unique_ptr<ITextShaper>> shapers_{};
+    bool frozen_ = false;
+};
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/plugin/shaper_plugin.hpp =====
+// shaper_plugin.hpp —— 从动态库装载 L08 整形器插件（可选能力）
+//
+// 为什么放在 L19 而不是 L08：text_shaping(L8) 不能依赖 plugin(L19)，而"打开
+// 动态库"是宿主侧行为，天然属于插件层。L08 只认 ITextShaper 抽象——静态链接的
+// 插件同样走 ShaperRegistry::add，本文件只是给"编译成 .so 塞给注册表"补上
+// 装载这一步（多层扩容结构文档 §2.3）。
+//
+// 生命周期是本文件唯一真正要小心的地方：整形器实例的**代码**在动态库里。
+// 若只把裸指针塞进注册表、随后卸载库，下一次 shape() 就是跳到已卸载的地址。
+// 因此装载时用 PinnedShaper 包一层：它持有 shared_ptr<DynamicLibrary>，析构
+// 顺序保证"先销毁实例、再卸载库"（见 shaper_plugin.cpp）。
+//
+// ABI 约定：入口符号返回宿主与插件**同编译器/同运行库**构造的对象。跨 ABI
+// （不同 STL 版本、不同异常模型）不承诺兼容——与 plugin/manifest 的约定一致。
+
+
+
+namespace termchart::plugin {
+
+// 插件必须导出的入口：返回**堆上新实例**（宿主接管所有权），不得返回 nullptr。
+inline constexpr const char* kShaperEntrySymbol = "termchart_shaper_entry";
+
+// 装载结果：装饰性信息，宿主可据此日志/诊断。
+struct ShaperPluginInfo {
+    std::string name;
+    std::uint64_t coverage = 0;
+};
+
+// 打开库 → 取入口 → 包成 PinnedShaper → 注册进注册表。
+// 错误：空路径/打不开 → PlatformError；库内无入口符号 → Unsupported；
+//       入口返回 nullptr → InvalidArgument；注册表已冻结 → NotInitialized。
+[[nodiscard]] TERMCHART_API Result<ShaperPluginInfo> load_shaper_plugin(
+    std::string_view library_path, text_shaping::ShaperRegistry& registry);
+
+}  // namespace termchart::plugin
 
 // ===== include/termchart/widget/data_table.hpp =====
 // data_table.hpp —— 无状态即时表格控件

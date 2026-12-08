@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <string_view>
 
-#include "termchart/data/column_profile.hpp"
+#include "termchart/data/frame/column_profile.hpp"
 #include "termchart/export.hpp"
 
 namespace termchart::autoviz {

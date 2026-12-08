@@ -21,9 +21,9 @@
 #include <vector>
 
 #include "termchart/core/point.hpp"
-#include "termchart/data/aggregate.hpp"
-#include "termchart/data/ohlc.hpp"
-#include "termchart/data/rolling.hpp"
+#include "termchart/data/series/aggregate.hpp"
+#include "termchart/data/series/ohlc.hpp"
+#include "termchart/data/series/rolling.hpp"
 #include "termchart/ingest/parsers/csv.hpp"
 #include "termchart/math/signal/fft.hpp"
 #include "termchart/math/interpolate/interpolate.hpp"

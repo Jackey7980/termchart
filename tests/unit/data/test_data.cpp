@@ -6,11 +6,13 @@
 //
 // 历史：2026-10-21 随模块从 util/data 上移至 data（L4），命名空间
 // termchart::util::data → termchart::data。
-#include "termchart/data/aggregate.hpp"
-#include "termchart/data/fill_missing.hpp"
-#include "termchart/data/ohlc.hpp"
-#include "termchart/data/resample.hpp"
-#include "termchart/data/rolling.hpp"
+#include "termchart/data/creation/create.hpp"
+#include "termchart/data/ops/reduce.hpp"
+#include "termchart/data/series/aggregate.hpp"
+#include "termchart/data/series/fill_missing.hpp"
+#include "termchart/data/series/ohlc.hpp"
+#include "termchart/data/series/resample.hpp"
+#include "termchart/data/series/rolling.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -380,5 +382,58 @@ TEST_CASE("data::rolling::differential O(N) vs naive（2026-10-22 重写）") {
             }
         }
     }
+}
+
+// ── 新旧融合：series 层的 DataArray 入口与 vector 入口共用同一份算法 ─────────
+TEST_CASE("data::series 数组入口（与 vector 入口同源）") {
+    // fill_missing：数组入口就地填充，结果与 vector 入口逐值一致
+    std::vector<double> v{1.0, std::nan(""), 3.0, std::nan(""), 5.0};
+    const auto n_vec = fill_missing(v, FillStrategy::ForwardFill);
+
+    DataArray<f64, 1> a = from_list<f64>({1.0, std::nan(""), 3.0, std::nan(""), 5.0});
+    const auto n_arr = fill_missing(a, FillStrategy::ForwardFill);
+    CHECK(n_arr == n_vec);
+    for (std::size_t i = 0; i < 5; ++i) {
+        CHECK(a.data()[i] == v[i]);
+    }
+
+    // 切片视图（步长 2）就地填充：只动视图内元素
+    std::vector<double> buf{1.0, 99.0, std::nan(""), 99.0, 3.0};
+    auto view = DataArray<f64, 1>::borrow(buf.data(), Shape<1>{3}, Stride<1>{2});
+    CHECK(fill_missing(view, FillStrategy::ForwardFill) == 1);
+    CHECK(buf[2] == 1.0);
+    CHECK(buf[1] == 99.0);
+
+    // drop / count 的数组入口
+    const DataArray<f64, 1> d = from_list<f64>({1.0, std::nan(""), 3.0});
+    CHECK(count_missing(d) == 1);
+    const auto kept = drop_missing(d);
+    CHECK(kept.size() == 2);
+    CHECK(kept.data()[1] == 3.0);
+
+    // rolling / ema 数组入口：与 vector 入口逐值一致，且支持非连续视图
+    DataArray<f64, 1> r = from_list<f64>({1.0, 2.0, 3.0, 4.0, 5.0});
+    const auto rv = rolling(std::vector<double>{1, 2, 3, 4, 5}, RollingStat::Mean, {3});
+    const auto ra = rolling(r, RollingStat::Mean, {3});
+    REQUIRE(ra.size() == rv.size());
+    for (std::size_t i = 0; i < ra.size(); ++i) {
+        if (std::isnan(rv[i])) {
+            CHECK(std::isnan(ra.data()[i]));  // 窗口未满的位置两侧都必须 NaN
+        } else {
+            CHECK(ra.data()[i] == doctest::Approx(rv[i]));
+        }
+    }
+
+    const auto ev = ema(std::vector<double>{1, 2, 3, 4, 5}, 3);
+    const auto ea = ema(r, 3);
+    REQUIRE(ea.size() == ev.size());
+    for (std::size_t i = 0; i < ea.size(); ++i) {
+        CHECK(ea.data()[i] == doctest::Approx(ev[i]));
+    }
+    // DataView ↔ DataArray 零拷贝互操作：旧表层的列能直接喂新层 reducer
+    const double col[3] = {1.0, 2.0, 3.0};
+    const DataView dv{col, 3};
+    CHECK(sum(dv.as_array()) == doctest::Approx(6.0));
+    CHECK(as_view(r).size == 5);
 }
 
