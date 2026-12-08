@@ -13,12 +13,13 @@
 3. **规格以 `结构.md` 为准**：本文件只回答"什么时候做、按什么顺序做"，不重复回答"做成什么样"。文件清单、层号、依赖、职责一律查 `结构.md`。
 4. **生成物禁手改**：`结构.md` 附一/附四、`docs/reference/module_matrix.md`、`single_include/`、`tests/golden/` 全部由脚本生成，改了生成器必须重跑。
 5. **修订流程**：调整计划走 PR，在本文件顶部 `CHANGELOG` 记录一行，不直接改勾选状态以外的东西。
-6. **勾选清单是阶段规划快照，按代码实证滚动校正**：历史阶段 0–8 的多数 `[ ]` 已被后续修订覆盖而漏勾。2026-11-10 补勾 10 项；2026-11-13 复核 29 条（当时判 7 条真缺口）；2026-11-16 再按代码 + 构建实证逐条重判，绝大部分改勾。判断「做没做」一律以代码 + 修订记录最新行 + `docs/reference/{backlog,quality_todo,hevc_engineering_roadmap}.md` 为准，不按未勾选数量推断进度。**2026-11-17 收口**：阶段 9 HEVC **B 片 GOP=3 已落地**（L0/L1 各 1 帧、POC 重排、merge 含 combined bi-pred），`verify_hevc_bslice.py` 全形态 recon==dec；**混合 B AMVP（非 merge 路径）标记为 WONTFIX/Backlog**：跨 POC 候选推导精度未收敛，默认 merge-only，不阻塞后续工作。下一步按用户拍板启动 AV1 第一阶段最小纵切（8-bit 4:2:0 / 8×8 DC / DCT8 / OBU+IVF / 测试期 dav1d 对拍）；范围与暂缓项见 `docs/reference/backlog.md` 第八节。此前缺口（bench_raster、集成三测、interaction>graph、app 三测、Rust/Java 桥、1/4 插值、多参考帧）均已补齐。
+6. **勾选清单是阶段规划快照，按代码实证滚动校正**：历史阶段 0–8 的多数 `[ ]` 已被后续修订覆盖而漏勾。2026-11-10 补勾 10 项；2026-11-13 复核 29 条（当时判 7 条真缺口）；2026-11-16 再按代码 + 构建实证逐条重判，绝大部分改勾。判断「做没做」一律以代码 + 修订记录最新行 + `docs/reference/{backlog,quality_todo,hevc_engineering_roadmap}.md` 为准，不按未勾选数量推断进度。**2026-11-17 收口**：阶段 9 HEVC **B 片 GOP=3 已落地**（L0/L1 各 1 帧、POC 重排、merge 含 combined bi-pred），`verify_hevc_bslice.py` 全形态 recon==dec；**混合 B AMVP（非 merge 路径）标记为 WONTFIX/Backlog**：跨 POC 候选推导精度未收敛，默认 merge-only，不阻塞后续工作。下一步按用户拍板启动 AV1 第一阶段最小纵切（8-bit 4:2:0 / 8×8 DC / DCT8 / OBU+IVF / 测试期 dav1d 对拍）；范围与暂缓项见 `docs/reference/backlog.md` 第八节。此前缺口（bench_raster、集成三测、interaction>graph、app 三测、Rust/Java 桥、1/4 插值、多参考帧）均已补齐。2026-11-25 起 AV1 阶段 1–8 陆续推进（变换/量化、帧内、帧间、deblock/CDEF/LR 均有逐像素 PASS 记录），具体剩余项以 `docs/reference/backlog.md` 第八节为准；阶段 10（终端 UI 运行时）已开工，阶段 9 HEVC 的 WONTFIX 冻结项不变。
 
 ### 修订记录
 
 | 日期 | 变更 | 影响阶段 |
 | --- | --- | --- |
+| 2026-12-08 | **门面文档真值同步 + 全量构建零警告**。① 按源码普查 + 全量实跑同步 `README.md` / `README_zh.md` / `CODEBUDDY.md` / 本文件「一、项目现状」/ `capability_matrix.md` / `quality_todo.md` / `backlog.md`：当前 **564 头（35 模块 + `detail/`）/ 441 cpp / 88 示例 / 232 测试源 / 37 GUI 头**，`ctest` **96/96**、doctest **1680 用例 / 439537 断言**、`check_all` **601 头独立编译**全绿；旧口径（416/399、87、95/95、1494 例）一律标为历史。② 修掉全量编译的 8 处 AV1 `-Wsign-conversion` 警告（range_split 参数、RDO/ME 的 stride 与索引统一转 `size_t`），把 `proxy::resolve` 坏环境变量的预期 WARN 用 `capture_log` 收进断言，stdout/stderr 不再漏日志；`--clean-first` 全量重编 **0 warning / 0 error**。③ 开发者 CLI（doctor/init/add/vendor）落地并接进 `check_all`，新增 `docs/guide/termchart_cli.md`。 | 全部 |
 | 2026-12-06 | **新增阶段 10：终端 UI 运行时（对齐 Textual 的功能缺口，按架构翻译落地）**。先按源码实证盘点 `widget/`（已有 reactive/style_sheet/grid/dock/scroll/controls 四件/三主题）、`app/`（已有 Loop/Animation/PostQueue/Headless）、`interaction/`（已有 Dispatcher/focus/hit_test/图表交互）、`term/`（已有 clipboard/hyperlink/capabilities），确认真实缺口是「retained UI 运行时 + 声明式样式」而不是控件数量；按 P0（定时器、suspend、控件四件、Markdown、Screen/Modal/Toast、选区+复制）与 P1（两阶段路由+生命周期、Worker、DataTable/Tree/TextArea、bind+animate、CSS 子集+fr、Pilot）两组共 12 项写入阶段详情。明确不做 `textual serve`/热重载 Devtools/ARIA，避免把自己改成第二个 Textual。 | 10 |
 | 2026-11-17 | **HEVC B 片收口冻结 + AV1 第一阶段开工**。① B 片 GOP=3 重排（I0 P2 B1 P4 B3…）、POC=显示序号×2、SPS/VPS `max_num_reorder_pics=1`、slice header 的 l1 计数与 `mvd_l1_zero_flag`、B CU bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全部 `neq=0`，slice_type 序列断言通过。② **冻结**：混合 B AMVP（merge/AMVP 混用）因跨 POC 候选推导精度未收敛，标记 WONTFIX/Backlog，默认 merge-only（含 combined bi-pred），`EncodeOptions::hevc_b_amvp` 仅作实验开关，不阻塞 AV1。③ **AV1 拍板**：先 8-bit 4:2:0；运行期零依赖，dav1d 仅测试期引入；阶段目标 = 「8×8 帧内块经 dav1d 真解出且 recon==dec」；暂缓项（56 细角度/CFL/Warp/OBMC/CDEF/LR 等）全列 `docs/reference/backlog.md` 第八节。 | 9 / 新阶段 |
 | 2026-11-16 | **HEVC 多参考帧（L0 双参考）收口 + GUI theme 首尾修复**。① **首尾**：`test_gui_stack.cpp` 的 Button 像素采样点从居中 label 字形上挪到左上内部 (5,5)——其他 Agent 把字体策略改成"ASCII 也走系统 TTF"，字形落到采样点导致误判；实现无 bug，测试语义更新后 gui_stack 25/25。② **多参考**：`EncodeOptions::hevc_multi_ref`（默认 false，整数/亚像素基线字节不变）；L0 = [POC-1, POC-2]，SPS/VPS `max_dec_pic_buffering_minus1` 2、RPS 两负参考、`num_ref_idx_l0_default_active_minus1=1`；`inter_coding` 加 `derive_merge_candidates_ex` / `derive_amvp_candidates_ex`（merge 带 ref_idx 直接复制不缩放，AMVP 只取同 ref 邻居，空列表退化零 MV 默认候选）；活动发射路径在 mvd 前发 `ref_idx_l0` ctx bin；DPB 两帧滚动。③ **关键 bug**：初版 ref=1 永不参与（AMVP 空列表被 `continue` 跳过），补零 MV 默认候选后 cycle2 亮度交替形态 ref=1 占 **85.7%**，码率 **4696→1345 B（−71.4%）**——证明非"空壳语法"。④ **验证**：新门禁 `tools/verify_hevc_multiref.py`（quick + 全量 12/12，RPS 断言 + ref_idx 选中率 + 码率收益）接 CI；新增 `test_hevc_multiref.cpp` 4 单测；`trace_headers` 实证 `num_negative_pics=[1,2,2,...]`。⑤ **双向 B 片仍未做**：真正的 L1 前向参考必须引入 GOP 帧重排（编码顺序≠显示顺序）与 POC 管理重构，是独立大工程，如实标注未做。`check_all` 全绿、`ctest` 95/95、doctest 1494/1494、single_include 已重生成。 | 9 |
@@ -102,10 +103,11 @@
 
 ## 一、项目现状
 
-**一句话**（2026-11-16 复核，覆盖 2026-10-21 旧口径）：规格完备；**L0–L22 全部 31 个模块 + 横切 `detail/` 都有真实实现**
+**一句话**（2026-12-08 复核，覆盖 2026-11-16 旧口径）：规格完备；**L0–L22 全部 35 个模块 + 横切 `detail/` 都有真实实现**
 ——阶段 5–7 已把曾经的零代码空洞 `dsl` / `widget` / `plugin` / `app` 全部填上；此后又新增
-`math3d` / `chart3d` / `network` / `math4d` / `chart4d` / `math` / `io` / `data` 等模块。
-实测 **416 头 / 369 cpp / 87 示例 / 204 测试源 / 37 GUI 头**（另 `include/termchart/gui/` 4 头）。
+`math3d` / `chart3d` / `network` / `math4d` / `chart4d` / `math` / `io` / `data` / `autoviz` /
+`media` / `font` / `text_shaping` 等模块（原 `image` 已收进 `media/image`）。
+实测 **564 头 / 441 cpp / 88 示例 / 232 测试源 / 37 GUI 头**（另 `include/termchart/gui/` 4 头）。
 3D/4D 散点曲面、PDF/EPS 导出、数据处理层、BMP/JPEG/GIF/WebP 解码、自主 TTF、Python 桥、
 WASM 真编译、HEVC 1/4 像素插值 + 双参考前向 P 帧 + DBF/SAO/约束式 RDO 均已落地；
 真缺口见 `docs/reference/backlog.md` 第七节。
@@ -115,18 +117,19 @@ WASM 真编译、HEVC 1/4 像素插值 + 双参考前向 P 帧 + DBF/SAO/约束�
 `Scene → Canvas` 出真图，外观由 golden `scene_raster/basic.txt` 锁住。
 
 > ⚠️ 读进度的正确姿势：**本小节（「一、项目现状」）历史上多次落后于真实状态**
-> （本行往上那段"L17–L20 是零代码空洞"就是 2026-10-11 的旧文，已于 2026-10-13 改写）。
+> （"L17–L20 零代码空洞"、416/87/95 等旧口径均已按 2026-12-08 实证改写）。
 > 唯一可信的进度来源是下方 **「修订记录」表的最新一行** + 各阶段的勾选清单；
 > 数字口径以 `docs/reference/capability_matrix.md` 开篇为准。
 
 - 已完成：`结构.md` 已定义 22 个模块（L0–L21）、三条渲染路径、三物种后端、注册表语义、完整测试/文档/工具链。
 - 已落地模块真实代码量（include/ + src/ 的 cpp+hpp，排除生成物 `detail/`，单位行）：`graph` 2467 · `term` 1480 · `backend` 1134 · `util` 1192 · `core` 1175 · `interaction` 814 · `render` 721 · `raster` 689 · `color` 674 · `chart` 577 · `protocol` 537 · `layout` 467 · `scale` 449 · `canvas` 614 · `scene` 399 · `api` 366 · `document` 271 · `image` 157（header-only）。**生成代码 0 行**：**五个**生成器产物（unicode / grapheme / braille / **turbo** / module_graph）落在 `detail/` 不参与此统计，未灌入主源树（`detail/` 合计 2209 行，含 `ansi_tables`/`sixel_table`/`sort_network` 三份手写表）；`assets/colormaps/turbo.dat` 是数据而非代码。
 - 桩标记扫描（5 处，均为文档化占位，非隐藏空函数）：`scene_renderer.cpp`（**仅剩 ImageOp**——Scene 里没有像素数据）、`layout/internal.hpp`（占位级线/网格/刻度字符）、`canvas.cpp` / `api/quick.cpp`（宽字符续接占位，属正常渲染逻辑）、`core/error.cpp`（"not implemented yet" 为不支持操作的报错文案）。**R12 收口后 `kStrokeChar = U'*'` 已从代码中删除**，描边改走真 braille 子像素。**已澄清一处误报**：`graph/wiregrid.cpp` 是**真的占用栅格**（被 `route_edges` 消费、有原子占用语义与测试），此前的"占位"是关键词误读。崩溃桩扫描（`std::terminate` / `abort` / `assert(false)`）**无异常**，仅注册表查不到时 `return nullptr`，属正常 not-found 返回。
-- 验证状态（截至 2026-11-16 三轮收口，最新一轮全量）：`check_layers.py` 通过；
+- 验证状态（截至 2026-12-08 全量复核）：`check_layers.py` 通过；
   `check_header_only.py` 通过；生成物 `--check` 一致（结构.md / module_matrix / unicode /
   grapheme / braille / turbo / dsl_samples / fixtures / single_header 无 diff）；
-  **`ctest` 95/95 全绿**；**doctest 1494 用例 / 267222 断言全绿**；golden 14 份；
-  fuzz 8 个目标 `--self-test` 全绿；`check_all` **453 头独立编译**通过；shared 构建链接通过。
+  **`ctest` 96/96 全绿**；**doctest 1680 用例 / 439537 断言全绿**；golden 14 份；
+  fuzz 8 个目标 `--self-test` 全绿；`check_all` **601 头独立编译 + CLI 回归**通过；shared 构建链接通过；
+  `--clean-first` 全量重编 **0 warning / 0 error**（AV1 的 8 处 `-Wsign-conversion` 已修）。
   HEVC 真解码门禁（TU/自动档/transform_skip/DBF/SAO/RDO/帧间/亚像素/多参考）与 WASM 真编译均已进 CI。
   当前真实能力、示例索引与规格差距总览见手写文档 `docs/reference/capability_matrix.md`。
   历史数字（10/10、16/16、…、65/65、855 用例等）均为历史快照，不再引用。
@@ -141,7 +144,7 @@ WASM 真编译、HEVC 1/4 像素插值 + 双参考前向 P 帧 + DBF/SAO/约束�
   此前 6 条缺口（1/4 插值、bench_raster、roundtrip/headless + bench_diff、interaction>graph、
   app 三测、Rust/Java 桥）与多参考帧已于同日全部补齐。`termchart_gui` 平行栈、`graph` 全部图种、
   `18_uml_sequence` 示例均**已落地**（此处为过时快照，已按实证核销）。
-  **规格差距量化**：`include/termchart/` 实测 **416 头**，规划名与现名差异（如 `api/quick_*` →
+  **规格差距量化**：`include/termchart/` 实测 **564 头**（2026-12-08 重数），规划名与现名差异（如 `api/quick_*` →
   `api/quick.hpp`、`gen_colormap.py` → `gen_turbo_*.py`）已在各阶段勾选行注明，非功能缺口；
   `tests/fixtures/` **7 份夹具全部补齐**。
 - **已落地但曾在本清单里**（2026-10-13 核销）：`dsl`（14/14 文件 + 4 方言 + fuzz/bench）、
@@ -434,7 +437,7 @@ core → util/color → term(RAII) → render(renderer/sgr/diff) → api/quick
 - [x] `tools/` 生成器：`gen_golden.py` / `gen_gallery.py` / `gen_api_docs.py` / `gen_single_header.py` / `gen_fixtures.py` / `gen_dsl_samples.py` / `gen_png_samples.py` / `gen_module_graph.py` 均落地（`gen_colormap.py` 按现名未建；色表由 `gen_turbo_dat.py` + `gen_turbo_table.py` 生成，功能覆盖）
 - [x] `Doxyfile` + `mkdocs.yml`
 - [x] `.github/workflows/`：`ci.yml`（含 sanitizers / tsan / coverage / wasm / shared / encoder-cert 等 job）+ `release.yml` + `docs.yml`；fuzz 走独立 `fuzz` 预设、license 走 `check_license.sh`（无独立 workflow 文件，功能已覆盖）
-- [x] `examples/` 已补齐到 **87 个源**（规格 01–59 + 扩展 60–85 + wasm），全部进 ctest
+- [x] `examples/` 已补齐到 **88 个源**（规格 01–59 + 扩展 60–85 + 阶段 10 UI + wasm），全部进 ctest
 - [x] `LICENSES/` + `assets/`：`assets/colormaps/turbo.dat` + `assets/maps/{world,cn,cities}.json` 均已落地并分发；logo/banner 未建（非功能缺口）
 - [x] 根目录文档全部落地：`README.md` `README_zh.md` `CHANGELOG.md` `CONTRIBUTING.md` `CODE_OF_CONDUCT.md` `AUTHORS.md` `ABI_POLICY.md` `ERROR_POLICY.md` `SECURITY.md` `AGENTS.md` + `Doxyfile` / `mkdocs.yml` / `vcpkg.json` / `conanfile.txt`（实测齐备）
 
