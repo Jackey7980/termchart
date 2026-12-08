@@ -124,3 +124,6 @@ CMakeUserPresets.local.json
 /worktree-backup.tar.gz
 /worktree-backup.sha256
 /worktree-backup-manifest.txt
+
+# termchart-cli 运行日志（doctor/init/add/vendor 自动写到目标目录）
+/.termchart/

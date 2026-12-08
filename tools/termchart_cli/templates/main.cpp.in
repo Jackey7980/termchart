@@ -1,0 +1,35 @@
+// @@NAME@@ —— 由 termchart-cli 生成的起点。
+//
+// 把下面的 sin(x) 换成你自己的数据即可。注意这里有两条独立出口：
+// 渲染（renderer）与写 stdout（api::write_stdout）是分开的，所以这段代码
+// 在 CI / 重定向到文件时同样能跑（不会因为不是 tty 就罢工）。
+#include <cmath>
+#include <utility>
+
+// 接入方式决定 include 形态：单头分发只有 termchart.hpp 一个文件，
+// 源码接入则走分模块头（编译更快，也只暴露用到的那部分）。
+@@INCLUDES@@
+
+int main() {
+    termchart::api::init_core();
+
+    termchart::canvas::Canvas canvas(78, 22);
+
+    termchart::chart::LineChart chart;
+    chart.set_title("sine wave");
+
+    termchart::chart::Series series;
+    series.name = "sin(x)";
+    series.color = termchart::Color::ansi16(2);
+    for (int i = 0; i <= 120; ++i) {
+        const double x = static_cast<double>(i) / 12.0;
+        series.points.push_back(termchart::Point{x, std::sin(x)});
+    }
+    chart.add_series(std::move(series));
+    chart.draw({canvas});
+
+    termchart::render::Renderer renderer;
+    termchart::api::write_stdout(renderer.render_full(canvas.to_buffer()));
+    termchart::api::flush_stdout();
+    return 0;
+}

@@ -7,6 +7,12 @@
     python tools/setup_env.py --profile minimum --check-only
     python tools/setup_env.py --features core,build,capi,cjk --probe
 
+    # 开发者工具链子命令（termchart_cli 包，完整说明见 docs/guide/termchart_cli.md）
+    python tools/setup_env.py doctor                # 体检：编译器 C++20 / CMake / 终端能力
+    python tools/setup_env.py init my-chart         # 空目录 → 能编译的起步项目
+    python tools/setup_env.py add                   # 把 termchart 接进当前工程（备份 + dry-run）
+    python tools/setup_env.py vendor third_party/termchart   # 取单头文件
+
 档位：minimum / standard / developer / all / custom。
 --elevate 在 Windows 走 PowerShell Start-Process -Verb RunAs，在 Unix 走 sudo。
 安装成功后默认把 PATH / QTDIR / EMSDK / TERMCHART_CAPI_* 持久化到**用户级**环境
@@ -937,7 +943,34 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+CLI_SUBCOMMANDS = ("doctor", "init", "add", "vendor")
+
+
+def _maybe_run_cli(argv: Sequence[str]) -> Optional[int]:
+    """argv 首个 token 命中开发者工具链子命令时转交，返回 None 表示走原流程。
+
+    为什么放在 setup_env.py 而不是另起入口：用户已经习惯 `python tools/setup_env.py`，
+    多一个入口就多一次"我该跑哪个"的困惑。`setup_env.py` 仍是唯一入口。
+    """
+    if not argv or argv[0] not in CLI_SUBCOMMANDS:
+        return None
+    tools_dir = str(Path(__file__).resolve().parent)
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    try:
+        from termchart_cli.cli import main as cli_main
+    except ImportError as exc:  # 目录被单独拷走时给出可执行提示，不抛栈
+        print(f"{PREFIX} 无法加载 termchart_cli（{exc}）：确认 tools/termchart_cli/ 与本脚本在同一目录",
+              file=sys.stderr)
+        return 2
+    return cli_main(list(argv))
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    effective = list(sys.argv[1:] if argv is None else argv)
+    cli_code = _maybe_run_cli(effective)
+    if cli_code is not None:
+        return cli_code
     args = parse_args(argv)
     state = State(os_name=platform.system(), arch=platform.machine())
     if args.elevate and not is_admin():

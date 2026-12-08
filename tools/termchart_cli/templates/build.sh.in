@@ -1,0 +1,18 @@
+#!/usr/bin/env sh
+# @@NAME@@ —— 由 termchart-cli 生成的一键构建脚本（Linux / macOS）
+set -eu
+cd "$(dirname "$0")"
+
+GEN=""
+if command -v ninja >/dev/null 2>&1; then
+    GEN="-G Ninja"
+fi
+
+if [ ! -d build ]; then
+    # shellcheck disable=SC2086
+    cmake -S . -B build $GEN
+fi
+
+cmake --build build --parallel
+
+printf '\n构建完成。运行：\n    ./build/@@NAME@@\n'
