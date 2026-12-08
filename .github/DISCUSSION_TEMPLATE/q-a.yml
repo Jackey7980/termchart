@@ -1,0 +1,43 @@
+name: 提问
+description: 编译、用法、终端显示等具体问题
+title: "[Q&A]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **收工门（请务必留意）**：本仓库任何改动的合入门槛是——`ctest --preset ninja` 全绿并写具体数字、`check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）、全量重编 0 warning、生成物只重跑生成器、进度同步 `ROADMAP.md` 修订记录与 `CHANGELOG.md`、汇报诚实（未跑的检查写明「未跑」及原因）。详见 [CONTRIBUTING.md](https://github.com/Jackey7980/termchart/blob/master/CONTRIBUTING.md)。提问无需全跑，但请对照第 1 条先自查版本与复现命令。
+  - type: markdown
+    attributes:
+      value: |
+        先搜索本分类，很多问题已有答案。报告编译/显示异常时请给具体版本与原始日志，
+        不要只写“跑不起来”。
+
+  - type: textarea
+    id: question
+    attributes:
+      label: 问题
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / commit
+      placeholder: 例如 7e13e80、v0.7.0 或 GitHub Pages 在线编辑器
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: 已尝试过什么
+      description: 包括搜过的文档章节、试过的命令与结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: detail
+    attributes:
+      label: 环境与原始输出
+      description: 系统/编译器/终端程序/颜色深度，以及完整报错或截图，render 代码块可保留原始字节

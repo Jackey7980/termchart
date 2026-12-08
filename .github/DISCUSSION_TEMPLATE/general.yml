@@ -1,0 +1,21 @@
+name: 通用讨论
+description: 不属于提问、提案或展示的交流
+title: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **收工门（请务必留意）**：本仓库任何改动合入前必须过——`ctest --preset ninja` 全绿并写具体数字、`check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）、全量重编 0 warning、生成物只重跑生成器、进度同步 `ROADMAP.md` 修订记录与 `CHANGELOG.md`、汇报诚实（未跑的检查写明「未跑」及原因）。详见 [CONTRIBUTING.md](https://github.com/Jackey7980/termchart/blob/master/CONTRIBUTING.md)。
+  - type: textarea
+    id: topic
+    attributes:
+      label: 话题
+    validations:
+      required: true
+
+  - type: markdown
+    attributes:
+      value: |
+        具体用法问题请用 Q&A 模板；新功能设想请用 Ideas 模板；
+        展示作品请用 Show and tell 模板。缺陷请开 Issue 而不是在这里讨论。
