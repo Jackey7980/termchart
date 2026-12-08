@@ -121,7 +121,7 @@ mean/sum/stddev/min/max/median，右对齐或居中；`ema(values, window)` 是�
   报错**，任何一行都继续读。适合 AutoViz 的"地狱级脏表"入口。
 
 ```cpp
-#include "termchart/data/dataframe.hpp"
+#include "termchart/data/frame/dataframe.hpp"
 
 const auto f = termchart::data::parse_dataframe(csv_text);   // 不返回 Result，永不失败
 for (std::size_t c = 0; c < f.columns.size(); ++c) {
