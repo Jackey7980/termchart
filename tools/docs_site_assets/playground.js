@@ -55,17 +55,6 @@ const state = {
   prebuilding: false,
 };
 
-// Emception 内核不可重入：预热、后台预编译、手动编译、运行 wasm 都从同一个
-// worker 进出，两个 em.run 同时在飞会直接 wasm trap（RuntimeError: unreachable）。
-// 典型触发：切到示例 02 后后台正在预编译，用户立刻点「编译并运行」。
-// 所有工具调用统一排队，任一时刻只允许一个 em.run。
-let emTail = Promise.resolve();
-function emRun(tool, args) {
-  const result = emTail.then(() => state.em.run(tool, args));
-  emTail = result.then(() => undefined, () => undefined);
-  return result;
-}
-
 /* ---------------------------------------------------------------- ANSI → HTML */
 
 const PALETTE = ['#3f444a', '#ff5f56', '#5af78e', '#f3f99d', '#57c7ff', '#ff6ac1', '#9aedfe', '#f1f1f0'];
@@ -300,15 +289,16 @@ async function warmup() {
   await ensureSdk();
   await loadCoveredHeaders();
   setStatus('预热编译器…');
-  await emRun(CLANG, [CLANG, '--version']);
+  await state.em.run(CLANG, [CLANG, '--version']);
   setStatus('预热链接器…');
-  await emRun(LLD, [LLD, '--version']);
-  // 不再生成 PCH：编译统一走 em++ driver（自带正确的异常模型），
-  // 手搓 clang 的 PCH 方案会让 02 这类示例在运行期 wasm trap。
-  setStatus('合并静态库…');
-  await buildCombinedLib();
+  await state.em.run(LLD, [LLD, '--version']);
+  // 编译统一走 em++ driver：它自带正确的异常模型与 sysroot。手搓 clang -cc1
+  // 开 -fexceptions 却漏 -exception-model=emscripten 时，02 这类走到异常
+  // 路径的示例会在运行期 wasm trap（unreachable）。
+  // PCH 与合并库都不启用：前者需要手搓 clang，后者会让 em++ 内部链接
+  // 再处理一个 5.6MB 的对象，实测把 driver 卡住。
   setStatus('工具链已就绪，点「编译并运行」');
-  log(state.combined ? '工具链与统一链接库已就绪' : '工具链已就绪（逐对象链接）');
+  log('工具链已就绪');
   // 预热完立刻把当前示例编好，用户点按钮时直接命中。
   schedulePrebuild($('pick').value);
 }
@@ -320,7 +310,7 @@ async function buildCombinedLib() {
   try {
     // --whole-archive 全量拉入，库内确有同名弱重复定义（如 network::proxy::read_system），
     // 不放开 muldefs 会直接 duplicate symbol 失败。
-    const res = await emRun(LLD, [LLD, '-r', '--whole-archive', LIB,
+    const res = await state.em.run(LLD, [LLD, '-r', '--whole-archive', LIB,
       '--no-whole-archive', '--allow-multiple-definition', '--allow-undefined',
       '-o', COMBINED]);
     if (res.exitCode === 0) {
@@ -344,7 +334,7 @@ async function buildPch() {
   try {
     // -fno-pch-timestamp：Emception 的 VFS 不保证 mtime 稳定，带时间戳的 PCH 会在
     // 读取时被判为「已被修改」而整体失效（clang 直接 fatal error）。
-    const res = await emRun(CLANG, [CLANG, ...CC1_FRONTEND, '-emit-pch',
+    const res = await state.em.run(CLANG, [CLANG, ...CC1_FRONTEND, '-emit-pch',
       '-fno-pch-timestamp',
       ...CC1_CPP_INCLUDES, ...CC1_CPP_LANG,
       '-main-file-name', 'termchart_prelude.hpp', '-o', PCH,
@@ -369,9 +359,9 @@ async function buildWasm(source, quiet = false) {
   // 手搓 clang -cc1 开 -fexceptions 却漏 -exception-model=emscripten 时，
   // 02 这类走到异常路径的示例会在运行期直接 wasm trap（unreachable）。
   await state.em.workspace.writeFile(SRC_PATH, source);
-  const lib = state.combined ? COMBINED : `${SDK_ROOT}/lib/libtermchart.a`;
-  const cc = await emRun('em++', ['x', '-std=c++20', '-O1',
-    '-I', `${SDK_ROOT}/include`, SRC_PATH, lib, '-o', WASM_PATH]);
+  const cc = await state.em.run('em++', ['x', '-std=c++20', '-O1',
+    '-I', `${SDK_ROOT}/include`, SRC_PATH, `${SDK_ROOT}/lib/libtermchart.a`,
+    '-o', WASM_PATH]);
   const ccLog = (cc.stdout || '') + (cc.stderr || '');
   if (!quiet) {
     if (cc.stdout) write(esc(cc.stdout), 'diag');
@@ -385,7 +375,7 @@ async function buildWasm(source, quiet = false) {
 }
 
 async function runWasm(baseline) {
-  const run = await emRun('wasi-run', ['x', WASM_PATH]);
+  const run = await state.em.run('wasi-run', ['x', WASM_PATH]);
   const t = performance.now();
   write(ansiToHtml(run.stdout || ''));
   if (run.stderr) write(esc(run.stderr), 'diag');
