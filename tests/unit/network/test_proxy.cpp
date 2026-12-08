@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "src/network/proxy_internal.hpp"
+#include "termchart/util/logging.hpp"
 
 namespace {
 using termchart::ErrorCode;
@@ -156,12 +157,17 @@ TEST_CASE("proxy::resolve：系统代理兜底 + 坏环境变量只 warn 继续"
     sys = *sp;
     sys.from_detect = true;
 
-    // 环境变量损坏：不 fail-loud，落到系统代理。
+    // 环境变量损坏：不 fail-loud，落到系统代理；warn 要发出来，但别污染测试的 stderr。
     const Env broken{{"HTTPS_PROXY", "not-a-proxy"}};
+    termchart::util::capture_log_begin();
     const Config cfg = resolve("https", "example.com", none, broken, sys);
+    const std::vector<std::string> logs = termchart::util::capture_log_end();
     CHECK(cfg.kind == Kind::HttpConnect);
     CHECK(cfg.host == "127.0.0.1");
     CHECK(cfg.from_detect);
+    CHECK(std::any_of(logs.begin(), logs.end(), [](const std::string& line) {
+        return line.find("代理格式损坏") != std::string::npos;
+    }));
 }
 
 TEST_CASE("proxy::list_matches：no_proxy / ProxyOverride 口径") {
