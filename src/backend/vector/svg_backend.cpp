@@ -15,7 +15,7 @@
 #include <string>
 
 #include "termchart/backend/vector/svg_entities.hpp"
-#include "termchart/media/image/ttf_font.hpp"
+#include "termchart/font/parse/ttf_font.hpp"
 #include "termchart/scene/stateful_visitor.hpp"
 #include "termchart/util/utf8.hpp"
 
@@ -33,7 +33,7 @@ std::string paint_of(const Color& color) {
 
 class SvgVisitor final : public scene::StatefulVisitor {
 public:
-    SvgVisitor(std::string& out, const VectorOptions& opts, const termchart::media::image::TtfFont* font) noexcept
+    SvgVisitor(std::string& out, const VectorOptions& opts, const termchart::font::parse::TtfFont* font) noexcept
         : out_(&out), opts_(&opts), font_(font) {}
 
 protected:
@@ -210,7 +210,7 @@ protected:
 private:
     std::string* out_;
     const VectorOptions* opts_;
-    const termchart::media::image::TtfFont* font_;  // 文字轮廓化字体；nullptr = 旧 <text> 行为
+    const termchart::font::parse::TtfFont* font_;  // 文字轮廓化字体；nullptr = 旧 <text> 行为
     std::string d_;  // 待刷出的折线子路径（由 MoveTo/LineTo 累积）
 };
 
@@ -251,11 +251,11 @@ void SvgBackend::render(const scene::Scene& scene) {
         out_ += ")\">";
     }
 
-    const termchart::media::image::TtfFont* font = nullptr;
-    std::shared_ptr<termchart::media::image::TtfFont> font_owned;
+    const termchart::font::parse::TtfFont* font = nullptr;
+    std::shared_ptr<termchart::font::parse::TtfFont> font_owned;
     if (opts_.text_outline && !opts_.outline_font.empty()) {
-        if (auto r = termchart::media::image::TtfFont::load(opts_.outline_font)) {
-            font_owned = std::make_shared<termchart::media::image::TtfFont>(std::move(*r));
+        if (auto r = termchart::font::parse::TtfFont::load(opts_.outline_font)) {
+            font_owned = std::make_shared<termchart::font::parse::TtfFont>(std::move(*r));
             font = font_owned.get();
         }
     }

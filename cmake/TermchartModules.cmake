@@ -31,9 +31,11 @@ set(TERMCHART_MODULE_LAYERS
     "data=4"
     "media=5"
     "raster=6"
+    "font=6"            # L06：字体门面（唯一字体句柄来源，内部复用 font/parse/ttf_font）
     "term=7"
     "network=7"
     "document=8"
+    "text_shaping=8"    # L08：字符整形（Bidi/run 切分 + shaper 插件 + 字形缓存）
     "protocol=9"
     "canvas=10"
     "layout=11"

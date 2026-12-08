@@ -7,7 +7,7 @@
 //
 // 装配（进程内单例，首次绘制时惰性初始化）：
 //   FallbackBackend{ TtfBackend, BitmapBackend }
-//     * 全部码点（含 ASCII 0x20..0x7E）：TtfBackend 优先用 termchart::media::image::TtfFont 解析
+//     * 全部码点（含 ASCII 0x20..0x7E）：TtfBackend 优先用 termchart::font::parse::TtfFont 解析
 //       系统字体、在**格内**矢量光栅化（4×4 超采样），清晰且带字距；拉丁字形
 //       取自候选清单靠前的拉丁字体，汉字落到靠后的 CJK 字体，逐码点取首个含
 //       轮廓的字体；
@@ -33,7 +33,7 @@
 #include <string>
 #include <vector>
 
-#include "termchart/media/image/ttf_font.hpp"
+#include "termchart/font/parse/ttf_font.hpp"
 #include "termchart/util/utf8.hpp"
 #include "termchart/util/wcwidth.hpp"
 
@@ -277,7 +277,7 @@ public:
     }
 };
 
-// ── 后端二：TtfBackend（系统 TTF，封装 termchart::media::image::TtfFont）──────────────
+// ── 后端二：TtfBackend（系统 TTF，封装 termchart::font::parse::TtfFont）──────────────
 constexpr std::size_t kMaxFontFileBytes = 64u << 20;  // 字体文件体积上限（防病态大文件）
 
 // 平台系统字体候选，按序逐个解析，全部能解析的都收入 font family（顺序即优先
@@ -349,7 +349,7 @@ public:
             // 运行时覆盖优先（set_font_file），其次环境变量，最后系统候选清单。
             if (g_font_override.has_value() && !g_font_override->empty()) {
                 if (read_file_bytes(g_font_override->c_str(), bytes)) {
-                    if (auto loaded = termchart::media::image::TtfFont::load(bytes); loaded.has_value()) {
+                    if (auto loaded = termchart::font::parse::TtfFont::load(bytes); loaded.has_value()) {
                         fonts_.push_back(std::move(*loaded));
                         active_ = true;
                     }
@@ -359,7 +359,7 @@ public:
             if (const char* env = std::getenv("TERMCHART_GUI_FONT");
                 env != nullptr && *env != '\0') {
                 if (read_file_bytes(env, bytes)) {
-                    if (auto loaded = termchart::media::image::TtfFont::load(bytes); loaded.has_value()) {
+                    if (auto loaded = termchart::font::parse::TtfFont::load(bytes); loaded.has_value()) {
                         fonts_.push_back(std::move(*loaded));
                         active_ = true;
                     }
@@ -371,7 +371,7 @@ public:
                 if (!read_file_bytes(path, bytes)) {
                     continue;
                 }
-                if (auto loaded = termchart::media::image::TtfFont::load(bytes); loaded.has_value()) {
+                if (auto loaded = termchart::font::parse::TtfFont::load(bytes); loaded.has_value()) {
                     fonts_.push_back(std::move(*loaded));
                 }
             }
@@ -410,7 +410,7 @@ public:
         }
         // 字号线盒 ≈ 格高；宽字符盒是 2 格宽，CJK 字形 ~0.9em 不会横向溢出。
         double pixel_size = box_h * 0.92;
-        for (termchart::media::image::TtfFont& font : fonts_) {
+        for (termchart::font::parse::TtfFont& font : fonts_) {
             auto glyph = font.glyph(codepoint, pixel_size);
             if (!glyph.has_value()) {
                 continue;
@@ -472,7 +472,7 @@ public:
     }
 
 private:
-    mutable std::vector<termchart::media::image::TtfFont> fonts_;  // glyph() 写 cache：逻辑 const（memoization）
+    mutable std::vector<termchart::font::parse::TtfFont> fonts_;  // glyph() 写 cache：逻辑 const（memoization）
     bool active_ = false;
 };
 

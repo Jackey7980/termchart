@@ -6,9 +6,9 @@
 //
 // 注：本文件的断言按规格书文本推导（原始 14 条清单不在对话上下文中），
 // 如与既定清单有出入，以清单为准修订。
-#include "termchart/data/column_profile.hpp"
-#include "termchart/data/dataframe.hpp"
-#include "termchart/data/dataframe_json.hpp"
+#include "termchart/data/frame/column_profile.hpp"
+#include "termchart/data/frame/dataframe.hpp"
+#include "termchart/data/frame/dataframe_json.hpp"
 
 #include <cmath>
 #include <string>

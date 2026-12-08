@@ -28,7 +28,7 @@
 #include "termchart/backend/vector/backend.hpp"
 #include "termchart/export.hpp"
 
-namespace termchart::media::image {
+namespace termchart::font::parse {
 class TtfFont;  // 文字轮廓化字体（成员为 shared_ptr，仅需前向声明）
 }
 
@@ -59,7 +59,7 @@ public:
 private:
     PdfOptions opts_;
     std::string out_;
-    std::shared_ptr<termchart::media::image::TtfFont> outline_font_;  // 文字轮廓化字体缓存
+    std::shared_ptr<termchart::font::parse::TtfFont> outline_font_;  // 文字轮廓化字体缓存
 };
 
 // 便捷：begin + render + end，返回字节流拷贝。
