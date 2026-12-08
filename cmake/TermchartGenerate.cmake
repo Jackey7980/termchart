@@ -65,6 +65,14 @@ if(Python3_Interpreter_FOUND)
         COMMENT "头文件自洽性校验（include/ ↔ src/ 同路径同名）"
         VERBATIM)
 
+    # termchart-cli（doctor/init/add/vendor）的离线回归：注入必须幂等、
+    # dry-run 不许落盘、单头模式必须显式要静态库。真编译在 TERMCHART_CLI_E2E=1 下才有。
+    add_custom_target(check_cli
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/tests/test_termchart_cli.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "termchart-cli 回归（doctor/init/add/vendor）"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -90,7 +98,7 @@ if(Python3_Interpreter_FOUND)
 
     add_custom_target(check_all
         COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含")
-    add_dependencies(check_all check_layers check_header_only check_generated check_headers)
+    add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────

@@ -1,0 +1,24 @@
+@echo off
+rem @@NAME@@ —— 由 termchart-cli 生成的一键构建脚本（Windows）
+setlocal
+cd /d "%~dp0"
+
+set "GEN="
+where ninja >nul 2>nul && set "GEN=-G Ninja"
+
+if not exist build (
+    cmake -S . -B build %GEN% || goto :error
+)
+
+cmake --build build --parallel || goto :error
+
+echo.
+echo 构建完成。运行：
+echo     build\@@NAME@@.exe
+exit /b 0
+
+:error
+echo.
+echo 构建失败。常见原因：cmake/ninja 不在 PATH，或编译器不支持 C++20。
+echo 先跑一次体检： python tools\setup_env.py doctor
+exit /b 1

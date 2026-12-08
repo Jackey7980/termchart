@@ -1,0 +1,32 @@
+# @@NAME@@
+
+由 `termchart-cli` 生成的 termchart 起步项目（C++20）。
+
+## 构建
+
+```sh
+@@BUILD_HINT@@
+```
+
+然后运行 `@@RUN_HINT@@`。也可以直接跑一键脚本：@@SCRIPT_HINT@@。
+
+## 目录
+
+| 路径 | 用途 |
+| --- | --- |
+| `src/main.cpp` | 入口：把 `sin(x)` 换成你的数据即可 |
+| `include/` | 你自己的公开头 |
+| `tests/` | 你的测试（脚手架不预置测试框架，避免塞进用不到的依赖） |
+| `assets/` | 数据文件、配色表等 |
+@@EXTRA_DIRS@@
+
+## 接入方式
+
+@@DEPS_DESC@@
+
+## 下一步
+
+- 换图种：`chart/cartesian/` 下有折线 / 柱状 / 散点，`graph/` 下是流程图 / 状态机 / 思维导图。
+- 换终端：终端能力（真彩 / sixel / kitty）由库自动探测，不需要改代码。
+- 更多示例：<https://github.com/Jackey7980/teamchart/tree/master/examples>
+- 文档：<https://jackey7980.github.io/termchart/>
