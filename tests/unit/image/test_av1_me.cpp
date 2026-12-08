@@ -13,15 +13,17 @@ TEST_CASE("av1 me: 8x8 整数运动搜索找到平移向量") {
     std::array<std::uint8_t, kRefW * kRefH> ref{};
     for (int y = 0; y < kRefH; ++y)
         for (int x = 0; x < kRefW; ++x)
-            ref[static_cast<std::size_t>(y) * kRefW + x] =
+            ref[static_cast<std::size_t>(y) * static_cast<std::size_t>(kRefW) +
+                static_cast<std::size_t>(x)] =
                 static_cast<std::uint8_t>((x * 7 + y * 13) & 255);
 
     std::array<std::uint8_t, 64> cur{};
     const int bx = 10, by = 6;
     for (int y = 0; y < 8; ++y)
         for (int x = 0; x < 8; ++x)
-            cur[static_cast<std::size_t>(y) * 8 + x] =
-                ref[static_cast<std::size_t>(by + y) * kRefW + bx + x];
+            cur[static_cast<std::size_t>(y) * 8 + static_cast<std::size_t>(x)] =
+                ref[static_cast<std::size_t>(by + y) * static_cast<std::size_t>(kRefW) +
+                    static_cast<std::size_t>(bx) + static_cast<std::size_t>(x)];
 
     // ref 视图从 (8,8) 开始，当前块真实来自 (10,6)，MV = (+2, -2)。
     const std::uint8_t* view = ref.data() + 8 * kRefW + 8;

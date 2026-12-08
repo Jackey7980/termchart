@@ -47,7 +47,7 @@ RdoModeResult av1_rdo_pick_mode(const std::uint8_t* src,
     best.cost = std::numeric_limits<double>::infinity();
     for (int k = 0; k < n_candidates; ++k) {
         const std::uint8_t* pred =
-            candidates + static_cast<std::size_t>(k) * n_samples;
+            candidates + static_cast<std::size_t>(k) * static_cast<std::size_t>(n_samples);
         const double rate = mode_cdf ? av1_rdo_symbol_bits(mode_cdf, n_candidates, k)
                                      : 0.0;
         if (rate * lambda >= best.cost) continue;  // 码率下界剪枝
@@ -93,8 +93,12 @@ Av1MeResult av1_me_search_8x8(const std::uint8_t* cur, int cur_stride,
                 continue;
             std::uint64_t sad = 0;
             for (int y = 0; y < 8; ++y) {
-                const std::uint8_t* c = cur + static_cast<std::size_t>(y) * cur_stride;
-                const std::uint8_t* r = ref + static_cast<std::size_t>(y + my) * ref_stride + mx;
+                const std::uint8_t* c =
+                    cur + static_cast<std::size_t>(y) * static_cast<std::size_t>(cur_stride);
+                // 上面的边界检查保证 y + my >= 0、mx >= 0，转无符号不会回绕。
+                const std::uint8_t* r =
+                    ref + static_cast<std::size_t>(y + my) * static_cast<std::size_t>(ref_stride)
+                        + static_cast<std::size_t>(mx);
                 for (int x = 0; x < 8; ++x)
                     sad += static_cast<unsigned>(std::abs(static_cast<int>(c[x]) -
                                                           static_cast<int>(r[x])));
