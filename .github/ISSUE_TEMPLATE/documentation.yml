@@ -1,0 +1,54 @@
+name: 文档 / 示例问题
+description: 文档与代码不符、链接失效、示例跑不通
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **收工门（请务必留意）**：本仓库任何改动合入前必须过这一关：
+        > 1. `ctest --preset ninja` 全绿，写具体数字（如 `ctest 96/96`），不写「应该没问题」；
+        > 2. `cmake --build --preset ninja --target check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）；
+        > 3. 全量重编 0 warning；
+        > 4. 生成物只重跑生成器（`generate_all` / `gen_golden.py`），禁止手改；
+        > 5. 涉及进度同步 `ROADMAP.md` 修订记录，`CHANGELOG.md` 补条目；
+        > 6. 汇报诚实：没跑的检查明确写「未跑」及原因。
+        >
+        > 完整规则见 [CONTRIBUTING.md 的 PR 清单](https://github.com/Jackey7980/termchart/blob/master/CONTRIBUTING.md)。文档改动也要写清验证方式与数字；示例问题请附上实际跑过的命令。
+  - type: input
+    id: path
+    attributes:
+      label: 文档或示例路径
+      description: 仓库内相对路径或线上页面 URL
+      placeholder: 例如 docs/guide/quickstart_30s.md 或 examples/42_single_header.cpp
+    validations:
+      required: true
+
+  - type: textarea
+    id: mismatch
+    attributes:
+      label: 哪里与代码不符
+      description: 请给出源码中的实际签名/行为，并注明所引文档路径
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 问题类型
+      options:
+        - 文档内容与代码不符或有误
+        - 链接 / 站内跳转失效
+        - 示例无法编译或运行
+        - 浏览器示例编辑器
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 建议修正
+    validations:
+      required: true

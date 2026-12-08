@@ -1,0 +1,90 @@
+name: 缺陷报告
+description: 可复现的错误行为、崩溃或输出不符预期
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **收工门（请务必留意）**：本仓库任何改动合入前必须过这一关：
+        > 1. `ctest --preset ninja` 全绿，写具体数字（如 `ctest 96/96`），不写「应该没问题」；
+        > 2. `cmake --build --preset ninja --target check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）；
+        > 3. 全量重编 0 warning；
+        > 4. 生成物只重跑生成器（`generate_all` / `gen_golden.py`），禁止手改；
+        > 5. 涉及进度同步 `ROADMAP.md` 修订记录，`CHANGELOG.md` 补条目；
+        > 6. 汇报诚实：没跑的检查明确写「未跑」及原因。
+        >
+        > 完整规则见 [CONTRIBUTING.md 的 PR 清单](https://github.com/Jackey7980/termchart/blob/master/CONTRIBUTING.md)。报缺陷前请先对照第 1、2 条自查，并给出你实际跑过的命令和数字。
+  - type: markdown
+    attributes:
+      value: |
+        谢谢报告。请先确认这不是提问：用法问题请到 [Q&A](https://github.com/Jackey7980/termchart/discussions/categories/q-a)。
+        报告前请在最新 `master` 上复现，并附上具体数字，不要写“应该”“大概”。
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / commit
+      description: 仓库 commit 短哈希或 release 标签
+      placeholder: 例如 7e13e80 或 v0.7.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统与编译器
+      options:
+        - Windows / MinGW (GCC)
+        - Windows / MSVC
+        - Linux / GCC
+        - Linux / Clang
+        - macOS / Clang
+        - Emscripten / WASM
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: preset
+    attributes:
+      label: 构建预设
+      description: 请写具体预设与命令；中文路径下必须用 ninja 预设
+      placeholder: 例如 cmake --preset ninja && ctest --preset ninja
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 最小复现
+      description: 尽量给出可编译的最小代码片段或示例编号（examples/ 下的文件名）
+      render: cpp
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 请贴原始输出或错误日志，不要只写描述；终端显示问题请说明终端程序与颜色深度
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 已确认
+      options:
+        - label: 在最新 master 上复现过
+          required: true
+        - label: 已搜索过现有 Issue 与讨论
+          required: true
