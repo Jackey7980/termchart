@@ -12,8 +12,8 @@
 
 #include "termchart/autoviz/domain.hpp"
 #include "termchart/autoviz/options.hpp"
-#include "termchart/data/column_profile.hpp"
-#include "termchart/data/dataframe.hpp"
+#include "termchart/data/frame/column_profile.hpp"
+#include "termchart/data/frame/dataframe.hpp"
 #include "termchart/export.hpp"
 
 namespace termchart::autoviz {

@@ -14,7 +14,7 @@
 #include "termchart/termchart_full.hpp"  // 全库伞形头（含 chart / api / gui 像素渲染）
 #include "termchart/autoviz/engine.hpp"
 #include "termchart/autoviz/options.hpp"
-#include "termchart/data/dataframe.hpp"
+#include "termchart/data/frame/dataframe.hpp"
 
 #include "panorama_data.hpp"
 

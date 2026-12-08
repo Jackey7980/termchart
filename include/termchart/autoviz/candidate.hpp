@@ -11,7 +11,7 @@
 
 #include "termchart/autoviz/options.hpp"
 #include "termchart/chart/chart.hpp"
-#include "termchart/data/column_profile.hpp"
+#include "termchart/data/frame/column_profile.hpp"
 #include "termchart/export.hpp"
 
 namespace termchart::autoviz {

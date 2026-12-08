@@ -5,7 +5,7 @@
 //     旋转（固定帧角，无时钟依赖），Projector4D 两阶段 Vec4→Vec3→画布；
 //   * chart4d::wire4d：发射边（按两端平均深度着色）与顶点方块的 scene::Scene；
 //   * gui/font（FontBackend 组合链）：标题/副标题/注脚全中文，非 ASCII 码点走
-//     termchart::media::image::TtfFont 系统字体（Windows 试 msyh.ttc/simhei.ttf），ASCII 仍走
+//     termchart::font::parse::TtfFont 系统字体（Windows 试 msyh.ttc/simhei.ttf），ASCII 仍走
 //     内置 5×7 点阵；找不到字体 fail-safe 退占位框，不崩不留白；
 //   * gui::SceneRenderer：3× 超采样抗锯齿，Scene → termchart::media::image::Bitmap → PNG。
 // 与 74（终端 braille 差分重绘）的分工：74 是动画管道，75 是单帧出版质量；

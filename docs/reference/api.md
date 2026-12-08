@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **509 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **564 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -10,7 +10,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 | 模块 | 层 | 头文件数 |
 | --- | --- | --- |
-| （顶层头） | — | 6 |
+| （顶层头） | — | 7 |
 | api | ? | 6 |
 | app | ? | 9 |
 | autoviz | ? | 10 |
@@ -19,25 +19,27 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | chart | ? | 83 |
 | chart3d | ? | 4 |
 | chart4d | ? | 2 |
-| data | ? | 9 |
+| data | ? | 50 |
 | detail | L-1 | 9 |
 | document | ? | 4 |
 | dsl | ? | 15 |
+| font | ? | 4 |
 | graph | ? | 46 |
 | gui | ? | 4 |
 | interaction | ? | 22 |
 | layout | ? | 14 |
 | math3d | ? | 3 |
 | math4d | ? | 3 |
-| media | ? | 24 |
+| media | ? | 23 |
 | network | ? | 5 |
-| plugin | ? | 4 |
+| plugin | ? | 5 |
 | protocol | ? | 7 |
 | raster | ? | 9 |
 | render | ? | 5 |
 | scale | ? | 11 |
 | scene | ? | 6 |
 | term | ? | 14 |
+| text_shaping | ? | 9 |
 | widget | ? | 29 |
 | core | L0 | 13 |
 | math | L1 | 45 |
@@ -47,6 +49,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | ingest | L3 | 24 |
 
 ## （顶层头）
+
+### `data.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `export.hpp`
 
@@ -1853,27 +1859,68 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ## data（层号未登记）
 
-### `data/aggregate.hpp`
+### `data/conversion/astype.hpp`
 
-> util/data/aggregate.hpp —— 聚合（group by + reducer）
->
-> 设计目标：pandas DataFrame.groupby().agg() 的"够用版"，零依赖。
-> 数据模型：`DataView` 是对外部 std::vector<double> 的非持有视图（指针+长度），
-> 调用方负责生命周期；多列对齐靠 `Columns` —— 一组同长度 DataView，
-> "分组键"由第一列决定（或显式指定 key column）。
->
-> 用途：等宽直方图、按类目求和、按时间桶聚合、箱线图四分位数（min/25/50/75/max）。
->
-> 约束：单线程；不抛异常；空输入返回空结果。
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
-- `struct DataView`
-- `enum class Reducer : std::uint8_t`
-- `struct Group`
-- `struct MultiReduceResult`
-- `struct HistogramBin`
-- `struct Quartiles`
+### `data/conversion/conversion.hpp`
 
-### `data/column_profile.hpp`
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/conversion/mask_convert.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/core/array_iterator.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/core/data_array.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/core/dtype.hpp`
+
+- `enum class ScalarCode : std::uint8_t`
+- `struct Wrap`
+- `struct Promote`
+- `struct Checked`
+- `enum class Convert : std::uint8_t`
+- `enum class Classify : std::uint8_t`
+
+### `data/core/mask.hpp`
+
+- `class TERMCHART_API Bitset`
+
+### `data/core/shape_stride.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/core/storage.hpp`
+
+- `class TERMCHART_API Buffer`
+
+### `data/creation/constants.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/creation/create.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/creation/from_buffer.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/creation/meshgrid.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/creation/sequences.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/frame/column_profile.hpp`
 
 > data/column_profile.hpp —— 列级画像：AutoViz 阶段二"特征探测"的底座（L4）
 >
@@ -1900,7 +1947,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct BucketNullRate`
 - `struct CivilParts`
 
-### `data/dataframe.hpp`
+### `data/frame/dataframe.hpp`
 
 - `enum class CellType : std::uint8_t`
 - `enum class CellFlag : std::uint8_t`
@@ -1908,7 +1955,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct DataFrame`
 - `struct DataFrameOptions`
 
-### `data/dataframe_json.hpp`
+### `data/frame/dataframe_json.hpp`
 
 > data/dataframe_json.hpp —— JSON/JSONL → DataFrame（保 Key 入口，L4）
 >
@@ -1929,21 +1976,106 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct JsonFrameOptions`
 - `struct JsonFrameResult`
 
-### `data/fill_missing.hpp`
+### `data/indexing/indexing.hpp`
 
-> util/data/fill_missing.hpp —— 缺失值处理（NaN 视为缺失）
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/indexing/slice_spec.hpp`
+
+- `struct SliceSpec`
+- `struct NormalizedSlice`
+
+### `data/indexing/take_put.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/accumulate.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/binary.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/clip.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/compare.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/logic.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/nan_ops.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/outer.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/reduce.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/unary.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/ops/where.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/parse/scalar_parse.hpp`
+
+- `enum class ScalarStatus : std::uint8_t`
+- `enum class ScalarFlag : std::uint8_t`
+- `struct ParsedScalar`
+
+### `data/reshape/expand_squeeze.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/reshape/ravel_flatten.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/reshape/reshape.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/reshape/transpose.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/series/aggregate.hpp`
+
+> util/data/aggregate.hpp —— 聚合（group by + reducer）
 >
-> NaN 判定：std::isnan(value) —— IEEE 754 静默 NaN / 信号 NaN 都算缺失。
-> 三种策略：
-> ForwardFill   ：沿用前一个非缺失值（适合时间序列）
-> LinearInterp  ：相邻非缺失值线性插值（端点外用前/后端值延拓）
-> Drop          ：返回新 vector 仅含非缺失值
+> 设计目标：pandas DataFrame.groupby().agg() 的"够用版"，零依赖。
+> 数据模型：`DataView` 是对外部 std::vector<double> 的非持有视图（指针+长度），
+> 调用方负责生命周期；多列对齐靠 `Columns` —— 一组同长度 DataView，
+> "分组键"由第一列决定（或显式指定 key column）。
 >
-> 输出：就地把目标 vector 改写（Fill 类）或返回新 vector（Drop）。
+> 用途：等宽直方图、按类目求和、按时间桶聚合、箱线图四分位数（min/25/50/75/max）。
+>
+> 约束：单线程；不抛异常；空输入返回空结果。
+
+- `struct DataView`
+- `enum class Reducer : std::uint8_t`
+- `struct Group`
+- `struct MultiReduceResult`
+- `struct HistogramBin`
+- `struct Quartiles`
+
+### `data/series/fill_missing.hpp`
 
 - `enum class FillStrategy : std::uint8_t`
 
-### `data/ohlc.hpp`
+### `data/series/ohlc.hpp`
 
 > data/ohlc.hpp —— 时间轴重采样 → K 线 OHLC（L4）
 >
@@ -1963,7 +2095,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct OhlcBar`
 - `struct OhlcOptions`
 
-### `data/resample.hpp`
+### `data/series/resample.hpp`
 
 > util/data/resample.hpp —— 重采样（按规则桶聚合）
 >
@@ -1975,7 +2107,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct ResampleBin`
 
-### `data/rolling.hpp`
+### `data/series/rolling.hpp`
 
 > data/rolling.hpp —— 滚动窗口聚合
 >
@@ -2000,11 +2132,45 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class RollingStat : std::uint8_t`
 - `struct RollingOptions`
 
-### `data/scalar_parse.hpp`
+### `data/sort_search/search.hpp`
 
-- `enum class ScalarStatus : std::uint8_t`
-- `enum class ScalarFlag : std::uint8_t`
-- `struct ParsedScalar`
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/sort_search/sort.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/sort_search/unique.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/transform/fillna.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/transform/normalize.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/transform/pad.hpp`
+
+- `enum class PadMode : unsigned char`
+
+### `data/transform/roll.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/transform/rolling.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/transform/sampling.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `data/utils/data_algo_aux.hpp`
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ## detail（L-1，生成的数据表，禁手改）
 
@@ -2500,6 +2666,85 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct TableAlignment`
 - `struct MarkdownTableOptions`
+
+## font（层号未登记）
+
+### `font/font_database.hpp`
+
+> font_database.hpp —— 字体发现与加载缓存
+>
+> 职责边界：
+> * 找得到字体（平台默认目录 + 用户追加路径）；
+> * 同一路径只解析一次（解析是整份 TTF 读入 + 建 cmap，很贵）；
+> * 家族名 → 字体文件 的匹配**只做文件名级**（零依赖解析 name 表是低收益高成本）。
+>
+> 找不到就明确失败（IoError / ParseError），不做"随便挑一个"的静默降级——
+> 与全库 registry 的 fail-loud 取向一致：字体缺失是调用方必须知道的事实。
+
+- `class TERMCHART_API FontDatabase`
+
+### `font/font_face.hpp`
+
+> font_face.hpp —— L06 字体门面：全库唯一的「字体句柄」
+>
+> 为什么需要这一层：字体解析（sfnt/cmap/loca/glyf/hmtx）已经在 L06 的
+> font/parse/ttf_font 里做完了。整形层（L08）与排版层（L11）真正需要的
+> 不是"一个 TTF 解析器"，而是三样东西：
+>
+> 1. **字体单位（UPEM）语义**。整形必须在 UPEM 空间完成，不能掺像素——
+> 否则换个字号就得重新整形，字形缓存与输出尺寸耦合（文档 5.2 的核心论点）。
+> 2. **稳定的 identity()**。字形缓存的键必须能区分字体实例，字体一换旧缓存
+> 就得自然失效；靠裸指针当地址用，会在释放后被复用地址骗到。
+> 3. **可回退的字体链**（见 font_set.hpp）。终端里 CJK 与拉丁常来自不同字体，
+> "一个 run 一个字体"是错的。
+>
+> 所以本层只做包装：不重复解析、不缓存位图、不碰像素尺寸以外的任何东西。
+> 公开头里不做平台分支，加载的路径差异全部落在 .cpp。
+
+- `class TERMCHART_API FontFace`
+
+### `font/font_set.hpp`
+
+> font_set.hpp —— 覆盖优先的字体链（主字体 + 后备字体）
+>
+> 终端里"一个 run 一个字体"是错的：同一行中文常来自字体 B、拉丁来自字体 A。
+> 所以整形层拿到的不是一个 FontFace，而是一个按覆盖关系解析的链：
+> 码点 c 归属「第一个声明覆盖 c 的字体」，都没覆盖才退回 primary 画 .notdef。
+>
+> 顺序即优先级，本类不做任何"更优字体"打分——那是 FontDatabase 的家族选择，
+> 不该混进覆盖解析（否则同一个码点在不同上下文落到不同字体，缓存全废）。
+
+- `class TERMCHART_API FontSet`
+
+### `font/parse/ttf_font.hpp`
+
+> ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
+> 贝塞尔轮廓光栅化 + glyph cache），输出 8-bit 灰度位图
+>
+> 【目录约定】`font/parse/` 是**所有字体格式解析的唯一归口**：以后 OTF-CFF、
+> TTC 集合、WOFF/WOFF2、Type1/PCF/BDF 等解析器都作为同目录下的
+> `<format>_font.hpp` + `.cpp` 成对出现，不再散落到 `media/` 或其它模块。
+> media 只管图像/视频编解码，不碰字体。
+>
+> 支持范围（**明确列出，避免"以为支持"**）：
+> ✅ sfnt 版本 0x00010000（TrueType）与 'true' 变体；'ttcf' 集合取第一个字体；
+> ✅ cmap format 4（BMP，含代理对段）与 format 12（全 Unicode），平台子表
+> 选择序：(3,10) > (3,1) > (0,x) > 任意 format 4/12；
+> ✅ glyf 简单轮廓（on/off 曲线 + REPEAT 旗标 + 隐含中点）与复合轮廓
+> （ARGS_ARE_XY_VALUES / 缩放矩阵 / 分量变换，深度上限 8，循环引用防护）；
+> ✅ loca 短/长格式（head.indexToLocFormat）；hhea 行高度量；hmtx 步进宽；
+> ✅ 光栅化：二次贝塞尔自适应展平 → 扫描线非零环绕 → 4x4 超采样 → alpha；
+> ✅ glyph cache：按（码点, 0.25px 量化后的尺寸）缓存位图。
+> ⛔ 不执行 hinting 字节码（指令区正确跳过但不执行）；不解析可变字体
+> （fvar/gvar）；不解析位图字形表（EBDT/CBDT → 该字形回退 .notdef）；
+> 不解析 OpenType CFF（'CFF ' 轮廓，无 'glyf' → load 即 Unsupported）。
+> 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
+> 复合轮廓过深或表长度声明溢出 → OutOfRange。
+
+- `struct TtfMetrics`
+- `struct TtfGlyph`
+- `struct GlyphOutline`
+- `class TtfFont`
 
 ## graph（层号未登记）
 
@@ -4105,31 +4350,6 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `TERMCHART_API std::uint32_t adler32(const std::uint8_t* data, std::size_t len) noexcept`
 - `TERMCHART_API std::string encode_png(const Bitmap& bitmap)`
 
-### `media/image/ttf_font.hpp`
-
-> ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
-> 贝塞尔轮廓光栅化 + glyph cache），输出 8-bit 灰度位图
->
-> 支持范围（**明确列出，避免"以为支持"**）：
-> ✅ sfnt 版本 0x00010000（TrueType）与 'true' 变体；'ttcf' 集合取第一个字体；
-> ✅ cmap format 4（BMP，含代理对段）与 format 12（全 Unicode），平台子表
-> 选择序：(3,10) > (3,1) > (0,x) > 任意 format 4/12；
-> ✅ glyf 简单轮廓（on/off 曲线 + REPEAT 旗标 + 隐含中点）与复合轮廓
-> （ARGS_ARE_XY_VALUES / 缩放矩阵 / 分量变换，深度上限 8，循环引用防护）；
-> ✅ loca 短/长格式（head.indexToLocFormat）；hhea 行高度量；hmtx 步进宽；
-> ✅ 光栅化：二次贝塞尔自适应展平 → 扫描线非零环绕 → 4x4 超采样 → alpha；
-> ✅ glyph cache：按（码点, 0.25px 量化后的尺寸）缓存位图。
-> ⛔ 不执行 hinting 字节码（指令区正确跳过但不执行）；不解析可变字体
-> （fvar/gvar）；不解析位图字形表（EBDT/CBDT → 该字形回退 .notdef）；
-> 不解析 OpenType CFF（'CFF ' 轮廓，无 'glyf' → load 即 Unsupported）。
-> 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
-> 复合轮廓过深或表长度声明溢出 → OutOfRange。
-
-- `struct TtfMetrics`
-- `struct TtfGlyph`
-- `struct GlyphOutline`
-- `class TtfFont`
-
 ### `media/image/webp_decode.hpp`
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -4357,6 +4577,25 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Plugin`
 - `struct PluginDescriptor`
 - `class PluginRegistry`
+
+### `plugin/shaper_plugin.hpp`
+
+> shaper_plugin.hpp —— 从动态库装载 L08 整形器插件（可选能力）
+>
+> 为什么放在 L19 而不是 L08：text_shaping(L8) 不能依赖 plugin(L19)，而"打开
+> 动态库"是宿主侧行为，天然属于插件层。L08 只认 ITextShaper 抽象——静态链接的
+> 插件同样走 ShaperRegistry::add，本文件只是给"编译成 .so 塞给注册表"补上
+> 装载这一步（多层扩容结构文档 §2.3）。
+>
+> 生命周期是本文件唯一真正要小心的地方：整形器实例的**代码**在动态库里。
+> 若只把裸指针塞进注册表、随后卸载库，下一次 shape() 就是跳到已卸载的地址。
+> 因此装载时用 PinnedShaper 包一层：它持有 shared_ptr<DynamicLibrary>，析构
+> 顺序保证"先销毁实例、再卸载库"（见 shaper_plugin.cpp）。
+>
+> ABI 约定：入口符号返回宿主与插件**同编译器/同运行库**构造的对象。跨 ABI
+> （不同 STL 版本、不同异常模型）不承诺兼容——与 plugin/manifest 的约定一致。
+
+- `struct ShaperPluginInfo`
 
 ## protocol（层号未登记）
 
@@ -5062,6 +5301,155 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > POSIX 用 self-pipe，Windows 用手动重置 event —— 差异封在实现里，头文件无 #ifdef。
 
 - `class Waker`
+
+## text_shaping（层号未登记）
+
+### `text_shaping/builtin/basic_shaper.hpp`
+
+> basic_shaper.hpp —— 零依赖兜底整形器（cmap + hmtx，一比一映射）
+>
+> 能力边界（诚实声明）：
+> * 一个码点 → 一个字形，cluster 保持原码点下标；
+> * 只用 cmap 与 hmtx：没有 GSUB（连写/形态）、没有 GPOS（mark 定位/字距）；
+> * 组合附加符输出为**独立字形**，advance 通常为 0，靠渲染侧的"零宽叠放"
+> 落到前一格上——不是完美排版，但不会吞字；
+> * RTL run 输出前整体反转（视觉顺序），cluster 保留逻辑下标。
+>
+> coverage = 全脚本兜底：任何插件都缺席时它必须能接住，否则终端里连
+> "把字原样显示出来"都做不到。要做真的阿语连写，注册一个 coverage 覆盖
+> Arabic 的插件即可（registry 按 coverage 优先级选择，兜底永远排最后）。
+
+- `class TERMCHART_API BasicShaper final : public ITextShaper`
+
+### `text_shaping/core/script.hpp`
+
+> script.hpp —— 码点 → 脚本 / 方向判定（constexpr，零数据表依赖）
+>
+> 用紧凑区间判断而不是查 detail/unicode 表：这里只需要"能区分方向与断行策略"
+> 的粗粒度分类，逐区段 if 比 256KB 区间表更快（无 cache miss）也更小。
+> 判错的代价：某个冷门文字被判成 Unknown → 走默认 LTR + 通用断行，不会崩。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `text_shaping/core/script_analyzer.hpp`
+
+> script_analyzer.hpp —— 段落 → run 切分（方向 + 脚本）
+>
+> 这是"整形前的分段器"，不是完整 UBA（Unicode Bidirectional Algorithm）。
+> 实现的规则足以让中英混排、中英 + 数字、简单阿语/希语段落得到正确顺序：
+>
+> * 强 LTR 字（拉丁/希腊/西里尔/亚美尼亚/格鲁吉亚…）→ LTR；
+> * 强 RTL 字（希伯来/阿拉伯/叙利亚/塔纳/曼达）→ RTL；
+> * 中性（Common/Inherited/Unknown）取**两侧最近强方向**：都是 RTL 才归 RTL；
+> * 数字（Common 子集）保持 LTR——这是实务里最常见的"阿语里的 123"；
+> * run 内再按 script 细分，Common/Inherited 跟随前一个非 Common 脚本。
+>
+> 明确不做：嵌套括号的镜像、EN/AN 优先级、显式嵌入控制符（RLE/LRE/PDF）。
+> 这些都是完整 UBA 才需要的，终端里的实际收益远小于复杂度；真要支持，
+> 换一个 ITextShaper/分析器插件即可。
+
+- `struct TextRun`
+- `TERMCHART_API std::vector<TextRun> analyze_runs(std::span<const char32_t> text)`
+- `TERMCHART_API Direction paragraph_direction(std::span<const char32_t> text)`
+
+### `text_shaping/core/shape_cache.hpp`
+
+> shape_cache.hpp —— 字形序列缓存（LRU）
+>
+> 缓存键 = 字体链指纹 + 脚本 + 方向 + 特性位 + 码点序列。
+>
+> **为什么键里必须有字体指纹**：文档要求"字体释放时缓存自动失效"。靠"字体
+> 释放时通知缓存"是易错的（谁负责通知？释放顺序？）；把 identity 编进键，
+> 字体换了键就变了，旧条目再也命中不到，最终被 LRU 挤出——失效是**结构性的**，
+> 不依赖任何一方记得清理。purge_font 只是加速收敛，不是正确性前提。
+>
+> 值类型用 std::vector 而不是 pmr 容器：缓存是长生命周期对象，不该被某一帧的
+> arena 绑定；命中时再按调用方 resource 拷出。
+
+- `struct CachedShape`
+- `class TERMCHART_API ShapeCache`
+
+### `text_shaping/glyph_allocator.hpp`
+
+> glyph_allocator.hpp —— 字形输出的分配器适配
+>
+> 文档原本建议自造 `GlyphAllocator` 虚基类 + `void* ctx`。这里改用标准库的
+> `std::pmr::memory_resource`：它已经是"带 state 的分配器抽象"，Arena 只需继承
+> 它，测试可以用 `std::pmr::unsynchronized_pool_resource`，不需要再发明一层。
+>
+> FrameArena 是唯一自造的便利类：整形/排版按帧跑，每帧几百个字形，用栈上单调
+> 缓冲避免每帧 malloc。它不实现 memory_resource，而是**持有**一个
+> monotonic_buffer_resource 并把指针发出去——这样调用方拿到的仍是标准接口。
+
+- `class TERMCHART_API FrameArena`
+
+### `text_shaping/i_text_shaper.hpp`
+
+> i_text_shaper.hpp —— 整形器插件契约
+>
+> 一个 shaper 只负责"给定一个 run（方向/脚本已定）→ 字形序列"。
+> 它**不**负责：切 run（ScriptAnalyzer）、缓存（ShapeCache）、回退字体选择
+> （FontSet::resolve）。这三件事在管道里各有一处，插件不能越界。
+>
+> 为什么返回 Result 而不是裸 ShapeOutput：整形失败是真实可发生的（字体为空、
+> 内存耗尽）。文档的裸返回值会让失败退化成"空 glyphs"，调用方分不清"空文本"
+> 和"整形炸了"。fail-loud 取向见 docs/design/registry.md。
+
+- `class TERMCHART_API ITextShaper`
+
+### `text_shaping/pipeline/shape_pipeline.hpp`
+
+> shape_pipeline.hpp —— 整形唯一执行入口（run 内整形 / 整段整形）
+>
+> 文档把入口定成"传入纯净 run → 吐 GlyphInfo"。真正被上层（L11 排版、L10 画布、
+> L12 图表）调用的却是**整段文本**：没人愿意先自己切 Bidi、再为每个 run 造
+> ShapeInput。所以这里给两个入口，职责不重叠：
+>
+> shape_run  ：一个 run（方向/脚本已定）→ 选 shaper → 查缓存 → 整形 → 回写缓存；
+> shape_text ：整段文本 → analyze_runs 切 run → 逐 run 走 shape_run → 归并。
+>
+> 归并规则（也是本文件唯一有"算法"的地方）：
+> * cluster 统一抬成**整段码点下标**（run 内 cluster 是 run 局部，加 begin 偏移）；
+> * 基础方向为 RTL 时**倒序拼接 run**（一级重排），run 内字形顺序由 shaper 负责；
+> * missing_glyphs 逐 run 或累积。
+>
+> 不做的事：不选字体（FontSet 覆盖解析）、不算像素（输出是 UPEM 单位）、不换行
+> （L11 的 ILineBreakPolicy）。越过这三条，整形层就会开始依赖上层策略。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `text_shaping/shaper_registry.hpp`
+
+> shaper_registry.hpp —— 整形器注册表（与全库 registry 同构）
+>
+> 模型与 docs/design/registry.md 一致：
+> * instance() 是 function-local static；
+> * 注册的唯一安全时机是"任何整形发生之前"，freeze() 之后 add() 返回 false；
+> * 内置 BasicShaper 永远在链尾且 coverage = all，保证"插件全缺也能出字"；
+> * 选择顺序 = 注册顺序（先注册优先级高），不是"最后注册覆盖"。
+>
+> 为什么不自动静态注册：C++ 的跨 TU 静态初始化顺序不确定，sparkline 那种
+> 玩法会让"basic 还没构造就有人查表"。显式 add() + freeze() 是可预测的。
+
+- `class TERMCHART_API ShaperRegistry`
+
+### `text_shaping/types.hpp`
+
+> types.hpp —— L08 字符整形的公共数据类型
+>
+> 设计要点（与"照抄文档"的区别）：
+> * 度量一律是**字体单位（UPEM）**整数，不是 float 像素。整形与输出尺寸解耦，
+> 换字号不需要重新整形，字形缓存可以跨 DPI 复用。
+> * 输出用 std::pmr::vector，而不是自造 GlyphAllocator 虚基类：<memory_resource>
+> 是标准库现成抽象，Arena 只需继承它，测试里可用栈上 pool 资源。
+> * 字形 id 用 uint16_t（TTF 上限 65535）+ 独立 font 字段，而不是把字体指针
+> 塞进每个字形——回退字体混合时才不会退化成"每条字形一次指针解引用"。
+
+- `enum class Direction : std::uint8_t`
+- `enum class Script : std::uint8_t`
+- `struct GlyphInfo`
+- `struct ShapeInput`
+- `struct ShapeOutput`
 
 ## widget（层号未登记）
 

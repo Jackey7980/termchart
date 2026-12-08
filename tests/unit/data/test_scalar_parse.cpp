@@ -1,7 +1,7 @@
 // tests/unit/data/test_scalar_parse.cpp —— 脏标量解析（"赛博法医"入口）测试
 //
 // doctest：doctest.h vendored 于 third_party/。样本全部内置，无外部 fixture。
-#include "termchart/data/scalar_parse.hpp"
+#include "termchart/data/parse/scalar_parse.hpp"
 
 #include <cmath>
 

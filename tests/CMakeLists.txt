@@ -32,6 +32,7 @@ add_executable(termchart_tests
 
     # ── data ──
     unit/data/test_data.cpp
+    unit/data/test_data_array.cpp
     unit/data/test_scalar_parse.cpp
     unit/data/test_dataframe.cpp
     unit/data/test_autoviz_pipeline.cpp
@@ -97,6 +98,15 @@ add_executable(termchart_tests
     unit/scale/test_scale_registry.cpp
     unit/scale/test_scale_discrete.cpp
 
+    # ── font / text_shaping ──
+    unit/font/test_font_face.cpp
+    unit/font/test_font_set.cpp
+    unit/font/test_ttf_font.cpp
+    unit/font/test_ttf_font_outline.cpp
+    unit/text_shaping/test_script_analyzer.cpp
+    unit/text_shaping/test_shaping.cpp
+    unit/text_shaping/test_shape_pipeline.cpp
+
     # ── image ──
     unit/image/test_field.cpp
     unit/image/test_bitmap.cpp
@@ -109,8 +119,6 @@ add_executable(termchart_tests
     unit/image/test_webp_decode.cpp
     unit/image/test_png_decode.cpp
     unit/image/test_image_convert.cpp
-    unit/image/test_ttf_font.cpp
-    unit/image/test_ttf_font_outline.cpp
     unit/image/test_bmp.cpp
     unit/image/test_stb_image.cpp
     unit/image/test_cabac.cpp

@@ -12,7 +12,7 @@
 #include <optional>
 #include <string>
 
-#include "termchart/data/column_profile.hpp"
+#include "termchart/data/frame/column_profile.hpp"
 
 namespace termchart::autoviz {
 namespace {

@@ -303,11 +303,12 @@ async function warmup() {
   await emRun(CLANG, [CLANG, '--version']);
   setStatus('预热链接器…');
   await emRun(LLD, [LLD, '--version']);
-  await buildPch();
+  // 不再生成 PCH：编译统一走 em++ driver（自带正确的异常模型），
+  // 手搓 clang 的 PCH 方案会让 02 这类示例在运行期 wasm trap。
   setStatus('合并静态库…');
   await buildCombinedLib();
   setStatus('工具链已就绪，点「编译并运行」');
-  log(state.pchReady ? '工具链与预编译头已就绪' : '工具链已就绪（预编译头不可用）');
+  log(state.combined ? '工具链与统一链接库已就绪' : '工具链已就绪（逐对象链接）');
   // 预热完立刻把当前示例编好，用户点按钮时直接命中。
   schedulePrebuild($('pick').value);
 }
@@ -364,27 +365,21 @@ class CompileError extends Error {}
 
 /** 编译 + 链接，返回 wasm 字节。quiet：后台预编译时不往输出区写诊断。 */
 async function buildWasm(source, quiet = false) {
-  // 只有 PCH 真的生成成功，剥离 #include 才安全：否则头文件全丢，必然编译失败。
-  const covered = state.pchReady ? await loadCoveredHeaders() : null;
-  await state.em.workspace.writeFile(SRC_PATH, stripCoveredIncludes(source, covered));
-  const cc = await emRun(CLANG, clangArgs());
+  // 保留用户源码里原有的 #include，交回 em++ driver 自己解析。
+  // 手搓 clang -cc1 开 -fexceptions 却漏 -exception-model=emscripten 时，
+  // 02 这类走到异常路径的示例会在运行期直接 wasm trap（unreachable）。
+  await state.em.workspace.writeFile(SRC_PATH, source);
+  const lib = state.combined ? COMBINED : `${SDK_ROOT}/lib/libtermchart.a`;
+  const cc = await emRun('em++', ['x', '-std=c++20', '-O1',
+    '-I', `${SDK_ROOT}/include`, SRC_PATH, lib, '-o', WASM_PATH]);
   const ccLog = (cc.stdout || '') + (cc.stderr || '');
   if (!quiet) {
     if (cc.stdout) write(esc(cc.stdout), 'diag');
     if (cc.stderr) write(esc(cc.stderr), 'diag');
   }
-  if (cc.exitCode !== 0 || /error:/.test(ccLog)) {
-    throw new CompileError(`编译失败（clang 退出码 ${cc.exitCode}）\n${ccLog.trim()}`);
-  }
-
-  const ld = await emRun(LLD, linkArgs());
-  const ldLog = (ld.stdout || '') + (ld.stderr || '');
-  if (!quiet) {
-    if (ld.stdout) write(esc(ld.stdout), 'diag');
-    if (ld.stderr) write(esc(ld.stderr), 'diag');
-  }
-  if (ld.exitCode !== 0) {
-    throw new CompileError(`链接失败（wasm-ld 退出码 ${ld.exitCode}）\n${ldLog.trim()}`);
+  // emcc 内部 wasm-ld 失败时 em++ 仍可能返回 0，必须看 stderr。
+  if (cc.exitCode !== 0 || /emcc: error:|wasm-ld: error:|clang: error:/.test(ccLog)) {
+    throw new CompileError(`编译失败（em++ 退出码 ${cc.exitCode}）\n${ccLog.trim()}`);
   }
   return state.em.workspace.readFile(WASM_PATH);
 }

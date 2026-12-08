@@ -9,8 +9,8 @@
 // 在 DataFrame 里凭空消失——下游列剖析看不到量纲差异，把 0.15 当成和 1234.5
 // 同质的金额。同一个事实只有一个转换函数，是这个文件存在的全部理由。
 
-#include "termchart/data/dataframe.hpp"
-#include "termchart/data/scalar_parse.hpp"
+#include "termchart/data/frame/dataframe.hpp"
+#include "termchart/data/parse/scalar_parse.hpp"
 
 namespace termchart::data::detail {
 
