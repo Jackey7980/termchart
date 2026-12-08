@@ -17,7 +17,7 @@
 #include "termchart/math/stats/stats.hpp"
 
 // 跨模块不变量测试需要 data::quartiles 作为对照真源
-#include "termchart/data/aggregate.hpp"
+#include "termchart/data/series/aggregate.hpp"
 
 using namespace termchart;
 using namespace termchart::math;

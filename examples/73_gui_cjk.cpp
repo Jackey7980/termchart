@@ -1,7 +1,7 @@
 // 73_gui_cjk.cpp —— GUI 文本出口接系统 TTF 后的中文上屏验证
 //
 // 验证 gui/font 的混合字体后端：ASCII 仍走内置 5×7 点阵，CJK 等非 ASCII
-// 码点改走 termchart::media::image::TtfFont 解析的系统字体（Windows 自动试
+// 码点改走 termchart::font::parse::TtfFont 解析的系统字体（Windows 自动试
 // C:/Windows/Fonts/msyh.ttc / simhei.ttf；环境变量 TERMCHART_GUI_FONT 可
 // 显式指定）。找不到字体或解析失败时 fail-safe 退回点阵占位框——不崩、
 // 不留白。整条链路与终端栈平行，不经 canvas/term：

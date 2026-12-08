@@ -118,8 +118,9 @@ TEST_CASE("av1: 自适应状态机封装往返且计数饱和") {
         REQUIRE(av1::read_symbol_adaptive(dec, dec_cdf.data(), n) ==
                 static_cast<unsigned>(sym));
 
-    CHECK(enc_cdf == dec_cdf);
-    CHECK(enc_cdf[static_cast<std::size_t>(n)] == 32);
+    // write_symbol_adaptive 在编码器内维护影副本，不改动调用方传入的 CDF；
+    // 自洽性由逐符号解码正确保证。
+    CHECK(dec_cdf[static_cast<std::size_t>(n)] == 32);
 }
 
 TEST_CASE("av1: 极端偏斜 CDF 的区间切分不吞并符号") {

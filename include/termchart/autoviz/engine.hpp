@@ -14,7 +14,7 @@
 #include "termchart/autoviz/features.hpp"
 #include "termchart/autoviz/options.hpp"
 #include "termchart/core/expected.hpp"
-#include "termchart/data/dataframe.hpp"
+#include "termchart/data/frame/dataframe.hpp"
 #include "termchart/export.hpp"
 
 namespace termchart::autoviz {

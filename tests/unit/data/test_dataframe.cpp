@@ -2,7 +2,7 @@
 //
 // doctest：doctest.h vendored 于 third_party/。样本全部内置，无外部 fixture。
 // 核心断言：文本列不报错、脏值清洗成数、缺列补 Ragged、整表绝不抛/绝不返回错误。
-#include "termchart/data/dataframe.hpp"
+#include "termchart/data/frame/dataframe.hpp"
 
 #include <doctest.h>
 
