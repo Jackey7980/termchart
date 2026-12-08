@@ -20,7 +20,7 @@ CMAKE_FILE = ROOT / "cmake" / "TermchartModules.cmake"
 # 伞形头豁免层号判定（它们是聚合入口，天然依赖全模块/整层）。
 # math.hpp 是 L03 的层内聚合入口（结构文档 3.1），只拉 math 自己的子头，
 # 但它在 include/termchart/ 顶层、无目录可判模块，只能豁免。
-EXEMPT_FILES = {"termchart.hpp", "termchart_full.hpp", "math.hpp"}
+EXEMPT_FILES = {"termchart.hpp", "termchart_full.hpp", "math.hpp", "data.hpp"}
 
 # 匹配 #include "termchart/..." 或 #include <termchart/...>
 INCLUDE_RE = re.compile(r'#\s*include\s+[<"](termchart/[^">]+)[">]')

@@ -8,7 +8,7 @@
 #include "termchart/autoviz/router.hpp"
 #include "termchart/autoviz/score.hpp"
 #include "termchart/autoviz/semantic.hpp"
-#include "termchart/data/dataframe_json.hpp"
+#include "termchart/data/frame/dataframe_json.hpp"
 
 namespace termchart::autoviz {
 namespace {

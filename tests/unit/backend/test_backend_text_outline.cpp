@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "../image/synthetic_font.hpp"
+#include "../font/synthetic_font.hpp"
 #include "termchart/backend/vector/pdf_backend.hpp"
 #include "termchart/backend/vector/svg_backend.hpp"
 #include "termchart/core/point.hpp"
