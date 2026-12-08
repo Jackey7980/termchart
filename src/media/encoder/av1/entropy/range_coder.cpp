@@ -52,13 +52,14 @@ void RangeEncoder::write_cdf(const std::uint16_t* cdf, int n, int symbol) {
     // 所以传进来含表尾的符号数 n 必须先退 1；不退化会让每档多留 4 个
     // 区间单位，段底相对整段位移，码点落在边界附近时解成相邻符号。
     const unsigned N = static_cast<unsigned>(n - 1);
+    const unsigned s = static_cast<unsigned>(symbol);  // 上面已把 symbol 夹到 [0, n)
     const unsigned r8 = r >> 8;
     // 与 dav1d 的解码循环完全对齐：第 i 档上界 u、下界 v，
     // v = range_split(r, cdf[i], N - i)，首符号上界就是 r，末符号下界为 0。
     const unsigned u =
-        symbol == 0 ? r : range_split(r8, cdf[symbol - 1], N - symbol + 1);
+        s == 0 ? r : range_split(r8, cdf[s - 1], N - s + 1);
     const unsigned v =
-        symbol + 1 < n ? range_split(r8, cdf[symbol], N - symbol) : 0u;
+        s + 1 < N + 1 ? range_split(r8, cdf[s], N - s) : 0u;
     normalize(low_ + (r - u), u - v);
 }
 
