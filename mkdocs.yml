@@ -8,8 +8,8 @@
 
 site_name: termchart
 site_description: 零强制依赖的 C++20 终端图表库
-repo_url: https://github.com/Jackey7980/teamchart
-repo_name: Jackey7980/teamchart
+repo_url: https://github.com/Jackey7980/termchart
+repo_name: Jackey7980/termchart
 
 nav:
   - 30 秒上手: guide/quickstart_30s.md
@@ -24,6 +24,7 @@ nav:
       - App 与 Widget: guide/app_and_widget.md
       - 插件: guide/plugins.md
       - 单头分发: guide/single_header.md
+      - 开发者 CLI: guide/termchart_cli.md
       - 最小构建: guide/minimal_build.md
       - 性能: guide/performance.md
       - 图像: guide/images.md
