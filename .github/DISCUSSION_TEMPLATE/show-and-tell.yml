@@ -1,0 +1,36 @@
+name: 作品展示
+description: 用 termchart 做出的图表、应用或集成案例
+title: "[Show]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **收工门（请务必留意）**：作品若要合入仓库，必须过——`ctest --preset ninja` 全绿并写具体数字、`check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）、全量重编 0 warning、生成物只重跑生成器、进度同步 `ROADMAP.md` 修订记录与 `CHANGELOG.md`、汇报诚实（未跑的检查写明「未跑」及原因）。详见 [CONTRIBUTING.md](https://github.com/Jackey7980/termchart/blob/master/CONTRIBUTING.md)。纯展示不必全跑，但请标注使用的版本与实际输出。
+  - type: textarea
+    id: what
+    attributes:
+      label: 做了什么
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: 实际输出
+      description: 贴终端截图或导出的 SVG/PNG/HTML；终端截图请说明终端程序与颜色深度
+    validations:
+      required: true
+
+  - type: textarea
+    id: code
+    attributes:
+      label: 关键代码
+      description: 尽量只贴调用库 API 的部分
+      render: cpp
+
+  - type: input
+    id: version
+    attributes:
+      label: 使用的版本
+      placeholder: 例如 v0.7.0 或 7e13e80

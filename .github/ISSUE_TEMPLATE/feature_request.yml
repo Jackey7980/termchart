@@ -1,0 +1,63 @@
+name: 功能请求
+description: 已有落地方案、需要进入排期的能力
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **收工门（请务必留意）**：本仓库任何改动合入前必须过这一关：
+        > 1. `ctest --preset ninja` 全绿，写具体数字（如 `ctest 96/96`），不写「应该没问题」；
+        > 2. `cmake --build --preset ninja --target check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）；
+        > 3. 全量重编 0 warning；
+        > 4. 生成物只重跑生成器（`generate_all` / `gen_golden.py`），禁止手改；
+        > 5. 涉及进度同步 `ROADMAP.md` 修订记录，`CHANGELOG.md` 补条目；
+        > 6. 汇报诚实：没跑的检查明确写「未跑」及原因。
+        >
+        > 完整规则见 [CONTRIBUTING.md 的 PR 清单](https://github.com/Jackey7980/termchart/blob/master/CONTRIBUTING.md)。本提案的「验收标准」就是它的收工门，必须写成可执行的判据。
+  - type: markdown
+    attributes:
+      value: |
+        尚未成形的想法请先发到 [Ideas](https://github.com/Jackey7980/termchart/discussions/categories/ideas) 讨论，
+        讨论清楚后再开成 Issue。判断能力是否已存在，以源码与 [ROADMAP 修订记录](https://github.com/Jackey7980/termchart/blob/master/ROADMAP.md) 为准。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的具体问题
+      description: 写场景与痛点，不要只写“加个 X 功能”
+    validations:
+      required: true
+
+  - type: textarea
+    id: api
+    attributes:
+      label: 期望的 API 形态
+      description: 新手入口应保持一行出图；底层注册表/插件等扩展点不要暴露给新手
+      render: cpp
+
+  - type: input
+    id: module
+    attributes:
+      label: 涉及模块
+      description: 参考 include/termchart/ 下的一级目录名；跨层依赖会被 check_layers 拦下
+      placeholder: 例如 chart / backend / media/image
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      description: 可执行的判据，例如“新增示例 xx 在 ctest 下 exit 0”“golden 快照不退化”
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 已确认
+      options:
+        - label: 不是通过修改现有 API 就能解决的用法问题
+          required: true
+        - label: 已确认源码与 ROADMAP 中尚无该能力
+          required: true

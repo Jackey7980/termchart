@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用问题与答疑（Q&A）
+    url: https://github.com/Jackey7980/termchart/discussions/categories/q-a
+    about: 编译失败、API 用法、终端显示异常，请先在 Q&A 里搜索，搜不到再发新讨论。
+  - name: 功能提议（Ideas）
+    url: https://github.com/Jackey7980/termchart/discussions/categories/ideas
+    about: 新图表类型、新后端、新 API 形态等设想，先在 Ideas 讨论清楚再开 Issue。
+  - name: 项目文档与示例索引
+    url: https://jackey7980.github.io/termchart/
+    about: 在线文档、API 参考与可运行的浏览器示例编辑器。
+  - name: 进度口径（ROADMAP）
+    url: https://github.com/Jackey7980/termchart/blob/master/ROADMAP.md
+    about: 判断某能力是否已落地，请查 ROADMAP 修订记录与源码。

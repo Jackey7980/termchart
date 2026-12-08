@@ -1,0 +1,37 @@
+name: 提案
+description: 新能力、新 API、新后端的设想
+title: "[Idea]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > [!IMPORTANT]
+        > **收工门（请务必留意）**：任何改动合入前必须过——`ctest --preset ninja` 全绿并写具体数字、`check_all` 通过（分层 / 自洽 / 生成物 / 每头独立编译）、全量重编 0 warning、生成物只重跑生成器、进度同步 `ROADMAP.md` 修订记录与 `CHANGELOG.md`、汇报诚实（未跑的检查写明「未跑」及原因）。详见 [CONTRIBUTING.md](https://github.com/Jackey7980/termchart/blob/master/CONTRIBUTING.md)。提案里的「验收标准」应写成本提案的收工门。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 谁会在什么情况下用；不要只写“加个功能”
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 设想的方案
+      description: 尽量给出 API 草图；新手默认路径应零配置，底层扩展点最后露面
+      render: cpp
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代方案与代价
+      description: 是否现有 API 组合就能做到；若需要跨层依赖，说明如何不破坏 check_layers
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 已确认
+      options:
+        - label: 已搜索过现有讨论与源码，确认尚未实现
+          required: true
