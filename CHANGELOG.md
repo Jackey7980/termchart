@@ -11,6 +11,18 @@
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-10
+
+跨平台 CI 修复版本，无库 API 变更。
+
+### Fixed
+
+- macOS / libc++：`dtype` 的 2^N 边界计算不再依赖非 `constexpr` 的 `std::ldexp`，
+  改用 `constexpr` 循环，消除 clang 下的编译失败。
+- UBSan：AV1 range coder 归一化时若传入的 `rng` 超过 16 位，改为右移归一化，
+  消除负移位未定义行为。
+- LeakSanitizer：C API 复用同一错误句柄连续失败时，`set_err` 先释放旧字符串。
+
 ## [1.1.0] - 2026-12-09
 
 AV1 自写编码器阶段 1–8 全链路闭合：8-bit 4:2:0 的帧内/帧间、变换量化、熵编码、
