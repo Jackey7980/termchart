@@ -212,8 +212,17 @@ TEST_CASE("worker: 结果只在 UI 线程通过 Observable 发布") {
     std::atomic<int> notifications{0};
     const auto sub = worker.state_observable().subscribe(
         [&notifications](app::Worker::State, app::Worker::State) { ++notifications; });
-    CHECK(worker.start([&worker]() { worker.report_progress(0.5); }, ui));
+    // 让第一个任务显式阻塞：否则在 TSAN 的更激进调度下任务可能已经跑完，
+    // worker 不再是 Running，第二个 start() 会意外成功，后面的断言全部级联失真。
+    std::atomic<bool> release{false};
+    CHECK(worker.start([&]() {
+        while (!release.load(std::memory_order_acquire)) {
+            std::this_thread::yield();
+        }
+        worker.report_progress(0.5);
+    }, ui));
     CHECK(!worker.start([]() {}, ui));
+    release.store(true, std::memory_order_release);
     while (worker.state() == app::Worker::State::Running) {
         std::this_thread::yield();
     }

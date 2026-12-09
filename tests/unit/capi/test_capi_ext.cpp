@@ -75,6 +75,7 @@ TEST_CASE("capi: canvas primitives and two-phase exports") {
     CHECK(tc_canvas_resize(cv, 0, 4) == -1);
     tc_canvas_clear(cv);
     tc_canvas_free(cv);
+    tc_error_free(err);  // UNSUPPORTED 分支也写了错误串，必须释放
 }
 
 TEST_CASE("capi: canvas polyline composes box junctions") {
