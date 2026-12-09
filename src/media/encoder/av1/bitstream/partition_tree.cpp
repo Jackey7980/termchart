@@ -1,13 +1,25 @@
 #include "partition_tree.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <initializer_list>
 #include <utility>
+#include <cstdio>
 
 #include "../entropy/cdf_manager.hpp"
 
 namespace termchart::media::encoder::av1 {
 namespace {
+
+// 临时对拍 trace：TERMCHART_AV1_TRACE=1 时打印每个 partition 节点的写符号决定。
+// 字段与 libaom 侧 AOM_TRACE_PART 的输出格式一致：r c sz kind sym ctx
+inline void ptrace(int mi_row, int mi_col, int size_log2, int kind, int sym,
+                   int ctx) {
+    if (std::getenv("TERMCHART_AV1_TRACE")) {
+        std::fprintf(stderr, "PTREE r=%d c=%d sz=%d kind=%d sym=%d ctx=%d\n",
+                     mi_row, mi_col, size_log2, kind, sym, ctx);
+    }
+}
 
 constexpr int kTop = 32768;
 
@@ -45,23 +57,38 @@ int prob(const std::uint16_t* cdf, int symbol) {
     return (symbol > 0 ? cdf[symbol - 1] : kTop) - cdf[symbol];
 }
 
-std::array<std::uint16_t, 2> gather(const std::uint16_t* cdf,
-                                    std::initializer_list<int> symbols,
-                                    bool include_4) {
-    int acc = kTop;
-    for (int s : symbols)
-        if (include_4 || s < 8) acc -= prob(cdf, s);
+// 边界划分的二元折叠：一维越界时只剩「二分」或 SPLIT，解码端改用二元符号读入。
+// 折叠把「同方向族」的概率累加成一个质量 mass，二元 cdf 取 cdf[0] = mass，
+// 于是符号 1（P = mass）是 SPLIT、符号 0（P = 1 - mass）是那个方向的二分。
+std::array<std::uint16_t, 2> gather_alike(const std::uint16_t* cdf,
+                                          std::initializer_list<int> symbols) {
+    int acc = 0;
+    for (int s : symbols) acc += prob(cdf, s);
     return {static_cast<std::uint16_t>(acc), 0};
 }
 
+// has_rows && !has_cols（右边越界）：只剩 HORZ / SPLIT。
+// 水平族 = HORZ + SPLIT + HORZ_A + HORZ_B + VERT_A (+ HORZ_4)。
 std::array<std::uint16_t, 2> gather_horz_alike(const std::uint16_t* cdf,
                                                int size_log2) {
-    return gather(cdf, {1, 3, 4, 5, 6, 8}, size_log2 != 7);
+    auto out = gather_alike(cdf, {1, 3, 4, 5, 6});
+    if (size_log2 != 7)
+        out[0] = static_cast<std::uint16_t>(out[0] + prob(cdf, 8));
+    return out;
 }
 
+// !has_rows（底边越界）：只剩 VERT / SPLIT。
+// 垂直族 = VERT + SPLIT + HORZ_A + VERT_A + VERT_B (+ VERT_4)。
 std::array<std::uint16_t, 2> gather_vert_alike(const std::uint16_t* cdf,
                                                int size_log2) {
-    return gather(cdf, {2, 3, 4, 6, 7, 9}, size_log2 != 7);
+    auto out = gather_alike(cdf, {2, 3, 4, 6, 7});
+    if (size_log2 != 7) {
+        // VERT_4 的概率是 cdf[8] - cdf[9]；解码端 cdf[9] 是恒 0 的表尾分界值，
+        // 而仓内表把自适应 count 放在 cdf[9]，自适应后它不再为 0。这里必须
+        // 直接用 cdf[8]，否则折叠质量会少算 count，边界符号必然分歧。
+        out[0] = static_cast<std::uint16_t>(out[0] + cdf[8]);
+    }
+    return out;
 }
 
 int symbol_length(int size_log2) {
@@ -74,18 +101,10 @@ PartitionType clamp_type(PartitionType wanted, int size_log2,
                          bool has_rows, bool has_cols) {
     if (!has_rows && !has_cols) return PartitionType::Split;
     if (size_log2 <= 3) return PartitionType::None;
-    if (!has_rows) {
-        return (wanted == PartitionType::Horizontal ||
-                wanted == PartitionType::Split)
-                   ? wanted
-                   : PartitionType::Split;
-    }
-    if (!has_cols) {
-        return (wanted == PartitionType::Vertical ||
-                wanted == PartitionType::Split)
-                   ? wanted
-                   : PartitionType::Split;
-    }
+    // 一维越界时语法上只剩「二分 / SPLIT」两个选项；本编码器不做一维二分，
+    // 统一选 SPLIT（8x8 子块越界部分会被两端一致地跳过）。
+    if (!has_rows) return PartitionType::Split;
+    if (!has_cols) return PartitionType::Split;
     const unsigned s = static_cast<unsigned>(wanted);
     if (s >= static_cast<unsigned>(symbol_length(size_log2)))
         return PartitionType::Split;
@@ -194,7 +213,8 @@ PartitionNode write_partition_tree(RangeEncoder& enc, PartitionCdf cdf,
         // 8x8 层：dav1d 总会读一次 4 符号 partition（NONE/H/V/SPLIT）。
         if (cdf) {
             const int idx = ctx.index(mi_row, mi_col, 3);
-            write_symbol(enc, cdf[4][idx & 3], 4, 0);
+            write_symbol_adaptive(enc, cdf[4][idx & 3], 4, 0);
+            ptrace(mi_row, mi_col, size_log2, 0, 0, idx & 3);
         }
         ctx.update(mi_row, mi_col, size_log2, size_log2);
         if (leaf_writer) leaf_writer(node);
@@ -214,22 +234,30 @@ PartitionNode write_partition_tree(RangeEncoder& enc, PartitionCdf cdf,
     if (!has_rows && !has_cols) {
         // 块越过帧的两个方向：dav1d 不读符号，且只在同一个原点递归一层
         // （不是生成四个子块）。16x16 帧的 64/32 层就走这里。
+        ptrace(mi_row, mi_col, size_log2, 3, 1, idx);
         const PartitionNode child =
             write_partition_tree(enc, cdf, ctx, mi_row, mi_col,
                                  size_log2 - 1, chooser, leaf_writer);
         node.children.push_back(child);
         return node;
     } else if (!has_rows) {
-        const auto c = gather_horz_alike(row, size_log2);
+        // 折叠 CDF 必须由「当前自适应后的」十符号表即时归并：解码端用同样
+        // 的自适应状态算这个二元表，用默认表会从此处起彻底走偏。
+        const auto& sh = enc.cdf_shadow(row, symbol_length(size_log2));
+        const auto c = gather_vert_alike(sh.data(), size_log2);
         const int sym = node.type == PartitionType::Horizontal ? 0 : 1;
         write_symbol(enc, c.data(), 2, sym);
+        ptrace(mi_row, mi_col, size_log2, 1, sym, idx);
     } else if (!has_cols) {
-        const auto c = gather_vert_alike(row, size_log2);
+        const auto& sh = enc.cdf_shadow(row, symbol_length(size_log2));
+        const auto c = gather_horz_alike(sh.data(), size_log2);
         const int sym = node.type == PartitionType::Vertical ? 0 : 1;
         write_symbol(enc, c.data(), 2, sym);
+        ptrace(mi_row, mi_col, size_log2, 2, sym, idx);
     } else {
-        write_symbol(enc, row, symbol_length(size_log2),
-                     static_cast<int>(node.type));
+        write_symbol_adaptive(enc, row, symbol_length(size_log2),
+                              static_cast<int>(node.type));
+        ptrace(mi_row, mi_col, size_log2, 0, static_cast<int>(node.type), idx);
     }
 
     auto children = make_children(node);
@@ -279,12 +307,12 @@ PartitionNode read_partition_tree(RangeDecoder& dec, PartitionCdf cdf,
         node.children.push_back(child);
         return node;
     } else if (!has_rows) {
-        const auto c = gather_horz_alike(row, size_log2);
+        const auto c = gather_vert_alike(row, size_log2);
         node.type = read_symbol(dec, c.data(), 2) == 0
                         ? PartitionType::Horizontal
                         : PartitionType::Split;
     } else if (!has_cols) {
-        const auto c = gather_vert_alike(row, size_log2);
+        const auto c = gather_horz_alike(row, size_log2);
         node.type = read_symbol(dec, c.data(), 2) == 0
                         ? PartitionType::Vertical
                         : PartitionType::Split;

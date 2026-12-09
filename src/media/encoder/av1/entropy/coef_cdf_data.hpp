@@ -23,13 +23,14 @@ inline constexpr std::uint16_t kEobHiBitLuma[9][2] = {
     {16384, 0},
     {16384, 0},
 };
-// dav1d 默认 CDF 的原始 Q15 累积值；RangeEncoder 直接用 cdf 作为分界，
-// 不能写成 32768 - cdf（那会把符号概率反过来）。
+// eob_base_tok[qctx=2]，3 符号 + 结尾 0。dav1d cdf.c 里写的是累积概率
+// CDF2(18049,30489) 等，必须取 32768 - x 变成 write_symbol 用的逆累积，
+// 与 kBaseTokLuma 同一口径（逆累积必须单调递减）。
 inline constexpr std::uint16_t kEobBaseTokLuma[4][4] = {
-    {18049, 30489, 0, 0},
-    {31706, 32286, 0, 0},
-    {32163, 32473, 0, 0},
-    {31550, 32184, 0, 0},
+    {14719, 2279, 0, 0},
+    {1062, 482, 0, 0},
+    {605, 295, 0, 0},
+    {1218, 584, 0, 0},
 };
 inline constexpr std::uint16_t kBaseTokLuma[41][4] = {
     {23064, 15474, 11636, 0},
@@ -98,21 +99,23 @@ inline constexpr std::uint16_t kBrTokLuma[21][4] = {
     {27037, 22085, 17856, 0},
 };
 // dc_sign_ctx=0（首块上方/左方均无邻居）对应 16768。
-inline constexpr std::uint16_t kDcSignLuma[3] = {
-    16768, 19712, 13952,
+// 布尔 CDF 两项：[f_one, count]；dav1d coef.dc_sign 的自适应表。
+inline constexpr std::uint16_t kDcSignLuma[3][2] = {
+    {16768, 0}, {19712, 0}, {13952, 0},
 };
 // txb_skip（all_zero 标志）逆累积表首项，取自 token_cdfs.h 的
 // av1_default_txb_skip_cdfs[qctx][tx_size][txb_skip_ctx]：
 //   base_q_idx=100 → qctx=2；亮度 8x8 首块的 txb_skip_ctx=0 → 32768-31957=811；
 //   色度 4x4 首块（本帧色度无上/左邻居）解出的 txb_skip_ctx=7 → 32768-4119=28649。
 // 两者都经真实解码器 trace 核对过，不能按"概率接近 1/2"凭感觉填。
-inline constexpr std::uint16_t kTxBypassLuma8x8[1] = {
-    811,
+inline constexpr std::uint16_t kTxBypassLuma8x8[2] = {
+    811, 0,
 };
 // 规范 Default_Txb_Skip_Cdf[qctx=2][TX_8X8][ctx]，已转成 write_bool 的
 // 「symbol=1（all_zero）概率」口径；ctx 由上方/左方 4x4 块的 res_ctx 推出。
-inline constexpr std::uint16_t kTxSkipLuma8x8[10] = {
-    811, 29538, 21615, 14645, 12625, 6232, 782, 29718, 18165, 7613,
+inline constexpr std::uint16_t kTxSkipLuma8x8[10][2] = {
+    {811, 0}, {29538, 0}, {21615, 0}, {14645, 0}, {12625, 0},
+    {6232, 0}, {782, 0}, {29718, 0}, {18165, 0}, {7613, 0},
 };
 // 亮度 skip 上下文：行取上方两个 4x4 的 level 和，列取左方两个，均截到 4。
 inline constexpr std::uint8_t kSkipCtxLuma[5][5] = {
@@ -122,8 +125,8 @@ inline constexpr std::uint8_t kSkipCtxLuma[5][5] = {
     {2, 4, 4, 4, 5},
     {3, 5, 5, 5, 6},
 };
-inline constexpr std::uint16_t kTxBypassChroma4x4[1] = {
-    28649,
+inline constexpr std::uint16_t kTxBypassChroma4x4[2] = {
+    28649, 0,
 };
 // reduced_tx_set=1 ? txtp_intra2，4 符号均匀 CDF；DCT_DCT 的索引为 1。
 inline constexpr std::uint16_t kTxTypeIntra8x8Smooth[4] = {
@@ -132,8 +135,9 @@ inline constexpr std::uint16_t kTxTypeIntra8x8Smooth[4] = {
 // 帧间 8x8 在 reduced_txp_set 下走 txtp_inter3[t_dim->min=1] 这条 2 符号路径
 // （符号 1 ? DCT_DCT，0 ? IDTX）。默认 CDF 给符号 0 的概率是 4167/32768，
 // 本仓 write_bool 的第二个参数是「符号 1 的概率」，故取 32768-4167。
-inline constexpr std::uint16_t kTxTypeInter8x8[1] = {
-    28601,
+// 布尔 CDF 两项：[f_one, count]；dav1d txtp_inter3 的自适应表。
+inline constexpr std::uint16_t kTxTypeInter8x8[2] = {
+    28601, 0,
 };
 // base_q_idx=100 对应 libaom dc_qlookup_QTX/ac_qlookup_QTX 的 8-bit 值。
 inline constexpr std::uint16_t kDequant8[2] = {
