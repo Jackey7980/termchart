@@ -67,6 +67,36 @@ void tc_error_free(tc_error_handle);
 > `tc_input_*` / `tc_regions_*`；`tc_scene3d_*`；`tc_chart_export` / `tc_chart_to_image` 等更多
 > 导出物种。完整签名与示例见 [C ABI 与 Python 桥](../guide/c_api.md)。
 
+### 1.1 自动生成的全覆盖入口面（实验性，默认不构建）
+
+手写的 `termchart_capi.h` 是**精简门面**：只包一行出图层 + `tc_chart_*` 模型通道，
+刻意不追全部公开声明。若需要"每个公开声明都有一个 C 入口"（语言绑定自动生成、
+把 `TC_ERR_UNSUPPORTED` 当能力探测用），用生成器产出：
+
+```
+python tools/gen_capi.py            # 需要 pip install libclang==18.1.1
+cmake -S . -B build -DTERMCHART_BUILD_CAPI=ON -DTERMCHART_BUILD_CAPI_GENERATED=ON
+cmake --build build --target termchart_capi_generated
+```
+
+生成物 `libs/capi/{include,src}/capi_generated.*`（禁止手改）对伞形头里每个非模板
+函数/方法/构造/析构各生成一个 `tc_gen_*` 入口，实测 **3018 个声明 → 3018 个入口**
+（1556 个转调真实实现，1462 个显式返回 `TC_ERR_UNSUPPORTED`）。映射规则：
+
+| 形参种类 | C 侧形态 |
+| --- | --- |
+| 基础类型 / 定宽整数 / `char16_t`·`char32_t`·`char8_t`·`wchar_t` | 对应定宽整数（`bool`→`uint8_t`） |
+| 枚举 | `int32_t`，调用点 `static_cast` 回原枚举 |
+| 基础类型指针 | 同宽度指针（`reinterpret_cast`） |
+| `std::string` / `string_view` / `filesystem::path`（按值或 const 引用） | `const char *`，空指针按空串 |
+| `std::span<基础类型>` | 指针 + `size_t` 两参，零拷贝 |
+| 其余（引用出参、类类型、`std::` 容器/`std::function`、模板类、运算符） | 显式 `TC_ERR_UNSUPPORTED`，**绝不静默降级** |
+
+两类入口的分工是硬的：**写调用方**用 `tc_chart_*`（受控、稳定、语义清晰）；
+**要枚举能力**用 `tc_gen_*`（全覆盖、可生成绑定、拿 UNSUPPORTED 就是真不支持）。
+生成面默认不编进 `termchart_capi`（1.8 万行里八成是桩），由专门目标 + 专门 CI 作业
+（`capi-generated`，跑 `--check` 与编译）保证不随公开头演进而腐烂。
+
 ## 2. Java 桥（`bindings/java`）
 
 已落地，两条腿并存：

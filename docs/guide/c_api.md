@@ -715,3 +715,7 @@ tc_scene3d_render(s, &out_opts, buf, cap, &len, &err);       /* 复用统一导�
   与库侧内存管理。
 - **ABI 稳定性承诺**：状态码、属性枚举只增不改；结构体字段顺序固定；已编译调用方按数值判断
   仍然成立。
+- **手写面精简、全量面生成**：`termchart_capi.h` 是受控门面，不追公开声明的全覆盖；要
+  "每个声明都有入口"（自动生成语言绑定、按 `TC_ERR_UNSUPPORTED` 探测能力）时用
+  `tools/gen_capi.py` 产出的 `tc_gen_*` 生成面（默认不构建，纯 C 入口、语义同构）。
+  映射规则与取舍见 [FFI 方案 §1.1](../design/ffi_plan.md)。
