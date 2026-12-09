@@ -375,7 +375,13 @@ template <class To, class From>
     if constexpr (std::is_integral_v<To> && std::is_floating_point_v<From>) {
         const f64 d = static_cast<f64>(v);
         // 用 2^N 边界判断，避免 max() 转 double 后舍入导致漏判
-        constexpr f64 hi = std::ldexp(1.0, static_cast<int>(sizeof(To) * 8) - (std::is_signed_v<To> ? 1 : 0));
+        // std::ldexp 在 libc++ 不是 constexpr：用 constexpr 循环乘 2 代替
+        constexpr f64 hi = [] {
+            f64 r = 1.0;
+            for (int i = 0; i < static_cast<int>(sizeof(To) * 8)
+                             - (std::is_signed_v<To> ? 1 : 0); ++i) r *= 2.0;
+            return r;
+        }();
         constexpr f64 lo = std::is_signed_v<To> ? -hi : 0.0;
         if (d >= hi) {
             return std::numeric_limits<To>::max();
