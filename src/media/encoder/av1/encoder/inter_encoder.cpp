@@ -10,6 +10,8 @@
 // MVP/DRL/上下文由 av1_derive_inter_block_syntax 按 dav1d refmvs 子集推导。
 #include "inter_encoder.hpp"
 
+#include <cstdlib>  // std::abs（Emscripten libc++ 不通过 <cmath> 间接提供）
+
 #include <algorithm>
 #include <array>
 #include <limits>
