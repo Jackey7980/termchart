@@ -47,7 +47,8 @@ TEST_CASE("av1: 自适应更新后多符号编解码仍一致") {
     av1::RangeEncoder enc;
     for (int sym : symbols) {
         av1::write_symbol(enc, enc_cdf.data(), N_INTRA_PRED_MODES, sym);
-        av1::update_cdf(enc_cdf.data(), N_INTRA_PRED_MODES, static_cast<unsigned>(sym));
+        av1::update_cdf(enc_cdf.data(), N_INTRA_PRED_MODES - 1,
+                        static_cast<unsigned>(sym));
     }
     const std::string bytes = enc.finish();
 
@@ -56,7 +57,7 @@ TEST_CASE("av1: 自适应更新后多符号编解码仍一致") {
     for (int sym : symbols) {
         const unsigned got = av1::read_symbol(dec, dec_cdf.data(), N_INTRA_PRED_MODES);
         REQUIRE(got == static_cast<unsigned>(sym));
-        av1::update_cdf(dec_cdf.data(), N_INTRA_PRED_MODES, got);
+        av1::update_cdf(dec_cdf.data(), N_INTRA_PRED_MODES - 1, got);
     }
 }
 
@@ -64,8 +65,8 @@ namespace {
 std::array<std::uint16_t, N_INTRA_PRED_MODES + 1> reference_update(
     std::array<std::uint16_t, N_INTRA_PRED_MODES + 1> cdf, int n, int sym) {
     const int count = cdf[static_cast<std::size_t>(n)];
-    const int rate = 4 + (count >> 4) + (n > 3 ? 1 : 0);
-    for (int i = 0; i < n - 1; ++i) {
+    const int rate = 4 + (count >> 4) + (n > 2 ? 1 : 0);
+    for (int i = 0; i < n; ++i) {
         const int up = cdf[static_cast<std::size_t>(i)] +
                        ((32768 - cdf[static_cast<std::size_t>(i)]) >> rate);
         const int down = cdf[static_cast<std::size_t>(i)] -
@@ -85,10 +86,10 @@ TEST_CASE("av1: CDF 自适应更新与 libaom 公式一致") {
         std::array<std::uint16_t, n + 1> cdf{};
         for (int i = 0; i < n; ++i)
             cdf[static_cast<std::size_t>(i)] = av1::kDefaultCdf.kfym[0][0][i];
-        const auto expected = reference_update(cdf, n, sym);
-        av1::update_cdf(cdf.data(), n, static_cast<unsigned>(sym));
+        const auto expected = reference_update(cdf, n - 1, sym);
+        av1::update_cdf(cdf.data(), n - 1, static_cast<unsigned>(sym));
         CHECK(cdf == expected);
-        for (int i = 1; i < n; ++i)
+        for (int i = 1; i < n - 1; ++i)
             CHECK(cdf[static_cast<std::size_t>(i - 1)] >= cdf[static_cast<std::size_t>(i)]);
     }
 }
@@ -120,10 +121,11 @@ TEST_CASE("av1: 自适应状态机封装往返且计数饱和") {
 
     // 写端只演进编码器内的影副本，调用方手里的 enc_cdf 保持默认值不动；
     // 读端直接原地演进 dec_cdf。两者状态必须收敛到同一张表。
+    // n 是符号数：表内 n-1 个切分点 + 第 n 项 count，影副本共 n 项。
     const auto& shadow = enc.cdf_shadow(enc_cdf.data(), n);
     CHECK(std::vector<std::uint16_t>(shadow.begin(), shadow.end()) ==
-          std::vector<std::uint16_t>(dec_cdf.begin(), dec_cdf.end()));
-    CHECK(shadow[static_cast<std::size_t>(n)] == 32);
+          std::vector<std::uint16_t>(dec_cdf.begin(), dec_cdf.begin() + n));
+    CHECK(shadow[static_cast<std::size_t>(n - 1)] == 32);
     CHECK(enc_cdf[static_cast<std::size_t>(0)] == av1::kDefaultCdf.kfym[0][0][0]);
 }
 

@@ -32,7 +32,8 @@ struct InterEncodeResult {
 // 逐单元决策）。plan 与 tile_data 都返回，供 IVF 封装与本地重建对拍。
 InterEncodeResult encode_inter_frame(const PlaneFrame420& src,
                                      const PlaneFrame420& ref_rec,
-                                     const InterEncodeOptions& options);
+                                     const InterEncodeOptions& options,
+                                     CdfShadowStore* adapt = nullptr);
 
 // 解码端同构重建：按 plan 逐块 MC（skip 块 MV=0）+ 反量化残差叠加。
 PlaneFrame420 reconstruct_inter_frame(const PlaneFrame420& ref_rec,

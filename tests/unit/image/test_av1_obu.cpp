@@ -8,6 +8,8 @@
 #include <cstdlib>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <vector>
 
 #include "src/media/encoder/av1/bitstream/ivf_muxer.hpp"
 #include "src/media/encoder/av1/bitstream/obu_header.hpp"
@@ -64,6 +66,29 @@ TileSymbols decode_flat_tile(const std::uint8_t* data, std::size_t size) {
 struct ResidualDecoder {
     av1::RangeDecoder dec;
     std::array<unsigned char, 12 * 12> levels{};
+    // 编码端残差符号走 write_symbol_adaptive（影副本按默认表地址缓存），
+    // 解码助手必须用同构的自适应影副本，否则多块/多符号序列立即走偏。
+    std::unordered_map<const std::uint16_t*, std::vector<std::uint16_t>> shadows;
+
+    unsigned read(const std::uint16_t* cdf, int n) {
+        auto it = shadows.find(cdf);
+        if (it == shadows.end())
+            it = shadows.emplace(cdf, std::vector<std::uint16_t>(cdf, cdf + n)).first;
+        return av1::read_symbol_adaptive(dec, it->second.data(), n);
+    }
+    unsigned read_bool(const std::uint16_t* cdf) {
+        // 与 write_bool_adaptive 同构：count 在 cdf[1]，f_one 在 cdf[0]，
+        // decode_bool 返回 1 即 bit=1（f_one 侧）。
+        std::vector<std::uint16_t> shadow(cdf, cdf + 2);
+        const unsigned bit = static_cast<unsigned>(dec.decode_bool(shadow[0]));
+        const unsigned count = shadow[1];
+        const int rate = 4 + static_cast<int>(count >> 4);
+        if (bit)
+            shadow[0] = static_cast<std::uint16_t>(shadow[0] + ((32768 - shadow[0]) >> rate));
+        else
+            shadow[0] = static_cast<std::uint16_t>(shadow[0] - (shadow[0] >> rate));
+        return bit;
+    }
 
     static std::size_t at(int x, int y) {
         return static_cast<std::size_t>((y + 2) * 12 + (x + 2));
@@ -114,8 +139,7 @@ struct ResidualDecoder {
     int high_token(unsigned ctx) {
         int extra = 0;
         for (int shift = 3; shift <= 12; shift += 3) {
-            const int part = static_cast<int>(
-                av1::read_symbol(dec, av1::kBrTokLuma[ctx], 4));
+            const int part = static_cast<int>(read(av1::kBrTokLuma[ctx], 4));
             extra += part;
             if (part < 3) break;
         }
@@ -123,14 +147,12 @@ struct ResidualDecoder {
     }
 
     int token(unsigned ctx, int rc) {
-        const int t = static_cast<int>(
-            av1::read_symbol(dec, av1::kBaseTokLuma[ctx], 4));
+        const int t = static_cast<int>(read(av1::kBaseTokLuma[ctx], 4));
         return t < 3 ? t : high_token(high_ctx(rc));
     }
 
     int eob_token(unsigned ctx, int rc) {
-        const int t = static_cast<int>(
-            av1::read_symbol(dec, av1::kEobBaseTokLuma[ctx], 3));
+        const int t = static_cast<int>(read(av1::kEobBaseTokLuma[ctx], 3));
         return t < 2 ? t + 1 : high_token(eob_high_ctx(rc));
     }
 };
@@ -145,13 +167,13 @@ std::array<std::int16_t, 64> decode_residual_tile(const std::string& payload) {
     REQUIRE(read_partition_none(s.dec) == PARTITION_NONE);
     (void)read_block_mode(s.dec);
     std::array<std::int16_t, 64> out{};
-    if (s.dec.decode_bool(av1::kTxBypassLuma8x8[0])) return out;
+    // tx_skip 用 write_bool_adaptive 写出，解码侧必须走同构的自适应布尔影副本。
+    const std::uint16_t tx_skip[2] = {av1::kTxBypassLuma8x8[0], 0};
+    if (s.read_bool(tx_skip)) return out;
 
     // reduced_tx_set=1 下 intra 8x8 属于 EXT_TX_SET_DTT4_IDTX，共 5 个符号。
-    av1::read_symbol(s.dec, av1::kTxTypeIntra8x8Smooth, 5);
-    const int eob_pt = static_cast<int>(
-                           av1::read_symbol(s.dec, av1::kEobBin64Luma, 7)) +
-                       1;
+    s.read(av1::kTxTypeIntra8x8Smooth, 5);
+    const int eob_pt = static_cast<int>(s.read(av1::kEobBin64Luma, 7)) + 1;
     int eob = 0;
     if (eob_pt == 1) {
         eob = 1;
@@ -182,7 +204,7 @@ std::array<std::int16_t, 64> decode_residual_tile(const std::string& payload) {
 
     int first_ac = 0;
     if (out[0] != 0) {
-        s.dec.decode_bool(av1::kDcSignLuma[0]);
+        s.dec.decode_bool(av1::kDcSignLuma[0][0]);
         first_ac = 1;
     }
     for (int i = first_ac; i < eob; ++i) {
@@ -360,7 +382,9 @@ TEST_CASE("av1: 边界块强制划分使用二符号合并 CDF") {
     av1::RangeEncoder enc;
     const auto written = av1::write_partition_tree(
         enc, av1::kDefaultCdf.m.partition, enc_ctx, 0, 0, 6, choose);
-    CHECK(written.type == PT::Horizontal);
+    // 一维越界只剩「二分 / SPLIT」两个选项；本编码器不做一维二分，
+    // 统一强制 SPLIT（折叠后的二符号 CDF 里符号 1 = SPLIT）。
+    CHECK(written.type == PT::Split);
     const std::string bytes = enc.finish();
 
     av1::PartitionContext dec_ctx;

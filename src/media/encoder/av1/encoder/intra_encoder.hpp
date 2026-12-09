@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "../bitstream/tile_group.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
 namespace termchart::media::encoder::av1 {
@@ -47,8 +48,10 @@ struct IntraEncodeResult {
 PlaneFrame420 bitmap_to_yuv420(const Bitmap& bitmap);
 
 // 真实编码：超块遍历 + 16x16 NONE/SPLIT 决策 + 8x8 模式/量化 RDO。
+// adapt 非空时跨帧延续自适应 CDF（关键帧会先复位）；为空则单帧从默认表开始。
 IntraEncodeResult encode_intra_frame(const PlaneFrame420& src,
-                                     const IntraEncodeOptions& options);
+                                     const IntraEncodeOptions& options,
+                                     CdfShadowStore* adapt = nullptr);
 
 }  // namespace termchart::media::encoder::av1
 
