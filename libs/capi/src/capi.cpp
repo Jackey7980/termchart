@@ -779,7 +779,10 @@ const ChartSpec& ChartData::spec() const noexcept {
 // ── 错误 / 输出辅助 ──────────────────────────────────────────────────────────
 
 inline void set_err(tc_error_handle* err, const std::string& msg) {
-    if (err) *err = reinterpret_cast<tc_error_handle>(new (std::nothrow) std::string(msg));
+    if (!err) return;
+    // 同一 err 句柄可跨多次调用复用：先释放上一次的错误串，否则连续失败会泄漏
+    delete reinterpret_cast<std::string*>(*err);
+    *err = reinterpret_cast<tc_error_handle>(new (std::nothrow) std::string(msg));
 }
 
 inline tc_status fail(tc_error_handle* err, const std::string& msg, tc_status code) {
