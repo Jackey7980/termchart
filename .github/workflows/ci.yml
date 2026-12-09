@@ -138,10 +138,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: 安装 libclang（与生成时的版本对齐，--check 才可比）
-        run: pip install libclang==18.1.1
-      - name: 生成物是否最新
-        run: python tools/gen_capi.py --check
+      # 刻意不跑 gen_capi.py --check：AST 是目标平台相关的（同一个 size_t 在
+      # Windows 目标下规范拼写与 Linux 不同），跨平台比文本必然漂移。生成物由
+      # Windows/MinGW + libclang 18.1.1 产出并提交，CI 这头只保证它仍能编译。
       - name: 配置（只要生成面）
         run: cmake -S . -B build/ci-capi-gen -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTERMCHART_BUILD_CAPI=ON -DTERMCHART_BUILD_CAPI_GENERATED=ON -DTERMCHART_BUILD_TESTS=OFF -DTERMCHART_BUILD_EXAMPLES=OFF -DTERMCHART_BUILD_BENCH=OFF
       - name: 构建生成面

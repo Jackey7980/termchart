@@ -17,6 +17,10 @@ libclang 解析公开伞形头 → 为每个非模板函数/方法/构造/析构
   libs/capi/src/capi_generated.cpp
 
 用法：python tools/gen_capi.py [--check]
+
+注意：AST 是**目标平台相关**的（同一个 size_t 在 Windows 目标的规范拼写与 Linux
+不同），所以生成物要固定在一台机器上产出——当前是 Windows/MinGW + libclang
+18.1.1。--check 只在这个平台上可比，跨平台 CI 只编译不比对。
 """
 from __future__ import annotations
 
