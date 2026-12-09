@@ -130,6 +130,23 @@ jobs:
           export PATH="$PWD/build/ci-shared:$PATH"
           ctest --test-dir build/ci-shared --output-on-failure
 
+  # 自动生成的全覆盖 C 入口面（tools/gen_capi.py 产物）刻意不在默认构建里：
+  # 它八成是显式 UNSUPPORTED 的桩，编进每个作业只是浪费。单列一个作业同时守住
+  # 两件事——生成物没过期（--check）、生成物仍能被编译（公开头一改就腐烂的那类）。
+  capi-generated:
+    name: capi generated (ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 libclang（与生成时的版本对齐，--check 才可比）
+        run: pip install libclang==18.1.1
+      - name: 生成物是否最新
+        run: python tools/gen_capi.py --check
+      - name: 配置（只要生成面）
+        run: cmake -S . -B build/ci-capi-gen -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTERMCHART_BUILD_CAPI=ON -DTERMCHART_BUILD_CAPI_GENERATED=ON -DTERMCHART_BUILD_TESTS=OFF -DTERMCHART_BUILD_EXAMPLES=OFF -DTERMCHART_BUILD_BENCH=OFF
+      - name: 构建生成面
+        run: cmake --build build/ci-capi-gen --target termchart_capi_generated -j 4
+
   sanitizers:
     name: ubuntu (asan+ubsan)
     runs-on: ubuntu-latest

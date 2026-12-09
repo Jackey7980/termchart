@@ -10,6 +10,10 @@ option(TERMCHART_BUILD_EXAMPLES "构建 examples/" ON)
 option(TERMCHART_BUILD_BENCH "构建 bench/（性能基线，零外部依赖）" ON)
 option(TERMCHART_BUILD_PYTHON "构建 Python 绑定（pybind11，可选）" OFF)
 option(TERMCHART_BUILD_CAPI "构建 C ABI 适配层 termchart_capi（Python/Rust/Java 桥前置，可选）" OFF)
+# 自动生成的 C 入口面（tools/gen_capi.py 产物）：为公开头里每个非模板函数/方法
+# 生成一个 tc_gen_* 入口，能映射的转调真实实现、不能的显式返回 TC_ERR_UNSUPPORTED。
+# 默认关：它只是"全覆盖"的可枚举入口，日常构建不需要它那 1.8 万行桩。
+option(TERMCHART_BUILD_CAPI_GENERATED "构建自动生成的 C 入口面（实验性，用 tools/gen_capi.py 生成）" OFF)
 option(TERMCHART_BUILD_JAVA "构建 Java 高层出图桥 termchart_jni（需 CAPI + JDK，可选）" OFF)
 option(TERMCHART_BUILD_SHARED "构建共享库（默认静态）" OFF)
 option(TERMCHART_ENABLE_COVERAGE "构建覆盖率插桩" OFF)
