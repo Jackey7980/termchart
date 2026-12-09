@@ -11,7 +11,7 @@
 
 tc_status tc_gen_Arena_Arena(uint64_t a0, tc_gen_Arena_handle *out) {
   try {
-    auto *p = new termchart::Arena(static_cast<unsigned long long>(a0));
+    auto *p = new termchart::Arena(static_cast<uint64_t>(a0));
     *out = reinterpret_cast<tc_gen_Arena_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -54,7 +54,7 @@ tc_status tc_gen_Arena_operator__2(tc_gen_Arena_handle self, void * a0) {
 
 tc_status tc_gen_Arena_allocate(tc_gen_Arena_handle self, uint64_t a0, uint64_t a1) {
   try {
-    (void)reinterpret_cast<termchart::Arena *>(self)->allocate(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1));
+    (void)reinterpret_cast<termchart::Arena *>(self)->allocate(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -96,7 +96,7 @@ tc_status tc_gen_auto_mask_of(int32_t a0) {
 
 tc_status tc_gen_auto_has_flag(uint16_t a0, int32_t a1) {
   try {
-    (void)termchart::has_flag(static_cast<unsigned short>(a0), static_cast<termchart::Attr>(a1));
+    (void)termchart::has_flag(static_cast<uint16_t>(a0), static_cast<termchart::Attr>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -138,7 +138,7 @@ tc_status tc_gen_auto_operator__4(uint16_t a0, int32_t a1) {
 
 tc_status tc_gen_auto_without(uint16_t a0, int32_t a1) {
   try {
-    (void)termchart::without(static_cast<unsigned short>(a0), static_cast<termchart::Attr>(a1));
+    (void)termchart::without(static_cast<uint16_t>(a0), static_cast<termchart::Attr>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -153,7 +153,7 @@ tc_status tc_gen_Rgb_Rgb(tc_gen_Rgb_handle *out) {
 
 tc_status tc_gen_Rgb_Rgb_2(uint8_t a0, uint8_t a1, uint8_t a2, tc_gen_Rgb_handle *out) {
   try {
-    auto *p = new termchart::Rgb(static_cast<unsigned char>(a0), static_cast<unsigned char>(a1), static_cast<unsigned char>(a2));
+    auto *p = new termchart::Rgb(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1), static_cast<uint8_t>(a2));
     *out = reinterpret_cast<tc_gen_Rgb_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -161,7 +161,7 @@ tc_status tc_gen_Rgb_Rgb_2(uint8_t a0, uint8_t a1, uint8_t a2, tc_gen_Rgb_handle
 
 tc_status tc_gen_Rgb_from_hex(tc_gen_Rgb_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::Rgb *>(self)->from_hex(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::Rgb *>(self)->from_hex(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -273,14 +273,14 @@ tc_status tc_gen_Color_none(tc_gen_Color_handle self) {
 
 tc_status tc_gen_Color_ansi16(tc_gen_Color_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::Color *>(self)->ansi16(static_cast<unsigned char>(a0));
+    (void)reinterpret_cast<termchart::Color *>(self)->ansi16(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Color_indexed(tc_gen_Color_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::Color *>(self)->indexed(static_cast<unsigned char>(a0));
+    (void)reinterpret_cast<termchart::Color *>(self)->indexed(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -294,7 +294,7 @@ tc_status tc_gen_Color_rgb(tc_gen_Color_handle self, void * a0) {
 
 tc_status tc_gen_Color_rgb_2(tc_gen_Color_handle self, uint8_t a0, uint8_t a1, uint8_t a2) {
   try {
-    (void)reinterpret_cast<termchart::Color *>(self)->rgb(static_cast<unsigned char>(a0), static_cast<unsigned char>(a1), static_cast<unsigned char>(a2));
+    (void)reinterpret_cast<termchart::Color *>(self)->rgb(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1), static_cast<uint8_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -358,21 +358,21 @@ tc_status tc_gen_Style_plain(tc_gen_Style_handle self) {
 
 tc_status tc_gen_Style_set_attr(tc_gen_Style_handle self, int32_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::Style *>(self)->set_attr(static_cast<termchart::Attr>(a0), static_cast<bool>(a1));
+    (void)reinterpret_cast<termchart::Style *>(self)->set_attr(static_cast<termchart::Attr>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Style_set_attrs(tc_gen_Style_handle self, uint16_t a0) {
   try {
-    (void)reinterpret_cast<termchart::Style *>(self)->set_attrs(static_cast<unsigned short>(a0));
+    (void)reinterpret_cast<termchart::Style *>(self)->set_attrs(static_cast<uint16_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Style_set_attrs_2(tc_gen_Style_handle self, uint16_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::Style *>(self)->set_attrs(static_cast<unsigned short>(a0), static_cast<bool>(a1));
+    (void)reinterpret_cast<termchart::Style *>(self)->set_attrs(static_cast<uint16_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -443,7 +443,7 @@ tc_status tc_gen_Cell_Cell(tc_gen_Cell_handle *out) {
 
 tc_status tc_gen_Cell_Cell_2(uint32_t a0, tc_gen_Cell_handle *out) {
   try {
-    auto *p = new termchart::Cell(static_cast<char32_t>(a0));
+    auto *p = new termchart::Cell(static_cast<uint32_t>(a0));
     *out = reinterpret_cast<tc_gen_Cell_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -493,7 +493,7 @@ tc_status tc_gen_GraphemeCluster_GraphemeCluster(tc_gen_GraphemeCluster_handle *
 
 tc_status tc_gen_GraphemeCluster_GraphemeCluster_2(uint32_t a0, tc_gen_GraphemeCluster_handle *out) {
   try {
-    auto *p = new termchart::GraphemeCluster(static_cast<char32_t>(a0));
+    auto *p = new termchart::GraphemeCluster(static_cast<uint32_t>(a0));
     *out = reinterpret_cast<tc_gen_GraphemeCluster_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -508,14 +508,14 @@ tc_status tc_gen_GraphemeCluster_base(tc_gen_GraphemeCluster_handle self) {
 
 tc_status tc_gen_GraphemeCluster_set_base(tc_gen_GraphemeCluster_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::GraphemeCluster *>(self)->set_base(static_cast<char32_t>(a0));
+    (void)reinterpret_cast<termchart::GraphemeCluster *>(self)->set_base(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_GraphemeCluster_add_side_bearing(tc_gen_GraphemeCluster_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::GraphemeCluster *>(self)->add_side_bearing(static_cast<char32_t>(a0));
+    (void)reinterpret_cast<termchart::GraphemeCluster *>(self)->add_side_bearing(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -572,7 +572,7 @@ tc_status tc_gen_CellBuffer_CellBuffer(tc_gen_CellBuffer_handle *out) {
 
 tc_status tc_gen_CellBuffer_CellBuffer_2(uint32_t a0, uint32_t a1, tc_gen_CellBuffer_handle *out) {
   try {
-    auto *p = new termchart::CellBuffer(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    auto *p = new termchart::CellBuffer(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     *out = reinterpret_cast<tc_gen_CellBuffer_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -580,7 +580,7 @@ tc_status tc_gen_CellBuffer_CellBuffer_2(uint32_t a0, uint32_t a1, tc_gen_CellBu
 
 tc_status tc_gen_CellBuffer_resize(tc_gen_CellBuffer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->resize(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->resize(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -622,56 +622,56 @@ tc_status tc_gen_CellBuffer_empty(tc_gen_CellBuffer_handle self) {
 
 tc_status tc_gen_CellBuffer_contains(tc_gen_CellBuffer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->contains(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->contains(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_at(tc_gen_CellBuffer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_at_2(tc_gen_CellBuffer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_try_at(tc_gen_CellBuffer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->try_at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->try_at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_try_at_2(tc_gen_CellBuffer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->try_at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->try_at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_index_of(tc_gen_CellBuffer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->index_of(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->index_of(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_row(tc_gen_CellBuffer_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->row(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->row(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_row_2(tc_gen_CellBuffer_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->row(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->row(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -692,28 +692,28 @@ tc_status tc_gen_CellBuffer_cells_2(tc_gen_CellBuffer_handle self) {
 
 tc_status tc_gen_CellBuffer_has_sides(tc_gen_CellBuffer_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->has_sides(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->has_sides(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_sides(tc_gen_CellBuffer_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->sides(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->sides(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_set_sides(tc_gen_CellBuffer_handle self, uint64_t a0, const uint32_t * a1, uint64_t a2) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->set_sides(static_cast<unsigned long long>(a0), reinterpret_cast<const char32_t *>(a1), static_cast<unsigned long long>(a2));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->set_sides(static_cast<uint64_t>(a0), reinterpret_cast<const char32_t *>(a1), static_cast<uint64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_CellBuffer_clear_sides(tc_gen_CellBuffer_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::CellBuffer *>(self)->clear_sides(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::CellBuffer *>(self)->clear_sides(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1045,42 +1045,42 @@ tc_status tc_gen_Rect_union_with(tc_gen_Rect_handle self, void * a0) {
 
 tc_status tc_gen_auto_assertion_failed(const char * a0, const char * a1, int32_t a2, const char * a3) {
   try {
-    (void)termchart::util::assertion_failed(reinterpret_cast<const char *>(a0), reinterpret_cast<const char *>(a1), static_cast<int>(a2), reinterpret_cast<const char *>(a3));
+    (void)termchart::util::assertion_failed(reinterpret_cast<const char *>(a0), reinterpret_cast<const char *>(a1), static_cast<int32_t>(a2), reinterpret_cast<const char *>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_bit32(int32_t a0) {
   try {
-    (void)termchart::util::bit32(static_cast<int>(a0));
+    (void)termchart::util::bit32(static_cast<int32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_low_mask(int32_t a0) {
   try {
-    (void)termchart::util::low_mask(static_cast<int>(a0));
+    (void)termchart::util::low_mask(static_cast<int32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotl8(uint8_t a0, int32_t a1) {
   try {
-    (void)termchart::util::rotl8(static_cast<unsigned char>(a0), static_cast<int>(a1));
+    (void)termchart::util::rotl8(static_cast<uint8_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_format_double(double a0, int32_t a1) {
   try {
-    (void)termchart::util::format_double(static_cast<double>(a0), static_cast<int>(a1));
+    (void)termchart::util::format_double(static_cast<double>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_format_double_trimmed(double a0, int32_t a1) {
   try {
-    (void)termchart::util::format_double_trimmed(static_cast<double>(a0), static_cast<int>(a1));
+    (void)termchart::util::format_double_trimmed(static_cast<double>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1095,14 +1095,14 @@ tc_status tc_gen_auto_append_double(void * a0, double a1, int32_t a2) {
 
 tc_status tc_gen_auto_format_int(int64_t a0) {
   try {
-    (void)termchart::util::format_int(static_cast<long long>(a0));
+    (void)termchart::util::format_int(static_cast<int64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_format_compact(double a0, int32_t a1) {
   try {
-    (void)termchart::util::format_compact(static_cast<double>(a0), static_cast<int>(a1));
+    (void)termchart::util::format_compact(static_cast<double>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1134,7 +1134,7 @@ tc_status tc_gen_auto_split_clusters(void * a0) {
 
 tc_status tc_gen_auto_is_extended_pictographic(uint32_t a0) {
   try {
-    (void)termchart::util::is_extended_pictographic(static_cast<char32_t>(a0));
+    (void)termchart::util::is_extended_pictographic(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1217,7 +1217,7 @@ tc_status tc_gen_auto_rad_to_deg(double a0) {
 
 tc_status tc_gen_Rng_Rng(uint64_t a0, tc_gen_Rng_handle *out) {
   try {
-    auto *p = new termchart::util::Rng(static_cast<unsigned long long>(a0));
+    auto *p = new termchart::util::Rng(static_cast<uint64_t>(a0));
     *out = reinterpret_cast<tc_gen_Rng_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -1246,7 +1246,7 @@ tc_status tc_gen_Rng_range(tc_gen_Rng_handle self, double a0, double a1) {
 
 tc_status tc_gen_Rng_integer(tc_gen_Rng_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::util::Rng *>(self)->integer(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::util::Rng *>(self)->integer(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1296,7 +1296,7 @@ tc_status tc_gen_auto_prefix_by_width(void * a0, int32_t a1, void * a2) {
 
 tc_status tc_gen_auto_repeat(uint32_t a0, uint64_t a1) {
   try {
-    (void)termchart::util::repeat(static_cast<char32_t>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::util::repeat(static_cast<uint32_t>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1344,7 +1344,7 @@ tc_status tc_gen_auto_decode(void * a0, uint64_t a1) {
 
 tc_status tc_gen_auto_encode(uint32_t a0, char * a1) {
   try {
-    (void)termchart::util::encode(static_cast<char32_t>(a0), reinterpret_cast<char *>(a1));
+    (void)termchart::util::encode(static_cast<uint32_t>(a0), reinterpret_cast<char *>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1358,7 +1358,7 @@ tc_status tc_gen_auto_append(void * a0, uint32_t a1) {
 
 tc_status tc_gen_auto_to_utf8(uint32_t a0) {
   try {
-    (void)termchart::util::to_utf8(static_cast<char32_t>(a0));
+    (void)termchart::util::to_utf8(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1390,7 +1390,7 @@ tc_status tc_gen_auto_sample(int32_t a0, double a1) {
 
 tc_status tc_gen_auto_stops(int32_t a0, uint64_t a1) {
   try {
-    (void)termchart::color::stops(static_cast<termchart::color::ColormapKind>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::color::stops(static_cast<termchart::color::ColormapKind>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1449,7 +1449,7 @@ tc_status tc_gen_Gradient_sample(tc_gen_Gradient_handle self, double a0) {
 
 tc_status tc_gen_Gradient_generate(tc_gen_Gradient_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::color::Gradient *>(self)->generate(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::color::Gradient *>(self)->generate(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1512,7 +1512,7 @@ tc_status tc_gen_auto_palette_by_name(void * a0) {
 
 tc_status tc_gen_auto_series_color(int32_t a0, uint64_t a1) {
   try {
-    (void)termchart::color::series_color(static_cast<termchart::color::PaletteKind>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::color::series_color(static_cast<termchart::color::PaletteKind>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1545,14 +1545,14 @@ tc_status tc_gen_auto_to_index_16(void * a0) {
 
 tc_status tc_gen_auto_from_index_256(uint8_t a0) {
   try {
-    (void)termchart::color::from_index_256(static_cast<unsigned char>(a0));
+    (void)termchart::color::from_index_256(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_from_index_16(uint8_t a0) {
   try {
-    (void)termchart::color::from_index_16(static_cast<unsigned char>(a0));
+    (void)termchart::color::from_index_16(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1615,7 +1615,7 @@ tc_status tc_gen_auto_append_cursor_home(void * a0) {
 
 tc_status tc_gen_auto_cursor_to(int32_t a0, int32_t a1) {
   try {
-    (void)termchart::term::ansi::cursor_to(static_cast<int>(a0), static_cast<int>(a1));
+    (void)termchart::term::ansi::cursor_to(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1795,7 +1795,7 @@ tc_status tc_gen_RawMode_active(tc_gen_RawMode_handle self) {
 
 tc_status tc_gen_RawMode_make_noop(tc_gen_RawMode_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::term::RawMode *>(self)->make_noop(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::term::RawMode *>(self)->make_noop(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -1963,7 +1963,7 @@ tc_status tc_gen_Terminal_stdin_is_tty(tc_gen_Terminal_handle self) {
 
 tc_status tc_gen_auto_daemon_safe_for(uint8_t a0, uint8_t a1) {
   try {
-    (void)termchart::term::daemon_safe_for(static_cast<bool>(a0), static_cast<bool>(a1));
+    (void)termchart::term::daemon_safe_for(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2034,7 +2034,7 @@ tc_status tc_gen_Waker_notify(tc_gen_Waker_handle self) {
 
 tc_status tc_gen_Waker_wait(tc_gen_Waker_handle self, int32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::term::Waker *>(self)->wait(static_cast<int>(a0));
+    (void)reinterpret_cast<termchart::term::Waker *>(self)->wait(static_cast<int32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2110,7 +2110,7 @@ tc_status tc_gen_RowRun_operator__(tc_gen_RowRun_handle self, void * a0) {
 
 tc_status tc_gen_DamageTracker_resize(tc_gen_DamageTracker_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->resize(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->resize(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2124,21 +2124,21 @@ tc_status tc_gen_DamageTracker_clear(tc_gen_DamageTracker_handle self) {
 
 tc_status tc_gen_DamageTracker_mark(tc_gen_DamageTracker_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->mark(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->mark(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_DamageTracker_mark_run(tc_gen_DamageTracker_handle self, uint32_t a0, uint32_t a1, uint32_t a2) {
   try {
-    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->mark_run(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned int>(a2));
+    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->mark_run(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_DamageTracker_mark_row(tc_gen_DamageTracker_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->mark_row(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->mark_row(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2152,14 +2152,14 @@ tc_status tc_gen_DamageTracker_mark_all(tc_gen_DamageTracker_handle self) {
 
 tc_status tc_gen_DamageTracker_dirty(tc_gen_DamageTracker_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->dirty(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->dirty(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_DamageTracker_dirty_row(tc_gen_DamageTracker_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->dirty_row(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->dirty_row(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2173,7 +2173,7 @@ tc_status tc_gen_DamageTracker_runs(tc_gen_DamageTracker_handle self) {
 
 tc_status tc_gen_DamageTracker_runs_of(tc_gen_DamageTracker_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->runs_of(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::render::DamageTracker *>(self)->runs_of(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2383,14 +2383,14 @@ tc_status tc_gen_auto_append_color_params(void * a0, void * a1, uint8_t a2, int3
 
 tc_status tc_gen_ApiOptions_width(tc_gen_ApiOptions_handle self, uint16_t a0) {
   try {
-    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->width(static_cast<unsigned short>(a0));
+    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->width(static_cast<uint16_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_ApiOptions_height(tc_gen_ApiOptions_handle self, uint16_t a0) {
   try {
-    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->height(static_cast<unsigned short>(a0));
+    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->height(static_cast<uint16_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2425,7 +2425,7 @@ tc_status tc_gen_ApiOptions_color_depth_2(tc_gen_ApiOptions_handle self) {
 
 tc_status tc_gen_ApiOptions_unicode(tc_gen_ApiOptions_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->unicode(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->unicode(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2446,7 +2446,7 @@ tc_status tc_gen_ApiOptions_unicode_2(tc_gen_ApiOptions_handle self) {
 
 tc_status tc_gen_ApiOptions_newline(tc_gen_ApiOptions_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->newline(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->newline(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2460,7 +2460,7 @@ tc_status tc_gen_ApiOptions_newline_2(tc_gen_ApiOptions_handle self) {
 
 tc_status tc_gen_ApiOptions_reset_at_end(tc_gen_ApiOptions_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->reset_at_end(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::api::ApiOptions *>(self)->reset_at_end(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -2985,7 +2985,7 @@ tc_status tc_gen_Scene_clear(tc_gen_Scene_handle self) {
 
 tc_status tc_gen_Scene_reserve(tc_gen_Scene_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scene::Scene *>(self)->reserve(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::scene::Scene *>(self)->reserve(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3118,7 +3118,7 @@ tc_status tc_gen_auto_operator__11(int32_t a0, int32_t a1) {
 
 tc_status tc_gen_auto_box_char(uint8_t a0, int32_t a1) {
   try {
-    (void)termchart::detail::box_char(static_cast<unsigned char>(a0), static_cast<termchart::detail::BoxWeight>(a1));
+    (void)termchart::detail::box_char(static_cast<uint8_t>(a0), static_cast<termchart::detail::BoxWeight>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3133,7 +3133,7 @@ tc_status tc_gen_Canvas_Canvas(tc_gen_Canvas_handle *out) {
 
 tc_status tc_gen_Canvas_Canvas_2(uint32_t a0, uint32_t a1, tc_gen_Canvas_handle *out) {
   try {
-    auto *p = new termchart::canvas::Canvas(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    auto *p = new termchart::canvas::Canvas(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     *out = reinterpret_cast<tc_gen_Canvas_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -3141,7 +3141,7 @@ tc_status tc_gen_Canvas_Canvas_2(uint32_t a0, uint32_t a1, tc_gen_Canvas_handle 
 
 tc_status tc_gen_Canvas_resize(tc_gen_Canvas_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::canvas::Canvas *>(self)->resize(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::canvas::Canvas *>(self)->resize(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3226,7 +3226,7 @@ tc_status tc_gen_Canvas_draw_text(tc_gen_Canvas_handle self, void * a0, void * a
 
 tc_status tc_gen_Canvas_at(tc_gen_Canvas_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::canvas::Canvas *>(self)->at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::canvas::Canvas *>(self)->at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3453,7 +3453,7 @@ tc_status tc_gen_LinearScale_set_range(tc_gen_LinearScale_handle self, double a0
 
 tc_status tc_gen_LinearScale_set_clamp(tc_gen_LinearScale_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::LinearScale *>(self)->set_clamp(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::scale::LinearScale *>(self)->set_clamp(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3564,7 +3564,7 @@ tc_status tc_gen_PlotArea_cell_of(tc_gen_PlotArea_handle self, double a0, double
 
 tc_status tc_gen_auto_nice_domain(double a0, double a1, uint8_t a2) {
   try {
-    (void)termchart::scale::nice_domain(static_cast<double>(a0), static_cast<double>(a1), static_cast<bool>(a2));
+    (void)termchart::scale::nice_domain(static_cast<double>(a0), static_cast<double>(a1), static_cast<uint8_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3806,7 +3806,7 @@ tc_status tc_gen_Bitmap_Bitmap(tc_gen_Bitmap_handle *out) {
 
 tc_status tc_gen_Bitmap_Bitmap_2(uint32_t a0, uint32_t a1, uint8_t a2, tc_gen_Bitmap_handle *out) {
   try {
-    auto *p = new termchart::media::image::Bitmap(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned char>(a2));
+    auto *p = new termchart::media::image::Bitmap(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint8_t>(a2));
     *out = reinterpret_cast<tc_gen_Bitmap_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -3814,7 +3814,7 @@ tc_status tc_gen_Bitmap_Bitmap_2(uint32_t a0, uint32_t a1, uint8_t a2, tc_gen_Bi
 
 tc_status tc_gen_Bitmap_resize(tc_gen_Bitmap_handle self, uint32_t a0, uint32_t a1, uint8_t a2) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->resize(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned char>(a2));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->resize(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint8_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3877,35 +3877,35 @@ tc_status tc_gen_Bitmap_data_2(tc_gen_Bitmap_handle self) {
 
 tc_status tc_gen_Bitmap_at(tc_gen_Bitmap_handle self, uint32_t a0, uint32_t a1, uint8_t a2) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned char>(a2));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint8_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitmap_set(tc_gen_Bitmap_handle self, uint32_t a0, uint32_t a1, uint8_t a2, uint8_t a3) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->set(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned char>(a2), static_cast<unsigned char>(a3));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->set(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint8_t>(a2), static_cast<uint8_t>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitmap_fill(tc_gen_Bitmap_handle self, uint8_t a0, uint8_t a1, uint8_t a2, uint8_t a3) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->fill(static_cast<unsigned char>(a0), static_cast<unsigned char>(a1), static_cast<unsigned char>(a2), static_cast<unsigned char>(a3));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->fill(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1), static_cast<uint8_t>(a2), static_cast<uint8_t>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitmap_contains(tc_gen_Bitmap_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->contains(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->contains(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitmap_fill_rect(tc_gen_Bitmap_handle self, uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint8_t a4, uint8_t a5, uint8_t a6, uint8_t a7) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->fill_rect(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned int>(a2), static_cast<unsigned int>(a3), static_cast<unsigned char>(a4), static_cast<unsigned char>(a5), static_cast<unsigned char>(a6), static_cast<unsigned char>(a7));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->fill_rect(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2), static_cast<uint32_t>(a3), static_cast<uint8_t>(a4), static_cast<uint8_t>(a5), static_cast<uint8_t>(a6), static_cast<uint8_t>(a7));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -3921,14 +3921,14 @@ tc_status tc_gen_Bitmap_blit_over(tc_gen_Bitmap_handle self, void * a0, int32_t 
 
 tc_status tc_gen_Bitmap_scaled_to(tc_gen_Bitmap_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->scaled_to(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->scaled_to(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitmap_with_alpha(tc_gen_Bitmap_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->with_alpha(static_cast<unsigned char>(a0));
+    (void)reinterpret_cast<termchart::media::image::Bitmap *>(self)->with_alpha(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4027,7 +4027,7 @@ tc_status tc_gen_Loop_call_later(tc_gen_Loop_handle self, double a0, void * a1) 
 
 tc_status tc_gen_Loop_remove_timer(tc_gen_Loop_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::app::Loop *>(self)->remove_timer(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::app::Loop *>(self)->remove_timer(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4041,7 +4041,7 @@ tc_status tc_gen_Loop_timer_count(tc_gen_Loop_handle self) {
 
 tc_status tc_gen_Loop_remove_tick(tc_gen_Loop_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::app::Loop *>(self)->remove_tick(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::app::Loop *>(self)->remove_tick(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4055,7 +4055,7 @@ tc_status tc_gen_Loop_stop(tc_gen_Loop_handle self) {
 
 tc_status tc_gen_Loop_run(tc_gen_Loop_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::app::Loop *>(self)->run(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::app::Loop *>(self)->run(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4483,7 +4483,7 @@ tc_status tc_gen_auto_render_once(uint32_t a0, uint32_t a1, void * a2, int32_t a
 
 tc_status tc_gen_HeadlessSession_HeadlessSession(uint32_t a0, uint32_t a1, int32_t a2, tc_gen_HeadlessSession_handle *out) {
   try {
-    auto *p = new termchart::app::HeadlessSession(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<termchart::ColorDepth>(a2));
+    auto *p = new termchart::app::HeadlessSession(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<termchart::ColorDepth>(a2));
     *out = reinterpret_cast<tc_gen_HeadlessSession_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -4550,7 +4550,7 @@ tc_status tc_gen_ImmediateApp_ImmediateApp(uint32_t a0, uint32_t a1, void * a2, 
 
 tc_status tc_gen_ImmediateApp_run(tc_gen_ImmediateApp_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::app::ImmediateApp *>(self)->run(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::app::ImmediateApp *>(self)->run(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4682,7 +4682,7 @@ tc_status tc_gen_Mailbox_empty(tc_gen_Mailbox_handle self) {
 
 tc_status tc_gen_auto_has_mod(uint8_t a0, uint8_t a1) {
   try {
-    (void)termchart::interaction::has_mod(static_cast<unsigned char>(a0), static_cast<unsigned char>(a1));
+    (void)termchart::interaction::has_mod(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4746,7 +4746,7 @@ tc_status tc_gen_Pilot_Pilot(void * a0, void * a1, tc_gen_Pilot_handle *out) {
 
 tc_status tc_gen_Pilot_press(tc_gen_Pilot_handle self, uint32_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::app::Pilot *>(self)->press(static_cast<char32_t>(a0), static_cast<unsigned char>(a1));
+    (void)reinterpret_cast<termchart::app::Pilot *>(self)->press(static_cast<uint32_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4774,7 +4774,7 @@ tc_status tc_gen_Pilot_pending(tc_gen_Pilot_handle self) {
 
 tc_status tc_gen_Pilot_await_idle(tc_gen_Pilot_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::app::Pilot *>(self)->await_idle(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::app::Pilot *>(self)->await_idle(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -4888,7 +4888,7 @@ tc_status tc_gen_ListenerBook_add(tc_gen_ListenerBook_handle self, void * a0) {
 
 tc_status tc_gen_ListenerBook_remove(tc_gen_ListenerBook_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::ListenerBook *>(self)->remove(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::widget::ListenerBook *>(self)->remove(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -5126,7 +5126,7 @@ tc_status tc_gen_auto_merge_domains(void * a0, void * a1) {
 
 tc_status tc_gen_DatasetFeatures_profile(tc_gen_DatasetFeatures_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::autoviz::DatasetFeatures *>(self)->profile(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::autoviz::DatasetFeatures *>(self)->profile(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -5264,7 +5264,7 @@ tc_status tc_gen_auto_parse_timestamp(void * a0) {
 
 tc_status tc_gen_auto_nice_bucket_seconds(double a0, double a1, uint64_t a2) {
   try {
-    (void)termchart::autoviz::nice_bucket_seconds(static_cast<double>(a0), static_cast<double>(a1), static_cast<unsigned long long>(a2));
+    (void)termchart::autoviz::nice_bucket_seconds(static_cast<double>(a0), static_cast<double>(a1), static_cast<uint64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -5369,7 +5369,7 @@ tc_status tc_gen_JsonBackend_render(tc_gen_JsonBackend_handle self, void * a0) {
 
 tc_status tc_gen_PngScreenshotBackend_set_cell_size(tc_gen_PngScreenshotBackend_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::backend::snapshot::PngScreenshotBackend *>(self)->set_cell_size(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::backend::snapshot::PngScreenshotBackend *>(self)->set_cell_size(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -5599,7 +5599,7 @@ tc_status tc_gen_Document_empty(tc_gen_Document_handle self) {
 
 tc_status tc_gen_Document_kind_of(tc_gen_Document_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::document::Document *>(self)->kind_of(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::document::Document *>(self)->kind_of(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -5986,7 +5986,7 @@ tc_status tc_gen_Layer_Layer(tc_gen_Layer_handle *out) {
 
 tc_status tc_gen_Layer_Layer_2(uint32_t a0, uint32_t a1, tc_gen_Layer_handle *out) {
   try {
-    auto *p = new termchart::canvas::Layer(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    auto *p = new termchart::canvas::Layer(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     *out = reinterpret_cast<tc_gen_Layer_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -5994,7 +5994,7 @@ tc_status tc_gen_Layer_Layer_2(uint32_t a0, uint32_t a1, tc_gen_Layer_handle *ou
 
 tc_status tc_gen_Layer_resize(tc_gen_Layer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::canvas::Layer *>(self)->resize(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::canvas::Layer *>(self)->resize(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -6036,7 +6036,7 @@ tc_status tc_gen_Layer_canvas_2(tc_gen_Layer_handle self) {
 
 tc_status tc_gen_Layer_at(tc_gen_Layer_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::canvas::Layer *>(self)->at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::canvas::Layer *>(self)->at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -6474,14 +6474,14 @@ tc_status tc_gen_Mat4_identity(tc_gen_Mat4_handle self) {
 
 tc_status tc_gen_Mat4_at(tc_gen_Mat4_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math3d::Mat4 *>(self)->at(static_cast<int>(a0), static_cast<int>(a1));
+    (void)reinterpret_cast<termchart::math3d::Mat4 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat4_at_2(tc_gen_Mat4_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math3d::Mat4 *>(self)->at(static_cast<int>(a0), static_cast<int>(a1));
+    (void)reinterpret_cast<termchart::math3d::Mat4 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -6763,14 +6763,14 @@ tc_status tc_gen_Mat5_identity(tc_gen_Mat5_handle self) {
 
 tc_status tc_gen_Mat5_at(tc_gen_Mat5_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math4d::Mat5 *>(self)->at(static_cast<int>(a0), static_cast<int>(a1));
+    (void)reinterpret_cast<termchart::math4d::Mat5 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat5_at_2(tc_gen_Mat5_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math4d::Mat5 *>(self)->at(static_cast<int>(a0), static_cast<int>(a1));
+    (void)reinterpret_cast<termchart::math4d::Mat5 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -6805,7 +6805,7 @@ tc_status tc_gen_auto_scale_2(double a0, double a1, double a2, double a3) {
 
 tc_status tc_gen_auto_rotate_plane(int32_t a0, int32_t a1, double a2) {
   try {
-    (void)termchart::math4d::rotate_plane(static_cast<int>(a0), static_cast<int>(a1), static_cast<double>(a2));
+    (void)termchart::math4d::rotate_plane(static_cast<int32_t>(a0), static_cast<int32_t>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -6906,14 +6906,14 @@ tc_status tc_gen_AreaChart_set_baseline(tc_gen_AreaChart_handle self, double a0)
 
 tc_status tc_gen_AreaChart_set_fill_char(tc_gen_AreaChart_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::AreaChart *>(self)->set_fill_char(static_cast<char32_t>(a0));
+    (void)reinterpret_cast<termchart::chart::AreaChart *>(self)->set_fill_char(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_AreaChart_set_show_legend(tc_gen_AreaChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::AreaChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::AreaChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -6953,7 +6953,7 @@ tc_status tc_gen_BarChart_set_values(tc_gen_BarChart_handle self, void * a0, voi
 
 tc_status tc_gen_BarChart_set_show_legend(tc_gen_BarChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::BarChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::BarChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -7344,7 +7344,7 @@ tc_status tc_gen_HeatmapChart_set_cell_size(tc_gen_HeatmapChart_handle self, dou
 
 tc_status tc_gen_HeatmapChart_set_show_legend(tc_gen_HeatmapChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::HeatmapChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::HeatmapChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -7383,14 +7383,14 @@ tc_status tc_gen_HistChart_set_values(tc_gen_HistChart_handle self, void * a0, v
 
 tc_status tc_gen_HistChart_set_bins(tc_gen_HistChart_handle self, int32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::HistChart *>(self)->set_bins(static_cast<int>(a0));
+    (void)reinterpret_cast<termchart::chart::HistChart *>(self)->set_bins(static_cast<int32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_HistChart_set_show_legend(tc_gen_HistChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::HistChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::HistChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -7462,7 +7462,7 @@ tc_status tc_gen_LineChart_series(tc_gen_LineChart_handle self) {
 
 tc_status tc_gen_LineChart_set_auto_domain(tc_gen_LineChart_handle self, uint8_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_auto_domain(static_cast<bool>(a0), static_cast<bool>(a1));
+    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_auto_domain(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -7483,21 +7483,21 @@ tc_status tc_gen_LineChart_has_y_domain(tc_gen_LineChart_handle self) {
 
 tc_status tc_gen_LineChart_set_show_legend(tc_gen_LineChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_LineChart_set_emphasize_zero(tc_gen_LineChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_emphasize_zero(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_emphasize_zero(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_LineChart_set_shade_negative(tc_gen_LineChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_shade_negative(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::LineChart *>(self)->set_shade_negative(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -7770,14 +7770,14 @@ tc_status tc_gen_ScatterChart_series(tc_gen_ScatterChart_handle self) {
 
 tc_status tc_gen_ScatterChart_set_auto_domain(tc_gen_ScatterChart_handle self, uint8_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::chart::ScatterChart *>(self)->set_auto_domain(static_cast<bool>(a0), static_cast<bool>(a1));
+    (void)reinterpret_cast<termchart::chart::ScatterChart *>(self)->set_auto_domain(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_ScatterChart_set_show_legend(tc_gen_ScatterChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::ScatterChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::ScatterChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -7860,7 +7860,7 @@ tc_status tc_gen_StepChart_set_where(tc_gen_StepChart_handle self, int32_t a0) {
 
 tc_status tc_gen_StepChart_set_show_legend(tc_gen_StepChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::StepChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::StepChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -8126,7 +8126,7 @@ tc_status tc_gen_Dataset_y_label(tc_gen_Dataset_handle self) {
 
 tc_status tc_gen_Dataset_bounds(tc_gen_Dataset_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::Dataset *>(self)->bounds(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::Dataset *>(self)->bounds(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -8225,28 +8225,28 @@ tc_status tc_gen_DrawdownChart_last_area(tc_gen_DrawdownChart_handle self) {
 
 tc_status tc_gen_auto_sma(const double * a0_data, size_t a0_size, uint64_t a1) {
   try {
-    (void)termchart::chart::financial::sma(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1));
+    (void)termchart::chart::financial::sma(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_ema(const double * a0_data, size_t a0_size, uint64_t a1) {
   try {
-    (void)termchart::chart::financial::ema(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1));
+    (void)termchart::chart::financial::ema(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_bollinger(const double * a0_data, size_t a0_size, uint64_t a1, double a2) {
   try {
-    (void)termchart::chart::financial::bollinger(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1), static_cast<double>(a2));
+    (void)termchart::chart::financial::bollinger(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_macd(const double * a0_data, size_t a0_size, uint64_t a1, uint64_t a2, uint64_t a3) {
   try {
-    (void)termchart::chart::financial::macd(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1), static_cast<unsigned long long>(a2), static_cast<unsigned long long>(a3));
+    (void)termchart::chart::financial::macd(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1), static_cast<uint64_t>(a2), static_cast<uint64_t>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -8398,7 +8398,7 @@ tc_status tc_gen_YieldCurveChart_set_options(tc_gen_YieldCurveChart_handle self,
 
 tc_status tc_gen_YieldCurveChart_set_show_legend(tc_gen_YieldCurveChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::YieldCurveChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::YieldCurveChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -8809,7 +8809,7 @@ tc_status tc_gen_GeoMap_legend_bins(tc_gen_GeoMap_handle self, int32_t a0) {
 
 tc_status tc_gen_GeoMap_render_legend(tc_gen_GeoMap_handle self, int32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::chart::GeoMap *>(self)->render_legend(static_cast<termchart::color::ColormapKind>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::chart::GeoMap *>(self)->render_legend(static_cast<termchart::color::ColormapKind>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -8910,7 +8910,7 @@ tc_status tc_gen_auto_aggregate_values(void * a0) {
 
 tc_status tc_gen_auto_hier_palette(uint64_t a0) {
   try {
-    (void)termchart::chart::hier::hier_palette(static_cast<unsigned long long>(a0));
+    (void)termchart::chart::hier::hier_palette(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -9781,14 +9781,14 @@ tc_status tc_gen_SceneBuilder_image(tc_gen_SceneBuilder_handle self, void * a0, 
 
 tc_status tc_gen_SceneBuilder_begin_group(tc_gen_SceneBuilder_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scene::SceneBuilder *>(self)->begin_group(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::scene::SceneBuilder *>(self)->begin_group(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_SceneBuilder_end_group(tc_gen_SceneBuilder_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scene::SceneBuilder *>(self)->end_group(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::scene::SceneBuilder *>(self)->end_group(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -9865,14 +9865,14 @@ tc_status tc_gen_Sparkline_set_color(tc_gen_Sparkline_handle self, void * a0) {
 
 tc_status tc_gen_Sparkline_set_marker(tc_gen_Sparkline_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::Sparkline *>(self)->set_marker(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::Sparkline *>(self)->set_marker(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Sparkline_set_zero_baseline(tc_gen_Sparkline_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::Sparkline *>(self)->set_zero_baseline(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::Sparkline *>(self)->set_zero_baseline(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -9962,7 +9962,7 @@ tc_status tc_gen_BlandAltmanChart_set_options(tc_gen_BlandAltmanChart_handle sel
 
 tc_status tc_gen_BlandAltmanChart_set_show_legend(tc_gen_BlandAltmanChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::BlandAltmanChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::BlandAltmanChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -10088,7 +10088,7 @@ tc_status tc_gen_DistributionChart_set_options(tc_gen_DistributionChart_handle s
 
 tc_status tc_gen_DistributionChart_set_show_legend(tc_gen_DistributionChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::DistributionChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::DistributionChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -10148,7 +10148,7 @@ tc_status tc_gen_EcdfChart_set_options(tc_gen_EcdfChart_handle self, void * a0) 
 
 tc_status tc_gen_EcdfChart_set_show_legend(tc_gen_EcdfChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::EcdfChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::EcdfChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -10296,7 +10296,7 @@ tc_status tc_gen_RegressionChart_set_options(tc_gen_RegressionChart_handle self,
 
 tc_status tc_gen_RegressionChart_set_show_legend(tc_gen_RegressionChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::RegressionChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::RegressionChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -10370,7 +10370,7 @@ tc_status tc_gen_RocChart_set_options(tc_gen_RocChart_handle self, void * a0) {
 
 tc_status tc_gen_RocChart_set_show_legend(tc_gen_RocChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::RocChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::RocChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -10504,7 +10504,7 @@ tc_status tc_gen_SurvivalChart_set_options(tc_gen_SurvivalChart_handle self, voi
 
 tc_status tc_gen_SurvivalChart_set_show_legend(tc_gen_SurvivalChart_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::chart::SurvivalChart *>(self)->set_show_legend(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::chart::SurvivalChart *>(self)->set_show_legend(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -10729,7 +10729,7 @@ tc_status tc_gen_Rgba_Rgba(tc_gen_Rgba_handle *out) {
 
 tc_status tc_gen_Rgba_Rgba_2(uint8_t a0, uint8_t a1, uint8_t a2, uint8_t a3, tc_gen_Rgba_handle *out) {
   try {
-    auto *p = new termchart::color::Rgba(static_cast<unsigned char>(a0), static_cast<unsigned char>(a1), static_cast<unsigned char>(a2), static_cast<unsigned char>(a3));
+    auto *p = new termchart::color::Rgba(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1), static_cast<uint8_t>(a2), static_cast<uint8_t>(a3));
     *out = reinterpret_cast<tc_gen_Rgba_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -11028,7 +11028,7 @@ tc_status tc_gen_Buffer_Buffer(tc_gen_Buffer_handle *out) {
 
 tc_status tc_gen_Buffer_Buffer_2(uint64_t a0, tc_gen_Buffer_handle *out) {
   try {
-    auto *p = new termchart::data::Buffer(static_cast<unsigned long long>(a0));
+    auto *p = new termchart::data::Buffer(static_cast<uint64_t>(a0));
     *out = reinterpret_cast<tc_gen_Buffer_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -11057,7 +11057,7 @@ tc_status tc_gen_Buffer_operator_(tc_gen_Buffer_handle self, void * a0) {
 
 tc_status tc_gen_Buffer_allocate(tc_gen_Buffer_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::data::Buffer *>(self)->allocate(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::data::Buffer *>(self)->allocate(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11107,7 +11107,7 @@ tc_status tc_gen_Bitset_Bitset(tc_gen_Bitset_handle *out) {
 
 tc_status tc_gen_Bitset_Bitset_2(uint64_t a0, uint8_t a1, tc_gen_Bitset_handle *out) {
   try {
-    auto *p = new termchart::data::Bitset(static_cast<unsigned long long>(a0), static_cast<bool>(a1));
+    auto *p = new termchart::data::Bitset(static_cast<uint64_t>(a0), static_cast<uint8_t>(a1));
     *out = reinterpret_cast<tc_gen_Bitset_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -11115,14 +11115,14 @@ tc_status tc_gen_Bitset_Bitset_2(uint64_t a0, uint8_t a1, tc_gen_Bitset_handle *
 
 tc_status tc_gen_Bitset_all_valid(tc_gen_Bitset_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::data::Bitset *>(self)->all_valid(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::data::Bitset *>(self)->all_valid(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitset_all_invalid(tc_gen_Bitset_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::data::Bitset *>(self)->all_invalid(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::data::Bitset *>(self)->all_invalid(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11143,21 +11143,21 @@ tc_status tc_gen_Bitset_empty(tc_gen_Bitset_handle self) {
 
 tc_status tc_gen_Bitset_test(tc_gen_Bitset_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::data::Bitset *>(self)->test(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::data::Bitset *>(self)->test(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitset_set(tc_gen_Bitset_handle self, uint64_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::data::Bitset *>(self)->set(static_cast<unsigned long long>(a0), static_cast<bool>(a1));
+    (void)reinterpret_cast<termchart::data::Bitset *>(self)->set(static_cast<uint64_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Bitset_set_all(tc_gen_Bitset_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::data::Bitset *>(self)->set_all(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::data::Bitset *>(self)->set_all(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11234,7 +11234,7 @@ tc_status tc_gen_Bitset_operator___2(tc_gen_Bitset_handle self, void * a0) {
 
 tc_status tc_gen_Bitset_resize(tc_gen_Bitset_handle self, uint64_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::data::Bitset *>(self)->resize(static_cast<unsigned long long>(a0), static_cast<bool>(a1));
+    (void)reinterpret_cast<termchart::data::Bitset *>(self)->resize(static_cast<uint64_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11519,35 +11519,35 @@ tc_status tc_gen_auto_all(void) {
 
 tc_status tc_gen_auto_range(int64_t a0, int64_t a1, int64_t a2) {
   try {
-    (void)termchart::data::range(static_cast<long long>(a0), static_cast<long long>(a1), static_cast<long long>(a2));
+    (void)termchart::data::range(static_cast<int64_t>(a0), static_cast<int64_t>(a1), static_cast<int64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_from(int64_t a0) {
   try {
-    (void)termchart::data::from(static_cast<long long>(a0));
+    (void)termchart::data::from(static_cast<int64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_upto(int64_t a0) {
   try {
-    (void)termchart::data::upto(static_cast<long long>(a0));
+    (void)termchart::data::upto(static_cast<int64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_every(int64_t a0) {
   try {
-    (void)termchart::data::every(static_cast<long long>(a0));
+    (void)termchart::data::every(static_cast<int64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_index(int64_t a0) {
   try {
-    (void)termchart::data::index(static_cast<long long>(a0));
+    (void)termchart::data::index(static_cast<int64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11599,7 +11599,7 @@ tc_status tc_gen_auto_window_range(uint64_t a0, uint64_t a1, uint64_t a2, uint8_
 
 tc_status tc_gen_auto_wrap_shift(int64_t a0, uint64_t a1) {
   try {
-    (void)termchart::data::detail::wrap_shift(static_cast<long long>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::data::detail::wrap_shift(static_cast<int64_t>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11745,7 +11745,7 @@ tc_status tc_gen_auto_quartiles(void * a0) {
 
 tc_status tc_gen_auto_linspace_edges(double a0, double a1, uint64_t a2) {
   try {
-    (void)termchart::data::linspace_edges(static_cast<double>(a0), static_cast<double>(a1), static_cast<unsigned long long>(a2));
+    (void)termchart::data::linspace_edges(static_cast<double>(a0), static_cast<double>(a1), static_cast<uint64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11770,35 +11770,35 @@ tc_status tc_gen_auto_ohlc(const double * a0_data, size_t a0_size, const double 
 
 tc_status tc_gen_auto_is_c0(uint8_t a0) {
   try {
-    (void)termchart::detail::is_c0(static_cast<unsigned char>(a0));
+    (void)termchart::detail::is_c0(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_c0_name(uint8_t a0) {
   try {
-    (void)termchart::detail::c0_name(static_cast<unsigned char>(a0));
+    (void)termchart::detail::c0_name(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_c0_caret_letter(uint8_t a0) {
   try {
-    (void)termchart::detail::c0_caret_letter(static_cast<unsigned char>(a0));
+    (void)termchart::detail::c0_caret_letter(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_lower_eighth(int32_t a0) {
   try {
-    (void)termchart::detail::lower_eighth(static_cast<int>(a0));
+    (void)termchart::detail::lower_eighth(static_cast<int32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_left_eighth(int32_t a0) {
   try {
-    (void)termchart::detail::left_eighth(static_cast<int>(a0));
+    (void)termchart::detail::left_eighth(static_cast<int32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11812,28 +11812,28 @@ tc_status tc_gen_auto_density_char(double a0) {
 
 tc_status tc_gen_auto_braille_char(uint8_t a0) {
   try {
-    (void)termchart::detail::braille_char(static_cast<unsigned char>(a0));
+    (void)termchart::detail::braille_char(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_braille_dots_for_cell(int32_t a0, int32_t a1) {
   try {
-    (void)termchart::detail::braille_dots_for_cell(static_cast<int>(a0), static_cast<int>(a1));
+    (void)termchart::detail::braille_dots_for_cell(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_grapheme_class(uint32_t a0) {
   try {
-    (void)termchart::detail::grapheme_class(static_cast<unsigned int>(a0));
+    (void)termchart::detail::grapheme_class(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_sixel_char(uint8_t a0) {
   try {
-    (void)termchart::detail::sixel_char(static_cast<unsigned char>(a0));
+    (void)termchart::detail::sixel_char(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -11855,49 +11855,49 @@ tc_status tc_gen_auto_in_any_range(void * a0, uint64_t a1, uint32_t a2) {
 
 tc_status tc_gen_auto_is_east_asian_wide(uint32_t a0) {
   try {
-    (void)termchart::detail::is_east_asian_wide(static_cast<char32_t>(a0));
+    (void)termchart::detail::is_east_asian_wide(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_is_east_asian_ambiguous(uint32_t a0) {
   try {
-    (void)termchart::detail::is_east_asian_ambiguous(static_cast<char32_t>(a0));
+    (void)termchart::detail::is_east_asian_ambiguous(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_is_combining(uint32_t a0) {
   try {
-    (void)termchart::detail::is_combining(static_cast<char32_t>(a0));
+    (void)termchart::detail::is_combining(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_is_format(uint32_t a0) {
   try {
-    (void)termchart::detail::is_format(static_cast<char32_t>(a0));
+    (void)termchart::detail::is_format(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_is_control(uint32_t a0) {
   try {
-    (void)termchart::detail::is_control(static_cast<char32_t>(a0));
+    (void)termchart::detail::is_control(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_is_zero_width(uint32_t a0) {
   try {
-    (void)termchart::detail::is_zero_width(static_cast<char32_t>(a0));
+    (void)termchart::detail::is_zero_width(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_naive_width(uint32_t a0) {
   try {
-    (void)termchart::detail::naive_width(static_cast<char32_t>(a0));
+    (void)termchart::detail::naive_width(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -12098,7 +12098,7 @@ tc_status tc_gen_Edge_route_failed(tc_gen_Edge_handle self) {
 
 tc_status tc_gen_Edge_set_route_failed(tc_gen_Edge_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::Edge *>(self)->set_route_failed(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::graph::Edge *>(self)->set_route_failed(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -12112,21 +12112,21 @@ tc_status tc_gen_Graph_add_node(tc_gen_Graph_handle self, void * a0) {
 
 tc_status tc_gen_Graph_find(tc_gen_Graph_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Graph_find_2(tc_gen_Graph_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Graph_remove_node(tc_gen_Graph_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->remove_node(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->remove_node(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -12142,21 +12142,21 @@ tc_status tc_gen_Graph_add_edge(tc_gen_Graph_handle self, uint32_t a0, uint32_t 
 
 tc_status tc_gen_Graph_find_edge(tc_gen_Graph_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find_edge(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find_edge(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Graph_find_edge_2(tc_gen_Graph_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find_edge(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->find_edge(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Graph_remove_edge(tc_gen_Graph_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->remove_edge(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->remove_edge(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -12205,21 +12205,21 @@ tc_status tc_gen_Graph_edge_count(tc_gen_Graph_handle self) {
 
 tc_status tc_gen_Graph_edges_of(tc_gen_Graph_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->edges_of(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->edges_of(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Graph_out_degree(tc_gen_Graph_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->out_degree(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->out_degree(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Graph_in_degree(tc_gen_Graph_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::Graph *>(self)->in_degree(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::graph::Graph *>(self)->in_degree(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -12818,7 +12818,7 @@ tc_status tc_gen_WireGrid_WireGrid(tc_gen_WireGrid_handle *out) {
 
 tc_status tc_gen_WireGrid_WireGrid_2(uint32_t a0, uint32_t a1, tc_gen_WireGrid_handle *out) {
   try {
-    auto *p = new termchart::graph::WireGrid(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    auto *p = new termchart::graph::WireGrid(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     *out = reinterpret_cast<tc_gen_WireGrid_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -12826,7 +12826,7 @@ tc_status tc_gen_WireGrid_WireGrid_2(uint32_t a0, uint32_t a1, tc_gen_WireGrid_h
 
 tc_status tc_gen_WireGrid_resize(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->resize(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->resize(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -12861,28 +12861,28 @@ tc_status tc_gen_WireGrid_empty(tc_gen_WireGrid_handle self) {
 
 tc_status tc_gen_WireGrid_in_bounds(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->in_bounds(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->in_bounds(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_WireGrid_occupied(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupied(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupied(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_WireGrid_occupy(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupy(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupy(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_WireGrid_release(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->release(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->release(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -12896,28 +12896,28 @@ tc_status tc_gen_WireGrid_clear(tc_gen_WireGrid_handle self) {
 
 tc_status tc_gen_WireGrid_can_occupy_h(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1, uint32_t a2) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->can_occupy_h(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned int>(a2));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->can_occupy_h(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_WireGrid_can_occupy_v(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1, uint32_t a2) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->can_occupy_v(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned int>(a2));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->can_occupy_v(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_WireGrid_occupy_h(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1, uint32_t a2) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupy_h(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned int>(a2));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupy_h(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_WireGrid_occupy_v(tc_gen_WireGrid_handle self, uint32_t a0, uint32_t a1, uint32_t a2) {
   try {
-    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupy_v(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<unsigned int>(a2));
+    (void)reinterpret_cast<termchart::graph::WireGrid *>(self)->occupy_v(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<uint32_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13070,14 +13070,14 @@ tc_status tc_gen_auto_render_orgchart(void * a0, void * a1, void * a2) {
 
 tc_status tc_gen_PetriNet_place(tc_gen_PetriNet_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::PetriNet *>(self)->place(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::graph::PetriNet *>(self)->place(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_PetriNet_transition(tc_gen_PetriNet_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::graph::PetriNet *>(self)->transition(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::graph::PetriNet *>(self)->transition(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13225,7 +13225,7 @@ tc_status tc_gen_auto_route_bundled(void * a0, void * a1, void * a2) {
 
 tc_status tc_gen_auto_junction_char(uint8_t a0, uint8_t a1, uint8_t a2, uint8_t a3) {
   try {
-    (void)termchart::graph::junction_char(static_cast<bool>(a0), static_cast<bool>(a1), static_cast<bool>(a2), static_cast<bool>(a3));
+    (void)termchart::graph::junction_char(static_cast<uint8_t>(a0), static_cast<uint8_t>(a1), static_cast<uint8_t>(a2), static_cast<uint8_t>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13263,14 +13263,14 @@ tc_status tc_gen_FontBackend__FontBackend(tc_gen_FontBackend_handle self) {
 
 tc_status tc_gen_FontBackend_has_glyph(tc_gen_FontBackend_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::gui::FontBackend *>(self)->has_glyph(static_cast<char32_t>(a0));
+    (void)reinterpret_cast<termchart::gui::FontBackend *>(self)->has_glyph(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_FontBackend_measure_width(tc_gen_FontBackend_handle self, uint32_t a0, double a1, double a2) {
   try {
-    (void)reinterpret_cast<termchart::gui::FontBackend *>(self)->measure_width(static_cast<char32_t>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    (void)reinterpret_cast<termchart::gui::FontBackend *>(self)->measure_width(static_cast<uint32_t>(a0), static_cast<double>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13290,7 +13290,7 @@ tc_status tc_gen_FontBackend_draw_glyph(tc_gen_FontBackend_handle self, void * a
 
 tc_status tc_gen_auto_has_glyph(uint32_t a0) {
   try {
-    (void)termchart::gui::has_glyph(static_cast<char32_t>(a0));
+    (void)termchart::gui::has_glyph(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13774,21 +13774,21 @@ tc_status tc_gen_RawColumn_push_null(tc_gen_RawColumn_handle self) {
 
 tc_status tc_gen_RawColumn_reserve(tc_gen_RawColumn_handle self, uint64_t a0, uint64_t a1) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->reserve(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->reserve(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_resize(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->resize(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->resize(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_set_null(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->set_null(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->set_null(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13831,49 +13831,49 @@ tc_status tc_gen_RawColumn_assign_bools(tc_gen_RawColumn_handle self, void * a0)
 
 tc_status tc_gen_RawColumn_is_null(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->is_null(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->is_null(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_string_view_at(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->string_view_at(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->string_view_at(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_string_at(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->string_at(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->string_at(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_int_at(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->int_at(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->int_at(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_double_at(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->double_at(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->double_at(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_bool_at(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->bool_at(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->bool_at(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawColumn_text_at(tc_gen_RawColumn_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->text_at(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawColumn *>(self)->text_at(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13916,21 +13916,21 @@ tc_status tc_gen_RawTable_append_null_row(tc_gen_RawTable_handle self) {
 
 tc_status tc_gen_RawTable_reserve_rows(tc_gen_RawTable_handle self, uint64_t a0, uint64_t a1) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->reserve_rows(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1));
+    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->reserve_rows(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawTable_set_source_line(tc_gen_RawTable_handle self, uint64_t a0, uint64_t a1) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->set_source_line(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1));
+    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->set_source_line(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_RawTable_source_line(tc_gen_RawTable_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->source_line(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->source_line(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -13965,7 +13965,7 @@ tc_status tc_gen_RawTable_columns(tc_gen_RawTable_handle self) {
 
 tc_status tc_gen_RawTable_column(tc_gen_RawTable_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->column(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::RawTable *>(self)->column(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14091,7 +14091,7 @@ tc_status tc_gen_CsvRowCollector_table(tc_gen_CsvRowCollector_handle self) {
 
 tc_status tc_gen_CsvRowCollector_set_source_bytes(tc_gen_CsvRowCollector_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::CsvRowCollector *>(self)->set_source_bytes(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::CsvRowCollector *>(self)->set_source_bytes(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14147,7 +14147,7 @@ tc_status tc_gen_JsonValue_null(tc_gen_JsonValue_handle self) {
 
 tc_status tc_gen_JsonValue_boolean(tc_gen_JsonValue_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::JsonValue *>(self)->boolean(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::ingest::JsonValue *>(self)->boolean(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14231,7 +14231,7 @@ tc_status tc_gen_JsonValue_is_object(tc_gen_JsonValue_handle self) {
 
 tc_status tc_gen_JsonValue_as_bool(tc_gen_JsonValue_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::JsonValue *>(self)->as_bool(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::ingest::JsonValue *>(self)->as_bool(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14259,7 +14259,7 @@ tc_status tc_gen_JsonValue_size(tc_gen_JsonValue_handle self) {
 
 tc_status tc_gen_JsonValue_at(tc_gen_JsonValue_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::JsonValue *>(self)->at(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::ingest::JsonValue *>(self)->at(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14466,7 +14466,7 @@ tc_status tc_gen_SchemaBuilder_policy(tc_gen_SchemaBuilder_handle self, int32_t 
 
 tc_status tc_gen_SchemaBuilder_allow_missing_columns(tc_gen_SchemaBuilder_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::SchemaBuilder *>(self)->allow_missing_columns(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::ingest::SchemaBuilder *>(self)->allow_missing_columns(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14536,7 +14536,7 @@ tc_status tc_gen_Pipeline_disable_infer(tc_gen_Pipeline_handle self) {
 
 tc_status tc_gen_Pipeline_strict(tc_gen_Pipeline_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::ingest::Pipeline *>(self)->strict(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::ingest::Pipeline *>(self)->strict(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14700,7 +14700,7 @@ tc_status tc_gen_Brush_selected(tc_gen_Brush_handle self) {
 
 tc_status tc_gen_Brush_selected_2(tc_gen_Brush_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::interaction::Brush *>(self)->selected(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::interaction::Brush *>(self)->selected(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14948,7 +14948,7 @@ tc_status tc_gen_DataZoom_window_hi_frac(tc_gen_DataZoom_handle self) {
 
 tc_status tc_gen_FocusChain_set(tc_gen_FocusChain_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::interaction::FocusChain *>(self)->set(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::interaction::FocusChain *>(self)->set(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -14962,7 +14962,7 @@ tc_status tc_gen_FocusChain_current(tc_gen_FocusChain_handle self) {
 
 tc_status tc_gen_FocusChain_is_focused(tc_gen_FocusChain_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::interaction::FocusChain *>(self)->is_focused(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::interaction::FocusChain *>(self)->is_focused(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15408,21 +15408,21 @@ tc_status tc_gen_LegendToggle_series_count(tc_gen_LegendToggle_handle self) {
 
 tc_status tc_gen_LegendToggle_visible(tc_gen_LegendToggle_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->visible(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->visible(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_LegendToggle_set_visible(tc_gen_LegendToggle_handle self, uint32_t a0, uint8_t a1) {
   try {
-    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->set_visible(static_cast<unsigned int>(a0), static_cast<bool>(a1));
+    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->set_visible(static_cast<uint32_t>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_LegendToggle_toggle(tc_gen_LegendToggle_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->toggle(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->toggle(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15443,7 +15443,7 @@ tc_status tc_gen_LegendToggle_hide_all(tc_gen_LegendToggle_handle self) {
 
 tc_status tc_gen_LegendToggle_click(tc_gen_LegendToggle_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->click(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->click(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15466,7 +15466,7 @@ tc_status tc_gen_LegendToggle_hidden(tc_gen_LegendToggle_handle self) {
 
 tc_status tc_gen_LegendToggle_label(tc_gen_LegendToggle_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->label(static_cast<unsigned int>(a0));
+    (void)reinterpret_cast<termchart::interaction::LegendToggle *>(self)->label(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15564,7 +15564,7 @@ tc_status tc_gen_TextSelection_bottom(tc_gen_TextSelection_handle self) {
 
 tc_status tc_gen_TextSelection_contains(tc_gen_TextSelection_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::interaction::TextSelection *>(self)->contains(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::interaction::TextSelection *>(self)->contains(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15724,21 +15724,21 @@ tc_status tc_gen_Tooltip_patch_count(tc_gen_Tooltip_handle self) {
 
 tc_status tc_gen_auto_byte_swap(uint16_t a0) {
   try {
-    (void)termchart::io::byte_swap(static_cast<unsigned short>(a0));
+    (void)termchart::io::byte_swap(static_cast<uint16_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_byte_swap_2(uint32_t a0) {
   try {
-    (void)termchart::io::byte_swap(static_cast<unsigned int>(a0));
+    (void)termchart::io::byte_swap(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_byte_swap_3(uint64_t a0) {
   try {
-    (void)termchart::io::byte_swap(static_cast<unsigned long long>(a0));
+    (void)termchart::io::byte_swap(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15781,14 +15781,14 @@ tc_status tc_gen_BinaryReader_order(tc_gen_BinaryReader_handle self) {
 
 tc_status tc_gen_BinaryReader_skip(tc_gen_BinaryReader_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::io::BinaryReader *>(self)->skip(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::io::BinaryReader *>(self)->skip(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_BinaryReader_seek(tc_gen_BinaryReader_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::io::BinaryReader *>(self)->seek(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::io::BinaryReader *>(self)->seek(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15802,7 +15802,7 @@ tc_status tc_gen_BinaryReader_rewind(tc_gen_BinaryReader_handle self) {
 
 tc_status tc_gen_BinaryReader_read_bytes(tc_gen_BinaryReader_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::io::BinaryReader *>(self)->read_bytes(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::io::BinaryReader *>(self)->read_bytes(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15957,7 +15957,7 @@ tc_status tc_gen_BufferPool_thread_instance(tc_gen_BufferPool_handle self) {
 
 tc_status tc_gen_BufferPool_borrow(tc_gen_BufferPool_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::io::BufferPool *>(self)->borrow(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::io::BufferPool *>(self)->borrow(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -15971,7 +15971,7 @@ tc_status tc_gen_BufferPool_idle_slots(tc_gen_BufferPool_handle self) {
 
 tc_status tc_gen_BufferPool_set_max_idle(tc_gen_BufferPool_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::io::BufferPool *>(self)->set_max_idle(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::io::BufferPool *>(self)->set_max_idle(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -16055,7 +16055,7 @@ tc_status tc_gen_auto_to_upper(char a0) {
 
 tc_status tc_gen_auto_equals_ignore_case_2(const char * a0, const char * a1, uint64_t a2) {
   try {
-    (void)termchart::io::equals_ignore_case(reinterpret_cast<const char *>(a0), reinterpret_cast<const char *>(a1), static_cast<unsigned long>(a2));
+    (void)termchart::io::equals_ignore_case(reinterpret_cast<const char *>(a0), reinterpret_cast<const char *>(a1), static_cast<uint64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -16766,7 +16766,7 @@ tc_status tc_gen_auto_fast_atan(double a0) {
 
 tc_status tc_gen_auto_int_pow(double a0, int32_t a1) {
   try {
-    (void)termchart::math::int_pow(static_cast<double>(a0), static_cast<int>(a1));
+    (void)termchart::math::int_pow(static_cast<double>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -16822,7 +16822,7 @@ tc_status tc_gen_auto_bessel_asym_q(double a0, double a1) {
 
 tc_status tc_gen_auto_bessel_asym_j(int32_t a0, double a1) {
   try {
-    (void)termchart::math::detail::bessel_asym_j(static_cast<int>(a0), static_cast<double>(a1));
+    (void)termchart::math::detail::bessel_asym_j(static_cast<int32_t>(a0), static_cast<double>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -16843,7 +16843,7 @@ tc_status tc_gen_auto_bessel_j1(double a0) {
 
 tc_status tc_gen_auto_bessel_j(int32_t a0, double a1) {
   try {
-    (void)termchart::math::bessel_j(static_cast<int>(a0), static_cast<double>(a1));
+    (void)termchart::math::bessel_j(static_cast<int32_t>(a0), static_cast<double>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -16878,14 +16878,14 @@ tc_status tc_gen_auto_sinc(double a0) {
 
 tc_status tc_gen_auto_factorial(uint32_t a0) {
   try {
-    (void)termchart::math::special::factorial(static_cast<unsigned int>(a0));
+    (void)termchart::math::special::factorial(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_binomial(uint64_t a0, uint64_t a1) {
   try {
-    (void)termchart::math::special::binomial(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::math::special::binomial(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -16946,28 +16946,28 @@ tc_status tc_gen_auto_xyz(void * a0) {
 
 tc_status tc_gen_auto_multiply(const double * a0_data, size_t a0_size, const double * a1_data, size_t a1_size, uint64_t a2, double * a3_data, size_t a3_size) {
   try {
-    (void)termchart::math::multiply(std::span<const double>(a0_data, a0_size), std::span<const double>(a1_data, a1_size), static_cast<unsigned long long>(a2), std::span<double>(a3_data, a3_size));
+    (void)termchart::math::multiply(std::span<const double>(a0_data, a0_size), std::span<const double>(a1_data, a1_size), static_cast<uint64_t>(a2), std::span<double>(a3_data, a3_size));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_inverse(const double * a0_data, size_t a0_size, uint64_t a1, double * a2_data, size_t a2_size) {
   try {
-    (void)termchart::math::inverse(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1), std::span<double>(a2_data, a2_size));
+    (void)termchart::math::inverse(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1), std::span<double>(a2_data, a2_size));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_solve(const double * a0_data, size_t a0_size, const double * a1_data, size_t a1_size, uint64_t a2, double * a3_data, size_t a3_size) {
   try {
-    (void)termchart::math::solve(std::span<const double>(a0_data, a0_size), std::span<const double>(a1_data, a1_size), static_cast<unsigned long long>(a2), std::span<double>(a3_data, a3_size));
+    (void)termchart::math::solve(std::span<const double>(a0_data, a0_size), std::span<const double>(a1_data, a1_size), static_cast<uint64_t>(a2), std::span<double>(a3_data, a3_size));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_determinant(const double * a0_data, size_t a0_size, uint64_t a1) {
   try {
-    (void)termchart::math::determinant(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1));
+    (void)termchart::math::determinant(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17198,7 +17198,7 @@ tc_status tc_gen_Arc_segment_area(tc_gen_Arc_handle self) {
 
 tc_status tc_gen_Arc_sample(tc_gen_Arc_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::math::geom::Arc *>(self)->sample(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::math::geom::Arc *>(self)->sample(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17333,7 +17333,7 @@ tc_status tc_gen_auto_hermite(void * a0, void * a1, void * a2, void * a3, double
 
 tc_status tc_gen_Rng_Rng_2(uint64_t a0, tc_gen_Rng_handle *out) {
   try {
-    auto *p = new termchart::math::random::Rng(static_cast<unsigned long long>(a0));
+    auto *p = new termchart::math::random::Rng(static_cast<uint64_t>(a0));
     *out = reinterpret_cast<tc_gen_Rng_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -17355,7 +17355,7 @@ tc_status tc_gen_Rng_uniform_real(tc_gen_Rng_handle self, double a0, double a1) 
 
 tc_status tc_gen_Rng_uniform_int(tc_gen_Rng_handle self, int64_t a0, int64_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math::random::Rng *>(self)->uniform_int(static_cast<long long>(a0), static_cast<long long>(a1));
+    (void)reinterpret_cast<termchart::math::random::Rng *>(self)->uniform_int(static_cast<int64_t>(a0), static_cast<int64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17383,7 +17383,7 @@ tc_status tc_gen_Rng_poisson(tc_gen_Rng_handle self, double a0) {
 
 tc_status tc_gen_Rng_seed(tc_gen_Rng_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::math::random::Rng *>(self)->seed(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::math::random::Rng *>(self)->seed(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17466,7 +17466,7 @@ tc_status tc_gen_auto_covariance(const double * a0_data, size_t a0_size, const d
 
 tc_status tc_gen_auto_covariance_matrix(const double * a0_data, size_t a0_size, uint64_t a1, uint64_t a2, double * a3_data, size_t a3_size, double a4) {
   try {
-    (void)termchart::math::covariance_matrix(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1), static_cast<unsigned long long>(a2), std::span<double>(a3_data, a3_size), static_cast<double>(a4));
+    (void)termchart::math::covariance_matrix(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1), static_cast<uint64_t>(a2), std::span<double>(a3_data, a3_size), static_cast<double>(a4));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17487,7 +17487,7 @@ tc_status tc_gen_auto_quantile_of(void * a0, double a1) {
 
 tc_status tc_gen_auto_quickselect(double * a0_data, size_t a0_size, uint64_t a1) {
   try {
-    (void)termchart::math::quickselect(std::span<double>(a0_data, a0_size), static_cast<unsigned long long>(a1));
+    (void)termchart::math::quickselect(std::span<double>(a0_data, a0_size), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17532,14 +17532,14 @@ tc_status tc_gen_auto_r_squared(const double * a0_data, size_t a0_size, const do
 
 tc_status tc_gen_auto_polynomial_fit(const double * a0_data, size_t a0_size, const double * a1_data, size_t a1_size, uint64_t a2) {
   try {
-    (void)termchart::math::stats::polynomial_fit(std::span<const double>(a0_data, a0_size), std::span<const double>(a1_data, a1_size), static_cast<unsigned long long>(a2));
+    (void)termchart::math::stats::polynomial_fit(std::span<const double>(a0_data, a0_size), std::span<const double>(a1_data, a1_size), static_cast<uint64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_moving_average(const double * a0_data, size_t a0_size, uint64_t a1) {
   try {
-    (void)termchart::math::stats::moving_average(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1));
+    (void)termchart::math::stats::moving_average(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17553,7 +17553,7 @@ tc_status tc_gen_auto_gaussian_smooth(const double * a0_data, size_t a0_size, do
 
 tc_status tc_gen_auto_median_filter(const double * a0_data, size_t a0_size, uint64_t a1) {
   try {
-    (void)termchart::math::stats::median_filter(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1));
+    (void)termchart::math::stats::median_filter(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17574,7 +17574,7 @@ tc_status tc_gen_Histogram_density(tc_gen_Histogram_handle self) {
 
 tc_status tc_gen_auto_histogram_2(const double * a0_data, size_t a0_size, uint64_t a1, double a2, double a3) {
   try {
-    (void)termchart::math::stats::histogram(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1), static_cast<double>(a2), static_cast<double>(a3));
+    (void)termchart::math::stats::histogram(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1), static_cast<double>(a2), static_cast<double>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17726,7 +17726,7 @@ tc_status tc_gen_auto_cubic_bezier_2(void * a0, void * a1, void * a2, void * a3,
 
 tc_status tc_gen_auto_bilinear(const double * a0_data, size_t a0_size, uint64_t a1, uint64_t a2, double a3, double a4) {
   try {
-    (void)termchart::math::interpolate2d::bilinear(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1), static_cast<unsigned long long>(a2), static_cast<double>(a3), static_cast<double>(a4));
+    (void)termchart::math::interpolate2d::bilinear(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1), static_cast<uint64_t>(a2), static_cast<double>(a3), static_cast<double>(a4));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17740,21 +17740,21 @@ tc_status tc_gen_auto_cubic1d(double a0, double a1, double a2, double a3, double
 
 tc_status tc_gen_auto_bicubic(const double * a0_data, size_t a0_size, uint64_t a1, uint64_t a2, double a3, double a4) {
   try {
-    (void)termchart::math::interpolate2d::bicubic(std::span<const double>(a0_data, a0_size), static_cast<unsigned long long>(a1), static_cast<unsigned long long>(a2), static_cast<double>(a3), static_cast<double>(a4));
+    (void)termchart::math::interpolate2d::bicubic(std::span<const double>(a0_data, a0_size), static_cast<uint64_t>(a1), static_cast<uint64_t>(a2), static_cast<double>(a3), static_cast<double>(a4));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_next_pow2(uint64_t a0) {
   try {
-    (void)termchart::math::next_pow2(static_cast<unsigned long long>(a0));
+    (void)termchart::math::next_pow2(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_fft(double * a0_data, size_t a0_size, double * a1_data, size_t a1_size, uint8_t a2) {
   try {
-    (void)termchart::math::fft(std::span<double>(a0_data, a0_size), std::span<double>(a1_data, a1_size), static_cast<bool>(a2));
+    (void)termchart::math::fft(std::span<double>(a0_data, a0_size), std::span<double>(a1_data, a1_size), static_cast<uint8_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17782,42 +17782,42 @@ tc_status tc_gen_auto_total_integral(const double * a0_data, size_t a0_size, dou
 
 tc_status tc_gen_auto_window_value(int32_t a0, uint64_t a1, uint64_t a2) {
   try {
-    (void)termchart::math::signal::window_value(static_cast<termchart::math::signal::WindowType>(a0), static_cast<unsigned long long>(a1), static_cast<unsigned long long>(a2));
+    (void)termchart::math::signal::window_value(static_cast<termchart::math::signal::WindowType>(a0), static_cast<uint64_t>(a1), static_cast<uint64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_window(int32_t a0, uint64_t a1) {
   try {
-    (void)termchart::math::signal::window(static_cast<termchart::math::signal::WindowType>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::math::signal::window(static_cast<termchart::math::signal::WindowType>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_grid_plane(uint64_t a0, uint64_t a1, double a2, double a3) {
   try {
-    (void)termchart::math::mesh::grid_plane(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1), static_cast<double>(a2), static_cast<double>(a3));
+    (void)termchart::math::mesh::grid_plane(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1), static_cast<double>(a2), static_cast<double>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_uv_sphere(uint64_t a0, uint64_t a1, double a2) {
   try {
-    (void)termchart::math::mesh::uv_sphere(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1), static_cast<double>(a2));
+    (void)termchart::math::mesh::uv_sphere(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_cylinder(uint64_t a0, double a1, double a2) {
   try {
-    (void)termchart::math::mesh::cylinder(static_cast<unsigned long long>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    (void)termchart::math::mesh::cylinder(static_cast<uint64_t>(a0), static_cast<double>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_torus(uint64_t a0, uint64_t a1, double a2, double a3) {
   try {
-    (void)termchart::math::mesh::torus(static_cast<unsigned long long>(a0), static_cast<unsigned long long>(a1), static_cast<double>(a2), static_cast<double>(a3));
+    (void)termchart::math::mesh::torus(static_cast<uint64_t>(a0), static_cast<uint64_t>(a1), static_cast<double>(a2), static_cast<double>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17869,7 +17869,7 @@ tc_status tc_gen_auto_srgb8_to_linear_table(void) {
 
 tc_status tc_gen_auto_srgb8_to_linear(uint8_t a0) {
   try {
-    (void)termchart::math::srgb8_to_linear(static_cast<unsigned char>(a0));
+    (void)termchart::math::srgb8_to_linear(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -17973,28 +17973,28 @@ tc_status tc_gen_auto_lab_to_rgb(double a0, double a1, double a2) {
 
 tc_status tc_gen_auto_clip3(int32_t a0, int32_t a1, int32_t a2) {
   try {
-    (void)termchart::media::encoder::gpa::clip3(static_cast<int>(a0), static_cast<int>(a1), static_cast<int>(a2));
+    (void)termchart::media::encoder::gpa::clip3(static_cast<int32_t>(a0), static_cast<int32_t>(a1), static_cast<int32_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_clip_pixel(int32_t a0) {
   try {
-    (void)termchart::media::encoder::gpa::clip_pixel(static_cast<int>(a0));
+    (void)termchart::media::encoder::gpa::clip_pixel(static_cast<int32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_reverse_bits(uint32_t a0, int32_t a1) {
   try {
-    (void)termchart::media::encoder::gpa::reverse_bits(static_cast<unsigned int>(a0), static_cast<int>(a1));
+    (void)termchart::media::encoder::gpa::reverse_bits(static_cast<uint32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_ssd(const uint8_t * a0, const uint8_t * a1, uint64_t a2) {
   try {
-    (void)termchart::media::encoder::gpa::ssd(reinterpret_cast<const unsigned char *>(a0), reinterpret_cast<const unsigned char *>(a1), static_cast<unsigned long long>(a2));
+    (void)termchart::media::encoder::gpa::ssd(reinterpret_cast<const unsigned char *>(a0), reinterpret_cast<const unsigned char *>(a1), static_cast<uint64_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18073,7 +18073,7 @@ tc_status tc_gen_EncoderRegistry_operator_(tc_gen_EncoderRegistry_handle self, v
 
 tc_status tc_gen_auto_decode_bmp(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::media::image::decode_bmp(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::media::image::decode_bmp(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18100,7 +18100,7 @@ tc_status tc_gen_FloatField_FloatField(tc_gen_FloatField_handle *out) {
 
 tc_status tc_gen_FloatField_FloatField_2(uint32_t a0, uint32_t a1, float a2, tc_gen_FloatField_handle *out) {
   try {
-    auto *p = new termchart::media::image::FloatField(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<float>(a2));
+    auto *p = new termchart::media::image::FloatField(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<float>(a2));
     *out = reinterpret_cast<tc_gen_FloatField_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -18108,7 +18108,7 @@ tc_status tc_gen_FloatField_FloatField_2(uint32_t a0, uint32_t a1, float a2, tc_
 
 tc_status tc_gen_FloatField_resize(tc_gen_FloatField_handle self, uint32_t a0, uint32_t a1, float a2) {
   try {
-    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->resize(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<float>(a2));
+    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->resize(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<float>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18136,21 +18136,21 @@ tc_status tc_gen_FloatField_empty(tc_gen_FloatField_handle self) {
 
 tc_status tc_gen_FloatField_at(tc_gen_FloatField_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_FloatField_at_2(tc_gen_FloatField_handle self, uint32_t a0, uint32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->at(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1));
+    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->at(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_FloatField_set(tc_gen_FloatField_handle self, uint32_t a0, uint32_t a1, float a2) {
   try {
-    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->set(static_cast<unsigned int>(a0), static_cast<unsigned int>(a1), static_cast<float>(a2));
+    (void)reinterpret_cast<termchart::media::image::FloatField *>(self)->set(static_cast<uint32_t>(a0), static_cast<uint32_t>(a1), static_cast<float>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18195,7 +18195,7 @@ tc_status tc_gen_auto_field_to_bitmap(void * a0, void * a1, void * a2, double a3
 
 tc_status tc_gen_auto_sniff_image_format(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::media::image::sniff_image_format(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::media::image::sniff_image_format(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18209,7 +18209,7 @@ tc_status tc_gen_auto_image_format_name(int32_t a0) {
 
 tc_status tc_gen_auto_decode_image(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::media::image::decode_image(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::media::image::decode_image(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18257,7 +18257,7 @@ tc_status tc_gen_auto_encode_mp4(void * a0, void * a1) {
 
 tc_status tc_gen_auto_decode_png(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::media::image::decode_png(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::media::image::decode_png(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18270,14 +18270,14 @@ tc_status tc_gen_auto_decode_png_2(void * a0) {
 
 tc_status tc_gen_auto_crc32(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::media::image::crc32(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::media::image::crc32(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_adler32(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::media::image::adler32(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::media::image::adler32(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18297,7 +18297,7 @@ tc_status tc_gen_TtfMetrics_line_height(tc_gen_TtfMetrics_handle self) {
 
 tc_status tc_gen_TtfFont_load(tc_gen_TtfFont_handle self, const uint8_t * a0, uint64_t a1) {
   try {
-    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->load(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->load(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18368,14 +18368,14 @@ tc_status tc_gen_TtfFont_metrics(tc_gen_TtfFont_handle self, double a0) {
 
 tc_status tc_gen_TtfFont_glyph(tc_gen_TtfFont_handle self, uint32_t a0, double a1) {
   try {
-    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->glyph(static_cast<char32_t>(a0), static_cast<double>(a1));
+    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->glyph(static_cast<uint32_t>(a0), static_cast<double>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_TtfFont_advance(tc_gen_TtfFont_handle self, uint32_t a0, double a1) {
   try {
-    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->advance(static_cast<char32_t>(a0), static_cast<double>(a1));
+    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->advance(static_cast<uint32_t>(a0), static_cast<double>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18403,14 +18403,14 @@ tc_status tc_gen_TtfFont_glyph_count(tc_gen_TtfFont_handle self) {
 
 tc_status tc_gen_TtfFont_glyph_index(tc_gen_TtfFont_handle self, uint32_t a0) {
   try {
-    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->glyph_index(static_cast<char32_t>(a0));
+    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->glyph_index(static_cast<uint32_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_TtfFont_advance_units(tc_gen_TtfFont_handle self, uint16_t a0) {
   try {
-    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->advance_units(static_cast<unsigned short>(a0));
+    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->advance_units(static_cast<uint16_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18424,14 +18424,14 @@ tc_status tc_gen_TtfFont_identity(tc_gen_TtfFont_handle self) {
 
 tc_status tc_gen_TtfFont_glyph_outline(tc_gen_TtfFont_handle self, uint32_t a0, double a1) {
   try {
-    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->glyph_outline(static_cast<char32_t>(a0), static_cast<double>(a1));
+    (void)reinterpret_cast<termchart::font::parse::TtfFont *>(self)->glyph_outline(static_cast<uint32_t>(a0), static_cast<double>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_decode_webp(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::media::image::decode_webp(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::media::image::decode_webp(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18466,7 +18466,7 @@ tc_status tc_gen_IByteSink_tell(tc_gen_IByteSink_handle self) {
 
 tc_status tc_gen_IByteSink_seek(tc_gen_IByteSink_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::media::IByteSink *>(self)->seek(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::media::IByteSink *>(self)->seek(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18508,7 +18508,7 @@ tc_status tc_gen_FileSink_tell(tc_gen_FileSink_handle self) {
 
 tc_status tc_gen_FileSink_seek(tc_gen_FileSink_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::media::FileSink *>(self)->seek(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::media::FileSink *>(self)->seek(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -18557,7 +18557,7 @@ tc_status tc_gen_MemorySink_tell(tc_gen_MemorySink_handle self) {
 
 tc_status tc_gen_MemorySink_seek(tc_gen_MemorySink_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::media::MemorySink *>(self)->seek(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::media::MemorySink *>(self)->seek(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -19634,7 +19634,7 @@ tc_status tc_gen_BandScale_BandScale_2(uint64_t a0, double a1, double a2, double
 
 tc_status tc_gen_BandScale_set_categories(tc_gen_BandScale_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::BandScale *>(self)->set_categories(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::scale::BandScale *>(self)->set_categories(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -19655,7 +19655,7 @@ tc_status tc_gen_BandScale_set_padding(tc_gen_BandScale_handle self, double a0) 
 
 tc_status tc_gen_BandScale_set_clamp(tc_gen_BandScale_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::BandScale *>(self)->set_clamp(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::scale::BandScale *>(self)->set_clamp(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -19747,7 +19747,7 @@ tc_status tc_gen_CategoryScale_CategoryScale_2(uint64_t a0, double a1, double a2
 
 tc_status tc_gen_CategoryScale_set_categories(tc_gen_CategoryScale_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::CategoryScale *>(self)->set_categories(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::scale::CategoryScale *>(self)->set_categories(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -19761,7 +19761,7 @@ tc_status tc_gen_CategoryScale_set_range(tc_gen_CategoryScale_handle self, doubl
 
 tc_status tc_gen_CategoryScale_set_clamp(tc_gen_CategoryScale_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::CategoryScale *>(self)->set_clamp(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::scale::CategoryScale *>(self)->set_clamp(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -19870,7 +19870,7 @@ tc_status tc_gen_LogScale_set_base(tc_gen_LogScale_handle self, double a0) {
 
 tc_status tc_gen_LogScale_set_clamp(tc_gen_LogScale_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::LogScale *>(self)->set_clamp(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::scale::LogScale *>(self)->set_clamp(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -19933,14 +19933,14 @@ tc_status tc_gen_LogScale_base(tc_gen_LogScale_handle self) {
 
 tc_status tc_gen_auto_nice_number(double a0, uint8_t a1) {
   try {
-    (void)termchart::scale::nice_number(static_cast<double>(a0), static_cast<bool>(a1));
+    (void)termchart::scale::nice_number(static_cast<double>(a0), static_cast<uint8_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_nice_step(double a0, int32_t a1) {
   try {
-    (void)termchart::scale::nice_step(static_cast<double>(a0), static_cast<int>(a1));
+    (void)termchart::scale::nice_step(static_cast<double>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20050,7 +20050,7 @@ tc_status tc_gen_SymLogScale_set_linthresh(tc_gen_SymLogScale_handle self, doubl
 
 tc_status tc_gen_SymLogScale_set_clamp(tc_gen_SymLogScale_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::SymLogScale *>(self)->set_clamp(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::scale::SymLogScale *>(self)->set_clamp(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20127,7 +20127,7 @@ tc_status tc_gen_SymLogScale_clamped(tc_gen_SymLogScale_handle self) {
 
 tc_status tc_gen_auto_nice_ticks(double a0, double a1, int32_t a2) {
   try {
-    (void)termchart::scale::nice_ticks(static_cast<double>(a0), static_cast<double>(a1), static_cast<int>(a2));
+    (void)termchart::scale::nice_ticks(static_cast<double>(a0), static_cast<double>(a1), static_cast<int32_t>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20179,7 +20179,7 @@ tc_status tc_gen_TimeScale_set_range(tc_gen_TimeScale_handle self, double a0, do
 
 tc_status tc_gen_TimeScale_set_clamp(tc_gen_TimeScale_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::scale::TimeScale *>(self)->set_clamp(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::scale::TimeScale *>(self)->set_clamp(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20359,7 +20359,7 @@ tc_status tc_gen_auto_suspend(void * a0, void * a1) {
 
 tc_status tc_gen_auto_base64_encode(const uint8_t * a0, uint64_t a1) {
   try {
-    (void)termchart::util::base64_encode(reinterpret_cast<const unsigned char *>(a0), static_cast<unsigned long long>(a1));
+    (void)termchart::util::base64_encode(reinterpret_cast<const unsigned char *>(a0), static_cast<uint64_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20668,14 +20668,14 @@ tc_status tc_gen_Scheduler_every_at(tc_gen_Scheduler_handle self, void * a0, voi
 
 tc_status tc_gen_Scheduler_cancel(tc_gen_Scheduler_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::util::Scheduler *>(self)->cancel(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::util::Scheduler *>(self)->cancel(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Scheduler_contains(tc_gen_Scheduler_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::util::Scheduler *>(self)->contains(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::util::Scheduler *>(self)->contains(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20887,7 +20887,7 @@ tc_status tc_gen_Widget_visible(tc_gen_Widget_handle self) {
 
 tc_status tc_gen_Widget_set_visible(tc_gen_Widget_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_visible(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_visible(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20901,7 +20901,7 @@ tc_status tc_gen_Widget_enabled(tc_gen_Widget_handle self) {
 
 tc_status tc_gen_Widget_set_enabled(tc_gen_Widget_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_enabled(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_enabled(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20915,7 +20915,7 @@ tc_status tc_gen_Widget_focusable(tc_gen_Widget_handle self) {
 
 tc_status tc_gen_Widget_set_focusable(tc_gen_Widget_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_focusable(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_focusable(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -20929,7 +20929,7 @@ tc_status tc_gen_Widget_focused(tc_gen_Widget_handle self) {
 
 tc_status tc_gen_Widget_set_focus(tc_gen_Widget_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_focus(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::widget::Widget *>(self)->set_focus(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -21058,7 +21058,7 @@ tc_status tc_gen_Container_relayout(tc_gen_Container_handle self) {
 
 tc_status tc_gen_Container_set_dirty(tc_gen_Container_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::Container *>(self)->set_dirty(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::widget::Container *>(self)->set_dirty(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -21223,7 +21223,7 @@ tc_status tc_gen_GridLayout_GridLayout(void * a0, tc_gen_GridLayout_handle *out)
 
 tc_status tc_gen_GridLayout_set_columns(tc_gen_GridLayout_handle self, uint64_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::GridLayout *>(self)->set_columns(static_cast<unsigned long long>(a0));
+    (void)reinterpret_cast<termchart::widget::GridLayout *>(self)->set_columns(static_cast<uint64_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
@@ -21470,7 +21470,7 @@ tc_status tc_gen_Screen_modal(tc_gen_Screen_handle self) {
 
 tc_status tc_gen_Screen_set_modal(tc_gen_Screen_handle self, uint8_t a0) {
   try {
-    (void)reinterpret_cast<termchart::widget::Screen *>(self)->set_modal(static_cast<bool>(a0));
+    (void)reinterpret_cast<termchart::widget::Screen *>(self)->set_modal(static_cast<uint8_t>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }

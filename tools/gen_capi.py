@@ -79,7 +79,11 @@ def namespace_of(node) -> str:
     parts = []
     parent = node.semantic_parent
     while parent is not None:
-        if parent.kind == cindex.CursorKind.NAMESPACE and parent.spelling:
+        try:
+            is_ns = parent.kind == cindex.CursorKind.NAMESPACE
+        except ValueError:
+            is_ns = False
+        if is_ns and parent.spelling:
             parts.insert(0, parent.spelling)
         parent = parent.semantic_parent
     return "::".join(parts) + "::" if parts else ""
@@ -99,12 +103,15 @@ def map_param(t, idx: int, ns: str, classes: set[str]) -> dict | None:
     norm = normalize(body)
 
     # 1) 基础类型（引用一律不映射：出参语义无法用 C 的右值表达）
+    # 转换目标刻意用**固定宽度的 C 类型**而不是规范拼写：size_t 在 Linux 上规范
+    # 拼写是 unsigned long、Windows 上是 unsigned long long，写进生成物会让
+    # --check 在两个平台给出不同文本。
     if canon.kind != cindex.TypeKind.POINTER and norm in PRIMITIVES:
         if is_ref:
             return None
         name = f"a{idx}"
         return {"params": [(name, PRIMITIVES[norm])],
-                "expr": f"static_cast<{norm}>({name})"}
+                "expr": f"static_cast<{PRIMITIVES[norm]}>({name})"}
 
     # 2) 字符串类：仅接受按值或 const 引用
     if norm in STRINGY:
@@ -157,10 +164,14 @@ def class_is_abstract(decl, memo: dict) -> bool:
         return memo[usr]
     memo[usr] = True  # 递归保护
     for ch in decl.get_children():
-        if ch.kind == cindex.CursorKind.CXX_METHOD and ch.is_pure_virtual_method():
+        try:
+            child_kind = ch.kind
+        except ValueError:
+            continue
+        if child_kind == cindex.CursorKind.CXX_METHOD and ch.is_pure_virtual_method():
             memo[usr] = True
             return True
-        if ch.kind == cindex.CursorKind.CXX_BASE_SPECIFIER:
+        if child_kind == cindex.CursorKind.CXX_BASE_SPECIFIER:
             base = ch.type.get_declaration()
             if base is not None and class_is_abstract(base, memo):
                 memo[usr] = True
@@ -180,15 +191,21 @@ def collect():
     template_classes: set[str] = set()
     class_decls: dict[str, object] = {}
     for node in tu.cursor.walk_preorder():
-        if node.kind == cindex.CursorKind.CLASS_TEMPLATE and node.spelling:
+        try:
+            node_kind = node.kind
+        except ValueError:
+            # 宿主 libclang 比 pip 的 python 绑定新时，新游标种类没有映射，
+            # 取 kind 会抛 ValueError。这些种类（概念、新属性等）与本任务无关，跳过。
+            continue
+        if node_kind == cindex.CursorKind.CLASS_TEMPLATE and node.spelling:
             template_classes.add(node.spelling)
-        if node.kind in (cindex.CursorKind.CLASS_DECL,
+        if node_kind in (cindex.CursorKind.CLASS_DECL,
                          cindex.CursorKind.STRUCT_DECL) and node.spelling:
             loc = node.location.file
             if loc and "termchart" in str(loc):
                 classes.add(node.spelling)
                 class_decls.setdefault(node.spelling, node)
-        kind = WANTED.get(node.kind)
+        kind = WANTED.get(node_kind)
         if kind is None:
             continue
         loc = node.location.file
