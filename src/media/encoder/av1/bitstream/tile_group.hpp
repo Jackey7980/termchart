@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "../entropy/range_coder.hpp"
 #include "../postproc/loop_restoration.hpp"
 #include "../predict/inter_predict.hpp"
 
@@ -234,7 +235,10 @@ struct IntraFramePlan {
 
 // 按 64x64 超级块遍历写出整帧 tile：64/32 层按边界隐式 SPLIT，
 // 16x16 层按 plan.split16 选 NONE/SPLIT，8x8 层写 4 符号 NONE + 模式/残差。
-std::string write_tile_group_intra_frame(const IntraFramePlan& plan);
+// adapt 非空时跨帧延续自适应 CDF（AV1 帧间按 primary_ref_frame 继承，
+// 关键帧复位）；为空则每个 tile 从默认表重新开始（仅供单帧自测）。
+std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
+                                         CdfShadowStore* adapt = nullptr);
 
 // 与解码端完全同一条「反量化 + 反 DCT8」路径的时域残差（供真失真 SSD）。
 // base_q_idx 决定反量化步长，须与帧头的 base_q_idx 一致（默认 100 = 93/112）。
@@ -319,7 +323,8 @@ struct InterFramePlan {
 // 8x8 子块写 skip/intra/ref/newmv(+DRL/MV 残差) 与残差。
 // 帧头必须：frame_type=1、GMV IDENTITY、error_resilient（无 motion_mode）、
 // 固定 interp_filter、use_ref_frame_mvs 关闭。
-std::string write_tile_group_inter_frame(const InterFramePlan& plan);
+std::string write_tile_group_inter_frame(const InterFramePlan& plan,
+                                         CdfShadowStore* adapt = nullptr);
 Frame16x16 reconstruct_warp_split_16x16(
     const Frame16x16& ref, const WarpSplit16x16Mvs& mvs,
     InterpFilter filter = InterpFilter::Regular);

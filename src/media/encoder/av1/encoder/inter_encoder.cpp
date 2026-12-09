@@ -137,7 +137,8 @@ PlaneFrame420 reconstruct_inter_frame(const PlaneFrame420& ref_rec,
 
 InterEncodeResult encode_inter_frame(const PlaneFrame420& src_in,
                                      const PlaneFrame420& ref_rec,
-                                     const InterEncodeOptions& options) {
+                                     const InterEncodeOptions& options,
+                                     CdfShadowStore* adapt) {
     InterEncodeResult result;
     const int in_w = src_in.width, in_h = src_in.height;
     if (in_w <= 0 || in_h <= 0 || ref_rec.width != in_w || ref_rec.height != in_h)
@@ -367,7 +368,7 @@ InterEncodeResult encode_inter_frame(const PlaneFrame420& src_in,
         }
     }
 
-    result.tile_data = write_tile_group_inter_frame(result.plan);
+    result.tile_data = write_tile_group_inter_frame(result.plan, adapt);
     return result;
 }
 

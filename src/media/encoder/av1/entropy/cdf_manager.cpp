@@ -9,9 +9,16 @@ void write_symbol(RangeEncoder& enc, const std::uint16_t* cdf, int n, int symbol
 }
 
 void write_bool_adaptive(RangeEncoder& enc, const std::uint16_t* cdf, int bit) {
-    auto& shadow = enc.cdf_shadow(cdf, 2);
+    auto& shadow = enc.cdf_shadow_bool(cdf);
     enc.write_bool(bit, shadow[0]);
-    update_cdf(shadow.data(), 2, static_cast<unsigned>(bit != 0));
+    // dav1d msac.c 的布尔 CDF 特化：count 在 cdf[1]，不是 cdf[2]。
+    const unsigned count = shadow[1];
+    const int rate = 4 + static_cast<int>(count >> 4);
+    if (bit)
+        shadow[0] = static_cast<std::uint16_t>(shadow[0] + ((32768 - shadow[0]) >> rate));
+    else
+        shadow[0] = static_cast<std::uint16_t>(shadow[0] - (shadow[0] >> rate));
+    shadow[1] = static_cast<std::uint16_t>(count + (count < 32));
 }
 
 unsigned read_symbol(RangeDecoder& dec, const std::uint16_t* cdf, int n) {
@@ -20,9 +27,12 @@ unsigned read_symbol(RangeDecoder& dec, const std::uint16_t* cdf, int n) {
 }
 
 void update_cdf(std::uint16_t* cdf, int n, unsigned symbol) {
-    if (symbol >= static_cast<unsigned>(n)) return;
+    // n 是 dav1d 的 n_symbols（切分点数），合法符号为 0..n（共 n+1 个）。
+    // 最大符号必须放行，否则 hi_tok 的 part==3 等最大符号不会更新 CDF。
+    if (symbol > static_cast<unsigned>(n)) return;
     const unsigned count = cdf[n];
-    const unsigned rate = 4 + (count >> 4) + (n > 3 ? 1u : 0u);
+    // dav1d msac.c: rate = 4 + (count >> 4) + (n_symbols > 2)。
+    const unsigned rate = 4 + (count >> 4) + (n > 2 ? 1u : 0u);
     unsigned i = 0;
     for (; i < symbol; ++i) cdf[i] += static_cast<std::uint16_t>((32768 - cdf[i]) >> rate);
     for (; i < static_cast<unsigned>(n); ++i) cdf[i] -= static_cast<std::uint16_t>(cdf[i] >> rate);
@@ -32,12 +42,13 @@ void update_cdf(std::uint16_t* cdf, int n, unsigned symbol) {
 void write_symbol_adaptive(RangeEncoder& enc, const std::uint16_t* cdf, int n, int symbol) {
     auto& shadow = enc.cdf_shadow(cdf, n);
     write_symbol(enc, shadow.data(), n, symbol);
-    update_cdf(shadow.data(), n, static_cast<unsigned>(symbol));
+    // 传进来的 n = dav1d n_symbols + 1，count 在 cdf[n-1]。
+    update_cdf(shadow.data(), n - 1, static_cast<unsigned>(symbol));
 }
 
 unsigned read_symbol_adaptive(RangeDecoder& dec, std::uint16_t* cdf, int n) {
     const unsigned symbol = read_symbol(dec, cdf, n);
-    update_cdf(cdf, n, symbol);
+    update_cdf(cdf, n - 1, symbol);
     return symbol;
 }
 

@@ -27,17 +27,29 @@ inline unsigned range_split(unsigned r_hi8, unsigned cdf, unsigned remaining) {
     return (r_hi8 * (cdf >> 6) >> 1) + 4u * remaining;
 }
 
+// 自适应 CDF 的可变影副本表，键是默认静态表的地址。
+// AV1 的 CDF 在帧间按 primary_ref_frame 继承（关键帧复位），因此这张表必须
+// 跨 tile / 跨帧延续，不能每个 tile 新建。
+using CdfShadowStore =
+    std::unordered_map<const std::uint16_t*, std::vector<std::uint16_t>>;
+
 class RangeEncoder {
 public:
+    // 复用外部影副本表以延续跨帧自适应状态；传 nullptr 回到内置表（单帧自测）。
+    void attach_cdf_shadow(CdfShadowStore* store) noexcept { external_shadow_ = store; }
     // 多符号写入；cdf 为 Q15 逆累积表（cdf[0..n-2] 递减，cdf[n-1] 视为 0）。
     void write_cdf(const std::uint16_t* cdf, int n, int symbol);
 
     // 布尔符号：f_one 是 bit == 1 的概率（Q15，1..32767）。
     void write_bool(int bit, unsigned f_one);
 
-    // 该编码器内某个 CDF 表的可变影副本（首次按地址复制 n+1 项，含表尾 count）。
-    // 每帧新建编码器即自动重置，等价 dav1d 每帧把 ts->cdf 复位到默认表。
+    // 该编码器内某个 CDF 表的可变影副本。调用方传入的 n = dav1d n_symbols + 1，
+    // 表内 n-1 个切分点 + 第 n 项 count，共复制 n 项。每帧新建即自动复位。
     std::vector<std::uint16_t>& cdf_shadow(const std::uint16_t* cdf, int n);
+
+    // 布尔 CDF 只有两项 [f_one, count]（dav1d 的 update_cdf 特化），
+    // 不能复用 cdf_shadow(cdf, 2)——那会多读一项并把邻近表首值当 count。
+    std::vector<std::uint16_t>& cdf_shadow_bool(const std::uint16_t* cdf);
 
     // 刷出剩余区间，返回完整字节流；重复调用返回同一结果。
     std::string finish();
@@ -49,6 +61,10 @@ public:
     int trace_cnt() const noexcept { return cnt_; }
 
 private:
+    CdfShadowStore& shadow_store() noexcept {
+        return external_shadow_ ? *external_shadow_ : cdf_shadow_;
+    }
+
     void normalize(std::uint64_t low, unsigned rng);
 
     std::vector<std::uint8_t> buf_;  // 已固化的整字节（进位就地回传）
@@ -57,7 +73,8 @@ private:
     int cnt_ = -9;  // low 中的有效位数，初值 -9（跨过零位后即一个字节 + 一个进位位）
     bool finished_ = false;
     std::string result_;
-    std::unordered_map<const std::uint16_t*, std::vector<std::uint16_t>> cdf_shadow_;
+    CdfShadowStore cdf_shadow_;
+    CdfShadowStore* external_shadow_ = nullptr;
 };
 
 class RangeDecoder {

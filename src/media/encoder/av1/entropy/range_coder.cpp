@@ -43,10 +43,19 @@ void RangeEncoder::normalize(std::uint64_t low, unsigned rng) {
 }
 
 std::vector<std::uint16_t>& RangeEncoder::cdf_shadow(const std::uint16_t* cdf, int n) {
-    auto it = cdf_shadow_.find(cdf);
-    if (it == cdf_shadow_.end())
-        // n 是符号数（write_cdf 以 n-1 作剩余符号数），CDF 数组含表尾共 n+1 项。
-        it = cdf_shadow_.emplace(cdf, std::vector<std::uint16_t>(cdf, cdf + n + 1)).first;
+    CdfShadowStore& store = shadow_store();
+    auto it = store.find(cdf);
+    if (it == store.end())
+        // 调用方 n = dav1d n_symbols + 1；CDF 布局是 n-1 个切分点 + cdf[n-1] count。
+        it = store.emplace(cdf, std::vector<std::uint16_t>(cdf, cdf + n)).first;
+    return it->second;
+}
+
+std::vector<std::uint16_t>& RangeEncoder::cdf_shadow_bool(const std::uint16_t* cdf) {
+    CdfShadowStore& store = shadow_store();
+    auto it = store.find(cdf);
+    if (it == store.end())
+        it = store.emplace(cdf, std::vector<std::uint16_t>(cdf, cdf + 2)).first;
     return it->second;
 }
 

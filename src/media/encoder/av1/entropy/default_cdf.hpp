@@ -306,7 +306,8 @@ typedef struct CdfContext {
 typedef struct CdfDefaultContext {
     CdfModeContext m;
     struct {
-        CdfMvComponent comp;
+        // dav1d 的 MV 分量 X/Y 各有一张独立 CDF，joint MV 不能共用。
+        CdfMvComponent comp[2];
         ALIGN(uint16_t joint[N_MV_JOINTS], 8);
     } mv;
     ALIGN(uint16_t kfym[5][5][N_INTRA_PRED_MODES + 3], 32);
@@ -926,6 +927,7 @@ const CdfDefaultContext kDefaultCdf = {
 { CDF1(32638) },},},
 .mv = {
         .comp = {
+            { // X
             .classes = {
                 CDF10(28672, 30976, 31858, 32320, 32551,
                       32656, 32740, 32757, 32762, 32767)
@@ -954,7 +956,38 @@ const CdfDefaultContext kDefaultCdf = {
             },
 .classN_hp = {
                 CDF1(16384)
-            },},
+            }},
+            { // Y（dav1d 的 comp[1] 与 X 同默认值）
+            .classes = {
+                CDF10(28672, 30976, 31858, 32320, 32551,
+                      32656, 32740, 32757, 32762, 32767)
+            },
+.sign = {
+                CDF1(16384)
+            },
+.class0 = {
+                CDF1(27648)
+            },
+.class0_fp = {
+                { CDF3(16384, 24576, 26624) },
+                { CDF3(12288, 21248, 24128) },
+            },
+.class0_hp = {
+                CDF1(20480)
+            },
+.classN = {
+                { CDF1(17408) }, { CDF1(17920) }, { CDF1(18944) },
+                { CDF1(20480) }, { CDF1(22528) }, { CDF1(24576) },
+                { CDF1(28672) }, { CDF1(29952) }, { CDF1(29952) },
+                { CDF1(30720) },
+            },
+.classN_fp = {
+                CDF3( 8192, 17408, 21248)
+            },
+.classN_hp = {
+                CDF1(16384)
+            }},
+        },
 .joint = {
             CDF3( 4096, 11264, 19328)
         },},
