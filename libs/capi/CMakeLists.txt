@@ -36,3 +36,21 @@ install(TARGETS termchart_capi
         LIBRARY DESTINATION .
         RUNTIME DESTINATION .
         ARCHIVE DESTINATION .)
+
+# 自动生成的全覆盖入口面（实验性，默认关）。
+#
+# 生成物为 libs/capi/{include,src}/capi_generated.*，由 tools/gen_capi.py 从公开
+# 伞形头产出：每个非模板函数/方法/构造/析构各一个 tc_gen_* 入口，能映射的转调
+# 真实实现，不能映射的显式返回 TC_ERR_UNSUPPORTED（绝不静默降级）。
+#
+# 刻意不并入上面的 termchart_capi / termchart_capi_static：那 1.8 万行里八成是桩，
+# 编进每个 CI 作业纯属浪费。由专门的目标 + 专门的 CI 作业保证它始终可编译。
+if(TERMCHART_BUILD_CAPI_GENERATED)
+    add_library(termchart_capi_generated STATIC src/capi_generated.cpp)
+    add_library(termchart::capi_generated ALIAS termchart_capi_generated)
+    target_include_directories(termchart_capi_generated
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<INSTALL_INTERFACE:include>)
+    target_link_libraries(termchart_capi_generated PRIVATE termchart::termchart)
+endif()
