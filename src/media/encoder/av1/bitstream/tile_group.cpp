@@ -102,7 +102,7 @@ struct CoefficientEncoder {
         const std::uint16_t* cdf = kBrTokLuma[ctx];
         for (int shift = 3; shift <= 12; shift += 3) {
             const int part = std::max(std::min(magnitude - shift, 3), 0);
-            write_symbol(enc, cdf, 4, part);
+            write_symbol_adaptive(enc, cdf, 4, part);
             ETRACE("HITOK ctx=%u part=%d rng=%u", ctx, part, enc.range());
             if (part < 3) return;
         }
@@ -110,7 +110,7 @@ struct CoefficientEncoder {
 
     void write_token(unsigned ctx, int rc, int magnitude) {
         const int token = std::min(magnitude, 3);
-        write_symbol(enc, kBaseTokLuma[ctx], 4, token);
+        write_symbol_adaptive(enc, kBaseTokLuma[ctx], 4, token);
         ETRACE("LO ctx=%u rc=%d tok=%d rng=%u", ctx, rc, token, enc.range());
         if (token == 3) {
             write_high(high_ctx(rc), magnitude);
@@ -122,9 +122,12 @@ struct CoefficientEncoder {
 
     void write_eob_token(unsigned ctx, int rc, int magnitude) {
         const int token = std::min(magnitude - 1, 2);
-        write_symbol(enc, kEobBaseTokLuma[ctx], 3, token);
-        ETRACE("EOBTOK ctx=%u rc=%d tok=%d rng=%u", ctx, rc, token + 1,
-               enc.range());
+        write_symbol_adaptive(enc, kEobBaseTokLuma[ctx], 3, token);
+        ETRACE("EOBTOK ctx=%u rc=%d tok=%d rng=%u cdf0=%u cdf2=%u ptr=%p", ctx,
+               rc, token + 1, enc.range(),
+               enc.cdf_shadow(kEobBaseTokLuma[ctx], 3)[0],
+               enc.cdf_shadow(kEobBaseTokLuma[ctx], 3)[2],
+               (const void*)kEobBaseTokLuma[ctx]);
         if (token == 2) {
             write_high(eob_high_ctx(rc), magnitude);
             set_level(rc, magnitude);
@@ -202,11 +205,12 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     if (eob == 0) return;
 
     if (inter_txtp) {
-        enc.write_bool(1, kTxTypeInter8x8[0]);  // 1 ⇒ DCT_DCT
+        // dav1d 走 decode_bool_adapt(txtp_inter3)，必须自适应演进。
+        write_bool_adaptive(enc, kTxTypeInter8x8, 1);  // 1 ⇒ DCT_DCT
     } else {
         // reduced_tx_set=1 → intra 8x8 属于 EXT_TX_SET_DTT4_IDTX（eset=2），
         // av1_num_ext_tx_set 为 5 符号；DCT_DCT 的符号索引 av1_ext_tx_ind[2][0] = 1。
-        write_symbol(enc, kTxTypeIntra8x8Smooth, 5, 1);
+        write_symbol_adaptive(enc, kTxTypeIntra8x8Smooth, 5, 1);
     }
     ETRACE("TXTYPE sym=%d rng=%u", inter_txtp ? 1 : 1, enc.range());
 
@@ -227,7 +231,7 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
         eob_extra = eob - group_start;
     }
     const int offset_bits = eob_pt >= 3 ? eob_pt - 2 : 0;
-    write_symbol(enc, kEobBin64Luma, 7, eob_pt - 1);
+    write_symbol_adaptive(enc, kEobBin64Luma, 7, eob_pt - 1);
     ETRACE("EOBBIN sym=%d rng=%u", eob_pt - 1, enc.range());
     if (offset_bits > 0) {
         const int eob_ctx = eob_pt - 3;
@@ -255,6 +259,8 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
         eob == 1 ? 0u : static_cast<unsigned>(1 + (last > 8) + (last > 16));
     coef_enc.write_eob_token(eob_ctx, eob_rc, mag_at(eob_rc));
 
+    // i==0 的 DC token 必须写：dav1d 在 AC 循环后单独读 dc_tok(lo_cdf[0])，
+    // 顺序与本循环最后一项一致，随后才读 dc_sign。
     for (int i = eob - 2; i >= 0; --i) {
         const int rc = scan_at(i);
         coef_enc.write_token(coef_enc.low_ctx(rc), rc, mag_at(rc));
@@ -265,7 +271,8 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     // 符号位、后 golomb（幅值 >= 15 时）。
     const int dc_value = q[0];
     if (dc_value != 0) {
-        enc.write_bool(dc_value < 0 ? 1 : 0, kDcSignLuma[std::min(dc_sign_ctx, 2)]);
+        write_bool_adaptive(enc, kDcSignLuma[std::min(dc_sign_ctx, 2)],
+                            dc_value < 0 ? 1 : 0);
         ETRACE("DCSIGN rc=0 sign=%d rng=%u", dc_value < 0 ? 1 : 0, enc.range());
         const int dc_mag = std::abs(dc_value);
         if (dc_mag >= 15) write_golomb(enc, dc_mag - 15);
@@ -383,14 +390,15 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
         dc_sign_ctx = sum == 0 ? 0 : (sum < 0 ? 1 : 2);
     }
 
-    enc.write_bool(all_zero ? 1 : 0,
-                   ctx.data ? kTxSkipLuma8x8[0] : kTxBypassLuma8x8[0]);
+    const std::uint16_t* tx_skip_cdf =
+        ctx.data ? kTxSkipLuma8x8[0] : kTxBypassLuma8x8;
+    write_bool_adaptive(enc, tx_skip_cdf, all_zero ? 1 : 0);
     ETRACE("TXBSKIP all_skip=%d f=%d rng=%u", all_zero ? 1 : 0,
-           ctx.data ? kTxSkipLuma8x8[0] : kTxBypassLuma8x8[0], enc.range());
+           tx_skip_cdf[0], enc.range());
     if (!all_zero) write_residual(enc, residual, inter, dc_sign_ctx);
-    // U/V 各一个 4x4 变换块，恒为全零。
-    enc.write_bool(1, kTxBypassChroma4x4[0]);
-    enc.write_bool(1, kTxBypassChroma4x4[0]);
+    // U/V 各一个 4x4 变换块，恒为全零；dav1d 用 coef.skip 自适应表。
+    write_bool_adaptive(enc, kTxBypassChroma4x4, 1);
+    write_bool_adaptive(enc, kTxBypassChroma4x4, 1);
 
     if (ctx.data) {
         int cul = 0;
@@ -685,8 +693,7 @@ std::array<std::uint8_t, 128> reconstruct_luma_8x16(const Residual8x8& residual_
 // MV 分量残差：diff = ((class<<3)|(fp<<1)|hp)+1，正负号单独编码。
 void write_mv_component(RangeEncoder& enc, const CdfDefaultContext& cdf,
                         int comp, int delta) {
-    auto& mv = cdf.mv.comp;  // 默认 CDF 的 X/Y 分量共用一张表
-    (void)comp;
+    auto& mv = cdf.mv.comp[comp & 1];  // X/Y 各自独立演进，与 dav1d comp[2] 对齐
     write_bool_adaptive(enc, mv.sign, delta < 0 ? 1 : 0);
     const int magnitude = std::abs(delta) - 1;
     // diff = ((up << 3) | (fp << 1) | hp) + 1；up<=1 走 class0，
@@ -728,7 +735,7 @@ std::string write_tile_group_inter_8x8(int mv_x, int mv_y, int newmv_probe,
         // n_mvs==1，故这里不写 DRL 位。
         const int joint = (mv_x != 0 ? 1 : 0) | (mv_y != 0 ? 2 : 0);
         enc.write_bool(0, cdf.m.newmv_mode[0][0]);
-        write_symbol(enc, cdf.mv.joint, 4, joint);
+        write_symbol_adaptive(enc, cdf.mv.joint, 4, joint);
         // joint 的 bit1 = V(y)、bit0 = H(x)，与 read_mv_residual 的分量顺序一致。
         if (joint & 2) write_mv_component(enc, cdf, 0, mv_y);
         if (joint & 1) write_mv_component(enc, cdf, 1, mv_x);
@@ -777,7 +784,7 @@ std::string write_tile_group_obmc_8x16(int mv_a_x, int mv_a_y,
     // mv_b - mv_a，否则 dav1d 解出 mv_a + mv_b，两块运动重合、OBMC 无从体现。
     const auto write_mv = [&](int delta_x, int delta_y) {
         const int joint = (delta_x != 0 ? 1 : 0) | (delta_y != 0 ? 2 : 0);
-        write_symbol(enc, cdf.mv.joint, 4, joint);
+        write_symbol_adaptive(enc, cdf.mv.joint, 4, joint);
         if (joint & 2) write_mv_component(enc, cdf, 0, delta_y);
         if (joint & 1) write_mv_component(enc, cdf, 1, delta_x);
     };
@@ -819,7 +826,7 @@ std::string write_tile_group_warp_8x16(int mv_x, int mv_y) {
     write_partition_split_at_right_edge(enc, cdf, 3);
     const auto write_mv = [&](int dx, int dy) {
         const int joint = (dx != 0 ? 1 : 0) | (dy != 0 ? 2 : 0);
-        write_symbol(enc, cdf.mv.joint, 4, joint);
+        write_symbol_adaptive(enc, cdf.mv.joint, 4, joint);
         if (joint & 2) write_mv_component(enc, cdf, 0, dy);
         if (joint & 1) write_mv_component(enc, cdf, 1, dx);
     };
@@ -843,7 +850,7 @@ std::string write_tile_group_warp_8x16(int mv_x, int mv_y) {
     enc.write_bool(0, cdf.m.ref[3][2][0]);
     enc.write_bool(0, cdf.m.newmv_mode[2][0]);
     write_mv(0, 0);
-    write_symbol(enc, cdf.m.motion_mode[0], 3, 2);
+    write_symbol_adaptive(enc, cdf.m.motion_mode[0], 3, 2);
     write_residual_block(enc, Residual8x8{}, /*inter=*/true);
     return wrap_tile_data(enc.finish());
 }
@@ -877,10 +884,10 @@ std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
     // 16x16 层（bl=3）的 10 符号表：PARTITION_SPLIT。
-    write_symbol(enc, cdf.m.partition[3][0], 10, 3);
+    write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 3);
     const auto write_mv = [&](int dx, int dy) {
         const int joint = (dx != 0 ? 1 : 0) | (dy != 0 ? 2 : 0);
-        write_symbol(enc, cdf.mv.joint, 4, joint);
+        write_symbol_adaptive(enc, cdf.mv.joint, 4, joint);
         if (joint & 2) write_mv_component(enc, cdf, 0, dy);
         if (joint & 1) write_mv_component(enc, cdf, 1, dx);
     };
@@ -897,7 +904,7 @@ std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs) {
     // 3 符号 motion_mode（CDF2 ⇒ 3 个符号，不是 4 个）。块 0 在帧角无邻居，
     // 只有块 1/2/3 需要写；前两块取 TRANSLATION，右下块取 WARP。
     const auto write_motion_mode = [&](int mode) {
-        write_symbol(enc, cdf.m.motion_mode[0], 3, mode);
+        write_symbol_adaptive(enc, cdf.m.motion_mode[0], 3, mode);
     };
 
     // 块 0（左上）：无邻居、n_mvs==1，无 DRL 位。
@@ -1076,9 +1083,9 @@ std::string write_tile_group_interintra_8x8(int mv_x, int mv_y,
     enc.write_bool(0, cdf.m.globalmv_mode[0][0]);
     // 8x8 的 size_group=1，wedge_ctx_lut=0。
     enc.write_bool(1, cdf.m.interintra[1][0]);
-    write_symbol(enc, cdf.m.interintra_mode[1], 4, cfg.mode & 3);
+    write_symbol_adaptive(enc, cdf.m.interintra_mode[1], 4, cfg.mode & 3);
     enc.write_bool(cfg.wedge ? 1 : 0, cdf.m.interintra_wedge[0][0]);
-    if (cfg.wedge) write_symbol(enc, cdf.m.wedge_idx[0], 16, cfg.wedge_idx);
+    if (cfg.wedge) write_symbol_adaptive(enc, cdf.m.wedge_idx[0], 16, cfg.wedge_idx);
     return wrap_tile_data(enc.finish());
 }
 
@@ -1151,7 +1158,7 @@ std::string write_tile_group_compound_8x8(const Compound8x8Config& cfg) {
     enc.write_bool(0, cdf.m.comp_uni_ref[0][1][0]); // ref[0] = LAST_FRAME
     enc.write_bool(0, cdf.m.comp_uni_ref[1][1][0]); // ref[1] = GOLDEN_FRAME
     // GLOBALMV_GLOBALMV（索引 6）：两路 MV 都由帧头 GMV 矩阵给出，不写 MVD。
-    write_symbol(enc, cdf.m.comp_inter_mode[0], N_COMP_INTER_PRED_MODES, 6);
+    write_symbol_adaptive(enc, cdf.m.comp_inter_mode[0], N_COMP_INTER_PRED_MODES, 6);
     // 序列头 enable_masked_compound=1 ⇒ 先读 comp_group_idx：0 进入
     // joint/average 组，1 进入 wedge/diffwtd 掩码组。
     const bool masked_group = cfg.mode == CompoundMode8x8::Wedge ||
@@ -1164,7 +1171,7 @@ std::string write_tile_group_compound_8x8(const Compound8x8Config& cfg) {
                        cdf.m.wedge_comp[0][0]);
         if (cfg.mode == CompoundMode8x8::Wedge) {
             // wedge_idx（16 个）与 wedge_sign（原始位）。
-            write_symbol(enc, cdf.m.wedge_idx[0], 16, cfg.wedge_idx);
+            write_symbol_adaptive(enc, cdf.m.wedge_idx[0], 16, cfg.wedge_idx);
             enc.write_bool(cfg.mask_sign != 0 ? 1 : 0, kEquiprobable);
         } else {
             // DIFFWTD：只有一个原始 mask_type 位（MAX_DIFFWTD_MASK_BITS）。
@@ -1286,7 +1293,7 @@ RefFrame8x8 reconstruct_compound_8x8(const RefFrame8x8& last, int mv_last_x, int
 std::string write_tile_group_intra_16x16(const BlockMode8x8& mode) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
-    write_symbol(enc, cdf.m.partition[3][0], 10, 0 /* PARTITION_NONE */);
+    write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 0 /* PARTITION_NONE */);
     // 单块 skip=1：本路径不承载变换层符号，块重建就是纯帧内预测。
     write_block_mode(enc, cdf, mode, 0, 0, 0, 1);
     return wrap_tile_data(enc.finish());
@@ -1319,7 +1326,7 @@ Frame16x16 reconstruct_intra_16x16(const BlockMode8x8& mode) {
 std::string write_tile_group_inter_16x16(int mv_x, int mv_y) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
-    write_symbol(enc, cdf.m.partition[3][0], 10, 0 /* PARTITION_NONE */);
+    write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 0 /* PARTITION_NONE */);
     // skip 只跳过变换层符号，MV 语法照读；帧首块无邻居，skip ctx 与 intra ctx
     // 都是 0，av1_get_ref_ctx 折叠出 1。
     enc.write_bool(1, cdf.m.skip[0][0]);
@@ -1330,7 +1337,7 @@ std::string write_tile_group_inter_16x16(int mv_x, int mv_y) {
     // newmv_mode=0 进 NEWMV；单块帧的 mvstack 只有全局零候选，n_mvs==1 ⇒ 无 DRL 位。
     const int joint = (mv_x != 0 ? 1 : 0) | (mv_y != 0 ? 2 : 0);
     enc.write_bool(0, cdf.m.newmv_mode[0][0]);
-    write_symbol(enc, cdf.mv.joint, 4, joint);
+    write_symbol_adaptive(enc, cdf.mv.joint, 4, joint);
     if (joint & 2) write_mv_component(enc, cdf, 0, mv_y);
     if (joint & 1) write_mv_component(enc, cdf, 1, mv_x);
     return wrap_tile_data(enc.finish());
@@ -1356,7 +1363,7 @@ std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
     // 16x16 层（dav1d bl=3）的 10 符号表：PARTITION_SPLIT 拆成 2x2 个 8x8 子块。
-    write_symbol(enc, cdf.m.partition[3][0], 10, 3 /* PARTITION_SPLIT */);
+    write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 3 /* PARTITION_SPLIT */);
     for (int k = 0; k < 4; ++k) {
         // 8x8 层（bl=4，4 符号表）。四块的邻居都是 8x8 的 PARTITION_NONE，
         // al_part_ctx 折出 0，因此与单块路径共用 ctx 0 的写法。
@@ -1509,7 +1516,8 @@ struct FrameModeContexts {
 
 }  // namespace
 
-std::string write_tile_group_intra_frame(const IntraFramePlan& plan) {
+std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
+                                         CdfShadowStore* adapt) {
     if (plan.width < 8 || plan.height < 8 || (plan.width & 7) || (plan.height & 7))
         return {};
     const int mi_rows = (plan.height + 3) >> 2;
@@ -1534,6 +1542,11 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan) {
         static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols), 0x40);
 
     RangeEncoder enc;
+    if (adapt) {
+        // 关键帧：CDF 复位到默认表（AV1 的 primary_ref_frame == NONE）。
+        adapt->clear();
+        enc.attach_cdf_shadow(adapt);
+    }
 
     const auto leaf = [&](const PartitionNode& node) {
         const int px = node.col * 4;
@@ -1774,7 +1787,8 @@ std::size_t av1_measure_inter_block_bytes(int skip, const InterBlockSyntax& syn,
     return enc.finish().size();
 }
 
-std::string write_tile_group_inter_frame(const InterFramePlan& plan) {
+std::string write_tile_group_inter_frame(const InterFramePlan& plan,
+                                         CdfShadowStore* adapt) {
     if (plan.width < 64 || plan.height < 64 || (plan.width & 63) ||
         (plan.height & 63))
         return {};
@@ -1799,6 +1813,7 @@ std::string write_tile_group_inter_frame(const InterFramePlan& plan) {
     std::vector<std::uint8_t> res_ctx(
         static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols), 0x40);
     RangeEncoder enc;
+    if (adapt) enc.attach_cdf_shadow(adapt);  // 帧间：继承参考帧末尾的自适应状态
 
     const PartitionChooser chooser = [&](int /*row*/, int /*col*/, int w_log2,
                                          int /*h_log2*/, bool /*has_rows*/,

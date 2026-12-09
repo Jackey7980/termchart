@@ -198,7 +198,7 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         // KEY_FRAME：error_resilient_mode 由 KEY+show 推断，refresh_frame_flags=0xff。
         w.u(0, 2);
         w.u(1, 1);   // show_frame
-        w.u(1, 1);   // disable_cdf_update
+        w.u(0, 1);   // disable_cdf_update（写端自适应 CDF ⇒ 解码端必须同步更新）
         w.u(0, 1);   // allow_screen_content_tools
         w.u(0, 1);   // frame_size_override
         if (cfg.order_hint)
@@ -209,7 +209,7 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         w.u(1, 2);   // frame_type = INTER_FRAME
         w.u(1, 1);   // show_frame
         w.u(cfg.error_resilient ? 1 : 0, 1);   // error_resilient_mode
-        w.u(1, 1);   // disable_cdf_update
+        w.u(0, 1);   // disable_cdf_update（与 KEY 帧一致，允许 CDF 自适应）
         w.u(1, 1);   // allow_screen_content_tools
         w.u(0, 1);   // force_integer_mv = 0（允许亚像素）
         w.u(0, 1);   // frame_size_override = 0
@@ -236,7 +236,9 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         w.u(cfg.switchable_motion_mode ? 1 : 0, 1);
         // order_hint = 0 ⇒ skip_mode 不可用
     }
-    // disable_cdf_update = 1 ⇒ 无 refresh_frame_context
+    // disable_cdf_update = 0 ⇒ refresh_frame_context 必须写；写 0 表示 refresh=1。
+    // 位于 frame-type-specific 字段之后、tile data 之前（obu.c:627）。
+    w.u(0, 1);   // refresh_frame_context
     w.u(1, 1);   // uniform_tile_spacing_flag（单 tile）
     // uniform=1 时 dav1d 还会读 tile 行列增量 bit；sbw/sbh>1 时必须补 0，
     // 否则会把 base_q_idx 的首位吃掉，导致 qidx 被解读成 2*base_q_idx。

@@ -70,10 +70,9 @@ std::string encode_av1_residual_ivf(const media::encoder::av1::Residual8x8& resi
 namespace {
 
 bool av1_frame_size_ok(int w, int h) noexcept {
-    // 当前仅支持至少有一维为 64 的整倍数帧；两维都大于 64 时
-    // 现有帧头/划分组合尚未与 libdav1d 对齐，明确拒绝而非输出坏码流。
-    return w >= 64 && h >= 64 && (w % 64) == 0 && (h % 64) == 0 &&
-           (w == 64 || h == 64);
+    // 整帧编码按 64x64 超块遍历、有效网格到 8 像素对齐；任意分辨率都走这条路径
+    // （8x8 极小帧由 encode_av1_minimal_ivf 单独处理，这里保留下限一个超块）。
+    return w >= 64 && h >= 64;
 }
 
 // 一帧的 OBU 序列（TD + [seq] + TD + frame header + tile group）。
@@ -118,6 +117,9 @@ std::string make_av1_frame_stream(const Bitmap& frame,
 
     if (expected) {
         const int cw = (w + 1) >> 1, ch = (h + 1) >> 1;
+        // recon 是 64 对齐的缓冲区（行跨距 rec.width），期望图要按真实帧尺寸裁剪，
+        // 不能把带填充的行跨距当紧排——非 64 倍数宽度下会整行错位。
+        const int ys = encoded.recon.width, cs = encoded.recon.width >> 1;
         expected->y.resize(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
         expected->u.resize(static_cast<std::size_t>(cw) * static_cast<std::size_t>(ch));
         expected->v.resize(expected->u.size());
@@ -125,7 +127,7 @@ std::string make_av1_frame_stream(const Bitmap& frame,
             for (int x = 0; x < w; ++x) {
                 (*expected).y[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) +
                               static_cast<std::size_t>(x)] =
-                    encoded.recon.y[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) +
+                    encoded.recon.y[static_cast<std::size_t>(y) * static_cast<std::size_t>(ys) +
                                     static_cast<std::size_t>(x)];
             }
         }
@@ -133,8 +135,12 @@ std::string make_av1_frame_stream(const Bitmap& frame,
             for (int x = 0; x < cw; ++x) {
                 const std::size_t i = static_cast<std::size_t>(y) * static_cast<std::size_t>(cw) +
                                       static_cast<std::size_t>(x);
-                (*expected).u[i] = encoded.recon.u[i];
-                (*expected).v[i] = encoded.recon.v[i];
+                (*expected).u[i] =
+                    encoded.recon.u[static_cast<std::size_t>(y) * static_cast<std::size_t>(cs) +
+                                    static_cast<std::size_t>(x)];
+                (*expected).v[i] =
+                    encoded.recon.v[static_cast<std::size_t>(y) * static_cast<std::size_t>(cs) +
+                                    static_cast<std::size_t>(x)];
             }
         }
     }
