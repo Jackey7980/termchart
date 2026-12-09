@@ -37,8 +37,14 @@ void RangeEncoder::normalize(std::uint64_t low, unsigned rng) {
         if (carry != 0 && offs > 0) propagate_carry_bwd(buf_, offs - 1);
         s = (s & 7) - 8;
     }
-    low_ = low << d;
-    rng_ = rng << d;
+    // d 为负说明传入的 rng 超过 16 位：右移归一化，避免负移位 UB
+    if (d >= 0) {
+        low_ = low << d;
+        rng_ = rng << d;
+    } else {
+        low_ = low >> (-d);
+        rng_ = rng >> (-d);
+    }
     cnt_ = s;
 }
 
