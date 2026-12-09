@@ -10,6 +10,10 @@
 
 #include "termchart/media/image/bitmap.hpp"
 
+namespace termchart::media::encoder::av1 {
+struct Residual8x8;
+}
+
 namespace termchart::media::image {
 
 using termchart::media::image::Bitmap;
@@ -24,6 +28,12 @@ struct Av1MinimalYuv {
 // 目前只接受 8x8 的 RGB/RGBA Bitmap；其它尺寸返回空串（fail-loud 由调用方处理）。
 // expected 非空时写入与编码器同一条反量化 / 反变换路径算出的期望像素。
 std::string encode_av1_minimal_ivf(const Bitmap& frame, Av1MinimalYuv* expected = nullptr);
+
+// 8x8 单块的残差语法对拍入口：亮度写给定量化系数（tx_type / eob / coeff token
+// 全路径），色度恒全零。residual 全零时与本文件 minimal 入口等价。
+std::string encode_av1_residual_ivf(const media::encoder::av1::Residual8x8& residual,
+                                    Av1MinimalYuv* expected = nullptr,
+                                    int base_q_idx = 100);
 
 // 真实图像输入的帧内编码选项。lambda_div 越大越偏画质；rdo_mode / rdo_partition
 // 关掉可固定模式与划分，作为 RDO 效果的回归基线。

@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "../predict/inter_predict.hpp"
+
 namespace termchart::media::encoder::av1 {
 
 // 16-bit CDF（32768 总量）中 symbol 的自信息位数。
@@ -50,6 +52,15 @@ Av1MeResult av1_me_search_8x8(const std::uint8_t* cur, int cur_stride,
                               const std::uint8_t* ref, int ref_stride,
                               int ref_left, int ref_top, int ref_width,
                               int ref_height, int range);
+
+// 亚像素 refine：在整像素起点周围按 1/2 → 1/4 → 1/8 样点逐级搜索，
+// 每级用与解码端同构的 8 抽头 MC（inter_predict_block，1/8 样点单位）
+// 计算亮度 SSD。越界候选由 MC 的边界钳制语义兜底。
+Av1MeResult av1_me_refine_subpel_8x8(const std::uint8_t* cur, int cur_stride,
+                                     const std::uint8_t* ref, int ref_stride,
+                                     int ref_width, int ref_height,
+                                     int mv_x, int mv_y,
+                                     InterpFilter filter = InterpFilter::Regular);
 
 }  // namespace termchart::media::encoder::av1
 

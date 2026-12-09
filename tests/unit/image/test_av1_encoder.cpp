@@ -91,9 +91,12 @@ TEST_CASE("av1 encoder: RDO 与划分决策改变码流") {
     CHECK(no_split_stream != rdo);
 }
 
-TEST_CASE("av1 encoder: 未闭合的二维放大帧显式拒绝") {
+TEST_CASE("av1 encoder: 任意 >=64 尺寸均可编码，小于一个超块显式拒绝") {
     termchart::media::image::Av1FrameEncodeOptions options;
     CHECK(options.prediction_only);
-    CHECK(termchart::media::image::encode_av1_ivf(texture(128, 128), options).empty());
+    CHECK(!termchart::media::image::encode_av1_ivf(texture(128, 128), options).empty());
+    CHECK(!termchart::media::image::encode_av1_ivf(texture(136, 72), options).empty());
+    CHECK(!termchart::media::image::encode_av1_ivf(texture(130, 64), options).empty());
     CHECK(!termchart::media::image::encode_av1_ivf(texture(128, 64), options).empty());
+    CHECK(termchart::media::image::encode_av1_ivf(texture(60, 64), options).empty());
 }

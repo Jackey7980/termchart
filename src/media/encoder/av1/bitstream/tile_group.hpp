@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 
+#include "../entropy/range_coder.hpp"
+#include "../postproc/loop_restoration.hpp"
 #include "../predict/inter_predict.hpp"
 
 namespace termchart::media::encoder::av1 {
@@ -45,6 +47,21 @@ std::string write_tile_group_8x16(const Residual8x8& residual_a, int mode_b,
                                   int angle_delta_b);
 std::string write_tile_group_8x16(const Residual8x8& residual_a,
                                   const BlockMode8x8& mode_b);
+
+// 阶段七 CDEF 接线：块 A（skip=0）之后写 cdef_idx 的 cdef_bits 个裸比特，
+// 必须与帧头 cdef_bits 一致（cdef_bits=0 时不写任何比特）。
+std::string write_tile_group_8x16_cdef(const Residual8x8& residual_a,
+                                       const BlockMode8x8& mode_b,
+                                       int cdef_bits, int cdef_idx);
+
+// 阶段七 LR 接线：在 SB 起始（分区符号之前）写亮度 wiener 单元参数，
+// 帧头必须 enable_restoration=1 且 lr_type_y=WIENER、色度两平面 NONE。
+// use_wiener=false 时单元写 NONE（用于生成无 LR 的对照码流）。
+std::string write_tile_group_8x16_lr(const Residual8x8& residual_a,
+                                     const BlockMode8x8& mode_b,
+                                     int cdef_bits, int cdef_idx,
+                                     const Av1WienerParams& wiener,
+                                     bool use_wiener = true);
 
 struct Reconstructed8x16 {
     std::array<std::uint8_t, 128> y{};
@@ -218,7 +235,10 @@ struct IntraFramePlan {
 
 // 按 64x64 超级块遍历写出整帧 tile：64/32 层按边界隐式 SPLIT，
 // 16x16 层按 plan.split16 选 NONE/SPLIT，8x8 层写 4 符号 NONE + 模式/残差。
-std::string write_tile_group_intra_frame(const IntraFramePlan& plan);
+// adapt 非空时跨帧延续自适应 CDF（AV1 帧间按 primary_ref_frame 继承，
+// 关键帧复位）；为空则每个 tile 从默认表重新开始（仅供单帧自测）。
+std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
+                                         CdfShadowStore* adapt = nullptr);
 
 // 与解码端完全同一条「反量化 + 反 DCT8」路径的时域残差（供真失真 SSD）。
 // base_q_idx 决定反量化步长，须与帧头的 base_q_idx 一致（默认 100 = 93/112）。
@@ -233,6 +253,78 @@ std::size_t av1_measure_block_bytes(const BlockMode8x8& mode, int above_ctx,
 
 // 帧内模式 → kfym 上/左上下文（与解码端 CDF 选表同一张折叠表）。
 int av1_intra_mode_context(int mode);
+
+// ---------------------------------------------------------------- 阶段八 --
+// INTER 帧块级编码：每 16x16 单元 SPLIT 成 4 个 8x8 全 inter 子块
+// （skip+GLOBALMV 或 NEWMV+残差）。MVP / DRL / 上下文按 dav1d refmvs 的
+// 单参考子集推导（LAST 单参考、无 temporal MVP、帧头 GMV 恒 IDENTITY），
+// 候选只来自上/左/右上直接邻居与 -3/-5 行列的 secondary 扫描。
+struct InterNeighborCell {
+    int mv_x = 0;      // 1/8 亮度样点
+    int mv_y = 0;
+    int mf = 0;        // dav1d refmvs mf：bit0 = globalmv、bit1 = newmv
+    int is_inter = 0;  // 0 = intra 或帧外（不作候选）
+    int skip = 1;      // 该 4x4 所属块的 skip 值（skip CDF 上下文用）
+};
+
+struct InterNeighbors {
+    int mi_cols = 16;  // 4x4 单位的帧宽
+    int mi_rows = 16;
+    std::vector<InterNeighborCell> cell{};  // mi_rows * mi_cols，行主序
+
+    const InterNeighborCell& at(int c, int r) const {
+        return cell[static_cast<std::size_t>(r) * static_cast<std::size_t>(mi_cols) +
+                    static_cast<std::size_t>(c)];
+    }
+    InterNeighborCell& at(int c, int r) {
+        return cell[static_cast<std::size_t>(r) * static_cast<std::size_t>(mi_cols) +
+                    static_cast<std::size_t>(c)];
+    }
+};
+
+// 单个 8x8 inter 块的语法要素：skip/ref/newmv CDF 上下文、mvstack 规模、
+// DRL 位与 MVP（编码端恒选 stack[0]，DRL 位写 0）。
+struct InterBlockSyntax {
+    int skip_ctx = 0;
+    int ref_ctx = 1;      // 1 = 无 inter 直接邻居，2 = 有
+    int newmv_ctx = 0;
+    int n_mvs = 0;        // mvstack 规模（nearest + secondary）
+    int drl_count = 0;    // 1 = 必须写一个 DRL 位（取 0 选 stack[0]）
+    int drl_ctx1 = 0;
+    int mvp_x = 0;        // stack[0] 的 MV（NEWMV 残差 = mv - mvp）
+    int mvp_y = 0;
+};
+
+// dav1d_refmvs_find 的单参考子集。nb 是写码顺序上已确定的邻居状态
+// （当前块尚未 splat）。
+InterBlockSyntax av1_derive_inter_block_syntax(const InterNeighbors& nb,
+                                               int bx4, int by4);
+
+// RDO 测码：按推导出的语法要素空跑一遍块头 + 残差熵编码，返回字节数。
+std::size_t av1_measure_inter_block_bytes(int skip, const InterBlockSyntax& syn,
+                                          int mv_x, int mv_y,
+                                          const Residual8x8& residual);
+
+struct InterFrameBlock {
+    int skip = 1;            // 1 = skip + GLOBALMV（MV 恒为帧头 IDENTITY = 0）
+    int mv_x = 0;            // 1/8 亮度样点，NEWMV 使用
+    int mv_y = 0;
+    Residual8x8 residual{};
+};
+
+struct InterFramePlan {
+    int width = 64;
+    int height = 64;
+    // 16x16 单元（z 序）× 4 子块（z 序：左上/右上/左下/右下）。
+    std::vector<std::array<InterFrameBlock, 4>> blocks16{};
+};
+
+// 整帧 INTER tile：64/32 层按边界隐式 SPLIT，16x16 层写 SPLIT 符号，
+// 8x8 子块写 skip/intra/ref/newmv(+DRL/MV 残差) 与残差。
+// 帧头必须：frame_type=1、GMV IDENTITY、error_resilient（无 motion_mode）、
+// 固定 interp_filter、use_ref_frame_mvs 关闭。
+std::string write_tile_group_inter_frame(const InterFramePlan& plan,
+                                         CdfShadowStore* adapt = nullptr);
 Frame16x16 reconstruct_warp_split_16x16(
     const Frame16x16& ref, const WarpSplit16x16Mvs& mvs,
     InterpFilter filter = InterpFilter::Regular);
