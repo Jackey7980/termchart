@@ -26,6 +26,8 @@ OBMC_PROBE_SRC = ROOT / "tools" / "av1_obmc_probe.cpp"
 PARTITION_PROBE_SRC = ROOT / "tools" / "av1_partition_probe.cpp"
 DEBLOCK_PROBE_SRC = ROOT / "tools" / "av1_deblock_probe.cpp"
 FRAME_PROBE_SRC = ROOT / "tools" / "av1_frame_probe.cpp"
+CDEF_PROBE_SRC = ROOT / "tools" / "av1_cdef_probe.cpp"
+LR_PROBE_SRC = ROOT / "tools" / "av1_lr_probe.cpp"
 
 # 8x16 4:2:0 一帧 = 128 亮度 + 32 U + 32 V。
 FRAME_BYTES_8X16 = 192
@@ -37,7 +39,7 @@ def run(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True)
 
 
-def build_probe() -> tuple[Path, Path, Path, Path, Path, Path, Path] | None:
+def build_probe() -> tuple[Path, Path, Path, Path, Path, Path, Path, Path] | None:
     TMP.mkdir(parents=True, exist_ok=True)
     probe = TMP / "probe.exe"
     intra_probe = TMP / "probe_stage4.exe"
@@ -46,6 +48,8 @@ def build_probe() -> tuple[Path, Path, Path, Path, Path, Path, Path] | None:
     partition_probe = TMP / "probe_partition.exe"
     deblock_probe = TMP / "probe_deblock.exe"
     frame_probe = TMP / "probe_frame.exe"
+    cdef_probe = TMP / "probe_cdef.exe"
+    lr_probe = TMP / "probe_lr.exe"
     srcs = [str(ROOT / "src/media/image/av1_encode.cpp")]
     srcs += sorted(glob.glob(str(ROOT / "src/media/encoder/av1/*/*.cpp")))
     srcs.append(str(ROOT / "src/media/encoder/bitstream/ep_nal.cpp"))
@@ -57,13 +61,15 @@ def build_probe() -> tuple[Path, Path, Path, Path, Path, Path, Path] | None:
                            (OBMC_PROBE_SRC, obmc_probe),
                            (PARTITION_PROBE_SRC, partition_probe),
                            (DEBLOCK_PROBE_SRC, deblock_probe),
-                           (FRAME_PROBE_SRC, frame_probe)):
+                           (FRAME_PROBE_SRC, frame_probe),
+                           (CDEF_PROBE_SRC, cdef_probe),
+                           (LR_PROBE_SRC, lr_probe)):
         r = run([*base, "-o", str(output), str(source), *srcs, lib])
         if r.returncode:
             sys.stderr.write(r.stderr.decode(errors="replace")[-2000:])
             return None
     return (probe, intra_probe, inter_probe, obmc_probe, partition_probe,
-            deblock_probe, frame_probe)
+            deblock_probe, frame_probe, cdef_probe, lr_probe)
 
 
 def decode(probe: Path, ivf: Path, expected: Path, ffmpeg_out: Path,
@@ -88,7 +94,7 @@ def main() -> int:
     if probes is None:
         return 2
     (probe, intra_probe, inter_probe, obmc_probe, partition_probe,
-     deblock_probe, frame_probe) = probes
+     deblock_probe, frame_probe, cdef_probe, lr_probe) = probes
 
     ivf = TMP / "frame.ivf"
     expected = TMP / "expected.yuv"
@@ -589,11 +595,10 @@ def main() -> int:
     for line in warp_split_failures[:12]:
         print("  " + line)
 
-    # 阶段七：环路去块滤波。帧头 loop_filter_level[0]>0，块边界 y=8 的
-    # 4 宽边缘走 6/8/16 之外的常规 4 抽头路径；sharpness 切 I/E 阈值。
-    # sharpness>0 的边界强度在本机 ffmpeg/libdav1d 上与规范 E/I 表存在边界
-    # 差异（HEV 判定临界的样点），该子集改由单测覆盖；这里锁 sharpness=0。
-    deblock_cases = [(lv, 0) for lv in (1, 4, 15, 16, 24, 32, 48, 63)]
+    # 阶段七：环路去块滤波。滤波宽度按变换尺寸（TX_MODE_LARGEST → 8x8 →
+    # luma wd=8）；sharpness 0/3/7 切 I/E 阈值。
+    deblock_cases = [(lv, sh) for lv in (1, 4, 15, 16, 24, 32, 48, 63)
+                     for sh in (0, 3, 7)]
     deblock_failures = []
     for level, sharpness in deblock_cases:
         r = run([str(deblock_probe), str(level), str(sharpness), str(ivf),
@@ -615,6 +620,87 @@ def main() -> int:
           f"{'PASS' if not deblock_failures else 'FAIL'} "
           f"checked={len(deblock_cases)} failed={len(deblock_failures)}")
     for line in deblock_failures[:12]:
+        print("  " + line)
+
+    # 阶段七：CDEF 接线。块 A（skip=0）参与滤波，块 B（skip=1）不参与；
+    # 用例覆盖一级-only / 二级-only / 一级+二级（min-max 夹取）/ 最强档 /
+    # cdef_bits>0 的索引语法 / 去块后再 CDEF 的流水顺序。
+    cdef_cases = [(0, 4, 0, 2, 0), (0, 8, 2, 2, 0), (0, 15, 3, 0, 0),
+                  (0, 0, 2, 2, 0), (0, 4, 0, 3, 1), (0, 8, 2, 2, 2),
+                  (16, 8, 2, 2, 0), (24, 0, 2, 2, 0)]
+    cdef_failures = []
+    for lf_level, pri, sec, damping_m3, bits in cdef_cases:
+        idx = (1 << bits) - 1 if bits else 0
+        r = run([str(cdef_probe), str(lf_level), "0", str(pri), str(sec),
+                 str(damping_m3), str(bits), str(idx), str(ivf), str(expected)])
+        if r.returncode == 0:
+            r = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                     "-i", str(ivf), "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                     "-y", str(yuv)])
+        if r.returncode or not yuv.exists():
+            cdef_failures.append(
+                f"lf={lf_level} pri={pri} sec={sec} d={damping_m3} bits={bits} "
+                f"DECODE_FAIL {r.stderr.decode(errors='replace')[-160:]}")
+            continue
+        got, want = yuv.read_bytes(), expected.read_bytes()
+        _, diff = compare(got, want, FRAME_BYTES_8X16)
+        if diff or len(got) != FRAME_BYTES_8X16:
+            cdef_failures.append(
+                f"lf={lf_level} pri={pri} sec={sec} d={damping_m3} bits={bits} "
+                f"mismatches={len(diff)} first={diff[:6]}")
+    ok = ok and not cdef_failures
+    print(f"AV1 POSTPROC ORACLE (stage7 cdef): "
+          f"{'PASS' if not cdef_failures else 'FAIL'} "
+          f"checked={len(cdef_cases)} failed={len(cdef_failures)}")
+    for line in cdef_failures[:12]:
+        print("  " + line)
+
+    # 阶段七：环路恢复（亮度 Wiener）。覆盖 subexp 全部前缀分支、值域角落、
+    # v/h 非对称、外圈 0（dav1d wiener[1] 选择路径）以及 去块→LR 的流水组合；
+    # 另有 lr_type=NONE 的对照（期望 = 去块后重建帧，验证 LR 输入正确）。
+    lr_cases = [
+        (0, 0, 3, -7, 15, 3, -7, 15, False),    # 默认参考抽头
+        (0, 0, 0, -7, 15, 3, -7, 15, False),    # v[0]=0
+        (0, 0, 0, 0, 16, 0, 0, 16, False),      # 外圈全 0
+        (0, 0, 5, -13, 42, 4, -15, 30, False),  # 大抽头
+        (0, 0, -5, -23, -10, 5, -23, -10, False),  # 负值
+        (0, 0, 0, 0, 0, -5, 3, -10, False),     # v 恒等 + h 锐化
+        (0, 0, 8, 8, 46, 10, 0, -17, False),    # 值域上界角落
+        (0, 0, -5, 8, -17, 10, -23, 46, False),  # 值域角落（反向）
+        (0, 0, 1, 1, 1, 1, 1, 1, False),        # 均匀抽头
+        (15, 3, 3, -7, 15, 3, -7, 15, False),   # 去块 level=15 + LR
+        (30, 7, 1, -10, 25, 2, -9, 21, False),  # 强去块 + 自定义抽头
+        (63, 7, 6, -20, 40, 6, -20, 40, False),  # level=63 + 抽头
+        (0, 0, 0, 0, 0, 0, 0, 0, True),         # lr_type=NONE 对照
+    ]
+    lr_failures = []
+    for level, sharpness, v0, v1, v2, h0, h1, h2, lr_none in lr_cases:
+        argv3 = "none" if lr_none else str(v0)
+        r = run([str(lr_probe), str(level), str(sharpness), argv3,
+                 str(v1), str(v2), str(h0), str(h1), str(h2),
+                 str(ivf), str(expected)])
+        if r.returncode == 0:
+            r = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                     "-i", str(ivf), "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                     "-y", str(yuv)])
+        if r.returncode or not yuv.exists():
+            lr_failures.append(
+                f"lf={level},{sharpness} v=({v0},{v1},{v2}) h=({h0},{h1},{h2}) "
+                f"{'NONE' if lr_none else 'WIENER'} DECODE_FAIL "
+                f"{r.stderr.decode(errors='replace')[-160:]}")
+            continue
+        got, want = yuv.read_bytes(), expected.read_bytes()
+        _, diff = compare(got, want, FRAME_BYTES_8X16)
+        if diff or len(got) != FRAME_BYTES_8X16:
+            lr_failures.append(
+                f"lf={level},{sharpness} v=({v0},{v1},{v2}) h=({h0},{h1},{h2}) "
+                f"{'NONE' if lr_none else 'WIENER'} mismatches={len(diff)} "
+                f"first={diff[:6]}")
+    ok = ok and not lr_failures
+    print(f"AV1 POSTPROC ORACLE (stage7 lr wiener): "
+          f"{'PASS' if not lr_failures else 'FAIL'} "
+          f"checked={len(lr_cases)} failed={len(lr_failures)}")
+    for line in lr_failures[:12]:
         print("  " + line)
 
     # 整帧：真实 Bitmap → 4:2:0 → RDO 帧内预测 → IVF → libdav1d 逐像素对拍。

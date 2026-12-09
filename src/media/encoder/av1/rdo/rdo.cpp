@@ -1,11 +1,13 @@
 #include "rdo.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <limits>
 
 #include "../entropy/coef_cdf_data.hpp"
+#include "../predict/inter_predict.hpp"
 #include "termchart/media/encoder/gpa/metrics.hpp"
 
 namespace termchart::media::encoder::av1 {
@@ -108,6 +110,63 @@ Av1MeResult av1_me_search_8x8(const std::uint8_t* cur, int cur_stride,
                                      std::abs(best.mv_x) + std::abs(best.mv_y)))) {
                 best = Av1MeResult{mx, my, sad, true};
             }
+        }
+    }
+    return best;
+}
+
+namespace {
+
+std::uint64_t mc_ssd_8x8(const std::uint8_t* cur, int cur_stride,
+                         const std::uint8_t* ref, int ref_stride,
+                         int ref_width, int ref_height,
+                         int mv_x, int mv_y, InterpFilter filter) {
+    std::array<std::uint8_t, 64> pred{};
+    inter_predict_block(ref, ref_stride, ref_width, ref_height, pred.data(), 8,
+                        8, 8, mv_x, mv_y, filter);
+    std::uint64_t ssd = 0;
+    for (int y = 0; y < 8; ++y) {
+        const std::uint8_t* c = cur + static_cast<std::size_t>(y) * cur_stride;
+        const std::uint8_t* p = pred.data() + static_cast<std::size_t>(y) * 8;
+        for (int x = 0; x < 8; ++x) {
+            const int d = static_cast<int>(c[x]) - static_cast<int>(p[x]);
+            ssd += static_cast<std::uint64_t>(d * d);
+        }
+    }
+    return ssd;
+}
+
+}  // namespace
+
+Av1MeResult av1_me_refine_subpel_8x8(const std::uint8_t* cur, int cur_stride,
+                                     const std::uint8_t* ref, int ref_stride,
+                                     int ref_width, int ref_height,
+                                     int mv_x, int mv_y, InterpFilter filter) {
+    Av1MeResult best;
+    if (!cur || !ref || cur_stride < 8 || ref_stride < 8) return best;
+    best = Av1MeResult{mv_x, mv_y,
+                       mc_ssd_8x8(cur, cur_stride, ref, ref_stride, ref_width,
+                                  ref_height, mv_x, mv_y, filter),
+                       true};
+    // 1/2 → 1/4 → 1/8 样点逐级十字搜索；每级在上一级最优周围再试。
+    for (int step = 4; step >= 1; step >>= 1) {
+        bool improved = false;
+        for (;;) {
+            improved = false;
+            constexpr int kDx[4] = {1, -1, 0, 0};
+            constexpr int kDy[4] = {0, 0, 1, -1};
+            for (int k = 0; k < 4; ++k) {
+                const int nx = best.mv_x + kDx[k] * step;
+                const int ny = best.mv_y + kDy[k] * step;
+                const std::uint64_t ssd =
+                    mc_ssd_8x8(cur, cur_stride, ref, ref_stride, ref_width,
+                               ref_height, nx, ny, filter);
+                if (ssd < best.sad) {
+                    best = Av1MeResult{nx, ny, ssd, true};
+                    improved = true;
+                }
+            }
+            if (!improved) break;
         }
     }
     return best;

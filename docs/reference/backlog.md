@@ -307,10 +307,13 @@
 **拍板口径**：先 8-bit 4:2:0；运行期零依赖，dav1d / libaom 只在测试期作为参考解码器引入；第一阶段目标是最小纵切「8×8 DC 帧内 + DCT8 + 最小 OBU/TileGroup，经 dav1d 真解出且 recon==dec」，而不是横铺空模块。规范真值 = AV1 规范文本 + 参考解码器 + 官方 conformance vectors，三者冲突时以可解码性与向量为准。
 
 **第一阶段（在办）**：
-- [ ] OBU 头 + TEMPORAL_DELIMITER / SEQUENCE_HEADER / FRAME_HEADER / TILE_GROUP + IVF 封装
-- [ ] Daala 算术编解码 + 静态 CDF（不更新）自闭环回环
-- [ ] 8×8 PARTITION_NONE + DC_PRED + DCT8 + 量化/反量化/反变换 + 最小 TileGroup
-- [ ] `dav1d` 解码对拍门禁：recon==dec，逐像素
+- [x] OBU 头 + TEMPORAL_DELIMITER / SEQUENCE_HEADER / FRAME_HEADER / TILE_GROUP + IVF 封装
+- [x] Daala 算术编解码 + 静态 CDF（不更新）自闭环回环
+- [x] 8×8 PARTITION_NONE + DC_PRED + DCT8 + 量化/反量化/反变换 + 最小 TileGroup
+- [x] `dav1d` 解码对拍门禁：recon==dec，逐像素（2026-12-05：`tools/verify_av1_stage8.py` 固化 14 组 dx/dy/filter/q，KEY+INTER 两帧逐字节一致 14/14 PASS）
+
+**阶段八（ME/RDO，2026-12-05 收口）**：块头与 MV 逐符号对齐 dav1d；修复五处缺陷——MV 候选 nearest/secondary 跨段去重、左上候选 `b_top[-1]` 漏扫、候选注入顺序（top→left→top-right）、按 weight 降序稳定排序（MVP 选错）、色度 MC 使用绝对坐标（4×4 目标 stride=4，消除隔行零值/右下角越界读）。判据：16×8 纵切 KEY+INTER 逐像素 diff=0。
+**CDF 自适应（2026-12-06 分支 av1/cdf-adaptive）**：RangeEncoder 按 CDF 地址维护影副本（每帧新建自动复位）；write_symbol_adaptive/write_bool_adaptive 覆盖动态上下文与 coef_cdf_data 独立常量表，边界折叠的栈上临时表保持非自适应。**当前真实状态（2026-12-06 复测）**：`tools/verify_av1_stage8.py` 跑 0/14，所有用例 dav1d 报 Invalid argument——自适应改造尚未收敛，不得据此宣称门禁已绿；库侧门禁为绿：`ctest --preset ninja` 96/96、AV1 单测 47/47。残留根因线索：多块/多分区场景中写端仍有 16 处非自适应符号写入与读端自适应不对称，且影副本按地址缓存与栈上临时折叠表冲突。
 
 **暂缓（按约束分层，全量规划不丢项）**：
 - [ ] 熵/CDF：CDF 自适应更新、多符号 CDF 树全量语法上下文（划分/模式/MV/残差全体）

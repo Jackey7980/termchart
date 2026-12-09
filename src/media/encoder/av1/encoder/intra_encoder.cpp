@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <limits>
 #include <utility>
@@ -26,10 +27,11 @@ namespace termchart::media::encoder::av1 {
 
 namespace {
 
-constexpr int kMi = 4;      // 上下文粒度（4x4）
-constexpr int kAlign = 64;  // 帧对齐到完整超块
-constexpr int kBlock = 8;   // 亮度变换块边长
-constexpr int kUnit = 16;   // 划分单元边长
+constexpr int kMi = 4;        // 上下文粒度（4x4）
+constexpr int kAlign = 64;    // 缓冲区对齐到完整超块
+constexpr int kBoundary = 8;  // 有效编码网格对齐（AV1 的 mi 网格上限）
+constexpr int kBlock = 8;     // 亮度变换块边长
+constexpr int kUnit = 16;     // 划分单元边长
 
 constexpr int kModeDc = 0;
 constexpr int kModeSmooth = 9;  // SMOOTH_PRED..SMOOTH_H_PRED = 9..11
@@ -239,6 +241,19 @@ LumaChoice eval_luma_mode(const EncCommon& enc, const SideCtx& ctx, int px, int 
     av1_forward_transform_2d(residual.data(), fwd, kBlock, kBlock, Av1Transform1d::Dct,
                              Av1Transform1d::Dct);
 
+    if (std::getenv("TERMCHART_AV1_STATS") && x < 16 && y < 16) {
+        int rmax = 0, fmax = 0;
+        std::int64_t rabs = 0;
+        for (int i = 0; i < 64; ++i) {
+            rmax = std::max(rmax, std::abs(residual[static_cast<std::size_t>(i)]));
+            rabs += std::abs(residual[static_cast<std::size_t>(i)]);
+            fmax = std::max(fmax, std::abs(static_cast<int>(fwd[i])));
+        }
+        std::fprintf(stderr,
+                     "AV1RES x=%d y=%d m=%d dc=%d ac=%d rmax=%d rabs=%lld fmax=%d src0=%d pred0=%d\n",
+                     x, y, mode, enc.q.dc, enc.q.ac, rmax, static_cast<long long>(rabs), fmax,
+                     src_buf[0], static_cast<int>(pred[0]));
+    }
     LumaChoice choice;
     choice.mode.y_mode = mode;
     choice.mode.uv_mode = kModeDc;
@@ -421,15 +436,20 @@ PlaneFrame420 bitmap_to_yuv420(const Bitmap& bitmap) {
 
 // ---------------------------------------------------------------- 编码主循环
 IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
-                                     const IntraEncodeOptions& options) {
+                                     const IntraEncodeOptions& options,
+                                     CdfShadowStore* adapt) {
     IntraEncodeResult result;
     const int in_w = input.width, in_h = input.height;
     if (in_w < kBlock || in_h < kBlock) return result;
     if (input.y.size() < static_cast<std::size_t>(in_w) * static_cast<std::size_t>(in_h))
         return result;
 
-    // 对齐到完整 64x64 超块：解码端对越界块仍会读划分/模式符号，只有铺满整个
-    // 超块网格（所有块都完整落在帧内）才能保证符号序列一一对应。
+    // 缓冲区按 64x64 超块对齐（便于超块遍历与复用 stride），但**有效编码网格**
+    // 只到 8 像素对齐：AV1 的 mi 网格由 frame_width 推出（mi_cols = 2*((w+7)>>3)），
+    // 越过 mi 边界的块在解码端直接返回、不读任何符号，因此编码端也必须只编码到
+    // 8 对齐边界；对齐多出的像素用边缘复制填充，解码端会照常重建、再按真实尺寸裁剪。
+    const int ew = (in_w + kBoundary - 1) / kBoundary * kBoundary;
+    const int eh = (in_h + kBoundary - 1) / kBoundary * kBoundary;
     const int pw = (in_w + kAlign - 1) / kAlign * kAlign;
     const int ph = (in_h + kAlign - 1) / kAlign * kAlign;
     const int cw = pw / 2, ch = ph / 2;
@@ -482,34 +502,38 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     enc.src = &src;
     enc.rec = &rec;
     enc.stride = pw;
-    enc.frame_w = pw;
+    enc.frame_w = ew;
     enc.q = q;
     enc.lambda = std::max(1, (q.ac * q.ac) / std::max(1, options.lambda_div));
     enc.base_q_idx = options.base_q_idx;
     enc.prediction_only = options.prediction_only;
 
-    const int units_x = pw / kUnit;
-    const int units_y = ph / kUnit;
+    const int units_x = (ew + kUnit - 1) / kUnit;
+    const int units_y = (eh + kUnit - 1) / kUnit;
     IntraFramePlan plan;
-    plan.width = pw;
-    plan.height = ph;
+    plan.width = ew;
+    plan.height = eh;
     plan.split16.assign(static_cast<std::size_t>(units_x) * static_cast<std::size_t>(units_y), 1);
     plan.mode16.assign(plan.split16.size(), BlockMode8x8{});
     plan.blocks16.assign(plan.split16.size(), std::array<FrameBlock8x8, 4>{});
 
+    // 上下文网格按单元网格向上取整成 4x4 粒度，保证边界单元做快照时不会越界；
+    // 多出来的虚拟格只用于安全索引，commit 写入它们不影响真实 mi 上下文。
     SideCtx ctx;
-    ctx.init(ph / kMi, pw / kMi);
+    ctx.init(units_y * (kUnit / kMi), units_x * (kUnit / kMi));
 
     // 遍历顺序必须与 write_tile_group_intra_frame 一致：超块光栅 → 32x32 象限
     // → 16x16 单元，各自按 (0,0)/(1,0)/(0,1)/(1,1) 的 z 序。
-    for (int sb_y = 0; sb_y < ph; sb_y += 64) {
-        for (int sb_x = 0; sb_x < pw; sb_x += 64) {
+    for (int sb_y = 0; sb_y < eh; sb_y += 64) {
+        for (int sb_x = 0; sb_x < ew; sb_x += 64) {
             for (int qy = 0; qy < 2; ++qy) {
                 for (int qx = 0; qx < 2; ++qx) {
                     for (int uy = 0; uy < 2; ++uy) {
                         for (int ux = 0; ux < 2; ++ux) {
                             const int px = sb_x + qx * 32 + ux * kUnit;
                             const int py = sb_y + qy * 32 + uy * kUnit;
+                            if (px >= ew || py >= eh) continue;  // 整个单元越过 mi 边界
+                            const bool unit_full = (px + kUnit <= ew) && (py + kUnit <= eh);
                             const std::size_t unit =
                                 static_cast<std::size_t>(py / kUnit) *
                                     static_cast<std::size_t>(units_x) +
@@ -517,12 +541,14 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
 
                             const CellSnapshot snap = CellSnapshot::take(ctx, px, py);
 
-                            // ① SPLIT：四个 8x8 子块按 z 序，上下文随实际解码顺序推进
-                            std::array<FrameBlock8x8, 4> blocks;
+                            // ① SPLIT：四个 8x8 子块按 z 序，上下文随实际解码顺序推进。
+                            // 越界子块在解码端根本不存在（mi 网格外不读符号），跳过。
+                            std::array<FrameBlock8x8, 4> blocks{};
                             std::int64_t split_cost = 0;
                             for (int k = 0; k < 4; ++k) {
                                 const int bx = (k & 1) * kBlock, by = (k >> 1) * kBlock;
                                 const int x = px + bx, y = py + by;
+                                if (x >= ew || y >= eh) continue;
 
                                 LumaChoice best;
                                 if (options.rdo_mode) {
@@ -548,10 +574,17 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
                             }
 
                             bool use_none = false;
-                            if (options.rdo_partition && px + 2 * kUnit <= pw) {
+                            if (options.rdo_partition && unit_full) {
                                 // ② NONE：上下文回到单元起点，再评估单个 16x16 块
                                 snap.restore(ctx);
                                 const Unit16Choice u = eval_unit16(enc, ctx, px, py);
+                                if (std::getenv("TERMCHART_AV1_STATS") && px < 32 && py < 32)
+                                    std::fprintf(stderr,
+                                                 "AV1COST px=%d py=%d split=%lld none=%lld split_skip=%d%d%d%d\n",
+                                                 px, py, static_cast<long long>(split_cost),
+                                                 static_cast<long long>(u.cost),
+                                                 blocks[0].skip, blocks[1].skip, blocks[2].skip,
+                                                 blocks[3].skip);
                                 if (u.cost < split_cost) {
                                     plan.split16[unit] = 0;
                                     BlockMode8x8 m;
@@ -561,8 +594,7 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
 
                                     const bool have_above = py > 0;
                                     const bool have_left = px > 0;
-                                    const bool have_tr =
-                                        have_above && (px + 2 * kUnit <= pw);
+                                    const bool have_tr = have_above && unit_full;
                                     IntraPredictParams p;
                                     p.mode = u.y_mode;
                                     p.width = kUnit;
@@ -606,7 +638,20 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     }
 
     result.recon = std::move(rec);
-    result.tile_data = write_tile_group_intra_frame(plan);
+    result.tile_data = write_tile_group_intra_frame(plan, adapt);
+    if (const char* dbg = std::getenv("TERMCHART_AV1_STATS")) {
+        (void)dbg;
+        int skips = 0, total = 0, maxmag = 0;
+        for (const auto& unit_blocks : plan.blocks16) {
+            for (const auto& b : unit_blocks) {
+                ++total;
+                skips += b.skip;
+                for (auto v : b.residual.coeff) maxmag = std::max(maxmag, std::abs(v));
+            }
+        }
+        std::fprintf(stderr, "AV1PLAN skips=%d/%d maxmag=%d units=%zu\n", skips, total,
+                     maxmag, plan.blocks16.size());
+    }
     return result;
 }
 

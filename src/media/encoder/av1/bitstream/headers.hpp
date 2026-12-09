@@ -20,6 +20,9 @@ struct SequenceHeaderConfig {
     bool order_hint = false;
     bool jnt_comp = false;
     int order_hint_bits = 1;
+    // enable_restoration：打开后帧头必须写 lr_params()，且每个 SB 起始要写
+    // 各平面的 LR 单元参数（见 tile_group 的 write_tile_group_8x16_lr）。
+    bool enable_restoration = false;
 };
 
 struct FrameHeaderConfig {
@@ -43,6 +46,27 @@ struct FrameHeaderConfig {
     int loop_filter_level_y = 0;
     int loop_filter_level_uv = 0;
     int loop_filter_sharpness = 0;
+    // CDEF：damping = cdef_damping_minus_3 + 3；cdef_bits 决定强度档数 2^bits，
+    // 每档按 y/uv 各写 pri(4 bit) 与 sec(2 bit，值 3 表示强度 4)。
+    int cdef_damping_minus_3 = 2;
+    int cdef_bits = 0;
+    int cdef_y_pri[8] = {};
+    int cdef_y_sec[8] = {};
+    int cdef_uv_pri[8] = {};
+    int cdef_uv_sec[8] = {};
+    // 必须与序列头的 enable_restoration 一致：为 true 时帧头写 lr_params()。
+    bool write_lr_params = false;
+    // 环路恢复：lr_type 按 spec 枚举 0=NONE / 1=SWITCHABLE / 2=WIENER / 3=SGRPROJ
+    // （与 dav1d 的 Dav1dRestorationType 同序，注意 1 不是 WIENER）。
+    // 当前只接线亮度 wiener（值 2），色度两平面保持 NONE。
+    int lr_type_y = 0;
+    int lr_type_u = 0;
+    int lr_type_v = 0;
+    // 单元边长：unit_size[0] = 64 << (lr_unit_shift + lr_unit_extra_shift)，
+    // 且 lr_unit_extra_shift 仅在 lr_unit_shift=1 时才存在。
+    int lr_unit_shift = 0;
+    int lr_unit_extra_shift = 0;
+    int lr_uv_shift = 0;
     // using_qmatrix：打开后按 4 bit 写 qm_y / qm_u（separate_uv_delta_q=0 时
     // qm_v = qm_u）。0..14 是规范量化矩阵预设，15 表示常权重 32（不使用矩阵）。
     bool using_qmatrix = false;

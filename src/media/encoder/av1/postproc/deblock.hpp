@@ -20,12 +20,14 @@ void av1_deblock_edge(std::uint8_t* buf, int stride, int x, int y,
                       bool vertical, int length, int width,
                       const Av1DeblockParams& params);
 
-// 对整个平面按 8x8 变换块网格滤波所有内部边界（不含帧边界）；
-// 适用于本库当前的 8x8 均匀分块帧。
+// 对整个平面按 tx_size 变换块网格滤波所有内部边界（不含帧边界）。
+// tx_size 同时决定滤波宽度（luma 4<<idx：4/8/16；chroma 4+2*idx：4/6）与
+// 内部边间距，与 spec/dav1d 的边选择语义一致；本库当前为 8x8 均匀分块帧
+// （TX_MODE_LARGEST → tx_size=8，chroma 4x4）。
 void av1_deblock_luma_grid(std::uint8_t* y, int stride, int w, int h,
-                           const Av1DeblockParams& params);
+                           const Av1DeblockParams& params, int tx_size = 8);
 void av1_deblock_chroma_grid(std::uint8_t* plane, int stride, int w, int h,
-                             const Av1DeblockParams& params);
+                             const Av1DeblockParams& params, int tx_size = 4);
 
 }  // namespace termchart::media::encoder::av1
 

@@ -113,18 +113,27 @@ std::string write_frame_header(const FrameHeaderConfig& cfg) {
     w.u(0, 1);   // delta_q_present
     // delta_q_present=0 ⇒ delta_lf_present 不写（对齐 aomenc 参考流）
     // CodedLossless=false ⇒ loop_filter_params()
-    w.u(0, 6);   // loop_filter_level[0]
-    w.u(0, 6);   // loop_filter_level[1]
-    w.u(0, 3);   // loop_filter_sharpness
-    w.u(1, 1);   // loop_filter_delta_enabled（与 aomenc 参考流一致）
-    w.u(0, 1);   // loop_filter_delta_update
-    // enable_cdef=1 ⇒ cdef_params()（与 aomenc 参考流一致）
-    w.u(2, 2);   // cdef_damping_minus_3
-    w.u(0, 2);   // cdef_bits
-    w.u(0, 4);   // cdef_y_pri_strength[0]
-    w.u(0, 2);   // cdef_y_sec_strength[0]
-    w.u(0, 4);   // cdef_uv_pri_strength[0]
-    w.u(0, 2);   // cdef_uv_sec_strength[0]
+    const bool lf_delta_enabled =
+        !(cfg.loop_filter_level_y || cfg.loop_filter_level_uv);
+    w.u(static_cast<unsigned>(cfg.loop_filter_level_y & 63), 6);
+    w.u(static_cast<unsigned>(cfg.loop_filter_level_y & 63), 6);
+    if (cfg.loop_filter_level_y || cfg.loop_filter_level_uv) {
+        w.u(static_cast<unsigned>(cfg.loop_filter_level_uv & 63), 6);
+        w.u(static_cast<unsigned>(cfg.loop_filter_level_uv & 63), 6);
+    }
+    w.u(static_cast<unsigned>(cfg.loop_filter_sharpness & 7), 3);
+    w.u(lf_delta_enabled ? 1 : 0, 1);   // loop_filter_delta_enabled
+    if (lf_delta_enabled) w.u(0, 1);   // loop_filter_delta_update
+    // enable_cdef=1 ⇒ cdef_params()
+    w.u(static_cast<unsigned>(cfg.cdef_damping_minus_3 & 3), 2);
+    const int cdef_n = 1 << (cfg.cdef_bits & 3);
+    w.u(static_cast<unsigned>(cfg.cdef_bits & 3), 2);
+    for (int i = 0; i < cdef_n; ++i) {
+        w.u(static_cast<unsigned>(cfg.cdef_y_pri[i] & 15), 4);
+        w.u(static_cast<unsigned>(cfg.cdef_y_sec[i] & 3), 2);
+        w.u(static_cast<unsigned>(cfg.cdef_uv_pri[i] & 15), 4);
+        w.u(static_cast<unsigned>(cfg.cdef_uv_sec[i] & 3), 2);
+    }
     // enable_restoration=1 ⇒ lr_params()：3 个平面各 2 bit lr_type
     w.u(0, 2);   // lr_type[0]
     w.u(0, 2);   // lr_type[1]
@@ -170,8 +179,8 @@ std::string write_sequence_header_inter(const SequenceHeaderConfig& cfg) {
     if (cfg.order_hint)
         w.u(static_cast<unsigned>(cfg.order_hint_bits - 1), 3);
     w.u(0, 1);   // enable_superres
-    w.u(0, 1);   // enable_cdef
-    w.u(0, 1);   // enable_restoration
+    w.u(1, 1);   // enable_cdef（阶段七接线：帧头随之写 cdef_params）
+    w.u(cfg.enable_restoration ? 1 : 0, 1);   // enable_restoration
     w.u(0, 1);   // high_bitdepth
     w.u(0, 1);   // mono_chrome
     w.u(0, 1);   // color_description_present_flag
@@ -189,7 +198,7 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         // KEY_FRAME：error_resilient_mode 由 KEY+show 推断，refresh_frame_flags=0xff。
         w.u(0, 2);
         w.u(1, 1);   // show_frame
-        w.u(1, 1);   // disable_cdf_update
+        w.u(0, 1);   // disable_cdf_update（写端自适应 CDF ⇒ 解码端必须同步更新）
         w.u(0, 1);   // allow_screen_content_tools
         w.u(0, 1);   // frame_size_override
         if (cfg.order_hint)
@@ -200,7 +209,7 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         w.u(1, 2);   // frame_type = INTER_FRAME
         w.u(1, 1);   // show_frame
         w.u(cfg.error_resilient ? 1 : 0, 1);   // error_resilient_mode
-        w.u(1, 1);   // disable_cdf_update
+        w.u(0, 1);   // disable_cdf_update（与 KEY 帧一致，允许 CDF 自适应）
         w.u(1, 1);   // allow_screen_content_tools
         w.u(0, 1);   // force_integer_mv = 0（允许亚像素）
         w.u(0, 1);   // frame_size_override = 0
@@ -227,7 +236,9 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         w.u(cfg.switchable_motion_mode ? 1 : 0, 1);
         // order_hint = 0 ⇒ skip_mode 不可用
     }
-    // disable_cdf_update = 1 ⇒ 无 refresh_frame_context
+    // disable_cdf_update = 0 ⇒ refresh_frame_context 必须写；写 0 表示 refresh=1。
+    // 位于 frame-type-specific 字段之后、tile data 之前（obu.c:627）。
+    w.u(0, 1);   // refresh_frame_context
     w.u(1, 1);   // uniform_tile_spacing_flag（单 tile）
     // uniform=1 时 dav1d 还会读 tile 行列增量 bit；sbw/sbh>1 时必须补 0，
     // 否则会把 base_q_idx 的首位吃掉，导致 qidx 被解读成 2*base_q_idx。
@@ -258,7 +269,28 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         !(cfg.loop_filter_level_y || cfg.loop_filter_level_uv);
     w.u(lf_delta_enabled ? 1 : 0, 1);
     if (lf_delta_enabled) w.u(0, 1);  // loop_filter_delta_update
-    // enable_cdef / enable_restoration = 0 ⇒ 不写对应参数
+    // enable_cdef=1（序列头）⇒ cdef_params()；enable_restoration=0 ⇒ 不写 lr_params。
+    w.u(static_cast<unsigned>(cfg.cdef_damping_minus_3 & 3), 2);
+    const int cdef_n = 1 << (cfg.cdef_bits & 3);
+    w.u(static_cast<unsigned>(cfg.cdef_bits & 3), 2);
+    for (int i = 0; i < cdef_n; ++i) {
+        w.u(static_cast<unsigned>(cfg.cdef_y_pri[i] & 15), 4);
+        w.u(static_cast<unsigned>(cfg.cdef_y_sec[i] & 3), 2);
+        w.u(static_cast<unsigned>(cfg.cdef_uv_pri[i] & 15), 4);
+        w.u(static_cast<unsigned>(cfg.cdef_uv_sec[i] & 3), 2);
+    }
+    // 序列头 enable_restoration=1 ⇒ 帧头必须写 lr_params()：三平面各 2 bit，
+    // 任一非 NONE 才写单元尺寸。两个开关必须同步（见 headers.hpp 注释）。
+    if (cfg.write_lr_params) {
+        const int type[3] = {cfg.lr_type_y & 3, cfg.lr_type_u & 3, cfg.lr_type_v & 3};
+        for (int i = 0; i < 3; ++i) w.u(static_cast<unsigned>(type[i]), 2);
+        if (type[0] || type[1] || type[2]) {
+            w.u(cfg.lr_unit_shift ? 1 : 0, 1);
+            if (cfg.lr_unit_shift) w.u(cfg.lr_unit_extra_shift ? 1 : 0, 1);
+            // 4:2:0 下只要色度参与了恢复，还要写 chroma 单元是否减半。
+            if (type[1] || type[2]) w.u(cfg.lr_uv_shift ? 1 : 0, 1);
+        }
+    }
     w.u(0, 1);   // tx_mode_select = 0（TX_MODE_LARGEST）
     // switchable_comp_refs=0 ⇒ 每个帧间块都不读 is_compound，只能单向参考。
     if (cfg.frame_type != 0) w.u(cfg.compound_refs ? 1 : 0, 1);
