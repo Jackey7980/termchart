@@ -95,7 +95,10 @@ cmake --build build --target termchart_capi_generated
 两类入口的分工是硬的：**写调用方**用 `tc_chart_*`（受控、稳定、语义清晰）；
 **要枚举能力**用 `tc_gen_*`（全覆盖、可生成绑定、拿 UNSUPPORTED 就是真不支持）。
 生成面默认不编进 `termchart_capi`（1.8 万行里八成是桩），由专门目标 + 专门 CI 作业
-（`capi-generated`，跑 `--check` 与编译）保证不随公开头演进而腐烂。
+（`capi-generated`，用 gcc 真编译一遍）保证不随公开头演进而腐烂。**重新生成要在
+Windows + libclang 18.1.1 上做**：AST 是目标平台相关的（同一个 `size_t` 在 Windows
+目标下的规范拼写与 Linux 不同），换个平台重跑会得到文本不同、语义等价的产物，
+因此 `--check` 只在生成它的平台上有效，不放进跨平台 CI。
 
 ## 2. Java 桥（`bindings/java`）
 
