@@ -6,15 +6,19 @@
 `cmake/TermchartModules.cmake`，由 `tools/check_layers.py` 执行）。同层模块互不依赖：
 
 ```
-core(0) util(1) math(1) color(2) io(2) scale(3) math3d(3) math4d(3) scene(4)
-data(4) image(5) raster(6) term(7) network(7) document(8) protocol(9) canvas(10)
-layout(11) chart(12) chart3d(12) chart4d(12) graph(13) render(14) interaction(15)
-backend(16) dsl(17) widget(18) plugin(19) app(20) api(21) gui(22)
+core(0) util(1) math(1) color(2) io(2) ingest(3) scale(3) math3d(3) math4d(3)
+scene(4) data(4) media(5) raster(6) font(6) term(7) network(7)
+document(8) text_shaping(8) protocol(9) canvas(10) layout(11)
+chart(12) chart3d(12) chart4d(12) graph(13) render(14) interaction(15)
+backend(16) dsl(17) widget(18) plugin(19) app(20) api(21) autoviz(21) gui(22)
 ```
 
-规格外扩展（10-19 起）：`math3d`/`math4d`/`chart3d`/`chart4d`（高维图表）、
-`network`（TCP/HTTP/TLS）、`math`/`io`/`data`（数据管线，见
-[guide/data_pipeline.md](guide/data_pipeline.md)）。
+现为 **35 个模块目录**（规格 22 + 后续扩展 + GUI 平行栈桥头）；`image` 已收进 `media/image`，
+不再作为一级模块。规格外扩展：`math3d`/`math4d`/`chart3d`/`chart4d`（高维图表）、
+`network`（TCP/HTTP/TLS）、`media`（图像/视频编解码，字体已迁出到 `font`）、
+`ingest`/`data`（数据管线，见 [guide/data_pipeline.md](guide/data_pipeline.md)）、
+`font`/`text_shaping`（字体与整形，见下节）、`autoviz`（自动选图，与 `api` 同层）。
+逐层职责见根目录 `termchart-22层DAG架构技术整理.md`（源码实证版）。
 
 - 层号低 → 只能被高层依赖；`api`（L21）是唯一能碰所有模块的顶层。
 - 例外：`detail/` 层号 -1（任何层可 include）；顶层 `version/export/deprecate/fwd` 视为 core。
@@ -59,6 +63,25 @@ social_network / knowledge_graph / dependency / dag / syntax_tree）。
 GUI 栈只复用 L0–L4（`scene` 及以下，含 `scene`/`style`/`dataset`/`color` 等语义类型）；`layout`/`widget`/`interaction`/`app` 由 GUI 自行重写（`include/termchart_gui/`）。
 语义类型（`Scene`/`Style`/`Dataset`/`color::resolve`）是两边共享面，字符格与 SGR 不进 GUI。
 详见 [design/gui_stack.md](design/gui_stack.md)。
+
+## 数据管线与字体/整形层
+
+根目录的几份设计图给出规划结构；下列 `docs/design/` 文档把它们逐一映射到真实文件，
+并明确哪些规划项尚未落地（以源码为准）：
+
+| 层 | 设计图（仓库根目录） | 落地对照表 |
+| --- | --- | --- |
+| L01 `io` | `L01_io输入输出层结构文档（修订版）.md` | [design/io_layer.md](design/io_layer.md) |
+| L02 `ingest` | `L02_ingest数据摄取层结构文档.md` | [design/ingest_layer.md](design/ingest_layer.md) |
+| L03 `math` | `L03_math数学库层结构文档（修订版）.md`、`L03_math_Vec泛化方案（策略A）（修订版）(1).md` | [design/math_layer.md](design/math_layer.md) |
+| L04 `data` | `L04_data数据层结构文档（修订版）.md` | [design/data_layer.md](design/data_layer.md) |
+| L06 `font` | `多层扩容结构文档.md`（字体解析归口） | [design/font_layer.md](design/font_layer.md) |
+| L08 `text_shaping` | `多层扩容结构文档.md`（§4.1 / §5.x） | [design/text_shaping_layer.md](design/text_shaping_layer.md) |
+| L21 `autoviz` | `termchart-22层DAG架构技术整理.md`（L21） | [reference/capability_matrix.md](reference/capability_matrix.md) |
+
+按链路读：`io`（字节）→ `ingest`（RawTable）→ `data`（数组/容错表）→ `math`（数值原语）；
+`font`（UPEM 度量与字体链）→ `text_shaping`（字形序列）→ 排版/画布。层号与禁止边仍以
+`cmake/TermchartModules.cmake` 为准，设计图不替代机器规则。
 
 ## 文档与真值
 
