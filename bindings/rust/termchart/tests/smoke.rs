@@ -28,6 +28,14 @@ fn empty_input_fails_loud() {
 }
 
 #[test]
+fn generated_c_abi_surface_is_reachable() {
+    // 与高层桥连的是同一个 CABI（同一个 termchart_capi 库）。这个声明刻意
+    // 无法用 C ABI 表达，必须显式返回 7 = TC_ERR_UNSUPPORTED，不静默降级。
+    let code = unsafe { tc::ffi::tc_gen_auto_operator_(1, 2) };
+    assert_eq!(code, tc::ffi::TC_ERR_UNSUPPORTED);
+}
+
+#[test]
 fn two_stage_export() {
     let chart = tc::Chart::line().expect("chart");
     chart.add_points(&[0.0, 1.0, 2.0], &[1.0, 3.0, 2.0]).expect("points");

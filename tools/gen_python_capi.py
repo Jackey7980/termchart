@@ -285,6 +285,15 @@ def _emit(enums, structs, funcs, opaque, out_path: str) -> None:
             lines.append("    f.argtypes = []")
         lines.append("    %s = f" % fname)
         lines.append("")
+    # 全覆盖生成面 tc_gen_* 由 gen_bindings.py 从同一个 C ABI 头派生。库构建时
+    # 开了 TERMCHART_BUILD_CAPI_GENERATED 才有这些符号，用首个符号探测后全绑。
+    lines.append("    try:")
+    lines.append("        from . import _capi_generated as _gen")
+    lines.append("    except ImportError:")
+    lines.append("        _gen = None")
+    lines.append("    if _gen is not None and hasattr(lib, 'tc_gen_Arena_Arena'):")
+    lines.append("        _gen.bind(lib)")
+    lines.append("")
     lines.append("# 函数对象占位（import 时由 _load 填充）")
     for fname, _, _ in funcs:
         lines.append("%s = None" % fname)

@@ -100,6 +100,28 @@ Windows + libclang 18.1.1 上做**：AST 是目标平台相关的（同一个 `s
 目标下的规范拼写与 Linux 不同），换个平台重跑会得到文本不同、语义等价的产物，
 因此 `--check` 只在生成它的平台上有效，不放进跨平台 CI。
 
+#### 1.1.1 三个桥共用同一个 CABI（单一真源）
+
+生成面不只是给 C 调用方准备的——Python / Rust / Java 三个桥的**全覆盖绑定**都从
+`termchart_capi_generated.h` 派生，由 `tools/gen_bindings.py` 一次生成四份产物：
+
+| 桥 | 产物 | 接法 |
+| --- | --- | --- |
+| Python | `bindings/python/termchart_capi/_capi_generated.py` + 公开门面 `generated.py` | ctypes 原型；`_capi._load()` 探到库里有生成面符号时全绑 |
+| Rust | `bindings/rust/termchart-sys/src/generated.rs` | `include!` 进 sys 层的 `extern "C"` 块 |
+| Java | `bindings/java/Generated.java` + `src/termchart_generated_jni.cpp` | `javac -h` 编译 native 方法声明，JNI 转发（`jlong` 传指针、`String` 传 `const char*`） |
+
+`TERMCHART_BUILD_CAPI_GENERATED=ON` 时，生成面 `capi_generated.cpp` 与手写面
+`capi.cpp` 一起编进**同一个** `termchart_capi` 共享库（Java 的 JNI 库同理），所以三个
+桥解析到的是同一套 `tc_*` / `tc_gen_*` 符号，不是各写一遍的私有 FFI。默认 OFF 时
+共享库只有手写面，桥的高层 API 照常工作；显式访问 `tc_gen_*` 会失败（fail-loud）。
+
+`check_generated` 护栏跑 `gen_bindings.py --check` 守住四份产物不过期；CI 的
+`capi-generated` 作业再验证三件事：CABI 能在 gcc 下编译、三个桥各自从该库调通
+生成面（桩返回 7 = TC_ERR_UNSUPPORTED）。
+这堵住了"桥自己实现、实现得比 CAPI 还多/还少"的漂移——多出来的那部分没有来源，
+少掉的那部分就是能力缺口。
+
 ## 2. Java 桥（`bindings/java`）
 
 已落地，两条腿并存：
@@ -115,7 +137,9 @@ Windows + libclang 18.1.1 上做**：AST 是目标平台相关的（同一个 `s
 已落地，实际走**路线 B**（手写 FFI，未引入 cxx 依赖）：
 - `termchart-sys`：手写 `extern "C"` 声明 + unsafe 壳，对应 `termchart_capi.h`。
 - `termchart`：安全封装，一行出图 + Chart RAII + SVG/PNG 两段式导出。
-- 本机无 cargo，编译闭环由 CI 保证（源码已提交）。
+- `termchart-sys/src/generated.rs` 由 `tools/gen_bindings.py` 从 CABI 头派生，`include!`
+  进 sys 层（3018 个 `tc_gen_*`），与 Python/Java 共用同一个库。
+- 本机无 cargo，编译闭环由 CI 的 `capi-generated` 作业保证（已跑 `cargo test --test smoke`）。
 - 数据入参直接传 `&[f64]` 裸指针，零拷贝（与 Python 侧的 numpy 思路一致）。
 
 ## 4. 工作量与风险
@@ -135,6 +159,8 @@ Windows + libclang 18.1.1 上做**：AST 是目标平台相关的（同一个 `s
   ② 发布形式暂定仓库内 vendored（Rust/Java 开工时再定 crates.io / Maven Central）；
   ③ Rust 路线仍倾向 cxx。
 - **Rust / Java 搭桥 → 已落地**：两者都建在 capi 上（Java 走 `javac -h` + JNI glue，Rust 走
-  手写 FFI），不再是推迟项；剩余只有发布形式（crates.io / Maven Central）与 Rust 的 CI 编译闭环。
+  手写 FFI），不再是推迟项；全覆盖生成面的绑定由 `tools/gen_bindings.py` 统一派生（§1.1.1）。
+  Rust 的 CI 编译闭环也已由 `capi-generated` 作业闭合；剩余只有发布形式
+  （crates.io / Maven Central）。
 
 开始实现后，本文件降级为设计记录，落到对应 `bindings/` 子目录与 CI job。
