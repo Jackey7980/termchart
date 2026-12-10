@@ -19,14 +19,17 @@ add_custom_command(
            "${TC_JAVA_CLASS_DIR}/Termchart.class"
            "${TC_JAVA_CLASS_DIR}/TermchartException.class"
            "${TC_JAVA_CLASS_DIR}/TermchartSmoke.class"
+           "${TC_JAVA_CLASS_DIR}/termchart/Generated.class"
     COMMAND ${Java_JAVAC_EXECUTABLE} -encoding UTF-8
             -h "${TC_JNI_GEN_DIR}" -d "${TC_JAVA_CLASS_DIR}"
             "${TC_JAVA_SRC_DIR}/Termchart.java"
             "${TC_JAVA_SRC_DIR}/TermchartException.java"
             "${TC_JAVA_SRC_DIR}/TermchartSmoke.java"
+            "${TC_JAVA_SRC_DIR}/Generated.java"
     DEPENDS "${TC_JAVA_SRC_DIR}/Termchart.java"
             "${TC_JAVA_SRC_DIR}/TermchartException.java"
             "${TC_JAVA_SRC_DIR}/TermchartSmoke.java"
+            "${TC_JAVA_SRC_DIR}/Generated.java"
     COMMENT "javac -h Termchart.java（生成 JNI 头 + class）"
     VERBATIM)
 
@@ -36,10 +39,16 @@ add_custom_target(termchart_java_classes ALL
 # 2) JNI 共享库。Windows 去 lib 前缀（System.loadLibrary 只查 termchart_jni.dll）。
 # 直接把 capi.cpp 编进来 + 链静态 termchart：单 DLL 自包含（与 gui_jni 同模式），
 # 不在运行期依赖 libtermchart_capi.dll（否则 JVM 的 java.library.path 还得带上 capi 目录）。
-add_library(termchart_jni SHARED
+set(_tc_jni_sources
     src/termchart_jni.cpp
+    src/termchart_generated_jni.cpp
     "${CMAKE_SOURCE_DIR}/libs/capi/src/capi.cpp"
     "${TC_JNI_GEN_DIR}/Termchart.h")
+# 生成面与同一 CAPI 共享库同源：开了开关才把 3018 个 tc_gen_* 编进 JNI 库。
+if(TERMCHART_BUILD_CAPI_GENERATED)
+    list(APPEND _tc_jni_sources "${CMAKE_SOURCE_DIR}/libs/capi/src/capi_generated.cpp")
+endif()
+add_library(termchart_jni SHARED ${_tc_jni_sources})
 add_dependencies(termchart_jni termchart_java_classes)
 set_target_properties(termchart_jni PROPERTIES OUTPUT_NAME termchart_jni)
 if(WIN32)

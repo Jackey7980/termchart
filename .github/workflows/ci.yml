@@ -134,17 +134,40 @@ jobs:
   # 它八成是显式 UNSUPPORTED 的桩，编进每个作业只是浪费。单列一个作业同时守住
   # 两件事——生成物没过期（--check）、生成物仍能被编译（公开头一改就腐烂的那类）。
   capi-generated:
-    name: capi generated (ubuntu)
+    name: capi generated + 3 bridges (ubuntu)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       # 刻意不跑 gen_capi.py --check：AST 是目标平台相关的（同一个 size_t 在
       # Windows 目标下规范拼写与 Linux 不同），跨平台比文本必然漂移。生成物由
-      # Windows/MinGW + libclang 18.1.1 产出并提交，CI 这头只保证它仍能编译。
-      - name: 配置（只要生成面）
-        run: cmake -S . -B build/ci-capi-gen -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTERMCHART_BUILD_CAPI=ON -DTERMCHART_BUILD_CAPI_GENERATED=ON -DTERMCHART_BUILD_TESTS=OFF -DTERMCHART_BUILD_EXAMPLES=OFF -DTERMCHART_BUILD_BENCH=OFF
-      - name: 构建生成面
-        run: cmake --build build/ci-capi-gen --target termchart_capi_generated -j 4
+      # Windows/MinGW + libclang 18.1.1 产出并提交，CI 这头验证它仍能编译、
+      # 且三个桥都从**同一个** CABI 库连上它。
+      - name: 配置（CAPI 含生成面 + Java 桥）
+        run: cmake -S . -B build/ci-capi-gen -G Ninja -DCMAKE_BUILD_TYPE=Debug -DTERMCHART_BUILD_CAPI=ON -DTERMCHART_BUILD_CAPI_GENERATED=ON -DTERMCHART_BUILD_JAVA=ON -DTERMCHART_BUILD_TESTS=OFF -DTERMCHART_BUILD_EXAMPLES=OFF -DTERMCHART_BUILD_BENCH=OFF
+      - name: 构建共享库与 JNI
+        run: cmake --build build/ci-capi-gen --target termchart_capi termchart_jni -j 4
+      - name: Python 桥 → 生成面
+        run: |
+          export TERMCHART_CAPI_LIB=$PWD/build/ci-capi-gen/libs/capi/libtermchart_capi.so
+          PYTHONPATH=bindings/python python -c "
+          import ctypes
+          from termchart_capi import _capi, generated
+          _capi._load()
+          assert len(generated._g.__all__) >= 3000
+          out = ctypes.c_void_p()
+          assert generated.tc_gen_Arena_Arena(64, ctypes.byref(out)) == 0
+          assert generated.tc_gen_auto_operator_(1, 2) == 7
+          print('python generated: OK', len(generated._g.__all__))
+          "
+      - name: Rust 桥 → 生成面
+        run: |
+          export TERMCHART_CAPI_DIR=$PWD/build/ci-capi-gen/libs/capi
+          export LD_LIBRARY_PATH=$TERMCHART_CAPI_DIR
+          cargo test --manifest-path bindings/rust/Cargo.toml --test smoke
+      - name: Java 桥 → 生成面
+        run: |
+          java -Djava.library.path=$PWD/build/ci-capi-gen/bindings/java \
+               -cp build/ci-capi-gen/bindings/java/classes TermchartSmoke
 
   sanitizers:
     name: ubuntu (asan+ubsan)

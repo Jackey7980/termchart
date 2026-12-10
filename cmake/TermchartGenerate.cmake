@@ -83,6 +83,8 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_geojson_samples.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_module_graph.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_single_header.py" --check
+        # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check
         # api_docs 纯头扫描，任何时刻可校验；gallery 依赖已构建示例，不进 check
         # （在 CI 的"构建后"阶段单独跑 generate_gallery，见 .github/workflows/ci.yml）。
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
