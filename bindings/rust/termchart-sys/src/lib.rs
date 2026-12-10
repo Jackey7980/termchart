@@ -270,3 +270,6 @@ extern "C" {
     pub fn tc_error_message(err: tc_error_handle, buf: *mut c_char, cap: u64);
     pub fn tc_error_free(err: tc_error_handle);
 }
+
+// 全覆盖生成面 tc_gen_*：由 tools/gen_bindings.py 从 C ABI 头派生（3018 个入口）。
+include!("generated.rs");

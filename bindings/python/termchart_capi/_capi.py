@@ -941,6 +941,13 @@ def _bind(lib):
     f.argtypes = [ctypes.c_void_p]
     tc_error_free = f
 
+    try:
+        from . import _capi_generated as _gen
+    except ImportError:
+        _gen = None
+    if _gen is not None and hasattr(lib, 'tc_gen_Arena_Arena'):
+        _gen.bind(lib)
+
 # 函数对象占位（import 时由 _load 填充）
 tc_version_string = None
 tc_api_opts_default = None

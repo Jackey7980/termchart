@@ -1,4 +1,6 @@
 // TermchartSmoke —— Java 桥无头冒烟（无 AWT/Swing，纯内存验证 native 出图链路）
+import termchart.Generated;
+
 public final class TermchartSmoke {
     public static void main(String[] args) throws Exception {
         final String version = Termchart.version();
@@ -39,7 +41,14 @@ public final class TermchartSmoke {
             throw new AssertionError("empty plot did not throw TermchartException");
         }
 
+        // 全覆盖生成面：与高层桥连的是同一个 CABI（同一个 JNI 库），
+        // 这个声明刻意无法映射，必须显式返回 7 = TC_ERR_UNSUPPORTED。
+        final int gen = Generated.tc_gen_auto_operator_(1, 2);
+        if (gen != 7) {
+            throw new AssertionError("generated C ABI entry did not report UNSUPPORTED: " + gen);
+        }
+
         System.out.println("java smoke: OK version=" + version + " kinds.len=" + kinds.length()
-                + " plot.bytes=" + plot.length());
+                + " plot.bytes=" + plot.length() + " generated=" + gen);
     }
 }
