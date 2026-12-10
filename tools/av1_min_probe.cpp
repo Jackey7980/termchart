@@ -98,7 +98,7 @@ int main(int argc, char** argv) {
         stream += av1::make_obu(av1::ObuType::FrameHeader,
                                 av1::write_frame_header(fh));
         stream += av1::make_obu(av1::ObuType::TileGroup,
-                                av1::write_tile_group_8x16(a, mode, angle));
+                                av1::write_tile_group_8x16(a, mode, angle, false));
         ivf = av1::write_ivf_header(8, 16, 30, 1);
         ivf += av1::write_ivf_frame(stream, 0);
 

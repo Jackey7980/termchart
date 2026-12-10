@@ -23,7 +23,7 @@ std::string encode_av1_minimal_ivf(const Bitmap& frame, Av1MinimalYuv* expected)
     stream += media::encoder::av1::make_obu(media::encoder::av1::ObuType::FrameHeader,
                                    media::encoder::av1::write_frame_header(fh));
     stream += media::encoder::av1::make_obu(media::encoder::av1::ObuType::TileGroup,
-                                   media::encoder::av1::write_tile_group_8x8());
+                                   media::encoder::av1::write_tile_group_8x8(false));
 
     if (expected) {
         // 亮度走与编码器相同的 SMOOTH 预测路径（无邻居时边界填 above=127 /
@@ -54,7 +54,7 @@ std::string encode_av1_residual_ivf(const media::encoder::av1::Residual8x8& resi
     stream += media::encoder::av1::make_obu(media::encoder::av1::ObuType::FrameHeader,
                                             media::encoder::av1::write_frame_header(fh));
     stream += media::encoder::av1::make_obu(media::encoder::av1::ObuType::TileGroup,
-                                            media::encoder::av1::write_tile_group_8x8(residual));
+                                            media::encoder::av1::write_tile_group_8x8(residual, false));
 
     if (expected) {
         expected->y = media::encoder::av1::reconstruct_luma_8x8(residual);
