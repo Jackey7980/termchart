@@ -73,8 +73,15 @@ def build_probe() -> tuple[Path, Path, Path, Path, Path, Path, Path, Path] | Non
 
 
 def decode(probe: Path, ivf: Path, expected: Path, ffmpeg_out: Path,
-           extra: list[str], ffmpeg: str) -> subprocess.CompletedProcess:
-    r = run([str(probe), str(ivf), str(expected), *extra])
+           extra: list[str], ffmpeg: str,
+           extras_first: bool = False) -> subprocess.CompletedProcess:
+    # 探针的命令行约定有两族：
+    #   av1_min_probe   ivf yuv [mode angle]
+    #   av1_intra_probe y angle filter uv cu cv signs ivf yuv
+    # extras_first 用来选后者——把参数放在 ivf/yuv 之前。
+    argv = ([str(probe), *extra, str(ivf), str(expected)] if extras_first
+            else [str(probe), str(ivf), str(expected), *extra])
+    r = run(argv)
     if r.returncode:
         return r
     return run([ffmpeg, "-hide_banner", "-loglevel", "error", "-i", str(ivf),
@@ -149,7 +156,7 @@ def main() -> int:
     stage4_failures = []
     for case in stage4:
         r = decode(intra_probe, ivf, expected, yuv,
-                   [str(x) for x in case], "ffmpeg")
+                   [str(x) for x in case], "ffmpeg", extras_first=True)
         if r.returncode or not yuv.exists():
             stage4_failures.append(f"case={case} DECODE_FAIL")
             continue
@@ -705,9 +712,12 @@ def main() -> int:
 
     # 整帧：真实 Bitmap → 4:2:0 → RDO 帧内预测 → IVF → libdav1d 逐像素对拍。
     # 当前仅登记预测-only 模式（残差熵在多块纹理帧上尚未逐像素闭合）。
+    # 含非 64 倍数分辨率：帧网格 8 像素对齐、缓冲区 64 对齐，边界块走折叠二符号 CDF。
     frame_cases = [(64, 64, 100, 1, 1), (128, 64, 100, 1, 1),
                    (64, 128, 120, 1, 1), (64, 192, 100, 1, 0),
-                   (192, 64, 100, 1, 1)]
+                   (192, 64, 100, 1, 1),
+                   (136, 72, 100, 1, 1), (200, 200, 100, 1, 1),
+                   (320, 240, 100, 1, 1), (1000, 700, 100, 1, 1)]
     frame_failures = []
     for w, h, q, rdo, part in frame_cases:
         tag = f"{w}x{h}_q{q}_r{rdo}p{part}"

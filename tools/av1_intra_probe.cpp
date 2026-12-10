@@ -45,7 +45,9 @@ int main(int argc, char** argv) {
     stream += make_obu(ObuType::SequenceHeader, write_sequence_header(seq));
     stream += make_temporal_delimiter();
     stream += make_obu(ObuType::FrameHeader, write_frame_header(fh));
-    stream += make_obu(ObuType::TileGroup, write_tile_group_8x16(a, b));
+    // reduced_still_picture_header ⇒ 帧头写 disable_cdf_update=1，解码端不演进 CDF，
+    // 写端必须同步写静态概率（块 A/B 复用同一批模式表，第二次分歧会直接坏码流）。
+    stream += make_obu(ObuType::TileGroup, write_tile_group_8x16(a, b, false));
     std::string ivf = write_ivf_header(8, 16, 30, 1);
     ivf += write_ivf_frame(stream, 0);
 

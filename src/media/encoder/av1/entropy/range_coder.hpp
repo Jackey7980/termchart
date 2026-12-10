@@ -37,6 +37,10 @@ class RangeEncoder {
 public:
     // 复用外部影副本表以延续跨帧自适应状态；传 nullptr 回到内置表（单帧自测）。
     void attach_cdf_shadow(CdfShadowStore* store) noexcept { external_shadow_ = store; }
+    // 帧头的 disable_cdf_update=1 时（reduced_still_picture_header 探针路径），
+    // 解码端不演进 CDF，写端也必须写静态表，否则同一张表在 tile 内被用第二次就分歧。
+    void set_cdf_update(bool on) noexcept { cdf_update_ = on; }
+    bool cdf_update_enabled() const noexcept { return cdf_update_; }
     // 多符号写入；cdf 为 Q15 逆累积表（cdf[0..n-2] 递减，cdf[n-1] 视为 0）。
     void write_cdf(const std::uint16_t* cdf, int n, int symbol);
 
@@ -72,6 +76,7 @@ private:
     unsigned rng_ = 0x8000;
     int cnt_ = -9;  // low 中的有效位数，初值 -9（跨过零位后即一个字节 + 一个进位位）
     bool finished_ = false;
+    bool cdf_update_ = true;
     std::string result_;
     CdfShadowStore cdf_shadow_;
     CdfShadowStore* external_shadow_ = nullptr;

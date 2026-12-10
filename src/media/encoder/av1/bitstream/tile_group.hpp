@@ -21,10 +21,15 @@ struct Residual8x8 {
 };
 
 // 一期已验证的平坦流：8x8 DC/SMOOTH 帧内 + 全零残差，dav1d recon 恒为 128。
-std::string write_tile_group_8x8();
+//
+// cdf_update 必须与帧头的 disable_cdf_update 取反一致：reduced_still_picture_header
+// 分支（write_frame_header）把 disable_cdf_update 写成 1，解码端因此不演进 CDF，
+// 写端就必须传 false 写静态概率；write_frame_header_inter 写 0，传默认 true。
+// 同一张表在一个 tile 内被用第二次时两者才会分歧，8x8 单块看似无关但必须成对。
+std::string write_tile_group_8x8(bool cdf_update = true);
 
 // 残差实验路径：8x8 亮度变换系数的熵编码（自闭环已验证，跨解码器对拍仍在收敛）。
-std::string write_tile_group_8x8(const Residual8x8& residual);
+std::string write_tile_group_8x8(const Residual8x8& residual, bool cdf_update = true);
 
 // 用与本编码器相同的反量化 / 反 DCT8 路径算出期望亮度平面，供像素级对拍。
 std::array<std::uint8_t, 64> reconstruct_luma_8x8(const Residual8x8& residual);
@@ -44,9 +49,10 @@ struct BlockMode8x8 {
 // 模式/角度/filter intra/CFL 任意。块 B 的重建结果就是纯预测输出，因此可以用
 // 真实解码器逐像素验证全部帧内预测模式（含非平坦边界、滤波、上采样与 CFL）。
 std::string write_tile_group_8x16(const Residual8x8& residual_a, int mode_b,
-                                  int angle_delta_b);
+                                  int angle_delta_b, bool cdf_update = true);
 std::string write_tile_group_8x16(const Residual8x8& residual_a,
-                                  const BlockMode8x8& mode_b);
+                                  const BlockMode8x8& mode_b,
+                                  bool cdf_update = true);
 
 // 阶段七 CDEF 接线：块 A（skip=0）之后写 cdef_idx 的 cdef_bits 个裸比特，
 // 必须与帧头 cdef_bits 一致（cdef_bits=0 时不写任何比特）。
