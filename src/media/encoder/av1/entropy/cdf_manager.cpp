@@ -9,6 +9,11 @@ void write_symbol(RangeEncoder& enc, const std::uint16_t* cdf, int n, int symbol
 }
 
 void write_bool_adaptive(RangeEncoder& enc, const std::uint16_t* cdf, int bit) {
+    // 帧头声明 disable_cdf_update=1 时解码端不演进，写端必须同步写静态概率。
+    if (!enc.cdf_update_enabled()) {
+        enc.write_bool(bit, cdf[0]);
+        return;
+    }
     auto& shadow = enc.cdf_shadow_bool(cdf);
     enc.write_bool(bit, shadow[0]);
     // dav1d msac.c 的布尔 CDF 特化：count 在 cdf[1]，不是 cdf[2]。
@@ -40,6 +45,10 @@ void update_cdf(std::uint16_t* cdf, int n, unsigned symbol) {
 }
 
 void write_symbol_adaptive(RangeEncoder& enc, const std::uint16_t* cdf, int n, int symbol) {
+    if (!enc.cdf_update_enabled()) {
+        write_symbol(enc, cdf, n, symbol);
+        return;
+    }
     auto& shadow = enc.cdf_shadow(cdf, n);
     write_symbol(enc, shadow.data(), n, symbol);
     // 传进来的 n = dav1d n_symbols + 1，count 在 cdf[n-1]。
