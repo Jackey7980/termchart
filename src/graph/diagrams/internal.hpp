@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "termchart/canvas/canvas.hpp"
+#include "termchart/canvas/connector.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/graph/arrow.hpp"
@@ -34,6 +35,8 @@ struct DiagramStyle {
     Style edge_style{};
     bool node_border = true;  // false：只画标签（思维导图/节点-连线视图）
     bool arrows = true;
+    // 连线落笔方式：斜段是"逐格 ╱╲"还是"盲文/半块子像素"。
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
     bool edge_labels = false;
     // false 表示调用方已自行写好折线（思维导图的干线连线），这里不再路由。
     bool auto_route = true;
@@ -84,6 +87,29 @@ inline Rect inflate_one_cell(const Rect& rect) noexcept {
     return Rect{rect.x - 1.0, rect.y, rect.w + 2.0, rect.h};
 }
 
+// 连线先落盘、节点后绘制。半块/盲文是"子像素笔触"：一条斜线可能只用到某个
+// 字符格的上半/下半，而这一格正好在节点框内部（框的右内侧、下内侧），于是线
+// 会从框内冒出来（"│scene▀│"）。边框重画盖不住框内的空白格，所以这里把框内
+// 残留的非空格清掉——只清非空格，没渗入时零改动，不影响既有快照。
+inline void clear_interior(canvas::Canvas& canvas, const Rect& box) {
+    if (box.w < 3.0 || box.h < 3.0) {
+        return;
+    }
+    const auto x0 = static_cast<std::uint32_t>(std::max(0.0, box.x + 1.0));
+    const auto y0 = static_cast<std::uint32_t>(std::max(0.0, box.y + 1.0));
+    const auto x1 = std::min<std::uint32_t>(
+        static_cast<std::uint32_t>(std::max(0.0, box.right() - 1.0)), canvas.width());
+    const auto y1 = std::min<std::uint32_t>(
+        static_cast<std::uint32_t>(std::max(0.0, box.bottom() - 1.0)), canvas.height());
+    for (std::uint32_t y = y0; y < y1; ++y) {
+        for (std::uint32_t x = x0; x < x1; ++x) {
+            if (canvas.at(x, y).cp != U' ') {
+                canvas.put(x, y, U' ', Style{});
+            }
+        }
+    }
+}
+
 // 骨架：路由 -> 连线 -> 节点 -> 箭头 -> 边标签。调用方负责先做好布局。
 inline void draw_diagram(Graph& graph, canvas::Canvas& canvas,
                          const DiagramStyle& style) {
@@ -101,37 +127,21 @@ inline void draw_diagram(Graph& graph, canvas::Canvas& canvas,
 
     // 1) 连线（不画箭头：箭头最后画，否则会被节点边框覆盖）。
     // 连续的轴对齐段交给 draw_polyline 合成 ┌┐└┘├┤┬┴┼，避免逐段 draw_line
-    // 在拐角留下 "─│" 这种断角；斜段仍按走向用 / 或 \ 单独画。
-    for (const Edge& edge : graph.edges()) {
-        const std::vector<Point>& route = edge.route();
-        std::vector<Point> orthogonal_run;
-        const auto flush_run = [&] {
-            if (orthogonal_run.size() >= 2) {
-                canvas.draw_polyline(orthogonal_run, ::termchart::detail::BoxWeight::Light,
-                                     U'*', style.edge_style);
-            }
-            orthogonal_run.clear();
-        };
-        for (std::size_t i = 1; i < route.size(); ++i) {
-            const Point a = route[i - 1];
-            const Point b = route[i];
-            if (a.x == b.x || a.y == b.y) {
-                if (orthogonal_run.empty()) {
-                    orthogonal_run.push_back(a);
-                }
-                orthogonal_run.push_back(b);
-            } else {
-                flush_run();
-                canvas.draw_line(a, b, segment_char(a, b), style.edge_style);
-            }
+    // 在拐角留下 "─│" 这种断角；斜段交给 ConnectorLayer，按可选的落笔方式
+    // 画成逐格字符 / 盲文子像素 / 半块。所有边共用一层，斜段才能按位或合并。
+    {
+        canvas::ConnectorLayer connector(canvas, style.connector);
+        for (const Edge& edge : graph.edges()) {
+            connector.polyline(edge.route(), style.edge_style);
         }
-        flush_run();
+        connector.flush();  // 节点在下面才画，先落盘
     }
 
     // 2) 节点（边框 + 居中标签）。
     for (const Node& node : graph.nodes()) {
         if (style.node_border) {
             draw_shape(canvas, style.shape, node.box(), style.node_style);
+            clear_interior(canvas, node.box());
         }
         if (node.label().empty()) {
             continue;

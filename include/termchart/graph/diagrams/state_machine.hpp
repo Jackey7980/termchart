@@ -7,6 +7,7 @@
 #ifndef TERMCHART_GRAPH_DIAGRAMS_STATE_MACHINE_HPP
 #define TERMCHART_GRAPH_DIAGRAMS_STATE_MACHINE_HPP
 
+#include "termchart/canvas/connector.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/export.hpp"
@@ -29,6 +30,8 @@ struct StateMachineOptions {
     Style node_style{};
     Style edge_style{};
     bool mark_initial_final = true;
+    // 斜向连线的落笔方式：逐格斜线 / 盲文子像素 / 半块。
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 };
 
 // 就地布局并绘制状态机图，返回整图包围盒。

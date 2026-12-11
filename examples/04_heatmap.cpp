@@ -8,7 +8,6 @@
 //
 // **尺寸自适应终端**：图像必须严格等于终端可视区（宽 = cols，高 = rows - 1），
 // 否则超宽会每行折行、超高会滚动，两者都会让图像错位（看起来像"颜色溢出"）。
-#include <cmath>
 #include <cstdint>
 #include <cstdio>
 

@@ -1,8 +1,13 @@
 // 20_force_graph.cpp —— 力导向布局 + 通用节点-连线渲染
+//
+// 斜向连线的落笔方式用 `--connector=` 选：
+//   half（默认，1×2 半块，粗而醒目） / braille（2×4 子像素，细而平滑） / glyph（逐格 ╱╲）
 #include <string>
+#include <string_view>
 
 #include "termchart/api/print.hpp"
 #include "termchart/canvas/canvas.hpp"
+#include "termchart/canvas/connector.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/graph/diagrams/mindmap.hpp"
 #include "termchart/graph/graph.hpp"
@@ -13,9 +18,26 @@ namespace {
 
 using namespace termchart;
 
+canvas::ConnectorStyle parse_connector(int argc, char** argv,
+                                       canvas::ConnectorStyle fallback) {
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--connector=glyph") {
+            return canvas::ConnectorStyle::Glyph;
+        }
+        if (arg == "--connector=braille") {
+            return canvas::ConnectorStyle::Braille;
+        }
+        if (arg == "--connector=half") {
+            return canvas::ConnectorStyle::HalfBlock;
+        }
+    }
+    return fallback;
+}
+
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     graph::Graph graph;
     const graph::NodeId core = graph.add_node("core").id();
     const graph::NodeId api = graph.add_node("api").id();
@@ -45,6 +67,7 @@ int main() {
     opts.node_border = true;
     opts.node_style = Style{}.set_fg(Color::ansi16(2));
     opts.edge_style = Style{}.set_fg(Color::ansi16(8));
+    opts.connector = parse_connector(argc, argv, canvas::ConnectorStyle::HalfBlock);
     graph::render_node_link(graph, canvas, opts);
 
     render::Renderer renderer;

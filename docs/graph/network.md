@@ -37,7 +37,9 @@
 - 直线/弧线边走 `graph/route/arc.hpp`、`spline.hpp`、`bundling.hpp`（边聚束）；
 - 正交边走 `route.hpp` + `obstacle.hpp`（WireGrid 障碍）；
 - 标签避让 `graph/label_place.hpp`；交叉计数（布局质量评估）
-  `graph/crossing.hpp`。
+  `graph/crossing.hpp`；
+- 力导向的斜向连线走 `NodeLinkOptions::connector` 落笔（默认半块），
+  三种样式与共用掩码的语义见 overview.md。
 
 ## 示例
 

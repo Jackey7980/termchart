@@ -37,6 +37,12 @@ int main() {
     for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(gauges.size()); ++i) {
         chart::GaugeChart gauge;
         gauge.set_title(gauges[i].label);
+        // 这里的值都是 0..1 的占比；不显式给值域的话，默认 max=100 会把
+        // 三根指针全压在起始角上，看起来"指向都一样"。
+        chart::GaugeOptions options;
+        options.value_min = 0.0;
+        options.value_max = 1.0;
+        gauge.set_options(options);
         gauge.set_value(gauges[i].value);
         gauge.set_color(gauges[i].color);
         // 平移绘制：借助 Chart 的 margin 语义不可行（margin 是全局的），

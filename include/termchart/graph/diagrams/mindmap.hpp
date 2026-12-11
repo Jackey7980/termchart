@@ -9,6 +9,7 @@
 #ifndef TERMCHART_GRAPH_DIAGRAMS_MINDMAP_HPP
 #define TERMCHART_GRAPH_DIAGRAMS_MINDMAP_HPP
 
+#include "termchart/canvas/connector.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/export.hpp"
 #include "termchart/graph/graph.hpp"
@@ -30,6 +31,8 @@ struct NodeLinkOptions {
     bool node_border = false;
     bool arrows = false;
     bool edge_labels = false;
+    // 斜向连线的落笔方式：逐格斜线 / 盲文子像素 / 半块。
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 };
 
 // 通用节点-连线渲染（不做布局，调用方先布局）。
@@ -42,6 +45,12 @@ struct MindmapOptions {
     Style topic_style{};    // 标签样式
     Style branch_style{};   // 分支连线样式
     bool node_border = false;
+    // 一级分支从根出发的横向距离（格）。太小分支线就成了短短一截，
+    // 两侧还会因为列宽不同而不等长；默认给足，左右对称。
+    double branch_gap = 6.0;
+    // 整棵树在画布里居中（false 时贴着左上角摆放）。
+    bool center = true;
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 
     MindmapOptions() { tree.left_right = true; }
 };
