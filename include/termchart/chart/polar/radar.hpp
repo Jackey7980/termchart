@@ -24,6 +24,9 @@ struct RadarOptions {
 
 class RadarChart final : public Chart {
 public:
+    // 雷达图没有坐标轴，笛卡尔默认的左边距 8 会让蛛网偏右、标签更容易被裁。
+    RadarChart() { set_margins(1.0, 1.0, 1.0, 1.0); }
+
     // 每根轴一个值（非有限值按 0 处理）与一个可选标签；少于 3 根轴不成多边形。
     void set_values(std::vector<double> values, std::vector<std::string> labels = {});
     void set_series_name(std::string name) { name_ = std::move(name); }

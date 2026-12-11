@@ -33,6 +33,7 @@
 #include "termchart/term/mouse_mode.hpp"
 #include "termchart/term/raw_mode.hpp"
 #include "termchart/term/size.hpp"
+#include "termchart/term/terminal.hpp"
 
 namespace {
 
@@ -326,11 +327,20 @@ int run_live(const std::vector<Point>& series, std::uint32_t width, std::uint32_
 
 int main(int argc, char** argv) {
     const std::vector<Point> series = make_series();
-    bool live = false;
+    // 默认交互式（移动鼠标即悬停）。`--script` / `--once` 走一次性输出，
+    // 供 ctest、管道和只看快照的场合使用；`--live` 保留为显式开关。
+    bool live = true;
     for (int i = 1; i < argc; ++i) {
-        if (std::string(argv[i]) == "--live") {
+        const std::string_view arg = argv[i];
+        if (arg == "--script" || arg == "--once") {
+            live = false;
+        } else if (arg == "--live") {
             live = true;
         }
+    }
+    // 没有终端（ctest / 管道）时不进交互循环，否则会挂在阻塞读上。
+    if (!term::Terminal::stdin_is_tty() || !term::Terminal::stdout_is_tty()) {
+        live = false;
     }
     const term::TerminalSize size = term::query_size();
     const auto width = static_cast<std::uint32_t>(size.cols > 60 ? size.cols : 60);

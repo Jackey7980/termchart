@@ -100,7 +100,7 @@ void GaugeChart::draw(DrawContext ctx) {
                              Style{});
     }
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, inner);
+        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
 }
 
@@ -172,7 +172,7 @@ bool GaugeChart::to_scene(scene::Scene& out, std::uint32_t width,
         sink.text(Point{f.center.x - 2.0, f.center.y + 2.0}, text, Style{});
     }
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, inner);
+        layout::draw_title(sink, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     b.end_group(0);
     return true;

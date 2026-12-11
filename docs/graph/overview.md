@@ -46,6 +46,22 @@ Rect bb = g.bounds();                    // 布局之后才有意义
 全部模式统一：`render_xxx(Graph&/Model&, Canvas&, XxxOptions{}) → Rect`
 （就地布局并绘制，返回整图包围盒；超画布部分由 canvas 裁剪）。
 
+## 连线的落笔方式（canvas/connector.hpp）
+
+斜向边在字符格上有三种画法，由各图 Options 的 `connector` 字段选择
+（`canvas::ConnectorStyle`）：
+
+| 取值 | 分辨率 | 观感 |
+| --- | --- | --- |
+| `Glyph`（默认） | 1×1 字符格 | 逐格 `╱╲`，棱角分明，无码点要求 |
+| `Braille` | 2×4 子像素 | 最平滑，`U+2800` 起的盲文点阵 |
+| `HalfBlock` | 1×2 子像素 | 粗线，`▀▄█`，适合线路图 / 关系图 |
+
+只有真斜段进子像素层；水平/垂直段仍由 `Canvas::draw_polyline` 合成
+`─│┌┐└┘├┤┬┴┼`，不会变成一排盲文点。同一层里所有边共用掩码、按位或后统一
+flush，因此多条边落在同一格时不会互相覆盖。示例 15/19/20 支持
+`--connector=glyph|braille|half`（15 默认盲文，19/20 默认半块）。
+
 ## 推荐用法
 
 只想出图 → 直接用 diagrams（guide/graph_diagrams.md）；

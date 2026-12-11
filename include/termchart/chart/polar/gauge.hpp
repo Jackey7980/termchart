@@ -26,6 +26,11 @@ struct GaugeOptions {
 
 class GaugeChart final : public Chart {
 public:
+    // 仪表没有坐标轴，沿用的笛卡尔默认边距（左 8 行 3）会把圆形盘面压成一条
+    // 又小又偏的弧，三个并排的仪表指针几乎落在同一格上。改成一格内边距，
+    // 盘面按整块画布取景。
+    GaugeChart() { set_margins(1.0, 1.0, 1.0, 1.0); }
+
     void set_value(double value) { value_ = value; }
     void set_color(Color color) { color_ = color; }
     void set_options(const GaugeOptions& options) { options_ = options; }

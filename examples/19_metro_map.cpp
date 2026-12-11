@@ -16,10 +16,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "termchart/api/print.hpp"
 #include "termchart/canvas/canvas.hpp"
+#include "termchart/canvas/connector.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/style.hpp"
@@ -37,9 +39,6 @@ namespace {
 using namespace termchart;
 
 constexpr char32_t kHorizontal = U'\u2500';  // ─
-constexpr char32_t kVertical = U'\u2502';    // │
-constexpr char32_t kSlashUp = U'\u2571';     // ╱（向右上升）
-constexpr char32_t kSlashDown = U'\u2572';   // ╲
 constexpr char32_t kStation = U'\u25CF';     // ● 普通站
 constexpr char32_t kInterchange = U'\u25C9'; // ◉ 换乘站
 
@@ -158,21 +157,27 @@ void walk_cells(Point a, Point b, Fn&& fn) {
     }
 }
 
-char32_t segment_char(Point a, Point b) {
-    if (static_cast<int>(a.y) == static_cast<int>(b.y)) {
-        return kHorizontal;
+// 斜线落笔方式：`--connector=braille|half|glyph`，默认半块（地铁线路是粗线）。
+canvas::ConnectorStyle parse_connector(int argc, char** argv,
+                                       canvas::ConnectorStyle fallback) {
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--connector=glyph") {
+            return canvas::ConnectorStyle::Glyph;
+        }
+        if (arg == "--connector=braille") {
+            return canvas::ConnectorStyle::Braille;
+        }
+        if (arg == "--connector=half") {
+            return canvas::ConnectorStyle::HalfBlock;
+        }
     }
-    if (static_cast<int>(a.x) == static_cast<int>(b.x)) {
-        return kVertical;
-    }
-    // 向右走且 y 增大 = 屏幕上的下坡 → ╲；否则 ╱。
-    const bool down = (b.x > a.x) == (b.y > a.y);
-    return down ? kSlashDown : kSlashUp;
+    return fallback;
 }
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     // 宽度按**标题与图例的显示宽度**取（CJK 每字 2 列），别按字符个数估——
     // 第一版取 48 列，标题直接被裁掉半行。
     canvas::Canvas canvas(66, 21);
@@ -221,24 +226,28 @@ int main() {
     };
 
     // 1) 线路：先画线（车站随后覆盖上去），并把画过的格记进占用集。
+    //    斜段的落笔方式由 `--connector=` 选（半块/盲文/逐格斜线）；轴对齐段仍由
+    //    ConnectorLayer 合成拐角字符（─ │ ┌ ┐ └ ┘），不会变成一排盲文点。
+    const canvas::ConnectorStyle connector_style =
+        parse_connector(argc, argv, canvas::ConnectorStyle::HalfBlock);
+    canvas::ConnectorLayer connector(canvas, connector_style);
     for (const Line& line : network) {
         const Style style = Style{}.set_fg(line.color);
         for (std::size_t i = 0; i + 1 < line.stations.size(); ++i) {
             const Point a{line.stations[i].at.x, line.stations[i].at.y + kTopOffset};
             const Point b{line.stations[i + 1].at.x, line.stations[i + 1].at.y + kTopOffset};
-            const char32_t cp = segment_char(a, b);
+            connector.segment(a, b, style);
             walk_cells(a, b, [&](int x, int y) {
-                if (x < 0 || y < 0) {
-                    return;
+                if (x >= 0 && y >= 0) {
+                    occupy(x, y);
                 }
-                canvas.put(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), cp, style);
-                occupy(x, y);
             });
         }
         for (const Station& s : line.stations) {
             (void)station_index(s);
         }
     }
+    connector.flush();  // 斜段掩码落盘后再画站点
 
     // 2) 车站：普通站 ● 用线路色，换乘站 ◉ 用中性色（一格只能有一个前景色）。
     for (const Line& line : network) {

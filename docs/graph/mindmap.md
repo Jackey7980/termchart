@@ -14,7 +14,11 @@ mindmap 头同时提供 `NodeLinkOptions`——节点-连线视图（examples/20
 ## 语义约定
 
 - 根在中心/左侧，子树向两侧/右侧展开（树布局）；
-- 分支连线走**扇形连线**（tree 布局的弧形连接，examples/16_mindmap）；
+- 分支连线走**扇形折线**（同一父节点的子分支按序号错开拐点，examples/16_mindmap）；
+- 同一列上的父子 / 兄弟关系从外侧走方括号折线，不再退化成贴着中线的短竖线；
+- `MindmapOptions::branch_gap`（默认 6）是列间距下限，避免短标签把分支线挤成一两格；
+  `center`（默认 true）按节点框实测并集把整棵树在画布里居中；
+- 斜段落笔方式由 `connector` 选（盲文 / 半块 / 逐格斜线，见 overview.md）；
 - 节点文本即标签，标签避让走 `graph/label_place.hpp`。
 
 ## 数据来源

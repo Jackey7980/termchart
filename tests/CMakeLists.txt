@@ -84,6 +84,7 @@ add_executable(termchart_tests
     unit/canvas/test_canvas.cpp
     unit/canvas/test_canvas_geometry.cpp
     unit/canvas/test_canvas_path_layer.cpp
+    unit/canvas/test_connector.cpp
 
     # ── util ──（与既有 misc/grapheme/text/utf8/wcwidth 并列）
     unit/util/test_base64.cpp

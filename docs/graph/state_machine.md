@@ -16,7 +16,9 @@ Rect render_state_machine(Graph& graph, canvas::Canvas& canvas,
 - 起止标记：初始状态用入边标记（● →），终止状态用双圈/外框表达——
   转移事件标签 + 起止标记是本图的差异化呈现（examples/15_state_machine）；
 - 自转移（状态到自身）的环路由由 route 层处理，标签避让走
-  `graph/label_place.hpp`。
+  `graph/label_place.hpp`；
+- 斜向转移线的落笔方式由 `StateMachineOptions::connector` 选
+  （默认盲文；另可半块 / 逐格斜线，见 overview.md）。
 
 ## 构建方式
 

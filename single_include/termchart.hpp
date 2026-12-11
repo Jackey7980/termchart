@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 564 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 565 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -10616,6 +10616,67 @@ private:
 
 }  // namespace termchart::canvas
 
+// ===== include/termchart/canvas/connector.hpp =====
+// connector.hpp —— 折线在字符网格上的三种落笔方式
+//
+// 字符网格的斜线只能靠 `╱` / `╲` 逐格拼，45° 附近还能看，稍有偏差就成了
+// 一长串台阶（状态机的 "reset" 边、地铁图的斜向线路都是这样）。这里把"一条
+// 折线怎么变成像素"从各个图里抽出来，统一提供三种分辨率：
+//
+//   Glyph      —— 一个字符一格（`─ │ ╱ ╲`），最省空间，拐角能合成 `┌┐└┘`
+//   Braille    —— 2×4 盲文子像素，斜率任意都平滑，线看起来最细最直
+//   HalfBlock  —— 1×2 半块（`▀ ▄ █`），纵向分辨率翻倍，笔画比方块更粗
+//
+// 三种模式下**轴对齐段一律仍用字符**（`─` / `│` 合成拐角），只有真正的斜段
+// 才进子像素层——否则一条横线会被画成一排盲文点，反而比原来更难看。
+
+
+
+namespace termchart::canvas {
+
+enum class ConnectorStyle {
+    Glyph = 0,   // 逐格字符（默认，历史行为）
+    Braille,     // 2×4 盲文子像素
+    HalfBlock,   // 1×2 半块
+};
+
+// 折线绘制层：先把所有斜段攒进子像素掩码，最后一次 flush 写回画布。
+// 逐段 put 会让后画的边覆盖先画的边在同一格里的点，攒起来按位或才是对的。
+class TERMCHART_API ConnectorLayer {
+public:
+    ConnectorLayer(Canvas& canvas, ConnectorStyle style);
+    ~ConnectorLayer();
+
+    ConnectorLayer(const ConnectorLayer&) = delete;
+    ConnectorLayer& operator=(const ConnectorLayer&) = delete;
+
+    // 一条折线：轴对齐段合成拐角字符，斜段进子像素层（Glyph 模式则逐格画斜线）。
+    void polyline(std::span<const Point> points, const Style& style);
+
+    // 单段。调用方已自行分段时用；不做拐角合成。
+    void segment(Point a, Point b, const Style& style);
+
+    // 把子像素层写回画布。析构时自动调用（幂等）。
+    void flush();
+
+private:
+    struct MaskCell {
+        std::uint8_t bits = 0;
+        Style style{};
+    };
+
+    void mark(Point a, Point b, const Style& style);
+    void draw_axis_run(std::span<const Point> points, const Style& style);
+
+    Canvas* canvas_ = nullptr;
+    ConnectorStyle style_ = ConnectorStyle::Glyph;
+    std::uint32_t width_ = 0;
+    std::uint32_t height_ = 0;
+    std::vector<MaskCell> cells_;
+};
+
+}  // namespace termchart::canvas
+
 // ===== include/termchart/canvas/fill.hpp =====
 // fill.hpp —— 多边形扫描线填充（含纵向超采样）
 //
@@ -19680,6 +19741,8 @@ struct NodeLinkOptions {
     bool node_border = false;
     bool arrows = false;
     bool edge_labels = false;
+    // 斜向连线的落笔方式：逐格斜线 / 盲文子像素 / 半块。
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 };
 
 // 通用节点-连线渲染（不做布局，调用方先布局）。
@@ -19692,6 +19755,12 @@ struct MindmapOptions {
     Style topic_style{};    // 标签样式
     Style branch_style{};   // 分支连线样式
     bool node_border = false;
+    // 一级分支从根出发的横向距离（格）。太小分支线就成了短短一截，
+    // 两侧还会因为列宽不同而不等长；默认给足，左右对称。
+    double branch_gap = 6.0;
+    // 整棵树在画布里居中（false 时贴着左上角摆放）。
+    bool center = true;
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 
     MindmapOptions() { tree.left_right = true; }
 };
@@ -19785,6 +19854,8 @@ struct StateMachineOptions {
     Style node_style{};
     Style edge_style{};
     bool mark_initial_final = true;
+    // 斜向连线的落笔方式：逐格斜线 / 盲文子像素 / 半块。
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 };
 
 // 就地布局并绘制状态机图，返回整图包围盒。
@@ -19936,6 +20007,8 @@ struct MetroMapOptions {
     Style station_style{};
     Style fallback_line_style{};  // 线路未指定颜色时的走线样式
     bool station_borders = true;
+    // 45° 走线的落笔方式：逐格斜线 / 盲文子像素 / 半块。
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 };
 
 // 就地布局并绘制地铁线路图，返回整图包围盒。空站点序列的线路被忽略。
@@ -21410,6 +21483,10 @@ namespace termchart::layout {
 struct MarginInputs {
     std::uint32_t y_tick_label_width = 0;  // y 刻度标签最大显示宽度（列）
     std::uint32_t y_tick_label_gap = 1;    // 标签与轴线之间的空隙（列）
+    // 轴名同样占列，且左轴名与刻度标签处于同一侧：只按刻度宽度留白，标题一加行、
+    // 轴名一换宽就会挤进数据区。右轴名还需多留 1 列给它与轴线之间的空隙。
+    std::uint32_t y_axis_label_width = 0;
+    std::uint32_t right_axis_label_width = 0;
     std::uint32_t x_tick_label_height = 0;  // x 刻度标签占的行数（通常 1）
     std::uint32_t x_tick_label_gap = 1;     // 标签与轴线之间的空隙（行）
     // x 刻度标签最宽宽度：最右一个标签是**居中**在刻度上的，所以右侧只需预留一半。
@@ -21428,7 +21505,8 @@ struct MarginInputs {
 // base 里的其余字段（标题行数、图例宽度等）照常生效；标签相关的三个字段被覆盖。
 [[nodiscard]] TERMCHART_API Margin compute_margins_for(
     const std::vector<std::string>& y_tick_labels,
-    const std::vector<std::string>& x_tick_labels, const MarginInputs& base = {});
+    const std::vector<std::string>& x_tick_labels, const MarginInputs& base = {},
+    std::string_view y_axis_label = {}, std::string_view right_axis_label = {});
 
 }  // namespace termchart::layout
 
@@ -21446,15 +21524,20 @@ namespace termchart::layout {
 class Sink;
 
 // 布局主体：只算位置，落笔交给 sink。
+// 左右轴名按字符**竖向排列**在刻度标签带之外：tick_width 是同侧刻度标签的最大显示
+// 宽度（列）。传 0 表示没有刻度标签，仅适合直接调用而不经过 draw_axis_y 的场景。
+// 竖排对中英日韩等任何语言都成立，也不会与 y=0 这类刻度标签抢同一格。
 TERMCHART_API void draw_axis_label(Sink& sink, std::string_view text, const Rect& rect,
                                    Side side, HAlign halign = HAlign::Center,
-                                   const Style& style = Style{});
+                                   const Style& style = Style{},
+                                   std::size_t tick_width = 0);
 
 // 兼容入口：内部转成 CanvasSink。
 TERMCHART_API void draw_axis_label(canvas::Canvas& canvas, std::string_view text,
                                    const Rect& rect, Side side,
                                    HAlign halign = HAlign::Center,
-                                   const Style& style = Style{});
+                                   const Style& style = Style{},
+                                   std::size_t tick_width = 0);
 
 // ── 轴标签抽稀（纯算法，无绘制）────────────────────────────────────────────
 // 刻度过密时标签会互相覆盖：给定刻度在屏幕上的位置（单元格坐标，升序）与最小标签
@@ -21552,6 +21635,14 @@ inline constexpr char32_t kSolidH = U'\u2500';   // ─
 inline constexpr char32_t kSolidV = U'\u2502';   // │
 inline constexpr char32_t kDashedH = U'\u2504';  // ┄
 inline constexpr char32_t kDashedV = U'\u2506';  // ┆
+
+// 坐标轴角点与刻度钩同样有左右之分：左轴与 x 轴相交画 └，右轴相交画 ┘。
+// 方向必须由所在边决定，不能把 └ 当"通用角"复用（右轴会变成朝右连接）。
+inline constexpr char32_t kAxisCornerLeft = U'\u2514';   // └
+inline constexpr char32_t kAxisCornerRight = U'\u2518';  // ┘
+inline constexpr char32_t kAxisTickDown = U'\u2534';     // ┴
+inline constexpr char32_t kAxisTickRight = U'\u2524';    // ┤
+inline constexpr char32_t kAxisTickLeft = U'\u251c';     // ├
 
 class Sink {
 public:
@@ -25368,6 +25459,13 @@ void draw_legend_for(canvas::Canvas& canvas, const std::vector<Series>& series,
 void draw_legend_for(layout::Sink& sink, const std::vector<Series>& series,
                      const layout::PlotArea& area, bool show);
 
+// 标题统一画在 Margin.top 预留的首行，而不是 inner 首行（那样会盖住数据/网格）。
+// draw() 与 to_scene() 共用这一个入口，两个通路不可能算出不同的标题行。
+void draw_title_for(canvas::Canvas& canvas, std::string_view title,
+                    const layout::PlotArea& area);
+void draw_title_for(layout::Sink& sink, std::string_view title,
+                    const layout::PlotArea& area);
+
 // "哪一组数据画到几成"：Scene 里的组 id ↔ 进度。
 // 它是 Chart 与 `apply_animation`（见 chart/scene_animation.hpp）之间的桥：
 // Chart 知道"组 0 是收入线"，Scene 只知道"组 0"，中间这张表补上语义。
@@ -27848,6 +27946,11 @@ struct GaugeOptions {
 
 class GaugeChart final : public Chart {
 public:
+    // 仪表没有坐标轴，沿用的笛卡尔默认边距（左 8 行 3）会把圆形盘面压成一条
+    // 又小又偏的弧，三个并排的仪表指针几乎落在同一格上。改成一格内边距，
+    // 盘面按整块画布取景。
+    GaugeChart() { set_margins(1.0, 1.0, 1.0, 1.0); }
+
     void set_value(double value) { value_ = value; }
     void set_color(Color color) { color_ = color; }
     void set_options(const GaugeOptions& options) { options_ = options; }
@@ -28043,6 +28146,9 @@ struct RadarOptions {
 
 class RadarChart final : public Chart {
 public:
+    // 雷达图没有坐标轴，笛卡尔默认的左边距 8 会让蛛网偏右、标签更容易被裁。
+    RadarChart() { set_margins(1.0, 1.0, 1.0, 1.0); }
+
     // 每根轴一个值（非有限值按 0 处理）与一个可选标签；少于 3 根轴不成多边形。
     void set_values(std::vector<double> values, std::vector<std::string> labels = {});
     void set_series_name(std::string name) { name_ = std::move(name); }
