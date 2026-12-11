@@ -36,7 +36,8 @@ jobs:
       # Unable to locate），从上游源码编一个，保证"真解码器"不是空话。
       - name: 从源码编译 dav1d CLI（AV1 阶段八对拍用）
         run: |
-          git clone --depth 1 https://code.videolan.org/videolan/dav1d.git build/dav1d-src
+          git clone --depth 1 --branch 1.5.0 \
+                https://code.videolan.org/videolan/dav1d.git build/dav1d-src
           # 对拍只解小帧，不需要 x86 汇编（否则还得额外装 nasm）。
           meson setup build/dav1d-build build/dav1d-src --buildtype release \
                 -Denable_tools=true -Denable_tests=false -Denable_examples=false \
@@ -48,7 +49,9 @@ jobs:
       - name: 配置 + 构建（单测与 AV1 探针依赖 libtermchart.a）
         run: |
           cmake --preset ninja
-          cmake --build build/ninja --target termchart_tests -j 4
+          # 全量构建：ctest 里还有 88 个示例 / bench，只编 termchart_tests
+          # 会让 90 项因"Unable to find executable"假失败。
+          cmake --build build/ninja -j 4
 
       - name: 编译 AV1 阶段八探针（与 verify_av1_minimal.py 同源）
         run: |
