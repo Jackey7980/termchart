@@ -37,8 +37,10 @@ jobs:
       - name: 从源码编译 dav1d CLI（AV1 阶段八对拍用）
         run: |
           git clone --depth 1 https://code.videolan.org/videolan/dav1d.git build/dav1d-src
+          # 对拍只解小帧，不需要 x86 汇编（否则还得额外装 nasm）。
           meson setup build/dav1d-build build/dav1d-src --buildtype release \
-                -Denable_tools=true -Denable_tests=false -Denable_examples=false
+                -Denable_tools=true -Denable_tests=false -Denable_examples=false \
+                -Denable_asm=false
           meson compile -C build/dav1d-build
           build/dav1d-build/dav1d --version
           echo "DAV1D_BIN=$PWD/build/dav1d-build/dav1d" >> "$GITHUB_ENV"
