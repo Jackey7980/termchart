@@ -39,6 +39,7 @@ Rect render_state_machine(Graph& graph, canvas::Canvas& canvas,
     style.node_border = true;
     style.arrows = true;
     style.edge_labels = true;  // 转移事件名
+    style.connector = opts.connector;
     detail::draw_diagram(graph, canvas, style);
 
     // 起止标记最后画：它们压在边框外的格上，先画会被别的元素覆盖。

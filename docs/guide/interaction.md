@@ -74,7 +74,8 @@ index.reset(new_regions);                          // 区域变了就重建
 ## 典型组合
 
 - 悬停 tooltip：Mouse 事件 → hit_test → `Tooltip` 定位渲染
-  （examples/21_hover_tooltip）；
+  （examples/21_hover_tooltip，默认进交互循环，移动鼠标即更新；
+  `--script` / `--once` 走一次性输出，无 tty 时自动回退）；
 - 缩放平移：滚轮/拖拽 → `Viewport` 记录变换 → 重画
   （examples/22_zoom_pan）；
 - 图例开关：点击图例区（登记为 HitRegion）→ `legend_toggle` 翻转系列可见性

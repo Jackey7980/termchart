@@ -52,17 +52,17 @@ Rect render_metro_map(const std::vector<MetroLine>& lines, canvas::Canvas& canva
 
     // 1) 走线（先线后站；不画箭头——地铁区间无方向语义）。
     const std::vector<Edge>& edges = graph.edges();
-    for (std::size_t i = 0; i < edges.size(); ++i) {
-        Style style = opts.fallback_line_style;
-        const std::size_t li = line_of_edge[i];
-        if (li < lines.size() && !lines[li].color.is_none()) {
-            style.set_fg(lines[li].color);
+    {
+        canvas::ConnectorLayer connector(canvas, opts.connector);
+        for (std::size_t i = 0; i < edges.size(); ++i) {
+            Style style = opts.fallback_line_style;
+            const std::size_t li = line_of_edge[i];
+            if (li < lines.size() && !lines[li].color.is_none()) {
+                style.set_fg(lines[li].color);
+            }
+            connector.polyline(edges[i].route(), style);
         }
-        const std::vector<Point>& route = edges[i].route();
-        for (std::size_t s = 1; s < route.size(); ++s) {
-            canvas.draw_line(route[s - 1], route[s],
-                             detail::segment_char(route[s - 1], route[s]), style);
-        }
+        connector.flush();  // 站点在下面才画，先落盘
     }
 
     // 2) 站点（边框 + 居中标名，与共享骨架的节点画法一致）。

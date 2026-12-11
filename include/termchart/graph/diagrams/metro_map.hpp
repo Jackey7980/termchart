@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "termchart/canvas/connector.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/export.hpp"
@@ -30,6 +31,8 @@ struct MetroMapOptions {
     Style station_style{};
     Style fallback_line_style{};  // 线路未指定颜色时的走线样式
     bool station_borders = true;
+    // 45° 走线的落笔方式：逐格斜线 / 盲文子像素 / 半块。
+    canvas::ConnectorStyle connector = canvas::ConnectorStyle::Glyph;
 };
 
 // 就地布局并绘制地铁线路图，返回整图包围盒。空站点序列的线路被忽略。

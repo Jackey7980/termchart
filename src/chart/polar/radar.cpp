@@ -10,6 +10,7 @@
 #include "termchart/layout/legend.hpp"
 #include "termchart/layout/title.hpp"
 #include "termchart/util/math.hpp"
+#include "termchart/util/wcwidth.hpp"
 
 #include "termchart/chart/scene_sink.hpp"
 
@@ -43,6 +44,78 @@ void draw_segment(canvas::Canvas& canvas, Point from, Point to, char32_t ch,
     }
 }
 
+struct LabelBands {
+    double left = 0.0;
+    double right = 0.0;
+    double top = 0.0;
+    double bottom = 0.0;
+};
+
+// 轴标签要占的横向带宽。标签画在轴尖外侧，若不从半径里扣掉这条带，
+// 最右那根轴的标签会整段落到画布外——字符被 canvas 裁掉，只剩开头一两个字
+// （"color" 看起来是 "co"），这就是"标签被遮住、根本看不到"的来源。
+LabelBands label_bands(const std::vector<std::string>& labels, std::size_t n,
+                       double start_rad, bool clockwise) noexcept {
+    LabelBands bands;
+    if (n == 0 || labels.empty()) {
+        return bands;
+    }
+    const double slot = kTwoPi / static_cast<double>(n);
+    for (std::size_t i = 0; i < n && i < labels.size(); ++i) {
+        if (labels[i].empty()) {
+            continue;
+        }
+        const double ma = clockwise ? (start_rad - slot * static_cast<double>(i))
+                                    : (start_rad + slot * static_cast<double>(i));
+        const double w = static_cast<double>(util::display_width(labels[i]));
+        const double c = std::cos(ma);
+        if (c > 0.35) {
+            bands.right = std::max(bands.right, w + 3.0);
+        } else if (c < -0.35) {
+            bands.left = std::max(bands.left, w + 3.0);
+        } else {
+            // 近垂直的轴：标签整行落在轴尖上方/下方，得预留一行，
+            // 否则文字会压住蛛网最外侧的顶点（顶端看起来像被切掉）。
+            bands.top = 1.0;
+            bands.bottom = 1.0;
+        }
+    }
+    return bands;
+}
+
+// 标签落格：右侧轴贴轴尖右边，左侧轴让文字右沿停在轴尖左一格，
+// 正上/正下水平居中；最后夹进画布，保证整段文字都可见。
+Point label_cell(const PolarFrame& f, double swept, double start_rad, bool clockwise,
+                 std::size_t text_w, std::uint32_t canvas_w,
+                 std::uint32_t canvas_h) noexcept {
+    const Point at = polar_cell(f, 1.0, swept, start_rad, clockwise);
+    const double dx = at.x - f.center.x;
+    const double w = static_cast<double>(text_w);
+    double x = at.x + 3.0;
+    double y = at.y;
+    if (dx < -f.rx * 0.35) {
+        x = at.x - w - 2.0;  // 左侧轴：文字右沿与轴尖之间空两格
+    } else if (std::abs(dx) <= f.rx * 0.35) {
+        // 近垂直的轴：水平居中，并整行让到轴尖上方/下方那一行，
+        // 否则文字压住蛛网最外侧的顶点。左右两侧的轴不参与这个位移，
+        // 否则同高的两条标签会错开一行。
+        x = at.x - (w - 1.0) / 2.0;
+        const double dy = at.y - f.center.y;
+        if (dy < -f.ry * 0.35) {
+            y = at.y - 1.0;
+        } else if (dy > f.ry * 0.35) {
+            y = at.y + 1.0;
+        }
+    }
+    // 取最近的一格：canvas 的落格是 floor，直接喂浮点会让 5.999999 与 6.000001
+    // 落到相邻两行，左右两侧本该对称的标签就错开一行。
+    const double max_x = static_cast<double>(canvas_w) - w;
+    x = std::clamp(std::floor(x + 0.5), 0.0, std::max(0.0, max_x));
+    y = std::clamp(std::floor(y + 0.5), 0.0,
+                   std::max(0.0, static_cast<double>(canvas_h) - 1.0));
+    return Point{x, y};
+}
+
 }  // namespace
 
 void RadarChart::set_values(std::vector<double> values, std::vector<std::string> labels) {
@@ -72,9 +145,16 @@ void RadarChart::draw(DrawContext ctx) {
     if (inner.w < 3.0 || inner.h < 3.0) {
         return;
     }
-    const PolarFrame f = make_frame(inner);
     const double start_rad = util::deg_to_rad(options_.start_angle);
     const double slot = kTwoPi / static_cast<double>(n);
+    const LabelBands bands = label_bands(labels_, n, start_rad, options_.clockwise);
+    const Rect plot{inner.x + bands.left, inner.y + bands.top,
+                    inner.w - bands.left - bands.right,
+                    inner.h - bands.top - bands.bottom};
+    if (plot.w < 3.0 || plot.h < 3.0) {
+        return;
+    }
+    const PolarFrame f = make_frame(plot);
 
     const Style web_style = Style{}.set_fg(default_color(DefaultColor::Muted));
     const Style data_style = Style{}.set_fg(color_);
@@ -114,13 +194,15 @@ void RadarChart::draw(DrawContext ctx) {
         ctx.canvas.put(p, U'\u25CF', data_style);
     }
 
-    // 轴标签：外顶点外推 1.15 半径，越界由 canvas 裁剪。
+    // 轴标签：落在绘图区外侧预留的标签带里，整段文字都留在画布内。
     for (std::size_t i = 0; i < n && i < labels_.size(); ++i) {
         if (labels_[i].empty()) {
             continue;
         }
-        const Point at = polar_cell(f, 1.15, slot * static_cast<double>(i), start_rad,
-                                    options_.clockwise);
+        const Point at =
+            label_cell(f, slot * static_cast<double>(i), start_rad, options_.clockwise,
+                       static_cast<std::size_t>(util::display_width(labels_[i])),
+                       ctx.canvas.width(), ctx.canvas.height());
         ctx.canvas.draw_text(at, labels_[i], Style{});
     }
 
@@ -131,7 +213,7 @@ void RadarChart::draw(DrawContext ctx) {
         layout::draw_legend(ctx.canvas, entries, legend_rect, layout::HAlign::Left);
     }
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, inner);
+        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
 }
 
@@ -158,9 +240,16 @@ bool RadarChart::to_scene(scene::Scene& out, std::uint32_t width,
     if (inner.w < 3.0 || inner.h < 3.0) {
         return true;
     }
-    const PolarFrame f = make_frame(inner);
     const double start_rad = util::deg_to_rad(options_.start_angle);
     const double slot = kTwoPi / static_cast<double>(n);
+    const LabelBands bands = label_bands(labels_, n, start_rad, options_.clockwise);
+    const Rect plot{inner.x + bands.left, inner.y + bands.top,
+                    inner.w - bands.left - bands.right,
+                    inner.h - bands.top - bands.bottom};
+    if (plot.w < 3.0 || plot.h < 3.0) {
+        return true;
+    }
+    const PolarFrame f = make_frame(plot);
 
     const Style web_style = Style{}.set_fg(default_color(DefaultColor::Muted));
     const Style data_style = Style{}.set_fg(color_);
@@ -208,13 +297,15 @@ bool RadarChart::to_scene(scene::Scene& out, std::uint32_t width,
         sink.put(p, U'\u25CF', data_style);
     }
 
-    // 轴标签：外顶点外推 1.15 半径。
+    // 轴标签：与 draw() 同一口径，落在预留标签带内。
     for (std::size_t i = 0; i < n && i < labels_.size(); ++i) {
         if (labels_[i].empty()) {
             continue;
         }
-        const Point at = polar_cell(f, 1.15, slot * static_cast<double>(i), start_rad,
-                                    options_.clockwise);
+        const Point at =
+            label_cell(f, slot * static_cast<double>(i), start_rad, options_.clockwise,
+                       static_cast<std::size_t>(util::display_width(labels_[i])), width,
+                       height);
         sink.text(at, labels_[i], Style{});
     }
 
@@ -225,7 +316,7 @@ bool RadarChart::to_scene(scene::Scene& out, std::uint32_t width,
         layout::draw_legend(sink, entries, legend_rect, layout::HAlign::Left);
     }
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, inner);
+        layout::draw_title(sink, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     b.end_group(0);
     return true;
