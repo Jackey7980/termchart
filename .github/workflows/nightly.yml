@@ -1,0 +1,72 @@
+name: nightly
+
+# 全库质量夜测：不是 CI 的 --quick 冒烟，而是开发时那套工业级对拍全量跑。
+# 每天 UTC 18:00（北京时间次日 02:00）自动跑，也可在 Actions 页手动触发。
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-quality
+  cancel-in-progress: false
+
+jobs:
+  quality:
+    name: nightly quality (全量对拍矩阵)
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 真解码器与图像工具
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg dav1d-tools
+          pip install pillow
+          ffmpeg -hide_banner -version | head -1
+          dav1d --version | head -1
+
+      - name: 配置 + 构建（单测与 AV1 探针依赖 libtermchart.a）
+        run: |
+          cmake --preset ninja
+          cmake --build build/ninja --target termchart_tests -j 4
+
+      - name: 编译 AV1 阶段八探针（与 verify_av1_minimal.py 同源）
+        run: |
+          mkdir -p build/av1_oracle
+          g++ -std=c++20 -O0 -DTERMCHART_STATIC -Iinclude -Isrc \
+              -o build/av1_oracle/probe_stage8.exe \
+              tools/av1_stage8_probe.cpp \
+              src/media/image/av1_encode.cpp \
+              $(find src/media/encoder/av1 -name '*.cpp' | sort) \
+              src/media/encoder/bitstream/ep_nal.cpp \
+              build/ninja/libtermchart.a
+
+      - name: 构建语言桥（CAPI 含生成面 + JNI，三桥共用同一共享库）
+        run: |
+          cmake -S . -B build/nightly-bridges -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+                -DTERMCHART_BUILD_CAPI=ON -DTERMCHART_BUILD_CAPI_GENERATED=ON \
+                -DTERMCHART_BUILD_JAVA=ON -DTERMCHART_BUILD_TESTS=OFF \
+                -DTERMCHART_BUILD_EXAMPLES=OFF -DTERMCHART_BUILD_BENCH=OFF
+          cmake --build build/nightly-bridges --target termchart_capi termchart_jni -j 4
+
+      - name: 全库对拍矩阵 + 生成质量报告
+        run: python tools/nightly_quality.py --out-dir build/nightly
+
+      - name: 上传质量报告（JSON 供历史趋势，MD 可直接贴 issue）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-quality-${{ github.run_id }}
+          path: |
+            build/nightly/quality-report.md
+            build/nightly/quality-report.json
+          if-no-files-found: warn
+          retention-days: 90
