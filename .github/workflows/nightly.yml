@@ -42,8 +42,8 @@ jobs:
                 -Denable_tools=true -Denable_tests=false -Denable_examples=false \
                 -Denable_asm=false
           meson compile -C build/dav1d-build
-          build/dav1d-build/dav1d --version
-          echo "DAV1D_BIN=$PWD/build/dav1d-build/dav1d" >> "$GITHUB_ENV"
+          build/dav1d-build/tools/dav1d --version
+          echo "DAV1D_BIN=$PWD/build/dav1d-build/tools/dav1d" >> "$GITHUB_ENV"
 
       - name: 配置 + 构建（单测与 AV1 探针依赖 libtermchart.a）
         run: |
