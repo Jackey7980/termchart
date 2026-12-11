@@ -1,5 +1,5 @@
-        █ north  █ south  █ east  █ west                                
-                      ridgeline: overlapping density rows               
+        █ north  █ souridgeline: overlapping density rows               
+                                                                        
                                                                         
                                                                         
                ███                                          ███         

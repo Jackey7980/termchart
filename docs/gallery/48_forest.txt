@@ -1,5 +1,5 @@
-                                                                        
-         ┆          ·  forest plot: effect size per study       ┆       
+                       forest plot: effect size per study               
+         ┆          ·          ┆          ┆          ┆          ┆       
          ┆          ·          ┆   ───────◆────────  ┆          ┆       
          ┆          ·          ┆          ┆          ┆          ┆       
 study e  ┆          ·       ────────────────●────────────────   ┆       
