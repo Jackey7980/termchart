@@ -37,6 +37,14 @@ inline constexpr char32_t kSolidV = U'\u2502';   // │
 inline constexpr char32_t kDashedH = U'\u2504';  // ┄
 inline constexpr char32_t kDashedV = U'\u2506';  // ┆
 
+// 坐标轴角点与刻度钩同样有左右之分：左轴与 x 轴相交画 └，右轴相交画 ┘。
+// 方向必须由所在边决定，不能把 └ 当"通用角"复用（右轴会变成朝右连接）。
+inline constexpr char32_t kAxisCornerLeft = U'\u2514';   // └
+inline constexpr char32_t kAxisCornerRight = U'\u2518';  // ┘
+inline constexpr char32_t kAxisTickDown = U'\u2534';     // ┴
+inline constexpr char32_t kAxisTickRight = U'\u2524';    // ┤
+inline constexpr char32_t kAxisTickLeft = U'\u251c';     // ├
+
 class Sink {
 public:
     virtual ~Sink();

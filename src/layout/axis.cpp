@@ -1,6 +1,7 @@
 // axis.cpp —— 坐标轴绘制实现
 #include "termchart/layout/axis.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "internal.hpp"
@@ -30,12 +31,13 @@ void draw_x_impl(Sink& sink, const PlotArea& area, const std::vector<double>& ti
         sink.put(Point{x, y}, kTickDown, style);
         const bool has_label = labels != nullptr && i < labels->size() && !(*labels)[i].empty();
         const std::string txt = has_label ? (*labels)[i] : format_tick(t);
-        double start = align_start(x - static_cast<double>(txt.size()) / 2.0,
-                                   x + static_cast<double>(txt.size()) / 2.0, txt.size(),
+        const std::size_t cells = cell_width(txt);
+        double start = align_start(x - static_cast<double>(cells) / 2.0,
+                                   x + static_cast<double>(cells) / 2.0, cells,
                                    HAlign::Center);
         // 末刻度居中会越过右边界，落笔端按裁剪切掉尾部字符（"03-02 08:00" → "03-"）。
         // 越界时贴右边界右对齐——完整可读优先于严格居中。
-        const double max_start = inner.right() + 1.0 - static_cast<double>(txt.size());
+        const double max_start = inner.right() + 1.0 - static_cast<double>(cells);
         if (start > max_start) {
             start = max_start;
         }
@@ -80,11 +82,15 @@ void draw_axis_y(Sink& sink, const PlotArea& area, const std::vector<double>& ti
             sink.put(Point{x, y}, kTickRight, style);
         }
         const std::string txt = format_tick(t);
-        const double start = x - 1.0 - static_cast<double>(txt.size());
+        const double start = x - 1.0 - static_cast<double>(cell_width(txt));
         sink.text(Point{start, y}, txt, style);
     }
     if (!label.empty()) {
-        draw_axis_label(sink, label, inner, Side::Left, HAlign::Center, style);
+        std::size_t tick_width = 0;
+        for (double t : ticks) {
+            tick_width = std::max(tick_width, cell_width(format_tick(t)));
+        }
+        draw_axis_label(sink, label, inner, Side::Left, HAlign::Center, style, tick_width);
     }
 }
 
@@ -93,7 +99,8 @@ void draw_axis_y_right(Sink& sink, const PlotArea& area, const std::vector<doubl
     const Rect inner = area.inner_rect();
     const double x = inner.right();
     sink.line(Point{x, inner.y}, Point{x, inner.bottom()}, LineStyle::Solid, style);
-    sink.put(Point{x, inner.bottom()}, kCorner, style);
+    // 右轴在右下角与 x 轴相交：必须朝左连（┘），沿用左轴的 └ 会变成朝右连接。
+    sink.put(Point{x, inner.bottom()}, kCornerRight, style);
 
     for (double t : ticks) {
         const double y = area.y_scale().forward(t);
@@ -109,7 +116,11 @@ void draw_axis_y_right(Sink& sink, const PlotArea& area, const std::vector<doubl
         sink.text(Point{start, y}, txt, style);
     }
     if (!label.empty()) {
-        draw_axis_label(sink, label, inner, Side::Right, HAlign::Center, style);
+        std::size_t tick_width = 0;
+        for (double t : ticks) {
+            tick_width = std::max(tick_width, cell_width(format_tick(t)));
+        }
+        draw_axis_label(sink, label, inner, Side::Right, HAlign::Center, style, tick_width);
     }
 }
 

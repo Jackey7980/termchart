@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
+#include <string>
 
 #include "termchart/api/print.hpp"
 #include "termchart/canvas/canvas.hpp"
@@ -95,9 +96,12 @@ int main() {
 
     termchart::Style title;
     title.set_fg(termchart::Color::rgb(86, 197, 154)).set_attr(termchart::Attr::Bold);
-    termchart::layout::draw_title(canvas, "sin(x)", inner, termchart::layout::HAlign::Center, title);
-    termchart::layout::draw_axis_label(canvas, "x", inner, termchart::layout::Side::Bottom);
-    termchart::layout::draw_axis_label(canvas, "y", inner, termchart::layout::Side::Left);
+    // 标题占画布首行（Margin.top=1 留出的那行），不能画进 inner 首行覆盖曲线。
+    termchart::layout::draw_title(
+        canvas, "sin(x)", termchart::Rect{0.0, 0.0, static_cast<double>(kCanvasW), 1.0},
+        termchart::layout::HAlign::Center, title);
+    // 轴名已由 draw_axis_x/draw_axis_y 的 label 参数绘制（它们知道刻度宽度，
+    // 会把竖排的轴名放到刻度带之外），这里不再重复画一遍。
 
     blit(render_wave(area, termchart::Color::rgb(255, 175, 2)), canvas, inner);
 

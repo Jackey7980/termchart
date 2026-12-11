@@ -13,7 +13,7 @@ void draw_title(Sink& sink, std::string_view title, const Rect& rect, HAlign ali
     if (title.empty()) {
         return;
     }
-    const double start = align_start(rect.x, rect.right(), title.size(), align);
+    const double start = align_start(rect.x, rect.right(), cell_width(title), align);
     sink.text(Point{start, rect.y}, title, style);
 }
 

@@ -126,3 +126,25 @@ TEST_CASE("chart/bar: 空数据不绘制也不崩") {
     chart.draw({canvas});
     CHECK(count_nonblank(canvas) == 0);
 }
+
+TEST_CASE("chart/line: 标题在 Margin.top 首行，坐标轴整列无空格") {
+    canvas::Canvas canvas(80, 24);
+    LineChart chart;
+    chart.set_title("sine wave");
+    Series s;
+    s.name = "sin(x)";
+    for (int i = 0; i <= 80; ++i) {
+        const double x = static_cast<double>(i) / 8.0;
+        s.points.push_back(Point{x, std::sin(x)});
+    }
+    chart.add_series(std::move(s));
+    chart.draw({canvas});
+
+    bool title_in_row0 = false;
+    for (std::uint32_t x = 0; x < canvas.width(); ++x) {
+        if (canvas.at(x, 0).cp == U'w') title_in_row0 = true;  // "sine wave"，图例里没有 w
+    }
+    CHECK(title_in_row0);
+    CHECK(canvas.at(64, 21).cp != U'\u0020');  // 曾整列漏画的空格（x 轴线）
+    CHECK(canvas.at(64, 4).cp != U'\u0020');   // 网格横线同样漏过这一列
+}
