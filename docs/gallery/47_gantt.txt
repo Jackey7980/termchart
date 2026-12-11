@@ -1,5 +1,5 @@
-                                                                        
-        ██████████████     gantt: release plan (days)   ┆         ┆     
+                           gantt: release plan (days)                   
+        ██████████████     ┆         ┆        ┆         ┆         ┆     
 design           ┆         ┆         ┆        ┆         ┆         ┆     
                  ████████████████████████     ┆         ┆         ┆     
 implem           ┆         ┆         ┆        ┆         ┆         ┆     
