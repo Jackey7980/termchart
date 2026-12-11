@@ -137,6 +137,26 @@ TEST_CASE("canvas: draw_line 在格上连续无断口") {
     CHECK(drawn >= 10);
 }
 
+TEST_CASE("canvas: 水平/竖直线逐格连续，浮点采样不得漏列") {
+    // 71 列跨度曾因 8+71*(56/71)=63.99999999999999 下取整而漏掉第 64 列，
+    // 症状是坐标线/网格线某一列全是空格。
+    Canvas canvas(80, 24);
+    canvas.draw_line(Point{8.0, 21.0}, Point{79.0, 21.0}, U'\u2500');
+    for (std::uint32_t x = 8; x <= 79; ++x) {
+        CHECK(canvas.at(x, 21).cp == U'\u2500');
+    }
+    Canvas reverse(80, 24);
+    reverse.draw_line(Point{79.0, 21.0}, Point{8.0, 21.0}, U'\u2500');
+    for (std::uint32_t x = 8; x <= 79; ++x) {
+        CHECK(reverse.at(x, 21).cp == U'\u2500');
+    }
+    Canvas vertical(24, 30);
+    vertical.draw_line(Point{7.0, 2.0}, Point{7.0, 23.0}, U'\u2502');
+    for (std::uint32_t y = 2; y <= 23; ++y) {
+        CHECK(vertical.at(7, y).cp == U'\u2502');
+    }
+}
+
 TEST_CASE("canvas: draw_text 宽字符写主码点 + 续接格") {
     Canvas canvas(12, 1);
     canvas.draw_text(Point{0.0, 0.0}, "\u4e2d\u6587");

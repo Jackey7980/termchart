@@ -13,8 +13,8 @@ namespace termchart::layout {
 namespace {
 
 // 单项占宽：色块(1) + 间隔(1) + 名称 + 尾随间隙(2)。一行 k 项的总宽 = Σ - 2（去掉末项尾随）。
-constexpr double entry_width(const LegendEntry& e) noexcept {
-    return 1.0 + 1.0 + static_cast<double>(e.name.size()) + 2.0;
+double entry_width(const LegendEntry& e) noexcept {
+    return 1.0 + 1.0 + static_cast<double>(cell_width(e.name)) + 2.0;
 }
 
 // 在 (x, y) 处画一整行图例（内部不重新对齐，start 已由调用方算好）。
@@ -28,7 +28,7 @@ void draw_legend_row(Sink& sink, std::span<const LegendEntry> entries,
         sink.put(Point{x, y}, U'\u0020', base);
         x += 1.0;
         sink.text(Point{x, y}, e.name, base);
-        x += static_cast<double>(e.name.size());
+        x += static_cast<double>(cell_width(e.name));
         x += 2.0;
     }
 }
@@ -42,7 +42,7 @@ void draw_legend(Sink& sink, std::span<const LegendEntry> entries, const Rect& r
     }
     std::size_t total = 0;
     for (const auto& e : entries) {
-        total += 1 + 1 + e.name.size() + 2;
+        total += 1 + 1 + cell_width(e.name) + 2;
     }
     if (total > 0) {
         total -= 2;
@@ -56,7 +56,7 @@ void draw_legend(Sink& sink, std::span<const LegendEntry> entries, const Rect& r
         sink.put(Point{x, y}, U'\u0020', base);
         x += 1.0;
         sink.text(Point{x, y}, e.name, base);
-        x += static_cast<double>(e.name.size());
+        x += static_cast<double>(cell_width(e.name));
         x += 2.0;
     }
 }

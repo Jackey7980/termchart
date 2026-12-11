@@ -162,7 +162,7 @@ bool DepthChart::to_scene(scene::Scene& out, std::uint32_t width,
     draw_side(ask_price_, ask_qty_, options.ask);
 
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, area_.inner_rect());
+        draw_title_for(sink, title_, area_);
     }
     b.end_group(0);
     return true;

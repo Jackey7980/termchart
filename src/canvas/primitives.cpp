@@ -49,9 +49,34 @@ inline void append_unique(std::vector<uint64_t>& seen, std::vector<Point>& out,
 
 std::vector<Point> line_points(Point from, Point to) noexcept {
     std::vector<Point> out;
-    std::vector<uint64_t> seen;
+    // 轴对齐线段必须逐格步进：通用的 t 插值会做一次 "乘回去" 的浮点往返，
+    // 例如 8 + 71*(56/71) 变成 63.99999999999999，下取整后第 64 列被整列跳过
+    // （坐标轴、网格线、矩形边框都是水平/竖直线，症状是一列空格贯穿全图）。
     const double dx = to.x - from.x;
     const double dy = to.y - from.y;
+    if (dx == 0.0 || dy == 0.0) {
+        const std::int64_t x0 = static_cast<std::int64_t>(std::floor(from.x));
+        const std::int64_t y0 = static_cast<std::int64_t>(std::floor(from.y));
+        const std::int64_t x1 = static_cast<std::int64_t>(std::floor(to.x));
+        const std::int64_t y1 = static_cast<std::int64_t>(std::floor(to.y));
+        if (dx == 0.0) {
+            // 保序：调用方（graph 的 connect_cells）会丢掉 seg[0] 再接 seg[1..]，
+            // 若这里按 min→max 排序，反向线段会把点重新往回画。
+            const std::int64_t step = y1 >= y0 ? 1 : -1;
+            for (std::int64_t y = y0;; y += step) {
+                out.push_back(Point{static_cast<double>(x0), static_cast<double>(y)});
+                if (y == y1) break;
+            }
+        } else {
+            const std::int64_t step = x1 >= x0 ? 1 : -1;
+            for (std::int64_t x = x0;; x += step) {
+                out.push_back(Point{static_cast<double>(x), static_cast<double>(y0)});
+                if (x == x1) break;
+            }
+        }
+        return out;
+    }
+    std::vector<uint64_t> seen;
     const std::size_t steps = steps_for(dx, dy);
     if (steps <= 1) {
         // 退化成一点：直接落格，避免 0/0 产生 NaN。

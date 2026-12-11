@@ -106,7 +106,7 @@ void ScatterChart::draw(DrawContext ctx) {
 
     draw_legend_for(ctx.canvas, series_, area_, show_legend_ && ctx.draw_legend);
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, area_.inner_rect());
+        draw_title_for(ctx.canvas, title_, area_);
     }
 }
 
@@ -170,7 +170,7 @@ bool ScatterChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_
     b.end_group(0);
     draw_legend_for(sink, series_, area_, show_legend_);
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, inner);
+        draw_title_for(sink, title_, area_);
     }
     return true;
 }

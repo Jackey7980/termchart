@@ -136,7 +136,10 @@ void draw_line_chart(canvas::Canvas& cv, std::uint32_t w, std::uint32_t h) {
 
     Style title;
     title.set_fg(Color::rgb(120, 220, 255)).set_attr(Attr::Bold);
-    layout::draw_title(cv, "braille curves", inner, layout::HAlign::Center, title);
+    // 标题画在 Margin.top 留出的首行，不占 inner 首行的曲线。
+    layout::draw_title(cv, "braille curves",
+                       Rect{0.0, 0.0, static_cast<double>(w), 1.0},
+                       layout::HAlign::Center, title);
 
     // 三条正弦合成曲线，各自上色。
     const struct {

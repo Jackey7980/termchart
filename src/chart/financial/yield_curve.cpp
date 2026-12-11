@@ -97,7 +97,7 @@ void YieldCurveChart::draw(DrawContext ctx) {
 
     const Rect inner = area_.inner_rect();
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, inner);
+        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     (void)show_legend_;
 }
@@ -157,7 +157,7 @@ bool YieldCurveChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint
 
     const Rect inner = area_.inner_rect();
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, inner);
+        layout::draw_title(sink, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     return true;
 }

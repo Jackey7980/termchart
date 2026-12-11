@@ -59,7 +59,7 @@ void Treemap::draw(DrawContext ctx) {
                     static_cast<double>(ctx.canvas.height()) - m.top - m.bottom};
     slice(root_, area, ctx.canvas, options);
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, area);
+        layout::draw_title(ctx.canvas, title_, Rect{area.x, 0.0, area.w, 1.0});
     }
 }
 
@@ -112,7 +112,7 @@ bool Treemap::to_scene(scene::Scene& out, std::uint32_t width,
     b.begin_group(0);
     slice_scene(root_, area, sink, options);
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, area);
+        layout::draw_title(sink, title_, Rect{area.x, 0.0, area.w, 1.0});
     }
     b.end_group(0);
     return true;

@@ -91,7 +91,7 @@ void BubbleChart::draw(DrawContext ctx) {
                             layout::HAlign::Left);
     }
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, area_.inner_rect());
+        draw_title_for(ctx.canvas, title_, area_);
     }
 }
 
@@ -155,7 +155,7 @@ bool BubbleChart::to_scene(scene::Scene& out, std::uint32_t width,
                             layout::HAlign::Left);
     }
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, area_.inner_rect());
+        draw_title_for(sink, title_, area_);
     }
     return true;
 }

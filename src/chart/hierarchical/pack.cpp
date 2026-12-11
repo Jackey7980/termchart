@@ -159,7 +159,7 @@ bool PackChart::to_scene(scene::Scene& out, std::uint32_t width,
         }
     }
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, inner);
+        layout::draw_title(sink, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     b.end_group(0);
     return true;

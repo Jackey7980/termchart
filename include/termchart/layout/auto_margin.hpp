@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "termchart/export.hpp"
@@ -20,6 +21,10 @@ namespace termchart::layout {
 struct MarginInputs {
     std::uint32_t y_tick_label_width = 0;  // y 刻度标签最大显示宽度（列）
     std::uint32_t y_tick_label_gap = 1;    // 标签与轴线之间的空隙（列）
+    // 轴名同样占列，且左轴名与刻度标签处于同一侧：只按刻度宽度留白，标题一加行、
+    // 轴名一换宽就会挤进数据区。右轴名还需多留 1 列给它与轴线之间的空隙。
+    std::uint32_t y_axis_label_width = 0;
+    std::uint32_t right_axis_label_width = 0;
     std::uint32_t x_tick_label_height = 0;  // x 刻度标签占的行数（通常 1）
     std::uint32_t x_tick_label_gap = 1;     // 标签与轴线之间的空隙（行）
     // x 刻度标签最宽宽度：最右一个标签是**居中**在刻度上的，所以右侧只需预留一半。
@@ -38,7 +43,8 @@ struct MarginInputs {
 // base 里的其余字段（标题行数、图例宽度等）照常生效；标签相关的三个字段被覆盖。
 [[nodiscard]] TERMCHART_API Margin compute_margins_for(
     const std::vector<std::string>& y_tick_labels,
-    const std::vector<std::string>& x_tick_labels, const MarginInputs& base = {});
+    const std::vector<std::string>& x_tick_labels, const MarginInputs& base = {},
+    std::string_view y_axis_label = {}, std::string_view right_axis_label = {});
 
 }  // namespace termchart::layout
 
