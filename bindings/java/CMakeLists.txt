@@ -39,15 +39,17 @@ add_custom_target(termchart_java_classes ALL
 # 2) JNI 共享库。Windows 去 lib 前缀（System.loadLibrary 只查 termchart_jni.dll）。
 # 直接把 capi.cpp 编进来 + 链静态 termchart：单 DLL 自包含（与 gui_jni 同模式），
 # 不在运行期依赖 libtermchart_capi.dll（否则 JVM 的 java.library.path 还得带上 capi 目录）。
+# Generated.java 始终暴露 3018 个 tc_gen_* native 方法，TermchartSmoke 也会调用它们；
+# 因此这一对 JNI 包装 + 生成面实现必须**无条件**一起编进自包含 DLL。
+# 不能跟随 TERMCHART_BUILD_CAPI_GENERATED 开关：那个开关只控制 capi 共享库/Python
+# 是否导出生成面，JNI 单独 omission 会先链接出 0 字节 DLL，再在 JVM 调用时抛
+# UnsatisfiedLinkError（本机曾把 DLL 加载失败误判为架构不匹配）。
 set(_tc_jni_sources
     src/termchart_jni.cpp
     src/termchart_generated_jni.cpp
+    "${CMAKE_SOURCE_DIR}/libs/capi/src/capi_generated.cpp"
     "${CMAKE_SOURCE_DIR}/libs/capi/src/capi.cpp"
     "${TC_JNI_GEN_DIR}/Termchart.h")
-# 生成面与同一 CAPI 共享库同源：开了开关才把 3018 个 tc_gen_* 编进 JNI 库。
-if(TERMCHART_BUILD_CAPI_GENERATED)
-    list(APPEND _tc_jni_sources "${CMAKE_SOURCE_DIR}/libs/capi/src/capi_generated.cpp")
-endif()
 add_library(termchart_jni SHARED ${_tc_jni_sources})
 add_dependencies(termchart_jni termchart_java_classes)
 set_target_properties(termchart_jni PROPERTIES OUTPUT_NAME termchart_jni)

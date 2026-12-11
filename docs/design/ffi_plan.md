@@ -112,9 +112,15 @@ Windows + libclang 18.1.1 上做**：AST 是目标平台相关的（同一个 `s
 | Java | `bindings/java/Generated.java` + `src/termchart_generated_jni.cpp` | `javac -h` 编译 native 方法声明，JNI 转发（`jlong` 传指针、`String` 传 `const char*`） |
 
 `TERMCHART_BUILD_CAPI_GENERATED=ON` 时，生成面 `capi_generated.cpp` 与手写面
-`capi.cpp` 一起编进**同一个** `termchart_capi` 共享库（Java 的 JNI 库同理），所以三个
-桥解析到的是同一套 `tc_*` / `tc_gen_*` 符号，不是各写一遍的私有 FFI。默认 OFF 时
-共享库只有手写面，桥的高层 API 照常工作；显式访问 `tc_gen_*` 会失败（fail-loud）。
+`capi.cpp` 一起编进**同一个** `termchart_capi` 共享库，所以三个桥解析到的是同一套
+`tc_*` / `tc_gen_*` 符号，不是各写一遍的私有 FFI。默认 OFF 时该共享库只有手写面，
+Python/Rust 的高层 API 照常工作；显式访问 `tc_gen_*` 会失败（fail-loud）。
+
+Java 是例外：`Generated.java` 静态声明了全部 3018 个 native 方法，`TermchartSmoke`
+也刻意调用其中一个桩（期望返回 7 = `TC_ERR_UNSUPPORTED`）来守"同一 CABI"。因此
+`bindings/java` 的 JNI 库**无条件**把 `capi_generated.cpp` 与
+`termchart_generated_jni.cpp` 一起编进自包含 DLL，不跟随该开关；否则链接出 0 字节
+DLL，JVM 加载即报 "不是有效的 Win32 应用程序"。
 
 `check_generated` 护栏跑 `gen_bindings.py --check` 守住四份产物不过期；CI 的
 `capi-generated` 作业再验证三件事：CABI 能在 gcc 下编译、三个桥各自从该库调通
