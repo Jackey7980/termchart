@@ -1,5 +1,5 @@
-        cpu                 mem                  io                   ne
-        •        parallel coordinates: six hosts x four metrics      •• 
+        cpu      parallel coordinates: six hosts x four metrics       ne
+        •                 ••••                  •••                  •• 
         ••             •••••│•••               • │ •                • • 
         │ ••        •••••   │  •••           ••  │  ••            ••••│ 
         │   •    ••••       │    •••        •  •••••  •          •••  │ 
