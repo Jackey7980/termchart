@@ -28,10 +28,20 @@ jobs:
       - name: 真解码器与图像工具
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg dav1d-tools
+          sudo apt-get install -y ffmpeg meson ninja-build
           pip install pillow
           ffmpeg -hide_banner -version | head -1
-          dav1d --version | head -1
+
+      # Ubuntu runner 的 apt 源不一定有 dav1d CLI（dav1d-tools 包在 noble 上
+      # Unable to locate），从上游源码编一个，保证"真解码器"不是空话。
+      - name: 从源码编译 dav1d CLI（AV1 阶段八对拍用）
+        run: |
+          git clone --depth 1 https://code.videolan.org/videolan/dav1d.git build/dav1d-src
+          meson setup build/dav1d-build build/dav1d-src --buildtype release \
+                -Denable_tools=true -Denable_tests=false -Denable_examples=false
+          meson compile -C build/dav1d-build
+          build/dav1d-build/dav1d --version
+          echo "DAV1D_BIN=$PWD/build/dav1d-build/dav1d" >> "$GITHUB_ENV"
 
       - name: 配置 + 构建（单测与 AV1 探针依赖 libtermchart.a）
         run: |
