@@ -116,7 +116,10 @@ void LineChart::draw(DrawContext ctx) {
 
     draw_legend_for(ctx.canvas, series_, area_, show_legend_ && ctx.draw_legend);
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, area_.inner_rect());
+        // 标题走 Margin.top 预留的那一行，不能画进 inner 首行盖掉数据/网格。
+        const Rect inner = area_.inner_rect();
+        layout::draw_title(ctx.canvas, title_,
+                           Rect{inner.x, 0.0, inner.w, 1.0});
     }
 }
 
@@ -202,7 +205,9 @@ bool LineChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t h
 
     draw_legend_for(sink, series_, area_, show_legend_);
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, area_.inner_rect());
+        // 与 draw() 同一口径：标题在 Margin.top 那一行，to_scene 不能另算一套。
+        const Rect inner = area_.inner_rect();
+        layout::draw_title(sink, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     return true;
 }

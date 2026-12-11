@@ -135,10 +135,11 @@ void draw_line_chart(termchart::canvas::Canvas& cv, std::uint32_t w,
     termchart::layout::draw_axis_y(cv, area, yt, "y", axis);
     termchart::Style title;
     title.set_fg(termchart::Color::rgb(120, 220, 255)).set_attr(termchart::Attr::Bold);
-    termchart::layout::draw_title(cv, "line: sin & cos", inner,
+    // 标题画在 Margin.top 留出的首行，不占 inner 首行的曲线。
+    termchart::layout::draw_title(cv, "line: sin & cos",
+                                  termchart::Rect{0.0, 0.0, static_cast<double>(w), 1.0},
                                   termchart::layout::HAlign::Center, title);
-    termchart::layout::draw_axis_label(cv, "x", inner, termchart::layout::Side::Bottom);
-    termchart::layout::draw_axis_label(cv, "y", inner, termchart::layout::Side::Left);
+    // 轴名由 draw_axis_x/draw_axis_y 统一绘制（带刻度宽度，竖排在刻度带之外）。
 
     blit_curve(cv, render_curve(area, std::sin, termchart::Color::rgb(86, 197, 154)),
                inner);

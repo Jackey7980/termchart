@@ -1,36 +1,74 @@
 // label.cpp —— 轴名标签实现
 #include "termchart/layout/label.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 #include "internal.hpp"
 #include "termchart/canvas/canvas.hpp"
 #include "termchart/layout/canvas_sink.hpp"
 #include "termchart/layout/sink.hpp"
+#include "termchart/util/utf8.hpp"
 
 namespace termchart::layout {
+namespace {
+
+struct Glyph {
+    std::string bytes;
+    std::size_t width;
+};
+
+// 按码点切开轴名（组合记号并回前一个码点，不单独占行），供竖排使用。
+std::vector<Glyph> glyphs_of(std::string_view text) {
+    std::vector<Glyph> out;
+    for (std::size_t pos = 0; pos < text.size();) {
+        const util::Utf8Decode d = util::decode(text, pos);
+        if (d.consumed <= 0) break;
+        pos += static_cast<std::size_t>(d.consumed);
+        std::string bytes = util::to_utf8(d.cp);
+        const int width = util::codepoint_width(d.cp);
+        if (width == 0 && !out.empty()) {
+            out.back().bytes += bytes;
+            continue;
+        }
+        out.push_back(Glyph{std::move(bytes), static_cast<std::size_t>(width > 0 ? width : 1)});
+    }
+    return out;
+}
+
+}  // namespace
 
 void draw_axis_label(Sink& sink, std::string_view text, const Rect& rect, Side side,
-                     HAlign halign, const Style& style) {
+                     HAlign halign, const Style& style, std::size_t tick_width) {
     if (text.empty()) {
         return;
     }
+    const std::size_t cells = cell_width(text);
+    const double mid_y = (rect.y + rect.bottom()) / 2.0;
     switch (side) {
         case Side::Bottom: {
-            const double start = align_start(rect.x, rect.right(), text.size(), halign);
+            const double start = align_start(rect.x, rect.right(), cells, halign);
             sink.text(Point{start, rect.bottom() + 2.0}, text, style);
             break;
         }
-        case Side::Left: {
-            const double start = rect.x - 1.0 - static_cast<double>(text.size());
-            sink.text(Point{start, rect.bottom() - 1.0}, text, style);
-            break;
-        }
+        case Side::Left:
         case Side::Right: {
-            // 右轴名：贴在 inner 右边之外，垂直居中于整条轴。
-            const double mid_y = (rect.y + rect.bottom()) / 2.0;
-            const double start = align_start(rect.right() + 2.0,
-                                             rect.right() + 2.0 + static_cast<double>(text.size()),
-                                             text.size(), halign);
-            sink.text(Point{start, mid_y}, text, style);
+            // 竖排在刻度带之外并留 1 列空隙：左轴名右沿 = x-3-tick_width，
+            // 右轴名左沿 = right+3+tick_width。只留 1 列时 "10" 这类双字符刻度
+            // 会和轴名贴在一起（"v10"），看着像被压成一行。
+            const std::vector<Glyph> glyphs = glyphs_of(text);
+            if (glyphs.empty()) break;
+            std::size_t max_width = 1;
+            for (const Glyph& g : glyphs) max_width = std::max(max_width, g.width);
+            const double top = std::floor(mid_y - static_cast<double>(glyphs.size() - 1) / 2.0 + 0.5);
+            const double col =
+                side == Side::Left
+                    ? rect.x - 3.0 - static_cast<double>(tick_width) -
+                          static_cast<double>(max_width - 1)
+                    : rect.right() + 3.0 + static_cast<double>(tick_width);
+            for (std::size_t i = 0; i < glyphs.size(); ++i) {
+                sink.text(Point{col, top + static_cast<double>(i)}, glyphs[i].bytes, style);
+            }
             break;
         }
         case Side::Top:
@@ -39,9 +77,9 @@ void draw_axis_label(Sink& sink, std::string_view text, const Rect& rect, Side s
 }
 
 void draw_axis_label(canvas::Canvas& canvas, std::string_view text, const Rect& rect, Side side,
-                     HAlign halign, const Style& style) {
+                     HAlign halign, const Style& style, std::size_t tick_width) {
     CanvasSink sink(canvas);
-    draw_axis_label(sink, text, rect, side, halign, style);
+    draw_axis_label(sink, text, rect, side, halign, style, tick_width);
 }
 
 namespace {

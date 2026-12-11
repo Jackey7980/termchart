@@ -19,6 +19,8 @@ include(Sanitizers)
 include(TermchartAbiVersion)
 include(FindTermchartDeps)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # 生成 compile_commands.json，供 clangd / Bear / clang-tidy 用
+
 # 静态优先：v0.1 只承诺源码级与静态库使用（见 ABI_POLICY.md）。
 if(TERMCHART_BUILD_SHARED)
     set(BUILD_SHARED_LIBS ON)

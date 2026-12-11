@@ -8,6 +8,7 @@
 #include "termchart/layout/canvas_sink.hpp"
 #include "termchart/layout/legend.hpp"
 #include "termchart/layout/sink.hpp"
+#include "termchart/layout/title.hpp"
 #include "termchart/scale/auto_domain.hpp"
 #include "termchart/util/math.hpp"
 
@@ -169,6 +170,18 @@ void draw_legend_for(canvas::Canvas& canvas, const std::vector<Series>& series,
                      const layout::PlotArea& area, bool show) {
     layout::CanvasSink sink(canvas);
     draw_legend_for(sink, series, area, show);
+}
+
+void draw_title_for(layout::Sink& sink, std::string_view title,
+                    const layout::PlotArea& area) {
+    const Rect inner = area.inner_rect();
+    layout::draw_title(sink, title, Rect{inner.x, 0.0, inner.w, 1.0});
+}
+
+void draw_title_for(canvas::Canvas& canvas, std::string_view title,
+                    const layout::PlotArea& area) {
+    layout::CanvasSink sink(canvas);
+    draw_title_for(sink, title, area);
 }
 
 }  // namespace termchart::chart

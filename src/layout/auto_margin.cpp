@@ -30,9 +30,10 @@ double widest(const std::vector<std::string>& labels) noexcept {
 Margin compute_margins(const MarginInputs& inputs) noexcept {
     const double padding = inputs.padding > 0.0 ? inputs.padding : 0.0;
 
+    const double widest_left = std::max(inputs.y_tick_label_width, inputs.y_axis_label_width);
     const double left =
-        padding + static_cast<double>(inputs.y_tick_label_width) +
-        (inputs.y_tick_label_width > 0 ? static_cast<double>(inputs.y_tick_label_gap) : 0.0);
+        padding + static_cast<double>(widest_left) +
+        (widest_left > 0 ? static_cast<double>(inputs.y_tick_label_gap) : 0.0);
 
     const double bottom =
         padding + static_cast<double>(inputs.x_tick_label_height) +
@@ -52,7 +53,12 @@ Margin compute_margins(const MarginInputs& inputs) noexcept {
             ? static_cast<double>(inputs.legend_width) +
                   static_cast<double>(inputs.legend_gap)
             : 0.0;
-    const double right = padding + std::max(half_last_x_label, legend);
+    // 右轴名起点是 inner.right()+3（2 列空隙 + 轴名自身），必须连空隙一起预留。
+    const double right_axis =
+        inputs.right_axis_label_width > 0
+            ? static_cast<double>(inputs.right_axis_label_width) + 3.0
+            : 0.0;
+    const double right = padding + std::max({half_last_x_label, legend, right_axis});
 
     Margin margin;
     margin.left = ceil_cells(left);
@@ -64,12 +70,17 @@ Margin compute_margins(const MarginInputs& inputs) noexcept {
 
 Margin compute_margins_for(const std::vector<std::string>& y_tick_labels,
                            const std::vector<std::string>& x_tick_labels,
-                           const MarginInputs& base) {
+                           const MarginInputs& base, std::string_view y_axis_label,
+                           std::string_view right_axis_label) {
     MarginInputs inputs = base;
     inputs.y_tick_label_width = static_cast<std::uint32_t>(
         std::max(0.0, widest(y_tick_labels)));
     inputs.x_tick_label_width =
         static_cast<std::uint32_t>(std::max(0.0, widest(x_tick_labels)));
+    inputs.y_axis_label_width =
+        static_cast<std::uint32_t>(std::max(0, util::display_width(y_axis_label)));
+    inputs.right_axis_label_width =
+        static_cast<std::uint32_t>(std::max(0, util::display_width(right_axis_label)));
     // x 刻度标签只要有内容，就至少占一行（调用方若显式给了行数则以它为准）。
     if (!x_tick_labels.empty() && inputs.x_tick_label_height == 0) {
         inputs.x_tick_label_height = 1;

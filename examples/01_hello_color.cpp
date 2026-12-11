@@ -21,7 +21,7 @@ termchart::CellBuffer build_buffer(termchart::ColorDepth depth) {
     termchart::CellBuffer buffer(24, 2);
 
     termchart::Style banner;
-    banner.set_fg(termchart::Color::rgb(86, 197, 154)).set_attr(termchart::Attr::Bold);
+    banner.set_fg(termchart::Color::rgb(32, 161, 112)).set_attr(termchart::Attr::Bold);
     const std::string first = "termchart v0.1";
     for (std::size_t i = 0; i < first.size(); ++i) {
         buffer.at(static_cast<std::uint32_t>(i), 0) =
@@ -64,6 +64,7 @@ int main() {
     const termchart::CellBuffer buffer = build_buffer(terminal.caps().color_depth);
     termchart::render::Renderer renderer(terminal.caps().color_depth);
     const std::string bytes = renderer.render(buffer);
+
 
     if (const termchart::Status written = termchart::api::write_stdout(bytes);
         written != termchart::ErrorCode::Ok) {

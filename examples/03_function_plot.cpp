@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
+#include <string>
 
 #include "termchart/api/print.hpp"
 #include "termchart/canvas/canvas.hpp"
@@ -24,11 +25,10 @@
 #include "termchart/render/renderer.hpp"
 #include "termchart/scale/ticks.hpp"
 #include "termchart/term/terminal.hpp"
+#include "termchart/term/size.hpp"
 
 namespace {
 
-constexpr std::uint32_t kCanvasW = 80;
-constexpr std::uint32_t kCanvasH = 26;
 constexpr double kXMax = 6.28318530717958647692 * 2.0;  // 两个周期
 constexpr char32_t kBrailleBlank = U'\u2800';            // 盲文熄灭格码点
 
@@ -77,6 +77,13 @@ int main() {
         return 1;
     }
 
+    // 自适应终端可视区：宽度占满，高度留 1 行给返回后的命令行提示符。
+    const termchart::term::TerminalSize size = terminal.size();
+    const std::uint32_t kCanvasW =
+        size.valid() ? static_cast<std::uint32_t>(size.cols) : 80u;
+    const std::uint32_t kCanvasH =
+        (size.valid() && size.rows > 6u) ? static_cast<std::uint32_t>(size.rows) - 1u : 24u;
+
     termchart::layout::PlotArea area(kCanvasW, kCanvasH, termchart::layout::Margin{}, 0.0, kXMax,
                                      -1.2, 1.2);
     termchart::canvas::Canvas canvas(kCanvasW, kCanvasH);
@@ -92,7 +99,7 @@ int main() {
     termchart::layout::draw_axis_y(canvas, area, yticks, "y", axis);
 
     termchart::Style title;
-    title.set_fg(termchart::Color::rgb(143, 165, 190)).set_attr(termchart::Attr::Bold);
+    title.set_fg(termchart::Color::rgb(143, 165, 190)).set_attrs(termchart::Attr::Bold | termchart::Attr::Italic);
     termchart::layout::draw_title(
         canvas, "sin(x) & cos(x)",
         termchart::Rect{0.0, 0.0, static_cast<double>(kCanvasW), 1.0},
@@ -108,7 +115,7 @@ int main() {
         termchart::Rect{46.0, 0.0, 30.0, 1.0},
         termchart::layout::HAlign::Right);
 
-    blit(render_curve(area, [](double x) { return std::sin(x); },
+    blit(render_curve(area, [](double x) { return std::sin(x) / (1.0 + std::abs(x)); },
                       termchart::Color::rgb(86, 197, 154)),
          canvas, inner);
     blit(render_curve(area, [](double x) { return std::cos(x); },
@@ -119,6 +126,7 @@ int main() {
     const std::string bytes = renderer.render_full(canvas.to_buffer());
     if (termchart::api::write_stdout(bytes) != termchart::ErrorCode::Ok) return 1;
     if (termchart::api::write_stdout("\n") != termchart::ErrorCode::Ok) return 1;
+    if (termchart::api::write_stdout(std::to_string(size.cols) + std::to_string(size.rows) + "\n") != termchart::ErrorCode::Ok) return 1;
     (void)termchart::api::flush_stdout();
     return terminal.leave() == termchart::ErrorCode::Ok ? 0 : 1;
 }

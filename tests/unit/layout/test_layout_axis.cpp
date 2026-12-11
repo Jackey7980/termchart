@@ -5,8 +5,10 @@
 
 #include "termchart/canvas/canvas.hpp"
 #include "termchart/core/point.hpp"
+#include "termchart/layout/auto_margin.hpp"
 #include "termchart/layout/axis.hpp"
 #include "termchart/layout/box.hpp"
+#include "termchart/layout/label.hpp"
 #include "termchart/layout/layout.hpp"
 #include "termchart/layout/title.hpp"
 #include "termchart/scale/linear.hpp"
@@ -90,6 +92,72 @@ TEST_CASE("layout: 标题居中绘制") {
         }
     }
     CHECK(wrote);
+}
+
+TEST_CASE("layout: 右轴与 x 轴的连接角朝左") {
+    canvas::Canvas canvas(40, 12);
+    const PlotArea area(40.0, 12.0, Margin{1, 1, 3, 8}, 0.0, 10.0, 0.0, 1.0);
+    const std::vector<double> xticks = scale::ticks_for(area.x_scale());
+    const std::vector<double> yticks = scale::ticks_for(area.y_scale());
+    draw_axis_x(canvas, area, xticks);
+    draw_axis_y_right(canvas, area, yticks);
+
+    // inner.right()=39；右轴底端必须是 ┘，沿用 └ 会画成朝右连接。
+    CHECK(canvas.at(39, 9).cp == U'\u2518');
+    // 右轴刻度钩朝左（├），不能跟着左轴用 ┤。
+    CHECK(canvas.at(39, 5).cp == U'\u251c');
+    CHECK(canvas.at(39, 6).cp == U'\u2502');
+}
+
+TEST_CASE("layout: 轴名竖排且按显示宽度定位") {
+    canvas::Canvas canvas(40, 12);
+    const Rect inner{10.0, 1.0, 20.0, 8.0};  // bottom=9，中线=5
+    draw_axis_label(canvas, "数值", inner, Side::Left);
+    // 无刻度时：列 = x-3-(max_width-1) = 10-3-1 = 6；两字竖排在 5、6 行。
+    CHECK(canvas.at(6, 5).cp == U'数');
+    CHECK(canvas.at(6, 6).cp == U'值');
+    CHECK(canvas.at(5, 5).cp == U'\u0020');  // 不再横排挤进刻度带
+
+    canvas::Canvas canvas2(40, 12);
+    draw_title(canvas2, "中文", Rect{0, 0, 40, 1}, HAlign::Center);
+    CHECK(canvas2.at(18, 0).cp == U'中');  // (41-4)/2=18，按字节数会算成 37
+}
+
+TEST_CASE("layout: y 轴名不覆盖 y=0 的刻度标签") {
+    canvas::Canvas canvas(40, 12);
+    const PlotArea area(40.0, 12.0, Margin{1, 1, 3, 8}, 0.0, 10.0, -1.0, 1.0);
+    const std::vector<double> yticks = scale::ticks_for(area.y_scale());
+    draw_axis_y(canvas, area, yticks, "y");
+
+    // y=0 落在第 5 行，刻度 "0" 右对齐到 x-2=6；轴名竖排在刻度带左侧 x-3-4=1。
+    CHECK(canvas.at(6, 5).cp == U'0');
+    CHECK(canvas.at(1, 5).cp == U'y');
+    CHECK(canvas.at(5, 5).cp == U'\u0020');
+
+    // 中文轴名同样竖排在刻度带之外：宽字符占 2 列，起点 x-3-4-(2-1)=0。
+    canvas::Canvas cn(40, 12);
+    draw_axis_y(cn, area, yticks, "数值");
+    CHECK(cn.at(0, 5).cp == U'数');
+    CHECK(cn.at(0, 6).cp == U'值');
+    CHECK(cn.at(6, 5).cp == U'0');
+
+    // 右轴同理：轴名在 right+3+tick_width 之后，不压刻度数字。
+    canvas::Canvas right(40, 12);
+    const PlotArea right_area(40.0, 12.0, Margin{1, 8, 3, 8}, 0.0, 10.0, -1.0, 1.0);
+    draw_axis_y_right(right, right_area, yticks, "值");
+    CHECK(right.at(39, 5).cp == U'值');  // inner.right()=32，32+3+4=39
+    CHECK(right.at(33, 5).cp == U'0');
+}
+
+TEST_CASE("layout: 自动留白为轴名预留列") {
+    MarginInputs in;
+    in.y_tick_label_width = 3;
+    in.y_axis_label_width = 6;
+    CHECK(compute_margins(in).left == doctest::Approx(8.0));  // padding 1 + 6 + gap 1
+
+    const Margin m = compute_margins_for({"1", "2", "3"}, {"0", "1"}, {}, "数值");
+    CHECK(m.left == doctest::Approx(6.0));  // 轴名 4 列 > 刻度 1 列
+    CHECK(compute_margins_for({}, {}, {}, {}, "数值").right == doctest::Approx(8.0));
 }
 
 }  // namespace

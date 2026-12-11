@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -66,6 +67,13 @@ void draw_legend_for(canvas::Canvas& canvas, const std::vector<Series>& series,
 // Sink 版：图例的排布（间距、起始列、色块字形）只有一份，落笔交给 sink。
 void draw_legend_for(layout::Sink& sink, const std::vector<Series>& series,
                      const layout::PlotArea& area, bool show);
+
+// 标题统一画在 Margin.top 预留的首行，而不是 inner 首行（那样会盖住数据/网格）。
+// draw() 与 to_scene() 共用这一个入口，两个通路不可能算出不同的标题行。
+void draw_title_for(canvas::Canvas& canvas, std::string_view title,
+                    const layout::PlotArea& area);
+void draw_title_for(layout::Sink& sink, std::string_view title,
+                    const layout::PlotArea& area);
 
 // "哪一组数据画到几成"：Scene 里的组 id ↔ 进度。
 // 它是 Chart 与 `apply_animation`（见 chart/scene_animation.hpp）之间的桥：

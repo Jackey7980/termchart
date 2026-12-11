@@ -208,7 +208,7 @@ void HeatmapChart::draw(DrawContext ctx) {
         draw_colorbar(ctx.canvas, inner, kind_, name_);
     }
     if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, inner);
+        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
 }
 
@@ -310,7 +310,7 @@ bool HeatmapChart::to_scene(scene::Scene& out, std::uint32_t width,
         draw_colorbar(sink, inner, kind_, name_);
     }
     if (!title_.empty()) {
-        layout::draw_title(sink, title_, inner);
+        layout::draw_title(sink, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     b.end_group(0);
     return true;
