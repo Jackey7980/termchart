@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **564 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **675 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -15,10 +15,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | app | ? | 9 |
 | autoviz | ? | 10 |
 | backend | ? | 16 |
-| canvas | ? | 8 |
-| chart | ? | 83 |
-| chart3d | ? | 4 |
-| chart4d | ? | 2 |
+| canvas | ? | 9 |
+| chart | ? | 89 |
 | data | ? | 50 |
 | detail | L-1 | 9 |
 | document | ? | 4 |
@@ -28,8 +26,6 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | gui | ? | 4 |
 | interaction | ? | 22 |
 | layout | ? | 14 |
-| math3d | ? | 3 |
-| math4d | ? | 3 |
 | media | ? | 23 |
 | network | ? | 5 |
 | plugin | ? | 5 |
@@ -42,7 +38,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | text_shaping | ? | 9 |
 | widget | ? | 29 |
 | core | L0 | 13 |
-| math | L1 | 45 |
+| math | L1 | 161 |
 | util | L1 | 18 |
 | color | L2 | 12 |
 | io | L2 | 10 |
@@ -110,7 +106,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 >
 > 使用限制（结构文档 5.3）：仅供**外部用户**一行拉齐数学能力，库内部代码禁止
 > include 本头——内部一律精确 include 具体子头，否则任何一次编译都要展开整层，
-> 编译期成本会退化成"核弹"。同理，math3d(3) / math4d(3) / data(4) 不在此聚合，
+> 编译期成本会退化成"核弹"。同理，spatial3d/spatial4d 在 math 内，聚合只到 math/ 一级；data(4) 不在此聚合，
 > 它们层号高于 math(1)，聚合进来会让本头反向依赖上层。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -714,6 +710,24 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class ClipRegion`
 
+### `canvas/connector.hpp`
+
+> connector.hpp —— 折线在字符网格上的三种落笔方式
+>
+> 字符网格的斜线只能靠 `╱` / `╲` 逐格拼，45° 附近还能看，稍有偏差就成了
+> 一长串台阶（状态机的 "reset" 边、地铁图的斜向线路都是这样）。这里把"一条
+> 折线怎么变成像素"从各个图里抽出来，统一提供三种分辨率：
+>
+> Glyph      —— 一个字符一格（`─ │ ╱ ╲`），最省空间，拐角能合成 `┌┐└┘`
+> Braille    —— 2×4 盲文子像素，斜率任意都平滑，线看起来最细最直
+> HalfBlock  —— 1×2 半块（`▀ ▄ █`），纵向分辨率翻倍，笔画比方块更粗
+>
+> 三种模式下**轴对齐段一律仍用字符**（`─` / `│` 合成拐角），只有真正的斜段
+> 才进子像素层——否则一条横线会被画成一排盲文点，反而比原来更难看。
+
+- `enum class ConnectorStyle`
+- `class TERMCHART_API ConnectorLayer`
+
 ### `canvas/fill.hpp`
 
 > fill.hpp —— 多边形扫描线填充（含纵向超采样）
@@ -1062,6 +1076,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `layout::PlotArea make_area(std::uint32_t width, std::uint32_t height, const layout::Margin& margin, double xmin, double xmax, double ymin, double ymax, bool auto_domain, bool include_zero, std::optional<scale::Domain> y_override = std::nullopt)`
 - `void draw_legend_for(canvas::Canvas& canvas, const std::vector<Series>& series, const layout::PlotArea& area, bool show)`
 - `void draw_legend_for(layout::Sink& sink, const std::vector<Series>& series, const layout::PlotArea& area, bool show)`
+- `void draw_title_for(canvas::Canvas& canvas, std::string_view title, const layout::PlotArea& area)`
+- `void draw_title_for(layout::Sink& sink, std::string_view title, const layout::PlotArea& area)`
 - `struct GroupProgress`
 - `class Chart`
 
@@ -1596,6 +1612,82 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Canvas`
 - `class Sparkline`
 
+### `chart/spatial3d/common.hpp`
+
+> common.hpp —— chart/spatial3d 共享的 3D 着色/取景辅助（header-only）
+>
+> scatter3d 与 surface3d 都用得到：深度→颜色着色（shade）与按包围盒自动取景
+> （make_camera）。抽到独立头，保证 scatter.hpp / surface.hpp 都能独立 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `chart/spatial3d/projector.hpp`
+
+> projector.hpp —— chart/spatial3d 的投影缝：3D 世界坐标 → 画布坐标的多态接口
+>
+> 为什么抽接口：scatter3d / surface3d 原先直接持有 spatial3d::Camera（Mat4
+> 视图×投影），把"怎么看"焊死在"画什么"里。抽 IProjector 之后：
+> * Projector3D：Camera 的薄封装（默认实现，行为逐字节不变）；
+> * Projector4D：4D→3D 投影产出 Vec3 序列，再经本接口完成 3D→2D——
+> 两阶段各自可替换，scatter/surface 与 chart/spatial4d 都不用改；
+> * 其他投影算法（正交 / 弱透视 / 自定义相机）同样只实现本接口即可注入。
+>
+> 注入方式：scatter3d / surface3d 的可选尾参数 `projector`，nullptr =
+> 按 opts 的 azimuth/elevation/fovy 现算 Projector3D（既有调用方零改动，
+> opts 里的视角参数在注入投影器时被忽略——视图归投影器所有）。
+
+- `class TERMCHART_API IProjector`
+- `class TERMCHART_API Projector3D final : public IProjector`
+
+### `chart/spatial3d/scatter.hpp`
+
+> scatter.hpp —— 3D 散点图：把三维点云投影成 Scene（header-only）
+>
+> 不做终端专属渲染：产出的是与 2D 图表同构的 scene::Scene，交给已有的
+> render_scene → Canvas → Renderer 管线，复用 braille/halfblock 光栅化。深度只用于
+> 着色（近亮远暗），立体感由此而来，无需自造 z-buffer。
+
+- `struct Scatter3dOpts`
+
+### `chart/spatial3d/surface.hpp`
+
+> surface.hpp —— 3D 曲面/网格图：把 z=f(x,y) 投影成 Scene 线框（header-only）
+>
+> 与 scatter 同构：只产出 scene::Scene，复用现有终端光栅管线。曲面以**线框**呈现
+> （每行/每列相邻的网格点连线），连线颜色按平均深度着色；这也是 3D 曲面最易辨识、
+> 最稳的画法，避免在终端上赌多边形填充的清晰度。
+
+- `struct Surface3dOpts`
+
+### `chart/spatial4d/projector.hpp`
+
+> projector.hpp —— 4D 投影器：实现 chart::spatial3d::IProjector，串起两阶段 4D→2D
+>
+> 数据流（用户口径："Vec4 -> Projector4D -> Vec3 -> Projector3D -> Vec2"）：
+> 阶段一（math::spatial4d，本类持有）：Vec4 经 4D 旋转（6 平面组合）→ 透视除以 W → Vec3；
+> 阶段二（内层 IProjector，通常是 chart::spatial3d::Projector3D）：Vec3 → 画布 Projected。
+> 两个阶段各自可替换：换旋转/换 4D 相机只动阶段一；换 3D 视图（正交、弱透视、
+> 自定义轨道相机）只换内层 IProjector。
+>
+> 为什么继承 IProjector 却又多一个 Vec4 入口：IProjector::project 的入参是
+> Vec3（3D 缝），4D 点无法穿过它。故本类：
+> * project(const Vec4&, ...) —— 真正的两阶段 4D 入口（线框/超立方体走这条）；
+> * 覆写 project(const Vec3&, ...) —— 满足 IProjector：喂 3D 点时等价于内层
+> 投影器（4D 旋转/透视不参与），使本类也能直接插进 scatter3d/surface3d。
+
+- `class TERMCHART_API Projector4D final : public spatial3d::IProjector`
+
+### `chart/spatial4d/wire.hpp`
+
+> wire.hpp —— 4D 线框/点云 → scene::Scene（header-only，chart/spatial3d 的 4D 对应物）
+>
+> 与 chart/spatial3d/scatter.hpp 同构：发射器只管几何与图元，视图全权委托
+> Projector4D（两阶段 4D→2D）。每条边的两端经投影器落到画布，两端均可见才画；
+> 顶点可选画成按深度着色的小方块。边按两端平均深度着色，给旋转中的 4D 形体以
+> 深度提示。
+
+- `struct Wire4dOpts`
+
 ### `chart/statistical/autocorr.hpp`
 
 > autocorr.hpp —— 自相关函数（ACF）
@@ -1777,85 +1869,6 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct WordcloudOptions`
 - `class Wordcloud final : public Chart`
-
-## chart3d（层号未登记）
-
-### `chart3d/common.hpp`
-
-> common.hpp —— chart3d 模块共享的 3D 着色/取景辅助（header-only）
->
-> scatter3d 与 surface3d 都用得到：深度→颜色着色（shade）与按包围盒自动取景
-> （make_camera）。抽到独立头，保证 scatter.hpp / surface.hpp 都能独立 include。
-
-- （无命名空间级声明，或为纯宏 / 伞形头）
-
-### `chart3d/projector.hpp`
-
-> projector.hpp —— chart3d 的投影缝：3D 世界坐标 → 画布坐标的多态接口
->
-> 为什么抽接口：scatter3d / surface3d 原先直接持有 math3d::Camera（Mat4
-> 视图×投影），把"怎么看"焊死在"画什么"里。抽 IProjector 之后：
-> * Projector3D：现有 Camera 的薄封装（默认实现，行为逐字节不变）；
-> * 未来 Projector4D：4D→3D 投影产出 Vec3 序列，再经本接口完成
-> 3D→2D——两阶段各自可替换，scatter/surface 与 chart4d 都不用改；
-> * 其他投影算法（正交 / 弱透视 / 自定义相机）同样只实现本接口即可注入。
->
-> 注入方式：scatter3d / surface3d 的可选尾参数 `projector`，nullptr =
-> 按 opts 的 azimuth/elevation/fovy 现算 Projector3D（既有调用方零改动，
-> opts 里的视角参数在注入投影器时被忽略——视图归投影器所有）。
-
-- `class TERMCHART_API IProjector`
-- `class TERMCHART_API Projector3D final : public IProjector`
-
-### `chart3d/scatter.hpp`
-
-> scatter.hpp —— 3D 散点图：把三维点云投影成 Scene（header-only）
->
-> 不做终端专属渲染：产出的是与 2D 图表同构的 scene::Scene，交给已有的
-> render_scene → Canvas → Renderer 管线，复用 braille/halfblock 光栅化。深度只用于
-> 着色（近亮远暗），立体感由此而来，无需自造 z-buffer。
-
-- `struct Scatter3dOpts`
-
-### `chart3d/surface.hpp`
-
-> surface.hpp —— 3D 曲面/网格图：把 z=f(x,y) 投影成 Scene 线框（header-only）
->
-> 与 scatter 同构：只产出 scene::Scene，复用现有终端光栅管线。曲面以**线框**呈现
-> （每行/每列相邻的网格点连线），连线颜色按平均深度着色；这也是 3D 曲面最易辨识、
-> 最稳的画法，避免在终端上赌多边形填充的清晰度。
-
-- `struct Surface3dOpts`
-
-## chart4d（层号未登记）
-
-### `chart4d/projector4d.hpp`
-
-> projector4d.hpp —— 4D 投影器：实现 chart3d::IProjector，串起两阶段 4D→2D
->
-> 数据流（用户口径："Vec4 -> Projector4D -> Vec3 -> Projector3D -> Vec2"）：
-> 阶段一（math4d，本类持有）：Vec4 经 4D 旋转（6 平面组合）→ 透视除以 W → Vec3；
-> 阶段二（内层 IProjector，通常是 chart3d::Projector3D）：Vec3 → 画布 Projected。
-> 两个阶段各自可替换：换旋转/换 4D 相机只动阶段一；换 3D 视图（正交、弱透视、
-> 自定义轨道相机）只换内层 IProjector——这正是当初把 chart3d 抽成 IProjector 的目的。
->
-> 为什么继承 IProjector 却又多一个 Vec4 入口：IProjector::project 的入参是
-> Vec3（3D 缝），4D 点无法穿过它。故本类：
-> * 新增 project(const Vec4&, ...) —— 真正的两阶段 4D 入口（线框/超立方体走这条）；
-> * 覆写 project(const Vec3&, ...) —— 满足 IProjector：喂 3D 点时等价于内层
-> 投影器（4D 旋转/透视不参与），使本类也能直接插进 scatter3d/surface3d。
-
-- `class TERMCHART_API Projector4D final : public chart3d::IProjector`
-
-### `chart4d/wire.hpp`
-
-> wire.hpp —— 4D 线框/点云 → scene::Scene（header-only，chart3d 的 4D 对应物）
->
-> 与 chart3d/scatter.hpp 同构：发射器只管几何与图元，视图全权委托 Projector4D
-> （两阶段 4D→2D）。每条边的两端经投影器落到画布，两端均可见才画；顶点可选画
-> 成按深度着色的小方块。边按两端平均深度着色，给旋转中的 4D 形体以深度提示。
-
-- `struct Wire4dOpts`
 
 ## data（层号未登记）
 
@@ -4045,85 +4058,6 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Canvas`
 - `class Sink`
 
-## math3d（层号未登记）
-
-### `math3d/camera.hpp`
-
-> camera.hpp —— 轨道相机 + 透视投影到画布坐标（header-only）
->
-> 设计取舍：3D 渲染**不**自造 z-buffer/终端光栅器，而是把 3D 点投影到 2D 画布坐标
-> 后，作为 Scene 图元交给已有的 Scene→Canvas（braille/halfblock）管线。深度只用来
-> 决定着色（近亮远暗），得到可辨识的立体感而不重复造轮子。
->
-> project() 返回的屏幕坐标即画布格坐标（左上为原点，y 向下），直接喂给 Scene 的
-> MoveTo/LineTo/RectOp 即可被 render_scene 消费。
-
-- `struct Projected`
-- `struct Camera`
-
-### `math3d/mat4.hpp`
-
-> mat4.hpp —— 4×4 矩阵（header-only，行主序）
->
-> 约定（与绝大多数图形教材一致）：矩阵 × 列向量。元素 m[r*4+c] 即第 r 行第 c 列。
-> `transform(p)` 计算 M·p（齐次 w=1）。投影链 = perspective · look_at，即
-> clip = perspective(look_at(p))。所有函数 constexpr，便于单测断言确定性结果。
-
-- `struct Mat4`
-
-### `math3d/vec3.hpp`
-
-> vec3.hpp —— 三维向量（header-only）
->
-> 仅放 3D 投影真正需要的那几个运算；依赖 <cmath>，不引入 eigen/glm。
-> 约定：行主序矩阵 × 列向量（见 mat4.hpp），本文件只负责向量代数。
-
-- `struct Vec3`
-
-## math4d（层号未登记）
-
-### `math4d/camera4.hpp`
-
-> camera4.hpp —— 4D→3D 透视投影（header-only，"除以 W"的齐次除法）
->
-> 这是 4D 管线第一阶段的世界→3D 相机：把 4D 相机架在第 4 轴（W）上、看向
-> 原点，对一个 Vec4 做透视除法，产出 math3d::Vec3（交给下游 chart3d 的 3D
-> 轨道相机做第二阶段 3D→2D）。与 math3d::Camera 的关系：后者吃 Vec3 出画布
-> 坐标，本结构吃 Vec4 出 Vec3——两者串起来就是完整的 4D→2D 链。
->
-> 之所以返回 math3d::Vec3 而不是 math4d 自有类型：3D 向量的语义归 math3d，
-> 且下游（chart4d）本来就要把它喂给 math3d 的相机；math4d 与 math3d 同为 L3，
-> 该依赖方向被层号允许。
-
-- `struct Projected4`
-- `struct Camera4`
-
-### `math4d/mat5.hpp`
-
-> mat5.hpp —— 5×5 矩阵（header-only，行主序，4D 齐次坐标）
->
-> 约定与 mat4.hpp 一致：矩阵 × 列向量。用 5×5（而非 4×4）是为了容纳 4D
-> 齐次坐标 (x,y,z,w,1)：`transform(p)` 计算 M·(x,y,z,w,1) 并取前四个分量，
-> 于是平移也落进同一个矩阵（与 mat4 的 w=1 齐次平移同思路）。所有函数
-> constexpr，便于单测断言确定性结果。
->
-> 4D 旋转与 3D 的本质区别：3D 只有 3 个坐标轴、旋转发生在**轴正交的平面**里
-> （XY/XZ/YZ）；4D 有 4 个轴，任取两轴张成一个旋转平面，共 C(4,2)=6 个：
-> XY(0,1) XZ(0,2) XW(0,3) YZ(1,2) YW(1,3) ZW(2,3)。
-> 每个都是在对应二维子平面上嵌一个标准 2D 旋转、其余对角线为 1。
-
-- `struct Mat5`
-
-### `math4d/vec4.hpp`
-
-> vec4.hpp —— 四维向量（header-only）
->
-> math3d::Vec3 的 4D 对应物。仅放 4D 投影真正需要的运算；依赖 <cmath>，
-> 不引入 eigen/glm。约定与 vec3.hpp 一致：行主序矩阵 × 列向量（见 mat5.hpp），
-> 本文件只负责向量代数。4D 没有叉积的直推（那是 7D 才有），故不提供 cross。
-
-- `struct Vec4`
-
 ## media（层号未登记）
 
 ### `media/encoder/gpa/bit_ops.hpp`
@@ -6023,6 +5957,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `math/interpolate/interp_scattered.hpp`
+
+> interp_scattered.hpp —— 散点插值（IDW / 径向基），header-only
+
+- `struct IdwModel`
+- `enum class RbfKernel`
+- `struct RbfModel`
+
 ### `math/interpolate/interpolate.hpp`
 
 > math/interpolate.hpp —— 数据插值（header-only）
@@ -6044,7 +5986,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > math/linalg.hpp —— 稠密小矩阵线性代数 + 向量距离/相似度（行主序、span、无模板）
 >
-> 定位：服务 chart3d/chart4d 的 3D/4D 矩阵与数据拟合的最小公倍集——乘法、求逆、
+> 定位：服务 chart/spatial3d、chart/spatial4d 的 3D/4D 矩阵与数据拟合的最小公倍集——乘法、求逆、
 > 解方程、行列式，以及高维数据用的欧氏距离/余弦相似度。**刻意不做**通用矩阵类型
 > （那属于 Eigen 的生态位）：这里只认 span<const double> + 行主序 n×n，零分配、
 > 零模板、调用方自管缓冲。
@@ -6079,7 +6021,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > math/matrix/mat4.hpp —— 4×4 矩阵（header-only）
 >
 > 只做纯矩阵代数：Mat4 是通用 `Matrix<4, 4, Scalar>` 的别名，行列式与逆用带
-> 部分主元的高斯消元。3D/4D 的变换语义（平移/投影/四元数）在 math3d / math4d（L3），
+> 部分主元的高斯消元。3D/4D 的变换语义（平移/投影/四元数）在 math/spatial3d、math/spatial4d（L1），
 > 本层不能反向依赖它们（math 是 L1），否则 check_layers 直接拦。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -6093,14 +6035,52 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `math/matrix/mat_eigen.hpp`
+
+> math/matrix/mat_eigen.hpp —— 实对称矩阵特征分解（循环 Jacobi，header-only）
+>
+> 只做对称情形：图形学里真正需要的只有它（PCA / OBB 轴 / 平面拟合 / 谱分析的低阶版）。
+> 非对称特征值需要复特征向量，属于 Eigen 的生态位，本层不做。
+>
+> 契约：
+> * 入参 A 为 n×n 行主序 `span<const double>`，长度必须 >= n*n，否则返回 false；
+> * 出参 eigenvalues 长度 >= n，eigenvectors 长度 >= n*n，**第 k 列**是第 k 个特征向量；
+> * 特征值不保证有序，需要降序时显式调用 sort_eigen_descending；
+> * 失败（尺寸不足 / 收敛不了 / NaN）返回 false，且不写出参（8.4 失败不改入参）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `math/matrix/matrix.hpp`
 
 > math/matrix/matrix.hpp —— 通用定长矩阵（header-only，L1）
 >
 > 行主序 Scalar data[Rows][Cols]；只放线性代数原语，不引入投影/相机语义。
-> 4x4 已有 math3d::Mat4，本模板不替代它；2x2/3x3 从这里取别名。
+> 4x4 已有 math::spatial3d::Mat4，本模板不替代它；2x2/3x3 从这里取别名。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/matrix/matrix_solve.hpp`
+
+> math/matrix/matrix_solve.hpp —— LU / Cholesky / QR / 薄 SVD（header-only）
+>
+> 与 math/matrix/linalg.hpp 的分工：linalg 是编译进库的**一次性求解**最小集
+> （multiply / inverse / solve / determinant）；本头补的是拟合与最小二乘需要的
+> **可复用分解**（分解一次、右端项多次）与 SVD。两者不重复实现同一算法：
+> 需要一次性解就调 linalg::solve，需要多次解才在这里分解。
+>
+> 约定（与 linalg 一致）：
+> * 行主序 span，n×n；尺寸不足返回 false 且不改出参；
+> * 奇异 / 非正定 / 不收敛 → false（fail-loud，不做静默正则化）；
+> * 薄 SVD 要求 m >= n（最小二乘的常见形状），否则返回 false。
+
+- `struct LuFactors`
+
+### `math/mesh/mesh_io.hpp`
+
+> mesh_io.hpp —— 网格文件解析（OBJ / PLY / STL）与 OBJ 写出，header-only
+
+- `struct MeshLoad`
+- `class TokenReader`
 
 ### `math/mesh/mesh_prim.hpp`
 
@@ -6108,11 +6088,135 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct Mesh`
 
+### `math/mesh/mesh_repair.hpp`
+
+> mesh_repair.hpp —— 网格修复（焊接 / 去退化 / 去重面 / 定向 / 补洞），header-only
+
+- `struct RepairOptions`
+- `struct RepairReport`
+- `struct CellKey`
+- `struct CellKeyHash`
+
+### `math/mesh/mesh_simplify.hpp`
+
+> mesh_simplify.hpp —— 二次误差度量（QEM）边折叠简化，header-only
+
+- `struct SimplifyResult`
+- `struct Quadric`
+- `struct EdgeCandidate`
+- `struct Triangle`
+
 ### `math/mesh/mesh_utils.hpp`
 
 > math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/numeric/ode.hpp`
+
+> math/numeric/ode.hpp —— 显式 Euler / 中点 / RK4 / Dormand-Prince 自适应 / Verlet（header-only）
+>
+> 派生函数签名统一为 `void f(double t, std::span<const double> y, std::span<double> dydt)`：
+> 状态是**扁平 double 缓冲**（与 StridedSpan 的连续视图一致），不做向量泛型——
+> 泛型会让每个算子重复实例化，而这里的调用方只有动画与物理积分。
+>
+> 工作区对象（Rk4Workspace / Rk45Workspace）是刻意的：热循环里每步 new 一次
+> std::vector 在小维度上比积分本身还贵。size 变了才重新分配。
+
+- `struct Rk4Workspace`
+- `struct OdeReport`
+
+### `math/numeric/optimize.hpp`
+
+> math/numeric/optimize.hpp —— 梯度下降 / 共轭梯度 / Levenberg-Marquardt（header-only）
+>
+> 只做本库真正用得上的三种：
+> * 梯度下降（带回溯线搜索）—— 无约束光滑目标，最简单的一条路；
+> * 共轭梯度 —— 对称正定系统的迭代解（矩阵只以 matvec 回调出现，不绑存储格式）；
+> * Levenberg-Marquardt —— 非线性最小二乘（曲线拟合、相机标定、参数反解）。
+>
+> 失败语义：不抛异常。OptResult / LmResult 的 converged 明确区分"收敛"与"跑满轮数"；
+> 线搜索找不到下降步、矩阵奇异、残差出现 NaN 都返回 converged=false 并保留最后可行点。
+
+- `struct OptResult`
+- `struct LmResult`
+
+### `math/numeric/pca.hpp`
+
+> math/numeric/pca.hpp —— 主成分分析 / 平面拟合 / OBB 轴（header-only）
+>
+> 为什么放在 math 而不是图表层：AutoViz 散点矩阵降维、点云 OBB、法向估计都要它，
+> 但它们的共同前置只有"样本表 + 协方差 + 对称特征分解"。把这份数学留在 L1，
+> 图表层就只负责取主成分画图（结构文档 5.7：不许在 chart 里再写一份协方差）。
+>
+> 口径：
+> * 样本为行主序 n×dim（每行一个样本）；
+> * 协方差用 n-1 归一（无偏），n < 2 时返回 ok=false；
+> * 主方向按特征值降序，符号已规范化（每行首个非零分量为正），保证跨平台一致。
+
+- `struct PcaResult`
+- `struct PlaneModel`
+- `struct ObbModel`
+
+### `math/numeric/quadrature.hpp`
+
+> math/numeric/quadrature.hpp —— Gauss-Legendre / 自适应 Simpson / 四面体质量属性（header-only）
+>
+> 为什么节点现场算而不是查表：结构文档 5.8 要求"需要的表必须由生成器产出"。这里
+> 用 Legendre 递推 + 牛顿迭代现算节点，结果是确定性的、无表可漂，也就不需要生成器。
+> 阶数上限 64（更高阶的舍入误差反而变大，且 64 点已覆盖本库所有需求）。
+>
+> 面积 / 质心不在这里重复实现：二维多边形走 geom/polygon.hpp 的 area / centroid
+> （结构文档 5.7：已有实现只做替换，不新增第二份）。
+
+- `struct MassProperties`
+
+### `math/numeric/ransac.hpp`
+
+> math/numeric/ransac.hpp —— 直线 / 圆 / 平面 / 球的确定性 RANSAC（header-only）
+>
+> 为什么不用 std::mt19937 + std::uniform_*：标准库的分布实现是"实现定义"的，
+> 同一 seed 在 MinGW / libc++ / MSVC 上抽样序列不同 → 拟合结果不逐字节一致，
+> golden 与跨平台回归立刻失效。这里用 xorshift32 + 整数取模，自己定义序列（8.5 / 8.6）。
+>
+> 流程固定为三段：最小样本假设 → 内点计数 → 用全部内点做最小二乘精修。
+> 精修比"取最好的假设"重要：RANSAC 只负责挑出内点集合。
+
+- `class Xorshift32`
+- `struct Line2Model`
+- `struct Circle2Model`
+- `struct PlaneModel3`
+- `struct SphereModel`
+
+### `math/numeric/root_finding.hpp`
+
+> math/numeric/root_finding.hpp —— 二分 / 牛顿 / 割线 / Brent（header-only）
+>
+> 统一返回 RootResult 而不是裸 double：调用方必须能区分"收敛到根"和"跑了 100 轮
+> 还在乱跳"。失败时 x 里是最后一次迭代点（best effort），converged == false。
+>
+> 失败长什么样（6 条黄金法则之八）：
+> * 区间法（bisect / brent）：两端同号 → 立即返回 converged=false，iterations=0；
+> * 导数法（newton）：导数恰为 0 或非有限 → 立即失败；步长把 x 推到 |x|>1e12 视为发散；
+> * 割线法：两次函数值相等（斜率 0）→ 失败；
+> * 任何一次函数求值返回 NaN/Inf → 失败。
+
+- `struct RootResult`
+
+### `math/numeric/sparse.hpp`
+
+> math/numeric/sparse.hpp —— CSR 稀疏矩阵 + 共轭梯度（header-only）
+>
+> 定位：图布局（Laplacian / 弹簧系统）、泊松式网格平滑这类"每行只有几个非零"的
+> 线性系统。稠密求解在这个规模上是 O(n³)，不可用。
+>
+> 约定：
+> * 下标一律 uint32（4G 行/列远超本库场景，省一半带宽）；
+> * from_triplets 会**合并重复项并排序**，结果与输入顺序无关（golden 可复现）；
+> * CG 要求对称正定；不收敛返回 false，返回时 x 是最后一次迭代值（best effort）。
+
+- `struct Triplet`
+- `struct CsrMatrix`
 
 ### `math/random/random.hpp`
 
@@ -6127,6 +6231,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > math/random_distro.hpp —— 几何分布采样（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/random/random_sobol.hpp`
+
+> random_sobol.hpp —— 低差异序列（Halton / Sobol），header-only
+
+- `struct SobolParams`
+- `class SobolSequence`
 
 ### `math/scalar/approx.hpp`
 
@@ -6152,6 +6263,23 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class Easing : std::uint8_t`
 
+### `math/scalar/fixed_point.hpp`
+
+> math/scalar/fixed_point.hpp —— 16.16 定点：子像素坐标与深度键（header-only）
+>
+> 为什么需要定点：golden 快照要逐字节比，而浮点本身不保证跨平台（结构文档 8.6）。
+> 判据是"凡是会进 golden 的量，必须是整数或定点"。于是：
+> * 子像素坐标统一 Q16.16（int32，1.0 == 65536），跨平台逐位一致；
+> * 深度键归一化到 [0, 65535] 的整数（uint16），深度测试只比整数。
+>
+> 口径：
+> * 全部 constexpr，不调用 std::lround / std::floor（C++20 里它们非 constexpr），
+> 用"加 0.5 再截断"实现四舍五入（远离零方向）；
+> * 饱和而非回绕：超出 Q16.16 表示范围的值夹到 int32 端点，不产生 UB；
+> * NaN 输入按 0 处理（NaN 参与比较全为 false，被 clamp 逻辑自然吞掉）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `math/scalar/power.hpp`
 
 > power.hpp —— 幂与开立方（header-only，属 cmake/header_only.txt）
@@ -6164,6 +6292,18 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 比 NaN 更难查。需要兜底的调用点自己写清策略，这里只做数学上正确的那部分。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/safe_math.hpp`
+
+> math/scalar/safe_math.hpp —— 饱和转换、溢出检查、NaN/Inf 扫描、Kahan 求和（header-only）
+>
+> 结构文档 8.1 / 8.2 的统一入口：库内所有"窄化"与"尺寸乘法"都必须走这里，
+> 不许裸 static_cast<double> -> int，也不许 n*m*k 直接相乘。
+>
+> 失败语义（8.4）：不抛异常、不改入参，返回 false 并（可选）给出首个越界下标。
+> 入参扫描一律只读——"失败不改入参"是强异常安全的底线。
+
+- `struct KahanSum`
 
 ### `math/scalar/scalar_base.hpp`
 
@@ -6203,6 +6343,185 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `math/shape/bezier_fit.hpp`
+
+> math/shape/bezier_fit.hpp —— 采样点拟合三次贝塞尔（Schneider 算法，header-only）
+>
+> 与"插值"不同：拟合不要求曲线穿过每个采样点，只要求最大偏差 <= max_error。
+> 步骤：弦长参数化 → 最小二乘解两个切线长度 → 牛顿法重新参数化 → 在最大误差处
+> 二分 → 递归。递归深度有硬上限，超限时直接接受当前段（宁可误差略大，不无限递归）。
+>
+> 失败形态：点数 < 2 返回空；max_error <= 0 时按 0 处理（仍会递归到深度上限）。
+
+- `struct CubicBezier`
+
+### `math/shape/boolean2d.hpp`
+
+> math/shape/boolean2d.hpp —— 多边形布尔（并/交/差），Clipper 式区间扫描（header-only）
+>
+> 输出是**精确梯形带**而不是整行光栅区间：每条 BooleanSpan 覆盖一段 y∈[y0,y1]，左右
+> 边界各自带 y0 / y1 处的 x，因此面积是解析值（不是行量化近似），满足
+> area(A∪B) + area(A∩B) == area(A) + area(B)     （误差只来自浮点，≤ 1e-12 量级）
+>
+> 做法（为什么这样做而不是直接逐行采样，见结构文档 5.7 关于半开区的约定）：
+> 1. 事件 = 双方所有顶点 y + 所有边对的严格内点交点 y（含同集合自交）；
+> 2. 相邻两个事件之间没有任何顶点、也没有任何边相交，所以这一带内每条边的
+> x(y) 都是同一条直线，带中点求出的区间在整带上成立；
+> 3. 每个带内用**带边号**的区间求交，端点边号决定 y0 / y1 处的 x，面积 = 梯形公式。
+>
+> 复杂度：事件枚举 O((n+m)²)、每带 O(k log k)，比 Bentley-Ottmann 的
+> O((n+m) log(n+m)) 差一档，换取的是"没有 O(n²) 交点枚举就不会漏 A×B 交点"的正确性。
+> 折线环量级（几十到几百点）下这是划算的；真要万级点数再上扫描线求交。
+>
+> 失败形态：任一环点数 < 3 直接忽略；事件为空（无有效环）→ ok=false、area=0。
+
+- `enum class BooleanOp`
+- `struct BooleanSpan`
+- `struct BooleanResult`
+
+### `math/shape/contour2d.hpp`
+
+> math/shape/contour2d.hpp —— 标量场等值线（marching squares，header-only）
+>
+> 输入是行主序 w×h 标量场（values[y*w+x]），输出若干条折线。格子编号约定：
+> v0=(x,y) 左下、v1=(x+1,y) 右下、v2=(x+1,y+1) 右上、v3=(x,y+1) 左上；
+> 边 0=下、1=右、2=上、3=左。鞍点（case 5/10）用四角均值与 level 比较决定连接方式，
+> 同一输入永远得到同一连接方式。
+>
+> 失败形态：w<2 或 h<2 或 values 尺寸不足返回空；level 恰好等于某角值时按 >= 处理。
+
+- `struct ContourLine`
+- `struct ContourSegment`
+
+### `math/shape/convex2d.hpp`
+
+> math/shape/convex2d.hpp —— 凸包 / 最小面积矩形 / 最小外接圆（header-only）
+>
+> 凸包用 Andrew 单调链（先按 (x,y) 字典序排序，天然去重并给出 CCW）。
+> 最小面积矩形用旋转卡壳的朴素版：对凸包每条边旋转到水平，取包围盒面积最小者
+> （凸包点数通常在几十以内，O(n²) 完全够用，且结果逐位可复现）。
+> 最小外接圆用固定种子 xorshift 洗牌后的增量算法（Welzl 的迭代形式）。
+>
+> 失败形态：点数 < 3 时凸包退化为 1/2 点；最小矩形/外接圆 ok=false 且面积/半径为 0。
+
+- `struct Obb2`
+- `struct Circle2`
+
+### `math/shape/curve_measure.hpp`
+
+> math/shape/curve_measure.hpp —— 折线的弧长参数化（header-only）
+>
+> 折线本身没有解析弧长，因此这里的一切都以"累计弦长表"为准：
+> 先 build 一份 cumulative（与顶点一一对应），之后按弧长取点/取切线/等距重采样
+> 都只做一次二分查找。调用方持有顶点与累计表，本头不保存任何视图（避免悬垂）。
+>
+> 失败形态：空折线返回原点、长度 0、切线 (0,0)；弧长超出两端时夹到端点。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/shape/detail/scanline_core.hpp`
+
+> math/shape/detail/scanline_core.hpp —— 扫描线内核（header-only，仅供 shape/ 内部使用）
+>
+> 填充、阴影线、布尔运算三者共用同一份"求交 + 定区间"逻辑；分开写就会有三套
+> 半开区间规则，而这三套迟早会因为某处的 <= / < 不一致而对不上（结构文档 5.7）。
+>
+> 半开区间规则（决定"顶点上的像素算不算"）：边只在 y ∈ [min(y0,y1), max(y0,y1)) 上
+> 参与求交。这样"上下两半共享的顶点"只被算一次，奇偶规则才不会在接缝处裂开。
+
+- `struct ScanEdge`
+- `struct Crossing`
+- `struct EdgeHit`
+- `struct EdgeInterval`
+
+### `math/shape/fill_rule.hpp`
+
+> math/shape/fill_rule.hpp —— 多边形填充规则与扫描线区间（header-only）
+>
+> 输入是"环集合"：外环逆时针、孔洞顺时针；奇偶规则不看方向，非零规则看。
+> 输出是整数行号上的半开区间 [x0, x1)，行采样点固定在 y = row + 0.5，
+> 因此同一份环集合的"填充 / 阴影线 / 布尔"三条通路采样行完全一致。
+>
+> 失败形态：环少于 3 个点不产生边界；空集合返回空；区间永不产生 x1 <= x0。
+
+- `enum class FillRule`
+- `struct FillSpan`
+- `struct RingBounds`
+
+### `math/shape/hatch.hpp`
+
+> math/shape/hatch.hpp —— 多边形阴影线（header-only）
+>
+> 做法：把环整体旋转 -angle，使阴影线变成水平线；在旋转坐标系里用扫描线内核
+> 求每个间距的行为若干区间；再把端点旋转回来。这样不必为任意角度单独推导直线求交，
+> 也保证与非零/奇偶填充规则共用同一份半开区间语义。
+>
+> 失败形态：spacing <= 0、环为空或无有效面积时返回空。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/shape/polyline_offset.hpp`
+
+> math/shape/polyline_offset.hpp —— 折线等距偏移（header-only）
+>
+> 顶点偏移取两侧法向的角平分方向，长度按 1/cos(θ/2) 放大（即斜接）。
+> 斜接过长（尖角）时按 miter_limit 退化为斜切：在同一点先后放入两条边的偏移点，
+> 形成一个小缺口——这是刻意的"宁可缺口，不要长刺"。
+>
+> 失败形态：distance 为 0、点数 < 2、零长段全部被跳过；输出点数可能与输入不同
+> （180° 折返处会插入两点）。不做偏移曲线的自交消解：自交是几何事实，
+> 需要的话应由 fill_rule 的非零绕数在填充阶段吸收。
+
+- `enum class OffsetJoin`
+
+### `math/shape/polyline_simplify.hpp`
+
+> math/shape/polyline_simplify.hpp —— 折线简化（header-only）
+>
+> 两个默认实现并存不是重复：Douglas-Peucker 保"到弦的最大偏差"，适合阈值语义
+> （"误差不超过 0.5 像素"）；Visvalingam 保"有效面积"，适合视觉重要性排序
+> （先删最不起眼的拐点）。两者都保端点，都不改变首尾。
+>
+> 失败形态：点数 < 2 原样返回；容差为负按 0 处理（等价于"只删严格共线点"）。
+> 全部输入只读，输出为新建 vector。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/shape/polyline_smooth.hpp`
+
+> math/shape/polyline_smooth.hpp —— 折线平滑（header-only）
+>
+> Chaikin 切角：每段取 1/4、3/4 两点，点数翻倍但曲线被"切角"；
+> Catmull-Rom 重采样：曲线穿过所有原始点（插值型），适合先平滑再等距取点。
+>
+> 失败形态：点数 < 2 原样返回；iterations <= 0 原样返回；closed 环不重复首点。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/shape/rounded_rect.hpp`
+
+> math/shape/rounded_rect.hpp —— 圆角矩形 / 胶囊 / 弧段采样（header-only）
+>
+> 只出折线环（CCW，标准数学方向 y 向上），交给 fill_rule 填充或 stroke 描边。
+> 半径按 half extent 夹取，半径 <= 0 退化为直角矩形（仍返回环，不返回空）。
+> 失败形态：半宽/半高为负视为 0；segments <= 0 时每条角弧只留端点。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/shape/stroke.hpp`
+
+> math/shape/stroke.hpp —— 折线描边成可填充区域（header-only）
+>
+> 输出是一组简单环（每段一个矩形、每个拐点一个楔形/斜接四边形、端点一个端帽）。
+> 环之间可以重叠，交给 fill_rule 的非零绕数一次性吸收——这比"拼一条不自交的
+> 布尔轮廓"简单得多，也不会在尖角处产生自交轮廓常见的反向三角形。
+>
+> 失败形态：width <= 0、点数 < 2 返回空；零长段被跳过；dash <= 0 视为实线，
+> dash > 0 且 gap <= 0 时按 gap = dash 处理（避免死循环）。
+
+- `enum class LineCap`
+- `struct StrokeStyle`
+
 ### `math/signal/fft.hpp`
 
 > math/fft.hpp —— 快速傅里叶变换（header-only）
@@ -6219,6 +6538,12 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `math/signal/signal_convolve.hpp`
+
+> signal_convolve.hpp —— 卷积 / 相关（1D 直接 + FFT，2D 直接 + 可分离），header-only
+
+- `enum class ConvolveMode`
+
 ### `math/signal/signal_deriv_integral.hpp`
 
 > math/signal_deriv_integral.hpp —— 离散差分与累加（header-only）
@@ -6227,11 +6552,1082 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `math/signal/signal_resample.hpp`
+
+> signal_resample.hpp —— 采样率变换（线性 / 三次 / 窗 sinc；有理多相），header-only
+
+- `enum class ResampleMethod`
+
 ### `math/signal/signal_window.hpp`
 
 > math/signal_window.hpp —— 窗函数（header-only）
 
 - `enum class WindowType : std::uint8_t`
+
+### `math/spatial3d/affine3.hpp`
+
+> affine3.hpp —— 分离存储的仿射变换 R/t（header-only）
+>
+> 为什么除了 Mat4 还要这个类型：Mat4 把旋转、平移、缩放混在 16 个数里，
+> 做"只改平移、保留旋转"或"只取旋转"时必须先分解。仿射变换把 3×3 旋转与
+> 平移分开存，算逆只需转置（旋转正交时），最常用的 3D 变换路径因此不需要
+> 通用 4×4 求逆（通用求逆见 matrix/linalg.hpp）。
+
+- `struct Affine3`
+
+### `math/spatial3d/ao.hpp`
+
+> ao.hpp —— 环境光遮蔽（header-only）
+>
+> 两种口径，输出都是 [0,1] 标量（0 = 完全遮蔽，1 = 完全敞开）：
+> * vertex_ambient_occlusion：几何真值。每顶点沿法线半球投射固定样本，
+> 射线被挡住的比例就是遮蔽率。候选面用 BboxTree 的 AABB 查询粗筛，
+> 再做 Möller–Trumbore 精确求交 —— 不能直接拿 AABB 命中当遮挡，否则凹陷处会过暗。
+> * screen_space_ao：只有深度图时的近似。对每格看邻域深度，比它更近的邻居贡献遮蔽。
+>
+> 样本方向用确定性的 Fibonacci 半球 + 固定旋转，不用随机数：
+> 同一网格必须每次得到逐位相同的 AO（文档 8.6 浮点确定性）。
+
+- `struct AoOptions`
+
+### `math/spatial3d/atlas.hpp`
+
+> atlas.hpp —— 贴图图集打包（header-only）
+>
+> 输入一组矩形尺寸，输出它们在有限宽度图集里的位置。两种算法：
+> * pack_shelf：按高度降序逐行排（shelf / 层架）。快、可预测，适合尺寸相近的精灵；
+> * pack_skyline：维护"天际线"折线段，每次找让新矩形顶边最低的位置。
+> 尺寸差异大时比 shelf 省面积，代价是 O(n·段数)。
+>
+> 输出仍是标量/整数几何（图集尺寸 + 矩形列表 + UV 范围），不碰像素。
+> 打包失败（单块超过 max_width/height）时该块的 valid = false，其余照常排 ——
+> 不静默把它塞进画布，让调用方自己决定跳过还是报错。
+
+- `struct AtlasRect`
+- `struct AtlasLayout`
+
+### `math/spatial3d/bbox_tree.hpp`
+
+> bbox_tree.hpp —— 静态 BVH：批量视锥剔除与射线查询（header-only）
+>
+> 构建用**最长轴中位数分裂**而不是 SAH：SAH 每次要对候选划分做面积代价评估，
+> 构建慢一个量级、查询快 10~20%；终端图表的图元量（万级）里构建时间更显眼，
+> 因此选 median。文件头写清取舍，避免以后有人误以为这是 SAH 实现。
+>
+> 遍历顺序：视锥剔除与射线都用"先近后远"的顺序，射线查询可以在首个命中后
+> 提前返回（`first_hit_only`）。
+
+- `struct BvhItem`
+- `class BboxTree`
+
+### `math/spatial3d/camera.hpp`
+
+> camera.hpp —— 3D 轨道相机 + 透视投影到画布坐标（header-only）
+>
+> 设计取舍：3D 渲染**不**自造 z-buffer/终端光栅器，而是把 3D 点投影到 2D 画布
+> 坐标后，作为 Scene 图元交给已有的 Scene→Canvas（braille/halfblock）管线。
+> 深度只决定着色（近亮远暗），以最低成本获得可辨识的立体感。
+>
+> 矩阵缓存：view/projection/view-projection 只在相机参数变化时重算一次；
+> 一个散点/曲面里的成千上万次 project 不再重复建矩阵。`project_batch` 是
+> 批量入口，语义与逐个调用 `project` 完全一致。
+
+- `struct Projected`
+- `struct Camera`
+
+### `math/spatial3d/camera_controller.hpp`
+
+> camera_controller.hpp —— 轨道相机交互状态（header-only）
+>
+> 把"拖拽 = 改方位角/俯仰角、滚轮 = 改距离、右键拖 = 改目标点"这套交互状态
+> 从 GUI/TUI 事件处理里抽出来，两端共用同一套手感与限位（俯仰角钳制在
+> ±89.9° 避免 up 与视线共线、距离钳制避免穿过目标点）。
+>
+> 摄像头本身的矩阵构造在 camera.hpp；这里只产出 `Camera` 的 eye/target 参数。
+
+- `struct OrbitState`
+
+### `math/spatial3d/clip.hpp`
+
+> clip.hpp —— Sutherland–Hodgman 多边形裁剪 + Liang–Barsky 线段裁剪（header-only）
+>
+> 3D 多边形裁剪按**半空间**做（可以裁到视锥任一平面、也可以裁到用户切面）；
+> 2D 线段裁剪只裁矩形（终端画布就是矩形），用 Liang–Barsky 一次算完参数区间。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/clip_planes.hpp`
+
+> clip_planes.hpp —— 用户切面集合（剖切/半透明视图，header-only）
+>
+> 与 frustum 的区别：视锥平面由投影矩阵决定且**不可配置**，用户切面是任意
+> 平面、可以多个、可以逐个开关。多个切面之间是**与**关系（都在内侧才保留），
+> 与 OpenGL 的 gl_ClipDistance 语义一致。
+
+- `struct ClipPlaneSet`
+
+### `math/spatial3d/convex_hull.hpp`
+
+> convex_hull.hpp —— 3D 凸包（增量法，header-only）
+>
+> 算法：先取 4 个不共面的种子点组成初始四面体，再逐点加入——删掉所有"该点可见"
+> 的面，用 horizon 边（只被一个可见面用到的边）与新点重新缝面。
+> 复杂度 O(n·F)，n 是点数；图表里的散点/体素云在几千点量级，够用。
+> 不做 QuickHull 的极值点预筛，也不做共面点的免疫处理（共面输入会退化成
+> 最小四面体——调用方应先确认输入是三维的）。
+
+- `struct ConvexHull3`
+
+### `math/spatial3d/coverage.hpp`
+
+> coverage.hpp —— 纯几何覆盖率（header-only）
+>
+> 输出是"每个网格位置被三角形覆盖了多少"，值为 [0,1] 的比例，不是像素、不是颜色。
+> 三种粒度：
+> * 中心采样（center）：0 或 1，等价 sample_triangle 的 coverage；
+> * MSAA 子样本：每格内固定 4/8/16 个偏移子样本，命中比例 = 覆盖率（离散近似）；
+> * 解析面积：只给整三角形的面积与每格的"边缘权重"（像素中心到边界的带符号距离），
+> 供上层做无 MSAA 的抗锯齿。
+>
+> 子样本偏移是**规则格点 + 抖动**的固定表，不是蒙特卡洛随机：图表渲染要求同一输入
+> 逐字节可复现（见文档 8.6 浮点确定性），随机采样会破坏 golden 比对。
+
+- `enum class SamplePattern`
+- `struct CoverageGrid`
+
+### `math/spatial3d/cross2.hpp`
+
+> math/spatial3d/cross2.hpp —— 2D 有向面积（header-only）
+>
+> 三角采样、三角化、点在多边形内判定都要同一份「2× 有向面积」。
+> 曾经 sample_triangle / triangulate 各写一份，单头拼接时 ODR 冲突（同名同签名重定义），
+> 因此抽到这里当唯一真源。本头自足：直接用 vec::Vec2，不依赖外部 using 别名。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/csg.hpp`
+
+> csg.hpp —— 三角网格实体布尔（union / intersect / subtract，header-only）
+>
+> 算法：BSP 树（Naylor 的构造实体几何经典做法，即 csg.js 所采用的那一套）。
+> 1. 把网格拆成"多边形汤"（每个三角形一个多边形，带所在平面）；
+> 2. 用多边形集合建 BSP 树，`clipTo` 把一棵树的全部多边形裁到另一棵树的空间里；
+> 3. union = a.clipTo(b) ∪ b.clipTo(a) ∪ (b ∩ a 的反面) ……
+> 具体三步在 csg_boolean() 里给出，减法只是把 b 反转后再求交。
+> 4. 多边形三角化回 Mesh3（扇形，weld 合并重复点）。
+>
+> 为什么不在这里做"精确谓词 + 鲁棒内核"：
+> 本库是图表库，CSG 服务于"把两个几何体拼起来看形状"，不是 CAD 布尔运算。
+> BSP 对**已闭合、绕序一致**的网格是稳定可用的；退化输入（自相交、非流形、
+> 缝隙）会给出一致但不保证水密的结果——这是明确的取舍，不是遗漏。
+>
+> 符号约定：多边形绕序 = 外法线右手定则，封闭实体用法线朝外。
+
+- `struct CsgPlane`
+- `struct CsgPolygon`
+- `class CsgNode`
+- `enum class CsgOp`
+
+### `math/spatial3d/curvature.hpp`
+
+> curvature.hpp —— 离散曲率（header-only）
+>
+> 走 Meyer 的 Laplace–Beltrami 框架，不拟合局部二次曲面（那个对不规则采样更脆）：
+> * 平均曲率法向： H·n = (1 / 2A) Σ_j (cot α_ij + cot β_ij)(p_j − p_i)
+> * 高斯曲率：     K = (2π − Σ 角度) / A（角亏）
+> * 主曲率：       κ₁,₂ = H ± √(H² − K)
+> 面积 A 用混合面积（锐角三角形取 Voronoi 面积，钝角三角形取 半/四分之一面积）——
+> 直接拿三角形面积均分会在不规则网格上把曲率估歪 2–3 倍。
+>
+> 平均曲率符号跟顶点法线走：法线朝外时，凸处 H < 0（球面外侧为正曲率但 H 为负），
+> 与 Meyer 原文一致。上游要"凸为正"就自己取负。
+
+- `struct CurvatureField`
+- `enum class CurvatureKind`
+
+### `math/spatial3d/delaunay3d.hpp`
+
+> delaunay3d.hpp —— 3D Delaunay 四面体化（Bowyer-Watson，header-only）
+>
+> 流程与其他实现一致：先造一个包住所有点的"超四面体"，逐点插入——删掉所有
+> 外接球包含该点的四面体，把剩下的洞用该点与边界三角形重新缝合，最后删掉
+> 含超四面体顶点的单元。
+> 退化：四点共面/外接球半径异常大时该单元会被判为"不坏"而保留，因此极端共面
+> 输入的结果可能含有非 Delaunay 的薄片——这是 Bowyer-Watson 的已知弱点，
+> 本库不做精确谓词，调用方对共面点云应先抖动。
+
+- `struct Delaunay3D`
+
+### `math/spatial3d/depth_grid.hpp`
+
+> depth_grid.hpp —— 标量深度缓冲（header-only）
+>
+> 只存深度，不存像素：深度测试的比较方式与写入策略由调用方指定。三种模式里
+> `test_only` 是影子贴图的"光照可见性查询"用的 —— 只问"这个深度能不能过测试"，
+> 不改缓冲。
+>
+> 用 double 而不是 float：深度精度直接决定终端里隐藏线的抖动，而 3.9 的隐藏线
+> 判定要跟浮点容差打交道，double 让容差可以稳定取到 1e-9 量级而不被量化噪声淹没。
+
+- `enum class DepthCompare`
+- `struct DepthGrid`
+
+### `math/spatial3d/dual_contouring.hpp`
+
+> dual_contouring.hpp —— 对偶轮廓（Hermite 数据 + QEF 顶点，header-only）
+>
+> 与 surface_nets 的差别只在"顶点放哪里"：
+> surface_nets 用穿越边交点的平均（mass point），dual_contouring 解一个
+> QEF（二次误差函数）：min Σ (nᵢ·(x − pᵢ))²，其中 pᵢ 是穿越边上的交点、
+> nᵢ 是那里的梯度（Hermite 法线）。QEF 解能让顶点同时贴合多张切平面，
+> 于是尖锐棱角与薄壁不会被磨圆 —— 这正是 DC 相对 SN 的全部价值。
+>
+> QEF 求解：直接解 3×3 正规方程 (Σnnᵀ) x = Σn(n·p)，外加 Tikhonov 正则
+> ‖Ax−b‖² + α‖x−m‖²（m 为 mass point）。正则项有两个作用：
+> 1. 网格平坦区域 Σnnᵀ 奇异（所有法线共线），正则保证可解；
+> 2. 把解往格子中心拉，避免 SVD 伪逆那种"最小范数解跑到格外的角落"。
+> 代价是严格来说不再是"精确最小范数解"，但这在本库的目标精度下不可见，
+> 而省掉整套对称特征分解带来的是实现量与数值稳定性的双重收益。
+>
+> 顶点一律夹到本格 bbox 内：QEF 在病态输入（例如 6 个法线互相垂直）下解可以
+> 飞到很远，夹取是标准做法，也是 DC 保持"每格一个顶点"结构的前提。
+
+- `class QefSolver`
+- `struct DualContouringResult`
+
+### `math/spatial3d/dual_quat.hpp`
+
+> dual_quat.hpp —— 对偶四元数：刚性变换的插值正确表示（header-only）
+>
+> 为什么需要它：分别对旋转（slerp）与平移（lerp）做插值，得到的是"螺旋线以外"
+> 的错误路径——轴心会漂移。对偶四元数把旋转与平移编码进同一个双四元数，
+> 用 DLB（dual quaternion linear blending）插值，任意 t 的结果都是刚体变换，
+> 且轴心保持不动。终端图表用它做相机/骨骼的平滑过渡。
+
+- `struct DualQuat`
+
+### `math/spatial3d/euler.hpp`
+
+> euler.hpp —— 欧拉角 <-> 四元数/矩阵（header-only）
+>
+> 欧拉角只用于**用户输入与显示**（拖动条、DSL 配置、日志），不参与内部组合：
+> 组合走四元数（quat.hpp），因此这里只提供两个方向的转换。
+>
+> 旋转顺序按右手系语义定义：`EulerOrder::XYZ` 表示"先绕 X、再绕 Y、最后绕 Z"，
+> 与 `R = Rz · Ry · Rx` 等价。**角度 -> 四元数**六种顺序都支持（终端图表 3D 视角
+> 只需要 YXZ，其余顺序留给导入外部模型的场景）；**四元数 -> 角度**只有 XYZ / YXZ /
+> ZYX 有解析解，其余三种退回 XYZ 分解并把 `Euler::order` 改成 XYZ（见 to_euler）。
+
+- `enum class EulerOrder`
+- `struct Euler`
+
+### `math/spatial3d/fast_marching.hpp`
+
+> fast_marching.hpp —— 快速行进法（FMM，header-only）
+>
+> 解程函方程 |∇T| = 1 / F：给定速度场 F > 0 与种子点（T = 0），求每个格点的到达时间。
+> F ≡ 1 时 T 就是测地距离场 —— 距离场 → 等值面（marching_*）→ 终端可视化，一条链。
+>
+> 实现要点（一阶 Godunov 迎风 + 二叉堆 + 惰性删除）：
+> * 每轴只取"已被确定（accepted）"邻点里最小的两个时间，按可用轴数解 1/2/3 维
+> 一元二次，判别式为负就降维；
+> * 堆里是暂定时间，弹出最小者即可确定（单调性，Dijkstra 式），一次扫完不迭代；
+> * 惰性删除代替可减键堆：弹出时比较暂定值与当前值即可判过期。
+>
+> 精度取舍：一阶迎风在轴向对齐界面上精确，对角方向 O(h) 误差（优于快速扫描，
+> 劣于二阶 FMM）。图表用例够用；要更高精度请换二阶迎风，本文件刻意不展开。
+> 各向异性间距会破坏 Godunov 单侧差分的简单形式，故用平均格距 h。
+
+- `struct FastMarchingResult`
+
+### `math/spatial3d/feature.hpp`
+
+> feature.hpp —— 特征线提取（header-only）
+>
+> 三类特征，输出都是**边集**（顶点对），供上层加粗/着色：
+> * 锐边（sharp）：相邻两面法线夹角超过阈值。这是"硬边"的几何定义，
+> 与渲染里的 smoothing group 同一个判据；
+> * 边界环（boundary）：只被一个面引用的边；
+> * 脊/谷（ridge/valley）：沿主曲率方向曲率的局部极值。判定用"顶点曲率大于所有邻点"
+> 这个保守形式 —— 真正的脊线要求沿**最大主曲率方向**求导，但那个方向在离散网格上
+> 只能按切平面投影估，噪声比信号大。保守判据在规则网格上同样能出脊，且不会伪造。
+>
+> 所有判据都只看两侧面/邻点，不迭代、不生长，因此结果可复现且与遍历顺序无关
+> （输出按 (min,max) 顶点对排序）。
+
+- `struct FeatureEdges`
+
+### `math/spatial3d/frustum.hpp`
+
+> frustum.hpp —— 视锥 6 平面 + 剔除判定（header-only）
+>
+> 平面从**行主序** view-projection 矩阵直接抽出（Gribb–Hartmann）：行主序下
+> "第 4 列 ± 第 i 列"给出 6 个平面，不需要转置。抽出的平面法线指向锥内，
+> 因此 `signed_distance >= 0` 表示"在内侧"。
+>
+> 剔除是保守的：返回 false 只表示"确定不可见"，仍可能漏掉真正不可见的物体
+> （盒子只测中心与半径，不做逐角点），这符合渲染里对剔除的惯例要求。
+
+- `struct Plane3`
+- `struct Frustum`
+
+### `math/spatial3d/half_edge.hpp`
+
+> half_edge.hpp —— 半边结构（header-only）
+>
+> 所有拓扑算法（细分、重网格、曲率、轮廓线、UV 展开）都要求"从一条边能 O(1)
+> 找到它的对边/相邻面"这一条性质。三角面列表做不到：查对边要扫全表，O(F)。
+>
+> 本实现刻意**不引入第二个网格类型**：Mesh3 仍是唯一的数据载体，半边只是它上面
+> 的一层只读索引视图（从 Mesh3 构建，不反向写入）。这样 chart 层拿到的还是普通
+> 三角列表，只有需要拓扑的算法才付这层构建代价。
+
+- `struct HalfEdge`
+- `class HalfEdgeMesh`
+
+### `math/spatial3d/hidden_line.hpp`
+
+> hidden_line.hpp —— 隐藏线消除：线段按深度缓冲逐点测试（header-only）
+>
+> 输入是"已经投影到网格坐标 + 带深度"的线段，输出是可见子段（同一坐标系）。
+> 这是隐藏线消除里最朴素也最稳的一档：把线段按 DDA 步进，逐点查深度缓冲，
+> 连续可见的采样点合并成一段。缺点是被遮挡处的端点精度受步长限制 —— 但终端只有
+> 几十行几百列，一个格就是最小可分辨单位，逐点测试已经超出显示精度。
+>
+> 与 chart 的 `hlr`（隐藏线）同级算法，但那一份在 chart 层处理 Document/Scene 语义；
+> 这里只处理"网格 + 深度"，不认识任何上层类型。
+
+- `struct ScreenSegment`
+
+### `math/spatial3d/intersect3.hpp`
+
+> intersect3.hpp —— 3D 求交（射线/线段 × 三角/盒/球/平面，header-only）
+>
+> 全部返回"是否命中 + 参数 t"（t 是沿 ray 方向的比例，命中点 = origin + t·dir）。
+> 约定：(1) dir **不必**归一化，t 的单位随之改变；(2) 只接受 t ≥ 0 的命中
+> （射线不向后打）；(3) 退化输入（零长方向、零面积三角）一律返回 false，
+> 不返回 NaN 的 t——终端渲染宁可丢一个像素，也不能让坐标变 NaN 扩散到整帧。
+
+- `struct Hit`
+
+### `math/spatial3d/kd_tree.hpp`
+
+> kd_tree.hpp —— 静态 kd 树：kNN 与半径查询（header-only）
+>
+> 构建：按最大值轴中位数切分（`nth_element`，O(n log n)），只存索引不搬点。
+> 查询：kNN 用"上界优先队列 + 分裂平面剪枝"——当 PQ 里已有 k 个且
+> `|q[axis] - split|` 超过当前最差距离时整枝跳过，这是 kd 树唯一的剪枝依据。
+>
+> 树是静态的（构建后不改）：动态插入会让剪枝失效，那种场景用 `spatial_hash.hpp`。
+
+- `class KdTree`
+
+### `math/spatial3d/level_set.hpp`
+
+> level_set.hpp —— 水平集方程（header-only）
+>
+> 三种操作，都直接在 VolumeGrid 上跑：
+> 1. level_set_advance(phi, dt, speed)    —— φ_t + F|∇φ| = 0，一阶 Godunov 迎风；
+> 2. level_set_reinitialize(phi)          —— 用 fast_marching 在内外两侧各跑一次
+> 单位速度到达时间，得到**精确到一阶**的符号距离，
+> 比 PDE 重初始化（φ_τ + sign(φ0)(|∇φ|−1) = 0）
+> 少一套 CFL 与收敛判据；
+> 3. level_set_curvature_flow(phi, dt, w) —— φ_t = −w·κ|∇φ|，κ = div(∇φ/|∇φ|)，
+> 把界面往曲率中心拉（平滑尖刺）。
+>
+> 为什么重初始化走 FMM 而不是 PDE：PDE 版本要跑几十步、要盯 CFL、还可能在界面附近
+> 把零水平集推出原本位置；FMM 版本只解一次程函方程，零水平集位置由种子（符号变化处）
+> 决定，天然不动。代价是内外两侧速度场是"单位速度"，不做局部速度修正（不需要）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/lod.hpp`
+
+> lod.hpp —— 细节层级选择（header-only）
+>
+> 终端画布的分辨率极低（80×24 起），"远处用更少的点/段"是渲染大点云时唯一
+> 有效的降复杂度手段。判据用**屏幕占比**而不是世界距离：距离阈值在改缩放时
+> 立刻失效，屏幕占比重算一次就跟着变。
+
+- `struct LodTable`
+
+### `math/spatial3d/marching_cubes.hpp`
+
+> marching_cubes.hpp —— 等值面提取入口（header-only）
+>
+> 本库的 marching cubes 走**立方体→6 四面体分解**（实现见 `marching_tetrahedra.hpp`），
+> 不内嵌 256 项三角形查表。取舍写清：
+> · 收益：零查表（头文件里没有上千行表数据）、无"歧义面"（经典 MC 的 6 个
+> 歧义构型需要额外判定才能不裂洞）、代码量与维护成本低一个数量级。
+> · 代价：三角形数量约为经典 MC 的 2 倍。终端画布的分辨率下这个代价无关紧要，
+> 点云/体素规模也撑不到需要省那一半三角形的量级。
+> 需要严格经典 MC 拓扑（如与外部工具逐三角对比）时应另写带表的实现，不要改这里。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/marching_tetrahedra.hpp`
+
+> marching_tetrahedra.hpp —— 四面体等值面提取（header-only）
+>
+> 相比 marching cubes 的 256 项查表：四面体分解只有 **16 种顶点内外组合**、
+> 只有 1 种歧义（2 内 2 外），且那个歧义在四面体上是"面四边形"，两种三角化
+> 都合法、不会产生裂洞。因此这里没有任何查表，代码量是 MC 的十分之一，
+> 代价是三角形数量多约 2 倍（每个立方体切 6 个四面体）。
+>
+> 立方体 → 6 四面体：以 0–6 对角线为公共边切分，6 个四面体恰好铺满立方体
+> 且相邻立方体的分解在共享面上一致（都按同一对角线切），因此曲面无缝。
+
+- `class EdgeVertexCache`
+- `struct Tet`
+
+### `math/spatial3d/mat4.hpp`
+
+> mat4.hpp —— 4×4 齐次变换矩阵（header-only，行主序）
+>
+> 约定与图形教材一致：矩阵 × 列向量，元素 m[r*4+c] 即第 r 行第 c 列。
+> 变换链 = perspective · look_at，即 clip = perspective(look_at(p))。
+>
+> 与 matrix/mat4.hpp 的分工：那边是纯代数（Matrix<4,4>、乘逆、谱分解），
+> 不认"相机/投影"语义；本头是**3D 变换语义**（view/projection/TRS），
+> 并且投影矩阵支持随时改（resize 后改 fovy/aspect 的移动端惯用法）。
+
+- `struct Mat4`
+
+### `math/spatial3d/mesh.hpp`
+
+> mesh.hpp —— 三角网格的通用容器（header-only）
+>
+> 索引化网格：(positions, indices) 分离存储。所有网格生成器（marching cubes /
+> convex hull / subdivision）都产出这个类型，所有消费者（渲染、拾取、法线计算）
+> 都只认它——这是 3D 管线里唯一的数据契约，避免每个算法自带一套顶点结构。
+
+- `struct Mesh3`
+
+### `math/spatial3d/mesh_spectral.hpp`
+
+> mesh_spectral.hpp —— 网格拉普拉斯特征模态（header-only）
+>
+> 求归一化图拉普拉斯 L_sym = I − D^{-1/2} W D^{-1/2} 的**最小几个非零特征值**对应的
+> 特征向量。W 用余切权重（几何量，不是拓扑邻接），因此模态反映形状而不是连接关系。
+>
+> 为什么不直接对 L_sym 做幂迭代：幂迭代收敛到**最大**特征值，而我们要最小。于是改用
+> A = I − L_sym 的幂迭代（A 与 L_sym 特征向量相同、特征值 1−λ 互为镜像），每求出一个
+> 模态就对已求出的模态（含常数向量）做一次 Gram–Schmidt 正交化 —— 这是子空间迭代的
+> 最简形式（power iteration with deflation），不需要 Lanczos/ARnoldi 的复杂度。
+>
+> 代价：收敛速度由相邻特征值的比值决定，模态越多越慢，且对近简并特征值会退化。
+> 对"低频形变 / 图分割 / 聚类"这几个用途够用；要健壮的完整谱，请换 ARPACK 一类的实现。
+
+- `struct SpectralModes`
+
+### `math/spatial3d/morton.hpp`
+
+> morton.hpp —— Z-order 编码与空间排序（header-only）
+>
+> 用途：把 3D 点按 Morton 码排序后，空间相邻的点在内存里也相邻，逐点遍历的
+> 缓存命中率显著上升（体素/点云的通用加速手段）。**只做编码与排序**，不做
+> 树结构——树在 morton 序上用"公共前缀分块"即可，见 `bbox_tree.hpp` 的构建。
+>
+> 位宽：3D 每轴 21 位（总 63 位，塞进 uint64_t）；2D 每轴 32 位（uint64_t）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/obb.hpp`
+
+> obb.hpp —— 有向包围盒（OBB，header-only）
+>
+> OBB 存在的意义是**倾斜物体的紧包围**：AABB 对旋转 45° 的长条会膨胀到 2 倍，
+> 剔除精度直接掉一半。这里只做"中心 + 三个正交半轴"的表示与最常用的两个判定
+> （点包含、OBB-OBB），不实现最紧 OBB 拟合（需要协方差 + PCA 特征向量）。
+
+- `struct Obb3`
+
+### `math/spatial3d/octree.hpp`
+
+> octree.hpp —— 八叉树：点云/体素索引与半径查询（header-only）
+>
+> 与 kd 树的分工：kd 树按"中位数切一个轴"，适合查询分布稀疏的点云；
+> 八叉树按"空间等分八格"，天然对齐体素网格、支持"取某层所有非空格"这类
+> 操作（体渲染/占位图），代价是极端聚簇时会退化成链——用 `kMaxDepth` 兜底。
+
+- `class Octree`
+
+### `math/spatial3d/param_map.hpp`
+
+> param_map.hpp —— UV 展开：调和映射（边界固定）+ LSCM 简版（header-only）
+>
+> 调和映射的原理只有一句：内部顶点的 UV 取邻居 UV 的平均（离散 Laplace 方程），
+> 边界顶点的 UV 先固定。于是问题变成"边界怎么放"——本实现用**按弧长比例放到
+> 单位圆**（Tutte 嵌入），它有一个很强的保证：**只要网格是凸边界的拓扑盘，
+> 结果一定无翻转**。这就是为什么它当作默认路径：不需要求解线性系统、
+> 不会失败、还有翻转计数可以自检。
+>
+> LSCM 简版走的是同一套 Gauss-Seidel 迭代，只是把内部顶点的目标从"平均"换成
+> "保角"（用两个正交方向的方程交替松弛）。它允许边界自由、形状更接近原曲面，
+> 但**没有数学上的无翻转保证**，所以 `flipped_triangles` 必须由调用方检查。
+
+- `struct UvResult`
+
+### `math/spatial3d/pick.hpp`
+
+> pick.hpp —— 射线拾取：命中面 + 重心坐标（header-only）
+>
+> `intersect3.hpp` 只回答"命中没有、t 是多少"；拾取要的是"命中的是第几个面、
+> 面上的哪个位置（重心坐标）"——这样才能把命中点映射回数据点/顶点属性。
+> 因此这里在三角形级别做批量求交并在命中间取最小 t。
+
+- `struct PickResult`
+
+### `math/spatial3d/point_cloud.hpp`
+
+> point_cloud.hpp —— 点云基础算子（header-only）
+>
+> 四件事：法线估计（PCA）、体素下采样、统计离群滤波、ICP 配准。
+>
+> 邻域一律用**暴力 kNN**，不建 KD 树：这里的输入规模是"终端能可视化的点云"（万级以内），
+> 暴力 O(n·k) 的常数比建树 + 指针追逐更小，且完全无状态、无随机、可复现。真要百万点
+> 请上 `kd_tree.hpp`，那是另一条路径。
+>
+> ICP 的旋转用 **Horn 四元数法**求闭式最优解：对 4×4 对称矩阵做幂迭代取主特征向量，
+> 避免引入 SVD。代价是极少数近简并构型（输入共线/共面且权重退化）收敛慢，实现里用
+> 固定迭代上限兜底，并把最终 rms 交回调用方判断可信度。
+
+- `struct NearestNeighbors`
+- `struct IcpResult`
+
+### `math/spatial3d/polygon_offset.hpp`
+
+> polygon_offset.hpp —— 深度偏移（header-only）
+>
+> 解决"线和面共面打架"（z-fighting）：把线往观察者方向推一点，或按斜率放大偏移量。
+>
+> 斜率缩放偏移的物理意义：同样 1 个单位法向偏移，在几乎侧对摄像机的面上，
+> 沿深度方向的投影会被放大 1/|cos θ| 倍，固定偏移不够用。因此
+> offset = factor · max(|dz/dx|, |dz/dy|) + units · 深度量化步长
+> factor 与 units 都由调用方给，本文件只做算术 —— 不猜"合适的值"。
+
+- `struct PolygonOffset`
+
+### `math/spatial3d/pose.hpp`
+
+> pose.hpp —— 位姿：位置 + 朝向 + 缩放（header-only）
+>
+> `Pose` 是"场景里一个对象在哪、朝哪、多大"，与 `Affine3`（通用仿射）的区别是
+> 它把缩放单独放且**总是可逆**（compute 时跳过零缩放）。场景图节点、拾取、
+> 相机跟随都用它；要矩阵就 `to_mat4()`，要反变换就 `inverse()`。
+
+- `struct Pose`
+
+### `math/spatial3d/projection.hpp`
+
+> projection.hpp —— 投影参数包 + NDC 映射（header-only）
+>
+> 投影"类型"（透视/正交）与"参数"（fovy/aspect/near/far 或 half-extent）在
+> 场景里要一起传，所以打成一个包；`to_ndc` 负责 w 除法与视锥内判定。
+> 矩阵构造仍然落到 Mat4::perspective_mutable / Mat4::ortho，不重复公式。
+
+- `enum class ProjectionKind`
+- `struct NdcPoint`
+- `struct Projection`
+
+### `math/spatial3d/quadtree.hpp`
+
+> quadtree.hpp —— 二维四叉树：点聚合与矩形查询（header-only）
+>
+> 与 chart 层的聚合桶不同：这里只吃"二维点 + 权重"，输出"哪些点落在矩形里、
+> 某区域的总权重/极值"，不涉及任何图表语义（热力图/等值线加速都复用它）。
+
+- `struct Point2`
+- `struct Rect2`
+- `class QuadTree`
+
+### `math/spatial3d/quat.hpp`
+
+> quat.hpp —— 单位四元数：旋转表示、插值、与 Mat4 互转（header-only）
+>
+> 为什么内部表示用四元数而不是欧拉角：多层变换叠加（相机轨道 + 物体自转 +
+> 4D 旋转平面投影）时欧拉角会万向节死锁，而且线性插值走的是错误路径。
+> 欧拉角只出现在"用户输入 / 显示"两端，进出各转一次（见 euler.hpp）。
+>
+> 约定：本类型的四元数用于表示**旋转**，非单位四元数在参与组合前先归一化；
+> 归一化遇到零长度时退化为单位四元数（不抛异常、不产生 NaN）。
+
+- `struct Quat`
+
+### `math/spatial3d/remesh.hpp`
+
+> remesh.hpp —— 各向同性重网格（目标边长 + 切向松弛，header-only）
+>
+> 每轮迭代四步（Botsch & Kobbelt 的 incremental isotropic remeshing）：
+> split（边长 > split_ratio·L 插中点）→ collapse（< collapse_ratio·L 坍缩）
+> → flip（按 valence 偏离 6 的能量下降翻内边）→ relax（切向 Laplacian + 投影回原曲面）。
+>
+> 为什么松弛后必须投影回输入曲面：纯切向松弛会沿曲面滑动，几轮后薄壳会明显缩水；
+> 用"原始网格最近点"作投影目标，重网格顶点始终贴在输入曲面上。
+> 边界默认钉死（boundary_fixed）：破坏边界折线比留几条过短的边更糟。
+
+- `struct RemeshOptions`
+- `struct RemeshResult`
+- `class SurfaceProjector`
+- `struct RemeshAdjacency`
+
+### `math/spatial3d/rotation.hpp`
+
+> rotation.hpp —— 旋转的常用构造/分解（header-only）
+>
+> 这里放"由两个方向算一个旋转"这类几何语义，纯矩阵代数在 matrix/，旋转表示在
+> quat.hpp；本文件只做**语义层**：从一个/两个向量直接得到旋转，避免调用方
+> 反复手写 Rodrigues 公式与正交化。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/sample_triangle.hpp`
+
+> sample_triangle.hpp —— 三角形在离散网格上的采样（header-only）
+>
+> 契约（3.8 全组同一条）：**几何进、标量出**。这里不产像素、不产颜色、不产字符，
+> 只回答"网格的哪些位置落在三角形里、重心权重是多少"。
+>
+> 实现：边函数（edge function）半平面判定 + 逐行扫描。逐行先求该行与三条边的交点，
+> 得到本行的 x 区间，只在该区间内逐格测重心 —— 这就是"长条裁剪"：
+> 窄长三角形不会被展开成整个包围盒的逐格循环。
+>
+> 重心权重对绕序不敏感：按有向面积归一化后，逆时针/顺时针三角形都直接落在 [0,1]。
+
+- `struct GridBounds`
+- `struct TriangleSampling`
+
+### `math/spatial3d/sdf.hpp`
+
+> sdf.hpp —— 有符号距离场原语与布尔运算（header-only）
+>
+> 约定：**负值在内、正值在外**、单位与世界坐标一致（欧氏距离）。
+> 这些函数直接可以喂给 `marching_cubes_from_field` 或 `VolumeGrid` 采样。
+>
+> 只提供解析原语 + min/max 布尔：不做 BSP、不做网格到 SDF 的烘焙（后者需要
+> 距离查询加速结构，落地在 `bbox_tree.hpp` 之外，属于离线工具而非运行时）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/shadow_map.hpp`
+
+> shadow_map.hpp —— 光空间深度图 + PCF 可见性查询（header-only）
+>
+> 输出仍然是标量场（深度网格）与标量可见性（0..1），不产像素。
+>
+> 深度用投影后的 NDC z：它在透视投影下非线性，但**单调**，做"比大小"足够；
+> 若上层需要线性深度（比如按距离衰减的软阴影），请在 light_view_proj 里改，
+> 本文件不替你二次线性化。
+>
+> 已知取舍：完全落在近平面之后的三角形被整块丢弃（不做裁剪），因为图表场景里
+> 投影体由调用方精确设置，近平面切割是调用方的责任。
+
+- `struct ShadowMap`
+
+### `math/spatial3d/silhouette.hpp`
+
+> silhouette.hpp —— 轮廓线（header-only）
+>
+> 轮廓边 = 两侧面朝向观察者的符号不同的边。两种口径：
+> * faceted：用面法线判朝向。硬边网格（多面体）的正确做法，轮廓是折线；
+> * smooth：用顶点法线判朝向，边两端符号不同即为轮廓。平滑网格上能得到连续的
+> 一圈轮廓，代价是轮廓位置受法线插值影响（与渲染器的 silhouette 一致）。
+>
+> view_dir 约定：**从观察者指向场景**。dots > 0 即背面（朝远处）。透视版本用
+> (eye − p) 逐点替换常量方向，因此需要把每个候选的参考点取在面重心上。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/smoothing.hpp`
+
+> smoothing.hpp —— 网格平滑：Laplacian / Taubin / 保体积（header-only）
+>
+> 只吃 Mesh3 的 positions，顶点邻接由 indices 现算（一次 O(F)，比建半边便宜）。
+>
+> 三个函数的取舍：
+> · laplacian：最朴素，几轮就明显缩水（体积蒸发），只适合"消锯齿"这种一次性用途；
+> · taubin：λ/μ 两步（μ 为负），把收缩抵消掉——需要保形的场合**默认用它**；
+> · volume_preserving：Taubin 之后按包围体积做一次整体缩放，处理"极端曲率
+> 区域仍缓慢缩水"的残余项。缩放是全局的，会略微改变局部尺寸，这是刻意的
+> 折中（真正的局部保体积需要逐顶点体积权重，本库不打算做到那么重）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/spatial_hash.hpp`
+
+> spatial_hash.hpp —— 均匀网格空间哈希（header-only）
+>
+> 适用：点密度**近似均匀**的粒子/点云邻域查询。密度差异大时（聚簇）均匀网格
+> 会退化（多数点挤在一个格子里），那种情况该用 `kd_tree.hpp`——这是刻意的分工，
+> 两个实现各有明确适用面，不做"自适应网格"折中。
+>
+> 实现：`unordered_map<cell_key, vector<index>>`，cell 边长固定。
+
+- `class SpatialHash`
+
+### `math/spatial3d/sphere.hpp`
+
+> sphere.hpp —— 包围球与球体求交（header-only）
+>
+> 包围球只用于**剔除与自动取景**，不追求最紧：中心取包围盒中心、半径取到最远点，
+> 加 2% 余量吸收浮点误差。最紧包围球（Welzl）在 3D 里代价高而收益仅几个百分点，
+> 对终端图表毫无意义，因此刻意不做。
+
+- `struct Sphere3`
+
+### `math/spatial3d/subdivision.hpp`
+
+> subdivision.hpp —— 细分曲面：Loop / Catmull-Clark（header-only）
+>
+> Mesh3 只有三角面，所以：
+> · `loop_subdivide` 是标准 Loop（三角网格的正牌细分）；
+> · `catmull_clark_subdivide` 在三角网格上按 CC 的顶点/边/面点规则做一次
+> 1→3 四边形化再三角化（CC 的标准形式是四边形网格；三角网格上这是等价
+> 推广，产出比 Loop 更"方"的表面）。
+> 不做蝴蝶细分：它的优势在带尖特征的插值型细分，而这里没有特征边标注机制，
+> 按普通边用蝴蝶权重反而会产生过冲。
+
+- `struct EdgeTable`
+
+### `math/spatial3d/surface_nets.hpp`
+
+> surface_nets.hpp —— 快速等值面：每格一个顶点、每边一个四边形（header-only）
+>
+> Surface Nets 与 Marching Cubes 的区别只有两点：
+> 1. **顶点在格内，不在格边上**——每格（含符号变化的格子）放一个顶点，位置取该格
+> 所有穿越边交点（线性插值）的平均值。相邻格子天然共享顶点，不必去重。
+> 2. **不需要 256 项查表**：格子的 8 个角点混合符号时，对 12 条边逐条判断是否穿越，
+> 每条穿越边连接它周围 4 个格子的顶点，形成一个四边形。
+> 代价是没有 MC 的形状保真（顶点被压到格心附近），收益是内存占用与实现量都显著更低，
+> 且在纯终端可视化里（等值面最终要栅格化成字符/半块）这种精度差异基本看不出。
+
+- `struct SurfaceNetsResult`
+
+### `math/spatial3d/tangent_space.hpp`
+
+> tangent_space.hpp —— 切线空间（TBN）构建（header-only）
+>
+> 法线贴图要靠 TBN 把纹理空间的方向掰到世界空间。这里只做数学，不读贴图：
+> 给 positions + uvs + indices + normals，返回每顶点的正交 TBN。
+>
+> 用 Lengyel 的逐三角形累加：每个三角形解出 ∂P/∂u 与 ∂P/∂v，按面积权重不显式加权
+> （累加密度的天然权重就是面积），再做 Gram–Schmidt 让 tangent 与 normal 正交，
+> bitangent 的手性（±）交给 handedness 累加值的符号决定 —— 镜像 UV 的网格也能对。
+
+- `struct TangentFrame`
+
+### `math/spatial3d/texture.hpp`
+
+> texture.hpp —— 标量贴图采样（header-only）
+>
+> 3.8 的贴图是**标量场**：一张 double 网格 + 采样方式。不给 RGB —— 颜色属于
+> core::Rgb / color 层，这里只提供"采一个数"的算术。上层要三通道就调三次或自己封装。
+>
+> 覆盖：最近邻 / 双线性 / 三线性（mip 链），clamp / repeat / mirror 三种环绕，
+> 以及按屏幕空间导数选 mip 层（避免远处闪烁）。
+
+- `enum class WrapMode`
+- `struct TextureView`
+- `struct MipChain`
+
+### `math/spatial3d/transform.hpp`
+
+> transform.hpp —— 变换的组合/分解与相机投影构造（header-only）
+>
+> 本文件是"语义层薄壳"：组合/分解、look_at、perspective、auto_fit 都在这里，
+> 底层仍然只调用 Mat4 的成员构造，不重新推导矩阵公式。分解出的平移/旋转/缩放
+> 与 `Affine3`（分离存储）配合使用；需要四元数就直接取 `rotation()`。
+
+- `struct Decomposed`
+
+### `math/spatial3d/transform_stack.hpp`
+
+> transform_stack.hpp —— 变换栈（场景图 push/pop，header-only）
+>
+> 场景图遍历时每进一层乘一个局部矩阵、出层还原——用栈而不是递归传参，
+> 好处是深度优先遍历里只有一条"当前矩阵"，任何时刻取它就是世界矩阵。
+>
+> 语义：`push()` 先把当前矩阵复制压栈（不改变当前），`push(m)` 再左乘 m；
+> `pop()` 出栈恢复。深度上限固定，栈满时 push 变成 no-op（不抛异常）——
+> 图表场景图的深度是个位数，触顶说明写错了调用方，no-op 至少不会崩。
+
+- `class TransformStack`
+- `class TransformScope`
+
+### `math/spatial3d/triangle.hpp`
+
+> triangle.hpp —— 三角形语义（法线/面积/重心/包含判定，header-only）
+>
+> 2D/3D 的通用多边形算法在 geom/，这里只放**三角形**这一种最常用的形状：
+> 它的重心坐标有解析解、包含判定无歧义，因此值得单独一个类型而不是走通用多边形。
+
+- `struct Triangle3`
+
+### `math/spatial3d/triangulate.hpp`
+
+> triangulate.hpp —— 耳切三角化（header-only）
+>
+> 输入二维简单多边形（可能带洞），输出指向输入点集的下标三元组。
+> 只做耳切：O(n²)，对终端图表几十个轮廓点足够；不做约束 Delaunay（那需要
+> 扫描线 + 鲁棒谓词，另一个量级）。
+> 三条真实数据上必须过的边界：退化共线（严格凸才当耳）、洞（桥接进外环）、
+> 绕序（内部统一按 CCW 处理，输出 CCW）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial3d/viewport.hpp`
+
+> viewport.hpp —— NDC/像素坐标互转（header-only）
+>
+> 终端画布的 y 轴向下，NDC 的 y 轴向上，这一处符号翻转是最常见的 3D 上下颠倒
+> 来源；只在 `ndc_to_screen` 里翻一次，其它地方一律按 NDC 处理。
+
+- `struct Viewport`
+
+### `math/spatial3d/volume_grid.hpp`
+
+> volume_grid.hpp —— 稠密标量场网格（header-only）
+>
+> 等值面提取（marching cubes）、体渲染、SDF 采样的公共底座：规则网格 + 标量值，
+> 查询用三线性插值，梯度用中心差分。故意只支持**轴对齐规则网格**——稀疏/自适应
+> 网格的复杂度在终端渲染场景里完全换不回收益。
+
+- `class VolumeGrid`
+
+### `math/spatial3d/voronoi3d.hpp`
+
+> voronoi3d.hpp —— Voronoi 单元（Delaunay 的对偶，header-only）
+>
+> 严格来说 Voronoi 单元是"到本 site 比到任何其他 site 都近的点集"，是一个凸
+> 多面体。本实现只取它在 Delaunay 上的**对偶骨架**：site 的单元顶点 = 与该
+> site 相邻的四面体的外心。这足以支撑"Voronoi 中心点标注/邻接关系/最近邻
+> 可视化"，但**不是**裁剪好的凸多面体（那需要逐半空间裁剪，见文件末尾说明）。
+>
+> 取这个口径的理由很实在：终端图表里 Voronoi 的用法基本是"画格心 + 画相邻
+> 连线"，没人要真的看到凸多面体的每个面；裁成多面体多出来的代码量与运行时间
+> 换不到可见收益。真需要凸多面体时，用 hyperplane/site 平面集合自己做裁剪。
+
+- `struct VoronoiCell`
+- `struct Voronoi3D`
+
+### `math/spatial4d/bounds4.hpp`
+
+> bounds4.hpp —— 4D 轴对齐包围盒（header-only）
+>
+> 和 3D 的 Bounds 一样是 [min, max] 逐轴夹持，但 4D 多一个常被忽略的坑：
+> 变换后的 AABB 必须用 16 个角点重算，不能只变换 min/max 两个点——旋转会把
+> 原先的极值轴互换，只变换两点会得到一个偏小（甚至空）的盒子。
+
+- `struct Bounds4`
+
+### `math/spatial4d/camera4.hpp`
+
+> camera4.hpp —— 4D→3D 透视投影（header-only，"除以 W"的齐次除法）
+>
+> 4D 管线第一阶段的世界→3D：把 4D 相机架在第 4 轴（W）上、看向原点，对 Vec4
+> 做透视除法，产出 spatial3d::Vec3（交给 3D 轨道相机做第二阶段 3D→2D）。
+> spatial3d::Camera 吃 Vec3 出画布坐标，本结构吃 Vec4 出 Vec3——串起来即完整
+> 4D→2D 链。3D 向量语义归 spatial3d，两者同在 L1 math，依赖方向合法。
+
+- `struct Projected4`
+- `struct Camera4`
+
+### `math/spatial4d/cross4.hpp`
+
+> cross4.hpp —— 4D 三重叉积 / 超平面法向（header-only）
+>
+> 4D 里"垂直于三条向量"的那个方向就是三重叉积：n = cross4(a,b,c)，模长等于
+> 三向量张成的平行六面体的 3-体积。它是 4D 超平面法向的唯一来源（hyperplane）、
+> 也是 4D 多胞体面法向与切片方向的原语（polytope4 / slice4）。
+>
+> 两个必须写在契约里的点：
+> 1. 退化判据用 |n| 而不是某个坐标：三向量线性相关时 n 全零，符号毫无意义。
+> 2. 超平面没有方向（n 与 −n 是同一张平面）。要比较两张平面必须先把符号统一，
+> 否则同一组端点换个顺序就得到相反法向，"点在平面上侧还是下侧"会随机翻转。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial4d/delaunay4.hpp`
+
+> delaunay4.hpp —— 4D Delaunay 剖分（空外接超球枚举），header-only
+
+- `struct Delaunay4`
+
+### `math/spatial4d/field4.hpp`
+
+> field4.hpp —— 4D 标量场视图（span + 4 维尺寸 + 轴序），header-only
+
+- `struct Field4`
+- `struct Field4Values`
+- `struct Field4Vector`
+
+### `math/spatial4d/field4_ops.hpp`
+
+> field4_ops.hpp —— 4D 场的逐点算子、微分算子、沿轴归约与重采样，header-only
+
+- `struct Field4MultiValues`
+- `enum class Field4Reduce`
+
+### `math/spatial4d/hopf.hpp`
+
+> hopf.hpp —— Hopf 纤维化 S³ → S²，header-only
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial4d/hull4.hpp`
+
+> hull4.hpp —— 4D 凸包（4-子集支撑超平面枚举），header-only
+
+- `struct Hull4Facet`
+- `struct ConvexHull4`
+
+### `math/spatial4d/hyperplane.hpp`
+
+> hyperplane.hpp —— 4D 超平面（3 维仿射子空间）（header-only）
+>
+> 4D 里的"平面"是 3 维超平面，由 单位法向量 + 偏移量 描述：n·p = offset。
+> 四点确定一个超平面，法向量是三条边向量的 4D 叉积（3×3 余子式展开）。
+> 退化判据必须用 |n| 而不是行列式符号：四点共面时叉积的模趋零，符号毫无意义。
+
+- `struct Hyperplane4`
+
+### `math/spatial4d/interp4.hpp`
+
+> interp4.hpp —— 4D 插值（4-单形重心 / 网格四线性 / 距离反比），header-only
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial4d/marching4.hpp`
+
+> marching4.hpp —— 4D 等值面提取（逐 4-单形，输出 4D 三角网格），header-only
+
+- `struct Mesh4`
+
+### `math/spatial4d/mat5.hpp`
+
+> mat5.hpp —— 5×5 齐次矩阵（header-only，行主序，4D 齐次坐标）
+>
+> 约定与 spatial3d/mat4.hpp 一致：矩阵 × 列向量。用 5×5（而非 4×4）容纳 4D
+> 齐次坐标 (x,y,z,w,1)：`transform(p)` 计算 M·(x,y,z,w,1) 并取前四个分量，
+> 平移也落进同一个矩阵（与 mat4 的 w=1 齐次平移同思路）。
+>
+> 4D 旋转与 3D 的本质区别：3D 只有 3 个坐标轴、旋转发生在**轴正交的平面**里
+> （XY/XZ/YZ）；4D 有 4 个轴，任取两轴张成一个旋转平面，共 C(4,2)=6 个：
+> XY(0,1) XZ(0,2) XW(0,3) YZ(1,2) YW(1,3) ZW(2,3)。
+
+- `struct Mat5`
+
+### `math/spatial4d/polytope4.hpp`
+
+> polytope4.hpp —— 4D 正多胞体线框生成（header-only）
+>
+> chart/spatial4d/wire.hpp 要的是「顶点表 + 边表」，此前没有任何库内生成器：
+> 超立方体的 16 顶点 / 32 边是在 examples/74、examples/75 与 gui_win32 demo 里
+> 各手写一遍的。这里把几何收进 math 层，示例与 GUI 只消费。
+>
+> 四个正多胞体（都按"所有边长 = edge_length"输出，具体尺度由参数定，默认 2.0）：
+> 4-cube   {4,3,3}  tesseract4  16 顶点 / 32 边（4-正则）
+> 4-simplex{3,3,3}  simplex4     5 顶点 / 10 边（5-cell，完全图）
+> 16-cell  {3,3,4}  cell16_4     8 顶点 / 24 边（6-正则，超八面体）
+> 24-cell  {3,4,3}  cell24_4    24 顶点 / 96 边（8-正则，唯一自对偶）
+>
+> 只产线框，不产面/胞：终端线框渲染只用边，面级数据（4D 光栅化所需）等真有消费者再加。
+
+- `struct Polytope4`
+
+### `math/spatial4d/projection4d.hpp`
+
+> projection4d.hpp —— 4D → 3D/2D 投影（header-only）
+>
+> 4D 透视没有"眼睛在某个点"的直观几何，但公式与 3D 完全同构：观察者站在
+> w = +d 处看向 w = 0，把点沿 w 方向压到 w = 0 的"视网膜"上：
+> (x,y,z,w) → (x,y,z) · d / (d − w)
+> d − w ≤ 0 表示点落在观察者身后或在视网膜平面上，必须判为不可见（否则会翻号）。
+
+- `struct Projection4d`
+- `struct Projected4d`
+
+### `math/spatial4d/rotation4.hpp`
+
+> rotation4.hpp —— 六个平面生成元与双旋转（header-only）
+>
+> 4D 旋转的自由度是 6（三个两两正交的旋转平面两两组合）。`rotate_plane` 来自
+> mat5，本文件只补"语义层"：把平面写成命名常量、给出**双旋转**（两个正交平面
+> 同时旋转，等角或不等角）的构造与判定。
+>
+> 关键事实：SO(4) 里任意两个**正交平面**的旋转互不干扰，因此可以直接相乘；
+> 两个不垂直的平面组合后不再是"绕平面转"，必须走 so4.hpp 的指数映射。
+
+- `enum class Plane4`
+
+### `math/spatial4d/rotor4.hpp`
+
+> rotor4.hpp —— 4D 旋量（双四元数）表示（header-only）
+>
+> 4D 旋转最紧凑正确的表示不是 6 个角（有 ±2π 周期与等角退化），而是**两个单位
+> 四元数**：p' = qL·p·qR*。它把 SO(4) = (S³×S³)/{±1} 的双覆盖直接摆出来：
+> 复合只需两组四元数乘法，插值只需两次 S³ slerp，且没有万向锁。
+>
+> 分量约定 q = (实部, i, j, k)，与 so4_sampling 的左/右乘矩阵一致。
+
+- `struct Rotor4`
+- `struct Rotor4Angles`
+
+### `math/spatial4d/simplex4.hpp`
+
+> simplex4.hpp —— 4D 单纯形（5-cell）：体积 / 重心坐标 / 包含判定，header-only
+
+- `struct Simplex4`
+
+### `math/spatial4d/slice4.hpp`
+
+> slice4.hpp —— 4D 线框的超平面切片（header-only）
+>
+> 4D 形体的"截面"是 3D 的，但终端上看 4D 最省事的表达是：把每条边与切片超平面的
+> 交点挑出来，连成一圈/一团点。这里只做前半段——**求交点集**，且只承认两类点：
+> 1. 边跨过超平面（两端异侧）→ 一个交点；
+> 2. 端点本身贴在超平面上（|d| ≤ eps）→ 该端点。
+> 交点集是"形"的来源：想画成线框就按边顺序连，想画点云就逐点打点；排序/成环涉及
+> 面上相邻关系，等真有消费者再加，不在这里猜。
+>
+> 落在超平面内的整条边会贡献两个端点，语义上正确（这条边属于截面）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/spatial4d/so4.hpp`
+
+> so4.hpp —— SO(4) 的指数/对数映射与双旋转分解（header-only）
+>
+> 3D 旋转 3 个数就够，4D 要 6 个；且 SO(4) = (S³×S³)/{±1}，任意 4D 旋转都能写成
+> **两个平面旋转之积**，两角可以不等。要拿到这两个角/平面并做唯一插值，只能走
+> 李代数（反对称矩阵）的 log/exp。
+>
+> 符号约定与 mat5::rotate_plane 一致：生成元 E_k 的 (i,j) = −1、(j,i) = +1，
+> 所以 so4_exp({a,0,0,0,0,0}) == rotate_xy(a)，不会翻号。
+
+- `struct So4Invariants`
+- `struct DoubleRotation`
+
+### `math/spatial4d/so4_sampling.hpp`
+
+> so4_sampling.hpp —— SO(4) 上的均匀采样与 Haar 密度（header-only）
+>
+> SO(4) 的 Haar 测度不是 SO(3) 那样"轴角均匀"。用双四元数 (qL,qR) ∈ S³×S³ 表示时
+> r = qL p qR*，均匀采样等于分别在两个 S³ 上均匀取点——这是最省事且严格正确的做法。
+> 若改用双角 (θ1,θ2) 参数化，密度要乘 (cos θ1 − cos θ2)² sin θ1 sin θ2，否则会
+> 在等角处（θ1=θ2）漏样本。
+
+- `struct So4Sampler`
+
+### `math/spatial4d/transform4.hpp`
+
+> transform4.hpp —— 5×5 构造与分解：平移 / 6 平面旋转 / 缩放（header-only）
+>
+> 与 spatial3d/transform.hpp 同一套语义：compose = T·R·S，decompose 逆运算。
+> 4D 的旋转部分有 16 个元素，分解时对 4 个列向量做 Gram-Schmidt —— 与 3D 完全
+> 同构，只是维数从 3 变 4。
+
+- `struct Decomposed4`
 
 ### `math/stats/stats.hpp`
 
@@ -6264,6 +7660,26 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > math/stats_histogram.hpp —— 分箱/直方图/密度估计（header-only）
 
 - `struct Histogram`
+
+### `math/strided_span.hpp`
+
+> math/strided_span.hpp —— 跨层数据边界的唯一形态：指针 + 维长 + 步长（header-only）
+>
+> 为什么需要它：上层（data(4)）支持 strides 与广播，切片视图（隔列、转置、广播行）
+> 没有连续内存可指。硬转 std::span 只能内部拷贝，"零拷贝"变成"静默拷贝"；但"非连续
+> 就一律拷贝"同样错——一份 10^7 元素的体数据拷贝就是 80 MB，比它造成的 cache miss 更贵。
+>
+> 因此本类只描述视图，不做任何决定；由调用方按两个判定分档（结构文档 5.9）：
+> * contiguous()      —— 全连续，可零成本转 std::span；
+> * unit_innermost()  —— 最内层 stride == 1，外层算基址、内层原生指针递增（可向量化）。
+>
+> 约定：
+> * strides 可为负（翻转视图）或 0（广播）。任何写入语义都必须先拒绝 stride == 0：
+> 同一元素被多次引用，写谁是不确定的。
+> * 本类**不**延长底层数组寿命；生命周期由调用方保证（结构文档 8.7）。
+> * 不做边界检查（debug 断言除外），热循环里的下标由调用方保证。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `math/vec/unit.hpp`
 
@@ -6303,7 +7719,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > math/vec/vec4.hpp —— 4D 向量别名（header-only）
 >
 > 同 vec2.hpp：别名头，真源是 unit.hpp 的 `Unit<4, Scalar>`。
-> 注意 4×4 齐次变换本体在 math3d/math4d（L3），本层只提供向量代数。
+> 注意 4×4 齐次变换本体在 math/spatial3d、math/spatial4d（L1），本层只提供向量代数。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 

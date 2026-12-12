@@ -163,7 +163,7 @@
 ## 四、文档 / 口径同步（P0，零风险）
 
 > phase7 落地 `dsl`/`widget`/`plugin`/`app`/`diagrams`/`single_include` + 大量 examples 后，下列文档数字曾失真并已在当时刷新（`capability_matrix` 自身要求"改动后重跑命令再更新"）。
-> **2026-12-12 按当前源树重数**：`include/termchart/**/*.hpp` **564 头**、`src/**/*.cpp` **441**、
+> **2026-12-12 按当前源树重数**：`include/termchart/**/*.hpp` **563 头**、`src/**/*.cpp` **443**、
 > `examples/*.cpp` **88**、`tests/**/*.cpp` **232**、golden 14 份；`ctest` **97/97 全通过**
 > （含 AV1 外部解码器对拍 `av1_qidx_oracle`）、
 > doctest **1691 用例 / 439736 断言全通过**、`check_all` **602 头独立编译 + CLI 回归**全绿、
@@ -281,7 +281,7 @@
 
 > 除以下 1 条外，ROADMAP 历史 29 条 `[ ]` 与本节原 6 条缺口均已按代码实证核销/改勾（详见 ROADMAP 2026-11-16 两条修订记录）。
 > 本节是「当前真缺口」的唯一权威小节；前述各节 `[x]` 条目中的历史数字不作现状引用。
-> 实测数字（2026-12-12 全量复核）：564 头 / 441 cpp / 88 示例 / 232 测试源 / ctest 97/97（含 `av1_qidx_oracle`）/ doctest 1691 例全过。
+> 实测数字（2026-12-12 全量复核）：563 头 / 443 cpp / 88 示例 / 232 测试源 / ctest 97/97（含 `av1_qidx_oracle`）/ doctest 1691 例全过。
 
 - [x] **HEVC 多参考帧**（2026-11-16）：`hevc_multi_ref` 默认 false，L0=[POC-1, POC-2]，RPS 两负参考 + `ref_idx_l0` + DPB 两帧滚动 + merge/AMVP 带 ref_idx；`verify_hevc_multiref.py` 12/12 `neq=0`、ref=1 选中率 85.7%、cycle2 码率 −71.4%，接 CI。
 - [x] **HEVC 双向预测（B 片）**（2026-11-17）：GOP=3 重排（I0 P2 B1 P4 B3…），L0/L1 各 1 帧，SPS/VPS `max_num_reorder_pics=1` 保证解码端按 POC 输出；slice header 的 l1 计数 / `mvd_l1_zero_flag`、B CU 的 `inter_pred_idc` 与双向 bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全绿。
@@ -325,3 +325,10 @@
 - [x] 环路滤波：Deblocking 精确强度（8/8 逐像素 PASS，仅亮度 + sharpness=0）、CDEF 8 方向搜索 + 约束滤波、Loop Restoration Wiener/Sgrproj 核（后两者单测覆盖，全仓 0 处生产调用，码流接线待做）
 - [ ] 系统层：tile groups 多 tile、帧率/OrderHint/呈现时间、HDR/10-bit/12-bit、4:4:4、film grain、SVC/可伸缩、MP4 `av01`/`av1C` 封装
 - [x] RDO：CDF 码率 + SSD 失真 + 模式/划分决策核心与提前终止（`rdo/rdo.cpp`，单测覆盖；但写死 64 样本、残差码率用幅值位数估算，编码器写码未接）
+
+## 九、2.0 规划：4D 性能与渲染（2026-12-12 用户拍板）
+
+1.x 明确不做，**排入 2.0**，不是永久放弃。唯一进度口径见 `ROADMAP.md`「〇·续、2.0 规划」。
+
+- [ ] **4D 凸包 / Delaunay 空间加速**：`math/spatial4d::hull4` 按 3D 子凸包拼接、`delaunay4` 增量插入 + 空球线性扫描，当前 O(n²)；2.0 引入空间索引/分治，保持面法向朝外与空球性不变量，补 10³/10⁴ 基准，10⁴ 点相对 1.x 至少 10× 提速，既有单测须保持全绿。
+- [ ] **4D 等值面渲染**：`math/spatial4d::marching4` 1.x 只产三角网格数据层；5⁴ 网格约 1.5 万三角形、实测约 10 s/帧，终端直出不划算。2.0 先做降采样/分块增量/缓存复用，经 `chart/spatial4d::Projector4D` + `IProjector` 接 `Scene` 出口（禁止 `canvas` 旁路），判据为 5⁴ 预热后交互帧 ≤ 100 ms、9⁴ 走 LOD 降级，并补 golden 与端到端示例。

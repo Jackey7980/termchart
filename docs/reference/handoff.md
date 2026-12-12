@@ -75,7 +75,7 @@
   - 决策建议：**vendored `stb_image`**（可选依赖，与现有 libpng/zlib 同模式，默认 OFF、缺失即 fail-loud `Unsupported`）。**不要**自主写 JPEG 解码器（3000+ 行、Huffman/采样因子/渐进式正确性风险高；"零强制依赖"不冲突——libpng 已是先例）。
   - `decoder.hpp` 已预留 `ImageFormat::Jpeg/Gif/WebP` 枚举与 `Unsupported` 分支；落地时只需在 `decoder.cpp` switch 加 case 调 stb，并补 vendored 头与 CMake option。
   - GIF：按需只解首帧（静态图库语义），避免引入动画时序复杂度。
-- **[P1] 3D 全量**：`util/math3d`（vec3/mat4/quat）+ camera（视锥体裁剪）+ zbuffer + 3D 散点/曲面图。约 3000 行，**新模块需登记层号**（在 `cmake/TermchartModules.cmake` 加条目，未登记会让 `check_layers` 报错）。优先先评估放哪层（建议紧邻 `scene`/`render` 之下，L4–L5 区间）。
+- **[P1] 3D/4D 已落地**（不再是缺口）：`math/spatial3d`（mat4/camera）+ `math/spatial4d`（mat5/camera4）+ `chart/spatial3d`（scatter3d/surface3d/IProjector）+ `chart/spatial4d`（Projector4D/wire4d），终端与 PNG 出口齐备。剩余档位见 `docs/design/three_d_and_4d.md` 与 `docs/reference/backlog.md`（实体填充/遮挡排序、4D 交互轨迹球）。
 - **[P2] 80 种图收尾**：先核 `docs/reference/capability_matrix.md` 第五节各图交互完成度，避免重复造已存在的图。
 - **[P2] 文档与画廊**：`docs` 同步（api.md 等）、`python tools/gen_gallery.py` 重生成（依赖已构建示例二进制，刻意不进 `check_generated`）。
 

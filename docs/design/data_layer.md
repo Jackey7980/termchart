@@ -40,7 +40,7 @@ L01_io（字节） → L02_ingest（RawTable） → L04_data（DataArray / 容�
 | `series/` | `series/{aggregate,fill_missing,ohlc,resample,rolling}.hpp` + 同名 5 个 `.cpp` | **规划中散在 frame/transform**：时序与表格统计收敛到这里 |
 | `frame/` | `frame/{dataframe,column_profile,dataframe_json}.hpp` + 同名 3 个 `.cpp` | 容错 `DataFrame`（列主序 `Cell`）、列画像、JSON 出入；见第 3 节 |
 | `utils/` | `utils/data_algo_aux.hpp` | 仅内部辅助算法落地；规划的 `data_print.hpp` / `validate.hpp` 未单列 |
-| `linalg/` | — | **未落地**：点积/叉积/matmul/求逆目前由 `math` 与 `math3d` 提供 |
+| `linalg/` | — | **未落地**：点积/叉积/matmul/求逆目前由 `math`（含 `math/spatial3d`）提供 |
 | `fft/` | — | **未落地**：频谱能力在 `math/signal/fft.hpp` |
 | `interop/l03_math_bridge.hpp` | — | **未落地**：L04 对 L03 的复用以头文件直接 include 为主；`termchart_bridge.hpp` 按修订移除，上层用 `to_span()` |
 | `frame/index|groupby|join|combine|select|dedup` | — | **未落地**：无 `Index` 抽象、无 join / 分组 / 去重；不要按已实现引用 |

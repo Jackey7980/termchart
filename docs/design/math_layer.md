@@ -55,7 +55,26 @@ include/termchart/
     │   └── fft.hpp               # 既有 FFT
     ├── mesh/
     │   ├── mesh_prim.hpp         # 平面/球/柱/环网格
-    │   └── mesh_utils.hpp        # 法线/切线/包围盒/退化三角形剔除
+    │   ├── mesh_utils.hpp        # 法线/切线/包围盒/退化三角形剔除
+    │   ├── mesh_simplify.hpp     # 二次误差度量（QEM）边折叠简化
+    │   ├── mesh_repair.hpp       # 焊接重复顶点/去重复面/去退化面/定向/补洞/压缩
+    │   └── mesh_io.hpp           # OBJ（读写）/ PLY / STL 解析
+    ├── spatial4d/
+    │   ├── mat5.hpp              # 5×5 齐次矩阵 + 六个旋转平面（.xw/.yz 等）
+    │   ├── camera4.hpp           # 4D→3D 透视（除以 W）+ 视场角换算
+    │   ├── rotation4/rotor4/so4/so4_sampling.hpp   # 4D 旋转的多种表示与采样
+    │   ├── polytope4.hpp         # 胞元/边表（tesseract、16-cell 等）
+    │   ├── slice4.hpp            # 超平面切片（4D → 3D 截面）
+    │   ├── hyperplane.hpp        # 超平面 + 带符号距离
+    │   ├── bounds4.hpp           # 4D 包围盒
+    │   ├── simplex4.hpp          # 4D 单形：4D 体积/重心坐标/内外判定/面法向
+    │   ├── hull4.hpp             # 4D 凸包（3D 小凸包的 3D 凸包拼接）
+    │   ├── delaunay4.hpp         # 4D Delaunay（增量插入 + 空球判定）
+    │   ├── hopf.hpp              # Hopf 纤维化（S³ → S²，纤维旋转/相位）
+    │   ├── interp4.hpp           # 重心 / 张量积格点 / IDW 插值
+    │   ├── field4.hpp            # 4D 标量场（四线性采样 + 中心差分梯度）
+    │   ├── field4_ops.hpp        # 逐点算子 / 一阶二阶导 / 散度 / 旋度 / 归约 / 重采样
+    │   └── marching4.hpp         # 4D 等值面 → 三角网格（每 5-cell 拆 5 个四面体）
     └── color_space.hpp           # 色彩空间转换（文档未单列子目录，留根）
 ```
 
@@ -79,12 +98,16 @@ include/termchart/
 3. **`operator==` 写自由函数而非成员**：C++20 的 member `operator==` 会生成反向候选，
    GCC `-Wall` 对同名类型比较报 "ambiguous, even though reversed"；自由函数无此问题。
 
-`mat4.hpp` 同理只做纯矩阵代数（`Mat4 = Matrix<4,4,Scalar>` + 高斯消元求 det/inverse），
-3D/4D 变换语义仍在 `math3d`/`math4d`（L3）——math(1) 不能反向依赖 L3。
+`matrix/mat4.hpp` 同理只做纯矩阵代数（`Mat4 = Matrix<4,4,Scalar>` + 高斯消元求 det/inverse）。
+**注意有两个 `mat4.hpp`**：`math/matrix/mat4.hpp` 是泛型模板矩阵（任意标量、模板算），
+`math/spatial3d/mat4.hpp` 是行主序 `double m[16]` 的相机矩阵（`look_at`/`perspective_mutable`/
+`transform(Vec3)`），两者不互相依赖。3D/4D 的变换与投影语义全在 `math/spatial3d`、
+`math/spatial4d`（同在 L1 math 内，子模块可达），结构落点与两阶段 4D 投影见
+[three_d_and_4d.md](three_d_and_4d.md)。
 
 ## 4. 黄金法则
 
-数学库 40 个头里只有三个带 `.cpp`（`vec/unit.cpp` 显式实例化、`scalar/easing.cpp`、
+数学库 121 个头里只有三个带 `.cpp`（`vec/unit.cpp` 显式实例化、`scalar/easing.cpp`、
 `matrix/linalg.cpp`），其余全部 header-only + `inline`/`constexpr`；
 `cmake/header_only.txt` 是唯一真源。`tools/check_layers.py` 保证 L03 不反向依赖
 data/chart/gui，也不与 util 同层互相依赖（`easing` 迁入后已无 `math → util` 边）。

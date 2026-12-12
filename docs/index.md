@@ -40,6 +40,7 @@ int main() {
 | 用 C / Python 调 termchart（含坐标轴标签） | guide/c_api.md |
 | 核对数据管线四层（io / ingest / math / data） | design/io_layer.md、design/ingest_layer.md、design/math_layer.md、design/data_layer.md |
 | 核对字体与整形（L06 / L08） | design/font_layer.md、design/text_shaping_layer.md |
+| 画 3D 散点/曲面、4D 线框（`math`、`chart` 的 spatial 子模块） | guide/three_d.md、design/three_d_and_4d.md |
 | 遇到显示异常 | reference/faq.md |
 
 ## 当前能力口径
