@@ -62,8 +62,8 @@ ctest --preset ninja              # 3. 全部测试与冒烟
 ```
 
 当前状态（诚实口径，权威口径见 [`ROADMAP.md`](ROADMAP.md)）：阶段 0–9 出口条件已闭合，
-阶段 10（终端 UI 运行时）推进中；`ctest 96/96`、doctest `1680 用例 / 439537 断言` 全绿；
-`check_all`（601 头独立编译、35 个模块目录）通过。能力矩阵与示例画廊见
+阶段 10（终端 UI 运行时）推进中；`ctest 97/97`、doctest `1691 用例 / 439736 断言` 全绿；
+`check_all`（602 头独立编译、35 个模块目录）通过。能力矩阵与示例画廊见
 `docs/reference/capability_matrix.md` 与 `docs/gallery.md`。
 
 ## 许可

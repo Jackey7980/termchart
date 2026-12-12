@@ -35,10 +35,10 @@
 | 项 | 数值 |
 | --- | --- |
 | 模块 | 规格 22 个 + 阶段 8 **GUI 平行栈 `termchart_gui`** + 后续扩展（`autoviz` / `font` / `media` / `text_shaping` 等）= **35 个模块目录全部有真实实现**；层号 L0–L22 由 `cmake/TermchartModules.cmake` 机器强制 |
-| 代码量 | `include/termchart/` **564** 个头 + 并列 `include/termchart_gui/` **37** 个头（合计 **601**，每头独立编译验证）；`src/**/*.cpp` **441** 个；生成代码 0 行混入源树 |
-| 测试 | doctest **1680 用例 / 439537 断言**全绿（见 `docs/reference/capability_matrix.md`）；`ctest` **96 项**（88 示例 + 5 套件 + 3 个 bench quick 冒烟）；golden 快照 **14** 份；另有 fuzz 目标的自检（`ctest --preset fuzz`） |
-| 护栏 | `check_all` 通过：分层规则 + include↔src 自洽 + 生成物无 diff + CLI 回归 + **每头独立编译**（601 头）；全量重编 **0 warning**（`-Wall -Wextra -Wshadow -Wconversion` + `-Werror`） |
-| Nightly 质量 | 每日 UTC 18:00 跑**全量工业级对拍**（非 CI 的 `--quick`）：20 项覆盖核心/工程、AV1、HEVC 与三语言桥，码流经 ffmpeg / libdav1d 真解码后逐像素比对。报告在 Actions → `nightly` → Summary，JSON/MD 也作为 artifact 保留 90 天 |
+| 代码量 | `include/termchart/` **564** 个头 + 并列 `include/termchart_gui/` **37** 个头（合计 **602**，每头独立编译验证）；`src/**/*.cpp` **441** 个；生成代码 0 行混入源树 |
+| 测试 | doctest **1691 用例 / 439736 断言**全绿（见 `docs/reference/capability_matrix.md`）；`ctest` **97 项**（88 示例 + 5 套件 + 3 个 bench quick 冒烟 + 1 个 AV1 外部解码器对拍 `av1_qidx_oracle`）；golden 快照 **14** 份；另有 fuzz 目标的自检（`ctest --preset fuzz`） |
+| 护栏 | `check_all` 通过：分层规则 + include↔src 自洽 + 生成物无 diff + CLI 回归 + **每头独立编译**（602 头）；全量重编 **0 warning**（`-Wall -Wextra -Wshadow -Wconversion` + `-Werror`） |
+| Nightly 质量 | 每日 UTC 18:00 跑**全量工业级对拍**（非 CI 的 `--quick`）：22 项覆盖核心/工程、AV1（含 qcat 全档扫描与运动×qidx 交叉矩阵）、HEVC 与三语言桥，码流经 ffmpeg / libdav1d 真解码后逐像素比对。报告在 Actions → `nightly` → Summary，JSON/MD 也作为 artifact 保留 90 天 |
 | 编码器 | 位图侧：PNG / JPEG / **WebP(VP8L 无损)** / GIF(多帧+循环) 全部**自包含零依赖**；视频侧：MP4 容器 + **H.264 / H.265**（I_PCM 无损档）自写编码器 |
 | 解析器 | Mermaid（flow/sequence/class/state）、Graphviz DOT、PlantUML、D2、CSV —— 统一收敛到 `AstGraph` / `AstSequence`，AST 查找 O(1) |
 | 主题 | 调色板下沉到 `color/`（L2），**图表与控件共用一份**；`chart::set_default_palette()` 装一张即全局换肤 |
@@ -101,8 +101,8 @@ termchart::api::print_line("done", termchart::Style{}.set_attr(termchart::Attr::
 cmake --preset ninja              # 配置（预设见 CMakePresets.json）
 cmake --build --preset ninja -j    # 构建：库 + 测试 + 示例 + bench
 
-ctest --preset ninja               # 全部测试与冒烟（5 套件 + 88 示例 + 3 个 bench quick）
-./build/ninja/tests/termchart_tests             # doctest 全量（1680 用例 / 439537 断言）
+ctest --preset ninja               # 全部测试与冒烟（5 套件 + 88 示例 + 3 个 bench quick + AV1 对拍）
+./build/ninja/tests/termchart_tests             # doctest 全量（1691 用例 / 439736 断言）
 ./build/ninja/bench/bench_sugiyama --quick      # 性能基线（--quick 为冒烟档）
 ```
 
