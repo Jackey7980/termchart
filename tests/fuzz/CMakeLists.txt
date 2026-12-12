@@ -34,6 +34,24 @@ foreach(fuzz ${_termchart_fuzz_targets})
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fuzz")
 endforeach()
 
+# chart 层 9 个 fuzz 场景共用一个骨架，宏选择场景，避免九份重复的 main。
+set(_termchart_chart_fuzz_cases
+    fuzz_chart3d_data fuzz_chart3d_geom fuzz_zbuffer fuzz_volume fuzz_slice4
+    fuzz_camera3d fuzz_chart4d_anim fuzz_flow fuzz_layer)
+set(_termchart_chart_fuzz_index 1)
+foreach(fuzz ${_termchart_chart_fuzz_cases})
+    add_executable(${fuzz} fuzz_chart_spatial.cpp)
+    target_compile_definitions(${fuzz} PRIVATE FUZZ_CASE=${_termchart_chart_fuzz_index})
+    target_link_libraries(${fuzz} PRIVATE termchart)
+    target_include_directories(${fuzz} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src")
+    termchart_set_warnings(${fuzz})
+    termchart_apply_sanitizers(${fuzz})
+    set_target_properties(${fuzz} PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/fuzz")
+    math(EXPR _termchart_chart_fuzz_index "${_termchart_chart_fuzz_index} + 1")
+endforeach()
+list(APPEND _termchart_fuzz_targets ${_termchart_chart_fuzz_cases})
+
 # 冒烟档：`--self-test` 跑内置语料并断言"不崩、不泄漏异常"。默认构建（fuzzing OFF）
 # 时这些目标不存在，因此这里必须同时看 TERMCHART_BUILD_TESTS。
 if(TERMCHART_BUILD_TESTS)

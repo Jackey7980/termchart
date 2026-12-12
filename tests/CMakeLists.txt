@@ -154,7 +154,9 @@ add_executable(termchart_tests
     unit/math/numeric/test_numeric.cpp
     unit/math/shape/test_shape.cpp
     unit/chart/spatial3d/test_scatter_surface.cpp
+    unit/chart/spatial3d/test_chart3d_expansion.cpp
     unit/chart/spatial4d/test_wire4d.cpp
+    unit/chart/spatial4d/test_chart4d_expansion.cpp
 
     # ── raster ──
     unit/raster/test_raster_braille.cpp
@@ -293,6 +295,7 @@ add_executable(termchart_tests
     golden/test_golden_ansi_props.cpp
     golden/test_golden_exports.cpp
     golden/test_golden_scene_raster.cpp
+    golden/test_golden_chart_spatial.cpp
 
     # ── 集成 ──
     integration/test_terminal_restore.cpp
