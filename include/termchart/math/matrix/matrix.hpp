@@ -1,7 +1,7 @@
 // math/matrix/matrix.hpp —— 通用定长矩阵（header-only，L1）
 //
 // 行主序 Scalar data[Rows][Cols]；只放线性代数原语，不引入投影/相机语义。
-// 4x4 已有 math3d::Mat4，本模板不替代它；2x2/3x3 从这里取别名。
+// 4x4 已有 math::spatial3d::Mat4，本模板不替代它；2x2/3x3 从这里取别名。
 #ifndef TERMCHART_MATH_MATRIX_MATRIX_HPP
 #define TERMCHART_MATH_MATRIX_MATRIX_HPP
 

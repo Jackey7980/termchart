@@ -3626,6 +3626,22 @@ tc_status tc_gen_auto_draw_legend_for_2(void * a0, void * a1, void * a2, uint8_t
   return TC_ERR_UNSUPPORTED;
 }
 
+tc_status tc_gen_auto_draw_title_for(void * a0, void * a1, void * a2) {
+  /* 无法映射：termchart::chart::::draw_title_for */
+  (void)a0;
+  (void)a1;
+  (void)a2;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_auto_draw_title_for_2(void * a0, void * a1, void * a2) {
+  /* 无法映射：termchart::chart::::draw_title_for */
+  (void)a0;
+  (void)a1;
+  (void)a2;
+  return TC_ERR_UNSUPPORTED;
+}
+
 tc_status tc_gen_Chart__Chart(tc_gen_Chart_handle self) {
   try {
     delete reinterpret_cast<termchart::chart::Chart *>(self);
@@ -6372,94 +6388,178 @@ tc_status tc_gen_Transform_is_identity(tc_gen_Transform_handle self) {
   } catch (...) { return TC_ERR_RENDER; }
 }
 
-tc_status tc_gen_Vec3_Vec3(tc_gen_Vec3_handle *out) {
-  try {
-    auto *p = new termchart::math3d::Vec3();
-    *out = reinterpret_cast<tc_gen_Vec3_handle>(p);
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec3_Vec3_2(double a0, double a1, double a2, tc_gen_Vec3_handle *out) {
-  try {
-    auto *p = new termchart::math3d::Vec3(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
-    *out = reinterpret_cast<tc_gen_Vec3_handle>(p);
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec3_operator_(tc_gen_Vec3_handle self, void * a0) {
-  /* 无法映射：termchart::math3d::Vec3::operator+ */
+tc_status tc_gen_UnitOps_operator_(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator+ */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec3_operator__2(tc_gen_Vec3_handle self, void * a0) {
-  /* 无法映射：termchart::math3d::Vec3::operator- */
+tc_status tc_gen_UnitOps_operator__2(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator- */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec3_operator__3(tc_gen_Vec3_handle self) {
-  /* 无法映射：termchart::math3d::Vec3::operator- */
+tc_status tc_gen_UnitOps_operator__3(tc_gen_UnitOps_handle self) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator- */
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec3_operator__4(tc_gen_Vec3_handle self, double a0) {
-  /* 无法映射：termchart::math3d::Vec3::operator* */
+tc_status tc_gen_UnitOps_operator__4(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator* */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec3_operator__5(tc_gen_Vec3_handle self, double a0) {
-  /* 无法映射：termchart::math3d::Vec3::operator/ */
+tc_status tc_gen_UnitOps_operator__5(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator/ */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec3_dot(tc_gen_Vec3_handle self, void * a0) {
-  /* 无法映射：termchart::math3d::Vec3::dot */
+tc_status tc_gen_UnitOps_operator__(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator+= */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec3_cross(tc_gen_Vec3_handle self, void * a0) {
-  /* 无法映射：termchart::math3d::Vec3::cross */
+tc_status tc_gen_UnitOps_operator___2(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator-= */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec3_length(tc_gen_Vec3_handle self) {
-  try {
-    (void)reinterpret_cast<termchart::math3d::Vec3 *>(self)->length();
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec3_normalized(tc_gen_Vec3_handle self) {
-  try {
-    (void)reinterpret_cast<termchart::math3d::Vec3 *>(self)->normalized();
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec3_operator__(tc_gen_Vec3_handle self, void * a0) {
-  /* 无法映射：termchart::math3d::Vec3::operator== */
+tc_status tc_gen_UnitOps_operator___3(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::operator*= */
   (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_UnitOps_dot(tc_gen_UnitOps_handle self, void * a0) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::dot */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_UnitOps_length(tc_gen_UnitOps_handle self) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::length */
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_UnitOps_normalized(tc_gen_UnitOps_handle self) {
+  /* 无法映射：termchart::math::vec::detail::UnitOps::normalized */
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_Unit_Dim__Scalar_(tc_gen_Unit_handle *out) {
+  /* 无法映射：termchart::math::vec::Unit::Unit<Dim, Scalar> */
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_operator__(tc_gen_Unit_handle self, uint64_t a0) {
+  /* 无法映射：termchart::math::vec::Unit::operator[] */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_operator___2(tc_gen_Unit_handle self, uint64_t a0) {
+  /* 无法映射：termchart::math::vec::Unit::operator[] */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_size(tc_gen_Unit_handle self) {
+  /* 无法映射：termchart::math::vec::Unit::size */
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_Unit_2__type_parameter_0_0_(tc_gen_Unit_handle *out) {
+  /* 无法映射：termchart::math::vec::Unit::Unit<2, type-parameter-0-0> */
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_Unit_2__type_parameter_0_0__2(void * a0, void * a1, tc_gen_Unit_handle *out) {
+  /* 无法映射：termchart::math::vec::Unit::Unit<2, type-parameter-0-0> */
+  (void)a0;
+  (void)a1;
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_operator___3(tc_gen_Unit_handle self, uint64_t a0) {
+  /* 无法映射：termchart::math::vec::Unit::operator[] */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_operator___4(tc_gen_Unit_handle self, uint64_t a0) {
+  /* 无法映射：termchart::math::vec::Unit::operator[] */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_size_2(tc_gen_Unit_handle self) {
+  /* 无法映射：termchart::math::vec::Unit::size */
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_Unit_3__type_parameter_0_0_(tc_gen_Unit_handle *out) {
+  /* 无法映射：termchart::math::vec::Unit::Unit<3, type-parameter-0-0> */
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_Unit_3__type_parameter_0_0__2(void * a0, void * a1, void * a2, tc_gen_Unit_handle *out) {
+  /* 无法映射：termchart::math::vec::Unit::Unit<3, type-parameter-0-0> */
+  (void)a0;
+  (void)a1;
+  (void)a2;
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_operator___5(tc_gen_Unit_handle self, uint64_t a0) {
+  /* 无法映射：termchart::math::vec::Unit::operator[] */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_operator___6(tc_gen_Unit_handle self, uint64_t a0) {
+  /* 无法映射：termchart::math::vec::Unit::operator[] */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Unit_size_3(tc_gen_Unit_handle self) {
+  /* 无法映射：termchart::math::vec::Unit::size */
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
 tc_status tc_gen_Mat4_Mat4(tc_gen_Mat4_handle *out) {
   try {
-    auto *p = new termchart::math3d::Mat4();
+    auto *p = new termchart::math::spatial3d::Mat4();
     *out = reinterpret_cast<tc_gen_Mat4_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -6467,41 +6567,93 @@ tc_status tc_gen_Mat4_Mat4(tc_gen_Mat4_handle *out) {
 
 tc_status tc_gen_Mat4_identity(tc_gen_Mat4_handle self) {
   try {
-    (void)reinterpret_cast<termchart::math3d::Mat4 *>(self)->identity();
+    (void)reinterpret_cast<termchart::math::spatial3d::Mat4 *>(self)->identity();
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat4_at(tc_gen_Mat4_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math3d::Mat4 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
+    (void)reinterpret_cast<termchart::math::spatial3d::Mat4 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat4_at_2(tc_gen_Mat4_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math3d::Mat4 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
+    (void)reinterpret_cast<termchart::math::spatial3d::Mat4 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat4_transform(tc_gen_Mat4_handle self, void * a0) {
-  /* 无法映射：termchart::math3d::Mat4::transform */
+  /* 无法映射：termchart::math::spatial3d::Mat4::transform */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Mat4_transform_vec4(tc_gen_Mat4_handle self, void * a0) {
+  /* 无法映射：termchart::math::spatial3d::Mat4::transform_vec4 */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
 tc_status tc_gen_Mat4_clip_w(tc_gen_Mat4_handle self, void * a0) {
-  /* 无法映射：termchart::math3d::Mat4::clip_w */
+  /* 无法映射：termchart::math::spatial3d::Mat4::clip_w */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
+tc_status tc_gen_Mat4_translate(tc_gen_Mat4_handle self, double a0, double a1, double a2) {
+  try {
+    (void)reinterpret_cast<termchart::math::spatial3d::Mat4 *>(self)->translate(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
+tc_status tc_gen_Mat4_scale(tc_gen_Mat4_handle self, double a0, double a1, double a2) {
+  try {
+    (void)reinterpret_cast<termchart::math::spatial3d::Mat4 *>(self)->scale(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
+tc_status tc_gen_Mat4_rotate_axis(tc_gen_Mat4_handle self, void * a0, double a1) {
+  /* 无法映射：termchart::math::spatial3d::Mat4::rotate_axis */
+  (void)a0;
+  (void)a1;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Mat4_perspective_mutable(tc_gen_Mat4_handle self, double a0, double a1, double a2, double a3) {
+  try {
+    (void)reinterpret_cast<termchart::math::spatial3d::Mat4 *>(self)->perspective_mutable(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
+tc_status tc_gen_Mat4_ortho(tc_gen_Mat4_handle self, double a0, double a1, double a2, double a3, double a4, double a5) {
+  try {
+    (void)reinterpret_cast<termchart::math::spatial3d::Mat4 *>(self)->ortho(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3), static_cast<double>(a4), static_cast<double>(a5));
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
+tc_status tc_gen_Mat4_look_at(tc_gen_Mat4_handle self, void * a0, void * a1, void * a2) {
+  /* 无法映射：termchart::math::spatial3d::Mat4::look_at */
+  (void)a0;
+  (void)a1;
+  (void)a2;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
 tc_status tc_gen_auto_operator__12(void * a0, void * a1) {
-  /* 无法映射：termchart::math3d::::operator* */
+  /* 无法映射：termchart::math::spatial3d::::operator* */
   (void)a0;
   (void)a1;
   return TC_ERR_UNSUPPORTED;
@@ -6509,63 +6661,85 @@ tc_status tc_gen_auto_operator__12(void * a0, void * a1) {
 
 tc_status tc_gen_auto_translate(double a0, double a1, double a2) {
   try {
-    (void)termchart::math3d::translate(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    (void)termchart::math::spatial3d::translate(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_scale(double a0, double a1, double a2) {
   try {
-    (void)termchart::math3d::scale(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    (void)termchart::math::spatial3d::scale(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_x(double a0) {
   try {
-    (void)termchart::math3d::rotate_x(static_cast<double>(a0));
+    (void)termchart::math::spatial3d::rotate_x(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_y(double a0) {
   try {
-    (void)termchart::math3d::rotate_y(static_cast<double>(a0));
+    (void)termchart::math::spatial3d::rotate_y(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_z(double a0) {
   try {
-    (void)termchart::math3d::rotate_z(static_cast<double>(a0));
+    (void)termchart::math::spatial3d::rotate_z(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_perspective(double a0, double a1, double a2, double a3) {
   try {
-    (void)termchart::math3d::perspective(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
+    (void)termchart::math::spatial3d::perspective(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_look_at(void * a0, void * a1, void * a2) {
-  /* 无法映射：termchart::math3d::::look_at */
+  /* 无法映射：termchart::math::spatial3d::::look_at */
   (void)a0;
   (void)a1;
   (void)a2;
   return TC_ERR_UNSUPPORTED;
 }
 
+tc_status tc_gen_Camera_invalidate(tc_gen_Camera_handle self) {
+  try {
+    (void)reinterpret_cast<termchart::math::spatial3d::Camera *>(self)->invalidate();
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
 tc_status tc_gen_Camera_orbit(tc_gen_Camera_handle self, double a0, double a1, double a2) {
   try {
-    (void)reinterpret_cast<termchart::math3d::Camera *>(self)->orbit(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    (void)reinterpret_cast<termchart::math::spatial3d::Camera *>(self)->orbit(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2));
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
+tc_status tc_gen_Camera_look_at(tc_gen_Camera_handle self, void * a0, void * a1) {
+  /* 无法映射：termchart::math::spatial3d::Camera::look_at */
+  (void)a0;
+  (void)a1;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Camera_basis(tc_gen_Camera_handle self) {
+  try {
+    (void)reinterpret_cast<termchart::math::spatial3d::Camera *>(self)->basis();
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Camera_project(tc_gen_Camera_handle self, void * a0, double a1, double a2) {
-  /* 无法映射：termchart::math3d::Camera::project */
+  /* 无法映射：termchart::math::spatial3d::Camera::project */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6573,15 +6747,26 @@ tc_status tc_gen_Camera_project(tc_gen_Camera_handle self, void * a0, double a1,
   return TC_ERR_UNSUPPORTED;
 }
 
+tc_status tc_gen_Camera_project_batch(tc_gen_Camera_handle self, void * a0, uint64_t a1, double a2, double a3, void * a4) {
+  /* 无法映射：termchart::math::spatial3d::Camera::project_batch */
+  (void)a0;
+  (void)a1;
+  (void)a2;
+  (void)a3;
+  (void)a4;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
 tc_status tc_gen_auto_shade(double a0) {
   try {
-    (void)termchart::chart3d::shade(static_cast<double>(a0));
+    (void)termchart::chart::spatial3d::shade(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_make_camera(double a0, double a1, double a2, double a3, double a4, void * a5, double a6) {
-  /* 无法映射：termchart::chart3d::::make_camera */
+  /* 无法映射：termchart::chart::spatial3d::::make_camera */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6594,13 +6779,13 @@ tc_status tc_gen_auto_make_camera(double a0, double a1, double a2, double a3, do
 
 tc_status tc_gen_IProjector__IProjector(tc_gen_IProjector_handle self) {
   try {
-    delete reinterpret_cast<termchart::chart3d::IProjector *>(self);
+    delete reinterpret_cast<termchart::chart::spatial3d::IProjector *>(self);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_IProjector_project(tc_gen_IProjector_handle self, void * a0, double a1, double a2) {
-  /* 无法映射：termchart::chart3d::IProjector::project */
+  /* 无法映射：termchart::chart::spatial3d::IProjector::project */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6609,14 +6794,14 @@ tc_status tc_gen_IProjector_project(tc_gen_IProjector_handle self, void * a0, do
 }
 
 tc_status tc_gen_Projector3D_Projector3D(void * a0, tc_gen_Projector3D_handle *out) {
-  /* 无法映射：termchart::chart3d::Projector3D::Projector3D */
+  /* 无法映射：termchart::chart::spatial3d::Projector3D::Projector3D */
   (void)a0;
   (void)out;
   return TC_ERR_UNSUPPORTED;
 }
 
 tc_status tc_gen_Projector3D_project(tc_gen_Projector3D_handle self, void * a0, double a1, double a2) {
-  /* 无法映射：termchart::chart3d::Projector3D::project */
+  /* 无法映射：termchart::chart::spatial3d::Projector3D::project */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6625,7 +6810,7 @@ tc_status tc_gen_Projector3D_project(tc_gen_Projector3D_handle self, void * a0, 
 }
 
 tc_status tc_gen_auto_bounding(void * a0, void * a1, void * a2, void * a3, void * a4) {
-  /* 无法映射：termchart::chart3d::::bounding */
+  /* 无法映射：termchart::chart::spatial3d::::bounding */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6635,7 +6820,7 @@ tc_status tc_gen_auto_bounding(void * a0, void * a1, void * a2, void * a3, void 
 }
 
 tc_status tc_gen_auto_scatter3d(void * a0, void * a1, void * a2) {
-  /* 无法映射：termchart::chart3d::::scatter3d */
+  /* 无法映射：termchart::chart::spatial3d::::scatter3d */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6643,7 +6828,7 @@ tc_status tc_gen_auto_scatter3d(void * a0, void * a1, void * a2) {
 }
 
 tc_status tc_gen_auto_surface3d(void * a0, double a1, double a2, double a3, double a4, void * a5, void * a6) {
-  /* 无法映射：termchart::chart3d::::surface3d */
+  /* 无法映射：termchart::chart::spatial3d::::surface3d */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6654,101 +6839,9 @@ tc_status tc_gen_auto_surface3d(void * a0, double a1, double a2, double a3, doub
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_Vec4_Vec4(tc_gen_Vec4_handle *out) {
-  try {
-    auto *p = new termchart::math4d::Vec4();
-    *out = reinterpret_cast<tc_gen_Vec4_handle>(p);
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec4_Vec4_2(double a0, double a1, double a2, double a3, tc_gen_Vec4_handle *out) {
-  try {
-    auto *p = new termchart::math4d::Vec4(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
-    *out = reinterpret_cast<tc_gen_Vec4_handle>(p);
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec4_operator_(tc_gen_Vec4_handle self, void * a0) {
-  /* 无法映射：termchart::math4d::Vec4::operator+ */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Vec4_operator__2(tc_gen_Vec4_handle self, void * a0) {
-  /* 无法映射：termchart::math4d::Vec4::operator- */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Vec4_operator__3(tc_gen_Vec4_handle self) {
-  /* 无法映射：termchart::math4d::Vec4::operator- */
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Vec4_operator__4(tc_gen_Vec4_handle self, double a0) {
-  /* 无法映射：termchart::math4d::Vec4::operator* */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Vec4_operator__5(tc_gen_Vec4_handle self, double a0) {
-  /* 无法映射：termchart::math4d::Vec4::operator/ */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Vec4_dot(tc_gen_Vec4_handle self, void * a0) {
-  /* 无法映射：termchart::math4d::Vec4::dot */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Vec4_length(tc_gen_Vec4_handle self) {
-  try {
-    (void)reinterpret_cast<termchart::math4d::Vec4 *>(self)->length();
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec4_normalized(tc_gen_Vec4_handle self) {
-  try {
-    (void)reinterpret_cast<termchart::math4d::Vec4 *>(self)->normalized();
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
-tc_status tc_gen_Vec4_operator__(tc_gen_Vec4_handle self, void * a0) {
-  /* 无法映射：termchart::math4d::Vec4::operator== */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Camera4_project(tc_gen_Camera4_handle self, void * a0) {
-  /* 无法映射：termchart::math4d::Camera4::project */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_auto_focal_from_fov_deg(double a0) {
-  try {
-    (void)termchart::math4d::focal_from_fov_deg(static_cast<double>(a0));
-    return TC_OK;
-  } catch (...) { return TC_ERR_RENDER; }
-}
-
 tc_status tc_gen_Mat5_Mat5(tc_gen_Mat5_handle *out) {
   try {
-    auto *p = new termchart::math4d::Mat5();
+    auto *p = new termchart::math::spatial4d::Mat5();
     *out = reinterpret_cast<tc_gen_Mat5_handle>(p);
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
@@ -6756,34 +6849,41 @@ tc_status tc_gen_Mat5_Mat5(tc_gen_Mat5_handle *out) {
 
 tc_status tc_gen_Mat5_identity(tc_gen_Mat5_handle self) {
   try {
-    (void)reinterpret_cast<termchart::math4d::Mat5 *>(self)->identity();
+    (void)reinterpret_cast<termchart::math::spatial4d::Mat5 *>(self)->identity();
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat5_at(tc_gen_Mat5_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math4d::Mat5 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
+    (void)reinterpret_cast<termchart::math::spatial4d::Mat5 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat5_at_2(tc_gen_Mat5_handle self, int32_t a0, int32_t a1) {
   try {
-    (void)reinterpret_cast<termchart::math4d::Mat5 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
+    (void)reinterpret_cast<termchart::math::spatial4d::Mat5 *>(self)->at(static_cast<int32_t>(a0), static_cast<int32_t>(a1));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Mat5_transform(tc_gen_Mat5_handle self, void * a0) {
-  /* 无法映射：termchart::math4d::Mat5::transform */
+  /* 无法映射：termchart::math::spatial4d::Mat5::transform */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_Mat5_clip_h(tc_gen_Mat5_handle self, void * a0) {
+  /* 无法映射：termchart::math::spatial4d::Mat5::clip_h */
   (void)a0;
   (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
 tc_status tc_gen_auto_operator__13(void * a0, void * a1) {
-  /* 无法映射：termchart::math4d::::operator* */
+  /* 无法映射：termchart::math::spatial4d::::operator* */
   (void)a0;
   (void)a1;
   return TC_ERR_UNSUPPORTED;
@@ -6791,69 +6891,83 @@ tc_status tc_gen_auto_operator__13(void * a0, void * a1) {
 
 tc_status tc_gen_auto_translate_2(double a0, double a1, double a2, double a3) {
   try {
-    (void)termchart::math4d::translate(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
+    (void)termchart::math::spatial4d::translate(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_scale_2(double a0, double a1, double a2, double a3) {
   try {
-    (void)termchart::math4d::scale(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
+    (void)termchart::math::spatial4d::scale(static_cast<double>(a0), static_cast<double>(a1), static_cast<double>(a2), static_cast<double>(a3));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_plane(int32_t a0, int32_t a1, double a2) {
   try {
-    (void)termchart::math4d::rotate_plane(static_cast<int32_t>(a0), static_cast<int32_t>(a1), static_cast<double>(a2));
+    (void)termchart::math::spatial4d::rotate_plane(static_cast<int32_t>(a0), static_cast<int32_t>(a1), static_cast<double>(a2));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_xy(double a0) {
   try {
-    (void)termchart::math4d::rotate_xy(static_cast<double>(a0));
+    (void)termchart::math::spatial4d::rotate_xy(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_xz(double a0) {
   try {
-    (void)termchart::math4d::rotate_xz(static_cast<double>(a0));
+    (void)termchart::math::spatial4d::rotate_xz(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_xw(double a0) {
   try {
-    (void)termchart::math4d::rotate_xw(static_cast<double>(a0));
+    (void)termchart::math::spatial4d::rotate_xw(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_yz(double a0) {
   try {
-    (void)termchart::math4d::rotate_yz(static_cast<double>(a0));
+    (void)termchart::math::spatial4d::rotate_yz(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_yw(double a0) {
   try {
-    (void)termchart::math4d::rotate_yw(static_cast<double>(a0));
+    (void)termchart::math::spatial4d::rotate_yw(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_rotate_zw(double a0) {
   try {
-    (void)termchart::math4d::rotate_zw(static_cast<double>(a0));
+    (void)termchart::math::spatial4d::rotate_zw(static_cast<double>(a0));
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
+tc_status tc_gen_Camera4_project(tc_gen_Camera4_handle self, void * a0) {
+  /* 无法映射：termchart::math::spatial4d::Camera4::project */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_auto_focal_from_fov_deg(double a0) {
+  try {
+    (void)termchart::math::spatial4d::focal_from_fov_deg(static_cast<double>(a0));
     return TC_OK;
   } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_Projector4D_Projector4D(void * a0, void * a1, void * a2, tc_gen_Projector4D_handle *out) {
-  /* 无法映射：termchart::chart4d::Projector4D::Projector4D */
+  /* 无法映射：termchart::chart::spatial4d::Projector4D::Projector4D */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6862,7 +6976,7 @@ tc_status tc_gen_Projector4D_Projector4D(void * a0, void * a1, void * a2, tc_gen
 }
 
 tc_status tc_gen_Projector4D_project(tc_gen_Projector4D_handle self, void * a0, double a1, double a2) {
-  /* 无法映射：termchart::chart4d::Projector4D::project */
+  /* 无法映射：termchart::chart::spatial4d::Projector4D::project */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6871,7 +6985,7 @@ tc_status tc_gen_Projector4D_project(tc_gen_Projector4D_handle self, void * a0, 
 }
 
 tc_status tc_gen_Projector4D_project_2(tc_gen_Projector4D_handle self, void * a0, double a1, double a2) {
-  /* 无法映射：termchart::chart4d::Projector4D::project */
+  /* 无法映射：termchart::chart::spatial4d::Projector4D::project */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -6880,7 +6994,7 @@ tc_status tc_gen_Projector4D_project_2(tc_gen_Projector4D_handle self, void * a0
 }
 
 tc_status tc_gen_auto_wire4d(void * a0, void * a1, void * a2, void * a3) {
-  /* 无法映射：termchart::chart4d::::wire4d */
+  /* 无法映射：termchart::chart::spatial4d::::wire4d */
   (void)a0;
   (void)a1;
   (void)a2;
@@ -9338,6 +9452,12 @@ tc_status tc_gen_DonutChart_to_scene(tc_gen_DonutChart_handle self, void * a0, u
   return TC_ERR_UNSUPPORTED;
 }
 
+tc_status tc_gen_GaugeChart_GaugeChart(tc_gen_GaugeChart_handle *out) {
+  /* 无法映射：termchart::chart::GaugeChart::GaugeChart */
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
 tc_status tc_gen_GaugeChart_set_value(tc_gen_GaugeChart_handle self, double a0) {
   try {
     (void)reinterpret_cast<termchart::chart::GaugeChart *>(self)->set_value(static_cast<double>(a0));
@@ -9501,6 +9621,12 @@ tc_status tc_gen_PolarLineChart_to_scene(tc_gen_PolarLineChart_handle self, void
   (void)a1;
   (void)a2;
   (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_RadarChart_RadarChart(tc_gen_RadarChart_handle *out) {
+  /* 无法映射：termchart::chart::RadarChart::RadarChart */
+  (void)out;
   return TC_ERR_UNSUPPORTED;
 }
 
@@ -10773,175 +10899,6 @@ tc_status tc_gen_auto_blend(void * a0, void * a1) {
 tc_status tc_gen_auto_theme_by_name(void * a0) {
   /* 无法映射：termchart::color::::theme_by_name */
   (void)a0;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator_(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator+ */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator__2(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator- */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator__3(tc_gen_UnitOps_handle self) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator- */
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator__4(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator* */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator__5(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator/ */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator__(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator+= */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator___2(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator-= */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_operator___3(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::operator*= */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_dot(tc_gen_UnitOps_handle self, void * a0) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::dot */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_length(tc_gen_UnitOps_handle self) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::length */
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_UnitOps_normalized(tc_gen_UnitOps_handle self) {
-  /* 无法映射：termchart::math::vec::detail::UnitOps::normalized */
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_Unit_Dim__Scalar_(tc_gen_Unit_handle *out) {
-  /* 无法映射：termchart::math::vec::Unit::Unit<Dim, Scalar> */
-  (void)out;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_operator__(tc_gen_Unit_handle self, uint64_t a0) {
-  /* 无法映射：termchart::math::vec::Unit::operator[] */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_operator___2(tc_gen_Unit_handle self, uint64_t a0) {
-  /* 无法映射：termchart::math::vec::Unit::operator[] */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_size(tc_gen_Unit_handle self) {
-  /* 无法映射：termchart::math::vec::Unit::size */
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_Unit_2__type_parameter_0_0_(tc_gen_Unit_handle *out) {
-  /* 无法映射：termchart::math::vec::Unit::Unit<2, type-parameter-0-0> */
-  (void)out;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_Unit_2__type_parameter_0_0__2(void * a0, void * a1, tc_gen_Unit_handle *out) {
-  /* 无法映射：termchart::math::vec::Unit::Unit<2, type-parameter-0-0> */
-  (void)a0;
-  (void)a1;
-  (void)out;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_operator___3(tc_gen_Unit_handle self, uint64_t a0) {
-  /* 无法映射：termchart::math::vec::Unit::operator[] */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_operator___4(tc_gen_Unit_handle self, uint64_t a0) {
-  /* 无法映射：termchart::math::vec::Unit::operator[] */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_size_2(tc_gen_Unit_handle self) {
-  /* 无法映射：termchart::math::vec::Unit::size */
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_Unit_3__type_parameter_0_0_(tc_gen_Unit_handle *out) {
-  /* 无法映射：termchart::math::vec::Unit::Unit<3, type-parameter-0-0> */
-  (void)out;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_Unit_3__type_parameter_0_0__2(void * a0, void * a1, void * a2, tc_gen_Unit_handle *out) {
-  /* 无法映射：termchart::math::vec::Unit::Unit<3, type-parameter-0-0> */
-  (void)a0;
-  (void)a1;
-  (void)a2;
-  (void)out;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_operator___5(tc_gen_Unit_handle self, uint64_t a0) {
-  /* 无法映射：termchart::math::vec::Unit::operator[] */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_operator___6(tc_gen_Unit_handle self, uint64_t a0) {
-  /* 无法映射：termchart::math::vec::Unit::operator[] */
-  (void)a0;
-  (void)self;
-  return TC_ERR_UNSUPPORTED;
-}
-
-tc_status tc_gen_Unit_size_3(tc_gen_Unit_handle self) {
-  /* 无法映射：termchart::math::vec::Unit::size */
-  (void)self;
   return TC_ERR_UNSUPPORTED;
 }
 
@@ -13004,6 +12961,59 @@ tc_status tc_gen_auto_render_knowledge_graph(void * a0, void * a1, void * a2) {
   (void)a1;
   (void)a2;
   return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_ConnectorLayer_ConnectorLayer(void * a0, int32_t a1, tc_gen_ConnectorLayer_handle *out) {
+  /* 无法映射：termchart::canvas::ConnectorLayer::ConnectorLayer */
+  (void)a0;
+  (void)a1;
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_ConnectorLayer__ConnectorLayer(tc_gen_ConnectorLayer_handle self) {
+  try {
+    delete reinterpret_cast<termchart::canvas::ConnectorLayer *>(self);
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
+}
+
+tc_status tc_gen_ConnectorLayer_ConnectorLayer_2(void * a0, tc_gen_ConnectorLayer_handle *out) {
+  /* 无法映射：termchart::canvas::ConnectorLayer::ConnectorLayer */
+  (void)a0;
+  (void)out;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_ConnectorLayer_operator_(tc_gen_ConnectorLayer_handle self, void * a0) {
+  /* 无法映射：termchart::canvas::ConnectorLayer::operator= */
+  (void)a0;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_ConnectorLayer_polyline(tc_gen_ConnectorLayer_handle self, void * a0, void * a1) {
+  /* 无法映射：termchart::canvas::ConnectorLayer::polyline */
+  (void)a0;
+  (void)a1;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_ConnectorLayer_segment(tc_gen_ConnectorLayer_handle self, void * a0, void * a1, void * a2) {
+  /* 无法映射：termchart::canvas::ConnectorLayer::segment */
+  (void)a0;
+  (void)a1;
+  (void)a2;
+  (void)self;
+  return TC_ERR_UNSUPPORTED;
+}
+
+tc_status tc_gen_ConnectorLayer_flush(tc_gen_ConnectorLayer_handle self) {
+  try {
+    (void)reinterpret_cast<termchart::canvas::ConnectorLayer *>(self)->flush();
+    return TC_OK;
+  } catch (...) { return TC_ERR_RENDER; }
 }
 
 tc_status tc_gen_auto_layout_metro(void * a0, void * a1) {
@@ -16455,11 +16465,13 @@ tc_status tc_gen_auto_compute_margins(void * a0) {
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_auto_compute_margins_for(void * a0, void * a1, void * a2) {
+tc_status tc_gen_auto_compute_margins_for(void * a0, void * a1, void * a2, void * a3, void * a4) {
   /* 无法映射：termchart::layout::::compute_margins_for */
   (void)a0;
   (void)a1;
   (void)a2;
+  (void)a3;
+  (void)a4;
   return TC_ERR_UNSUPPORTED;
 }
 
@@ -16616,7 +16628,7 @@ tc_status tc_gen_auto_draw_grid_2(void * a0, void * a1, void * a2, void * a3, vo
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_auto_draw_axis_label(void * a0, void * a1, void * a2, int32_t a3, int32_t a4, void * a5) {
+tc_status tc_gen_auto_draw_axis_label(void * a0, void * a1, void * a2, int32_t a3, int32_t a4, void * a5, uint64_t a6) {
   /* 无法映射：termchart::layout::::draw_axis_label */
   (void)a0;
   (void)a1;
@@ -16624,10 +16636,11 @@ tc_status tc_gen_auto_draw_axis_label(void * a0, void * a1, void * a2, int32_t a
   (void)a3;
   (void)a4;
   (void)a5;
+  (void)a6;
   return TC_ERR_UNSUPPORTED;
 }
 
-tc_status tc_gen_auto_draw_axis_label_2(void * a0, void * a1, void * a2, int32_t a3, int32_t a4, void * a5) {
+tc_status tc_gen_auto_draw_axis_label_2(void * a0, void * a1, void * a2, int32_t a3, int32_t a4, void * a5, uint64_t a6) {
   /* 无法映射：termchart::layout::::draw_axis_label */
   (void)a0;
   (void)a1;
@@ -16635,6 +16648,7 @@ tc_status tc_gen_auto_draw_axis_label_2(void * a0, void * a1, void * a2, int32_t
   (void)a3;
   (void)a4;
   (void)a5;
+  (void)a6;
   return TC_ERR_UNSUPPORTED;
 }
 

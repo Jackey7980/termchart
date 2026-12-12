@@ -1,9 +1,9 @@
 // 75_gui_cjk_4d.cpp —— 终极缝合怪：4D 超立方体 + TTF 中文 + GUI 像素画布
 //
 // 把此前的三块积木缝成一幅确定性的 PNG：
-//   * math4d/chart4d（4D 管线）：16 顶点 / 32 边超立方体，绕 XW + YZ 两平面
+//   * math/spatial4d::tesseract4 + chart/spatial4d（4D 管线）：16 顶点 / 32 边超立方体，绕 XW + YZ 两平面
 //     旋转（固定帧角，无时钟依赖），Projector4D 两阶段 Vec4→Vec3→画布；
-//   * chart4d::wire4d：发射边（按两端平均深度着色）与顶点方块的 scene::Scene；
+//   * chart::spatial4d::wire4d：发射边（按两端平均深度着色）与顶点方块的 scene::Scene；
 //   * gui/font（FontBackend 组合链）：标题/副标题/注脚全中文，非 ASCII 码点走
 //     termchart::font::parse::TtfFont 系统字体（Windows 试 msyh.ttc/simhei.ttf），ASCII 仍走
 //     内置 5×7 点阵；找不到字体 fail-safe 退占位框，不崩不留白；
@@ -19,12 +19,11 @@
 #include <memory>
 #include <string>
 #include <string_view>
-#include <vector>
 
-#include "termchart/chart3d/common.hpp"     // chart3d::make_camera
-#include "termchart/chart3d/projector.hpp"  // chart3d::Projector3D
-#include "termchart/chart4d/projector4d.hpp"
-#include "termchart/chart4d/wire.hpp"
+#include "termchart/chart/spatial3d/common.hpp"     // chart::spatial3d::make_camera
+#include "termchart/chart/spatial3d/projector.hpp"  // chart::spatial3d::Projector3D
+#include "termchart/chart/spatial4d/projector.hpp"
+#include "termchart/chart/spatial4d/wire.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/rgb.hpp"
@@ -32,10 +31,11 @@
 #include "termchart/gui/font.hpp"
 #include "termchart/gui/scene_renderer.hpp"
 #include "termchart/media/image/png_encode.hpp"
-#include "termchart/math3d/vec3.hpp"
-#include "termchart/math4d/camera4.hpp"
-#include "termchart/math4d/mat5.hpp"
-#include "termchart/math4d/vec4.hpp"
+#include "termchart/math/vec/vec3.hpp"
+#include "termchart/math/spatial4d/camera4.hpp"
+#include "termchart/math/spatial4d/mat5.hpp"
+#include "termchart/math/spatial4d/polytope4.hpp"  // tesseract4：顶点表 + 边表
+#include "termchart/math/vec/vec4.hpp"
 #include "termchart/scene/builder.hpp"
 #include "termchart/scene/scene.hpp"
 
@@ -78,31 +78,6 @@ constexpr double kFooterRightPad = 90.0;
 constexpr Rgb kTitleColor{235, 235, 235};
 constexpr Rgb kMutedText{150, 150, 150};
 
-// 16 个超立方体顶点：4 个坐标各取 ±1（与 74 同一构造）。
-std::vector<termchart::math4d::Vec4> hypercube_vertices() {
-    std::vector<termchart::math4d::Vec4> v;
-    v.reserve(16);
-    for (int i = 0; i < 16; ++i) {
-        v.push_back(termchart::math4d::Vec4{(i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0,
-                                            (i & 4) ? 1.0 : -1.0, (i & 8) ? 1.0 : -1.0});
-    }
-    return v;
-}
-
-// 32 条边：仅连二进制位相差 1 的顶点对（4-正则，16×4/2=32）。
-std::vector<termchart::chart4d::Edge> hypercube_edges() {
-    std::vector<termchart::chart4d::Edge> e;
-    for (int i = 0; i < 16; ++i) {
-        for (int b = 0; b < 4; ++b) {
-            const int j = i ^ (1 << b);
-            if (j > i) {
-                e.push_back({static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(j)});
-            }
-        }
-    }
-    return e;
-}
-
 double text_width(std::string_view text) {
     return measure_text(text, kTextCellW, kTextCellH).width;
 }
@@ -116,33 +91,33 @@ Style text_style(Rgb color) {
 // wire4d 产几何 Scene；SceneBuilder 只持引用不清空，可直接追中文文本
 // （SceneRenderer 的文本路径按最终分辨率直绘并置顶，不会被几何盖住）。
 Scene build_scene() {
-    const auto verts = hypercube_vertices();
-    const auto edges = hypercube_edges();
+    // 几何全部来自 math 层：16 顶点 / 32 边，边长 2（即 ±1 坐标）。
+    const termchart::math::spatial4d::Polytope4 cube = termchart::math::spatial4d::tesseract4();
 
     // 阶段二：内层 3D 轨道相机（视角固定；宽高给像素，aspect 与画布一致）。
-    const termchart::math3d::Camera cam = termchart::chart3d::make_camera(
+    const termchart::math::spatial3d::Camera cam = termchart::chart::spatial3d::make_camera(
         static_cast<double>(kCanvasWidth), static_cast<double>(kCanvasHeight),
         /*azimuth*/ 30.0, /*elevation*/ 20.0, /*fovy*/ 55.0,
-        termchart::math3d::Vec3{0.0, 0.0, 0.0}, /*radius*/ 2.2);
-    const auto inner = std::make_shared<termchart::chart3d::Projector3D>(cam);
+        termchart::math::vec::Vec3{0.0, 0.0, 0.0}, /*radius*/ 2.2);
+    const auto inner = std::make_shared<termchart::chart::spatial3d::Projector3D>(cam);
 
     // 阶段一：4D 相机架在 +W 轴，60° 视场。
-    termchart::math4d::Camera4 cam4;
+    termchart::math::spatial4d::Camera4 cam4;
     cam4.distance = 3.0;
-    cam4.focal = termchart::math4d::focal_from_fov_deg(60.0);
+    cam4.focal = termchart::math::spatial4d::focal_from_fov_deg(60.0);
 
-    const termchart::math4d::Mat5 rot =
-        termchart::math4d::rotate_xw(kAngleXW) * termchart::math4d::rotate_yz(kAngleYZ);
-    const termchart::chart4d::Projector4D projector(rot, cam4, inner);
+    const termchart::math::spatial4d::Mat5 rot =
+        termchart::math::spatial4d::rotate_xw(kAngleXW) * termchart::math::spatial4d::rotate_yz(kAngleYZ);
+    const termchart::chart::spatial4d::Projector4D projector(rot, cam4, inner);
 
-    termchart::chart4d::Wire4dOpts wo;
+    termchart::chart::spatial4d::Wire4dOpts wo;
     wo.cols = static_cast<double>(kCanvasWidth);
     wo.rows = static_cast<double>(kCanvasHeight);
     wo.point_size = kPointSize;
     wo.edge_width = kEdgeWidth;
     wo.draw_vertices = true;
 
-    Scene scene = termchart::chart4d::wire4d(verts, edges, wo, projector);
+    Scene scene = termchart::chart::spatial4d::wire4d(cube.vertices, cube.edges, wo, projector);
 
     SceneBuilder b(scene);
     b.text(Point{kTitleX, kTitleY}, "四维超立方体", text_style(kTitleColor));

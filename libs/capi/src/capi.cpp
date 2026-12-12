@@ -160,19 +160,19 @@
 #include "termchart/backend/vector/pdf_backend.hpp"
 #include "termchart/canvas/scene_renderer.hpp"
 #include "termchart/chart/hit_region.hpp"
-#include "termchart/chart3d/projector.hpp"
-#include "termchart/chart3d/scatter.hpp"
-#include "termchart/chart3d/surface.hpp"
-#include "termchart/chart4d/projector4d.hpp"
-#include "termchart/chart4d/wire.hpp"
+#include "termchart/chart/spatial3d/projector.hpp"
+#include "termchart/chart/spatial3d/scatter.hpp"
+#include "termchart/chart/spatial3d/surface.hpp"
+#include "termchart/chart/spatial4d/projector.hpp"
+#include "termchart/chart/spatial4d/wire.hpp"
 #include "termchart/document/span.hpp"
 #include "termchart/dsl/mermaid_sequence.hpp"
 #include "termchart/graph/diagrams/uml_sequence.hpp"
 #include "termchart/interaction/hit_test.hpp"
 #include "termchart/interaction/input_parser.hpp"
-#include "termchart/math3d/camera.hpp"
-#include "termchart/math4d/camera4.hpp"
-#include "termchart/math4d/mat5.hpp"
+#include "termchart/math/spatial3d/camera.hpp"
+#include "termchart/math/spatial4d/camera4.hpp"
+#include "termchart/math/spatial4d/mat5.hpp"
 #include "termchart/term/caps.hpp"
 #include "termchart/term/clipboard.hpp"
 #include "termchart/term/hyperlink.hpp"
@@ -2833,29 +2833,29 @@ inline tc_status render_scene_vector(const scene::Scene& sc, int fmt, std::strin
     return TC_OK;
 }
 
-inline math3d::Vec3 vec3_at(const std::vector<double>& v, std::size_t i) noexcept {
-    return math3d::Vec3{v[i], v[i + 1], v[i + 2]};
+inline math::vec::Vec3 vec3_at(const std::vector<double>& v, std::size_t i) noexcept {
+    return math::vec::Vec3{v[i], v[i + 1], v[i + 2]};
 }
 
-inline math4d::Vec4 vec4_at(const std::vector<double>& v, std::size_t i) noexcept {
-    return math4d::Vec4{v[i], v[i + 1], v[i + 2], v[i + 3]};
+inline math::vec::Vec4 vec4_at(const std::vector<double>& v, std::size_t i) noexcept {
+    return math::vec::Vec4{v[i], v[i + 1], v[i + 2], v[i + 3]};
 }
 
 inline scene::Scene build_3d(const Scene3dHandle& h, std::uint32_t w, std::uint32_t rows) {
     if (h.kind == "scatter3d") {
-        chart3d::Scatter3dOpts o;
+        chart::spatial3d::Scatter3dOpts o;
         o.cols = static_cast<double>(w);
         o.rows = static_cast<double>(rows);
         o.azimuth_deg = h.azimuth;
         o.elevation_deg = h.elevation;
         o.fovy_deg = h.fovy;
-        std::vector<math3d::Vec3> pts;
+        std::vector<math::vec::Vec3> pts;
         pts.reserve(h.points.size() / 3);
         for (std::size_t i = 0; i + 2 < h.points.size(); i += 3) pts.push_back(vec3_at(h.points, i));
-        return chart3d::scatter3d(pts, o);
+        return chart::spatial3d::scatter3d(pts, o);
     }
     if (h.kind == "surface3d") {
-        chart3d::Surface3dOpts o;
+        chart::spatial3d::Surface3dOpts o;
         o.cols = static_cast<double>(w);
         o.rows = static_cast<double>(rows);
         o.azimuth_deg = h.azimuth;
@@ -2884,30 +2884,31 @@ inline scene::Scene build_3d(const Scene3dHandle& h, std::uint32_t w, std::uint3
             const double b = z_at(ix, jy) * (1.0 - tx) + z_at(jx, jy) * tx;
             return a * (1.0 - ty) + b * ty;
         };
-        return chart3d::surface3d(f, h.x0, h.x1, h.y0, h.y1, o);
+        return chart::spatial3d::surface3d(f, h.x0, h.x1, h.y0, h.y1, o);
     }
-    chart4d::Wire4dOpts wo;
+    chart::spatial4d::Wire4dOpts wo;
     wo.cols = static_cast<double>(w);
     wo.rows = static_cast<double>(rows);
-    std::vector<math4d::Vec4> verts;
+    std::vector<math::vec::Vec4> verts;
     verts.reserve(h.points.size() / 4);
     for (std::size_t i = 0; i + 3 < h.points.size(); i += 4) verts.push_back(vec4_at(h.points, i));
-    std::vector<chart4d::Edge> edges;
+    std::vector<chart::spatial4d::Edge> edges;
     if (h.edges.empty()) {
         for (std::uint32_t i = 0; i + 1 < verts.size(); ++i) edges.emplace_back(i, i + 1);
     } else {
         for (std::size_t i = 0; i + 1 < h.edges.size(); i += 2)
             edges.emplace_back(h.edges[i], h.edges[i + 1]);
     }
-    math3d::Camera cam3;
+    math::spatial3d::Camera cam3;
     cam3.orbit(h.azimuth, h.elevation, 4.0);
     cam3.fovy_deg = h.fovy;
-    math4d::Camera4 cam4;
-    cam4.focal = math4d::focal_from_fov_deg(h.fovy);
-    const math4d::Mat5 rot = math4d::rotate_xw(h.rot_xw * math3d::kDeg2Rad) *
-                             math4d::rotate_yz(h.rot_yz * math3d::kDeg2Rad);
-    const chart4d::Projector4D proj(rot, cam4, std::make_shared<chart3d::Projector3D>(cam3));
-    return chart4d::wire4d(verts, edges, wo, proj);
+    math::spatial4d::Camera4 cam4;
+    cam4.focal = math::spatial4d::focal_from_fov_deg(h.fovy);
+    const math::spatial4d::Mat5 rot =
+        math::spatial4d::rotate_xw(h.rot_xw * math::spatial4d::kDeg2Rad) *
+        math::spatial4d::rotate_yz(h.rot_yz * math::spatial4d::kDeg2Rad);
+    const chart::spatial4d::Projector4D proj(rot, cam4, std::make_shared<chart::spatial3d::Projector3D>(cam3));
+    return chart::spatial4d::wire4d(verts, edges, wo, proj);
 }
 
 inline tc_key key_to_c(interaction::Key k) noexcept {

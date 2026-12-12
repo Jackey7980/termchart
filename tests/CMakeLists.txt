@@ -146,10 +146,15 @@ add_executable(termchart_tests
     unit/image/test_av1_me.cpp
     unit/image/test_av1_encoder.cpp
     unit/image/test_codec_stress.cpp
-    unit/math3d/test_math3d.cpp
-    unit/math4d/test_math4d.cpp
-    unit/chart3d/test_chart3d.cpp
-    unit/chart4d/test_chart4d.cpp
+    unit/math/spatial3d/test_spatial3d.cpp
+    unit/math/spatial3d/test_spatial3d_transform.cpp
+    unit/math/spatial4d/test_spatial4d.cpp
+    unit/math/spatial4d/test_spatial4d_geom.cpp
+    unit/math/mesh/test_mesh_pipeline.cpp
+    unit/math/numeric/test_numeric.cpp
+    unit/math/shape/test_shape.cpp
+    unit/chart/spatial3d/test_scatter_surface.cpp
+    unit/chart/spatial4d/test_wire4d.cpp
 
     # ── raster ──
     unit/raster/test_raster_braille.cpp

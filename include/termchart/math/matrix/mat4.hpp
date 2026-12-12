@@ -1,7 +1,7 @@
 // math/matrix/mat4.hpp —— 4×4 矩阵（header-only）
 //
 // 只做纯矩阵代数：Mat4 是通用 `Matrix<4, 4, Scalar>` 的别名，行列式与逆用带
-// 部分主元的高斯消元。3D/4D 的变换语义（平移/投影/四元数）在 math3d / math4d（L3），
+// 部分主元的高斯消元。3D/4D 的变换语义（平移/投影/四元数）在 math/spatial3d、math/spatial4d（L1），
 // 本层不能反向依赖它们（math 是 L1），否则 check_layers 直接拦。
 #ifndef TERMCHART_MATH_MATRIX_MAT4_HPP
 #define TERMCHART_MATH_MATRIX_MAT4_HPP

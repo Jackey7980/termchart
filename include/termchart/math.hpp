@@ -2,7 +2,7 @@
 //
 // 使用限制（结构文档 5.3）：仅供**外部用户**一行拉齐数学能力，库内部代码禁止
 // include 本头——内部一律精确 include 具体子头，否则任何一次编译都要展开整层，
-// 编译期成本会退化成"核弹"。同理，math3d(3) / math4d(3) / data(4) 不在此聚合，
+// 编译期成本会退化成"核弹"。同理，spatial3d/spatial4d 在 math 内，聚合只到 math/ 一级；data(4) 不在此聚合，
 // 它们层号高于 math(1)，聚合进来会让本头反向依赖上层。
 #ifndef TERMCHART_MATH_HPP
 #define TERMCHART_MATH_HPP
@@ -65,8 +65,11 @@
 #include "termchart/math/signal/signal_deriv_integral.hpp"
 #include "termchart/math/signal/signal_window.hpp"
 
-// mesh/ —— 网格生成
+// mesh/ —— 网格生成 / 简化 / 修复 / 序列化
+#include "termchart/math/mesh/mesh_io.hpp"
 #include "termchart/math/mesh/mesh_prim.hpp"
+#include "termchart/math/mesh/mesh_repair.hpp"
+#include "termchart/math/mesh/mesh_simplify.hpp"
 #include "termchart/math/mesh/mesh_utils.hpp"
 
 // 色彩空间（文档未单列子目录，属 math 的纯函数，留在根）

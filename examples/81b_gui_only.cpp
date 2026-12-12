@@ -24,9 +24,9 @@
 #include "termchart/core/buffer.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/core/attr.hpp"
-#include "termchart/math3d/vec3.hpp"
-#include "termchart/math3d/camera.hpp"
-#include "termchart/chart3d/common.hpp"        // chart3d::make_camera / shade
+#include "termchart/math/vec/vec3.hpp"
+#include "termchart/math/spatial3d/camera.hpp"
+#include "termchart/chart/spatial3d/common.hpp"        // chart::spatial3d::make_camera / shade
 #include "termchart/scene/scene.hpp"
 #include "termchart/scene/command.hpp"
 #include "termchart/interaction/zoom.hpp"       // interaction::Viewport
@@ -45,7 +45,7 @@ namespace demo {
 using namespace termchart;
 
 // ── 数据模型（硬编码）────────────────────────────────────────────────────
-struct Node { std::string id; math3d::Vec3 pos; };
+struct Node { std::string id; math::vec::Vec3 pos; };
 struct Edge {
     int from = 0;
     int to = 0;
@@ -90,8 +90,8 @@ double flow_width(double flow) {
     return w < 1.0 ? 1.0 : (w > 5.0 ? 5.0 : w);
 }
 
-void bounds(const Network& net, math3d::Vec3& center, double& radius) {
-    math3d::Vec3 mn = net.nodes.front().pos, mx = net.nodes.front().pos;
+void bounds(const Network& net, math::vec::Vec3& center, double& radius) {
+    math::vec::Vec3 mn = net.nodes.front().pos, mx = net.nodes.front().pos;
     for (const auto& nd : net.nodes) {
         mn.x = std::min(mn.x, nd.pos.x); mx.x = std::max(mx.x, nd.pos.x);
         mn.y = std::min(mn.y, nd.pos.y); mx.y = std::max(mx.y, nd.pos.y);
@@ -106,15 +106,15 @@ void bounds(const Network& net, math3d::Vec3& center, double& radius) {
 scene::Scene build_scene(const Network& net, int cols, int rows,
                          const interaction::Viewport& vp) {
     scene::Scene s;
-    math3d::Vec3 center;
+    math::vec::Vec3 center;
     double radius = 0.0;
     bounds(net, center, radius);
 
-    const math3d::Camera cam = chart3d::make_camera(
+    const math::spatial3d::Camera cam = chart::spatial3d::make_camera(
         static_cast<double>(cols), static_cast<double>(rows),
         35.0, 22.0, 55.0, center, radius);
 
-    const auto map_pt = [&](const math3d::Projected& p) -> Point {
+    const auto map_pt = [&](const math::spatial3d::Projected& p) -> Point {
         return Point{
             vp.normalized_x(p.x) * static_cast<double>(cols),
             vp.normalized_y(p.y) * static_cast<double>(rows),
@@ -140,7 +140,7 @@ scene::Scene build_scene(const Network& net, int cols, int rows,
         const auto p = cam.project(nd.pos, static_cast<double>(cols), static_cast<double>(rows));
         if (!p.visible) continue;
         const Point q = map_pt(p);
-        s.push(scene::FillOp{chart3d::shade(p.depth)});
+        s.push(scene::FillOp{chart::spatial3d::shade(p.depth)});
         s.push(scene::RectOp{Rect{q.x - 0.45, q.y - 0.45, 0.9, 0.9}});
         s.push(scene::TextOp{Point{q.x + 0.6, q.y - 0.3}, nd.id, Style{}});
     }

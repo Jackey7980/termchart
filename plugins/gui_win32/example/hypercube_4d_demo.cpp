@@ -1,8 +1,9 @@
 // hypercube_4d_demo.cpp —— 4D 超立方体的真 GUI 窗口版（Win32 后端）
 //
-// 与终端版 examples/74 同一套 4D 数学（math4d + chart4d::Projector4D 两阶段投影），
+// 与终端版 examples/74 同一套 4D 数学（math::spatial4d::tesseract4 出几何 +
+// chart::spatial4d::Projector4D 两阶段投影），
 // 但渲染走 GUI 平行栈的真实三段（示例内不重写任何光栅化）：
-//   chart4d::wire4d 产 Scene ─► termchart::gui::SceneRenderer（超采样抗锯齿真彩）
+//   chart::spatial4d::wire4d 产 Scene ─► termchart::gui::SceneRenderer（超采样抗锯齿真彩）
 //        ─► termchart::media::image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
 // 交互：拖拽 = 轨道旋转（方位角/仰角）；滚轮 = 缩放；空格 = 暂停/继续自转；R = 复位；
 //       ESC / 关闭按钮退出。自转由主循环每帧 tick 推进（XW + YZ 两平面）。
@@ -25,24 +26,24 @@
 #include <string_view>
 #include <thread>
 #include <utility>
-#include <vector>
 
-#include "termchart/chart3d/common.hpp"     // chart3d::make_camera
-#include "termchart/chart3d/projector.hpp"  // chart3d::Projector3D
-#include "termchart/chart4d/projector4d.hpp"
-#include "termchart/chart4d/wire.hpp"
+#include "termchart/chart/spatial3d/common.hpp"     // chart::spatial3d::make_camera
+#include "termchart/chart/spatial3d/projector.hpp"  // chart::spatial3d::Projector3D
+#include "termchart/chart/spatial4d/projector.hpp"
+#include "termchart/chart/spatial4d/wire.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/gui/font.hpp"
 #include "termchart/gui/scene_renderer.hpp"
+#include "termchart/math/spatial4d/camera4.hpp"
+#include "termchart/math/spatial4d/mat5.hpp"
+#include "termchart/math/spatial4d/polytope4.hpp"  // tesseract4：顶点表 + 边表
+#include "termchart/math/vec/vec3.hpp"
+#include "termchart/math/vec/vec4.hpp"
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/png_encode.hpp"
 #include "termchart/scene/builder.hpp"
-#include "termchart/math3d/vec3.hpp"
-#include "termchart/math4d/camera4.hpp"
-#include "termchart/math4d/mat5.hpp"
-#include "termchart/math4d/vec4.hpp"
 #include "termchart_gui/backend_tk/backend.hpp"
 #include "termchart_gui/native_loop/event.hpp"
 #include "termchart_gui/widget_tree/container.hpp"
@@ -66,58 +67,35 @@ struct HypercubeState {
     double zoom = 1.5;        // 内层相机包围半径（越小越近、越大越远；1.5 下全程 32 边不裁）
 };
 
-// 16 顶点超立方体：4 个坐标各取 ±1。
-std::vector<termchart::math4d::Vec4> hypercube_vertices() {
-    std::vector<termchart::math4d::Vec4> v;
-    v.reserve(16);
-    for (int i = 0; i < 16; ++i) {
-        v.push_back(termchart::math4d::Vec4{(i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0,
-                                            (i & 4) ? 1.0 : -1.0, (i & 8) ? 1.0 : -1.0});
-    }
-    return v;
-}
-
-// 32 条边：仅连二进制位相差 1 的顶点对（4-正则，16×4/2=32）。
-std::vector<termchart::chart4d::Edge> hypercube_edges() {
-    std::vector<termchart::chart4d::Edge> e;
-    for (int i = 0; i < 16; ++i) {
-        for (int b = 0; b < 4; ++b) {
-            const int j = i ^ (1 << b);
-            if (j > i) {
-                e.push_back({static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(j)});
-            }
-        }
-    }
-    return e;
-}
-
 // 把一帧渲染成 RGBA 位图：Scene 是"画什么"，SceneRenderer 是"怎么落成像素"。
 // 与 panda_demo 同构——autofit=false 让 wire4d 的画布坐标即像素坐标。
 Bitmap render_hypercube_frame(double width, double height, const HypercubeState& st, int ss) {
-    const auto verts = hypercube_vertices();
-    const auto edges = hypercube_edges();
+    // 几何全部来自 math 层：16 顶点 / 32 边，边长 2（即 ±1 坐标）。
+    static const termchart::math::spatial4d::Polytope4 cube =
+        termchart::math::spatial4d::tesseract4();
 
     // 阶段二：内层 3D 轨道相机（拖拽改 azimuth/elevation，滚轮改 zoom）。
-    const auto cam = termchart::chart3d::make_camera(
-        width, height, st.azimuth, st.elevation, /*fovy*/ 55.0, termchart::math3d::Vec3{0, 0, 0},
+    const auto cam = termchart::chart::spatial3d::make_camera(
+        width, height, st.azimuth, st.elevation, /*fovy*/ 55.0, termchart::math::vec::Vec3{0, 0, 0},
         st.zoom);
-    const auto inner = std::make_shared<termchart::chart3d::Projector3D>(cam);
+    const auto inner = std::make_shared<termchart::chart::spatial3d::Projector3D>(cam);
 
     // 阶段一：4D 相机架在 +W 轴，~60° 视场推焦距。
-    termchart::math4d::Camera4 cam4;
+    termchart::math::spatial4d::Camera4 cam4;
     cam4.distance = 3.0;
-    cam4.focal = termchart::math4d::focal_from_fov_deg(60.0);
+    cam4.focal = termchart::math::spatial4d::focal_from_fov_deg(60.0);
 
-    const termchart::chart4d::Projector4D projector(
-        termchart::math4d::rotate_xw(st.a_xw) * termchart::math4d::rotate_yz(st.a_yz), cam4, inner);
+    const termchart::chart::spatial4d::Projector4D projector(
+        termchart::math::spatial4d::rotate_xw(st.a_xw) * termchart::math::spatial4d::rotate_yz(st.a_yz),
+        cam4, inner);
 
-    termchart::chart4d::Wire4dOpts o;
+    termchart::chart::spatial4d::Wire4dOpts o;
     o.cols = width;
     o.rows = height;
     o.point_size = std::max(3.0, width / 180.0);  // 顶点方块：随画布缩几像素
     o.edge_width = 2.0;  // GUI 像素画布：2px 抗锯齿边线（终端用默认 1.0）
     o.draw_vertices = true;
-    auto scene = termchart::chart4d::wire4d(verts, edges, o, projector);
+    auto scene = termchart::chart::spatial4d::wire4d(cube.vertices, cube.edges, o, projector);
 
     termchart::gui::RenderOptions ro;
     ro.width = static_cast<std::uint32_t>(std::lround(width));

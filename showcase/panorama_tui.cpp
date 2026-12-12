@@ -1,7 +1,7 @@
 // showcase/panorama_tui.cpp —— TermChart 能力全景 · 终端仪表盘（TUI）
 //
 // 一张"海报"把库的能力跑一遍：12 个面板覆盖 chart（折线/柱/散点/箱线/直方图/
-// 热力）+ 手工 K 线 + graph（力导图/流程图）+ chart3d/chart4d + math（stats/
+// 热力）+ 手工 K 线 + graph（力导图/流程图）+ chart/spatial3d、chart/spatial4d + math（stats/
 // special/interpolate/fft/linalg）+ data（ema/rolling/ohlc/histogram/quartiles）
 // + io（CSV 往返）+ image（KDE 位图）+ backend（SVG/PNG 导出）+ render/compositor
 // + term（alt-screen）。数据来自 panorama_data.hpp（固定种子、可复现、够难）。
@@ -37,11 +37,11 @@
 #include "termchart/chart/cartesian/line_chart.hpp"
 #include "termchart/chart/cartesian/scatter_chart.hpp"
 #include "termchart/chart/series.hpp"
-#include "termchart/chart3d/common.hpp"
-#include "termchart/chart3d/projector.hpp"
-#include "termchart/chart3d/scatter.hpp"
-#include "termchart/chart4d/projector4d.hpp"
-#include "termchart/chart4d/wire.hpp"
+#include "termchart/chart/spatial3d/common.hpp"
+#include "termchart/chart/spatial3d/projector.hpp"
+#include "termchart/chart/spatial3d/scatter.hpp"
+#include "termchart/chart/spatial4d/projector.hpp"
+#include "termchart/chart/spatial4d/wire.hpp"
 #include "termchart/core/attr.hpp"
 #include "termchart/core/buffer.hpp"
 #include "termchart/core/cell.hpp"
@@ -56,10 +56,10 @@
 #include "termchart/media/image/png_encode.hpp"
 #include "termchart/math/signal/fft.hpp"
 #include "termchart/math/scalar/special.hpp"
-#include "termchart/math4d/camera4.hpp"
-#include "termchart/math4d/mat5.hpp"
-#include "termchart/math4d/vec4.hpp"
-#include "termchart/math3d/vec3.hpp"
+#include "termchart/math/spatial4d/camera4.hpp"
+#include "termchart/math/spatial4d/mat5.hpp"
+#include "termchart/math/vec/vec4.hpp"
+#include "termchart/math/vec/vec3.hpp"
 #include "termchart/network/http.hpp"
 #include "termchart/render/compositor.hpp"
 #include "termchart/render/renderer.hpp"
@@ -476,55 +476,55 @@ CellBuffer panel_pipeline(std::uint32_t w, std::uint32_t h, const showcase::Pano
     });
 }
 
-// 11) Lorenz 吸引子（chart3d::scatter3d）
+// 11) Lorenz 吸引子（chart::spatial3d::scatter3d）
 CellBuffer panel_lorenz(std::uint32_t w, std::uint32_t h, const showcase::Panorama& p) {
     return via_canvas(w, h, [&](tc::canvas::Canvas& cv) {
-        std::vector<tc::math3d::Vec3> pts;
+        std::vector<tc::math::vec::Vec3> pts;
         pts.reserve(600);
         for (std::size_t i = 0; i < p.lorenz.size(); i += 6) pts.push_back(p.lorenz[i]);
-        tc::chart3d::Scatter3dOpts o;
+        tc::chart::spatial3d::Scatter3dOpts o;
         o.cols = static_cast<double>(w);
         o.rows = static_cast<double>(h);
         o.azimuth_deg = 35.0;
         o.elevation_deg = 18.0;
         o.axes = false;
-        tc::chart3d::Projector3D proj(tc::chart3d::make_camera(
+        tc::chart::spatial3d::Projector3D proj(tc::chart::spatial3d::make_camera(
             static_cast<double>(w), static_cast<double>(h), 35.0, 18.0, 55.0,
-            tc::math3d::Vec3{0, 0, 0}, 48.0));
-        const tc::scene::Scene sc = tc::chart3d::scatter3d(pts, o, &proj);
+            tc::math::vec::Vec3{0, 0, 0}, 48.0));
+        const tc::scene::Scene sc = tc::chart::spatial3d::scatter3d(pts, o, &proj);
         tc::canvas::render_scene(sc, cv);
     });
 }
 
-// 12) 4D 超立方体（math4d + chart4d::wire4d，两阶段投影）
+// 12) 4D 超立方体（math::spatial4d + chart::spatial4d::wire4d，两阶段投影）
 CellBuffer panel_hypercube(std::uint32_t w, std::uint32_t h, double axw, double ayz) {
     return via_canvas(w, h, [&](tc::canvas::Canvas& cv) {
-        std::vector<tc::math4d::Vec4> verts;
+        std::vector<tc::math::vec::Vec4> verts;
         for (int i = 0; i < 16; ++i) {
-            verts.push_back(tc::math4d::Vec4{(i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0,
+            verts.push_back(tc::math::vec::Vec4{(i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0,
                                              (i & 4) ? 1.0 : -1.0, (i & 8) ? 1.0 : -1.0});
         }
-        std::vector<tc::chart4d::Edge> edges;
+        std::vector<tc::chart::spatial4d::Edge> edges;
         for (int i = 0; i < 16; ++i) {
             for (int b = 0; b < 4; ++b) {
                 const int j = i ^ (1 << b);
                 if (j > i) edges.push_back({static_cast<std::uint32_t>(i), static_cast<std::uint32_t>(j)});
             }
         }
-        tc::math4d::Camera4 cam4;
+        tc::math::spatial4d::Camera4 cam4;
         cam4.distance = 3.0;
-        cam4.focal = tc::math4d::focal_from_fov_deg(60.0);
-        const auto inner = std::make_shared<tc::chart3d::Projector3D>(tc::chart3d::make_camera(
+        cam4.focal = tc::math::spatial4d::focal_from_fov_deg(60.0);
+        const auto inner = std::make_shared<tc::chart::spatial3d::Projector3D>(tc::chart::spatial3d::make_camera(
             static_cast<double>(w), static_cast<double>(h), 32.0, 20.0, 55.0,
-            tc::math3d::Vec3{0, 0, 0}, 2.4));
-        const tc::chart4d::Projector4D proj(tc::math4d::rotate_xw(axw) * tc::math4d::rotate_yz(ayz),
+            tc::math::vec::Vec3{0, 0, 0}, 2.4));
+        const tc::chart::spatial4d::Projector4D proj(tc::math::spatial4d::rotate_xw(axw) * tc::math::spatial4d::rotate_yz(ayz),
                                             cam4, inner);
-        tc::chart4d::Wire4dOpts o;
+        tc::chart::spatial4d::Wire4dOpts o;
         o.cols = static_cast<double>(w);
         o.rows = static_cast<double>(h);
         o.point_size = 0.9;
         o.draw_vertices = true;
-        const tc::scene::Scene sc = tc::chart4d::wire4d(verts, edges, o, proj);
+        const tc::scene::Scene sc = tc::chart::spatial4d::wire4d(verts, edges, o, proj);
         tc::canvas::render_scene(sc, cv);
     });
 }
@@ -679,17 +679,17 @@ void net_probe() {
 void do_exports(const showcase::Panorama& p, const std::string& dir) {
     // SVG：Lorenz 3D 云 + 标题（backend::vector）
     {
-        std::vector<tc::math3d::Vec3> pts;
+        std::vector<tc::math::vec::Vec3> pts;
         for (std::size_t i = 0; i < p.lorenz.size(); i += 4) pts.push_back(p.lorenz[i]);
-        tc::chart3d::Scatter3dOpts o;
+        tc::chart::spatial3d::Scatter3dOpts o;
         o.cols = 240.0;
         o.rows = 160.0;
         o.azimuth_deg = 35.0;
         o.elevation_deg = 18.0;
         o.axes = true;
-        tc::chart3d::Projector3D proj(tc::chart3d::make_camera(240, 160, 35, 18, 55,
-                                                               tc::math3d::Vec3{0, 0, 0}, 48.0));
-        tc::scene::Scene sc = tc::chart3d::scatter3d(pts, o, &proj);
+        tc::chart::spatial3d::Projector3D proj(tc::chart::spatial3d::make_camera(240, 160, 35, 18, 55,
+                                                               tc::math::vec::Vec3{0, 0, 0}, 48.0));
+        tc::scene::Scene sc = tc::chart::spatial3d::scatter3d(pts, o, &proj);
         tc::scene::SceneBuilder b(sc);
         b.text(Point{12.0, 14.0}, "Lorenz Attractor", Style{}.set_fg(Color::rgb(235, 235, 235)));
         tc::backend::vector::SvgBackend svg;

@@ -7,7 +7,7 @@
 //
 // 架构分层（与用户要求一致）：
 //   L21 API/示例（本文件）= 调度者：组织数据、建 Scene、驱动交互、选后端
-//   L12 chart3d/math3d  = 生成 Scene（3D 点经 Camera 投影到 2D，边=Stroke+Move/Line，节点=Fill+Rect）
+//   L12 chart/spatial3d、math/spatial3d  = 生成 Scene（3D 点经 Camera 投影到 2D，边=Stroke+Move/Line，节点=Fill+Rect）
 //   L10 canvas/gui::SceneRenderer = 光栅化（终端 braille/halfblock  或  GUI Bitmap）
 //   L14 render = 差分重绘（TUI：render::Renderer 只发变化格，绝不 system("cls")）
 //
@@ -59,9 +59,9 @@
 #include "termchart/core/buffer.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/core/attr.hpp"
-#include "termchart/math3d/vec3.hpp"
-#include "termchart/math3d/camera.hpp"
-#include "termchart/chart3d/common.hpp"        // chart3d::make_camera / shade
+#include "termchart/math/vec/vec3.hpp"
+#include "termchart/math/spatial3d/camera.hpp"
+#include "termchart/chart/spatial3d/common.hpp"        // chart::spatial3d::make_camera / shade
 #include "termchart/scene/scene.hpp"
 #include "termchart/scene/command.hpp"
 #include "termchart/canvas/canvas.hpp"
@@ -94,7 +94,7 @@ using namespace termchart;
 // ── 数据模型（硬编码，不读文件）─────────────────────────────────────────────
 struct Node {
     std::string id;
-    math3d::Vec3 pos;
+    math::vec::Vec3 pos;
 };
 struct Edge {
     int from = 0;
@@ -147,8 +147,8 @@ double flow_width(double flow) {
 }
 
 // 点云包围盒中心 + 半径（用于自动取景）。
-void bounds(const Network& net, math3d::Vec3& center, double& radius) {
-    math3d::Vec3 mn = net.nodes.front().pos, mx = net.nodes.front().pos;
+void bounds(const Network& net, math::vec::Vec3& center, double& radius) {
+    math::vec::Vec3 mn = net.nodes.front().pos, mx = net.nodes.front().pos;
     for (const auto& nd : net.nodes) {
         mn.x = std::min(mn.x, nd.pos.x); mx.x = std::max(mx.x, nd.pos.x);
         mn.y = std::min(mn.y, nd.pos.y); mx.y = std::max(mx.y, nd.pos.y);
@@ -165,19 +165,19 @@ void bounds(const Network& net, math3d::Vec3& center, double& radius) {
 scene::Scene build_scene(const Network& net, int cols, int rows,
                          const interaction::Viewport& vp, bool faux_width) {
     scene::Scene s;
-    math3d::Vec3 center;
+    math::vec::Vec3 center;
     double radius = 0.0;
     bounds(net, center, radius);
 
     // 基准投影（zoom=1，无缩放）：把 3D 节点投影进 cols×rows 屏幕格。真正的缩放/平移交给
     // interaction::Viewport——它在屏幕格空间里维护"可见窗口"，自带夹取（不会飞出屏外 / 平移
     // 越界），zoom_at 的锚点保证缩放中心不动。
-    const math3d::Camera cam = chart3d::make_camera(
+    const math::spatial3d::Camera cam = chart::spatial3d::make_camera(
         static_cast<double>(cols), static_cast<double>(rows),
         35.0, 22.0, 55.0, center, radius);
 
     // 基准屏幕坐标 p 经 Viewport 映射到最终屏幕坐标（reset 时恒等，缩放时放大/平移）。
-    const auto map_pt = [&](const math3d::Projected& p) -> Point {
+    const auto map_pt = [&](const math::spatial3d::Projected& p) -> Point {
         return Point{
             vp.normalized_x(p.x) * static_cast<double>(cols),
             vp.normalized_y(p.y) * static_cast<double>(rows),
@@ -221,7 +221,7 @@ scene::Scene build_scene(const Network& net, int cols, int rows,
         const auto p = cam.project(nd.pos, static_cast<double>(cols), static_cast<double>(rows));
         if (!p.visible) continue;
         const Point q = map_pt(p);
-        s.push(scene::FillOp{chart3d::shade(p.depth)});
+        s.push(scene::FillOp{chart::spatial3d::shade(p.depth)});
         s.push(scene::RectOp{Rect{q.x - 0.45, q.y - 0.45, 0.9, 0.9}});
         s.push(scene::TextOp{Point{q.x + 0.6, q.y - 0.3}, nd.id, Style{}});
     }
