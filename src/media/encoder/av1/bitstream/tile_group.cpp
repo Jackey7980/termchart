@@ -55,6 +55,8 @@ struct CoefficientEncoder {
     // bit6 = 非零标记，bit7 = 高 token 标记（token<3 时是 tok*0x41）。
     // 上下文按**字节和**计算（不是把每项截到 3 再求和），必须按同一口径存。
     std::array<std::uint8_t, 12 * 12> levels{};
+    // 本 tile 的 base_q_idx 决定选用哪一套系数 CDF（qcat 四档）。
+    CoefCdfSet coef = kCoefCdfQ100;
 
     static std::size_t at(int x, int y) {
         return static_cast<std::size_t>((y + 2) * 12 + (x + 2));
@@ -84,9 +86,10 @@ struct CoefficientEncoder {
 
     unsigned high_ctx(int rc) const {
         const int x = rc >> 3, y = rc & 7;
-        // 高位 token 上下文取三个邻居的低 6 位幅值和（不含非零/高位标记）。
-        const unsigned mag = (level(x + 1, y) & 63) + (level(x, y + 1) & 63) +
-                             (level(x + 1, y + 1) & 63);
+        // 高位 token 上下文取三个邻居的字节和，再整体取低 6 位（dav1d 是
+        // `mag = L1+L2+L3; mag &= 63`，不是逐项先 &63 再求和）。
+        const unsigned mag =
+            (level(x + 1, y) + level(x, y + 1) + level(x + 1, y + 1)) & 63u;
         const unsigned ctx = mag > 12 ? 6u : ((mag + 1) >> 1);
         if (rc == 0) return ctx;
         return ctx + (((x | y) < 2) ? 7u : 14u);
@@ -99,7 +102,7 @@ struct CoefficientEncoder {
     }
 
     void write_high(unsigned ctx, int magnitude) {
-        const std::uint16_t* cdf = kBrTokLuma[ctx];
+        const std::uint16_t* cdf = coef.br_tok[ctx];
         for (int shift = 3; shift <= 12; shift += 3) {
             const int part = std::max(std::min(magnitude - shift, 3), 0);
             write_symbol_adaptive(enc, cdf, 4, part);
@@ -110,7 +113,7 @@ struct CoefficientEncoder {
 
     void write_token(unsigned ctx, int rc, int magnitude) {
         const int token = std::min(magnitude, 3);
-        write_symbol_adaptive(enc, kBaseTokLuma[ctx], 4, token);
+        write_symbol_adaptive(enc, coef.base_tok[ctx], 4, token);
         ETRACE("LO ctx=%u rc=%d tok=%d rng=%u", ctx, rc, token, enc.range());
         if (token == 3) {
             write_high(high_ctx(rc), magnitude);
@@ -122,12 +125,12 @@ struct CoefficientEncoder {
 
     void write_eob_token(unsigned ctx, int rc, int magnitude) {
         const int token = std::min(magnitude - 1, 2);
-        write_symbol_adaptive(enc, kEobBaseTokLuma[ctx], 3, token);
+        write_symbol_adaptive(enc, coef.eob_base_tok[ctx], 3, token);
         ETRACE("EOBTOK ctx=%u rc=%d tok=%d rng=%u cdf0=%u cdf2=%u ptr=%p", ctx,
                rc, token + 1, enc.range(),
-               enc.cdf_shadow(kEobBaseTokLuma[ctx], 3)[0],
-               enc.cdf_shadow(kEobBaseTokLuma[ctx], 3)[2],
-               (const void*)kEobBaseTokLuma[ctx]);
+               enc.cdf_shadow(coef.eob_base_tok[ctx], 3)[0],
+               enc.cdf_shadow(coef.eob_base_tok[ctx], 3)[2],
+               (const void*)coef.eob_base_tok[ctx]);
         if (token == 2) {
             write_high(eob_high_ctx(rc), magnitude);
             set_level(rc, magnitude);
@@ -189,8 +192,9 @@ void idct8_exact(const std::int32_t* in, std::int32_t* out) {
 // dav1d `txtp_inter3[t_dim->min]` 这一条路——一个 2 符号布尔（1 ⇒ DCT_DCT，
 // 0 ⇒ IDTX），与帧内 5 符号的 txtp_intra2 完全是两套语法。
 void write_residual(RangeEncoder& enc, const Residual8x8& residual,
-                    bool inter_txtp = false, int dc_sign_ctx = 0) {
-    CoefficientEncoder coef_enc{enc};
+                    bool inter_txtp = false, int dc_sign_ctx = 0,
+                    int y_mode = 0, int base_q_idx = 100) {
+    CoefficientEncoder coef_enc{enc, {}, coef_cdf_set(base_q_idx)};
     const auto& q = residual.coeff;
 
     int eob = 0;
@@ -205,42 +209,45 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     if (eob == 0) return;
 
     if (inter_txtp) {
-        // dav1d 走 decode_bool_adapt(txtp_inter3)，必须自适应演进。
-        write_bool_adaptive(enc, kTxTypeInter8x8, 1);  // 1 ⇒ DCT_DCT
+        // dav1d 走 decode_bool_adapt(txtp_inter3[t_dim->min])，必须自适应演进。
+        write_bool_adaptive(enc, kDefaultCdf.m.txtp_inter3[1], 1);  // 1 ⇒ DCT_DCT
     } else {
         // reduced_tx_set=1 → intra 8x8 属于 EXT_TX_SET_DTT4_IDTX（eset=2），
         // av1_num_ext_tx_set 为 5 符号；DCT_DCT 的符号索引 av1_ext_tx_ind[2][0] = 1。
-        write_symbol_adaptive(enc, kTxTypeIntra8x8Smooth, 5, 1);
+        // CDF 是 txtp_intra2[t_dim->min][y_mode_nofilt]：每（尺寸,亮度模式）一个
+        // 自适应槽位。用一个共享表会让后一个模式的块读到被前一模式演进过的概率。
+        write_symbol_adaptive(enc, kDefaultCdf.m.txtp_intra2[1][y_mode], 5, 1);
     }
     ETRACE("TXTYPE sym=%d rng=%u", inter_txtp ? 1 : 1, enc.range());
 
-    // eob_pt 与 dav1d recon_tmpl.c 的 eob_bin 对齐：符号 = eob_pt - 1，
-    // eob_bin = 符号 - 1 = eob_pt - 2。dav1d 复原的是「末系数扫描索引」
-    // last = eob - 1 = ((eob_hi_bit | 2) << eob_bin) | extra，因此以 last 为
-    // 单位时组起点是 2^(eob_pt-2)，换算成 eob 就是 2^(eob_pt-2) + 1。
-    int eob_pt = 1, eob_extra = 0;
-    if (eob > 1) {
-        int v = eob - 1;
-        eob_pt = 2;
-        while (v > 1) {
-            v >>= 1;
-            ++eob_pt;
-        }
-        const int group_start =
-            eob_pt >= 3 ? (1 << (eob_pt - 2)) + 1 : 2;
-        eob_extra = eob - group_start;
+    // 与 dav1d recon_tmpl.c 的 eob_bin 解码严格同构。注意 dav1d 的 `eob` 变量是
+    // **末系数扫描索引**（= 系数个数 - 1）：eob==0 走 dc-only 分支，eob>=1 时
+    // `rc = scan[eob]` 才是末系数。因此码流里写的值必须是 last = count - 1：
+    //   last<=1 ⇒ sym = last（sym 0 即 dc-only，sym 1 无 hi/extra）；
+    //   last>=2 ⇒ k = floor(log2(last)) - 1，sym = k + 2，
+    //             hi_bit = (last >> k) & 1，extra = last & ((1<<k) - 1)。
+    // 例：last=3 ⇒ k=0,sym=2,hi=1；last=63 ⇒ k=4,sym=6,hi=1,extra=15。
+    const int last = eob - 1;
+    int eob_sym = last;
+    int eob_k = 0;
+    if (last >= 2) {
+        int lg = 0;
+        while ((1 << (lg + 1)) <= last) ++lg;
+        eob_k = lg - 1;
+        eob_sym = eob_k + 2;
     }
-    const int offset_bits = eob_pt >= 3 ? eob_pt - 2 : 0;
-    write_symbol_adaptive(enc, kEobBin64Luma, 7, eob_pt - 1);
-    ETRACE("EOBBIN sym=%d rng=%u", eob_pt - 1, enc.range());
-    if (offset_bits > 0) {
-        const int eob_ctx = eob_pt - 3;
-        const int shift = offset_bits - 1;
-        enc.write_bool((eob_extra >> shift) & 1, kEobHiBitLuma[eob_ctx][0]);
-        for (int i = 1; i < offset_bits; ++i)
-            enc.write_bool((eob_extra >> (shift - i)) & 1, kEquiprobable);
-        ETRACE("EOBEXTRA pt=%d extra=%d bits=%d rng=%u", eob_pt, eob_extra,
-               offset_bits, enc.range());
+    write_symbol_adaptive(enc, coef_enc.coef.eob_bin, 7, eob_sym);
+    ETRACE("EOBBIN sym=%d rng=%u", eob_sym, enc.range());
+    if (eob_sym > 1) {
+        const int hi = (last >> eob_k) & 1;
+        const int extra = last & ((1 << eob_k) - 1);
+        // eob_hi_bit 在 dav1d 里是 bool_adapt（自适应），必须走影子表；
+        // 用固定概率会和已经演进过的解码端 CDF 分叉。
+        write_bool_adaptive(enc, coef_enc.coef.eob_hi_bit[eob_k], hi);
+        for (int i = eob_k - 1; i >= 0; --i)
+            enc.write_bool((extra >> i) & 1, kEquiprobable);
+        ETRACE("EOBEXTRA k=%d hi=%d extra=%d rng=%u", eob_k, hi, extra,
+               enc.range());
     }
 
     // 解码端按反扫描顺序建立 levels，所有下/右邻居在读取当前系数前已就位。
@@ -254,7 +261,6 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     // dav1d：ctx = 1 + (last > 2 << tx2dszctx) + (last > 4 << tx2dszctx)，
     // last = eob - 1（末系数扫描索引）；8x8 的 tx2dszctx = 1 + 1 = 2，
     // 阈值即 8 / 16。DC-only（eob == 1）走 eob_base_tok[0]。
-    const int last = eob - 1;
     const unsigned eob_ctx =
         eob == 1 ? 0u : static_cast<unsigned>(1 + (last > 8) + (last > 16));
     coef_enc.write_eob_token(eob_ctx, eob_rc, mag_at(eob_rc));
@@ -271,7 +277,7 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     // 符号位、后 golomb（幅值 >= 15 时）。
     const int dc_value = q[0];
     if (dc_value != 0) {
-        write_bool_adaptive(enc, kDcSignLuma[std::min(dc_sign_ctx, 2)],
+        write_bool_adaptive(enc, coef_enc.coef.dc_sign[std::min(dc_sign_ctx, 2)],
                             dc_value < 0 ? 1 : 0);
         ETRACE("DCSIGN rc=0 sign=%d rng=%u", dc_value < 0 ? 1 : 0, enc.range());
         const int dc_mag = std::abs(dc_value);
@@ -317,13 +323,16 @@ void write_block_mode(RangeEncoder& enc, const CdfDefaultContext& cdf,
                       int skip_ctx, int skip, int cdef_bits = 0,
                       int cdef_idx = 0) {
     write_bool_adaptive(enc, cdf.m.skip[skip_ctx], skip);
+    ETRACE("ESKIP sctx=%d skip=%d f=%u rng=%u", skip_ctx, skip, cdf.m.skip[skip_ctx][0], enc.range());
     if (cdef_bits > 0 && skip == 0) write_cdef_idx(enc, cdef_bits, cdef_idx);
     write_symbol_adaptive(enc, cdf.kfym[above_ctx][left_ctx], N_INTRA_PRED_MODES, m.y_mode);
+    ETRACE("EYMODE actx=%d lctx=%d y=%d rng=%u", above_ctx, left_ctx, m.y_mode, enc.range());
     if (m.y_mode >= 1 && m.y_mode <= 8) {
         // angle_delta 的 CDF 以 mode - V_PRED 为索引，符号值 = delta + 3。
         write_symbol_adaptive(enc, cdf.m.angle_delta[m.y_mode - 1], 7, m.angle_delta + 3);
     }
     write_symbol_adaptive(enc, cdf.m.uv_mode[1][m.y_mode], N_UV_INTRA_PRED_MODES, m.uv_mode);
+    ETRACE("EUVMODE uv=%d rng=%u", m.uv_mode, enc.range());
     if (m.uv_mode == CFL_PRED) {
         write_symbol_adaptive(enc, cdf.m.cfl_sign, 8, m.cfl_signs);
         const int sign = m.cfl_signs + 1;
@@ -366,7 +375,9 @@ struct ResidualCtxView {
 // inter=false 走帧内 txtp_intra2，inter=true 走帧间 txtp_inter3。
 void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
                           bool inter, const ResidualCtxView& ctx = {},
-                          int mi_col = 0, int mi_row = 0) {
+                          int mi_col = 0, int mi_row = 0, int y_mode = 0,
+                          int base_q_idx = 100) {
+    const CoefCdfSet cc = coef_cdf_set(base_q_idx);
     bool all_zero = true;
     for (auto v : residual.coeff) all_zero = all_zero && (v == 0);
 
@@ -390,15 +401,16 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
         dc_sign_ctx = sum == 0 ? 0 : (sum < 0 ? 1 : 2);
     }
 
-    const std::uint16_t* tx_skip_cdf =
-        ctx.data ? kTxSkipLuma8x8[0] : kTxBypassLuma8x8;
+    const std::uint16_t* tx_skip_cdf = cc.skip_luma8x8[0];
     write_bool_adaptive(enc, tx_skip_cdf, all_zero ? 1 : 0);
     ETRACE("TXBSKIP all_skip=%d f=%d rng=%u", all_zero ? 1 : 0,
            tx_skip_cdf[0], enc.range());
-    if (!all_zero) write_residual(enc, residual, inter, dc_sign_ctx);
+    if (!all_zero)
+        write_residual(enc, residual, inter, dc_sign_ctx, y_mode, base_q_idx);
+
     // U/V 各一个 4x4 变换块，恒为全零；dav1d 用 coef.skip 自适应表。
-    write_bool_adaptive(enc, kTxBypassChroma4x4, 1);
-    write_bool_adaptive(enc, kTxBypassChroma4x4, 1);
+    write_bool_adaptive(enc, cc.skip_chroma4x4[0], 1);
+    write_bool_adaptive(enc, cc.skip_chroma4x4[0], 1);
 
     if (ctx.data) {
         int cul = 0;
@@ -453,7 +465,7 @@ std::string write_tile_group_8x8(bool cdf_update) {
 }
 
 std::string write_tile_group_8x8(const Residual8x8& residual, bool cdf_update) {
-    CdfDefaultContext cdf = kDefaultCdf;
+    const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
     enc.set_cdf_update(cdf_update);
     write_partition_none(enc, cdf);
@@ -463,18 +475,23 @@ std::string write_tile_group_8x8(const Residual8x8& residual, bool cdf_update) {
 }
 
 std::string write_tile_group_8x16(const Residual8x8& residual_a, int mode_b,
-                                  int angle_delta_b, bool cdf_update) {
+                                  int angle_delta_b, bool cdf_update,
+                                  CdfShadowStore* adapt) {
     BlockMode8x8 m;
     m.y_mode = mode_b;
     m.angle_delta = angle_delta_b;
-    return write_tile_group_8x16(residual_a, m, cdf_update);
+    return write_tile_group_8x16(residual_a, m, cdf_update, adapt);
 }
 
 std::string write_tile_group_8x16(const Residual8x8& residual_a,
-                                  const BlockMode8x8& mode_b, bool cdf_update) {
-    CdfDefaultContext cdf = kDefaultCdf;
+                                  const BlockMode8x8& mode_b, bool cdf_update,
+                                  CdfShadowStore* adapt) {
+    // 必须引用同一张静态默认表：CdfShadowStore 以 CDF 表地址为键，局部拷贝会让
+    // 帧间继承拿到另一组键，写端概率退回默认值而与解码端（继承参考帧）分歧。
+    const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
     enc.set_cdf_update(cdf_update);
+    if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（level 3）：帧宽 2 个 mi，走右边界折叠 CDF，选 PARTITION_SPLIT，
     // 让下面两个 8x8 块各自带独立的模式信息。
     write_partition_split_at_right_edge(enc, cdf, 3);
@@ -498,7 +515,7 @@ std::string write_tile_group_8x16(const Residual8x8& residual_a,
 std::string write_tile_group_8x16_cdef(const Residual8x8& residual_a,
                                        const BlockMode8x8& mode_b,
                                        int cdef_bits, int cdef_idx) {
-    CdfDefaultContext cdf = kDefaultCdf;
+    const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
     write_partition_split_at_right_edge(enc, cdf, 3);
     write_partition_none(enc, cdf);
@@ -563,7 +580,7 @@ std::string write_tile_group_8x16_lr(const Residual8x8& residual_a,
                                      int cdef_bits, int cdef_idx,
                                      const Av1WienerParams& wiener,
                                      bool use_wiener) {
-    CdfDefaultContext cdf = kDefaultCdf;
+    const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
     // use_wiener=true 时写「自适应 bool + 6 个抽头」：参考值取「上一单元」的
     // 默认 (3,-7,15)，因此 ref 分别是 8 / 16 / 32。
@@ -697,12 +714,23 @@ void write_mv_component(RangeEncoder& enc, const CdfDefaultContext& cdf,
                         int comp, int delta) {
     auto& mv = cdf.mv.comp[comp & 1];  // X/Y 各自独立演进，与 dav1d comp[2] 对齐
     write_bool_adaptive(enc, mv.sign, delta < 0 ? 1 : 0);
+#ifdef TERMCHART_MVDBG
+    std::fprintf(stderr, "MVCDBG sign=%d rng=%u low=%llu cnt=%d cdf=%u\n",
+                 delta < 0 ? 1 : 0, enc.range(),
+                 static_cast<unsigned long long>(enc.trace_low()), enc.trace_cnt(),
+                 mv.sign[0]);
+#endif
     const int magnitude = std::abs(delta) - 1;
     // diff = ((up << 3) | (fp << 1) | hp) + 1；up<=1 走 class0，
     // up>=2 时 cls = bit_width(up)-1，up 的最高位由解码端按 1<<cls 补出。
     const int up = magnitude >> 3;
     const int cls = up <= 1 ? 0 : static_cast<int>(std::bit_width(static_cast<unsigned>(up))) - 1;
     write_symbol_adaptive(enc, mv.classes, 11, cls);
+#ifdef TERMCHART_MVDBG
+    std::fprintf(stderr, "MVCDBG cl=%d rng=%u low=%llu cnt=%d cls0=%u cls1=%u\n",
+                 cls, enc.range(), static_cast<unsigned long long>(enc.trace_low()),
+                 enc.trace_cnt(), mv.classes[0], mv.classes[1]);
+#endif
     if (cls == 0) {
         write_bool_adaptive(enc, mv.class0, up);
         write_symbol_adaptive(enc, mv.class0_fp[up], 4, (magnitude >> 1) & 3);
@@ -713,11 +741,15 @@ void write_mv_component(RangeEncoder& enc, const CdfDefaultContext& cdf,
         write_symbol_adaptive(enc, mv.classN_fp, 4, (magnitude >> 1) & 3);
         write_bool_adaptive(enc, mv.classN_hp, magnitude & 1);
     }
+#ifdef TERMCHART_MVDBG
+    std::fprintf(stderr, "MVCDBG up=%d fp=%d hp=%d rng=%u\n", up,
+                 (magnitude >> 1) & 3, magnitude & 1, enc.range());
+#endif
 }
 
 std::string write_tile_group_inter_8x8(int mv_x, int mv_y, int newmv_probe,
                                        const Residual8x8& residual) {
-    CdfDefaultContext cdf = kDefaultCdf;
+    const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
     write_partition_none(enc, cdf);
     // NEWMV 实验路径需要 skip=0：skip=1 时解码端不消费 MV 残差语法。
@@ -776,9 +808,10 @@ RefFrame8x8 reconstruct_inter_8x8(const RefFrame8x8& ref, int mv_x, int mv_y,
 
 std::string write_tile_group_obmc_8x16(int mv_a_x, int mv_a_y,
                                        int mv_b_x, int mv_b_y,
-                                       bool obmc_enabled) {
+                                       bool obmc_enabled, CdfShadowStore* adapt) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（level 3）走右边界折叠 CDF，垂直切成上下两个 8x8 块。
     write_partition_split_at_right_edge(enc, cdf, 3);
     // 语法写的是「MV 分量相对 PredMv 的残差」：解码端 ref_mv += read_mv_component_diff，
@@ -822,9 +855,11 @@ std::string write_tile_group_obmc_8x16(int mv_a_x, int mv_a_y,
     return wrap_tile_data(enc.finish());
 }
 
-std::string write_tile_group_warp_8x16(int mv_x, int mv_y) {
+std::string write_tile_group_warp_8x16(int mv_x, int mv_y,
+                                       CdfShadowStore* adapt) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (adapt) enc.attach_cdf_shadow(adapt);
     write_partition_split_at_right_edge(enc, cdf, 3);
     const auto write_mv = [&](int dx, int dy) {
         const int joint = (dx != 0 ? 1 : 0) | (dy != 0 ? 2 : 0);
@@ -882,9 +917,11 @@ Reconstructed8x16 reconstruct_warp_identity_8x16(
     return out;
 }
 
-std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs) {
+std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs,
+                                              CdfShadowStore* adapt) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（bl=3）的 10 符号表：PARTITION_SPLIT。
     write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 3);
     const auto write_mv = [&](int dx, int dy) {
@@ -1359,9 +1396,11 @@ bool is_smooth_family_mode(int mode) {
            mode == SMOOTH_H_PRED;
 }
 
-std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks) {
+std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
+                                               CdfShadowStore* adapt) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（dav1d bl=3）的 10 符号表：PARTITION_SPLIT 拆成 2x2 个 8x8 子块。
     write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 3 /* PARTITION_SPLIT */);
     for (int k = 0; k < 4; ++k) {
@@ -1517,7 +1556,8 @@ struct FrameModeContexts {
 }  // namespace
 
 std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
-                                         CdfShadowStore* adapt) {
+                                         CdfShadowStore* adapt,
+                                         int base_q_idx) {
     if (plan.width < 8 || plan.height < 8 || (plan.width & 7) || (plan.height & 7))
         return {};
     const int mi_rows = (plan.height + 3) >> 2;
@@ -1571,7 +1611,8 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
             if (!blk.skip)
                 write_residual_block(enc, blk.residual, /*inter=*/false,
                                      ResidualCtxView{res_ctx.data(), mi_rows, mi_cols},
-                                     node.col, node.row);
+                                     node.col, node.row, blk.mode.y_mode,
+                                     base_q_idx);
             mode = blk.mode;
             skip = blk.skip;
         } else {
@@ -1743,8 +1784,9 @@ void write_inter_block_payload(RangeEncoder& enc, int skip,
                                const InterBlockSyntax& syn, int mv_x, int mv_y,
                                const Residual8x8& residual,
                                const ResidualCtxView& res_view, int col4,
-                               int row4, const char* tag = "MEAS") {
-    CdfDefaultContext cdf = kDefaultCdf;
+                               int row4, const char* tag = "MEAS",
+                               int base_q_idx = 100) {
+    const CdfDefaultContext& cdf = kDefaultCdf;
     ETRACE("IBLK[%s] part col=%d row=%d rng=%u", tag, col4, row4, enc.range());
     write_bool_adaptive(enc, cdf.m.skip[syn.skip_ctx], skip);
     ETRACE("IBLK[%s] skip=%d ctx=%d rng=%u", tag, skip, syn.skip_ctx, enc.range());
@@ -1755,12 +1797,14 @@ void write_inter_block_payload(RangeEncoder& enc, int skip,
     write_bool_adaptive(enc, cdf.m.ref[3][syn.ref_ctx], 0);
     ETRACE("IBLK[%s] ref ctx=%d rng=%u", tag, syn.ref_ctx, enc.range());
     if (skip) {
+        // skip 块的语义是 GLOBALMV：dav1d decode.c:1747 中 newmv_mode 位 = 1
+        // 才进入 globalmv_mode 子树，其中 globalmv_mode 位 = 0 取 GLOBALMV。
+        // 帧头 GMV = IDENTITY ⇒ MV 恒为 0，且无残差。
         write_bool_adaptive(enc, cdf.m.newmv_mode[syn.newmv_ctx], 1);
-        write_bool_adaptive(enc, cdf.m.newmv_mode[syn.newmv_ctx], 1);
-        write_bool_adaptive(enc, cdf.m.globalmv_mode[0], 0);
         write_bool_adaptive(enc, cdf.m.globalmv_mode[0], 0);
         return;
     }
+    // newmv_mode 位 = 0 才是 NEWMV（decode.c:1790 的 else 分支）。
     write_bool_adaptive(enc, cdf.m.newmv_mode[syn.newmv_ctx], 0);
     ETRACE("IBLK[%s] newmv=0 n_mvs=%d rng=%u", tag, syn.n_mvs, enc.range());
     if (syn.drl_count) write_bool_adaptive(enc, cdf.m.drl_bit[syn.drl_ctx1], 0);
@@ -1773,22 +1817,26 @@ void write_inter_block_payload(RangeEncoder& enc, int skip,
            enc.range());
     if (joint & 2) write_mv_component(enc, cdf, 0, dy);
     if (joint & 1) write_mv_component(enc, cdf, 1, dx);
-    write_residual_block(enc, residual, /*inter=*/true, res_view, col4, row4);
+    write_residual_block(enc, residual, /*inter=*/true, res_view, col4, row4, 0,
+                         base_q_idx);
 }
 
 }  // namespace
 
 std::size_t av1_measure_inter_block_bytes(int skip, const InterBlockSyntax& syn,
                                           int mv_x, int mv_y,
-                                          const Residual8x8& residual) {
+                                          const Residual8x8& residual,
+                                          int base_q_idx) {
     RangeEncoder enc;
     ResidualCtxView view;
-    write_inter_block_payload(enc, skip, syn, mv_x, mv_y, residual, view, 0, 0);
+    write_inter_block_payload(enc, skip, syn, mv_x, mv_y, residual, view, 0, 0,
+                              "MEAS", base_q_idx);
     return enc.finish().size();
 }
 
 std::string write_tile_group_inter_frame(const InterFramePlan& plan,
-                                         CdfShadowStore* adapt) {
+                                         CdfShadowStore* adapt,
+                                         int base_q_idx) {
     if (plan.width < 64 || plan.height < 64 || (plan.width & 63) ||
         (plan.height & 63))
         return {};
@@ -1800,7 +1848,7 @@ std::string write_tile_group_inter_frame(const InterFramePlan& plan,
         static_cast<std::size_t>(units_x) * static_cast<std::size_t>(units_y))
         return {};
 
-    CdfDefaultContext cdf = kDefaultCdf;
+    const CdfDefaultContext& cdf = kDefaultCdf;
     PartitionContext pctx;
     pctx.frame_mi_rows = mi_rows;
     pctx.frame_mi_cols = mi_cols;
@@ -1813,7 +1861,15 @@ std::string write_tile_group_inter_frame(const InterFramePlan& plan,
     std::vector<std::uint8_t> res_ctx(
         static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols), 0x40);
     RangeEncoder enc;
-    if (adapt) enc.attach_cdf_shadow(adapt);  // 帧间：继承参考帧末尾的自适应状态
+    enc.set_trace_tag("leaf");
+    if (adapt) {
+        // 帧头 error_resilient_mode=1 ⇒ 解码端 primary_ref_frame == NONE
+        // （obu.c:488），dav1d 因此把帧内 CDF 复位到默认表
+        // （decode.c:3605 dav1d_cdf_thread_init_static）。写端必须同样复位，
+        // 否则第二帧第一个符号起 rng 就与解码端分叉。
+        adapt->clear();
+        enc.attach_cdf_shadow(adapt);
+    }
 
     const PartitionChooser chooser = [&](int /*row*/, int /*col*/, int w_log2,
                                          int /*h_log2*/, bool /*has_rows*/,
@@ -1834,7 +1890,8 @@ std::string write_tile_group_inter_frame(const InterFramePlan& plan,
         const InterBlockSyntax syn = av1_derive_inter_block_syntax(nb, bx4, by4);
         const ResidualCtxView view{res_ctx.data(), mi_rows, mi_cols};
         write_inter_block_payload(enc, blk.skip, syn, blk.mv_x, blk.mv_y,
-                                  blk.residual, view, node.col, node.row, "LEAF");
+                                  blk.residual, view, node.col, node.row, "LEAF",
+                                  base_q_idx);
         for (int r = 0; r < 2; ++r) {
             for (int c = 0; c < 2; ++c) {
                 auto& cell = nb.at(bx4 + c, by4 + r);

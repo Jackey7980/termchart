@@ -444,6 +444,9 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     if (input.y.size() < static_cast<std::size_t>(in_w) * static_cast<std::size_t>(in_h))
         return result;
 
+    if (std::getenv("TERMCHART_AV1_TRACE"))
+        std::fprintf(stderr, "=== FRAMEBEGIN intra ===\n");
+
     // 缓冲区按 64x64 超块对齐（便于超块遍历与复用 stride），但**有效编码网格**
     // 只到 8 像素对齐：AV1 的 mi 网格由 frame_width 推出（mi_cols = 2*((w+7)>>3)），
     // 越过 mi 边界的块在解码端直接返回、不读任何符号，因此编码端也必须只编码到
@@ -638,7 +641,10 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
     }
 
     result.recon = std::move(rec);
-    result.tile_data = write_tile_group_intra_frame(plan, adapt);
+    if (std::getenv("TERMCHART_AV1_TRACE"))
+        std::fprintf(stderr, "=== FINALBEGIN intra ===\n");
+    result.tile_data =
+        write_tile_group_intra_frame(plan, adapt, options.base_q_idx);
     if (const char* dbg = std::getenv("TERMCHART_AV1_STATS")) {
         (void)dbg;
         int skips = 0, total = 0, maxmag = 0;

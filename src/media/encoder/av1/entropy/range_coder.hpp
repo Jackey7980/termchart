@@ -60,6 +60,11 @@ public:
 
     unsigned range() const noexcept { return rng_; }
 
+    // 调试：区分同一进程内多条独立编码流水（LEAF 实写 / RDO 度量），
+    // 只用于 trace 输出，不参与任何编码决策。
+    void set_trace_tag(const char* t) noexcept { trace_tag_ = t; }
+    const char* trace_tag() const noexcept { return trace_tag_; }
+
     // 调试用状态快照（不改语义）：low 的原始值与有效位计数。
     std::uint64_t trace_low() const noexcept { return low_; }
     int trace_cnt() const noexcept { return cnt_; }
@@ -77,6 +82,7 @@ private:
     int cnt_ = -9;  // low 中的有效位数，初值 -9（跨过零位后即一个字节 + 一个进位位）
     bool finished_ = false;
     bool cdf_update_ = true;
+    const char* trace_tag_ = "me";
     std::string result_;
     CdfShadowStore cdf_shadow_;
     CdfShadowStore* external_shadow_ = nullptr;
@@ -92,9 +98,26 @@ public:
     // 布尔解码；f_one 是 bit == 1 的概率（Q15）。
     int decode_bool(unsigned f_one);
 
+    // 调试用：与 dav1d msac 的 PREAD 打点同口径（c 为窗口高 16 位、r 为当前 range）。
+    unsigned trace_c() const noexcept {
+        return static_cast<unsigned>(dif_ >> 48);
+    }
+    unsigned trace_range() const noexcept { return rng_; }
+
+    // 与编码端对称的自适应影副本：默认静态表是只读的（可以是 constexpr），
+    // 解码演进必须落在影副本上，否则会改写只读段。键仍是原表地址。
+    void attach_cdf_shadow(CdfShadowStore* store) noexcept { external_shadow_ = store; }
+    void set_cdf_update(bool on) noexcept { cdf_update_ = on; }
+    bool cdf_update_enabled() const noexcept { return cdf_update_; }
+    std::vector<std::uint16_t>& cdf_shadow(const std::uint16_t* cdf, int n);
+    std::vector<std::uint16_t>& cdf_shadow_bool(const std::uint16_t* cdf);
+
 private:
     void refill();
     void normalize(std::uint64_t dif, unsigned rng);
+    CdfShadowStore& shadow_store() noexcept {
+        return external_shadow_ ? *external_shadow_ : cdf_shadow_;
+    }
 
     const std::uint8_t* data_ = nullptr;
     std::size_t size_ = 0;
@@ -102,6 +125,9 @@ private:
     std::uint64_t dif_ = 0;  // 64 位码字窗口
     unsigned rng_ = 0x8000;
     int cnt_ = -15;  // 窗口内已确定但尚未消费的位数
+    bool cdf_update_ = true;
+    CdfShadowStore cdf_shadow_;
+    CdfShadowStore* external_shadow_ = nullptr;
 };
 
 }  // namespace termchart::media::encoder::av1

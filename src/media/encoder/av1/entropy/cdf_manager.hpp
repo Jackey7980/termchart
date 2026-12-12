@@ -26,7 +26,10 @@ void write_symbol_adaptive(RangeEncoder& enc, const std::uint16_t* cdf, int n, i
 // 布尔符号自适应：cdf 指向 2 符号表（[f_one, f_zero, count]），与 dav1d
 // dav1d_msac_decode_bool_adapt 的 update_cdf(cdf, 2, bit) 对齐。
 void write_bool_adaptive(RangeEncoder& enc, const std::uint16_t* cdf, int bit);
-unsigned read_symbol_adaptive(RangeDecoder& dec, std::uint16_t* cdf, int n);
+unsigned read_symbol_adaptive(RangeDecoder& dec, const std::uint16_t* cdf, int n);
+
+// 布尔符号解码 + 自适应演进；与 write_bool_adaptive 严格成对。
+unsigned read_bool_adaptive(RangeDecoder& dec, const std::uint16_t* cdf);
 
 }  // namespace termchart::media::encoder::av1
 
