@@ -34,7 +34,7 @@
 
 | 项 | 数值 |
 | --- | --- |
-| 模块 | 规格 22 个 + 阶段 8 **GUI 平行栈 `termchart_gui`** + 后续扩展（`autoviz` / `font` / `media` / `text_shaping` 等）= **35 个模块目录全部有真实实现**；层号 L0–L22 由 `cmake/TermchartModules.cmake` 机器强制 |
+| 模块 | 规格 22 个 + 阶段 8 **GUI 平行栈 `termchart_gui`** + 后续扩展（`autoviz` / `font` / `media` / `text_shaping` 等）= **31 个模块目录全部有真实实现**（3D/4D 是 `math` / `chart` 下的子模块）；层号 L0–L22 由 `cmake/TermchartModules.cmake` 机器强制 |
 | 代码量 | `include/termchart/` **564** 个头 + 并列 `include/termchart_gui/` **37** 个头（合计 **602**，每头独立编译验证）；`src/**/*.cpp` **441** 个；生成代码 0 行混入源树 |
 | 测试 | doctest **1691 用例 / 439736 断言**全绿（见 `docs/reference/capability_matrix.md`）；`ctest` **97 项**（88 示例 + 5 套件 + 3 个 bench quick 冒烟 + 1 个 AV1 外部解码器对拍 `av1_qidx_oracle`）；golden 快照 **14** 份；另有 fuzz 目标的自检（`ctest --preset fuzz`） |
 | 护栏 | `check_all` 通过：分层规则 + include↔src 自洽 + 生成物无 diff + CLI 回归 + **每头独立编译**（602 头）；全量重编 **0 warning**（`-Wall -Wextra -Wshadow -Wconversion` + `-Werror`） |
@@ -187,7 +187,7 @@ L22 gui           并列 header-only 库 `termchart_gui`：GUI 原生后端 + �
 
 | 路径 | 内容 |
 | --- | --- |
-| `include/termchart/` | 公共头（564 个，35 个模块目录 + 横切 `detail/`）；并列 `include/termchart_gui/`（37 头）；`detail/` 是**生成的数据表**，禁手改 |
+| `include/termchart/` | 公共头（563 个，31 个模块目录 + 横切 `detail/`）；并列 `include/termchart_gui/`（37 头）；`detail/` 是**生成的数据表**，禁手改 |
 | `src/` | 实现，与 `include/` 同路径同名（`check_header_only` 强制） |
 | `tests/unit/` `tests/integration/` `tests/golden/` | doctest 用例、跨模块集成、ANSI/golden 快照 |
 | `examples/` | 可运行示例（每个都是阶段出口条件的可执行形式） |

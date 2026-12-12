@@ -19,6 +19,9 @@
 
 | 日期 | 变更 | 影响阶段 |
 | --- | --- | --- |
+| 2026-12-12 | **math 全量扩充收口 + 用户规格入库 + 2.0 规划登记**。① 按用户两份规格 `math层_合并与扩充(3).md` / `chart层_合并与扩充(3).md` 与 `分层薄弱度体检报告(1).md`（本轮一并纳入版本控制）补齐 `math/spatial3d` 的栅格化/着色、空间索引、实体建模、场与等值面，`math/spatial4d` 的 SO(4) 与拓扑，并新增 `numeric`/`shape`/`signal`/`scalar` 子模块与 `strided_span`，测试增 `test_numeric`/`test_shape`/`test_spatial3d_transform`。② 新增数学头在 `-Wall -Wextra -Wconversion -Wsign-conversion` 下的警告全部清零（角标统一 `size_t`、索引显式收窄、指针差改索引循环），全库构建 0 warning / 0 error。③ 用户拍板：4D 凸包/Delaunay 空间加速与 4D 等值面渲染**排入 2.0**，登记于「〇·续、2.0 规划」与 `backlog.md` 第九节；能力矩阵同步改口径。**验证**：`ctest` 97/97、doctest 1766 用例 / 451684 断言、`check_all` 全绿（712 头独立编译 + 生成物一致 + 分层通过）。 | 3、12 / 2.0 |
+| 2026-12-12 | **4D 几何/标量场/网格纵切 + 三个真 bug 修复**。① `math/spatial4d` 补八个头：`simplex4`（4D 体积/重心坐标/内外判定/朝外面法向）、`hull4`（4D 凸包，靠 3D 子凸包拼接，面法向朝外）、`delaunay4`（增量插入 4D Delaunay，空球性由 `detail::circumsphere4` 守）、`hopf`（S³→S² 纤维化：`hopf_map`/`hopf_fiber`/`hopf_rotate`/`hopf_phase`，纤维旋转后底点不变）、`interp4`（重心/张量积格点/IDW，三者对线性场都精确）、`field4`（四线性采样 + 中心差分梯度 + 越界钳制不外插）、`field4_ops`（逐点算子、每轴一阶/二阶导、拉普拉斯、散度、旋度、沿轴归约、保物理范围重采样）、`marching4`（4D 等值面→三角网格，每个 5-cell 拆 5 个四面体）。② `math/mesh` 补三个头：`mesh_simplify`（QEM 边折叠）、`mesh_repair`（焊接/去重复面/去退化面/定向/补洞/压缩）、`mesh_io`（OBJ 读写 + PLY/STL 读）。③ **三个真 bug**：`mesh_io` 的 OBJ 面解析用跨行 `token()` 把下一行的 `f` 关键字当列表元素吞掉，导致**每隔一行丢一个面**（新增行内 `token_on_line()` 修掉）；`field4_ops::field4_laplacian` 原先"对一阶导场再求导"，边界单侧差分被再差分一次，二次场会算出 1.5 而非 2（改成直接二阶差分）；`Field4Values::at` 缺 const 重载。④ `marching4` 收尾新增 `detail::finalize_mesh`：等值面正好穿过格点时同一点在多条边上插值出重合点、会冒出零面积三角形，出网格前按 sin²θ 剔除并压掉孤立顶点。⑤ 登记：`cmake/header_only.txt` 补这 11 个头，并把此前漏登记的 5 个纯头（`interp_scattered`/`random_sobol`/`scanline_core`/`signal_convolve`/`signal_resample`）一并补上，`check_header_only` 转绿。**验证**：`ctest` **97/97**、doctest **1766 用例 / 451684 断言**、`check_all` 全绿（712 头独立编译 + 生成物一致 + 分层通过 + header-only 一致）、`single_include` 已重生成。**1.x 不做、已排入 2.0**：4D 等值面的**渲染**——等值面是 3 维的，线框量级 O(N³)（5⁴ 网格即 1.5 万三角形、实测约 10 s/帧），终端上不划算，1.x 只交付数据层；连同 4D 凸包 / Delaunay 空间加速一并登记在「〇·续、2.0 规划」。 | 3、12 |
+| 2026-12-12 | **math/chart 层合并与扩充：3D/4D 收进子模块 + 投影缝多态化 + 批量投影**。① 一级模块 **35 → 31**：`math3d`/`math4d` 用 `git mv` 收成 `math/spatial3d`、`math/spatial4d`（仍是 L1），`chart3d`/`chart4d` 收成 `chart/spatial3d`、`chart/spatial4d`（仍是 L12）；`cmake/TermchartModules.cmake` 层表、`header_only.txt`、测试/示例/CAPI/绑定路径全部同步，层号规则不变（子模块随父模块）。② **向量去重**：删掉 3D/4D 各自的私有 `Vec3`/`Vec4`，统一复用 `math/vec/vec3.hpp`（`math::vec::Vec3` = `Unit<3,double>`）与 `math/vec/vec4.hpp`，矩阵/相机按新向量重写（`mat4`/`mat5` 成员式 API + 自由函数兼容层）。③ **投影缝抽象**：`chart::spatial3d::IProjector` 纯虚接口 + `Projector3D`（Camera 薄封装，虚 dtor 走 key function 落 `src/`）；4D 侧 `Projector4D : spatial3d::IProjector` 做**两阶段** `Vec4 --(4D 旋转 + 透视除 W)--> Vec3 --(内层 IProjector)--> 画布`，可插任意 3D 投影器。④ **相机矩阵缓存 + 批量投影**：`math/spatial3d/camera.hpp` 的 `Camera` 用 `dirty_` + `ensure()` 惰性重建视图/投影矩阵，新增 `project_batch(span)`，`scatter3d`/`surface3d`/`wire4d` 尾参接受 `const IProjector*`（nullptr 时现算，既有调用零改动）。⑤ 文档同步：`docs/architecture.md` 模块表、`docs/design/math_layer.md`、`docs/reference/capability_matrix.md`、`docs/guide/three_d.md`（重写为 3D/4D 用法 + 两阶段投影 + 出口选择）。**验证**：`ctest` **97/97**、doctest 1691 用例全绿、`check_all` 全绿（600 头独立编译 + 生成物一致 + 分层通过）、`single_include` 已重生成。 | 3、12 |
 | 2026-12-12 | **AV1 系数 CDF 按 qcat 分档 + 端到端对拍进门禁**。① 从 dav1d `default_coef_cdf[4]` 解析出 4 套 qcat 系数 CDF（`coef_qcat_data.hpp`，qcat = `(q>20)+(q>60)+(q>120)`），`coef_cdf_set(base_q_idx)` 接线 `tile_group.cpp` / `rdo.cpp`，取代此前只有 q=100 一套表、全档共用的近似。② 新增 `tools/verify_av1_qidx.py`：qidx 14 档（刻意覆盖 20/21、60/61、120/121 三条分档边界）+ 运动×qidx 10×4 交叉矩阵，一律用**外部解码器**（ffmpeg/dav1d）逐字节比 KEY 与 INTER 两帧，拒绝自家解码器自证。③ 该对拍进 ctest（`av1_qidx_oracle --quick`，总量 96→**97 项**）与 nightly 两项；AV1 对拍探针由 `tests/CMakeLists.txt` 的 `av1_stage8_probe` 目标产出，nightly.yml 删除手工拼源文件列表的编译步骤。④ 修 `av1_me_search_8x8` 的 SAD 漏 `y * ref_stride`（每行都拿参考块首行比较，所有候选 SAD 一起失真），修后 ME 用例命中零 SAD 窗口。 | 阶段八 |
 | 2026-12-08 | **门面文档真值同步 + 全量构建零警告**。① 按源码普查 + 全量实跑同步 `README.md` / `README_zh.md` / `CODEBUDDY.md` / 本文件「一、项目现状」/ `capability_matrix.md` / `quality_todo.md` / `backlog.md`：当前 **564 头（35 模块 + `detail/`）/ 441 cpp / 88 示例 / 232 测试源 / 37 GUI 头**，`ctest` **96/96**、doctest **1680 用例 / 439537 断言**、`check_all` **601 头独立编译**全绿；旧口径（416/399、87、95/95、1494 例）一律标为历史。② 修掉全量编译的 8 处 AV1 `-Wsign-conversion` 警告（range_split 参数、RDO/ME 的 stride 与索引统一转 `size_t`），把 `proxy::resolve` 坏环境变量的预期 WARN 用 `capture_log` 收进断言，stdout/stderr 不再漏日志；`--clean-first` 全量重编 **0 warning / 0 error**。③ 开发者 CLI（doctor/init/add/vendor）落地并接进 `check_all`，新增 `docs/guide/termchart_cli.md`。 | 全部 |
 | 2026-12-06 | **新增阶段 10：终端 UI 运行时（对齐 Textual 的功能缺口，按架构翻译落地）**。先按源码实证盘点 `widget/`（已有 reactive/style_sheet/grid/dock/scroll/controls 四件/三主题）、`app/`（已有 Loop/Animation/PostQueue/Headless）、`interaction/`（已有 Dispatcher/focus/hit_test/图表交互）、`term/`（已有 clipboard/hyperlink/capabilities），确认真实缺口是「retained UI 运行时 + 声明式样式」而不是控件数量；按 P0（定时器、suspend、控件四件、Markdown、Screen/Modal/Toast、选区+复制）与 P1（两阶段路由+生命周期、Worker、DataTable/Tree/TextArea、bind+animate、CSS 子集+fr、Pilot）两组共 12 项写入阶段详情。明确不做 `textual serve`/热重载 Devtools/ARIA，避免把自己改成第二个 Textual。 | 10 |
@@ -102,13 +105,23 @@
 
 ---
 
+## 〇·续、2.0 规划（用户 2026-12-12 拍板）
+
+以下两项在 1.x **不做**，但不是永久放弃：**排入 2.0**，本节是它们在 2.0 的唯一登记处。
+
+- [ ] **4D 凸包 / Delaunay 空间加速**（`math/spatial4d::hull4` / `delaunay4`）。1.x 现状：`hull4` 靠 3D 子凸包拼接、`delaunay4` 增量插入 + 空球线性扫描，量级 O(n²)，10⁴ 点不适用。2.0 目标：引入空间索引或分治（kd-tree / 八叉树 / quickhull 式分治），在不改变「面法向朝外 + 空球性」两条不变量的前提下，补 10³ / 10⁴ 两档基准，10⁴ 点构建相对 1.x 至少 10× 提速；现有 `simplex4`/`hull4`/`delaunay4` 单测与 golden 结果须保持一致。
+- [ ] **4D 等值面渲染**（接 `math/spatial4d::marching4` 产出的三角网格）。1.x 只交付数据层：等值面本身是 3 维的，线框量级 O(N³)，5⁴ 网格即约 1.5 万三角形、实测约 10 s/帧，终端直出不划算。2.0 目标：先做降采样 / 分块增量 / 缓存复用，再经 `chart/spatial4d::Projector4D` 与 `IProjector` 接 `Scene` 出口（不得开 `canvas` 旁路）；判据为 5⁴ 网格预热后交互帧 ≤ 100 ms，9⁴ 走 LOD 降级，并补 golden 与端到端示例。
+
+---
+
 ## 一、项目现状
 
-**一句话**（2026-12-08 复核，覆盖 2026-11-16 旧口径）：规格完备；**L0–L22 全部 35 个模块 + 横切 `detail/` 都有真实实现**
+**一句话**（2026-12-12 复核，覆盖 2026-12-08 旧口径）：规格完备；**L0–L22 全部 31 个模块 + 横切 `detail/` 都有真实实现**
 ——阶段 5–7 已把曾经的零代码空洞 `dsl` / `widget` / `plugin` / `app` 全部填上；此后又新增
-`math3d` / `chart3d` / `network` / `math4d` / `chart4d` / `math` / `io` / `data` / `autoviz` /
-`media` / `font` / `text_shaping` 等模块（原 `image` 已收进 `media/image`）。
-实测 **564 头 / 441 cpp / 88 示例 / 232 测试源 / 37 GUI 头**（另 `include/termchart/gui/` 4 头）。
+`network` / `math` / `io` / `data` / `autoviz` / `media` / `font` / `text_shaping` 等模块（原 `image` 已收进 `media/image`）。
+**3D/4D 不再是独立一级模块**（2026-12-12 合并）：`math3d`/`math4d` → `math/spatial3d`、`math/spatial4d`（仍是 L1），
+`chart3d`/`chart4d` → `chart/spatial3d`、`chart/spatial4d`（仍是 L12），模块数 35 → 31。
+实测 **563 头 / 443 cpp / 88 示例 / 232 测试源 / 37 GUI 头**（另 `include/termchart/gui/` 4 头）。
 3D/4D 散点曲面、PDF/EPS 导出、数据处理层、BMP/JPEG/GIF/WebP 解码、自主 TTF、Python 桥、
 WASM 真编译、HEVC 1/4 像素插值 + 双参考前向 P 帧 + DBF/SAO/约束式 RDO 均已落地；
 真缺口见 `docs/reference/backlog.md` 第七节。
@@ -145,7 +158,7 @@ WASM 真编译、HEVC 1/4 像素插值 + 双参考前向 P 帧 + DBF/SAO/约束�
   此前 6 条缺口（1/4 插值、bench_raster、roundtrip/headless + bench_diff、interaction>graph、
   app 三测、Rust/Java 桥）与多参考帧已于同日全部补齐。`termchart_gui` 平行栈、`graph` 全部图种、
   `18_uml_sequence` 示例均**已落地**（此处为过时快照，已按实证核销）。
-  **规格差距量化**：`include/termchart/` 实测 **564 头**（2026-12-08 重数），规划名与现名差异（如 `api/quick_*` →
+  **规格差距量化**：`include/termchart/` 实测 **563 头**（2026-12-12 重数，3D/4D 合并后），规划名与现名差异（如 `api/quick_*` →
   `api/quick.hpp`、`gen_colormap.py` → `gen_turbo_*.py`）已在各阶段勾选行注明，非功能缺口；
   `tests/fixtures/` **7 份夹具全部补齐**。
 - **已落地但曾在本清单里**（2026-10-13 核销）：`dsl`（14/14 文件 + 4 方言 + fuzz/bench）、
