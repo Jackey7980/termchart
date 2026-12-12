@@ -113,7 +113,7 @@ L12_chart/
 | 3D 图种 / 支撑件 | 2 / 2 | 44 / 13 |
 | 4D 图种 / 支撑件 | 1 / 1 | 24 / 7 |
 | 头文件数 | 约 70 + 6 | 约 70 + 88 |
-| 全库图种数 | 87 | 155（+68） |
+| 全库图种数 | 87 | 152（+65：3D +42、4D +23）；原文 155（+68）为算术笔误，2026-12-12 按两张图种表实点修正 |
 
 ---
 
@@ -575,8 +575,8 @@ L12_chart/
 
 | 层 | 内容 |
 | --- | --- |
-| 图种单测 | `tests/unit/chart/{spatial3d,spatial4d}/test_<名>.cpp`，共 **88** 个新文件；断言“`Scene` 顶点数/包围盒/图层数 + 可见子像素数”，不断言像素 |
-| golden 快照 | `tests/golden/spatial3d/*.ansi`（57）+ `spatial4d/`（31），共 **88** 份 |
+| 图种单测 | `tests/unit/chart/spatial3d/test_chart3d_expansion.cpp`、`tests/unit/chart/spatial4d/test_chart4d_expansion.cpp`，配 `fixtures.hpp`（44 + 24 个图种样例）；断言“`Scene` 非空 + 两次调用逐字节一致 + notes 一致 + 坐标有限 + 深度缓冲/图层/hlr/相机退化不变量”，不断言像素。原文「88 个单测文件」落地时改为 fixture 驱动的两份源文件，覆盖面不减 |
+| golden 快照 | `tests/golden/spatial3d/*.txt`（57）+ `spatial4d/*.txt`（31），共 **88** 份（golden 实际后缀为 `.txt`，原文 `.ansi` 笔误） |
 | 跨后端 | 同一 `Scene` 走 ansi/SVG/PNG，几何点数一致 |
 
 ### 10.2 图种级不变量
