@@ -55,10 +55,26 @@ void write_symbol_adaptive(RangeEncoder& enc, const std::uint16_t* cdf, int n, i
     update_cdf(shadow.data(), n - 1, static_cast<unsigned>(symbol));
 }
 
-unsigned read_symbol_adaptive(RangeDecoder& dec, std::uint16_t* cdf, int n) {
-    const unsigned symbol = read_symbol(dec, cdf, n);
-    update_cdf(cdf, n - 1, symbol);
+unsigned read_symbol_adaptive(RangeDecoder& dec, const std::uint16_t* cdf, int n) {
+    if (!dec.cdf_update_enabled()) return read_symbol(dec, cdf, n);
+    auto& shadow = dec.cdf_shadow(cdf, n);
+    const unsigned symbol = read_symbol(dec, shadow.data(), n);
+    update_cdf(shadow.data(), n - 1, symbol);
     return symbol;
+}
+
+unsigned read_bool_adaptive(RangeDecoder& dec, const std::uint16_t* cdf) {
+    if (!dec.cdf_update_enabled()) return static_cast<unsigned>(dec.decode_bool(cdf[0]));
+    auto& shadow = dec.cdf_shadow_bool(cdf);
+    const unsigned bit = static_cast<unsigned>(dec.decode_bool(shadow[0]));
+    const unsigned count = shadow[1];
+    const int rate = 4 + static_cast<int>(count >> 4);
+    if (bit)
+        shadow[0] = static_cast<std::uint16_t>(shadow[0] + ((32768 - shadow[0]) >> rate));
+    else
+        shadow[0] = static_cast<std::uint16_t>(shadow[0] - (shadow[0] >> rate));
+    shadow[1] = static_cast<std::uint16_t>(count + (count < 32));
+    return bit;
 }
 
 }  // namespace termchart::media::encoder::av1

@@ -49,10 +49,12 @@ struct BlockMode8x8 {
 // 模式/角度/filter intra/CFL 任意。块 B 的重建结果就是纯预测输出，因此可以用
 // 真实解码器逐像素验证全部帧内预测模式（含非平坦边界、滤波、上采样与 CFL）。
 std::string write_tile_group_8x16(const Residual8x8& residual_a, int mode_b,
-                                  int angle_delta_b, bool cdf_update = true);
+                                  int angle_delta_b, bool cdf_update = true,
+                                  CdfShadowStore* adapt = nullptr);
 std::string write_tile_group_8x16(const Residual8x8& residual_a,
                                   const BlockMode8x8& mode_b,
-                                  bool cdf_update = true);
+                                  bool cdf_update = true,
+                                  CdfShadowStore* adapt = nullptr);
 
 // 阶段七 CDEF 接线：块 A（skip=0）之后写 cdef_idx 的 cdef_bits 个裸比特，
 // 必须与帧头 cdef_bits 一致（cdef_bits=0 时不写任何比特）。
@@ -157,7 +159,8 @@ RefFrame8x8 reconstruct_compound_8x8(const RefFrame8x8& last, int mv_last_x, int
 // 「帧头开关」与「块级 obmc 语法」两类错位。
 std::string write_tile_group_obmc_8x16(int mv_a_x, int mv_a_y,
                                        int mv_b_x, int mv_b_y,
-                                       bool obmc_enabled = true);
+                                       bool obmc_enabled = true,
+                                       CdfShadowStore* adapt = nullptr);
 
 // 本地复算 OBMC 结果：A 区按 mv_a 预测；B 区基础为 mv_b 预测，其顶部
 // (8*3)>>2 = 6 行再与「B 区按 mv_a 求出的预测」按规范掩码软混合。
@@ -169,7 +172,8 @@ Reconstructed8x16 reconstruct_obmc_8x16(const Reconstructed8x16& ref,
 
 // 逐块 warp 语法闭合：8x16 两块的 motion_mode=MM_WARP(2)，PARAMETERS 从邻居
 // MV 推导；两邻居 MV 相同时退化为 IDENTITY warp，预测就是普通整帧 MC。
-std::string write_tile_group_warp_8x16(int mv_x, int mv_y);
+std::string write_tile_group_warp_8x16(int mv_x, int mv_y,
+                                       CdfShadowStore* adapt = nullptr);
 Reconstructed8x16 reconstruct_warp_identity_8x16(
     const Reconstructed8x16& ref, int mv_x, int mv_y,
     InterpFilter filter = InterpFilter::Regular);
@@ -206,7 +210,8 @@ struct Blocks16x16 {
     std::array<int, 4> skip{};
 };
 
-std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks);
+std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
+                                               CdfShadowStore* adapt = nullptr);
 Frame16x16 reconstruct_intra_16x16_split(const Blocks16x16& blocks);
 
 // 16x16 帧 PARTITION_SPLIT + 四个 8x8 NEWMV 子块，光栅顺序 (0,0)/(8,0)/(0,8)/(8,8)；
@@ -219,7 +224,8 @@ struct WarpSplit16x16Mvs {
     std::array<int, 4> mv_y{};
 };
 
-std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs);
+std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs,
+                                              CdfShadowStore* adapt = nullptr);
 
 // 真实编码主循环的单块载荷：8x8 亮度块 + 4:2:0 色度对（色度残差恒为零）。
 struct FrameBlock8x8 {
@@ -243,8 +249,11 @@ struct IntraFramePlan {
 // 16x16 层按 plan.split16 选 NONE/SPLIT，8x8 层写 4 符号 NONE + 模式/残差。
 // adapt 非空时跨帧延续自适应 CDF（AV1 帧间按 primary_ref_frame 继承，
 // 关键帧复位）；为空则每个 tile 从默认表重新开始（仅供单帧自测）。
+// base_q_idx 与帧头一致：系数 CDF 按 qcat 分四档（见 coef_cdf_data.hpp 的
+// coef_cdf_set），选错档位解码端从第一个残差符号起就会分叉。
 std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
-                                         CdfShadowStore* adapt = nullptr);
+                                         CdfShadowStore* adapt = nullptr,
+                                         int base_q_idx = 100);
 
 // 与解码端完全同一条「反量化 + 反 DCT8」路径的时域残差（供真失真 SSD）。
 // base_q_idx 决定反量化步长，须与帧头的 base_q_idx 一致（默认 100 = 93/112）。
@@ -309,7 +318,8 @@ InterBlockSyntax av1_derive_inter_block_syntax(const InterNeighbors& nb,
 // RDO 测码：按推导出的语法要素空跑一遍块头 + 残差熵编码，返回字节数。
 std::size_t av1_measure_inter_block_bytes(int skip, const InterBlockSyntax& syn,
                                           int mv_x, int mv_y,
-                                          const Residual8x8& residual);
+                                          const Residual8x8& residual,
+                                          int base_q_idx = 100);
 
 struct InterFrameBlock {
     int skip = 1;            // 1 = skip + GLOBALMV（MV 恒为帧头 IDENTITY = 0）
@@ -330,7 +340,8 @@ struct InterFramePlan {
 // 帧头必须：frame_type=1、GMV IDENTITY、error_resilient（无 motion_mode）、
 // 固定 interp_filter、use_ref_frame_mvs 关闭。
 std::string write_tile_group_inter_frame(const InterFramePlan& plan,
-                                         CdfShadowStore* adapt = nullptr);
+                                         CdfShadowStore* adapt = nullptr,
+                                         int base_q_idx = 100);
 Frame16x16 reconstruct_warp_split_16x16(
     const Frame16x16& ref, const WarpSplit16x16Mvs& mvs,
     InterpFilter filter = InterpFilter::Regular);

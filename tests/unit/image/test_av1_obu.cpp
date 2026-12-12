@@ -139,7 +139,8 @@ struct ResidualDecoder {
     int high_token(unsigned ctx) {
         int extra = 0;
         for (int shift = 3; shift <= 12; shift += 3) {
-            const int part = static_cast<int>(read(av1::kBrTokLuma[ctx], 4));
+            const int part =
+                static_cast<int>(read(av1::kCoefCdfQ100.br_tok[ctx], 4));
             extra += part;
             if (part < 3) break;
         }
@@ -147,12 +148,13 @@ struct ResidualDecoder {
     }
 
     int token(unsigned ctx, int rc) {
-        const int t = static_cast<int>(read(av1::kBaseTokLuma[ctx], 4));
+        const int t = static_cast<int>(read(av1::kCoefCdfQ100.base_tok[ctx], 4));
         return t < 3 ? t : high_token(high_ctx(rc));
     }
 
     int eob_token(unsigned ctx, int rc) {
-        const int t = static_cast<int>(read(av1::kEobBaseTokLuma[ctx], 3));
+        const int t =
+            static_cast<int>(read(av1::kCoefCdfQ100.eob_base_tok[ctx], 3));
         return t < 2 ? t + 1 : high_token(eob_high_ctx(rc));
     }
 };
@@ -168,12 +170,12 @@ std::array<std::int16_t, 64> decode_residual_tile(const std::string& payload) {
     (void)read_block_mode(s.dec);
     std::array<std::int16_t, 64> out{};
     // tx_skip 用 write_bool_adaptive 写出，解码侧必须走同构的自适应布尔影副本。
-    const std::uint16_t tx_skip[2] = {av1::kTxBypassLuma8x8[0], 0};
+    const std::uint16_t tx_skip[2] = {av1::kCoefCdfQ100.skip_luma8x8[0][0], 0};
     if (s.read_bool(tx_skip)) return out;
 
     // reduced_tx_set=1 下 intra 8x8 属于 EXT_TX_SET_DTT4_IDTX，共 5 个符号。
     s.read(av1::kTxTypeIntra8x8Smooth, 5);
-    const int eob_pt = static_cast<int>(s.read(av1::kEobBin64Luma, 7)) + 1;
+    const int eob_pt = static_cast<int>(s.read(av1::kCoefCdfQ100.eob_bin, 7)) + 1;
     int eob = 0;
     if (eob_pt == 1) {
         eob = 1;
@@ -181,7 +183,8 @@ std::array<std::int16_t, 64> decode_residual_tile(const std::string& payload) {
         eob = 2;
     } else {
         const int bits = eob_pt - 2;
-        const int hi = s.dec.decode_bool(av1::kEobHiBitLuma[eob_pt - 3][0]);
+        const int hi =
+            s.dec.decode_bool(av1::kCoefCdfQ100.eob_hi_bit[eob_pt - 3][0]);
         int low = 0;
         for (int i = 1; i < bits; ++i)
             low = (low << 1) | s.dec.decode_bool(16384);
@@ -204,7 +207,7 @@ std::array<std::int16_t, 64> decode_residual_tile(const std::string& payload) {
 
     int first_ac = 0;
     if (out[0] != 0) {
-        s.dec.decode_bool(av1::kDcSignLuma[0][0]);
+        s.dec.decode_bool(av1::kCoefCdfQ100.dc_sign[0][0]);
         first_ac = 1;
     }
     for (int i = first_ac; i < eob; ++i) {

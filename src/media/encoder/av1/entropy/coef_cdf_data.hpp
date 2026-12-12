@@ -1,121 +1,17 @@
-// AV1 8x8 帧内残差编码所需的规范表（qindex=100）。
+// AV1 残差编码所需的规范表。与 base_q_idx 相关的系数 CDF 按 qcat 分 4 套，
+// 见 coef_qcat_data.hpp（生成物）；本文件只放与 qidx 无关的常量与选表入口。
 #ifndef TERMCHART_AV1_COEF_TABLES_HPP
 #define TERMCHART_AV1_COEF_TABLES_HPP
 #include <cstdint>
+
+#include "coef_qcat_data.hpp"
+
 namespace termchart::media::encoder::av1 {
 inline constexpr std::uint16_t kScan8x8[64] = {
     0, 8, 1, 2, 9, 16, 24, 17, 10, 3, 4, 11, 18, 25, 32, 40,
     33, 26, 19, 12, 5, 6, 13, 20, 27, 34, 41, 48, 56, 49, 42, 35,
     28, 21, 14, 7, 15, 22, 29, 36, 43, 50, 57, 58, 51, 44, 37, 30,
     23, 31, 38, 45, 52, 59, 60, 53, 46, 39, 47, 54, 61, 62, 55, 63,
-};
-inline constexpr std::uint16_t kEobBin64Luma[7] = {
-    30394, 29996, 28185, 25492, 20480, 13062, 0,
-};
-inline constexpr std::uint16_t kEobHiBitLuma[9][2] = {
-    {13629, 0},
-    {11281, 0},
-    {13809, 0},
-    {11858, 0},
-    {13679, 0},
-    {16384, 0},
-    {16384, 0},
-    {16384, 0},
-    {16384, 0},
-};
-// eob_base_tok[qctx=2]，3 符号 + 结尾 0。dav1d cdf.c 里写的是累积概率
-// CDF2(18049,30489) 等，必须取 32768 - x 变成 write_symbol 用的逆累积，
-// 与 kBaseTokLuma 同一口径（逆累积必须单调递减）。
-inline constexpr std::uint16_t kEobBaseTokLuma[4][4] = {
-    {14719, 2279, 0, 0},
-    {1062, 482, 0, 0},
-    {605, 295, 0, 0},
-    {1218, 584, 0, 0},
-};
-inline constexpr std::uint16_t kBaseTokLuma[41][4] = {
-    {23064, 15474, 11636, 0},
-    {6006, 490, 135, 0},
-    {14386, 3148, 949, 0},
-    {21877, 9293, 4045, 0},
-    {26410, 16185, 9459, 0},
-    {29520, 23650, 18627, 0},
-    {5564, 195, 69, 0},
-    {12950, 1944, 439, 0},
-    {20996, 7648, 2727, 0},
-    {25773, 14735, 7729, 0},
-    {29016, 22326, 16670, 0},
-    {5546, 512, 209, 0},
-    {17412, 4369, 1293, 0},
-    {23947, 12133, 5711, 0},
-    {27257, 18364, 11529, 0},
-    {29833, 24546, 19717, 0},
-    {7893, 648, 239, 0},
-    {17535, 4503, 1323, 0},
-    {24163, 12198, 5836, 0},
-    {27337, 18355, 11572, 0},
-    {29774, 24427, 19545, 0},
-    {4567, 164, 68, 0},
-    {11727, 1322, 312, 0},
-    {19547, 6555, 2293, 0},
-    {24513, 13383, 6731, 0},
-    {27838, 20183, 13938, 0},
-    {4000, 320, 141, 0},
-    {13063, 2207, 747, 0},
-    {21196, 9179, 4548, 0},
-    {27236, 17734, 11322, 0},
-    {30308, 25618, 21312, 0},
-    {2894, 149, 69, 0},
-    {11147, 1697, 567, 0},
-    {20257, 8021, 3776, 0},
-    {26487, 16373, 10020, 0},
-    {29522, 23490, 18271, 0},
-    {3053, 143, 56, 0},
-    {11810, 1757, 485, 0},
-    {21535, 9097, 3962, 0},
-    {26756, 16640, 9900, 0},
-    {29341, 22917, 17354, 0},
-};
-inline constexpr std::uint16_t kBrTokLuma[21][4] = {
-    {16554, 10388, 6998, 0},
-    {18555, 11464, 7473, 0},
-    {23555, 16945, 12313, 0},
-    {26373, 21010, 16629, 0},
-    {27989, 23581, 19702, 0},
-    {28947, 25267, 21815, 0},
-    {30475, 28201, 25973, 0},
-    {16909, 11485, 8948, 0},
-    {14364, 7166, 4042, 0},
-    {18443, 10788, 6562, 0},
-    {22099, 14831, 10048, 0},
-    {24471, 18126, 13321, 0},
-    {26022, 20379, 15875, 0},
-    {28444, 24517, 20998, 0},
-    {16236, 11137, 8293, 0},
-    {12101, 5618, 3100, 0},
-    {16040, 8258, 4593, 0},
-    {19907, 12123, 7436, 0},
-    {22692, 15407, 10351, 0},
-    {24373, 17828, 12805, 0},
-    {27037, 22085, 17856, 0},
-};
-// dc_sign_ctx=0（首块上方/左方均无邻居）对应 16768。
-// 布尔 CDF 两项：[f_one, count]；dav1d coef.dc_sign 的自适应表。
-inline constexpr std::uint16_t kDcSignLuma[3][2] = {
-    {16768, 0}, {19712, 0}, {13952, 0},
-};
-// txb_skip（all_zero 标志）逆累积表首项，取自 token_cdfs.h 的
-// av1_default_txb_skip_cdfs[qctx][tx_size][txb_skip_ctx]：
-//   base_q_idx=100 → qctx=2；亮度 8x8 首块的 txb_skip_ctx=0 → 32768-31957=811；
-//   色度 4x4 首块（本帧色度无上/左邻居）解出的 txb_skip_ctx=7 → 32768-4119=28649。
-// 两者都经真实解码器 trace 核对过，不能按"概率接近 1/2"凭感觉填。
-inline constexpr std::uint16_t kTxBypassLuma8x8[2] = {
-    811, 0,
-};
-// 规范 Default_Txb_Skip_Cdf[qctx=2][TX_8X8][ctx]，已转成 write_bool 的
-// 「symbol=1（all_zero）概率」口径；ctx 由上方/左方 4x4 块的 res_ctx 推出。
-inline constexpr std::uint16_t kTxSkipLuma8x8[10][2] = {
-    {811, 0}, {29538, 0}, {21615, 0}, {14645, 0}, {12625, 0},
-    {6232, 0}, {782, 0}, {29718, 0}, {18165, 0}, {7613, 0},
 };
 // 亮度 skip 上下文：行取上方两个 4x4 的 level 和，列取左方两个，均截到 4。
 inline constexpr std::uint8_t kSkipCtxLuma[5][5] = {
@@ -124,9 +20,6 @@ inline constexpr std::uint8_t kSkipCtxLuma[5][5] = {
     {2, 4, 4, 4, 5},
     {2, 4, 4, 4, 5},
     {3, 5, 5, 5, 6},
-};
-inline constexpr std::uint16_t kTxBypassChroma4x4[2] = {
-    28649, 0,
 };
 // reduced_tx_set=1 ? txtp_intra2，4 符号均匀 CDF；DCT_DCT 的索引为 1。
 inline constexpr std::uint16_t kTxTypeIntra8x8Smooth[4] = {
@@ -139,13 +32,44 @@ inline constexpr std::uint16_t kTxTypeIntra8x8Smooth[4] = {
 inline constexpr std::uint16_t kTxTypeInter8x8[2] = {
     28601, 0,
 };
-// base_q_idx=100 对应 libaom dc_qlookup_QTX/ac_qlookup_QTX 的 8-bit 值。
-inline constexpr std::uint16_t kDequant8[2] = {
-    93, 112,
-};
 inline constexpr std::uint8_t kLoCtxOffsetSquare[5][5] = {
     {0, 1, 6, 6, 21}, {1, 6, 6, 21, 21}, {6, 6, 21, 21, 21},
     {6, 21, 21, 21, 21}, {21, 21, 21, 21, 21},
 };
+
+// 一套与 base_q_idx 绑定的系数 CDF 视图。dav1d 按
+//   qcat = (qidx > 20) + (qidx > 60) + (qidx > 120)
+// 从 default_coef_cdf[4] 选表，因此 20/60/120 两侧的码流完全不同，选错表
+// 会让解码端从第一个符号起就分叉。
+struct CoefCdfSet {
+    const std::uint16_t* eob_bin;               // [8]，7 个符号
+    const std::uint16_t (*eob_hi_bit)[2];       // [9][2]
+    const std::uint16_t (*eob_base_tok)[4];     // [4][4]，3 个符号
+    const std::uint16_t (*base_tok)[4];         // [41][4]，4 个符号
+    const std::uint16_t (*br_tok)[4];           // [21][4]，4 个符号
+    const std::uint16_t (*dc_sign)[2];          // [3][2]
+    const std::uint16_t (*skip_luma8x8)[2];     // [13][2]
+    const std::uint16_t (*skip_chroma4x4)[2];   // [1][2]
+};
+
+constexpr int coef_qcat(int base_q_idx) noexcept {
+    return (base_q_idx > 20) + (base_q_idx > 60) + (base_q_idx > 120);
+}
+
+constexpr CoefCdfSet coef_cdf_set(int base_q_idx) noexcept {
+    const int q = coef_qcat(base_q_idx);
+    return CoefCdfSet{
+        kCoefEobBin64Q[q],
+        kCoefEobHiBitQ[q],
+        kCoefEobBaseTokQ[q],
+        kCoefBaseTokQ[q],
+        kCoefBrTokQ[q],
+        kCoefDcSignQ[q],
+        kCoefSkipQ[q][1],       // 亮度 8x8 → t_dim->ctx = 1
+        &kCoefSkipQ[q][0][7],   // 色度 4x4 → t_dim->ctx = 0、首块 sctx = 7
+    };
+}
+
+inline constexpr CoefCdfSet kCoefCdfQ100 = coef_cdf_set(100);
 }  // namespace termchart::media::encoder::av1
 #endif  // TERMCHART_AV1_COEF_TABLES_HPP

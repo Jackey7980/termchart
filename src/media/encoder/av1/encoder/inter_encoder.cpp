@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <limits>
 #include <vector>
 
@@ -149,6 +150,9 @@ InterEncodeResult encode_inter_frame(const PlaneFrame420& src_in,
         return result;
     if (ref_rec.y.size() < static_cast<std::size_t>(in_w) * static_cast<std::size_t>(in_h))
         return result;
+
+    if (std::getenv("TERMCHART_AV1_TRACE"))
+        std::fprintf(stderr, "=== FRAMEBEGIN inter ===\n");
 
     // 对齐到完整 64x64 超块（解码端对越界块仍读符号，网格必须铺满）。
     const int pw = (in_w + kAlign - 1) / kAlign * kAlign;
@@ -320,7 +324,7 @@ InterEncodeResult encode_inter_frame(const PlaneFrame420& src_in,
                                     sse_mv +
                                     lambda * static_cast<std::int64_t>(bytes_mv) * 8;
 
-                                InterFrameBlock blk;
+                                InterFrameBlock blk{};
                                 if (cost_mv < cost_skip) {
                                     blk.skip = 0;
                                     blk.mv_x = mv_x;
@@ -370,7 +374,8 @@ InterEncodeResult encode_inter_frame(const PlaneFrame420& src_in,
         }
     }
 
-    result.tile_data = write_tile_group_inter_frame(result.plan, adapt);
+    result.tile_data = write_tile_group_inter_frame(result.plan, adapt,
+                                                    options.base_q_idx);
     return result;
 }
 

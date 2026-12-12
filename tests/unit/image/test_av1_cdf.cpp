@@ -119,12 +119,13 @@ TEST_CASE("av1: 自适应状态机封装往返且计数饱和") {
         REQUIRE(av1::read_symbol_adaptive(dec, dec_cdf.data(), n) ==
                 static_cast<unsigned>(sym));
 
-    // 写端只演进编码器内的影副本，调用方手里的 enc_cdf 保持默认值不动；
-    // 读端直接原地演进 dec_cdf。两者状态必须收敛到同一张表。
+    // 写端与读端都只演进各自的影副本，调用方传入的静态表保持默认值不动
+    // （静态表可能是只读段，见 cdf_shadow 的注释）。两侧影副本必须收敛到同一张表。
     // n 是符号数：表内 n-1 个切分点 + 第 n 项 count，影副本共 n 项。
     const auto& shadow = enc.cdf_shadow(enc_cdf.data(), n);
+    const auto& dec_shadow = dec.cdf_shadow(dec_cdf.data(), n);
     CHECK(std::vector<std::uint16_t>(shadow.begin(), shadow.end()) ==
-          std::vector<std::uint16_t>(dec_cdf.begin(), dec_cdf.begin() + n));
+          std::vector<std::uint16_t>(dec_shadow.begin(), dec_shadow.end()));
     CHECK(shadow[static_cast<std::size_t>(n - 1)] == 32);
     CHECK(enc_cdf[static_cast<std::size_t>(0)] == av1::kDefaultCdf.kfym[0][0][0]);
 }
