@@ -10,7 +10,7 @@
 
 **Windows 备用预设**：`cmake --preset debug-windows`（MinGW Makefiles）。注意 GNU make 在含非 ASCII 字符的路径下会**把参数按 ANSI 破坏**，`mingw32-make` 连编译器自检都过不了；工作区路径含中文时必须用 `ninja` 预设。 (60字)
 
-**跑测试**：`ctest --preset ninja`（当前 **96 项全通过**：doctest **1680 用例 / 439537 断言**）。`tests/CMakeLists.txt` 注册了 5 个套件名（`termchart_tests` 全量 + `tests_golden` / `tests_render` / `tests_core` / `tests_util` 过滤跑），外加每个 example 一个 `example_<name>` 测试（`examples/` 现有 **88 个源**，规格示例 01–59 齐备；全量 `ctest` = 5 套件 + 88 示例 + 3 个 bench quick，另有 `fuzz` 单独预设）。 (60字)
+**跑测试**：`ctest --preset ninja`（当前 **97 项全通过**：doctest **1691 用例 / 439736 断言**）。`tests/CMakeLists.txt` 注册了 5 个套件名（`termchart_tests` 全量 + `tests_golden` / `tests_render` / `tests_core` / `tests_util` 过滤跑），外加每个 example 一个 `example_<name>` 测试（`examples/` 现有 **88 个源**，规格示例 01–59 齐备；全量 `ctest` = 5 套件 + 88 示例 + 3 个 bench quick + 1 个 AV1 外部解码器对拍 `av1_qidx_oracle`，另有 `fuzz` 单独预设）。 (60字)
 
 **跑单个用例（最快）**：直接跑 doctest 二进制并过滤，绕开 ctest：`build/debug-windows/tests/termchart_tests --test-case=*core*`，或 `--source-file=` / `-tc=` 精确定位。源文件→用例的对应关系在 `tests/CMakeLists.txt` 里一目了然。 (55字)
 
@@ -30,7 +30,7 @@
 
 ### 定位与规格层级
 
-termchart 是零强制依赖的 C++20 终端图表库。`结构.md` 定义 22 个模块的基础形态；`ROADMAP.md` 定义各阶段垂直切片与「出口条件」，并声明自己是**唯一进度口径**——判断「某功能是否该有」以它的「修订记录」最新行 + 勾选清单为准（「一、项目现状」小节历史上多次落后，2026-12-08 已按代码实证同步）。当前代码已走完阶段 0–9、阶段 10（终端 UI 运行时）在推进：`include/termchart/` 下 **35 个模块目录全部有真实实现**（含 2026-12-07 新增的 `ingest`、此后补入的 `media` / `font` / `text_shaping` / `autoviz`），实测 **564 个头 / `src/` 441 个 `.cpp` / `examples/` 88 个源 / `tests/` 232 个源**（`tests/` 另含 `.hpp` / `.inc` 夹具共 239 个文件），横切 `detail/`（9 个生成器产出头），顶层 `version.hpp / export.hpp / deprecate.hpp / fwd.hpp / termchart.hpp` 五个头；另有**并列顶层库** `include/termchart_gui/`（header-only `termchart_gui`，37 头，链接 `termchart`，计入 `check_headers` 的 601 头总数）。剩余缺口见 `docs/reference/backlog.md`，质量体检见 `docs/reference/quality_todo.md`。
+termchart 是零强制依赖的 C++20 终端图表库。`结构.md` 定义 22 个模块的基础形态；`ROADMAP.md` 定义各阶段垂直切片与「出口条件」，并声明自己是**唯一进度口径**——判断「某功能是否该有」以它的「修订记录」最新行 + 勾选清单为准（「一、项目现状」小节历史上多次落后，2026-12-08 已按代码实证同步）。当前代码已走完阶段 0–9、阶段 10（终端 UI 运行时）在推进：`include/termchart/` 下 **35 个模块目录全部有真实实现**（含 2026-12-07 新增的 `ingest`、此后补入的 `media` / `font` / `text_shaping` / `autoviz`），实测 **564 个头 / `src/` 441 个 `.cpp` / `examples/` 88 个源 / `tests/` 232 个源**（`tests/` 另含 `.hpp` / `.inc` 夹具共 239 个文件），横切 `detail/`（9 个生成器产出头），顶层 `version.hpp / export.hpp / deprecate.hpp / fwd.hpp / termchart.hpp` 五个头；另有**并列顶层库** `include/termchart_gui/`（header-only `termchart_gui`，37 头，链接 `termchart`，计入 `check_headers` 的 602 头总数）。剩余缺口见 `docs/reference/backlog.md`，质量体检见 `docs/reference/quality_todo.md`。
 
 ### 分层规则：机器强制，唯一真源
 
@@ -111,7 +111,7 @@ doctest 是 vendored 的唯一框架（`third_party/doctest/doctest.h`）。`tes
 24. **子目录 `detail/` 下的纯头文件不会自动豁免**：`tools/check_header_only.py::is_exempt_header()` 的判据是 `header.startswith("detail/") or "/" not in header` —— 即**只豁免顶层 `termchart/detail/` 与顶层头**（`core/point.hpp` 这种）。`interaction/detail/overlay_cells`、`graph/route/junction` 这类既不满足前缀也不满足无斜杠，**必须写进 `cmake/header_only.txt`**；而该清单是生成物 `结构.md` 附四的输入，所以**改完必须重跑 `generate_all`**，否则 `check_generated` 直接失败（只加清单不改生成物＝失败，手改生成物＝更失败）。两条路径都已按此登记。
 25. **并行会话会让"全量构建"随机变红，别据此下结论**：`src/**.cpp` 是 `GLOB_RECURSE CONFIGURE_DEPENDS`，任何人写了半截新文件，**别人的全量构建就跟着失败**（已发生：一方据此误判"仓库整体编不过"，其实是另一方的瞬时中间态，且归属还报错了）。对策：① 各自在隔离工程里把不相关子树标 `HEADER_FILE_ONLY` 再构建；② `check_all` 与全量 `ctest` 只在**所有并行方都报告完成**后跑一次；③ 看到别人文件的编译错误时先别改，等对方报完成再复核。
 
-> **进度口径说明（2026-12-08 刷新，代码 + 全量实跑实证）**：以 `ROADMAP.md`「修订记录」最新行为准 —— 最新一轮为阶段 10（终端 UI 运行时）规划 + 开发者 CLI + 门面文档真值同步。文件普查：`include/termchart/` **564 个头**（35 模块目录 + 横切 `detail/`）、`src/` **441 个 `.cpp`**、`examples/` **88 个源**、`tests/` **232 个源**、golden **14 份**；另有 `include/termchart_gui/` **37 头**（`check_headers` 合计 601 头）。实跑：`ctest --preset ninja` **96/96 全通过**，doctest **1680 用例 / 439537 断言、0 失败**，`check_all` 全绿（生成物一致、header_only 自洽、601 头独立编译、CLI 回归）。全量 `--clean-first` 重编 **0 warning**。
+> **进度口径说明（2026-12-12 刷新，代码 + 全量实跑实证）**：以 `ROADMAP.md`「修订记录」最新行为准 —— 最新一轮为 AV1 系数 CDF 按 qcat 分档 + 端到端对拍进门禁。文件普查：`include/termchart/` **564 个头**（35 模块目录 + 横切 `detail/`）、`src/` **441 个 `.cpp`**、`examples/` **88 个源**、`tests/` **232 个源**、golden **14 份**；另有 `include/termchart_gui/` **37 头**（`check_headers` 合计 602 头）。实跑：`ctest --preset ninja` **97/97 全通过**（含新增 `av1_qidx_oracle`），doctest **1691 用例 / 439736 断言、0 失败**，`check_all` 全绿（生成物一致、header_only 自洽、602 头独立编译、CLI 回归）。全量 `--clean-first` 重编 **0 warning**。
 >
 > **注意**：数字只认「本轮实跑 + 源码普查」，旧口径（399/335/81/173、79/79、1103 用例等）一律不作为现状引用。`ROADMAP.md`「一、项目现状」已于 2026-12-08 同步到上述数字；读作没做仍以「修订记录」表 + 阶段勾选清单为准。
 >
