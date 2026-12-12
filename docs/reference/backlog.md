@@ -163,9 +163,10 @@
 ## 四、文档 / 口径同步（P0，零风险）
 
 > phase7 落地 `dsl`/`widget`/`plugin`/`app`/`diagrams`/`single_include` + 大量 examples 后，下列文档数字曾失真并已在当时刷新（`capability_matrix` 自身要求"改动后重跑命令再更新"）。
-> **2026-12-08 按当前源树重数**：`include/termchart/**/*.hpp` **564 头**、`src/**/*.cpp` **441**、
-> `examples/*.cpp` **88**、`tests/**/*.cpp` **232**、golden 14 份；`ctest` **96/96 全通过**、
-> doctest **1680 用例 / 439537 断言全通过**、`check_all` **601 头独立编译 + CLI 回归**全绿、
+> **2026-12-12 按当前源树重数**：`include/termchart/**/*.hpp` **564 头**、`src/**/*.cpp` **441**、
+> `examples/*.cpp` **88**、`tests/**/*.cpp` **232**、golden 14 份；`ctest` **97/97 全通过**
+> （含 AV1 外部解码器对拍 `av1_qidx_oracle`）、
+> doctest **1691 用例 / 439736 断言全通过**、`check_all` **602 头独立编译 + CLI 回归**全绿、
 > shared 构建链接通过、`v1.0.0` tag 在；`--clean-first` 全量重编 0 warning。
 > 下列 `[x]` 条目中的 333 头 / 282 实现 / examples 57 等是 2026-10-13 的历史值，不作现状引用。
 
@@ -280,7 +281,7 @@
 
 > 除以下 1 条外，ROADMAP 历史 29 条 `[ ]` 与本节原 6 条缺口均已按代码实证核销/改勾（详见 ROADMAP 2026-11-16 两条修订记录）。
 > 本节是「当前真缺口」的唯一权威小节；前述各节 `[x]` 条目中的历史数字不作现状引用。
-> 实测数字（2026-12-08 全量复核）：564 头 / 441 cpp / 88 示例 / 232 测试源 / ctest 96/96 / doctest 1680 例全过。
+> 实测数字（2026-12-12 全量复核）：564 头 / 441 cpp / 88 示例 / 232 测试源 / ctest 97/97（含 `av1_qidx_oracle`）/ doctest 1691 例全过。
 
 - [x] **HEVC 多参考帧**（2026-11-16）：`hevc_multi_ref` 默认 false，L0=[POC-1, POC-2]，RPS 两负参考 + `ref_idx_l0` + DPB 两帧滚动 + merge/AMVP 带 ref_idx；`verify_hevc_multiref.py` 12/12 `neq=0`、ref=1 选中率 85.7%、cycle2 码率 −71.4%，接 CI。
 - [x] **HEVC 双向预测（B 片）**（2026-11-17）：GOP=3 重排（I0 P2 B1 P4 B3…），L0/L1 各 1 帧，SPS/VPS `max_num_reorder_pics=1` 保证解码端按 POC 输出；slice header 的 l1 计数 / `mvd_l1_zero_flag`、B CU 的 `inter_pred_idc` 与双向 bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全绿。
@@ -313,7 +314,7 @@
 - [x] `dav1d` 解码对拍门禁：recon==dec，逐像素（2026-12-05：`tools/verify_av1_stage8.py` 固化 14 组 dx/dy/filter/q，KEY+INTER 两帧逐字节一致 14/14 PASS）
 
 **阶段八（ME/RDO，2026-12-05 收口）**：块头与 MV 逐符号对齐 dav1d；修复五处缺陷——MV 候选 nearest/secondary 跨段去重、左上候选 `b_top[-1]` 漏扫、候选注入顺序（top→left→top-right）、按 weight 降序稳定排序（MVP 选错）、色度 MC 使用绝对坐标（4×4 目标 stride=4，消除隔行零值/右下角越界读）。判据：16×8 纵切 KEY+INTER 逐像素 diff=0。
-**CDF 自适应（2026-12-06 分支 av1/cdf-adaptive）**：RangeEncoder 按 CDF 地址维护影副本（每帧新建自动复位）；write_symbol_adaptive/write_bool_adaptive 覆盖动态上下文与 coef_cdf_data 独立常量表，边界折叠的栈上临时表保持非自适应。**当前真实状态（2026-12-06 复测）**：`tools/verify_av1_stage8.py` 跑 0/14，所有用例 dav1d 报 Invalid argument——自适应改造尚未收敛，不得据此宣称门禁已绿；库侧门禁为绿：`ctest --preset ninja` 96/96、AV1 单测 47/47。残留根因线索：多块/多分区场景中写端仍有 16 处非自适应符号写入与读端自适应不对称，且影副本按地址缓存与栈上临时折叠表冲突。
+**CDF 自适应（2026-12-06 起，2026-12-12 复核）**：RangeEncoder 按 CDF 地址维护影副本（每帧新建自动复位）；write_symbol_adaptive/write_bool_adaptive 覆盖动态上下文与 coef_cdf_data 独立常量表，边界折叠的栈上临时表保持非自适应。**2026-12-12 实际状态**：系数 CDF 已按 qcat 分 4 档取真值（`coef_qcat_data.hpp`，qcat = `(q>20)+(q>60)+(q>120)`，`coef_cdf_set(base_q_idx)` 接线 `tile_group.cpp` / `rdo.cpp`），取代此前只有 q=100 一套表、全档共用的近似；外部解码器对拍全绿 —— `tools/verify_av1_qidx.py` 的 qidx 14 档（刻意覆盖 20/21、60/61、120/121 三条分档边界）**14/14**、运动 × qidx 10×4 交叉 **40/40**，KEY 与 INTER 两帧逐字节 0 diff（ffmpeg 真解码）；库侧 `ctest --preset ninja` **97/97**、AV1 单测 50/50。2026-12-06 记录的 `verify_av1_stage8.py` 0/14（adaptive 未收敛、dav1d 报 Invalid argument）已被本轮复核推翻，不再作现状引用。
 
 **暂缓（按约束分层，全量规划不丢项）**：
 - [ ] 熵/CDF：CDF 自适应更新、多符号 CDF 树全量语法上下文（划分/模式/MV/残差全体）

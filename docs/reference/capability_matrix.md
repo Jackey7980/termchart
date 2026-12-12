@@ -8,13 +8,13 @@
 - 计划（什么时候做）：`ROADMAP.md`
 - 本文件（当前真实能力与缺口）：这里
 
-数字口径（**2026-12-08 按源树重数 + 全量实跑**，替代 11-13 / 11-16 的旧值）：
+数字口径（**2026-12-12 按源树重数 + 全量实跑**，替代 12-08 / 11-13 / 11-16 的旧值）：
 `include/termchart/**/*.hpp` **564 头**（35 模块目录 + 横切 `detail/`）+ 并列
 `include/termchart_gui/**/*.hpp` **37 头**（另 `include/termchart/gui/` 4 头复用核心）、
 `src/**/*.cpp` **441**、`examples/*.cpp` **88**、`tests/**/*.cpp` **232**、golden 14 份。
-`ctest`：**96 项全通过**（5 套件 + 88 示例 + 3 个 bench `--quick` 冒烟；
-`ctest --preset fuzz` 另有 fuzz 自检）。
-doctest：**termchart_tests 1680 用例 / 439537 断言 / 0 失败**；`check_all` 全绿（**601 头**独立编译、生成物一致、分层通过、CLI 回归通过）；仓库已有 `v1.0.0` tag。
+`ctest`：**97 项全通过**（5 套件 + 88 示例 + 3 个 bench `--quick` 冒烟 +
+1 个 AV1 外部解码器对拍 `av1_qidx_oracle`；`ctest --preset fuzz` 另有 fuzz 自检）。
+doctest：**termchart_tests 1691 用例 / 439736 断言 / 0 失败**；`check_all` 全绿（**602 头**独立编译、生成物一致、分层通过、CLI 回归通过）；仓库已有 `v1.0.0` tag。
 共享库构建（`TERMCHART_BUILD_SHARED=ON`，Windows MinGW DLL）亦链接通过，CI 有独立 `shared build` job 守符号导出面。
 下文中 416/399/333 头、81/87 示例、173/204 测试源、1053/1494 用例等均为**历史快照**，不作现状引用。
 改动后请重跑下列命令再更新本文件。

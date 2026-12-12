@@ -19,6 +19,7 @@
 
 | 日期 | 变更 | 影响阶段 |
 | --- | --- | --- |
+| 2026-12-12 | **AV1 系数 CDF 按 qcat 分档 + 端到端对拍进门禁**。① 从 dav1d `default_coef_cdf[4]` 解析出 4 套 qcat 系数 CDF（`coef_qcat_data.hpp`，qcat = `(q>20)+(q>60)+(q>120)`），`coef_cdf_set(base_q_idx)` 接线 `tile_group.cpp` / `rdo.cpp`，取代此前只有 q=100 一套表、全档共用的近似。② 新增 `tools/verify_av1_qidx.py`：qidx 14 档（刻意覆盖 20/21、60/61、120/121 三条分档边界）+ 运动×qidx 10×4 交叉矩阵，一律用**外部解码器**（ffmpeg/dav1d）逐字节比 KEY 与 INTER 两帧，拒绝自家解码器自证。③ 该对拍进 ctest（`av1_qidx_oracle --quick`，总量 96→**97 项**）与 nightly 两项；AV1 对拍探针由 `tests/CMakeLists.txt` 的 `av1_stage8_probe` 目标产出，nightly.yml 删除手工拼源文件列表的编译步骤。④ 修 `av1_me_search_8x8` 的 SAD 漏 `y * ref_stride`（每行都拿参考块首行比较，所有候选 SAD 一起失真），修后 ME 用例命中零 SAD 窗口。 | 阶段八 |
 | 2026-12-08 | **门面文档真值同步 + 全量构建零警告**。① 按源码普查 + 全量实跑同步 `README.md` / `README_zh.md` / `CODEBUDDY.md` / 本文件「一、项目现状」/ `capability_matrix.md` / `quality_todo.md` / `backlog.md`：当前 **564 头（35 模块 + `detail/`）/ 441 cpp / 88 示例 / 232 测试源 / 37 GUI 头**，`ctest` **96/96**、doctest **1680 用例 / 439537 断言**、`check_all` **601 头独立编译**全绿；旧口径（416/399、87、95/95、1494 例）一律标为历史。② 修掉全量编译的 8 处 AV1 `-Wsign-conversion` 警告（range_split 参数、RDO/ME 的 stride 与索引统一转 `size_t`），把 `proxy::resolve` 坏环境变量的预期 WARN 用 `capture_log` 收进断言，stdout/stderr 不再漏日志；`--clean-first` 全量重编 **0 warning / 0 error**。③ 开发者 CLI（doctor/init/add/vendor）落地并接进 `check_all`，新增 `docs/guide/termchart_cli.md`。 | 全部 |
 | 2026-12-06 | **新增阶段 10：终端 UI 运行时（对齐 Textual 的功能缺口，按架构翻译落地）**。先按源码实证盘点 `widget/`（已有 reactive/style_sheet/grid/dock/scroll/controls 四件/三主题）、`app/`（已有 Loop/Animation/PostQueue/Headless）、`interaction/`（已有 Dispatcher/focus/hit_test/图表交互）、`term/`（已有 clipboard/hyperlink/capabilities），确认真实缺口是「retained UI 运行时 + 声明式样式」而不是控件数量；按 P0（定时器、suspend、控件四件、Markdown、Screen/Modal/Toast、选区+复制）与 P1（两阶段路由+生命周期、Worker、DataTable/Tree/TextArea、bind+animate、CSS 子集+fr、Pilot）两组共 12 项写入阶段详情。明确不做 `textual serve`/热重载 Devtools/ARIA，避免把自己改成第二个 Textual。 | 10 |
 | 2026-11-17 | **HEVC B 片收口冻结 + AV1 第一阶段开工**。① B 片 GOP=3 重排（I0 P2 B1 P4 B3…）、POC=显示序号×2、SPS/VPS `max_num_reorder_pics=1`、slice header 的 l1 计数与 `mvd_l1_zero_flag`、B CU bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全部 `neq=0`，slice_type 序列断言通过。② **冻结**：混合 B AMVP（merge/AMVP 混用）因跨 POC 候选推导精度未收敛，标记 WONTFIX/Backlog，默认 merge-only（含 combined bi-pred），`EncodeOptions::hevc_b_amvp` 仅作实验开关，不阻塞 AV1。③ **AV1 拍板**：先 8-bit 4:2:0；运行期零依赖，dav1d 仅测试期引入；阶段目标 = 「8×8 帧内块经 dav1d 真解出且 recon==dec」；暂缓项（56 细角度/CFL/Warp/OBMC/CDEF/LR 等）全列 `docs/reference/backlog.md` 第八节。 | 9 / 新阶段 |
@@ -124,11 +125,11 @@ WASM 真编译、HEVC 1/4 像素插值 + 双参考前向 P 帧 + DBF/SAO/约束�
 - 已完成：`结构.md` 已定义 22 个模块（L0–L21）、三条渲染路径、三物种后端、注册表语义、完整测试/文档/工具链。
 - 已落地模块真实代码量（include/ + src/ 的 cpp+hpp，排除生成物 `detail/`，单位行）：`graph` 2467 · `term` 1480 · `backend` 1134 · `util` 1192 · `core` 1175 · `interaction` 814 · `render` 721 · `raster` 689 · `color` 674 · `chart` 577 · `protocol` 537 · `layout` 467 · `scale` 449 · `canvas` 614 · `scene` 399 · `api` 366 · `document` 271 · `image` 157（header-only）。**生成代码 0 行**：**五个**生成器产物（unicode / grapheme / braille / **turbo** / module_graph）落在 `detail/` 不参与此统计，未灌入主源树（`detail/` 合计 2209 行，含 `ansi_tables`/`sixel_table`/`sort_network` 三份手写表）；`assets/colormaps/turbo.dat` 是数据而非代码。
 - 桩标记扫描（5 处，均为文档化占位，非隐藏空函数）：`scene_renderer.cpp`（**仅剩 ImageOp**——Scene 里没有像素数据）、`layout/internal.hpp`（占位级线/网格/刻度字符）、`canvas.cpp` / `api/quick.cpp`（宽字符续接占位，属正常渲染逻辑）、`core/error.cpp`（"not implemented yet" 为不支持操作的报错文案）。**R12 收口后 `kStrokeChar = U'*'` 已从代码中删除**，描边改走真 braille 子像素。**已澄清一处误报**：`graph/wiregrid.cpp` 是**真的占用栅格**（被 `route_edges` 消费、有原子占用语义与测试），此前的"占位"是关键词误读。崩溃桩扫描（`std::terminate` / `abort` / `assert(false)`）**无异常**，仅注册表查不到时 `return nullptr`，属正常 not-found 返回。
-- 验证状态（截至 2026-12-08 全量复核）：`check_layers.py` 通过；
+- 验证状态（截至 2026-12-12 全量复核）：`check_layers.py` 通过；
   `check_header_only.py` 通过；生成物 `--check` 一致（结构.md / module_matrix / unicode /
   grapheme / braille / turbo / dsl_samples / fixtures / single_header 无 diff）；
-  **`ctest` 96/96 全绿**；**doctest 1680 用例 / 439537 断言全绿**；golden 14 份；
-  fuzz 8 个目标 `--self-test` 全绿；`check_all` **601 头独立编译 + CLI 回归**通过；shared 构建链接通过；
+  **`ctest` 97/97 全绿**；**doctest 1691 用例 / 439736 断言全绿**；golden 14 份；
+  fuzz 8 个目标 `--self-test` 全绿；`check_all` **602 头独立编译 + CLI 回归**通过；shared 构建链接通过；
   `--clean-first` 全量重编 **0 warning / 0 error**（AV1 的 8 处 `-Wsign-conversion` 已修）。
   HEVC 真解码门禁（TU/自动档/transform_skip/DBF/SAO/RDO/帧间/亚像素/多参考）与 WASM 真编译均已进 CI。
   当前真实能力、示例索引与规格差距总览见手写文档 `docs/reference/capability_matrix.md`。
