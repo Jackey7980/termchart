@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **675 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **757 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -16,7 +16,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | autoviz | ? | 10 |
 | backend | ? | 16 |
 | canvas | ? | 9 |
-| chart | ? | 89 |
+| chart | ? | 171 |
 | data | ? | 50 |
 | detail | L-1 | 9 |
 | document | ? | 4 |
@@ -1612,6 +1612,66 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Canvas`
 - `class Sparkline`
 
+### `chart/spatial3d/annotation.hpp`
+
+> annotation.hpp —— 3D 标注：引线、气泡、局部放大
+
+- `struct Annotation3`
+- `struct AnnotationOpts : ViewOptions`
+- `class Annotation`
+
+### `chart/spatial3d/axis.hpp`
+
+> axis.hpp —— 三轴、刻度、地面网格与包围盒框（投影后送 RasterTarget）
+>
+> 轴刻度只做投影送 Scene，不碰 layout（结构文档 7）；刻度间距由调用方给定，
+> 保证线性轴相邻差恒定。所有几何都带深度，参与 zbuffer。
+
+- `struct AxisOptions`
+
+### `chart/spatial3d/band.hpp`
+
+> band.hpp —— 置信带 / 误差带：上下界张成并缝合
+
+- `struct BandOpts : ViewOptions`
+- `class Band`
+
+### `chart/spatial3d/bar.hpp`
+
+> bar.hpp —— 三维柱：基座 + 四侧面 + 顶面，底面不写深度
+
+- `struct BarOpts : ViewOptions`
+- `struct Bar3`
+- `class Bar`
+
+### `chart/spatial3d/billboard.hpp`
+
+> billboard.hpp —— 面向视点的精灵：屏幕对齐的小方块，点/标签/图标恒朝向相机
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `chart/spatial3d/box.hpp`
+
+> box.hpp —— 三维箱线：四分位盒 + 须 + 离群点
+
+- `struct Box3`
+- `struct BoxOpts : ViewOptions`
+- `class Box`
+
+### `chart/spatial3d/camera_path.hpp`
+
+> camera_path.hpp —— 相机关键帧：位置线性、朝向 slerp；匀速需按弧长重参数化
+
+- `struct CameraKey`
+
+### `chart/spatial3d/clipbox.hpp`
+
+> clipbox.hpp —— 剖切盒：六面裁剪（线段参数裁剪）+ 截面封盖
+>
+> 只裁几何，不做投影；被完全裁掉的图元由调用方跳过，截面封盖返回四个角点。
+
+- `struct ClipBox`
+
 ### `chart/spatial3d/common.hpp`
 
 > common.hpp —— chart/spatial3d 共享的 3D 着色/取景辅助（header-only）
@@ -1619,7 +1679,188 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > scatter3d 与 surface3d 都用得到：深度→颜色着色（shade）与按包围盒自动取景
 > （make_camera）。抽到独立头，保证 scatter.hpp / surface.hpp 都能独立 include。
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `struct Notes`
+- `struct ChartOutput`
+
+### `chart/spatial3d/compare3.hpp`
+
+> compare3.hpp —— 多曲面错位对比（小倍数 + 共享坐标）
+
+- `struct CompareOpts : ViewOptions`
+- `class Compare3`
+
+### `chart/spatial3d/compass.hpp`
+
+> compass.hpp —— 朝向罗盘：把视点变换后的三轴画成角标（2D 覆盖层）
+
+- `struct CompassOpts : ViewOptions`
+- `class Compass`
+
+### `chart/spatial3d/contour.hpp`
+
+> contour.hpp —— 切片等值线 + 吊帘：marching squares 逐层提取，最后画吊帘
+
+- `struct ContourOpts : ViewOptions`
+- `class Contour`
+
+### `chart/spatial3d/density3.hpp`
+
+> density3.hpp —— 3D 核密度体：KDE → 体数据 → 半透明体素点阵（不做光线步进）
+
+- `struct Density3Opts : ViewOptions`
+- `class Density3`
+
+### `chart/spatial3d/depth_sort.hpp`
+
+> depth_sort.hpp —— 画家算法（保底路径）：稳定远→近排序 + 背面剔除
+>
+> 只用于半透明混合与深度缓冲超预算后的保底；不透明相交面必须走 zbuffer（5.5）。
+> 排序稳定：面心深度相同按插入序，保证逐字节可复现。
+
+- `struct Face3`
+
+### `chart/spatial3d/error_bar.hpp`
+
+> error_bar.hpp —— 三维误差棒：主轴 + 三向端帽
+
+- `struct ErrorBar3`
+- `struct ErrorBarOpts : ViewOptions`
+- `class ErrorBar`
+
+### `chart/spatial3d/exploded.hpp`
+
+> exploded.hpp —— 爆炸视图：质心方向投影到主导轴离散化 + 包围盒归一位移 + 虚线引导
+
+- `struct Part3`
+- `struct ExplodedOpts : ViewOptions`
+- `class Exploded`
+
+### `chart/spatial3d/fog.hpp`
+
+> fog.hpp —— 深度雾：线性/指数衰减；4D 复用本文件，把 w 距离当深度键传入
+>
+> 明度是审美（本层），与 math 的法向-光照标量（物理）严格分开。
+
+- `enum class FogMode`
+
+### `chart/spatial3d/ghost.hpp`
+
+> ghost.hpp —— 幽灵参照：半透明背景轮廓/对照层（depth_write=false）
+
+- `struct GhostOpts : ViewOptions`
+- `class Ghost`
+
+### `chart/spatial3d/ghost_trail.hpp`
+
+> ghost_trail.hpp —— 残影/多重曝光：历史 N 帧按衰减叠加（帧数 ≤ 8）
+
+- `struct GhostTrailOpts : ViewOptions`
+- `class GhostTrail`
+
+### `chart/spatial3d/glyph.hpp`
+
+> glyph.hpp —— 张量字形：按特征值定形的超二次椭球线框
+
+- `struct TensorGlyph`
+- `struct GlyphOpts : ViewOptions`
+- `class Glyph`
+
+### `chart/spatial3d/hedgehog.hpp`
+
+> hedgehog.hpp —— 刺猬图：逐点短刺，只看方向不编码长度
+
+- `struct HedgehogOpts : ViewOptions`
+- `class Hedgehog`
+
+### `chart/spatial3d/hist_surface.hpp`
+
+> hist_surface.hpp —— 双变量密度曲面：2D 分箱 → 高度即频数，底面投等高阴影
+
+- `struct Point2`
+- `struct HistSurfaceOpts : ViewOptions`
+- `class HistSurface`
+
+### `chart/spatial3d/histogram3.hpp`
+
+> histogram3.hpp —— 3D 直方/体素柱阵：线性分箱后复用 bar 几何
+
+- `struct Histogram3Opts : ViewOptions`
+- `class Histogram3`
+
+### `chart/spatial3d/hlr.hpp`
+
+> hlr.hpp —— 隐藏线（默认关闭）：深度测试 + run-length + 深度偏移 + 迟滞 k=2
+>
+> 不做线段-面几何求交；输出单位是子线段，不是子像素。打开前必须由调用方
+> 显式把 enabled=true 并填好深度缓冲（线框默认 depth_write=false，不消隐）。
+
+- `struct HlrOpts : ViewOptions`
+- `class Hlr`
+
+### `chart/spatial3d/implicit.hpp`
+
+> implicit.hpp —— 隐式曲面 F(x,y,z)=0 直接求面（局部 SDF 网格，不建全局体）
+
+- `struct ImplicitOpts : ViewOptions`
+- `class Implicit`
+
+### `chart/spatial3d/iso_stack.hpp`
+
+> iso_stack.hpp —— 嵌套等值面堆叠：阈值层序 = 数据序 = 绘制序
+
+- `struct IsoStackOpts : ViewOptions`
+- `class IsoStack`
+
+### `chart/spatial3d/isosurface_view.hpp`
+
+> isosurface_view.hpp —— 等值面呈现：几何来自 math::marching_*，本图种只着色/排序/投影
+
+- `struct IsoSurfaceOpts : ViewOptions`
+- `class IsosurfaceView`
+
+### `chart/spatial3d/label.hpp`
+
+> label.hpp —— 3D 标签避让：按屏幕格位分桶，按深度优先保留近处标签
+>
+> 2D 的 label_avoid 直接套投影后的 3D 标签会「避让后指向错误的点」，故自带一份。
+
+- `struct Label3`
+
+### `chart/spatial3d/legend.hpp`
+
+> legend.hpp —— 维值色标与图例：颜色按整数级量化，保证逐字节确定性
+
+- `struct LegendOptions`
+
+### `chart/spatial3d/lic.hpp`
+
+> lic.hpp —— 线积分卷积切片：Sobol 噪声 + Hanning 核 + 场强调制对比度
+
+- `struct LicOpts : ViewOptions`
+- `class Lic`
+
+### `chart/spatial3d/mesh.hpp`
+
+> mesh.hpp —— 三角网格绘制：几何来自调用方，只做着色、排序、投影与深度
+
+- `struct MeshOpts : ViewOptions`
+- `class Mesh`
+
+### `chart/spatial3d/particle.hpp`
+
+> particle.hpp —— 粒子云：逐帧位置 + 速度着色 + 拖尾长度
+
+- `struct Velocity`
+- `struct ParticleOpts : ViewOptions`
+- `class Particle`
+
+### `chart/spatial3d/polar3.hpp`
+
+> polar3.hpp —— 径向三维柱 / 玫瑰曲面：极坐标 (θ,r) + 高度
+
+- `struct Polar3Value`
+- `struct Polar3Opts : ViewOptions`
+- `class Polar3`
 
 ### `chart/spatial3d/projector.hpp`
 
@@ -1639,6 +1880,42 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class TERMCHART_API IProjector`
 - `class TERMCHART_API Projector3D final : public IProjector`
 
+### `chart/spatial3d/quiver.hpp`
+
+> quiver.hpp —— 矢量场箭头：长度/颜色双编码，箭头几何按索引升序固定
+
+- `struct Vector3`
+- `struct QuiverOpts : ViewOptions`
+- `class Quiver`
+
+### `chart/spatial3d/raster_target.hpp`
+
+> raster_target.hpp —— 3D 渲染目标：深度 + 覆盖率 + 属性 + 图层，图种只往里灌几何
+>
+> 唯一出口仍是 scene::Scene（2D 指令）：线/三角形在子像素栅格上做深度测试，
+> 连续的可见样本合并成一条子线段再发进 Scene（run-length，不做逐子像素图元）。
+> 深度缓冲尺寸不变时不清零重分配；图层用 depth_test/depth_write 两个布尔表达。
+
+- `struct LayerOptions`
+- `struct ViewOptions`
+- `struct View3`
+- `class RasterTarget`
+
+### `chart/spatial3d/ribbon.hpp`
+
+> ribbon.hpp —— 流带 / 时间带：两条边界张成，逐段缝合
+
+- `struct RibbonOpts : ViewOptions`
+- `class Ribbon`
+
+### `chart/spatial3d/ribbon_sankey.hpp`
+
+> ribbon_sankey.hpp —— 三维桑基带：带宽 = 流量，带体带扭曲与明暗
+
+- `struct SankeyLink`
+- `struct RibbonSankeyOpts : ViewOptions`
+- `class RibbonSankey`
+
 ### `chart/spatial3d/scatter.hpp`
 
 > scatter.hpp —— 3D 散点图：把三维点云投影成 Scene（header-only）
@@ -1648,6 +1925,45 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 着色（近亮远暗），立体感由此而来，无需自造 z-buffer。
 
 - `struct Scatter3dOpts`
+- `class Scatter`
+
+### `chart/spatial3d/scene3d.hpp`
+
+> scene3d.hpp —— 3D 场景容器：图层、合成顺序、缓冲按需分配与复用
+>
+> 图层顺序 = 数据序 = 绘制序；depth_test/depth_write 两个布尔表达全部组合。
+> 尺寸不变时复用同一 RasterTarget（深度缓冲不清零重分配），动画帧才跑得动。
+
+- `class Scene3D`
+
+### `chart/spatial3d/slice_view.hpp`
+
+> slice_view.hpp —— 三向切片（axial/coronal/sagittal），只采样不重算几何
+
+- `enum class SliceAxis`
+- `struct SliceViewOpts : ViewOptions`
+- `class SliceView`
+
+### `chart/spatial3d/stem.hpp`
+
+> stem.hpp —— 三维针状图：基座到顶点的针 + 顶端标记
+
+- `struct StemOpts : ViewOptions`
+- `class Stem`
+
+### `chart/spatial3d/stream.hpp`
+
+> stream.hpp —— 流线：RK4 自适应步长 + 四条终止条件（含回环检测）+ 弧长重采样
+
+- `struct StreamOpts : ViewOptions`
+- `class Stream`
+
+### `chart/spatial3d/stream_surface.hpp`
+
+> stream_surface.hpp —— 曲面测地流线：切向积分，每步投影回曲面
+
+- `struct StreamSurfaceOpts : ViewOptions`
+- `class StreamSurface`
 
 ### `chart/spatial3d/surface.hpp`
 
@@ -1658,6 +1974,234 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 最稳的画法，避免在终端上赌多边形填充的清晰度。
 
 - `struct Surface3dOpts`
+- `class Surface`
+
+### `chart/spatial3d/surface_param.hpp`
+
+> surface_param.hpp —— 参数曲面 (u,v)→(x,y,z)，支持闭合方向与法线可选
+
+- `struct SurfaceParamOpts : ViewOptions`
+- `class SurfaceParam`
+
+### `chart/spatial3d/terrain.hpp`
+
+> terrain.hpp —— 地形：高度场 → 网格 → 法向光照 × 分层设色 → 最后画等高线
+>
+> 四层顺序不可换（结构文档 3.9）：分层色 × 光照、等高线最后且带深度偏移、
+> 底面投影不写深度。这里把光照后的颜色写进分层色标，等高线走 depth_bias。
+
+- `struct TerrainOpts : ViewOptions`
+- `class Terrain`
+
+### `chart/spatial3d/trajectory.hpp`
+
+> trajectory.hpp —— 3D 轨迹：位置序列 + 时间渐变 + 尾迹衰减
+
+- `struct TrajectoryOpts : ViewOptions`
+- `class Trajectory`
+
+### `chart/spatial3d/tree_map3.hpp`
+
+> tree_map3.hpp —— 三维矩形树：面积 = 占比，高度 = 值，父子层级用高度带区分
+
+- `struct TreeValue`
+- `struct TreeMap3Opts : ViewOptions`
+- `class TreeMap3`
+
+### `chart/spatial3d/tube.hpp`
+
+> tube.hpp —— 沿曲线扫掠圆截面：逐段法向用相邻切线叉乘构建，顶点复用
+
+- `struct TubeOpts : ViewOptions`
+- `class Tube`
+
+### `chart/spatial3d/vector_surface.hpp`
+
+> vector_surface.hpp —— 曲面上的切向矢量：把 3D 场投影到曲面切平面后画箭头
+
+- `struct VectorSurfaceOpts : ViewOptions`
+- `class VectorSurface`
+
+### `chart/spatial3d/violin.hpp`
+
+> violin.hpp —— 三维小提琴：核密度轮廓（高斯核，逐样本累加，索引升序固定）
+
+- `struct Violin3`
+- `struct ViolinOpts : ViewOptions`
+- `class Violin`
+
+### `chart/spatial3d/volume_view.hpp`
+
+> volume_view.hpp —— 体渲染：emission-absorption 前向累积，三线性采样 + 半格偏移
+>
+> 顺序钉死：C += (1-α)T·c；T *= (1-α)；T<0.01 提前终止；步数上限写进 notes。
+
+- `struct VolumeGrid3`
+- `struct VolumeViewOpts : ViewOptions`
+- `class VolumeView`
+
+### `chart/spatial3d/voxel_view.hpp`
+
+> voxel_view.hpp —— 体素：半块/密度字符两路；体素对齐按半格偏移
+
+- `enum class VoxelStyle`
+- `struct VoxelViewOpts : ViewOptions`
+- `class VoxelView`
+
+### `chart/spatial3d/waterfall.hpp`
+
+> waterfall.hpp —— 瀑布图：等距错位的一列剖面，层序 = 数据序 = 绘制序
+
+- `struct WaterfallOpts : ViewOptions`
+- `class Waterfall`
+
+### `chart/spatial3d/wire.hpp`
+
+> wire.hpp —— 线框曲面 / 网格线：按 rows×cols 线性布局，或按显式边表绘制
+
+- `struct WireOpts : ViewOptions`
+- `class Wire`
+
+### `chart/spatial3d/zbuffer.hpp`
+
+> zbuffer.hpp —— 子像素深度缓冲：2×4 盲文格点阵 + 16.16 定点坐标 + 16 位深度键
+>
+> 可见性主路径（结构文档 5.5/8.5）：一格拆成 2×4 子像素；投影后立刻量化到
+> 16.16 定点，深度归一化到 [0,65535] 整数。严格 less：同深度保留先写入者。
+> 尺寸不变时 clear() 不重新分配，动画帧之间可复用。
+
+- `class ZBuffer`
+
+### `chart/spatial4d/bubble4.hpp`
+
+> bubble4.hpp —— 4D 气泡：xyz 定位，尺寸与颜色各编一列
+
+- `struct Bubble4`
+- `struct Bubble4Opts : View4Options`
+- `class Bubble4View`
+
+### `chart/spatial4d/cell_shade.hpp`
+
+> cell_shade.hpp —— 4D 单元着色：w 距离 + 面法线 → 明度（整数级量化）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `chart/spatial4d/cloud.hpp`
+
+> cloud.hpp —— 4D 点云：w → 颜色与尺寸，两阶段投影后送 3D 深度缓冲
+
+- `struct CloudOpts : View4Options`
+- `class Cloud`
+
+### `chart/spatial4d/contour4.hpp`
+
+> contour4.hpp —— 4D 等值体切片轮廓族：等值 × 切片两层遍历
+
+- `struct Contour4Opts : View4Options`
+- `class Contour4`
+
+### `chart/spatial4d/density.hpp`
+
+> density.hpp —— 4D 密度投影：沿 w 求和/取最大，落到 3D 点阵
+
+- `enum class Density4Reduce`
+- `struct Density4Opts : View4Options`
+- `class Density4`
+
+### `chart/spatial4d/depth.hpp`
+
+> depth.hpp —— 4D 深度键：先按 w 分层，层内按 z；稳定排序保底路径
+
+- `struct DepthKey`
+- `struct Face4`
+
+### `chart/spatial4d/hopf_view.hpp`
+
+> hopf_view.hpp —— Hopf 纤维化视图：S³→S² 的纤维族（4D 招牌呈现）
+>
+> 步骤固定（结构文档 3.9）：取 S² 基点 → hopf_fiber 得 S³ 纤维圆周 →
+> 球极投影（保角，纤维仍是圆）→ 常规 3D projector → 按基点纬度着色。
+> 4D 阶段不再做透视除 W，因此不能复用 Projector4D 的第一阶段。
+
+- `struct HopfViewOpts : spatial3d::ViewOptions`
+- `class HopfView`
+
+### `chart/spatial4d/hull_view.hpp`
+
+> hull_view.hpp —— 4D 凸包呈现：几何来自 math::spatial4d::hull4，本图种只投影
+
+- `struct HullViewOpts : View4Options`
+- `class HullView`
+
+### `chart/spatial4d/hyperplane_arrangement.hpp`
+
+> hyperplane_arrangement.hpp —— 超平面分割的 4D 胞腔：采样符号模式去重后投影
+
+- `struct HyperplaneArrangementOpts : View4Options`
+- `class HyperplaneArrangement`
+
+### `chart/spatial4d/hypersurface.hpp`
+
+> hypersurface.hpp —— w=f(x,y,z) 超曲面：切片族 + 时间轴展开
+
+- `struct HypersurfaceOpts : View4Options`
+- `class Hypersurface`
+
+### `chart/spatial4d/interference4.hpp`
+
+> interference4.hpp —— 4D 波干涉：相位场切片 + 强度着色
+
+- `struct Interference4Opts : View4Options`
+- `class Interference4`
+
+### `chart/spatial4d/isovolume.hpp`
+
+> isovolume.hpp —— 4D 等值体：几何来自 math::spatial4d::marching4，本图种只投影着色
+
+- `struct IsoVolumeOpts : View4Options`
+- `class Isovolume`
+
+### `chart/spatial4d/lattice.hpp`
+
+> lattice.hpp —— 4D 点阵 / 超立方网格（w 层错位堆叠）
+
+- `struct LatticeOpts : View4Options`
+- `class Lattice`
+
+### `chart/spatial4d/legend.hpp`
+
+> legend.hpp —— 第 4 维色标与刻度（w → 整数级颜色）
+
+- `struct Legend4Opts`
+
+### `chart/spatial4d/montage.hpp`
+
+> montage.hpp —— 切片矩阵墙：w 序列排成网格小图（≤ 1e5 格）
+
+- `struct MontageOpts : View4Options`
+- `class Montage`
+
+### `chart/spatial4d/pairplot4.hpp`
+
+> pairplot4.hpp —— 4D 成对散点矩阵：6 对投影的小多图
+
+- `struct PairPlot4Opts : View4Options`
+- `class PairPlot4`
+
+### `chart/spatial4d/parallel.hpp`
+
+> parallel.hpp —— 真·四轴平行坐标：4 条轴 + 折线束
+
+- `struct Parallel4Opts : View4Options`
+- `class Parallel4`
+
+### `chart/spatial4d/polytope_view.hpp`
+
+> polytope_view.hpp —— 正多胞体线框（8/16/24/120/600-cell）
+
+- `enum class PolytopeKind`
+- `struct PolytopeViewOpts : View4Options`
+- `class PolytopeView`
 
 ### `chart/spatial4d/projector.hpp`
 
@@ -1677,6 +2221,81 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class TERMCHART_API Projector4D final : public spatial3d::IProjector`
 
+### `chart/spatial4d/quiver.hpp`
+
+> quiver.hpp —— 4D 矢量场：w 分量参与长度修正，投影后画箭头
+
+- `struct Vector4`
+- `struct Quiver4Opts : View4Options`
+- `class Quiver4`
+
+### `chart/spatial4d/rotation_anim.hpp`
+
+> rotation_anim.hpp —— 6 平面旋转驱动；默认 double_rotation（XY 与 ZW 同转）
+
+- `enum class Plane4`
+
+### `chart/spatial4d/scene4d.hpp`
+
+> scene4d.hpp —— 4D 场景容器：投影器装配 + 图层 + 缓冲复用 + 共用发射器
+>
+> spatial4d 只依赖 spatial3d 的 common/projector/zbuffer（经 raster_target 间接），
+> 不新开 canvas 旁路；所有图种最终都产出 2D scene::Scene。
+
+- `struct View4Options : spatial3d::ViewOptions`
+- `struct View4`
+- `class Scene4D`
+
+### `chart/spatial4d/schlegel.hpp`
+
+> schlegel.hpp —— 施莱格尔图：把一个胞腔投到 3D 内部，其余胞腔环绕
+
+- `struct SchlegelOpts : View4Options`
+- `class Schlegel`
+
+### `chart/spatial4d/slice_view.hpp`
+
+> slice_view.hpp —— 4D 切片 → 3D 呈现：几何由调用方给定，本图种只投影与着色
+
+- `struct Slice4Opts : View4Options`
+- `class SliceView4`
+
+### `chart/spatial4d/so4_orbit.hpp`
+
+> so4_orbit.hpp —— SO(4) 轨道族：同一形体沿双旋转的 N 个位姿同时呈现
+
+- `struct So4OrbitOpts : View4Options`
+- `class So4Orbit`
+
+### `chart/spatial4d/spherechart.hpp`
+
+> spherechart.hpp —— 超球面片参数化：S³ 上的函数分布投影
+
+- `struct SphereChartOpts : View4Options`
+- `class SphereChart`
+
+### `chart/spatial4d/stream.hpp`
+
+> stream.hpp —— 4D 流线：4D 积分后走两阶段投影；回环检测与步数上限
+
+- `struct Stream4Opts : View4Options`
+- `class Stream4`
+
+### `chart/spatial4d/trajectory.hpp`
+
+> trajectory.hpp —— 4D 轨迹：w 作时间轴，尾迹按时间衰减
+
+- `struct Trajectory4Opts : View4Options`
+- `class Trajectory4`
+
+### `chart/spatial4d/volume4.hpp`
+
+> volume4.hpp —— 4D 体渲染：沿 w 光线累积（w 当深度方向，屏幕为投影面）
+
+- `struct Volume4Grid`
+- `struct Volume4Opts : View4Options`
+- `class Volume4`
+
 ### `chart/spatial4d/wire.hpp`
 
 > wire.hpp —— 4D 线框/点云 → scene::Scene（header-only，chart/spatial3d 的 4D 对应物）
@@ -1687,6 +2306,15 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 深度提示。
 
 - `struct Wire4dOpts`
+
+### `chart/spatial4d/zbuffer4.hpp`
+
+> zbuffer4.hpp —— 4D 分层深度缓冲：按 w 分桶，桶内做 z 测试
+>
+> 复用 spatial3d::zbuffer（2×4 子像素 + 16 位深度键）；w 只是桶号，
+> 桶内深度仍用 Projected.depth（0 近 1 远）。
+
+- `class ZBuffer4`
 
 ### `chart/statistical/autocorr.hpp`
 

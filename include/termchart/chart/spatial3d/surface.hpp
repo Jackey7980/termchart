@@ -118,6 +118,19 @@ inline scene::Scene surface3d(const std::function<double(double, double)>& f, do
     return s;
 }
 
+// 图种类：保留既有 surface3d 自由函数，类包装供注册表与图种级测试使用。
+class Surface {
+public:
+    ChartOutput operator()(const std::function<double(double, double)>& f, double x0, double x1,
+                           double y0, double y1, const Surface3dOpts& o = {},
+                           const IProjector* projector = nullptr) const {
+        ChartOutput out;
+        out.scene = surface3d(f, x0, x1, y0, y1, o, projector);
+        if (out.scene.empty()) add_note(out, "empty", "1");
+        return out;
+    }
+};
+
 }  // namespace termchart::chart::spatial3d
 
 #endif  // TERMCHART_CHART_SPATIAL3D_SURFACE_HPP
