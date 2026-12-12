@@ -867,7 +867,7 @@ tc_status tc_doc_add_rich_paragraph(tc_doc_handle doc,
                                     const tc_span* spans, uint64_t count,
                                     tc_error_handle* err);
 
-/* ── 3D / 4D 图（chart3d / chart4d）─────────────────────────────────────
+/* ── 3D / 4D 图（chart/spatial3d / chart/spatial4d）──────────────────────
  * kind: "scatter3d" / "surface3d" / "wire4d"。
  * scatter3d 的点是 3 元组 (x,y,z)；wire4d 是 4 元组 (x,y,z,w)。
  * surface3d 用 set_grid 传 z 网格 + set_range 传 x/y 范围，内部双线性采样。

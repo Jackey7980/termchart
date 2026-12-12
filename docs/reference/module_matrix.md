@@ -12,8 +12,6 @@
 | 2 | io | ≤1 |
 | 3 | ingest | ≤2 |
 | 3 | scale | ≤2 |
-| 3 | math3d | ≤2 |
-| 3 | math4d | ≤2 |
 | 4 | scene | ≤3 |
 | 4 | data | ≤3 |
 | 5 | media | ≤4 |
@@ -27,8 +25,6 @@
 | 10 | canvas | ≤9 |
 | 11 | layout | ≤10 |
 | 12 | chart | ≤11 |
-| 12 | chart3d | ≤11 |
-| 12 | chart4d | ≤11 |
 | 13 | graph | ≤12 |
 | 14 | render | ≤13 |
 | 15 | interaction | ≤14 |

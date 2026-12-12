@@ -126,7 +126,7 @@ int main() {
     const std::string bytes = renderer.render_full(canvas.to_buffer());
     if (termchart::api::write_stdout(bytes) != termchart::ErrorCode::Ok) return 1;
     if (termchart::api::write_stdout("\n") != termchart::ErrorCode::Ok) return 1;
-    if (termchart::api::write_stdout(std::to_string(size.cols) + std::to_string(size.rows) + "\n") != termchart::ErrorCode::Ok) return 1;
+    // if (termchart::api::write_stdout(std::to_string(size.cols) + std::to_string(size.rows) + "\n") != termchart::ErrorCode::Ok) return 1;
     (void)termchart::api::flush_stdout();
     return terminal.leave() == termchart::ErrorCode::Ok ? 0 : 1;
 }

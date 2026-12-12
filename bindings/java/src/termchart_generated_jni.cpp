@@ -2562,6 +2562,16 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1legend_1for
     return _r;
 }
 
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1title_1for(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2) {
+    jint _r = (jint)tc_gen_auto_draw_title_for((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1title_1for_12(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2) {
+    jint _r = (jint)tc_gen_auto_draw_title_for_2((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2);
+    return _r;
+}
+
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Chart_1_1Chart(JNIEnv* env, jclass, jlong self) {
     jint _r = (jint)tc_gen_Chart__Chart((tc_gen_Chart_handle)(uintptr_t)self);
     return _r;
@@ -4482,63 +4492,128 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Transform_1is_1identity
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1Vec3(JNIEnv* env, jclass, jlong out) {
-    jint _r = (jint)tc_gen_Vec3_Vec3((tc_gen_Vec3_handle*)(uintptr_t)out);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_operator_((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1Vec3_12(JNIEnv* env, jclass, jdouble a0, jdouble a1, jdouble a2, jlong out) {
-    jint _r = (jint)tc_gen_Vec3_Vec3_2((double)a0, (double)a1, (double)a2, (tc_gen_Vec3_handle*)(uintptr_t)out);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_operator__2((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1operator_1(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec3_operator_((tc_gen_Vec3_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_13(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_UnitOps_operator__3((tc_gen_UnitOps_handle)(uintptr_t)self);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1operator_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec3_operator__2((tc_gen_Vec3_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_14(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_operator__4((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1operator_1_13(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Vec3_operator__3((tc_gen_Vec3_handle)(uintptr_t)self);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_15(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_operator__5((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1operator_1_14(JNIEnv* env, jclass, jlong self, jdouble a0) {
-    jint _r = (jint)tc_gen_Vec3_operator__4((tc_gen_Vec3_handle)(uintptr_t)self, (double)a0);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_1(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_operator__((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1operator_1_15(JNIEnv* env, jclass, jlong self, jdouble a0) {
-    jint _r = (jint)tc_gen_Vec3_operator__5((tc_gen_Vec3_handle)(uintptr_t)self, (double)a0);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_operator___2((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1dot(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec3_dot((tc_gen_Vec3_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_1_13(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_operator___3((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1cross(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec3_cross((tc_gen_Vec3_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1dot(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_UnitOps_dot((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1length(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Vec3_length((tc_gen_Vec3_handle)(uintptr_t)self);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1length(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_UnitOps_length((tc_gen_UnitOps_handle)(uintptr_t)self);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1normalized(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Vec3_normalized((tc_gen_Vec3_handle)(uintptr_t)self);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1normalized(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_UnitOps_normalized((tc_gen_UnitOps_handle)(uintptr_t)self);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec3_1operator_1_1(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec3_operator__((tc_gen_Vec3_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_1Dim_1_1Scalar_1(JNIEnv* env, jclass, jlong out) {
+    jint _r = (jint)tc_gen_Unit_Unit_Dim__Scalar_((tc_gen_Unit_handle*)(uintptr_t)out);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Unit_operator__((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Unit_operator___2((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1size(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_Unit_size((tc_gen_Unit_handle)(uintptr_t)self);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_12_1_1type_1parameter_10_10_1(JNIEnv* env, jclass, jlong out) {
+    jint _r = (jint)tc_gen_Unit_Unit_2__type_parameter_0_0_((tc_gen_Unit_handle*)(uintptr_t)out);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_12_1_1type_1parameter_10_10_1_12(JNIEnv* env, jclass, jlong a0, jlong a1, jlong out) {
+    jint _r = (jint)tc_gen_Unit_Unit_2__type_parameter_0_0__2((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (tc_gen_Unit_handle*)(uintptr_t)out);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_13(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Unit_operator___3((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_14(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Unit_operator___4((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1size_12(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_Unit_size_2((tc_gen_Unit_handle)(uintptr_t)self);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_13_1_1type_1parameter_10_10_1(JNIEnv* env, jclass, jlong out) {
+    jint _r = (jint)tc_gen_Unit_Unit_3__type_parameter_0_0_((tc_gen_Unit_handle*)(uintptr_t)out);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_13_1_1type_1parameter_10_10_1_12(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2, jlong out) {
+    jint _r = (jint)tc_gen_Unit_Unit_3__type_parameter_0_0__2((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2, (tc_gen_Unit_handle*)(uintptr_t)out);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_15(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Unit_operator___5((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_16(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Unit_operator___6((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1size_13(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_Unit_size_3((tc_gen_Unit_handle)(uintptr_t)self);
     return _r;
 }
 
@@ -4567,8 +4642,43 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1transform(JNIEnv*
     return _r;
 }
 
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1transform_1vec4(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Mat4_transform_vec4((tc_gen_Mat4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+    return _r;
+}
+
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1clip_1w(JNIEnv* env, jclass, jlong self, jlong a0) {
     jint _r = (jint)tc_gen_Mat4_clip_w((tc_gen_Mat4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1translate(JNIEnv* env, jclass, jlong self, jdouble a0, jdouble a1, jdouble a2) {
+    jint _r = (jint)tc_gen_Mat4_translate((tc_gen_Mat4_handle)(uintptr_t)self, (double)a0, (double)a1, (double)a2);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1scale(JNIEnv* env, jclass, jlong self, jdouble a0, jdouble a1, jdouble a2) {
+    jint _r = (jint)tc_gen_Mat4_scale((tc_gen_Mat4_handle)(uintptr_t)self, (double)a0, (double)a1, (double)a2);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1rotate_1axis(JNIEnv* env, jclass, jlong self, jlong a0, jdouble a1) {
+    jint _r = (jint)tc_gen_Mat4_rotate_axis((tc_gen_Mat4_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (double)a1);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1perspective_1mutable(JNIEnv* env, jclass, jlong self, jdouble a0, jdouble a1, jdouble a2, jdouble a3) {
+    jint _r = (jint)tc_gen_Mat4_perspective_mutable((tc_gen_Mat4_handle)(uintptr_t)self, (double)a0, (double)a1, (double)a2, (double)a3);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1ortho(JNIEnv* env, jclass, jlong self, jdouble a0, jdouble a1, jdouble a2, jdouble a3, jdouble a4, jdouble a5) {
+    jint _r = (jint)tc_gen_Mat4_ortho((tc_gen_Mat4_handle)(uintptr_t)self, (double)a0, (double)a1, (double)a2, (double)a3, (double)a4, (double)a5);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat4_1look_1at(JNIEnv* env, jclass, jlong self, jlong a0, jlong a1, jlong a2) {
+    jint _r = (jint)tc_gen_Mat4_look_at((tc_gen_Mat4_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2);
     return _r;
 }
 
@@ -4612,13 +4722,33 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1look_1at(JNIEnv* 
     return _r;
 }
 
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera_1invalidate(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_Camera_invalidate((tc_gen_Camera_handle)(uintptr_t)self);
+    return _r;
+}
+
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera_1orbit(JNIEnv* env, jclass, jlong self, jdouble a0, jdouble a1, jdouble a2) {
     jint _r = (jint)tc_gen_Camera_orbit((tc_gen_Camera_handle)(uintptr_t)self, (double)a0, (double)a1, (double)a2);
     return _r;
 }
 
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera_1look_1at(JNIEnv* env, jclass, jlong self, jlong a0, jlong a1) {
+    jint _r = (jint)tc_gen_Camera_look_at((tc_gen_Camera_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (void*)(uintptr_t)a1);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera_1basis(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_Camera_basis((tc_gen_Camera_handle)(uintptr_t)self);
+    return _r;
+}
+
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera_1project(JNIEnv* env, jclass, jlong self, jlong a0, jdouble a1, jdouble a2) {
     jint _r = (jint)tc_gen_Camera_project((tc_gen_Camera_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (double)a1, (double)a2);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera_1project_1batch(JNIEnv* env, jclass, jlong self, jlong a0, jlong a1, jdouble a2, jdouble a3, jlong a4) {
+    jint _r = (jint)tc_gen_Camera_project_batch((tc_gen_Camera_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (uint64_t)a1, (double)a2, (double)a3, (void*)(uintptr_t)a4);
     return _r;
 }
 
@@ -4667,71 +4797,6 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1surface3d(JNIEnv*
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1Vec4(JNIEnv* env, jclass, jlong out) {
-    jint _r = (jint)tc_gen_Vec4_Vec4((tc_gen_Vec4_handle*)(uintptr_t)out);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1Vec4_12(JNIEnv* env, jclass, jdouble a0, jdouble a1, jdouble a2, jdouble a3, jlong out) {
-    jint _r = (jint)tc_gen_Vec4_Vec4_2((double)a0, (double)a1, (double)a2, (double)a3, (tc_gen_Vec4_handle*)(uintptr_t)out);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1operator_1(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec4_operator_((tc_gen_Vec4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1operator_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec4_operator__2((tc_gen_Vec4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1operator_1_13(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Vec4_operator__3((tc_gen_Vec4_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1operator_1_14(JNIEnv* env, jclass, jlong self, jdouble a0) {
-    jint _r = (jint)tc_gen_Vec4_operator__4((tc_gen_Vec4_handle)(uintptr_t)self, (double)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1operator_1_15(JNIEnv* env, jclass, jlong self, jdouble a0) {
-    jint _r = (jint)tc_gen_Vec4_operator__5((tc_gen_Vec4_handle)(uintptr_t)self, (double)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1dot(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec4_dot((tc_gen_Vec4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1length(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Vec4_length((tc_gen_Vec4_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1normalized(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Vec4_normalized((tc_gen_Vec4_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Vec4_1operator_1_1(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Vec4_operator__((tc_gen_Vec4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera4_1project(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Camera4_project((tc_gen_Camera4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1focal_1from_1fov_1deg(JNIEnv* env, jclass, jdouble a0) {
-    jint _r = (jint)tc_gen_auto_focal_from_fov_deg((double)a0);
-    return _r;
-}
-
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat5_1Mat5(JNIEnv* env, jclass, jlong out) {
     jint _r = (jint)tc_gen_Mat5_Mat5((tc_gen_Mat5_handle*)(uintptr_t)out);
     return _r;
@@ -4754,6 +4819,11 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat5_1at_12(JNIEnv* env
 
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat5_1transform(JNIEnv* env, jclass, jlong self, jlong a0) {
     jint _r = (jint)tc_gen_Mat5_transform((tc_gen_Mat5_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Mat5_1clip_1h(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Mat5_clip_h((tc_gen_Mat5_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
     return _r;
 }
 
@@ -4804,6 +4874,16 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1rotate_1yw(JNIEnv
 
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1rotate_1zw(JNIEnv* env, jclass, jdouble a0) {
     jint _r = (jint)tc_gen_auto_rotate_zw((double)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Camera4_1project(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_Camera4_project((tc_gen_Camera4_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1focal_1from_1fov_1deg(JNIEnv* env, jclass, jdouble a0) {
+    jint _r = (jint)tc_gen_auto_focal_from_fov_deg((double)a0);
     return _r;
 }
 
@@ -6467,6 +6547,11 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1DonutChart_1to_1scene(J
     return _r;
 }
 
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1GaugeChart_1GaugeChart(JNIEnv* env, jclass, jlong out) {
+    jint _r = (jint)tc_gen_GaugeChart_GaugeChart((tc_gen_GaugeChart_handle*)(uintptr_t)out);
+    return _r;
+}
+
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1GaugeChart_1set_1value(JNIEnv* env, jclass, jlong self, jdouble a0) {
     jint _r = (jint)tc_gen_GaugeChart_set_value((tc_gen_GaugeChart_handle)(uintptr_t)self, (double)a0);
     return _r;
@@ -6574,6 +6659,11 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1PolarLineChart_1draw(JN
 
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1PolarLineChart_1to_1scene(JNIEnv* env, jclass, jlong self, jlong a0, jint a1, jint a2) {
     jint _r = (jint)tc_gen_PolarLineChart_to_scene((tc_gen_PolarLineChart_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (uint32_t)a1, (uint32_t)a2);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1RadarChart_1RadarChart(JNIEnv* env, jclass, jlong out) {
+    jint _r = (jint)tc_gen_RadarChart_RadarChart((tc_gen_RadarChart_handle*)(uintptr_t)out);
     return _r;
 }
 
@@ -7424,131 +7514,6 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1blend(JNIEnv* env
 
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1theme_1by_1name(JNIEnv* env, jclass, jlong a0) {
     jint _r = (jint)tc_gen_auto_theme_by_name((void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_operator_((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_operator__2((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_13(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_UnitOps_operator__3((tc_gen_UnitOps_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_14(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_operator__4((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_15(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_operator__5((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_1(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_operator__((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_operator___2((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1operator_1_1_13(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_operator___3((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1dot(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_UnitOps_dot((tc_gen_UnitOps_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1length(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_UnitOps_length((tc_gen_UnitOps_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1UnitOps_1normalized(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_UnitOps_normalized((tc_gen_UnitOps_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_1Dim_1_1Scalar_1(JNIEnv* env, jclass, jlong out) {
-    jint _r = (jint)tc_gen_Unit_Unit_Dim__Scalar_((tc_gen_Unit_handle*)(uintptr_t)out);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Unit_operator__((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_12(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Unit_operator___2((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1size(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Unit_size((tc_gen_Unit_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_12_1_1type_1parameter_10_10_1(JNIEnv* env, jclass, jlong out) {
-    jint _r = (jint)tc_gen_Unit_Unit_2__type_parameter_0_0_((tc_gen_Unit_handle*)(uintptr_t)out);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_12_1_1type_1parameter_10_10_1_12(JNIEnv* env, jclass, jlong a0, jlong a1, jlong out) {
-    jint _r = (jint)tc_gen_Unit_Unit_2__type_parameter_0_0__2((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (tc_gen_Unit_handle*)(uintptr_t)out);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_13(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Unit_operator___3((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_14(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Unit_operator___4((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1size_12(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Unit_size_2((tc_gen_Unit_handle)(uintptr_t)self);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_13_1_1type_1parameter_10_10_1(JNIEnv* env, jclass, jlong out) {
-    jint _r = (jint)tc_gen_Unit_Unit_3__type_parameter_0_0_((tc_gen_Unit_handle*)(uintptr_t)out);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1Unit_13_1_1type_1parameter_10_10_1_12(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2, jlong out) {
-    jint _r = (jint)tc_gen_Unit_Unit_3__type_parameter_0_0__2((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2, (tc_gen_Unit_handle*)(uintptr_t)out);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_15(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Unit_operator___5((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1operator_1_1_16(JNIEnv* env, jclass, jlong self, jlong a0) {
-    jint _r = (jint)tc_gen_Unit_operator___6((tc_gen_Unit_handle)(uintptr_t)self, (uint64_t)a0);
-    return _r;
-}
-
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1Unit_1size_13(JNIEnv* env, jclass, jlong self) {
-    jint _r = (jint)tc_gen_Unit_size_3((tc_gen_Unit_handle)(uintptr_t)self);
     return _r;
 }
 
@@ -8994,6 +8959,41 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1layout_1force(JNI
 
 JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1render_1knowledge_1graph(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2) {
     jint _r = (jint)tc_gen_auto_render_knowledge_graph((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1ConnectorLayer_1ConnectorLayer(JNIEnv* env, jclass, jlong a0, jint a1, jlong out) {
+    jint _r = (jint)tc_gen_ConnectorLayer_ConnectorLayer((void*)(uintptr_t)a0, (int32_t)a1, (tc_gen_ConnectorLayer_handle*)(uintptr_t)out);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1ConnectorLayer_1_1ConnectorLayer(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_ConnectorLayer__ConnectorLayer((tc_gen_ConnectorLayer_handle)(uintptr_t)self);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1ConnectorLayer_1ConnectorLayer_12(JNIEnv* env, jclass, jlong a0, jlong out) {
+    jint _r = (jint)tc_gen_ConnectorLayer_ConnectorLayer_2((void*)(uintptr_t)a0, (tc_gen_ConnectorLayer_handle*)(uintptr_t)out);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1ConnectorLayer_1operator_1(JNIEnv* env, jclass, jlong self, jlong a0) {
+    jint _r = (jint)tc_gen_ConnectorLayer_operator_((tc_gen_ConnectorLayer_handle)(uintptr_t)self, (void*)(uintptr_t)a0);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1ConnectorLayer_1polyline(JNIEnv* env, jclass, jlong self, jlong a0, jlong a1) {
+    jint _r = (jint)tc_gen_ConnectorLayer_polyline((tc_gen_ConnectorLayer_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (void*)(uintptr_t)a1);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1ConnectorLayer_1segment(JNIEnv* env, jclass, jlong self, jlong a0, jlong a1, jlong a2) {
+    jint _r = (jint)tc_gen_ConnectorLayer_segment((tc_gen_ConnectorLayer_handle)(uintptr_t)self, (void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2);
+    return _r;
+}
+
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1ConnectorLayer_1flush(JNIEnv* env, jclass, jlong self) {
+    jint _r = (jint)tc_gen_ConnectorLayer_flush((tc_gen_ConnectorLayer_handle)(uintptr_t)self);
     return _r;
 }
 
@@ -11408,8 +11408,8 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1compute_1margins(
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1compute_1margins_1for(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2) {
-    jint _r = (jint)tc_gen_auto_compute_margins_for((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1compute_1margins_1for(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2, jlong a3, jlong a4) {
+    jint _r = (jint)tc_gen_auto_compute_margins_for((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2, (void*)(uintptr_t)a3, (void*)(uintptr_t)a4);
     return _r;
 }
 
@@ -11493,13 +11493,13 @@ JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1grid_12(JNI
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1axis_1label(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2, jint a3, jint a4, jlong a5) {
-    jint _r = (jint)tc_gen_auto_draw_axis_label((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2, (int32_t)a3, (int32_t)a4, (void*)(uintptr_t)a5);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1axis_1label(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2, jint a3, jint a4, jlong a5, jlong a6) {
+    jint _r = (jint)tc_gen_auto_draw_axis_label((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2, (int32_t)a3, (int32_t)a4, (void*)(uintptr_t)a5, (uint64_t)a6);
     return _r;
 }
 
-JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1axis_1label_12(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2, jint a3, jint a4, jlong a5) {
-    jint _r = (jint)tc_gen_auto_draw_axis_label_2((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2, (int32_t)a3, (int32_t)a4, (void*)(uintptr_t)a5);
+JNIEXPORT jint JNICALL Java_termchart_Generated_tc_1gen_1auto_1draw_1axis_1label_12(JNIEnv* env, jclass, jlong a0, jlong a1, jlong a2, jint a3, jint a4, jlong a5, jlong a6) {
+    jint _r = (jint)tc_gen_auto_draw_axis_label_2((void*)(uintptr_t)a0, (void*)(uintptr_t)a1, (void*)(uintptr_t)a2, (int32_t)a3, (int32_t)a4, (void*)(uintptr_t)a5, (uint64_t)a6);
     return _r;
 }
 

@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 565 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 675 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -3514,7 +3514,7 @@ using ::termchart::math::smooth_step;
 // ===== include/termchart/math/matrix/linalg.hpp =====
 // math/linalg.hpp —— 稠密小矩阵线性代数 + 向量距离/相似度（行主序、span、无模板）
 //
-// 定位：服务 chart3d/chart4d 的 3D/4D 矩阵与数据拟合的最小公倍集——乘法、求逆、
+// 定位：服务 chart/spatial3d、chart/spatial4d 的 3D/4D 矩阵与数据拟合的最小公倍集——乘法、求逆、
 // 解方程、行列式，以及高维数据用的欧氏距离/余弦相似度。**刻意不做**通用矩阵类型
 // （那属于 Eigen 的生态位）：这里只认 span<const double> + 行主序 n×n，零分配、
 // 零模板、调用方自管缓冲。
@@ -3581,11 +3581,138 @@ namespace termchart::math {
 
 }  // namespace termchart::math
 
+// ===== include/termchart/math/matrix/mat_eigen.hpp =====
+// math/matrix/mat_eigen.hpp —— 实对称矩阵特征分解（循环 Jacobi，header-only）
+//
+// 只做对称情形：图形学里真正需要的只有它（PCA / OBB 轴 / 平面拟合 / 谱分析的低阶版）。
+// 非对称特征值需要复特征向量，属于 Eigen 的生态位，本层不做。
+//
+// 契约：
+//   * 入参 A 为 n×n 行主序 `span<const double>`，长度必须 >= n*n，否则返回 false；
+//   * 出参 eigenvalues 长度 >= n，eigenvectors 长度 >= n*n，**第 k 列**是第 k 个特征向量；
+//   * 特征值不保证有序，需要降序时显式调用 sort_eigen_descending；
+//   * 失败（尺寸不足 / 收敛不了 / NaN）返回 false，且不写出参（8.4 失败不改入参）。
+
+
+namespace termchart::math::matrix {
+
+namespace detail {
+
+// 循环 Jacobi：每轮把所有非对角元轮转着消一遍，非对角 Frobenius 范数足够小即收敛。
+inline bool jacobi_eigen(std::vector<double>& m, std::size_t n, std::vector<double>& v,
+                         double tolerance, int max_sweeps) noexcept {
+    v.assign(n * n, 0.0);
+    for (std::size_t i = 0; i < n; ++i) v[i * n + i] = 1.0;
+
+    for (int sweep = 0; sweep < max_sweeps; ++sweep) {
+        double off = 0.0;
+        double diag = 0.0;
+        for (std::size_t p = 0; p < n; ++p) {
+            diag += m[p * n + p] * m[p * n + p];
+            for (std::size_t q = p + 1; q < n; ++q) off += m[p * n + q] * m[p * n + q];
+        }
+        off = std::sqrt(2.0 * off);
+        if (!std::isfinite(off)) return false;
+        if (off <= tolerance * (std::sqrt(diag) + 1.0)) return true;
+
+        for (std::size_t p = 0; p < n; ++p) {
+            for (std::size_t q = p + 1; q < n; ++q) {
+                const double apq = m[p * n + q];
+                if (apq == 0.0) continue;
+                const double app = m[p * n + p];
+                const double aqq = m[q * n + q];
+                const double theta = (aqq - app) / (2.0 * apq);
+                const double sign = theta >= 0.0 ? 1.0 : -1.0;
+                const double t = sign / (std::abs(theta) + std::sqrt(theta * theta + 1.0));
+                const double c = 1.0 / std::sqrt(t * t + 1.0);
+                const double s = t * c;
+
+                for (std::size_t k = 0; k < n; ++k) {
+                    const double akp = m[k * n + p];
+                    const double akq = m[k * n + q];
+                    m[k * n + p] = c * akp - s * akq;
+                    m[k * n + q] = s * akp + c * akq;
+                }
+                for (std::size_t k = 0; k < n; ++k) {
+                    const double apk = m[p * n + k];
+                    const double aqk = m[q * n + k];
+                    m[p * n + k] = c * apk - s * aqk;
+                    m[q * n + k] = s * apk + c * aqk;
+                }
+                for (std::size_t k = 0; k < n; ++k) {
+                    const double vkp = v[k * n + p];
+                    const double vkq = v[k * n + q];
+                    v[k * n + p] = c * vkp - s * vkq;
+                    v[k * n + q] = s * vkp + c * vkq;
+                }
+            }
+        }
+    }
+    return false;  // max_sweeps 内没收敛
+}
+
+}  // namespace detail
+
+// 对称特征分解。成功返回 true 并写出 values / vectors；失败返回 false 且不写出参。
+inline bool symmetric_eigen(std::span<const double> a, std::size_t n, std::span<double> values,
+                            std::span<double> vectors, int max_sweeps = 60,
+                            double tolerance = 1e-14) noexcept {
+    if (n == 0) return false;
+    if (a.size() < n * n || values.size() < n || vectors.size() < n * n) return false;
+
+    std::vector<double> m(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(n * n));
+    std::vector<double> v;
+    if (!detail::jacobi_eigen(m, n, v, tolerance, max_sweeps)) return false;
+
+    // 对称化对角：旋转后对角元即特征值（数值上下三角可能有 1ulp 差，取均值）。
+    for (std::size_t i = 0; i < n; ++i) {
+        const double upper = m[i * n + i];
+        if (!std::isfinite(upper)) return false;
+        values[i] = upper;
+    }
+    for (std::size_t i = 0; i < n * n; ++i) vectors[i] = v[i];
+
+    // 特征向量的符号规范化：每列首个非零分量为正，保证跨平台同一符号（golden 需要）。
+    for (std::size_t k = 0; k < n; ++k) {
+        for (std::size_t i = 0; i < n; ++i) {
+            const double x = vectors[i * n + k];
+            if (x == 0.0) continue;
+            if (x < 0.0) {
+                for (std::size_t j = 0; j < n; ++j) vectors[j * n + k] = -vectors[j * n + k];
+            }
+            break;
+        }
+    }
+    return true;
+}
+
+// 按特征值降序重排（特征向量列同步）。PCA / OBB 需要"主方向在前"。
+inline void sort_eigen_descending(std::span<double> values, std::span<double> vectors,
+                                  std::size_t n) noexcept {
+    for (std::size_t i = 0; i < n; ++i) {
+        std::size_t best = i;
+        for (std::size_t j = i + 1; j < n; ++j) {
+            if (values[j] > values[best]) best = j;
+        }
+        if (best == i) continue;
+        const double tv = values[i];
+        values[i] = values[best];
+        values[best] = tv;
+        for (std::size_t r = 0; r < n; ++r) {
+            const double t = vectors[r * n + i];
+            vectors[r * n + i] = vectors[r * n + best];
+            vectors[r * n + best] = t;
+        }
+    }
+}
+
+}  // namespace termchart::math::matrix
+
 // ===== include/termchart/math/matrix/matrix.hpp =====
 // math/matrix/matrix.hpp —— 通用定长矩阵（header-only，L1）
 //
 // 行主序 Scalar data[Rows][Cols]；只放线性代数原语，不引入投影/相机语义。
-// 4x4 已有 math3d::Mat4，本模板不替代它；2x2/3x3 从这里取别名。
+// 4x4 已有 math::spatial3d::Mat4，本模板不替代它；2x2/3x3 从这里取别名。
 
 #include <initializer_list>
 
@@ -3744,7 +3871,7 @@ template <class Scalar>
 // math/matrix/mat4.hpp —— 4×4 矩阵（header-only）
 //
 // 只做纯矩阵代数：Mat4 是通用 `Matrix<4, 4, Scalar>` 的别名，行列式与逆用带
-// 部分主元的高斯消元。3D/4D 的变换语义（平移/投影/四元数）在 math3d / math4d（L3），
+// 部分主元的高斯消元。3D/4D 的变换语义（平移/投影/四元数）在 math/spatial3d、math/spatial4d（L1），
 // 本层不能反向依赖它们（math 是 L1），否则 check_layers 直接拦。
 
 
@@ -3835,12 +3962,946 @@ template <class Scalar>
 
 }  // namespace termchart::math::matrix
 
+// ===== include/termchart/math/matrix/matrix_solve.hpp =====
+// math/matrix/matrix_solve.hpp —— LU / Cholesky / QR / 薄 SVD（header-only）
+//
+// 与 math/matrix/linalg.hpp 的分工：linalg 是编译进库的**一次性求解**最小集
+// （multiply / inverse / solve / determinant）；本头补的是拟合与最小二乘需要的
+// **可复用分解**（分解一次、右端项多次）与 SVD。两者不重复实现同一算法：
+// 需要一次性解就调 linalg::solve，需要多次解才在这里分解。
+//
+// 约定（与 linalg 一致）：
+//   * 行主序 span，n×n；尺寸不足返回 false 且不改出参；
+//   * 奇异 / 非正定 / 不收敛 → false（fail-loud，不做静默正则化）；
+//   * 薄 SVD 要求 m >= n（最小二乘的常见形状），否则返回 false。
+
+#include <limits>
+
+namespace termchart::math::matrix {
+
+// ── LU（部分选主元） ──────────────────────────────────────────────────────
+struct LuFactors {
+    std::vector<double> lu;        // 原地存放 L（单位下三角）与 U（上三角）
+    std::vector<std::size_t> perm;  // 行置换：第 i 行来自原始 perm[i] 行
+    std::size_t n = 0;
+    int sign = 1;                  // 置换符号，行列式用
+    bool ok = false;
+};
+
+[[nodiscard]] inline LuFactors lu_decompose(std::span<const double> a, std::size_t n) {
+    LuFactors f;
+    if (n == 0 || a.size() < n * n) return f;
+    f.n = n;
+    f.lu.assign(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(n * n));
+    f.perm.resize(n);
+    for (std::size_t i = 0; i < n; ++i) f.perm[i] = i;
+
+    for (std::size_t k = 0; k < n; ++k) {
+        std::size_t pivot = k;
+        double best = std::abs(f.lu[k * n + k]);
+        for (std::size_t i = k + 1; i < n; ++i) {
+            const double v = std::abs(f.lu[i * n + k]);
+            if (v > best) {
+                best = v;
+                pivot = i;
+            }
+        }
+        if (!(best > 1e-300)) return f;  // 奇异
+        if (pivot != k) {
+            for (std::size_t j = 0; j < n; ++j) std::swap(f.lu[k * n + j], f.lu[pivot * n + j]);
+            std::swap(f.perm[k], f.perm[pivot]);
+            f.sign = -f.sign;
+        }
+        const double akk = f.lu[k * n + k];
+        for (std::size_t i = k + 1; i < n; ++i) {
+            const double factor = f.lu[i * n + k] / akk;
+            f.lu[i * n + k] = factor;
+            if (factor == 0.0) continue;
+            for (std::size_t j = k + 1; j < n; ++j) f.lu[i * n + j] -= factor * f.lu[k * n + j];
+        }
+    }
+    f.ok = true;
+    return f;
+}
+
+[[nodiscard]] inline bool lu_solve(const LuFactors& f, std::span<const double> b, std::span<double> x) {
+    if (!f.ok || b.size() < f.n || x.size() < f.n) return false;
+    const std::size_t n = f.n;
+    std::vector<double> y(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        double acc = b[f.perm[i]];
+        for (std::size_t j = 0; j < i; ++j) acc -= f.lu[i * n + j] * y[j];
+        y[i] = acc;
+    }
+    for (std::size_t ii = n; ii-- > 0;) {
+        double acc = y[ii];
+        for (std::size_t j = ii + 1; j < n; ++j) acc -= f.lu[ii * n + j] * x[j];
+        const double diag = f.lu[ii * n + ii];
+        if (!(std::abs(diag) > 1e-300)) return false;
+        x[ii] = acc / diag;
+    }
+    return true;
+}
+
+[[nodiscard]] inline double lu_determinant(const LuFactors& f) noexcept {
+    if (!f.ok) return 0.0;
+    double det = static_cast<double>(f.sign);
+    for (std::size_t i = 0; i < f.n; ++i) det *= f.lu[i * f.n + i];
+    return det;
+}
+
+// ── Cholesky（SPD） ─────────────────────────────────────────────────────
+[[nodiscard]] inline bool cholesky(std::span<const double> a, std::size_t n, std::span<double> l) {
+    if (n == 0 || a.size() < n * n || l.size() < n * n) return false;
+    for (std::size_t i = 0; i < n * n; ++i) l[i] = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = 0; j <= i; ++j) {
+            double acc = a[i * n + j];
+            for (std::size_t k = 0; k < j; ++k) acc -= l[i * n + k] * l[j * n + k];
+            if (i == j) {
+                if (!(acc > 0.0) || !std::isfinite(acc)) return false;  // 非正定
+                l[i * n + j] = std::sqrt(acc);
+            } else {
+                l[i * n + j] = acc / l[j * n + j];
+            }
+        }
+    }
+    return true;
+}
+
+// 解 A x = b（A 为对称正定，内部现做一次 Cholesky）。
+// 传矩阵而不是传 L，避免调用方拿 A 当 L 传却仍"成功"返回的静默错解。
+[[nodiscard]] inline bool cholesky_solve(std::span<const double> a, std::size_t n,
+                                        std::span<const double> b, std::span<double> x) {
+    if (n == 0 || a.size() < n * n || b.size() < n || x.size() < n) return false;
+    std::vector<double> l(n * n);
+    if (!cholesky(a, n, l)) return false;
+    std::vector<double> y(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        double acc = b[i];
+        for (std::size_t j = 0; j < i; ++j) acc -= l[i * n + j] * y[j];
+        const double d = l[i * n + i];
+        if (d == 0.0) return false;
+        y[i] = acc / d;
+    }
+    for (std::size_t ii = n; ii-- > 0;) {
+        double acc = y[ii];
+        for (std::size_t j = ii + 1; j < n; ++j) acc -= l[j * n + ii] * x[j];
+        const double d = l[ii * n + ii];
+        if (d == 0.0) return false;
+        x[ii] = acc / d;
+    }
+    return true;
+}
+
+// ── Householder QR（m×n，m >= n） ───────────────────────────────────────
+// 输出薄 Q（m×n）与 R（n×n）。A = Q R。
+[[nodiscard]] inline bool qr_householder(std::span<const double> a, std::size_t m, std::size_t n,
+                                        std::span<double> q, std::span<double> r) {
+    if (m == 0 || n == 0 || m < n || a.size() < m * n || q.size() < m * n || r.size() < n * n) {
+        return false;
+    }
+    std::vector<double> w(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(m * n));
+    double amax = 0.0;
+    for (std::size_t i = 0; i < m * n; ++i) amax = std::max(amax, std::abs(a[i]));
+    if (!(amax > 0.0) || !std::isfinite(amax)) return false;
+    const double rank_tol = 1e-13 * amax;
+
+    // 记录每个反射子（v, 2/vᵀv），反射子只作用在行 k..m-1 上。
+    std::vector<std::vector<double>> reflectors;
+    std::vector<double> betas;
+    reflectors.reserve(n);
+    betas.reserve(n);
+
+    for (std::size_t k = 0; k < n; ++k) {
+        double norm = 0.0;
+        for (std::size_t i = k; i < m; ++i) norm += w[i * n + k] * w[i * n + k];
+        norm = std::sqrt(norm);
+        if (!(norm > rank_tol)) return false;  // 秩亏
+        const double alpha = w[k * n + k] >= 0.0 ? -norm : norm;
+        std::vector<double> v(m, 0.0);
+        for (std::size_t i = k; i < m; ++i) v[i] = w[i * n + k];
+        v[k] -= alpha;
+        double vnorm = 0.0;
+        for (std::size_t i = k; i < m; ++i) vnorm += v[i] * v[i];
+        if (!(vnorm > 0.0)) return false;
+        const double beta = 2.0 / vnorm;
+        for (std::size_t j = k; j < n; ++j) {
+            double dot = 0.0;
+            for (std::size_t i = k; i < m; ++i) dot += v[i] * w[i * n + j];
+            const double c = beta * dot;
+            for (std::size_t i = k; i < m; ++i) w[i * n + j] -= c * v[i];
+        }
+        reflectors.push_back(std::move(v));
+        betas.push_back(beta);
+    }
+
+    // Q = H₀ H₁ … Hₙ₋₁ I：反射子是*左乘*到 A 上得到 R 的，所以累积 Q 时要倒序作用。
+    for (std::size_t i = 0; i < m * n; ++i) q[i] = 0.0;
+    for (std::size_t i = 0; i < n; ++i) q[i * n + i] = 1.0;
+    for (std::size_t kk = n; kk-- > 0;) {
+        const std::vector<double>& v = reflectors[kk];
+        const double beta = betas[kk];
+        for (std::size_t j = 0; j < n; ++j) {
+            double dot = 0.0;
+            for (std::size_t i = kk; i < m; ++i) dot += v[i] * q[i * n + j];
+            const double c = beta * dot;
+            for (std::size_t i = kk; i < m; ++i) q[i * n + j] -= c * v[i];
+        }
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = 0; j < n; ++j) r[i * n + j] = i <= j ? w[i * n + j] : 0.0;
+    }
+    return true;
+}
+
+// 最小二乘：min ||A x - b||₂，A 为 m×n（m >= n）。
+[[nodiscard]] inline bool least_squares(std::span<const double> a, std::size_t m, std::size_t n,
+                                        std::span<const double> b, std::span<double> x) {
+    if (m < n || b.size() < m || x.size() < n) return false;
+    std::vector<double> q(m * n);
+    std::vector<double> r(n * n);
+    if (!qr_householder(a, m, n, q, r)) return false;
+    for (std::size_t i = 0; i < n; ++i) {
+        double acc = 0.0;
+        for (std::size_t k = 0; k < m; ++k) acc += q[k * n + i] * b[k];
+        x[i] = acc;
+    }
+    // 回代 R x = Qᵀ b
+    for (std::size_t ii = n; ii-- > 0;) {
+        double acc = x[ii];
+        for (std::size_t j = ii + 1; j < n; ++j) acc -= r[ii * n + j] * x[j];
+        const double d = r[ii * n + ii];
+        if (!(std::abs(d) > 1e-300)) return false;
+        x[ii] = acc / d;
+    }
+    return true;
+}
+
+// ── 薄 SVD（单边 Jacobi） ────────────────────────────────────────────────
+// A = U diag(s) Vᵀ；U 为 m×n，s 长度 n，V 为 n×n。要求 m >= n。
+// 奇异值降序；U 的每列首个非零分量为正（golden 需要确定符号）。
+[[nodiscard]] inline bool thin_svd(std::span<const double> a, std::size_t m, std::size_t n,
+                                   std::span<double> u, std::span<double> s, std::span<double> v,
+                                   int max_sweeps = 60) {
+    if (m == 0 || n == 0 || m < n || a.size() < m * n || u.size() < m * n || s.size() < n ||
+        v.size() < n * n) {
+        return false;
+    }
+    std::vector<double> w(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(m * n));
+    std::vector<double> vv(n * n, 0.0);
+    for (std::size_t i = 0; i < n; ++i) vv[i * n + i] = 1.0;
+    constexpr double eps = std::numeric_limits<double>::epsilon();
+
+    for (int sweep = 0; sweep < max_sweeps; ++sweep) {
+        bool rotated = false;
+        for (std::size_t p = 0; p < n; ++p) {
+            for (std::size_t q = p + 1; q < n; ++q) {
+                double alpha = 0.0;
+                double beta = 0.0;
+                double gamma = 0.0;
+                for (std::size_t i = 0; i < m; ++i) {
+                    const double wp = w[i * n + p];
+                    const double wq = w[i * n + q];
+                    alpha += wp * wp;
+                    beta += wq * wq;
+                    gamma += wp * wq;
+                }
+                if (std::abs(gamma) <= eps * std::sqrt(alpha * beta) || gamma == 0.0) continue;
+                rotated = true;
+                const double zeta = (beta - alpha) / (2.0 * gamma);
+                const double sign = zeta >= 0.0 ? 1.0 : -1.0;
+                const double t = sign / (std::abs(zeta) + std::sqrt(1.0 + zeta * zeta));
+                const double c = 1.0 / std::sqrt(1.0 + t * t);
+                const double sn = c * t;
+                for (std::size_t i = 0; i < m; ++i) {
+                    const double wp = w[i * n + p];
+                    const double wq = w[i * n + q];
+                    w[i * n + p] = c * wp - sn * wq;
+                    w[i * n + q] = sn * wp + c * wq;
+                }
+                for (std::size_t i = 0; i < n; ++i) {
+                    const double vp = vv[i * n + p];
+                    const double vq = vv[i * n + q];
+                    vv[i * n + p] = c * vp - sn * vq;
+                    vv[i * n + q] = sn * vp + c * vq;
+                }
+            }
+        }
+        if (!rotated) break;
+        if (sweep == max_sweeps - 1) return false;
+    }
+
+    // 列范数即奇异值；列归一化即 U。
+    std::vector<double> sv(n);
+    std::vector<std::size_t> order(n);
+    for (std::size_t j = 0; j < n; ++j) {
+        double acc = 0.0;
+        for (std::size_t i = 0; i < m; ++i) acc += w[i * n + j] * w[i * n + j];
+        sv[j] = std::sqrt(acc);
+        order[j] = j;
+    }
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = i + 1; j < n; ++j) {
+            if (sv[order[j]] > sv[order[i]]) std::swap(order[i], order[j]);
+        }
+    }
+    for (std::size_t j = 0; j < n; ++j) {
+        const std::size_t src = order[j];
+        s[j] = sv[src];
+        for (std::size_t i = 0; i < m; ++i) {
+            u[i * n + j] = sv[src] > 0.0 ? w[i * n + src] / sv[src] : 0.0;
+        }
+        for (std::size_t i = 0; i < n; ++i) v[i * n + j] = vv[i * n + src];
+        // 符号规范：U 列首个非零分量为正，V 列同步取反。
+        for (std::size_t i = 0; i < m; ++i) {
+            const double x = u[i * n + j];
+            if (x == 0.0) continue;
+            if (x < 0.0) {
+                for (std::size_t r = 0; r < m; ++r) u[r * n + j] = -u[r * n + j];
+                for (std::size_t r = 0; r < n; ++r) v[r * n + j] = -v[r * n + j];
+            }
+            break;
+        }
+    }
+    return true;
+}
+
+}  // namespace termchart::math::matrix
+
+// ===== include/termchart/math/numeric/optimize.hpp =====
+// math/numeric/optimize.hpp —— 梯度下降 / 共轭梯度 / Levenberg-Marquardt（header-only）
+//
+// 只做本库真正用得上的三种：
+//   * 梯度下降（带回溯线搜索）—— 无约束光滑目标，最简单的一条路；
+//   * 共轭梯度 —— 对称正定系统的迭代解（矩阵只以 matvec 回调出现，不绑存储格式）；
+//   * Levenberg-Marquardt —— 非线性最小二乘（曲线拟合、相机标定、参数反解）。
+//
+// 失败语义：不抛异常。OptResult / LmResult 的 converged 明确区分"收敛"与"跑满轮数"；
+// 线搜索找不到下降步、矩阵奇异、残差出现 NaN 都返回 converged=false 并保留最后可行点。
+
+
+
+namespace termchart::math::numeric {
+
+struct OptResult {
+    std::vector<double> x;
+    double value = 0.0;
+    int iterations = 0;
+    bool converged = false;
+};
+
+namespace detail {
+
+inline double dot_span(std::span<const double> a, std::span<const double> b) noexcept {
+    double acc = 0.0;
+    for (std::size_t i = 0; i < a.size() && i < b.size(); ++i) acc += a[i] * b[i];
+    return acc;
+}
+
+}  // namespace detail
+
+// 梯度下降 + Armijo 回溯线搜索。grad 签名为 void(span<const double> x, span<double> g)。
+template <class F, class G>
+[[nodiscard]] OptResult gradient_descent(F&& f, G&& grad, std::vector<double> x, double tol = 1e-9,
+                                         int max_iter = 1000, double init_step = 1.0) {
+    OptResult r;
+    const std::size_t n = x.size();
+    r.x = std::move(x);
+    if (n == 0) return r;
+
+    std::vector<double> g(n);
+    std::vector<double> trial(n);
+    double value = f(r.x);
+    if (!std::isfinite(value)) return r;
+
+    for (int it = 1; it <= max_iter; ++it) {
+        grad(r.x, g);
+        const double gnorm = std::sqrt(detail::dot_span(g, g));
+        if (!std::isfinite(gnorm)) return r;
+        if (gnorm <= tol) {
+            r.value = value;
+            r.iterations = it - 1;
+            r.converged = true;
+            return r;
+        }
+        double step = init_step;
+        bool accepted = false;
+        for (int halving = 0; halving < 40; ++halving) {
+            for (std::size_t i = 0; i < n; ++i) trial[i] = r.x[i] - step * g[i];
+            const double candidate = f(trial);
+            if (std::isfinite(candidate) &&
+                candidate <= value - 1e-4 * step * detail::dot_span(g, g)) {
+                r.x.swap(trial);
+                value = candidate;
+                accepted = true;
+                break;
+            }
+            step *= 0.5;
+        }
+        if (!accepted) return r;  // 找不到下降步：停在最后可行点
+        r.iterations = it;
+        if (step * gnorm <= tol) {
+            r.value = value;
+            r.converged = true;
+            return r;
+        }
+    }
+    r.value = value;
+    return r;
+}
+
+// 共轭梯度：matvec(x, y) 计算 y = A x，A 对称正定。x 兼作初值/结果。
+template <class MV>
+[[nodiscard]] bool conjugate_gradient(MV&& matvec, std::span<const double> b, std::span<double> x,
+                                      double tol = 1e-10, int max_iter = 1000) {
+    const std::size_t n = b.size();
+    if (n == 0 || x.size() < n) return false;
+    auto& mv = matvec;
+
+    std::vector<double> r(n), p(n), ap(n);
+    mv(x, ap);
+    for (std::size_t i = 0; i < n; ++i) {
+        r[i] = b[i] - ap[i];
+        p[i] = r[i];
+    }
+    double rr = detail::dot_span(r, r);
+    double bnorm = std::sqrt(detail::dot_span(b, b));
+    if (bnorm == 0.0) {
+        for (std::size_t i = 0; i < n; ++i) x[i] = 0.0;
+        return true;
+    }
+    if (std::sqrt(rr) <= tol * bnorm) return true;
+
+    for (int it = 0; it < max_iter; ++it) {
+        mv(p, ap);
+        const double pap = detail::dot_span(p, ap);
+        if (!(std::abs(pap) > 1e-300)) return false;
+        const double alpha = rr / pap;
+        for (std::size_t i = 0; i < n; ++i) {
+            x[i] += alpha * p[i];
+            r[i] -= alpha * ap[i];
+        }
+        const double rr_new = detail::dot_span(r, r);
+        if (std::sqrt(rr_new) <= tol * bnorm) return true;
+        const double beta = rr_new / rr;
+        rr = rr_new;
+        for (std::size_t i = 0; i < n; ++i) p[i] = r[i] + beta * p[i];
+    }
+    return false;
+}
+
+struct LmResult {
+    std::vector<double> params;
+    double cost = 0.0;  // 0.5 * ||r||²
+    int iterations = 0;
+    bool converged = false;
+};
+
+// Levenberg-Marquardt：residual(p, r) 写 m 个残差，jacobian(p, j) 写 m×k 行主序雅可比。
+template <class RF, class JF>
+[[nodiscard]] LmResult levenberg_marquardt(RF&& residual, JF&& jacobian, std::vector<double> params,
+                                           std::size_t residual_count, double tol = 1e-10,
+                                           int max_iter = 100, double lambda0 = 1e-3) {
+    LmResult out;
+    const std::size_t k = params.size();
+    const std::size_t m = residual_count;
+    out.params = std::move(params);
+    if (k == 0 || m < k) return out;
+
+    auto& res = residual;
+    auto& jac = jacobian;
+    std::vector<double> r(m);
+    std::vector<double> j(m * k);
+    std::vector<double> jtj(k * k);
+    std::vector<double> jtr(k);
+    std::vector<double> aug(k * k);
+    std::vector<double> rhs(k);
+    std::vector<double> delta(k);
+    std::vector<double> trial(k);
+    std::vector<double> trial_r(m);
+
+    auto evaluate = [&](const std::vector<double>& p, double& cost) {
+        res(p, r);
+        cost = 0.0;
+        for (std::size_t i = 0; i < m; ++i) {
+            if (!std::isfinite(r[i])) return false;
+            cost += 0.5 * r[i] * r[i];
+        }
+        return true;
+    };
+
+    double cost = 0.0;
+    if (!evaluate(out.params, cost)) return out;
+    double lambda = lambda0;
+
+    for (int it = 1; it <= max_iter; ++it) {
+        jac(out.params, j);
+        bool finite = true;
+        for (std::size_t i = 0; i < m * k; ++i) {
+            if (!std::isfinite(j[i])) finite = false;
+        }
+        if (!finite) break;
+
+        for (std::size_t i = 0; i < k * k; ++i) jtj[i] = 0.0;
+        for (std::size_t i = 0; i < k; ++i) jtr[i] = 0.0;
+        for (std::size_t row = 0; row < m; ++row) {
+            for (std::size_t a = 0; a < k; ++a) {
+                const double ja = j[row * k + a];
+                jtr[a] += ja * r[row];
+                for (std::size_t b = 0; b < k; ++b) jtj[a * k + b] += ja * j[row * k + b];
+            }
+        }
+
+        bool improved = false;
+        for (int attempt = 0; attempt < 20; ++attempt) {
+            aug = jtj;
+            for (std::size_t i = 0; i < k; ++i) aug[i * k + i] += lambda * (jtj[i * k + i] + 1e-12);
+            for (std::size_t i = 0; i < k; ++i) rhs[i] = -jtr[i];
+            const matrix::LuFactors f = matrix::lu_decompose(aug, k);
+            if (!f.ok || !matrix::lu_solve(f, rhs, delta)) {
+                lambda *= 10.0;
+                continue;
+            }
+            for (std::size_t i = 0; i < k; ++i) trial[i] = out.params[i] + delta[i];
+            double trial_cost = 0.0;
+            if (!evaluate(trial, trial_cost)) {
+                lambda *= 10.0;
+                continue;
+            }
+            if (trial_cost < cost) {
+                out.params = trial;
+                cost = trial_cost;
+                lambda = lambda > 1e-12 ? lambda * 0.3 : lambda;
+                improved = true;
+                break;
+            }
+            lambda *= 10.0;
+        }
+        out.iterations = it;
+        if (!improved) break;
+
+        double step_norm = 0.0;
+        for (std::size_t i = 0; i < k; ++i) step_norm += delta[i] * delta[i];
+        if (std::sqrt(step_norm) <= tol * (1.0 + std::sqrt(detail::dot_span(out.params, out.params)))) {
+            out.cost = cost;
+            out.converged = true;
+            return out;
+        }
+    }
+    out.cost = cost;
+    return out;
+}
+
+}  // namespace termchart::math::numeric
+
+// ===== include/termchart/math/numeric/root_finding.hpp =====
+// math/numeric/root_finding.hpp —— 二分 / 牛顿 / 割线 / Brent（header-only）
+//
+// 统一返回 RootResult 而不是裸 double：调用方必须能区分"收敛到根"和"跑了 100 轮
+// 还在乱跳"。失败时 x 里是最后一次迭代点（best effort），converged == false。
+//
+// 失败长什么样（6 条黄金法则之八）：
+//   * 区间法（bisect / brent）：两端同号 → 立即返回 converged=false，iterations=0；
+//   * 导数法（newton）：导数恰为 0 或非有限 → 立即失败；步长把 x 推到 |x|>1e12 视为发散；
+//   * 割线法：两次函数值相等（斜率 0）→ 失败；
+//   * 任何一次函数求值返回 NaN/Inf → 失败。
+
+
+namespace termchart::math::numeric {
+
+struct RootResult {
+    double x = 0.0;
+    double f = 0.0;
+    int iterations = 0;
+    bool converged = false;
+};
+
+namespace detail {
+
+inline bool usable(double v) noexcept { return std::isfinite(v); }
+
+}  // namespace detail
+
+// 二分：要求 f(a)、f(b) 异号。收敛判据取 |f| <= tol 或区间宽度 <= tol。
+template <class F>
+[[nodiscard]] RootResult bisect(F&& f, double a, double b, double tol = 1e-12, int max_iter = 200) {
+    RootResult r;
+    r.x = a;
+    double fa = f(a);
+    double fb = f(b);
+    if (!detail::usable(fa) || !detail::usable(fb)) return r;
+    if (fa == 0.0) {
+        r.f = 0.0;
+        r.converged = true;
+        return r;
+    }
+    if (fb == 0.0) {
+        r.x = b;
+        r.f = 0.0;
+        r.converged = true;
+        return r;
+    }
+    if ((fa > 0.0) == (fb > 0.0)) return r;
+
+    for (int it = 1; it <= max_iter; ++it) {
+        const double mid = 0.5 * (a + b);
+        const double fm = f(mid);
+        r.iterations = it;
+        r.x = mid;
+        r.f = fm;
+        if (!detail::usable(fm)) return r;
+        if (std::abs(fm) <= tol || (b - a) <= tol) {
+            r.converged = true;
+            return r;
+        }
+        if ((fa > 0.0) == (fm > 0.0)) {
+            a = mid;
+            fa = fm;
+        } else {
+            b = mid;
+            fb = fm;
+        }
+    }
+    return r;
+}
+
+// 牛顿法：需要解析导数。步长超过 1e12 或点跑到 1e12 之外视为发散。
+template <class F, class DF>
+[[nodiscard]] RootResult newton(F&& f, DF&& df, double x0, double tol = 1e-12, int max_iter = 100) {
+    RootResult r;
+    r.x = x0;
+    double fx = f(x0);
+    r.f = fx;
+    if (!detail::usable(fx)) return r;
+
+    for (int it = 1; it <= max_iter; ++it) {
+        const double slope = df(r.x);
+        if (!detail::usable(slope) || slope == 0.0) return r;
+        const double step = fx / slope;
+        if (!detail::usable(step)) return r;
+        r.x -= step;
+        if (!detail::usable(r.x) || std::abs(r.x) > 1e12) return r;
+        fx = f(r.x);
+        r.iterations = it;
+        r.f = fx;
+        if (!detail::usable(fx)) return r;
+        if (std::abs(step) <= tol || std::abs(fx) <= tol) {
+            r.converged = true;
+            return r;
+        }
+    }
+    return r;
+}
+
+// 割线法：不需要导数，需要两个初始点。
+template <class F>
+[[nodiscard]] RootResult secant(F&& f, double x0, double x1, double tol = 1e-12, int max_iter = 100) {
+    RootResult r;
+    r.x = x1;
+    double f0 = f(x0);
+    double f1 = f(x1);
+    if (!detail::usable(f0) || !detail::usable(f1)) return r;
+
+    for (int it = 1; it <= max_iter; ++it) {
+        const double denom = f1 - f0;
+        if (denom == 0.0 || !detail::usable(denom)) return r;
+        const double step = f1 * (x1 - x0) / denom;
+        if (!detail::usable(step)) return r;
+        const double x2 = x1 - step;
+        if (!detail::usable(x2) || std::abs(x2) > 1e12) return r;
+        const double f2 = f(x2);
+        r.iterations = it;
+        r.x = x2;
+        r.f = f2;
+        if (!detail::usable(f2)) return r;
+        if (std::abs(step) <= tol || std::abs(f2) <= tol) {
+            r.converged = true;
+            return r;
+        }
+        x0 = x1;
+        f0 = f1;
+        x1 = x2;
+        f1 = f2;
+    }
+    return r;
+}
+
+// Brent：反抛物线 + 割线 + 二分三者保底，是"无导数时的默认实现"（结构文档 5.7）。
+template <class F>
+[[nodiscard]] RootResult brent(F&& f, double a, double b, double tol = 1e-12, int max_iter = 100) {
+    RootResult r;
+    r.x = a;
+    double fa = f(a);
+    double fb = f(b);
+    if (!detail::usable(fa) || !detail::usable(fb)) return r;
+    if (fa == 0.0) {
+        r.converged = true;
+        return r;
+    }
+    if (fb == 0.0) {
+        r.x = b;
+        r.converged = true;
+        return r;
+    }
+    if ((fa > 0.0) == (fb > 0.0)) return r;
+
+    constexpr double eps = std::numeric_limits<double>::epsilon();
+    double c = a;
+    double fc = fa;
+    double d = b - a;
+    double e = d;
+
+    for (int it = 1; it <= max_iter; ++it) {
+        if ((fb > 0.0) == (fc > 0.0)) {
+            c = a;
+            fc = fa;
+            d = b - a;
+            e = d;
+        }
+        if (std::abs(fc) < std::abs(fb)) {
+            a = b;
+            b = c;
+            c = a;
+            fa = fb;
+            fb = fc;
+            fc = fa;
+        }
+        const double tol1 = 2.0 * eps * std::abs(b) + 0.5 * tol;
+        const double xm = 0.5 * (c - b);
+        if (std::abs(xm) <= tol1 || fb == 0.0) {
+            r.x = b;
+            r.f = fb;
+            r.iterations = it;
+            r.converged = true;
+            return r;
+        }
+        if (std::abs(e) >= tol1 && std::abs(fa) > std::abs(fb)) {
+            const double s = fb / fa;
+            double p = 0.0;
+            double q = 0.0;
+            if (a == c) {  // 割线
+                p = 2.0 * xm * s;
+                q = 1.0 - s;
+            } else {  // 反二次插值
+                const double qa = fa / fc;
+                const double rb = fb / fc;
+                p = s * (2.0 * xm * qa * (qa - rb) - (b - a) * (rb - 1.0));
+                q = (qa - 1.0) * (rb - 1.0) * (s - 1.0);
+            }
+            if (p > 0.0) {
+                q = -q;
+            } else {
+                p = -p;
+            }
+            const double limit = 3.0 * xm * q - std::abs(tol1 * q);
+            if (2.0 * p < (limit < std::abs(e * q) ? limit : std::abs(e * q))) {
+                e = d;
+                d = p / q;
+            } else {
+                d = xm;
+                e = d;
+            }
+        } else {
+            d = xm;
+            e = d;
+        }
+        a = b;
+        fa = fb;
+        b += std::abs(d) > tol1 ? d : (xm > 0.0 ? tol1 : -tol1);
+        fb = f(b);
+        r.iterations = it;
+        r.x = b;
+        r.f = fb;
+        if (!detail::usable(fb)) return r;
+    }
+    return r;
+}
+
+}  // namespace termchart::math::numeric
+
+// ===== include/termchart/math/numeric/sparse.hpp =====
+// math/numeric/sparse.hpp —— CSR 稀疏矩阵 + 共轭梯度（header-only）
+//
+// 定位：图布局（Laplacian / 弹簧系统）、泊松式网格平滑这类"每行只有几个非零"的
+// 线性系统。稠密求解在这个规模上是 O(n³)，不可用。
+//
+// 约定：
+//   * 下标一律 uint32（4G 行/列远超本库场景，省一半带宽）；
+//   * from_triplets 会**合并重复项并排序**，结果与输入顺序无关（golden 可复现）；
+//   * CG 要求对称正定；不收敛返回 false，返回时 x 是最后一次迭代值（best effort）。
+
+
+namespace termchart::math::numeric {
+
+struct Triplet {
+    std::uint32_t row = 0;
+    std::uint32_t col = 0;
+    double value = 0.0;
+};
+
+struct CsrMatrix {
+    std::size_t rows = 0;
+    std::size_t cols = 0;
+    std::vector<std::uint32_t> row_ptr;  // 长度 rows + 1
+    std::vector<std::uint32_t> col_idx;
+    std::vector<double> values;
+
+    [[nodiscard]] std::size_t nonzeros() const noexcept { return values.size(); }
+
+    // 由三元组构造：按 (row, col) 排序后合并重复项。
+    [[nodiscard]] static CsrMatrix from_triplets(std::size_t rows, std::size_t cols,
+                                                 std::vector<Triplet> triplets) {
+        CsrMatrix m;
+        if (rows == 0 || cols == 0) return m;
+        for (const Triplet& t : triplets) {
+            if (t.row >= rows || t.col >= cols) return CsrMatrix{};  // 越界 -> 空矩阵
+        }
+        // 计数排序（O(nnz + rows)），再按列号在桶内排序。
+        std::vector<std::uint32_t> counts(rows + 1, 0);
+        for (const Triplet& t : triplets) ++counts[t.row + 1];
+        for (std::size_t i = 0; i < rows; ++i) counts[i + 1] += counts[i];
+
+        m.rows = rows;
+        m.cols = cols;
+        m.row_ptr.assign(counts.begin(), counts.end());
+        m.col_idx.resize(triplets.size());
+        m.values.assign(triplets.size(), 0.0);
+
+        std::vector<std::uint32_t> cursor(counts.begin(), counts.end() - 1);
+        std::vector<std::size_t> source(triplets.size());
+        for (std::size_t i = 0; i < triplets.size(); ++i) {
+            const std::size_t pos = cursor[triplets[i].row]++;
+            source[pos] = i;
+            m.col_idx[pos] = triplets[i].col;
+        }
+        // 桶内按列号稳定排序 + 合并同列。
+        std::vector<std::uint32_t> out_row_ptr(rows + 1, 0);
+        std::vector<std::uint32_t> out_col;
+        std::vector<double> out_val;
+        out_col.reserve(triplets.size());
+        out_val.reserve(triplets.size());
+        for (std::size_t r = 0; r < rows; ++r) {
+            const std::uint32_t begin = m.row_ptr[r];
+            const std::uint32_t end = m.row_ptr[r + 1];
+            std::vector<std::uint32_t> row_cols(m.col_idx.begin() + begin, m.col_idx.begin() + end);
+            std::vector<double> vals;
+            vals.reserve(row_cols.size());
+            for (std::uint32_t k = begin; k < end; ++k) vals.push_back(triplets[source[k]].value);
+            // 插入排序：一行的非零通常很少。
+            for (std::size_t i = 1; i < row_cols.size(); ++i) {
+                const std::uint32_t c = row_cols[i];
+                const double v = vals[i];
+                std::size_t j = i;
+                while (j > 0 && row_cols[j - 1] > c) {
+                    row_cols[j] = row_cols[j - 1];
+                    vals[j] = vals[j - 1];
+                    --j;
+                }
+                row_cols[j] = c;
+                vals[j] = v;
+            }
+            out_row_ptr[r] = static_cast<std::uint32_t>(out_col.size());
+            for (std::size_t i = 0; i < row_cols.size(); ++i) {
+                if (!out_col.empty() && out_col.size() > out_row_ptr[r] && out_col.back() == row_cols[i]) {
+                    out_val.back() += vals[i];
+                } else {
+                    out_col.push_back(row_cols[i]);
+                    out_val.push_back(vals[i]);
+                }
+            }
+        }
+        out_row_ptr[rows] = static_cast<std::uint32_t>(out_col.size());
+        m.row_ptr = std::move(out_row_ptr);
+        m.col_idx = std::move(out_col);
+        m.values = std::move(out_val);
+        return m;
+    }
+
+    [[nodiscard]] std::vector<double> diagonal() const {
+        std::vector<double> d(rows, 0.0);
+        for (std::size_t r = 0; r < rows; ++r) {
+            for (std::uint32_t k = row_ptr[r]; k < row_ptr[r + 1]; ++k) {
+                if (col_idx[k] == r) {
+                    d[r] += values[k];
+                    break;
+                }
+            }
+        }
+        return d;
+    }
+
+    // y = A x（y 必须预先清零或长度 >= rows，本函数会覆盖前 rows 项）。
+    void spmv(std::span<const double> x, std::span<double> y) const {
+        for (std::size_t r = 0; r < rows; ++r) {
+            double acc = 0.0;
+            for (std::uint32_t k = row_ptr[r]; k < row_ptr[r + 1]; ++k) acc += values[k] * x[col_idx[k]];
+            y[r] = acc;
+        }
+    }
+};
+
+// Jacobi 预条件共轭梯度：A x = b，A 对称正定，x 兼作初值。
+[[nodiscard]] inline bool conjugate_gradient(const CsrMatrix& a, std::span<const double> b,
+                                             std::span<double> x, double tol = 1e-10,
+                                             int max_iter = 2000) {
+    const std::size_t n = a.rows;
+    if (n == 0 || b.size() < n || x.size() < n) return false;
+
+    const std::vector<double> diag = a.diagonal();
+    for (std::size_t i = 0; i < n; ++i) {
+        if (!(std::abs(diag[i]) > 1e-300)) return false;  // 对角为 0 无法预条件
+    }
+
+    std::vector<double> r(n), z(n), p(n), ap(n);
+    a.spmv(x, ap);
+    for (std::size_t i = 0; i < n; ++i) r[i] = b[i] - ap[i];
+    double rz = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        z[i] = r[i] / diag[i];
+        p[i] = z[i];
+        rz += r[i] * z[i];
+    }
+    double bnorm = 0.0;
+    for (std::size_t i = 0; i < n; ++i) bnorm += b[i] * b[i];
+    bnorm = std::sqrt(bnorm);
+    if (bnorm == 0.0) {
+        for (std::size_t i = 0; i < n; ++i) x[i] = 0.0;
+        return true;
+    }
+
+    for (int it = 0; it < max_iter; ++it) {
+        a.spmv(p, ap);
+        double pap = 0.0;
+        for (std::size_t i = 0; i < n; ++i) pap += p[i] * ap[i];
+        if (!(std::abs(pap) > 1e-300)) return false;
+        const double alpha = rz / pap;
+        double rnorm = 0.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            x[i] += alpha * p[i];
+            r[i] -= alpha * ap[i];
+            rnorm += r[i] * r[i];
+        }
+        if (std::sqrt(rnorm) <= tol * bnorm) return true;
+        double rz_new = 0.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            z[i] = r[i] / diag[i];
+            rz_new += r[i] * z[i];
+        }
+        const double beta = rz_new / rz;
+        rz = rz_new;
+        for (std::size_t i = 0; i < n; ++i) p[i] = z[i] + beta * p[i];
+    }
+    return false;
+}
+
+}  // namespace termchart::math::numeric
+
 // ===== include/termchart/math/random/random.hpp =====
 // math/random.hpp —— 可复现随机数（header-only）
 //
 // 不依赖 <random> 的全局状态：xorshift64* 单状态 RNG，同 seed 跨平台可复现。
 
-#include <limits>
 
 namespace termchart::math::random {
 
@@ -3889,6 +4950,221 @@ public:
 
 private:
     std::uint64_t state_;
+};
+
+}  // namespace termchart::math::random
+
+// ===== include/termchart/math/random/random_sobol.hpp =====
+// random_sobol.hpp —— 低差异序列（Halton / Sobol），header-only
+
+//
+// 用途：分层抽样、准蒙特卡洛积分、抖动采样。输出的每个坐标都在 [0, 1)。
+//
+// 两个序列的取舍：
+//   - Halton：任意维（本实现到 1024 维），实现简单，但高维且点数大时投影会出现
+//     明显的相关条纹（基越来越接近，radical inverse 的低位相关性上来了）。
+//   - Sobol：维数少（本实现 1–4 维），但低维投影质量远好于 Halton，是 QMC 的默认选择。
+//
+// 方向数**不写表**：4 行的原始多项式参数 (s, a, m) 直接内联，方向数按
+// v_k = v_{k-s} ^ (v_{k-s} >> s) ^ Σ a_j v_{k-j} 在调用时展开。手抄 32×N 的
+// 方向数表是"抄错一个数字半年后才发现"的典型，这里从参数推导，唯一的常量是
+// 4 组已被 Joe & Kuo 表验证过的多项式参数。
+//
+// 失败形态：
+//   - 维度越界（Sobol 超出 4）返回 quiet_NaN，且 sobol_has_dim() 为 false；
+//   - 不做任何异常抛出，也不缓存可变状态（连查表都是函数内计算，线程安全）。
+
+
+namespace termchart::math::random {
+
+// ---------------------------------------------------------------- Halton
+
+/// 第 index 个素数（0 基）。用埃氏筛现算，避免内联一张 1024 项的素数表。
+/// index >= 1024 时返回 0。
+[[nodiscard]] inline std::uint32_t nth_prime(std::size_t index) noexcept {
+    constexpr std::size_t kMaxPrimes = 1024;
+    if (index >= kMaxPrimes) return 0;
+    static const std::array<std::uint32_t, kMaxPrimes> kPrimes = [] {
+        std::array<std::uint32_t, kMaxPrimes> table{};
+        std::size_t found = 0;
+        for (std::uint32_t candidate = 2; found < kMaxPrimes; ++candidate) {
+            bool prime = true;
+            for (std::uint32_t d = 2; d * d <= candidate; ++d) {
+                if (candidate % d == 0) {
+                    prime = false;
+                    break;
+                }
+            }
+            if (prime) table[found++] = candidate;
+        }
+        return table;
+    }();
+    return kPrimes[index];
+}
+
+/// 基 base 下的 radical inverse：index 的 base 进位数字反序放到小数点后。
+[[nodiscard]] inline double radical_inverse(std::uint64_t index, std::uint32_t base) noexcept {
+    if (base < 2) return std::numeric_limits<double>::quiet_NaN();
+    double factor = 1.0 / static_cast<double>(base);
+    double result = 0.0;
+    std::uint64_t i = index;
+    while (i > 0) {
+        result += factor * static_cast<double>(i % base);
+        i /= base;
+        factor /= static_cast<double>(base);
+    }
+    return result;
+}
+
+/// Halton 序列第 index 个点的第 dim 个坐标（dim 1 基，最多 1024 维）。
+[[nodiscard]] inline double halton_coord(std::size_t dim, std::uint64_t index) noexcept {
+    const std::uint32_t base = nth_prime(dim == 0 ? 0 : dim - 1);
+    if (base == 0) return std::numeric_limits<double>::quiet_NaN();
+    return radical_inverse(index, base);
+}
+
+/// Halton 第 index 个点（dim 维，返回长度 dim 的向量）。
+[[nodiscard]] inline std::vector<double> halton_point(std::size_t dim, std::uint64_t index) {
+    std::vector<double> out(dim, 0.0);
+    for (std::size_t d = 0; d < dim; ++d) out[d] = halton_coord(d + 1, index);
+    return out;
+}
+
+/// 连续 count 个 Halton 点（index 从 0 开始）。
+[[nodiscard]] inline std::vector<std::vector<double>> halton_points(std::size_t dim,
+                                                                   std::size_t count) {
+    std::vector<std::vector<double>> out;
+    out.reserve(count);
+    for (std::size_t n = 0; n < count; ++n) out.push_back(halton_point(dim, n));
+    return out;
+}
+
+// ---------------------------------------------------------------- Sobol
+
+/// Joe & Kuo 表的前 4 行：本原多项式次数 s、系数编码 a、初始方向数 m。
+struct SobolParams {
+    std::uint32_t s;
+    std::uint32_t a;
+    std::array<std::uint32_t, 4> m;
+};
+
+/// 只有这 4 行是常量，其余方向数由递推展开。
+inline constexpr std::array<SobolParams, 4> kSobolParams{{
+    {1, 0, {1, 0, 0, 0}},   // 维 1：x + 1
+    {2, 1, {1, 3, 0, 0}},   // 维 2：x² + x + 1
+    {3, 1, {1, 3, 1, 0}},   // 维 3：x³ + x + 1
+    {3, 2, {1, 1, 1, 0}},   // 维 4：x³ + x² + 1
+}};
+
+/// Sobol 支持的最大维数。
+inline constexpr std::size_t kSobolMaxDim = kSobolParams.size();
+
+[[nodiscard]] inline bool sobol_has_dim(std::size_t dim) noexcept {
+    return dim >= 1 && dim <= kSobolMaxDim;
+}
+
+/// 展开某一维的 32 个方向数（v[0] 对应输出的最高二进制位）。
+[[nodiscard]] inline std::array<std::uint32_t, 32> sobol_directions(std::size_t dim) noexcept {
+    std::array<std::uint32_t, 32> v{};
+    if (!sobol_has_dim(dim)) return v;
+    const SobolParams& p = kSobolParams[dim - 1];
+    const std::uint32_t s = p.s;
+    for (std::uint32_t i = 0; i < s; ++i) {
+        v[i] = p.m[i] << (31u - i);
+    }
+    for (std::uint32_t k = s; k < 32; ++k) {
+        std::uint32_t value = v[k - s] ^ (v[k - s] >> s);
+        for (std::uint32_t j = 1; j < s; ++j) {
+            if (((p.a >> (s - 1u - j)) & 1u) != 0) value ^= v[k - j];
+        }
+        v[k] = value;
+    }
+    return v;
+}
+
+/// Sobol 序列第 index 个点的第 dim 个坐标（dim 1 基，1–4 维）。
+/// 闭式：x = ⊕ v_j，j 取 Gray 码 g(index) = index ^ (index >> 1) 的置位位。
+[[nodiscard]] inline double sobol_coord(std::size_t dim, std::uint64_t index) noexcept {
+    if (!sobol_has_dim(dim)) return std::numeric_limits<double>::quiet_NaN();
+    const std::array<std::uint32_t, 32> v = sobol_directions(dim);
+    const std::uint64_t gray = index ^ (index >> 1);
+    std::uint32_t bits = 0;
+    for (std::uint32_t j = 0; j < 32; ++j) {
+        if (((gray >> j) & 1ULL) != 0) bits ^= v[j];
+    }
+    return static_cast<double>(bits) / 4294967296.0;  // 2^32
+}
+
+/// Sobol 第 index 个点（dim 维）。
+[[nodiscard]] inline std::vector<double> sobol_point(std::size_t dim, std::uint64_t index) {
+    std::vector<double> out(dim, 0.0);
+    for (std::size_t d = 0; d < dim; ++d) out[d] = sobol_coord(d + 1, index);
+    return out;
+}
+
+/// 连续 count 个 Sobol 点（index 从 0 开始）。
+[[nodiscard]] inline std::vector<std::vector<double>> sobol_points(std::size_t dim,
+                                                                  std::size_t count) {
+    std::vector<std::vector<double>> out;
+    out.reserve(count);
+    for (std::size_t n = 0; n < count; ++n) out.push_back(sobol_point(dim, n));
+    return out;
+}
+
+// ---------------------------------------------------------------- 顺序推进器
+//
+// 逐点采样时不要每次重算方向数：SobolSequence 缓存 4×32 的方向数表，next() 只做
+// "本次前进的二进制位" 那一次异或，摊还 O(1)。HaltonSequence 同理缓存基。
+
+/// Sobol 顺序推进器。dim 越界时 ok() 为 false，next() 不写任何数据。
+class SobolSequence {
+public:
+    explicit SobolSequence(std::size_t dim) noexcept : dim_(dim) {
+        for (std::size_t d = 0; d < kSobolMaxDim; ++d) {
+            directions_[d] = sobol_directions(d + 1);
+        }
+    }
+
+    [[nodiscard]] bool ok() const noexcept { return sobol_has_dim(dim_); }
+    [[nodiscard]] std::size_t dim() const noexcept { return dim_; }
+    [[nodiscard]] std::uint64_t counter() const noexcept { return counter_; }
+
+    void reset() noexcept {
+        counter_ = 0;
+        current_.fill(0);
+    }
+
+    /// 取下一个点，写入 out[0..dim)。out 太小（< dim）返回 false 且不推进。
+    bool next(std::span<double> out) noexcept {
+        if (!ok() || out.size() < dim_) return false;
+        // 与 Gray 码序列等价的增量更新：n-1 → n 只有 ctz(n) 那一位翻转。
+        const std::uint64_t index = counter_ + 1;
+        const std::uint32_t bit = static_cast<std::uint32_t>(count_trailing_zeros(index));
+        if (bit < 32) {
+            for (std::size_t d = 0; d < dim_; ++d) current_[d] ^= directions_[d][bit];
+        }
+        ++counter_;
+        for (std::size_t d = 0; d < dim_; ++d) {
+            out[d] = static_cast<double>(current_[d]) / 4294967296.0;
+        }
+        return true;
+    }
+
+private:
+    [[nodiscard]] static std::uint32_t count_trailing_zeros(std::uint64_t value) noexcept {
+        if (value == 0) return 64;
+        std::uint32_t count = 0;
+        while ((value & 1ULL) == 0) {
+            value >>= 1;
+            ++count;
+        }
+        return count;
+    }
+
+    std::size_t dim_ = 0;
+    std::uint64_t counter_ = 0;
+    std::array<std::uint32_t, kSobolMaxDim> current_{};
+    std::array<std::array<std::uint32_t, 32>, kSobolMaxDim> directions_{};
 };
 
 }  // namespace termchart::math::random
@@ -3975,6 +5251,100 @@ enum class Easing : std::uint8_t {
 [[nodiscard]] TERMCHART_API double ease(Easing easing, double t) noexcept;
 
 }  // namespace termchart::math
+
+// ===== include/termchart/math/scalar/fixed_point.hpp =====
+// math/scalar/fixed_point.hpp —— 16.16 定点：子像素坐标与深度键（header-only）
+//
+// 为什么需要定点：golden 快照要逐字节比，而浮点本身不保证跨平台（结构文档 8.6）。
+// 判据是"凡是会进 golden 的量，必须是整数或定点"。于是：
+//   * 子像素坐标统一 Q16.16（int32，1.0 == 65536），跨平台逐位一致；
+//   * 深度键归一化到 [0, 65535] 的整数（uint16），深度测试只比整数。
+//
+// 口径：
+//   * 全部 constexpr，不调用 std::lround / std::floor（C++20 里它们非 constexpr），
+//     用"加 0.5 再截断"实现四舍五入（远离零方向）；
+//   * 饱和而非回绕：超出 Q16.16 表示范围的值夹到 int32 端点，不产生 UB；
+//   * NaN 输入按 0 处理（NaN 参与比较全为 false，被 clamp 逻辑自然吞掉）。
+
+
+namespace termchart::math::scalar {
+
+using Fixed16 = std::int32_t;
+
+inline constexpr int kFixedFracBits = 16;
+inline constexpr Fixed16 kFixedOne = static_cast<Fixed16>(1) << kFixedFracBits;  // 65536
+inline constexpr double kFixedScale = 65536.0;
+
+// Q16.16 可精确表示的实数范围（含端点）。
+inline constexpr double kFixedMin = -32768.0;
+inline constexpr double kFixedMax = 32767.9999847412109375;  // INT32_MAX / 65536
+
+// 实数 -> Q16.16（饱和、四舍五入、远离零）。
+[[nodiscard]] constexpr Fixed16 fixed_from_double(double v) noexcept {
+    if (!(v == v)) return 0;                       // NaN
+    if (v <= kFixedMin) return INT32_MIN;
+    if (v >= kFixedMax) return INT32_MAX;
+    const double scaled = v * kFixedScale;
+    return static_cast<Fixed16>(scaled >= 0.0 ? scaled + 0.5 : scaled - 0.5);
+}
+
+[[nodiscard]] constexpr double fixed_to_double(Fixed16 v) noexcept {
+    return static_cast<double>(v) / kFixedScale;
+}
+
+// (a*b) >> 16，用 64 位中间量避免溢出；负值走除法而非右移（右移负数是实现定义行为）。
+[[nodiscard]] constexpr Fixed16 fixed_mul(Fixed16 a, Fixed16 b) noexcept {
+    const std::int64_t product = static_cast<std::int64_t>(a) * static_cast<std::int64_t>(b);
+    const std::int64_t rounded = product + (product >= 0 ? 32768 : -32768);
+    const std::int64_t result = rounded / 65536;
+    if (result > INT32_MAX) return INT32_MAX;
+    if (result < INT32_MIN) return INT32_MIN;
+    return static_cast<Fixed16>(result);
+}
+
+// (a << 16) / b；b == 0 返回 fallback（定点里没有 inf/NaN）。
+[[nodiscard]] constexpr Fixed16 fixed_div(Fixed16 a, Fixed16 b, Fixed16 fallback = 0) noexcept {
+    if (b == 0) return fallback;
+    const std::int64_t result = (static_cast<std::int64_t>(a) * 65536) / static_cast<std::int64_t>(b);
+    if (result > INT32_MAX) return INT32_MAX;
+    if (result < INT32_MIN) return INT32_MIN;
+    return static_cast<Fixed16>(result);
+}
+
+[[nodiscard]] constexpr Fixed16 fixed_lerp(Fixed16 a, Fixed16 b, Fixed16 t) noexcept {
+    return a + fixed_mul(b - a, t);
+}
+
+[[nodiscard]] constexpr Fixed16 fixed_abs(Fixed16 v) noexcept {
+    return v < 0 ? static_cast<Fixed16>(-v) : v;
+}
+
+// ── 深度键 ────────────────────────────────────────────────────────────────
+// NDC 深度 [-1, 1] -> [0, 65535]。越界饱和；结果是整数，深度测试只比整数。
+[[nodiscard]] constexpr std::uint16_t depth_key(double ndc) noexcept {
+    if (!(ndc == ndc)) return 0;                  // NaN
+    double unit = (ndc + 1.0) * 0.5;
+    if (unit <= 0.0) return 0;
+    if (unit >= 1.0) return 65535;
+    const double scaled = unit * 65535.0;
+    return static_cast<std::uint16_t>(scaled + 0.5);
+}
+
+// 已经是 [0,1] 的单位深度（shadow map / depth grid 的归一化值）。
+[[nodiscard]] constexpr std::uint16_t depth_key_unit(double unit_depth) noexcept {
+    if (!(unit_depth == unit_depth)) return 0;
+    if (unit_depth <= 0.0) return 0;
+    if (unit_depth >= 1.0) return 65535;
+    const double scaled = unit_depth * 65535.0;
+    return static_cast<std::uint16_t>(scaled + 0.5);
+}
+
+// 深度键 -> [0,1]。
+[[nodiscard]] constexpr double depth_key_to_unit(std::uint16_t key) noexcept {
+    return static_cast<double>(key) / 65535.0;
+}
+
+}  // namespace termchart::math::scalar
 
 // ===== include/termchart/math/scalar/power.hpp =====
 // power.hpp —— 幂与开立方（header-only，属 cmake/header_only.txt）
@@ -4303,6 +5673,131 @@ inline Rgb lab_to_rgb(double l, double a, double b) noexcept {
 }
 
 }  // namespace termchart::math
+
+// ===== include/termchart/math/scalar/safe_math.hpp =====
+// math/scalar/safe_math.hpp —— 饱和转换、溢出检查、NaN/Inf 扫描、Kahan 求和（header-only）
+//
+// 结构文档 8.1 / 8.2 的统一入口：库内所有"窄化"与"尺寸乘法"都必须走这里，
+// 不许裸 static_cast<double> -> int，也不许 n*m*k 直接相乘。
+//
+// 失败语义（8.4）：不抛异常、不改入参，返回 false 并（可选）给出首个越界下标。
+// 入参扫描一律只读——"失败不改入参"是强异常安全的底线。
+
+
+namespace termchart::math::scalar {
+
+// 坐标量级上限（8.1）：|x| > 1e7 视为错误，避免 float 精度耗尽后静默失真。
+inline constexpr double kMaxCoordinateMagnitude = 1e7;
+
+// 超过这个项数的累加建议用 KahanSum（8.1）。
+inline constexpr std::size_t kKahanThreshold = 1000000;
+
+// ── 饱和窄化 ──────────────────────────────────────────────────────────────
+// 浮点 -> 整型：四舍五入（远离零）后夹到目标类型端点；NaN -> 0。
+// 浮点 -> 浮点：直接转换（范围天然兼容）。
+template <class T>
+[[nodiscard]] constexpr T saturate_cast(double v) noexcept {
+    if constexpr (std::is_integral_v<T>) {
+        if (!(v == v)) return T{};
+        constexpr double lo = static_cast<double>(std::numeric_limits<T>::min());
+        constexpr double hi = static_cast<double>(std::numeric_limits<T>::max());
+        if (v <= lo) return std::numeric_limits<T>::min();
+        if (v >= hi) return std::numeric_limits<T>::max();
+        return static_cast<T>(v >= 0.0 ? v + 0.5 : v - 0.5);
+    } else {
+        return static_cast<T>(v);
+    }
+}
+
+// ── 尺寸算术溢出检查 ──────────────────────────────────────────────────────
+[[nodiscard]] constexpr bool checked_mul(std::size_t a, std::size_t b, std::size_t& out) noexcept {
+    if (a != 0 && b > std::numeric_limits<std::size_t>::max() / a) return false;
+    out = a * b;
+    return true;
+}
+
+[[nodiscard]] constexpr bool checked_add(std::size_t a, std::size_t b, std::size_t& out) noexcept {
+    if (b > std::numeric_limits<std::size_t>::max() - a) return false;
+    out = a + b;
+    return true;
+}
+
+// n 维尺寸乘积；任一维为 0 时乘积为 0（合法），溢出返回 false。
+[[nodiscard]] constexpr bool checked_mul_all(std::span<const std::size_t> dims,
+                                             std::size_t& out) noexcept {
+    std::size_t acc = 1;
+    for (const std::size_t d : dims) {
+        if (!checked_mul(acc, d, acc)) return false;
+    }
+    out = acc;
+    return true;
+}
+
+// ── 有限性 / 量级扫描 ────────────────────────────────────────────────────
+[[nodiscard]] inline bool all_finite(std::span<const double> values) noexcept {
+    for (const double v : values) {
+        if (!std::isfinite(v)) return false;
+    }
+    return true;
+}
+
+// 检出 NaN/Inf 即失败，并给出首个越界下标（不做任何修改）。
+[[nodiscard]] inline bool sanitize(std::span<const double> values,
+                                   std::size_t* first_bad = nullptr) noexcept {
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        if (!std::isfinite(values[i])) {
+            if (first_bad != nullptr) *first_bad = i;
+            return false;
+        }
+    }
+    return true;
+}
+
+// 坐标量级检查：|x| > 1e7 即失败，并给出首个越界下标。
+[[nodiscard]] inline bool within_bounds(std::span<const double> values,
+                                        double bound = kMaxCoordinateMagnitude,
+                                        std::size_t* first_bad = nullptr) noexcept {
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        const double v = values[i];
+        if (!(v >= -bound && v <= bound)) {  // NaN 也落进失败分支
+            if (first_bad != nullptr) *first_bad = i;
+            return false;
+        }
+    }
+    return true;
+}
+
+// 非规格化数在累加前归零（8.1）：它们会拖慢 x86 直到不开 FTZ 就没有 SIMD。
+[[nodiscard]] inline double flush_denormal(double v) noexcept {
+    return std::fpclassify(v) == FP_SUBNORMAL ? 0.0 : v;
+}
+
+// ── Kahan 补偿求和 ──────────────────────────────────────────────────────
+struct KahanSum {
+    double sum = 0.0;
+    double compensation = 0.0;
+
+    constexpr void add(double v) noexcept {
+        const double y = v - compensation;
+        const double t = sum + y;
+        compensation = (t - sum) - y;
+        sum = t;
+    }
+    [[nodiscard]] constexpr double value() const noexcept { return sum; }
+    constexpr void reset() noexcept { sum = 0.0; compensation = 0.0; }
+};
+
+[[nodiscard]] inline double kahan_sum(std::span<const double> values) noexcept {
+    KahanSum acc;
+    for (const double v : values) acc.add(v);
+    return acc.value();
+}
+
+// ── 定点深度键的整数比较（8.6：golden 只比整数） ─────────────────────────
+[[nodiscard]] constexpr bool depth_less(std::uint16_t a, std::uint16_t b) noexcept { return a < b; }
+[[nodiscard]] constexpr bool depth_lequal(std::uint16_t a, std::uint16_t b) noexcept { return a <= b; }
+
+}  // namespace termchart::math::scalar
 
 // ===== include/termchart/math/scalar/scalar_base.hpp =====
 // math/scalar_base.hpp —— 标量数值安全与比较（header-only）
@@ -4666,6 +6161,224 @@ namespace termchart::math {
 
 }  // namespace termchart::math
 
+// ===== include/termchart/math/signal/signal_convolve.hpp =====
+// signal_convolve.hpp —— 卷积 / 相关（1D 直接 + FFT，2D 直接 + 可分离），header-only
+
+//
+// 口径（先钉死，免得和 scipy 对齐时来回返工）：
+//   full:    y[i] = Σ_j x[j] · h[i−j]，长度 n + m − 1，两端零填充；
+//   same:    full 的居中切片，长度 == x.size()，偏移 (m−1)/2；
+//   valid:   y[i] = Σ_j x[i+j] · h[m−1−j]，长度 n − m + 1（m > n 时为空）。
+// 相关 = 与**反转后的核**卷积，单独提供函数只为名字可读，不引入第二套语义。
+//
+// 直接法 vs FFT 的取舍（5.7）：m ≤ 64 走直接法（O(n·m) 但常数极小、无填充开销）；
+// 否则走 FFT（O(N log N)，N 是 next_pow2(n+m−1)）。convolve_fft 不自动降级，
+// 需要"自动选"用 convolve()。
+//
+// 失败形态：输入为空 → 返回空 vector / false；2D 尺寸不匹配 → false 且不写 out。
+
+
+
+namespace termchart::math::signal {
+
+enum class ConvolveMode {
+    full,
+    same,
+    valid,
+};
+
+namespace detail {
+
+/// full 卷积的原始结果（长度 n + m − 1）。
+[[nodiscard]] inline std::vector<double> convolve_full_direct(std::span<const double> x,
+                                                              std::span<const double> h) {
+    const std::size_t n = x.size();
+    const std::size_t m = h.size();
+    if (n == 0 || m == 0) return {};
+    std::vector<double> out(n + m - 1, 0.0);
+    for (std::size_t i = 0; i < n; ++i) {
+        const double xi = x[i];
+        if (xi == 0.0) continue;  // 稀疏信号（补零后的序列）直接跳过
+        for (std::size_t k = 0; k < m; ++k) out[i + k] += xi * h[k];
+    }
+    return out;
+}
+
+/// 把 full 结果按模式切出来。
+[[nodiscard]] inline std::vector<double> slice_mode(std::vector<double> full, std::size_t n,
+                                                    std::size_t m, ConvolveMode mode) {
+    switch (mode) {
+        case ConvolveMode::full:
+            return full;
+        case ConvolveMode::same: {
+            const std::size_t offset = (m - 1) / 2;
+            return std::vector<double>(full.begin() + static_cast<std::ptrdiff_t>(offset),
+                                       full.begin() + static_cast<std::ptrdiff_t>(offset + n));
+        }
+        case ConvolveMode::valid: {
+            if (m > n) return {};
+            const std::size_t len = n - m + 1;
+            return std::vector<double>(full.begin() + static_cast<std::ptrdiff_t>(m - 1),
+                                       full.begin() + static_cast<std::ptrdiff_t>(m - 1 + len));
+        }
+    }
+    return {};
+}
+
+}  // namespace detail
+
+/// 直接法卷积。
+[[nodiscard]] inline std::vector<double> convolve_direct(std::span<const double> x,
+                                                         std::span<const double> h,
+                                                         ConvolveMode mode = ConvolveMode::full) {
+    if (x.empty() || h.empty()) return {};
+    return detail::slice_mode(detail::convolve_full_direct(x, h), x.size(), h.size(), mode);
+}
+
+/// 相关：y[i] = Σ_j x[i+j] · h[j]（核不反转）。等价于与 h 的反转做卷积。
+[[nodiscard]] inline std::vector<double> correlate_direct(std::span<const double> x,
+                                                          std::span<const double> h,
+                                                          ConvolveMode mode = ConvolveMode::full) {
+    if (h.empty()) return {};
+    std::vector<double> reversed(h.rbegin(), h.rend());
+    return convolve_direct(x, reversed, mode);
+}
+
+/// FFT 卷积：零填充到 next_pow2(n + m − 1)，频域相乘后逆变换。
+[[nodiscard]] inline std::vector<double> convolve_fft(std::span<const double> x,
+                                                      std::span<const double> h,
+                                                      ConvolveMode mode = ConvolveMode::full) {
+    const std::size_t n = x.size();
+    const std::size_t m = h.size();
+    if (n == 0 || m == 0) return {};
+    const std::size_t size = math::next_pow2(n + m - 1);
+
+    std::vector<double> ar(size, 0.0), ai(size, 0.0), br(size, 0.0), bi(size, 0.0);
+    for (std::size_t i = 0; i < n; ++i) ar[i] = x[i];
+    for (std::size_t i = 0; i < m; ++i) br[i] = h[i];
+    if (!math::fft(ar, ai, false) || !math::fft(br, bi, false)) return {};
+
+    // 频域相乘（逐点复数乘法）
+    for (std::size_t i = 0; i < size; ++i) {
+        const double real = ar[i] * br[i] - ai[i] * bi[i];
+        const double imag = ar[i] * bi[i] + ai[i] * br[i];
+        ar[i] = real;
+        ai[i] = imag;
+    }
+    if (!math::fft(ar, ai, true)) return {};
+
+    std::vector<double> full(ar.begin(), ar.begin() + static_cast<std::ptrdiff_t>(n + m - 1));
+    return detail::slice_mode(std::move(full), n, m, mode);
+}
+
+/// 按核长度自动选直接法 / FFT（切入点在 m == 64）。
+[[nodiscard]] inline std::vector<double> convolve(std::span<const double> x,
+                                                  std::span<const double> h,
+                                                  ConvolveMode mode = ConvolveMode::full) {
+    constexpr std::size_t kDirectLimit = 64;
+    if (h.size() <= kDirectLimit) return convolve_direct(x, h, mode);
+    return convolve_fft(x, h, mode);
+}
+
+// ---------------------------------------------------------------- 2D
+
+/// 2D 卷积，核锚在中心 ((kr−1)/2, (kc−1)/2) 的坐标取整，边界零填充，输出与输入同尺寸。
+/// 行主序 image/out 都是 rows×cols。
+[[nodiscard]] inline bool convolve2d(std::span<const double> image, std::size_t rows,
+                                     std::size_t cols, std::span<const double> kernel,
+                                     std::size_t kernel_rows, std::size_t kernel_cols,
+                                     std::span<double> out) {
+    if (rows == 0 || cols == 0 || kernel_rows == 0 || kernel_cols == 0) return false;
+    if (image.size() != rows * cols || kernel.size() != kernel_rows * kernel_cols) return false;
+    if (out.size() != rows * cols) return false;
+
+    const std::ptrdiff_t anchor_r = static_cast<std::ptrdiff_t>((kernel_rows - 1) / 2);
+    const std::ptrdiff_t anchor_c = static_cast<std::ptrdiff_t>((kernel_cols - 1) / 2);
+    for (std::size_t r = 0; r < rows; ++r) {
+        for (std::size_t c = 0; c < cols; ++c) {
+            double sum = 0.0;
+            for (std::size_t kr = 0; kr < kernel_rows; ++kr) {
+                const std::ptrdiff_t sr =
+                    static_cast<std::ptrdiff_t>(r) + static_cast<std::ptrdiff_t>(kr) - anchor_r;
+                if (sr < 0 || sr >= static_cast<std::ptrdiff_t>(rows)) continue;
+                const double* row = image.data() + static_cast<std::size_t>(sr) * cols;
+                const double* krow = kernel.data() + kr * kernel_cols;
+                for (std::size_t kc = 0; kc < kernel_cols; ++kc) {
+                    const std::ptrdiff_t sc = static_cast<std::ptrdiff_t>(c) +
+                                              static_cast<std::ptrdiff_t>(kc) - anchor_c;
+                    if (sc < 0 || sc >= static_cast<std::ptrdiff_t>(cols)) continue;
+                    sum += row[static_cast<std::size_t>(sc)] * krow[kc];
+                }
+            }
+            out[r * cols + c] = sum;
+        }
+    }
+    return true;
+}
+
+/// 可分离卷积：先按行（kernel_y，沿行方向）再按列（kernel_x）分两遍。
+/// 代价 O(rows·cols·(kr+kc)) 而不是 O(rows·cols·kr·kc)，高斯模糊必走这条。
+[[nodiscard]] inline bool convolve_separable(std::span<const double> image, std::size_t rows,
+                                             std::size_t cols, std::span<const double> kernel_x,
+                                             std::span<const double> kernel_y,
+                                             std::span<double> out) {
+    if (rows == 0 || cols == 0 || kernel_x.empty() || kernel_y.empty()) return false;
+    if (image.size() != rows * cols || out.size() != rows * cols) return false;
+
+    // 先列方向（kernel_x 作用在列下标上），中间结果仍回写 out
+    std::vector<double> temp(rows * cols, 0.0);
+    const std::ptrdiff_t ax = static_cast<std::ptrdiff_t>((kernel_x.size() - 1) / 2);
+    for (std::size_t r = 0; r < rows; ++r) {
+        for (std::size_t c = 0; c < cols; ++c) {
+            double sum = 0.0;
+            for (std::size_t k = 0; k < kernel_x.size(); ++k) {
+                const std::ptrdiff_t sc = static_cast<std::ptrdiff_t>(c) +
+                                          static_cast<std::ptrdiff_t>(k) - ax;
+                if (sc < 0 || sc >= static_cast<std::ptrdiff_t>(cols)) continue;
+                sum += image[r * cols + static_cast<std::size_t>(sc)] * kernel_x[k];
+            }
+            temp[r * cols + c] = sum;
+        }
+    }
+
+    const std::ptrdiff_t ay = static_cast<std::ptrdiff_t>((kernel_y.size() - 1) / 2);
+    for (std::size_t r = 0; r < rows; ++r) {
+        for (std::size_t c = 0; c < cols; ++c) {
+            double sum = 0.0;
+            for (std::size_t k = 0; k < kernel_y.size(); ++k) {
+                const std::ptrdiff_t sr = static_cast<std::ptrdiff_t>(r) +
+                                          static_cast<std::ptrdiff_t>(k) - ay;
+                if (sr < 0 || sr >= static_cast<std::ptrdiff_t>(rows)) continue;
+                sum += temp[static_cast<std::size_t>(sr) * cols + c] * kernel_y[k];
+            }
+            out[r * cols + c] = sum;
+        }
+    }
+    return true;
+}
+
+/// 归一化一维高斯核（半径 radius，样本点 −radius..radius，长度 2·radius+1）。
+/// 标准化到和为 1，供 convolve_separable 直接使用；sigma <= 0 返回空。
+[[nodiscard]] inline std::vector<double> gaussian_kernel(double sigma, std::size_t radius) {
+    if (!(sigma > 0.0)) return {};
+    const std::size_t size = 2 * radius + 1;
+    std::vector<double> kernel(size, 0.0);
+    double total = 0.0;
+    for (std::size_t i = 0; i < size; ++i) {
+        const double x = static_cast<double>(static_cast<std::ptrdiff_t>(i) -
+                                             static_cast<std::ptrdiff_t>(radius));
+        const double value = std::exp(-(x * x) / (2.0 * sigma * sigma));
+        kernel[i] = value;
+        total += value;
+    }
+    if (total > 0.0) {
+        for (double& value : kernel) value /= total;
+    }
+    return kernel;
+}
+
+}  // namespace termchart::math::signal
+
 // ===== include/termchart/math/signal/signal_deriv_integral.hpp =====
 // math/signal_deriv_integral.hpp —— 离散差分与累加（header-only）
 //
@@ -4707,6 +6420,190 @@ namespace termchart::math::signal {
 
 }  // namespace termchart::math::signal
 
+// ===== include/termchart/math/signal/signal_resample.hpp =====
+// signal_resample.hpp —— 采样率变换（线性 / 三次 / 窗 sinc；有理多相），header-only
+
+//
+// 三条路径，别混用：
+//   1. resample()：固定输出点数，把 [0, n−1] 线性映射到 [0, out_n−1]（**端点对齐**，
+//      这样正弦/斜坡的端点不会因为半个样本的偏移看起来"跑了"）。
+//   2. resample_rational()：L/M 有理倍率，等价于"插零 → 理想低通 → 抽取"，但零样本
+//      不落地，直接按相位算权；每个输出按权重和归一化，保证 DC 精确为 1。
+//   3. decimate()：先低通再抽取，避免降采样把高频折叠进来（直接抽点是错的，别学）。
+//
+// 边界口径统一为**夹持复制**（pos<0 取首样本，pos>n−1 取末样本），不外插、不置零。
+//
+// 失败形态：输入为空 / out_n == 0 → 返回空；up 或 down 为 0 → 返回空；
+// 单样本输入 → 所有输出都等于该样本。
+
+
+namespace termchart::math::signal {
+
+enum class ResampleMethod {
+    nearest,
+    linear,
+    cubic,   ///< Catmull-Rom，4 点支撑
+    sinc,    ///< Lanczos-3 窗 sinc，±4 点
+};
+
+namespace detail {
+
+[[nodiscard]] inline double clamp_index(double pos, std::size_t n) noexcept {
+    const double hi = static_cast<double>(n) - 1.0;
+    return pos < 0.0 ? 0.0 : (pos > hi ? hi : pos);
+}
+
+[[nodiscard]] inline double sample_nearest(std::span<const double> x, double pos) noexcept {
+    const double p = clamp_index(pos, x.size());
+    const std::size_t i = static_cast<std::size_t>(std::lround(p));
+    return x[i];
+}
+
+[[nodiscard]] inline double sample_linear(std::span<const double> x, double pos) noexcept {
+    const double p = clamp_index(pos, x.size());
+    const std::size_t i0 = static_cast<std::size_t>(p);
+    if (i0 + 1 >= x.size()) return x.back();
+    const double t = p - static_cast<double>(i0);
+    return x[i0] * (1.0 - t) + x[i0 + 1] * t;
+}
+
+[[nodiscard]] inline double catmull_rom(double p0, double p1, double p2, double p3,
+                                        double t) noexcept {
+    const double t2 = t * t;
+    const double t3 = t2 * t;
+    return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 +
+                  (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3);
+}
+
+[[nodiscard]] inline double sample_cubic(std::span<const double> x, double pos) noexcept {
+    const double p = clamp_index(pos, x.size());
+    const std::size_t i1 = static_cast<std::size_t>(p);
+    const double t = p - static_cast<double>(i1);
+    const std::size_t n = x.size();
+    auto at = [&](std::ptrdiff_t offset) -> double {
+        const std::ptrdiff_t idx = static_cast<std::ptrdiff_t>(i1) + offset;
+        if (idx < 0) return x.front();
+        if (idx >= static_cast<std::ptrdiff_t>(n)) return x.back();
+        return x[static_cast<std::size_t>(idx)];
+    };
+    return catmull_rom(at(-1), at(0), at(1), at(2), t);
+}
+
+/// Lanczos-3：sinc(t)·sinc(t/3)，支撑 |t|<3，按权重和归一化。
+[[nodiscard]] inline double sample_sinc(std::span<const double> x, double pos) noexcept {
+    const double p = clamp_index(pos, x.size());
+    const std::ptrdiff_t center = static_cast<std::ptrdiff_t>(std::floor(p));
+    constexpr int kHalf = 3;
+    double num = 0.0;
+    double den = 0.0;
+    for (int k = -kHalf + 1; k <= kHalf; ++k) {
+        const std::ptrdiff_t index = center + k;
+        if (index < 0 || index >= static_cast<std::ptrdiff_t>(x.size())) continue;
+        const double t = p - static_cast<double>(index);
+        if (t == 0.0) return x[static_cast<std::size_t>(index)];
+        const double pt = 3.14159265358979323846 * t;
+        const double w = (std::sin(pt) / pt) * (std::sin(pt / 3.0) / (pt / 3.0));
+        num += w * x[static_cast<std::size_t>(index)];
+        den += w;
+    }
+    if (den == 0.0) return sample_linear(x, p);
+    return num / den;
+}
+
+}  // namespace detail
+
+/// 在连续坐标 pos（样本下标，允许小数）处取值，越界夹持。
+[[nodiscard]] inline double sample_at(std::span<const double> x, double pos,
+                                      ResampleMethod method = ResampleMethod::linear) noexcept {
+    if (x.empty()) return 0.0;
+    switch (method) {
+        case ResampleMethod::nearest:
+            return detail::sample_nearest(x, pos);
+        case ResampleMethod::linear:
+            return detail::sample_linear(x, pos);
+        case ResampleMethod::cubic:
+            return detail::sample_cubic(x, pos);
+        case ResampleMethod::sinc:
+            return detail::sample_sinc(x, pos);
+    }
+    return detail::sample_linear(x, pos);
+}
+
+/// 重采样到 out_n 个点，位置按端点对齐映射：pos_i = i·(n−1)/(out_n−1)。
+[[nodiscard]] inline std::vector<double> resample(std::span<const double> in, std::size_t out_n,
+                                                  ResampleMethod method = ResampleMethod::linear) {
+    if (in.empty() || out_n == 0) return {};
+    std::vector<double> out(out_n, 0.0);
+    if (in.size() == 1) {
+        std::fill(out.begin(), out.end(), in.front());
+        return out;
+    }
+    if (out_n == 1) {
+        out[0] = in.front();
+        return out;
+    }
+    const double step = static_cast<double>(in.size() - 1) / static_cast<double>(out_n - 1);
+    for (std::size_t i = 0; i < out_n; ++i) {
+        out[i] = sample_at(in, static_cast<double>(i) * step, method);
+    }
+    return out;
+}
+
+/// 按 L/M 有理倍率重采样（窗 sinc 多相，taps 为每侧低采样率样本数）。
+/// 输出长度 = ceil(n·L/M)。cutoff = min(1/L, 1/M)/2（相对原始采样率），
+/// 传 cutoff > 0 可覆盖（单位同样相对原始采样率，0.5 即奈奎斯特）。
+[[nodiscard]] inline std::vector<double> resample_rational(std::span<const double> in,
+                                                           std::size_t up, std::size_t down,
+                                                           std::size_t taps = 16,
+                                                           double cutoff = 0.0) {
+    if (in.empty() || up == 0 || down == 0 || taps == 0) return {};
+    const std::size_t n = in.size();
+    const std::size_t out_n = (n * up + down - 1) / down;
+
+    const double l = static_cast<double>(up);
+    const double m = static_cast<double>(down);
+    double fc = cutoff > 0.0 ? cutoff : 0.5 * std::min(1.0 / l, 1.0 / m);  // 周期/样本
+    if (fc <= 0.0 || fc >= 0.5) fc = std::min(fc, 0.5 - 1e-12);
+    const double omega = 2.0 * 3.14159265358979323846 * fc;  // 相对低采样率的角频率
+
+    // 低通核定义在**原始采样率**上：h(τ) = 2fc·sinc(2fcτ)·w(τ)，τ 以低采样率样本计。
+    const double half = static_cast<double>(taps);
+    auto kernel_at = [&](double tau) noexcept -> double {
+        if (std::abs(tau) >= half) return 0.0;
+        const double x = omega * tau;  // = 2π fc τ
+        const double sinc = (x == 0.0) ? 1.0 : std::sin(x) / x;
+        const double w = 0.5 + 0.5 * std::cos(3.14159265358979323846 * tau / half);
+        return sinc * w;
+    };
+
+    std::vector<double> out(out_n, 0.0);
+    for (std::size_t j = 0; j < out_n; ++j) {
+        // 输出样本 j 在低采样率坐标下的位置
+        const double center = static_cast<double>(j) * m / l;
+        const std::ptrdiff_t k0 = static_cast<std::ptrdiff_t>(std::ceil(center - half));
+        const std::ptrdiff_t k1 = static_cast<std::ptrdiff_t>(std::floor(center + half));
+        double num = 0.0;
+        double den = 0.0;
+        for (std::ptrdiff_t k = k0; k <= k1; ++k) {
+            if (k < 0 || k >= static_cast<std::ptrdiff_t>(n)) continue;
+            const double w = kernel_at(center - static_cast<double>(k));
+            num += w * in[static_cast<std::size_t>(k)];
+            den += w;
+        }
+        out[j] = (den != 0.0) ? num / den : sample_at(in, center, ResampleMethod::linear);
+    }
+    return out;
+}
+
+/// 整数倍降采样：先窗 sinc 低通（截止 1/(2·factor)），再按 factor 抽点。
+[[nodiscard]] inline std::vector<double> decimate(std::span<const double> in, std::size_t factor,
+                                                  std::size_t taps = 16) {
+    if (factor <= 1) return std::vector<double>(in.begin(), in.end());
+    return resample_rational(in, 1, factor, taps);
+}
+
+}  // namespace termchart::math::signal
+
 // ===== include/termchart/math/signal/signal_window.hpp =====
 // math/signal_window.hpp —— 窗函数（header-only）
 
@@ -4738,6 +6635,726 @@ enum class WindowType : std::uint8_t { Rectangular, Hann, Hamming, Blackman };
 }
 
 }  // namespace termchart::math::signal
+
+// ===== include/termchart/math/spatial3d/atlas.hpp =====
+// atlas.hpp —— 贴图图集打包（header-only）
+//
+// 输入一组矩形尺寸，输出它们在有限宽度图集里的位置。两种算法：
+//   * pack_shelf：按高度降序逐行排（shelf / 层架）。快、可预测，适合尺寸相近的精灵；
+//   * pack_skyline：维护"天际线"折线段，每次找让新矩形顶边最低的位置。
+//     尺寸差异大时比 shelf 省面积，代价是 O(n·段数)。
+//
+// 输出仍是标量/整数几何（图集尺寸 + 矩形列表 + UV 范围），不碰像素。
+// 打包失败（单块超过 max_width/height）时该块的 valid = false，其余照常排 ——
+// 不静默把它塞进画布，让调用方自己决定跳过还是报错。
+
+#include <numeric>
+
+namespace termchart::math::spatial3d {
+
+struct AtlasRect {
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    bool valid = false;
+};
+
+struct AtlasLayout {
+    int width = 0;    // 实际使用宽度（≤ max_width）
+    int height = 0;   // 实际使用高度
+    std::vector<AtlasRect> rects;  // 与输入同序
+    double occupancy = 0.0;        // 已用面积 / (width*height)
+
+    [[nodiscard]] bool all_placed() const noexcept {
+        for (const AtlasRect& r : rects) {
+            if (!r.valid) return false;
+        }
+        return true;
+    }
+};
+
+// 图集矩形 → 归一化 UV 范围 {u0, v0, u1, v1}（v 轴向上：v0 为底部）。
+[[nodiscard]] inline std::array<double, 4> uv_rect(const AtlasRect& rect, int atlas_width,
+                                                   int atlas_height) {
+    if (atlas_width <= 0 || atlas_height <= 0 || !rect.valid) return {0.0, 0.0, 0.0, 0.0};
+    const double w = static_cast<double>(atlas_width);
+    const double h = static_cast<double>(atlas_height);
+    return {static_cast<double>(rect.x) / w,
+            1.0 - static_cast<double>(rect.y + rect.height) / h,
+            static_cast<double>(rect.x + rect.width) / w,
+            1.0 - static_cast<double>(rect.y) / h};
+}
+
+namespace detail {
+
+inline void finish_layout(AtlasLayout& layout, const std::vector<std::array<int, 2>>& sizes) {
+    int used_w = 0;
+    int used_h = 0;
+    double area = 0.0;
+    for (const AtlasRect& r : layout.rects) {
+        if (!r.valid) continue;
+        used_w = std::max(used_w, r.x + r.width);
+        used_h = std::max(used_h, r.y + r.height);
+        area += static_cast<double>(r.width) * static_cast<double>(r.height);
+    }
+    layout.width = used_w;
+    layout.height = used_h;
+    const double total = static_cast<double>(used_w) * static_cast<double>(used_h);
+    layout.occupancy = total > 0.0 ? area / total : 0.0;
+    (void)sizes;
+}
+
+}  // namespace detail
+
+// 层架打包。padding 同时加到矩形右边与下边（用 0 表示紧密贴）。
+inline AtlasLayout pack_shelf(const std::vector<std::array<int, 2>>& sizes, int max_width,
+                              int padding = 0) {
+    AtlasLayout layout;
+    layout.rects.assign(sizes.size(), AtlasRect{});
+    if (sizes.empty() || max_width <= 0) return layout;
+
+    std::vector<std::size_t> order(sizes.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::sort(order.begin(), order.end(), [&sizes](std::size_t a, std::size_t b) {
+        if (sizes[a][1] != sizes[b][1]) return sizes[a][1] > sizes[b][1];  // 高者先
+        return sizes[a][0] > sizes[b][0];
+    });
+
+    int cursor_x = 0;
+    int cursor_y = 0;
+    int shelf_height = 0;
+    for (std::size_t idx : order) {
+        const int w = std::max(0, sizes[idx][0]);
+        const int h = std::max(0, sizes[idx][1]);
+        if (w <= 0 || h <= 0 || w > max_width) continue;
+        if (cursor_x + w > max_width && cursor_x > 0) {
+            cursor_y += shelf_height + padding;
+            cursor_x = 0;
+            shelf_height = 0;
+        }
+        AtlasRect& r = layout.rects[idx];
+        r.x = cursor_x;
+        r.y = cursor_y;
+        r.width = w;
+        r.height = h;
+        r.valid = true;
+        cursor_x += w + padding;
+        shelf_height = std::max(shelf_height, h);
+    }
+    detail::finish_layout(layout, sizes);
+    return layout;
+}
+
+// 天际线打包。max_height 只用于"放不下就放弃该块"的判定，不预分配。
+inline AtlasLayout pack_skyline(const std::vector<std::array<int, 2>>& sizes, int max_width,
+                                int max_height = 1 << 20, int padding = 0) {
+    AtlasLayout layout;
+    layout.rects.assign(sizes.size(), AtlasRect{});
+    if (sizes.empty() || max_width <= 0) return layout;
+
+    // 天际线段：每段 [x, x+width) 的高度 y。
+    struct Segment {
+        int x;
+        int width;
+        int y;
+    };
+    std::vector<Segment> skyline{{0, max_width, 0}};
+
+    std::vector<std::size_t> order(sizes.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::sort(order.begin(), order.end(), [&sizes](std::size_t a, std::size_t b) {
+        const long long area_a = static_cast<long long>(sizes[a][0]) * sizes[a][1];
+        const long long area_b = static_cast<long long>(sizes[b][0]) * sizes[b][1];
+        if (area_a != area_b) return area_a > area_b;  // 大块先放，天际线更平
+        return sizes[a][1] > sizes[b][1];
+    });
+
+    for (std::size_t idx : order) {
+        const int w = std::max(0, sizes[idx][0]);
+        const int h = std::max(0, sizes[idx][1]);
+        if (w <= 0 || h <= 0 || w > max_width) continue;
+
+        int best_x = -1;
+        int best_y = 0;
+        int best_waste = 0;
+        int best_top = 0;
+        for (std::size_t i = 0; i < skyline.size(); ++i) {
+            // 从该段起点向右尝试放下宽度 w。
+            if (skyline[i].x + w > max_width) continue;
+            int y = 0;
+            int remaining = w;
+            std::size_t j = i;
+            while (remaining > 0 && j < skyline.size()) {
+                y = std::max(y, skyline[j].y);
+                remaining -= skyline[j].width;
+                ++j;
+            }
+            if (remaining > 0) continue;
+            const int top = y + h;
+            if (top > max_height) continue;
+            const int waste = top - skyline[i].y;
+            if (best_x < 0 || top < best_top || (top == best_top && waste < best_waste)) {
+                best_x = skyline[i].x;
+                best_y = y;
+                best_top = top;
+                best_waste = waste;
+            }
+        }
+        if (best_x < 0) continue;
+
+        AtlasRect& r = layout.rects[idx];
+        r.x = best_x;
+        r.y = best_y;
+        r.width = w;
+        r.height = h;
+        r.valid = true;
+
+        // 更新天际线：把 [best_x, best_x+w) 抬到 best_y+h，再与相邻同高段合并。
+        const int raised = best_y + h + padding;
+        std::vector<Segment> next;
+        next.reserve(skyline.size() + 2);
+        const int end_x = std::min(max_width, best_x + w + padding);
+        for (const Segment& seg : skyline) {
+            const int seg_end = seg.x + seg.width;
+            if (seg_end <= best_x || seg.x >= end_x) {
+                next.push_back(seg);
+                continue;
+            }
+            if (seg.x < best_x) next.push_back(Segment{seg.x, best_x - seg.x, seg.y});
+            if (seg_end > end_x) next.push_back(Segment{end_x, seg_end - end_x, seg.y});
+        }
+        next.push_back(Segment{best_x, end_x - best_x, raised});
+        std::sort(next.begin(), next.end(),
+                  [](const Segment& a, const Segment& b) { return a.x < b.x; });
+        // 合并同高相邻段。
+        std::vector<Segment> merged;
+        merged.reserve(next.size());
+        for (const Segment& seg : next) {
+            if (seg.width <= 0) continue;
+            if (!merged.empty() && merged.back().y == seg.y &&
+                merged.back().x + merged.back().width == seg.x) {
+                merged.back().width += seg.width;
+            } else {
+                merged.push_back(seg);
+            }
+        }
+        skyline = std::move(merged);
+    }
+    detail::finish_layout(layout, sizes);
+    return layout;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/depth_grid.hpp =====
+// depth_grid.hpp —— 标量深度缓冲（header-only）
+//
+// 只存深度，不存像素：深度测试的比较方式与写入策略由调用方指定。三种模式里
+// `test_only` 是影子贴图的"光照可见性查询"用的 —— 只问"这个深度能不能过测试"，
+// 不改缓冲。
+//
+// 用 double 而不是 float：深度精度直接决定终端里隐藏线的抖动，而 3.9 的隐藏线
+// 判定要跟浮点容差打交道，double 让容差可以稳定取到 1e-9 量级而不被量化噪声淹没。
+
+
+namespace termchart::math::spatial3d {
+
+enum class DepthCompare { less, less_equal, greater, greater_equal, always };
+
+namespace detail {
+
+inline bool depth_passes(DepthCompare cmp, double incoming, double stored) noexcept {
+    switch (cmp) {
+        case DepthCompare::less:
+            return incoming < stored;
+        case DepthCompare::less_equal:
+            return incoming <= stored;
+        case DepthCompare::greater:
+            return incoming > stored;
+        case DepthCompare::greater_equal:
+            return incoming >= stored;
+        case DepthCompare::always:
+            return true;
+    }
+    return false;
+}
+
+}  // namespace detail
+
+struct DepthGrid {
+    int width = 0;
+    int height = 0;
+    std::vector<double> depth;  // w*h，行主序
+
+    DepthGrid() = default;
+
+    DepthGrid(int w, int h, double initial)
+        : width(w), height(h),
+          depth(static_cast<std::size_t>(std::max(0, w)) * static_cast<std::size_t>(std::max(0, h)),
+                initial) {}
+
+    // 清空成初始值：近平面用 -∞（深度越小越近）或 +∞（深度越大越近）由调用方给。
+    void clear(double initial = std::numeric_limits<double>::infinity()) {
+        std::fill(depth.begin(), depth.end(), initial);
+    }
+
+    void resize(int w, int h, double initial = std::numeric_limits<double>::infinity()) {
+        width = std::max(0, w);
+        height = std::max(0, h);
+        depth.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), initial);
+    }
+
+    [[nodiscard]] bool contains(int x, int y) const noexcept {
+        return x >= 0 && y >= 0 && x < width && y < height;
+    }
+
+    [[nodiscard]] std::size_t index(int x, int y) const noexcept {
+        return static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+               static_cast<std::size_t>(x);
+    }
+
+    [[nodiscard]] double at(int x, int y) const {
+        if (!contains(x, y)) return std::numeric_limits<double>::infinity();
+        return depth[index(x, y)];
+    }
+
+    // 只读测试：不改缓冲。
+    [[nodiscard]] bool test(int x, int y, double value,
+                            DepthCompare cmp = DepthCompare::less) const {
+        if (!contains(x, y)) return false;
+        return detail::depth_passes(cmp, value, depth[index(x, y)]);
+    }
+
+    // 测试 + 写入，返回是否写入（"全通过"语义，不做 alpha 混合）。
+    bool write(int x, int y, double value, DepthCompare cmp = DepthCompare::less) {
+        if (!contains(x, y)) return false;
+        double& slot = depth[index(x, y)];
+        if (!detail::depth_passes(cmp, value, slot)) return false;
+        slot = value;
+        return true;
+    }
+
+    // 无条件写（多边形偏移等需要"后写覆盖"的场合）。
+    void set(int x, int y, double value) {
+        if (contains(x, y)) depth[index(x, y)] = value;
+    }
+
+    [[nodiscard]] double min_depth() const {
+        double m = std::numeric_limits<double>::infinity();
+        for (double v : depth) m = std::fmin(m, v);
+        return m;
+    }
+
+    [[nodiscard]] double max_depth() const {
+        double m = -std::numeric_limits<double>::infinity();
+        for (double v : depth) m = std::fmax(m, v);
+        return m;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/polygon_offset.hpp =====
+// polygon_offset.hpp —— 深度偏移（header-only）
+//
+// 解决"线和面共面打架"（z-fighting）：把线往观察者方向推一点，或按斜率放大偏移量。
+//
+// 斜率缩放偏移的物理意义：同样 1 个单位法向偏移，在几乎侧对摄像机的面上，
+// 沿深度方向的投影会被放大 1/|cos θ| 倍，固定偏移不够用。因此
+//   offset = factor · max(|dz/dx|, |dz/dy|) + units · 深度量化步长
+// factor 与 units 都由调用方给，本文件只做算术 —— 不猜"合适的值"。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct PolygonOffset {
+    double factor = 0.0;  // 斜率缩放系数
+    double units = 0.0;   // 常量项（按深度单位）
+
+    [[nodiscard]] bool is_zero() const noexcept { return factor == 0.0 && units == 0.0; }
+};
+
+// 用屏幕空间深度梯度直接算偏移量（一次采样，不做邻域扫描）。
+[[nodiscard]] inline double slope_scaled_offset(const PolygonOffset& offset, double dz_dx, double dz_dy,
+                                                double depth_scale = 1.0) {
+    const double slope = std::fmax(std::fabs(dz_dx), std::fabs(dz_dy));
+    return offset.factor * slope + offset.units * depth_scale;
+}
+
+// 从已光栅化的深度网格取该点梯度（中心差分，边界退化为单侧）。
+// `sign` 取 +1 时偏移量沿"更远"方向，-1 时沿"更近"方向；远近约定由 DepthCompare 决定，
+// 本函数只按 sign 乘，不猜测。
+[[nodiscard]] inline double local_depth_slope(const DepthGrid& grid, int x, int y, int sign = 1) {
+    if (!grid.contains(x, y)) return 0.0;
+    const int xl = std::max(0, x - 1);
+    const int xr = std::min(grid.width - 1, x + 1);
+    const int yt = std::max(0, y - 1);
+    const int yb = std::min(grid.height - 1, y + 1);
+
+    double dzdx = 0.0;
+    double dzdy = 0.0;
+    if (xr > xl) {
+        const double a = grid.at(xl, y);
+        const double b = grid.at(xr, y);
+        if (std::isfinite(a) && std::isfinite(b)) dzdx = (b - a) / static_cast<double>(xr - xl);
+    }
+    if (yb > yt) {
+        const double a = grid.at(x, yt);
+        const double b = grid.at(x, yb);
+        if (std::isfinite(a) && std::isfinite(b)) dzdy = (b - a) / static_cast<double>(yb - yt);
+    }
+    const double s = static_cast<double>(sign);
+    return s * std::fmax(std::fabs(dzdx), std::fabs(dzdy));
+}
+
+// 线框偏移：把整条线的每个采样点朝观察者推 offset。
+// `depth` 数组与 `points` 一一对应，原地修改，返回实际用到的（含斜率项的）最大偏移。
+inline double offset_polyline_depth(DepthGrid& grid, const std::vector<int>& xs,
+                                    const std::vector<int>& ys, std::vector<double>& depth,
+                                    const PolygonOffset& offset, int sign = 1) {
+    if (xs.size() != depth.size() || ys.size() != depth.size()) return 0.0;
+    double applied = 0.0;
+    for (std::size_t i = 0; i < depth.size(); ++i) {
+        const double slope = local_depth_slope(grid, xs[i], ys[i], sign);
+        const double delta = slope_scaled_offset(offset, slope, 0.0, 1.0);
+        depth[i] += delta;
+        applied = std::fmax(applied, std::fabs(delta));
+    }
+    return applied;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/quadtree.hpp =====
+// quadtree.hpp —— 二维四叉树：点聚合与矩形查询（header-only）
+//
+// 与 chart 层的聚合桶不同：这里只吃"二维点 + 权重"，输出"哪些点落在矩形里、
+// 某区域的总权重/极值"，不涉及任何图表语义（热力图/等值线加速都复用它）。
+
+
+namespace termchart::math::spatial3d {
+
+struct Point2 {
+    double x = 0.0;
+    double y = 0.0;
+};
+
+struct Rect2 {
+    double min_x = 0.0;
+    double min_y = 0.0;
+    double max_x = 0.0;
+    double max_y = 0.0;
+
+    [[nodiscard]] bool contains(const Point2& p) const noexcept {
+        return p.x >= min_x && p.x <= max_x && p.y >= min_y && p.y <= max_y;
+    }
+
+    [[nodiscard]] bool overlaps(const Rect2& o) const noexcept {
+        return !(o.min_x > max_x || o.max_x < min_x || o.min_y > max_y || o.max_y < min_y);
+    }
+
+    [[nodiscard]] Rect2 quadrant(int q) const noexcept {
+        const double mx = (min_x + max_x) * 0.5;
+        const double my = (min_y + max_y) * 0.5;
+        if (q == 0) return {min_x, min_y, mx, my};
+        if (q == 1) return {mx, min_y, max_x, my};
+        if (q == 2) return {min_x, my, mx, max_y};
+        return {mx, my, max_x, max_y};
+    }
+};
+
+class QuadTree {
+public:
+    static constexpr std::uint32_t kLeafCapacity = 8;
+    static constexpr int kMaxDepth = 12;
+    static constexpr std::uint32_t kNone = 0xffffffffu;
+
+    struct Aggregate {
+        std::size_t count = 0;
+        double sum_weight = 0.0;
+        double min_weight = 0.0;
+        double max_weight = 0.0;
+    };
+
+    // weights 为空或长度不符时全部按 1.0。
+    void build(std::span<const Point2> points, std::span<const double> weights = {}) {
+        points_.assign(points.begin(), points.end());
+        weights_.assign(points_.size(), 1.0);
+        if (weights.size() == points_.size()) weights_.assign(weights.begin(), weights.end());
+        index_.resize(points_.size());
+        for (std::uint32_t i = 0; i < index_.size(); ++i) index_[i] = i;
+        nodes_.clear();
+        if (points_.empty()) return;
+        Rect2 b{points_[0].x, points_[0].y, points_[0].x, points_[0].y};
+        for (const Point2& p : points_) {
+            b.min_x = std::fmin(b.min_x, p.x);
+            b.min_y = std::fmin(b.min_y, p.y);
+            b.max_x = std::fmax(b.max_x, p.x);
+            b.max_y = std::fmax(b.max_y, p.y);
+        }
+        // 零面积给余量，否则象限中点与点重合、永不细分。
+        if (b.max_x - b.min_x < 1e-12) b.max_x = b.min_x + 1.0;
+        if (b.max_y - b.min_y < 1e-12) b.max_y = b.min_y + 1.0;
+        build_node(b, 0, static_cast<std::uint32_t>(index_.size()), 0);
+    }
+
+    [[nodiscard]] bool empty() const noexcept { return points_.empty(); }
+    [[nodiscard]] const std::vector<Point2>& points() const noexcept { return points_; }
+
+    void query(const Rect2& rect, std::vector<std::uint32_t>& out) const {
+        if (!nodes_.empty()) query_node(0, rect, out);
+    }
+
+    [[nodiscard]] Aggregate aggregate(const Rect2& rect) const {
+        Aggregate agg;
+        std::vector<std::uint32_t> hits;
+        query(rect, hits);
+        bool first = true;
+        for (std::uint32_t idx : hits) {
+            const double w = weights_[idx];
+            agg.sum_weight += w;
+            agg.min_weight = first ? w : std::fmin(agg.min_weight, w);
+            agg.max_weight = first ? w : std::fmax(agg.max_weight, w);
+            first = false;
+        }
+        agg.count = hits.size();
+        return agg;
+    }
+
+private:
+    struct Node {
+        Rect2 bounds{};
+        std::uint32_t begin = 0;
+        std::uint32_t end = 0;
+        std::array<std::uint32_t, 4> child{kNone, kNone, kNone, kNone};
+    };
+
+    void build_node(const Rect2& bounds, std::uint32_t begin, std::uint32_t end, int depth) {
+        const auto node_index = static_cast<std::uint32_t>(nodes_.size());
+        nodes_.push_back(Node{bounds, begin, end, {kNone, kNone, kNone, kNone}});
+        if (end - begin <= kLeafCapacity || depth >= kMaxDepth) return;
+
+        std::array<std::vector<std::uint32_t>, 4> buckets;
+        for (std::uint32_t i = begin; i < end; ++i) {
+            const Point2& p = points_[index_[i]];
+            const std::size_t q = static_cast<std::size_t>((p.x >= (bounds.min_x + bounds.max_x) * 0.5 ? 1 : 0) +
+                                                           (p.y >= (bounds.min_y + bounds.max_y) * 0.5 ? 2 : 0));
+            buckets[q].push_back(index_[i]);
+        }
+        int non_empty = 0;
+        for (const auto& b : buckets) non_empty += b.empty() ? 0 : 1;
+        if (non_empty <= 1) return;  // 全挤在一个象限：再分无收益
+
+        std::uint32_t cursor = begin;
+        for (const auto& b : buckets) {
+            for (std::uint32_t v : b) index_[cursor++] = v;
+        }
+        cursor = begin;
+        for (std::size_t q = 0; q < 4; ++q) {
+            const auto count = static_cast<std::uint32_t>(buckets[q].size());
+            if (count == 0) continue;
+            const auto child = static_cast<std::uint32_t>(nodes_.size());
+            build_node(bounds.quadrant(static_cast<int>(q)), cursor, cursor + count, depth + 1);
+            nodes_[node_index].child[q] = child;
+            cursor += count;
+        }
+    }
+
+    void query_node(std::uint32_t node_index, const Rect2& rect, std::vector<std::uint32_t>& out) const {
+        const Node& node = nodes_[node_index];
+        if (!node.bounds.overlaps(rect)) return;
+        bool is_leaf = true;
+        for (std::uint32_t c : node.child) is_leaf = is_leaf && c == kNone;
+        if (is_leaf) {
+            for (std::uint32_t i = node.begin; i < node.end; ++i) {
+                const std::uint32_t pi = index_[i];
+                if (rect.contains(points_[pi])) out.push_back(pi);
+            }
+            return;
+        }
+        for (std::uint32_t c : node.child) {
+            if (c != kNone) query_node(c, rect, out);
+        }
+    }
+
+    std::vector<Point2> points_;
+    std::vector<double> weights_;
+    std::vector<std::uint32_t> index_;
+    std::vector<Node> nodes_;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/texture.hpp =====
+// texture.hpp —— 标量贴图采样（header-only）
+//
+// 3.8 的贴图是**标量场**：一张 double 网格 + 采样方式。不给 RGB —— 颜色属于
+// core::Rgb / color 层，这里只提供"采一个数"的算术。上层要三通道就调三次或自己封装。
+//
+// 覆盖：最近邻 / 双线性 / 三线性（mip 链），clamp / repeat / mirror 三种环绕，
+// 以及按屏幕空间导数选 mip 层（避免远处闪烁）。
+
+
+namespace termchart::math::spatial3d {
+
+enum class WrapMode { clamp, repeat, mirror };
+
+// 非拥有的只读视图：调用方保证 data 在采样期有效且长度为 width*height。
+struct TextureView {
+    const double* data = nullptr;
+    int width = 0;
+    int height = 0;
+
+    [[nodiscard]] bool valid() const noexcept {
+        return data != nullptr && width > 0 && height > 0;
+    }
+
+    [[nodiscard]] double texel(int x, int y) const noexcept {
+        return data[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+                    static_cast<std::size_t>(x)];
+    }
+};
+
+namespace detail {
+
+// 归一化坐标 → 格坐标。返回 [0, size) 内的实数（双线性用）。
+inline double wrap_coord(double t, WrapMode mode, int size) {
+    const double s = static_cast<double>(size);
+    switch (mode) {
+        case WrapMode::clamp:
+            return std::clamp(t, 0.0, s);
+        case WrapMode::repeat: {
+            double r = t - std::floor(t / s) * s;
+            if (r < 0.0) r += s;
+            return r;
+        }
+        case WrapMode::mirror: {
+            const double period = 2.0 * s;
+            double r = t - std::floor(t / period) * period;
+            if (r < 0.0) r += period;
+            return (r > s) ? (period - r) : r;
+        }
+    }
+    return t;
+}
+
+inline int clamp_index(int i, int size) { return std::clamp(i, 0, size - 1); }
+
+}  // namespace detail
+
+// 最近邻：u,v ∈ [0,1] 归一化。
+[[nodiscard]] inline double sample_nearest(const TextureView& tex, double u, double v,
+                                           WrapMode mode = WrapMode::clamp) {
+    if (!tex.valid()) return 0.0;
+    const double x = detail::wrap_coord(u * static_cast<double>(tex.width) - 0.5, mode, tex.width);
+    const double y = detail::wrap_coord(v * static_cast<double>(tex.height) - 0.5, mode, tex.height);
+    const int ix = detail::clamp_index(static_cast<int>(std::floor(x + 0.5)), tex.width);
+    const int iy = detail::clamp_index(static_cast<int>(std::floor(y + 0.5)), tex.height);
+    return tex.texel(ix, iy);
+}
+
+// 双线性：边缘按 wrap 模式取邻格，避免 clamp 下的"边缘拖尾"。
+[[nodiscard]] inline double sample_bilinear(const TextureView& tex, double u, double v,
+                                            WrapMode mode = WrapMode::clamp) {
+    if (!tex.valid()) return 0.0;
+    const double x = detail::wrap_coord(u * static_cast<double>(tex.width) - 0.5, mode, tex.width);
+    const double y = detail::wrap_coord(v * static_cast<double>(tex.height) - 0.5, mode, tex.height);
+    const double fx = x - std::floor(x);
+    const double fy = y - std::floor(y);
+    const int x0 = detail::clamp_index(static_cast<int>(std::floor(x)), tex.width);
+    const int y0 = detail::clamp_index(static_cast<int>(std::floor(y)), tex.height);
+    const int x1 = detail::clamp_index(static_cast<int>(std::floor(x)) + 1, tex.width);
+    const int y1 = detail::clamp_index(static_cast<int>(std::floor(y)) + 1, tex.height);
+    const double v00 = tex.texel(x0, y0);
+    const double v10 = tex.texel(x1, y0);
+    const double v01 = tex.texel(x0, y1);
+    const double v11 = tex.texel(x1, y1);
+    const double bottom = v00 + (v10 - v00) * fx;
+    const double top = v01 + (v11 - v01) * fx;
+    return bottom + (top - bottom) * fy;
+}
+
+// mip 链：level 0 为原图，逐级 2×2 平均；奇数尺寸向下取整（(n+1)/2 向上更稳，
+// 这里取 max(1, n/2) 以保持与常见实现的层数一致）。
+struct MipChain {
+    std::vector<std::vector<double>> levels;
+    std::vector<int> widths;
+    std::vector<int> heights;
+
+    [[nodiscard]] std::size_t level_count() const noexcept { return levels.size(); }
+
+    [[nodiscard]] TextureView view(std::size_t level) const {
+        if (level >= levels.size()) return {};
+        return TextureView{levels[level].data(), widths[level], heights[level]};
+    }
+};
+
+inline MipChain build_mip_chain(const double* data, int width, int height) {
+    MipChain chain;
+    if (data == nullptr || width <= 0 || height <= 0) return chain;
+    chain.levels.emplace_back(data, data + static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+    chain.widths.push_back(width);
+    chain.heights.push_back(height);
+
+    while (chain.widths.back() > 1 || chain.heights.back() > 1) {
+        const int pw = chain.widths.back();
+        const int ph = chain.heights.back();
+        const int nw = std::max(1, pw / 2);
+        const int nh = std::max(1, ph / 2);
+        const std::vector<double>& prev = chain.levels.back();
+        std::vector<double> next(static_cast<std::size_t>(nw) * static_cast<std::size_t>(nh), 0.0);
+        for (int y = 0; y < nh; ++y) {
+            for (int x = 0; x < nw; ++x) {
+                const int sx0 = std::min(pw - 1, x * 2);
+                const int sy0 = std::min(ph - 1, y * 2);
+                const int sx1 = std::min(pw - 1, x * 2 + 1);
+                const int sy1 = std::min(ph - 1, y * 2 + 1);
+                const auto at = [&prev, pw](int xx, int yy) {
+                    return prev[static_cast<std::size_t>(yy) * static_cast<std::size_t>(pw) +
+                                static_cast<std::size_t>(xx)];
+                };
+                next[static_cast<std::size_t>(y) * static_cast<std::size_t>(nw) +
+                     static_cast<std::size_t>(x)] =
+                    0.25 * (at(sx0, sy0) + at(sx1, sy0) + at(sx0, sy1) + at(sx1, sy1));
+            }
+        }
+        chain.levels.push_back(std::move(next));
+        chain.widths.push_back(nw);
+        chain.heights.push_back(nh);
+    }
+    return chain;
+}
+
+// 三线性：在 level 与 level+1 之间线性混合（双线性各采一次）。
+[[nodiscard]] inline double sample_trilinear(const MipChain& chain, double u, double v, double lod,
+                                             WrapMode mode = WrapMode::repeat) {
+    if (chain.levels.empty()) return 0.0;
+    const double max_lod = static_cast<double>(chain.level_count() - 1);
+    const double clamped = std::clamp(lod, 0.0, max_lod);
+    const int l0 = static_cast<int>(std::floor(clamped));
+    const int l1 = std::min(l0 + 1, static_cast<int>(chain.level_count()) - 1);
+    const double frac = clamped - static_cast<double>(l0);
+    const double a = sample_bilinear(chain.view(static_cast<std::size_t>(l0)), u, v, mode);
+    if (l1 == l0 || frac <= 0.0) return a;
+    const double b = sample_bilinear(chain.view(static_cast<std::size_t>(l1)), u, v, mode);
+    return a + (b - a) * frac;
+}
+
+// 按屏幕空间 UV 导数选 mip 层：LOD = log2(单像素覆盖的贴图格数)。
+[[nodiscard]] inline double select_lod(double du_dx, double dv_dx, double du_dy, double dv_dy,
+                                       int base_width, int base_height) {
+    const double dx =
+        std::hypot(du_dx * static_cast<double>(base_width), dv_dx * static_cast<double>(base_height));
+    const double dy =
+        std::hypot(du_dy * static_cast<double>(base_width), dv_dy * static_cast<double>(base_height));
+    const double footprint = std::fmax(dx, dy);
+    if (!(footprint > 1e-12)) return 0.0;
+    return std::fmax(0.0, std::log2(footprint));
+}
+
+}  // namespace termchart::math::spatial3d
 
 // ===== include/termchart/math/stats/stats.hpp =====
 // math/stats.hpp —— 描述统计（header-only）
@@ -5259,6 +7876,185 @@ struct Histogram {
 }
 
 }  // namespace termchart::math::stats
+
+// ===== include/termchart/math/strided_span.hpp =====
+// math/strided_span.hpp —— 跨层数据边界的唯一形态：指针 + 维长 + 步长（header-only）
+//
+// 为什么需要它：上层（data(4)）支持 strides 与广播，切片视图（隔列、转置、广播行）
+// 没有连续内存可指。硬转 std::span 只能内部拷贝，"零拷贝"变成"静默拷贝"；但"非连续
+// 就一律拷贝"同样错——一份 10^7 元素的体数据拷贝就是 80 MB，比它造成的 cache miss 更贵。
+//
+// 因此本类只描述视图，不做任何决定；由调用方按两个判定分档（结构文档 5.9）：
+//   * contiguous()      —— 全连续，可零成本转 std::span；
+//   * unit_innermost()  —— 最内层 stride == 1，外层算基址、内层原生指针递增（可向量化）。
+//
+// 约定：
+//   * strides 可为负（翻转视图）或 0（广播）。任何写入语义都必须先拒绝 stride == 0：
+//     同一元素被多次引用，写谁是不确定的。
+//   * 本类**不**延长底层数组寿命；生命周期由调用方保证（结构文档 8.7）。
+//   * 不做边界检查（debug 断言除外），热循环里的下标由调用方保证。
+
+#include <cassert>
+
+namespace termchart::math {
+
+// ── materialize 分档阈值（结构文档 5.9 要求给数字，不给感觉） ─────────────────
+//
+// 拷贝预算：8 MB 与"输入体积的 1.5 倍"取大者。低于预算且算子重（每元素运算数
+// 超过 kMaterializeOpsThreshold）时才值得先压平成连续缓冲。
+inline constexpr std::size_t kMaterializeBudgetBytes = std::size_t{8} << 20;
+inline constexpr double kMaterializeVolumeFactor = 1.5;
+inline constexpr double kMaterializeOpsThreshold = 20.0;
+
+// 是否该先 materialize：bytes 在预算内，且每元素运算数超过阈值。
+[[nodiscard]] constexpr bool should_materialize(std::size_t bytes,
+                                                double ops_per_element) noexcept {
+    const double volume = static_cast<double>(bytes) * kMaterializeVolumeFactor;
+    const double budget = volume > static_cast<double>(kMaterializeBudgetBytes)
+                              ? volume
+                              : static_cast<double>(kMaterializeBudgetBytes);
+    return static_cast<double>(bytes) < budget && ops_per_element > kMaterializeOpsThreshold;
+}
+
+// materialize() 的返回：调用方负责把 bytes 记账进 notes["copied_bytes"]（结构文档 5.9）。
+template <class T>
+struct Materialized {
+    std::vector<T> buffer;
+    std::size_t bytes = 0;
+};
+
+// 任意秩、任意步长、可为 const 的视图。Rank 必须 >= 1。
+template <class T, std::size_t Rank = 2>
+class StridedSpan {
+    static_assert(Rank >= 1, "StridedSpan 至少一维");
+
+public:
+    using element_type = T;
+    using value_type = std::remove_cv_t<T>;
+    using shape_type = std::array<std::size_t, Rank>;
+    using stride_type = std::ptrdiff_t;
+    static constexpr std::size_t rank = Rank;
+
+    constexpr StridedSpan() noexcept = default;
+
+    constexpr StridedSpan(T* data, const shape_type& shape, const std::array<stride_type, Rank>& strides) noexcept
+        : data_(data), shape_(shape), strides_(strides) {}
+
+    // 连续视图：按行主序自行推导步长。
+    [[nodiscard]] static constexpr StridedSpan contiguous_view(T* data, const shape_type& shape) noexcept {
+        std::array<stride_type, Rank> strides{};
+        stride_type acc = 1;
+        for (std::size_t i = Rank; i-- > 0;) {
+            strides[i] = acc;
+            acc *= static_cast<stride_type>(shape[i]);
+        }
+        return StridedSpan(data, shape, strides);
+    }
+
+    // 由连续 span 构造：尺寸由调用方按 Rank 给定（一维可省略）。
+    [[nodiscard]] static constexpr StridedSpan from_span(std::span<T> s) noexcept {
+        static_assert(Rank == 1, "只有一维视图可以直接由 span 推导");
+        return contiguous_view(s.data(), shape_type{s.size()});
+    }
+
+    [[nodiscard]] constexpr T* data() const noexcept { return data_; }
+    [[nodiscard]] constexpr const shape_type& shape() const noexcept { return shape_; }
+    [[nodiscard]] constexpr const std::array<stride_type, Rank>& strides() const noexcept { return strides_; }
+    [[nodiscard]] constexpr std::size_t shape(std::size_t axis) const noexcept { return shape_[axis]; }
+    [[nodiscard]] constexpr stride_type stride(std::size_t axis) const noexcept { return strides_[axis]; }
+
+    [[nodiscard]] constexpr std::size_t size() const noexcept {
+        std::size_t n = 1;
+        for (std::size_t i = 0; i < Rank; ++i) n *= shape_[i];
+        return n;
+    }
+    [[nodiscard]] constexpr std::size_t bytes() const noexcept { return size() * sizeof(value_type); }
+    [[nodiscard]] constexpr bool empty() const noexcept { return data_ == nullptr || size() == 0; }
+
+    // 全连续：步长恰为行主序紧凑打包。此时 as_span() 零成本。
+    [[nodiscard]] constexpr bool contiguous() const noexcept {
+        stride_type acc = 1;
+        for (std::size_t i = Rank; i-- > 0;) {
+            if (strides_[i] != acc) return false;
+            acc *= static_cast<stride_type>(shape_[i]);
+        }
+        return true;
+    }
+
+    // 最内层步长 == 1：热循环可以按原生指针递增（编译器可向量化）。
+    [[nodiscard]] constexpr bool unit_innermost() const noexcept { return strides_[Rank - 1] == 1; }
+
+    // 含 stride == 0：同一元素被多次引用。只读算子可跑，写入必须拒绝。
+    [[nodiscard]] constexpr bool broadcast() const noexcept {
+        for (std::size_t i = 0; i < Rank; ++i) {
+            if (strides_[i] == 0) return true;
+        }
+        return false;
+    }
+
+    // 下标 -> 线性偏移（以元素为单位，可为负）。
+    template <class... Idx>
+        requires(sizeof...(Idx) == Rank)
+    [[nodiscard]] constexpr stride_type offset(Idx... idx) const noexcept {
+        const std::size_t ii[Rank] = {static_cast<std::size_t>(idx)...};
+        stride_type off = 0;
+        for (std::size_t i = 0; i < Rank; ++i) {
+            assert(ii[i] < shape_[i]);
+            off += static_cast<stride_type>(ii[i]) * strides_[i];
+        }
+        return off;
+    }
+
+    template <class... Idx>
+        requires(sizeof...(Idx) == Rank)
+    [[nodiscard]] constexpr T& at(Idx... idx) const noexcept {
+        return data_[offset(idx...)];
+    }
+
+    // 按行主序遍历全部元素；fn 收到 T&。广播视图会重复访问同一元素（只读算子才可用）。
+    template <class Fn>
+    constexpr void for_each(Fn&& fn) const {
+        for (std::size_t i = 0; i < size(); ++i) {
+            std::size_t rem = i;
+            stride_type off = 0;
+            for (std::size_t axis = Rank; axis-- > 0;) {
+                const std::size_t coord = shape_[axis] == 0 ? 0 : rem % shape_[axis];
+                rem = shape_[axis] == 0 ? 0 : rem / shape_[axis];
+                off += static_cast<stride_type>(coord) * strides_[axis];
+            }
+            fn(data_[off]);
+        }
+    }
+
+    // 只有在 contiguous() 为真时才允许；否则返回空 span（调用方应先判定）。
+    [[nodiscard]] constexpr std::span<T> as_span() const noexcept {
+        return contiguous() ? std::span<T>(data_, size()) : std::span<T>{};
+    }
+
+    // 显式压平：算法硬要求连续（FFT / 卷积 / 重采样 / 等值面）时使用，并按 5.9 记账。
+    [[nodiscard]] Materialized<value_type> materialize() const {
+        Materialized<value_type> out;
+        out.buffer.resize(size());
+        std::size_t w = 0;
+        for_each([&out, &w](const T& v) { out.buffer[w++] = static_cast<value_type>(v); });
+        out.bytes = out.buffer.size() * sizeof(value_type);
+        return out;
+    }
+
+private:
+    T* data_ = nullptr;
+    shape_type shape_{};
+    std::array<stride_type, Rank> strides_{};
+};
+
+// 便捷工厂：从连续 buff 造 rank 视图（尺寸由调用方给，不做长度校验）。
+template <class T, std::size_t Rank>
+[[nodiscard]] constexpr StridedSpan<T, Rank> make_strided_span(
+    T* data, const std::array<std::size_t, Rank>& shape) noexcept {
+    return StridedSpan<T, Rank>::contiguous_view(data, shape);
+}
+
+}  // namespace termchart::math
 
 // ===== include/termchart/math/vec/unit.hpp =====
 // math/vec/unit.hpp —— 唯一向量模板 Unit<Dim, Scalar>（策略 A，L1）
@@ -6044,6 +8840,1209 @@ struct Mesh {
 
 }  // namespace termchart::math::mesh
 
+// ===== include/termchart/math/mesh/mesh_io.hpp =====
+// mesh_io.hpp —— 网格文件解析（OBJ / PLY / STL）与 OBJ 写出，header-only
+
+//
+// 输入一律是"整块字节"（std::string_view），不碰文件系统、不引 <fstream>：
+// 读文件是调用方的事，库只负责把字节变成 Mesh。这样同一套解析器既能读磁盘，
+// 也能读网络响应、内嵌资源和测试夹具。
+//
+// 支持范围（刻意收窄，超范围显式报错而不是猜）：
+//   - OBJ：v / f（多边形扇形三角化）、负索引（相对当前顶点数）、# 注释、其余指令忽略；
+//     vt / vn / 材质组不保留。
+//   - PLY：format ascii 与 binary_little_endian，顶点含 float/double x/y/z，
+//     面为 property list uchar int vertex_indices；其它属性按类型跳过。
+//     binary_big_endian 不支持（返回错误）。
+//   - STL：ASCII 与 binary 自动识别（先试二进制：文件长度 == 84 + 50·count 即判二进制）。
+//     三角汤，顶点不焊接——需要拓扑就先 weld_vertices（见 mesh_repair.hpp）。
+//
+// 失败形态：返回 MeshLoad，error 为空即成功；解析中途失败返回已读到的部分网格 + 错误串。
+
+#include <cstdlib>
+#include <string>
+
+
+namespace termchart::math::mesh {
+
+struct MeshLoad {
+    Mesh mesh;
+    std::string error;
+
+    [[nodiscard]] bool ok() const noexcept { return error.empty(); }
+};
+
+namespace detail {
+
+/// 逐 token 扫描器（OBJ / ASCII PLY 共用）。所有读取失败都只置位失败标记。
+class TokenReader {
+public:
+    explicit TokenReader(std::string_view text) noexcept : text_(text) {}
+
+    [[nodiscard]] bool eof() const noexcept { return pos_ >= text_.size(); }
+
+    void skip_spaces() noexcept {
+        while (pos_ < text_.size() &&
+               (text_[pos_] == ' ' || text_[pos_] == '\t' || text_[pos_] == '\r' ||
+                text_[pos_] == '\n' || text_[pos_] == ',')) {
+            ++pos_;
+        }
+    }
+
+    void skip_line() noexcept {
+        while (pos_ < text_.size() && text_[pos_] != '\n') ++pos_;
+        if (pos_ < text_.size()) ++pos_;
+    }
+
+    [[nodiscard]] std::string_view token() noexcept {
+        skip_spaces();
+        const std::size_t begin = pos_;
+        while (pos_ < text_.size() && text_[pos_] != ' ' && text_[pos_] != '\t' &&
+               text_[pos_] != '\r' && text_[pos_] != '\n') {
+            ++pos_;
+        }
+        return text_.substr(begin, pos_ - begin);
+    }
+
+    /// 行内 token：只跳过空格/制表/逗号，遇到换行立即返回空串且**不跨行消费**。
+    /// 用于"行尾不定长"的列表（如 OBJ 的 `f a b c ...`）——用 token() 会把下一行的
+    /// 关键字当成列表元素吞掉，导致每隔一行丢一个面。
+    [[nodiscard]] std::string_view token_on_line() noexcept {
+        while (pos_ < text_.size() && (text_[pos_] == ' ' || text_[pos_] == '\t' ||
+                                       text_[pos_] == '\r' || text_[pos_] == ',')) {
+            ++pos_;
+        }
+        if (pos_ >= text_.size() || text_[pos_] == '\n') return {};
+        const std::size_t begin = pos_;
+        while (pos_ < text_.size() && text_[pos_] != ' ' && text_[pos_] != '\t' &&
+               text_[pos_] != '\r' && text_[pos_] != '\n') {
+            ++pos_;
+        }
+        return text_.substr(begin, pos_ - begin);
+    }
+
+    [[nodiscard]] std::string_view rest_of_line() noexcept {
+        skip_spaces();
+        const std::size_t begin = pos_;
+        while (pos_ < text_.size() && text_[pos_] != '\n') ++pos_;
+        return text_.substr(begin, pos_ - begin);
+    }
+
+    [[nodiscard]] bool read_double(double& out) noexcept {
+        const std::string_view t = token();
+        if (t.empty()) return false;
+        // 不抛异常：strtod 需要 C 串，自己走 std::from_chars 不行（浮点支持看实现），
+        // 用 strtod + 临时缓冲，长度受 token 限制，开销可忽略。
+        std::string buffer(t);
+        char* end = nullptr;
+        const double value = std::strtod(buffer.c_str(), &end);
+        if (end == buffer.c_str()) return false;
+        out = value;
+        return true;
+    }
+
+    [[nodiscard]] bool read_int(long& out) noexcept {
+        const std::string_view t = token();
+        if (t.empty()) return false;
+        std::size_t i = 0;
+        bool negative = false;
+        if (t[0] == '+' || t[0] == '-') {
+            negative = t[0] == '-';
+            i = 1;
+        }
+        if (i >= t.size()) return false;
+        long value = 0;
+        for (; i < t.size(); ++i) {
+            if (t[i] < '0' || t[i] > '9') return false;
+            value = value * 10 + (t[i] - '0');
+        }
+        out = negative ? -value : value;
+        return true;
+    }
+
+    /// 跳过当前行剩余内容。
+    void consume_line() noexcept { skip_line(); }
+
+    void set_position(std::size_t pos) noexcept { pos_ = pos; }
+    [[nodiscard]] std::size_t position() const noexcept { return pos_; }
+
+private:
+    std::string_view text_;
+    std::size_t pos_ = 0;
+};
+
+[[nodiscard]] inline std::uint32_t read_u32_le(const unsigned char* p) noexcept {
+    return static_cast<std::uint32_t>(p[0]) | (static_cast<std::uint32_t>(p[1]) << 8) |
+           (static_cast<std::uint32_t>(p[2]) << 16) | (static_cast<std::uint32_t>(p[3]) << 24);
+}
+
+[[nodiscard]] inline float read_f32_le(const unsigned char* p) noexcept {
+    const std::uint32_t bits = read_u32_le(p);
+    float value = 0.0f;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
+/// 三角化一个面：indices 至少 3 个，扇形拆分。
+inline void append_fan(std::vector<std::uint32_t>& out,
+                       const std::vector<std::uint32_t>& indices) {
+    for (std::size_t i = 1; i + 1 < indices.size(); ++i) {
+        out.push_back(indices[0]);
+        out.push_back(indices[i]);
+        out.push_back(indices[i + 1]);
+    }
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------- OBJ
+
+[[nodiscard]] inline MeshLoad load_obj(std::string_view text) {
+    MeshLoad load;
+    detail::TokenReader reader(text);
+    std::vector<std::uint32_t> face_indices;
+
+    while (!reader.eof()) {
+        const std::string_view keyword = reader.token();
+        if (keyword.empty()) {
+            if (reader.eof()) break;
+            continue;
+        }
+        if (keyword[0] == '#') {
+            reader.skip_line();
+            continue;
+        }
+        if (keyword == "v") {
+            double x = 0.0, y = 0.0, z = 0.0;
+            if (!reader.read_double(x) || !reader.read_double(y) || !reader.read_double(z)) {
+                load.error = "OBJ: 顶点行缺少坐标";
+                return load;
+            }
+            load.mesh.vertices.push_back({x, y, z});
+            reader.skip_line();
+            continue;
+        }
+        if (keyword == "f") {
+            face_indices.clear();
+            const std::size_t vertex_count = load.mesh.vertices.size();
+            while (true) {
+                const std::string_view element = reader.token_on_line();
+                if (element.empty()) break;
+                // 只取第一个 '/' 之前的部分（v/vt/vn → v）
+                const std::size_t slash = element.find('/');
+                const std::string_view index_text =
+                    slash == std::string_view::npos ? element : element.substr(0, slash);
+                if (index_text.empty()) break;
+                std::size_t i = 0;
+                bool negative = false;
+                if (index_text[0] == '+' || index_text[0] == '-') {
+                    negative = index_text[0] == '-';
+                    i = 1;
+                }
+                long value = 0;
+                bool digits = false;
+                for (; i < index_text.size(); ++i) {
+                    if (index_text[i] < '0' || index_text[i] > '9') {
+                        digits = false;
+                        break;
+                    }
+                    value = value * 10 + (index_text[i] - '0');
+                    digits = true;
+                }
+                if (!digits) break;
+                if (negative) value = static_cast<long>(vertex_count) + value;  // -1 = 当前最后一个
+                else value -= 1;                                                // OBJ 是 1 基
+                if (value < 0 || static_cast<std::size_t>(value) >= vertex_count) {
+                    load.error = "OBJ: 面索引越界";
+                    return load;
+                }
+                face_indices.push_back(static_cast<std::uint32_t>(value));
+            }
+            if (face_indices.size() >= 3) detail::append_fan(load.mesh.indices, face_indices);
+            continue;
+        }
+        reader.skip_line();
+    }
+    return load;
+}
+
+[[nodiscard]] inline std::string write_obj(const Mesh& mesh) {
+    std::string out;
+    out.reserve(mesh.vertices.size() * 32 + mesh.indices.size() * 8);
+    for (const auto& v : mesh.vertices) {
+        out += "v ";
+        out += std::to_string(v[0]);
+        out += ' ';
+        out += std::to_string(v[1]);
+        out += ' ';
+        out += std::to_string(v[2]);
+        out += '\n';
+    }
+    for (std::size_t f = 0; f + 2 < mesh.indices.size(); f += 3) {
+        out += "f ";
+        out += std::to_string(mesh.indices[f] + 1);
+        out += ' ';
+        out += std::to_string(mesh.indices[f + 1] + 1);
+        out += ' ';
+        out += std::to_string(mesh.indices[f + 2] + 1);
+        out += '\n';
+    }
+    return out;
+}
+
+// ---------------------------------------------------------------- PLY
+
+[[nodiscard]] inline MeshLoad load_ply(std::string_view text) {
+    MeshLoad load;
+    enum class Format { ascii, binary_le, unsupported } format = Format::unsupported;
+
+    struct Property {
+        std::string name;
+        std::string type;       // char/uchar/short/ushort/int/uint/float/double
+        std::string count_type; // 非空表示 list
+    };
+    struct Element {
+        std::string name;
+        std::size_t count = 0;
+        std::vector<Property> properties;
+    };
+    std::vector<Element> elements;
+
+    detail::TokenReader reader(text);
+    if (reader.token() != "ply") {
+        load.error = "PLY: 缺少 ply 魔数";
+        return load;
+    }
+    bool header_done = false;
+    while (!reader.eof()) {
+        const std::string_view keyword = reader.token();
+        if (keyword.empty()) break;
+        if (keyword == "comment" || keyword == "obj_info") {
+            reader.skip_line();
+        } else if (keyword == "format") {
+            const std::string_view name = reader.token();
+            if (name == "ascii") format = Format::ascii;
+            else if (name == "binary_little_endian") format = Format::binary_le;
+            else format = Format::unsupported;
+            reader.skip_line();
+        } else if (keyword == "element") {
+            Element element;
+            std::string_view name = reader.token();
+            element.name = std::string(name);
+            long count = 0;
+            if (!reader.read_int(count) || count < 0) {
+                load.error = "PLY: element 缺少数量";
+                return load;
+            }
+            element.count = static_cast<std::size_t>(count);
+            elements.push_back(std::move(element));
+            reader.skip_line();
+        } else if (keyword == "property") {
+            if (elements.empty()) {
+                load.error = "PLY: property 出现在 element 之前";
+                return load;
+            }
+            Property property;
+            std::string_view first = reader.token();
+            if (first == "list") {
+                property.count_type = std::string(reader.token());
+                property.type = std::string(reader.token());
+                property.name = std::string(reader.token());
+            } else {
+                property.type = std::string(first);
+                property.name = std::string(reader.token());
+            }
+            elements.back().properties.push_back(std::move(property));
+            reader.skip_line();
+        } else if (keyword == "end_header") {
+            reader.skip_line();
+            header_done = true;
+            break;
+        } else {
+            reader.skip_line();
+        }
+    }
+    if (!header_done) {
+        load.error = "PLY: 头部没有 end_header";
+        return load;
+    }
+    if (format == Format::unsupported) {
+        load.error = "PLY: 只支持 ascii / binary_little_endian";
+        return load;
+    }
+
+    // 按类型取大小与读值（binary 用）
+    auto type_size = [](const std::string& type) -> std::size_t {
+        if (type == "char" || type == "uchar" || type == "int8" || type == "uint8") return 1;
+        if (type == "short" || type == "ushort" || type == "int16" || type == "uint16") return 2;
+        if (type == "int" || type == "uint" || type == "int32" || type == "uint32") return 4;
+        if (type == "float" || type == "float32") return 4;
+        if (type == "double" || type == "float64") return 8;
+        return 0;
+    };
+    auto read_scalar_ascii = [&](const std::string& type, double& out) -> bool {
+        if (type == "float" || type == "double" || type == "float32" || type == "float64") {
+            return reader.read_double(out);
+        }
+        long value = 0;
+        if (!reader.read_int(value)) return false;
+        out = static_cast<double>(value);
+        return true;
+    };
+
+    std::size_t binary_pos = reader.position();
+    const unsigned char* bytes = reinterpret_cast<const unsigned char*>(text.data());
+    const std::size_t total = text.size();
+    auto read_scalar_binary = [&](const std::string& type, double& out) -> bool {
+        const std::size_t size = type_size(type);
+        if (size == 0 || binary_pos + size > total) return false;
+        const unsigned char* p = bytes + binary_pos;
+        if (type == "float" || type == "float32") {
+            out = static_cast<double>(detail::read_f32_le(p));
+        } else if (type == "double" || type == "float64") {
+            std::uint64_t bits = 0;
+            for (int i = 7; i >= 0; --i) bits = (bits << 8) | p[i];
+            double value = 0.0;
+            std::memcpy(&value, &bits, sizeof(value));
+            out = value;
+        } else if (size == 1) {
+            out = static_cast<double>(p[0]);
+        } else if (size == 2) {
+            out = static_cast<double>(static_cast<std::uint16_t>(p[0] | (p[1] << 8)));
+        } else {
+            out = static_cast<double>(detail::read_u32_le(p));
+        }
+        binary_pos += size;
+        return true;
+    };
+
+    for (const Element& element : elements) {
+        if (element.name == "vertex") {
+            load.mesh.vertices.reserve(element.count);
+            for (std::size_t i = 0; i < element.count; ++i) {
+                double x = 0.0, y = 0.0, z = 0.0;
+                for (const Property& property : element.properties) {
+                    if (!property.count_type.empty()) {
+                        load.error = "PLY: 顶点属性里出现 list";
+                        return load;
+                    }
+                    double value = 0.0;
+                    const bool got = format == Format::ascii
+                                         ? read_scalar_ascii(property.type, value)
+                                         : read_scalar_binary(property.type, value);
+                    if (!got) {
+                        load.error = "PLY: 顶点数据不足";
+                        return load;
+                    }
+                    if (property.name == "x") x = value;
+                    else if (property.name == "y") y = value;
+                    else if (property.name == "z") z = value;
+                }
+                load.mesh.vertices.push_back({x, y, z});
+            }
+        } else if (element.name == "face") {
+            std::vector<std::uint32_t> polygon;
+            for (std::size_t i = 0; i < element.count; ++i) {
+                polygon.clear();
+                for (const Property& property : element.properties) {
+                    if (property.count_type.empty()) {
+                        double ignored = 0.0;
+                        const bool got = format == Format::ascii
+                                             ? read_scalar_ascii(property.type, ignored)
+                                             : read_scalar_binary(property.type, ignored);
+                        if (!got) {
+                            load.error = "PLY: 面数据不足";
+                            return load;
+                        }
+                        continue;
+                    }
+                    double count_value = 0.0;
+                    const bool got = format == Format::ascii
+                                         ? read_scalar_ascii(property.count_type, count_value)
+                                         : read_scalar_binary(property.count_type, count_value);
+                    if (!got) {
+                        load.error = "PLY: 面列表长度缺失";
+                        return load;
+                    }
+                    const long count = static_cast<long>(count_value);
+                    if (count < 0 || count > 1000000) {
+                        load.error = "PLY: 面列表长度非法";
+                        return load;
+                    }
+                    const bool is_index_list = property.name == "vertex_indices" ||
+                                               property.name == "vertex_index";
+                    for (long k = 0; k < count; ++k) {
+                        double value = 0.0;
+                        const bool item_ok = format == Format::ascii
+                                                 ? read_scalar_ascii(property.type, value)
+                                                 : read_scalar_binary(property.type, value);
+                        if (!item_ok) {
+                            load.error = "PLY: 面索引数据不足";
+                            return load;
+                        }
+                        if (!is_index_list) continue;
+                        const long index = static_cast<long>(value);
+                        if (index < 0 || static_cast<std::size_t>(index) >= load.mesh.vertices.size()) {
+                            load.error = "PLY: 面索引越界";
+                            return load;
+                        }
+                        polygon.push_back(static_cast<std::uint32_t>(index));
+                    }
+                }
+                if (polygon.size() >= 3) detail::append_fan(load.mesh.indices, polygon);
+            }
+        } else {
+            // 其它 element 跳过：ascii 逐行丢，binary 按属性长度推进
+            for (std::size_t i = 0; i < element.count; ++i) {
+                for (const Property& property : element.properties) {
+                    double ignored = 0.0;
+                    if (property.count_type.empty()) {
+                        const bool got = format == Format::ascii
+                                             ? read_scalar_ascii(property.type, ignored)
+                                             : read_scalar_binary(property.type, ignored);
+                        if (!got) {
+                            load.error = "PLY: 未知 element 数据不足";
+                            return load;
+                        }
+                        continue;
+                    }
+                    double count_value = 0.0;
+                    const bool got = format == Format::ascii
+                                         ? read_scalar_ascii(property.count_type, count_value)
+                                         : read_scalar_binary(property.count_type, count_value);
+                    if (!got) {
+                        load.error = "PLY: 未知 element 列表长度缺失";
+                        return load;
+                    }
+                    for (long k = 0; k < static_cast<long>(count_value); ++k) {
+                        const bool item_ok = format == Format::ascii
+                                                 ? read_scalar_ascii(property.type, ignored)
+                                                 : read_scalar_binary(property.type, ignored);
+                        if (!item_ok) {
+                            load.error = "PLY: 未知 element 列表数据不足";
+                            return load;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return load;
+}
+
+// ---------------------------------------------------------------- STL
+
+[[nodiscard]] inline MeshLoad load_stl(std::string_view text) {
+    MeshLoad load;
+    const auto* bytes = reinterpret_cast<const unsigned char*>(text.data());
+    const std::size_t total = text.size();
+
+    // 二进制判定：长度 == 84 + 50·count。只看 "solid" 前缀会误判 binary（很多导出器也这么开头）。
+    if (total >= 84) {
+        const std::uint32_t count = detail::read_u32_le(bytes + 80);
+        if (total == 84 + static_cast<std::size_t>(count) * 50) {
+            load.mesh.vertices.reserve(static_cast<std::size_t>(count) * 3);
+            load.mesh.indices.reserve(static_cast<std::size_t>(count) * 3);
+            for (std::size_t t = 0; t < count; ++t) {
+                const unsigned char* record = bytes + 84 + t * 50;
+                const unsigned char* coords = record + 12;  // 跳过法向
+                for (int v = 0; v < 3; ++v) {
+                    const float x = detail::read_f32_le(coords + v * 12);
+                    const float y = detail::read_f32_le(coords + v * 12 + 4);
+                    const float z = detail::read_f32_le(coords + v * 12 + 8);
+                    load.mesh.indices.push_back(static_cast<std::uint32_t>(load.mesh.vertices.size()));
+                    load.mesh.vertices.push_back({static_cast<double>(x), static_cast<double>(y),
+                                                  static_cast<double>(z)});
+                }
+            }
+            return load;
+        }
+    }
+
+    detail::TokenReader reader(text);
+    bool saw_solid = false;
+    while (!reader.eof()) {
+        const std::string_view keyword = reader.token();
+        if (keyword.empty()) break;
+        if (keyword == "solid") {
+            saw_solid = true;
+            reader.skip_line();
+            continue;
+        }
+        if (keyword == "vertex") {
+            double x = 0.0, y = 0.0, z = 0.0;
+            if (!reader.read_double(x) || !reader.read_double(y) || !reader.read_double(z)) {
+                load.error = "STL: vertex 行缺少坐标";
+                return load;
+            }
+            load.mesh.indices.push_back(static_cast<std::uint32_t>(load.mesh.vertices.size()));
+            load.mesh.vertices.push_back({x, y, z});
+            continue;
+        }
+        reader.skip_line();
+    }
+    if (!saw_solid) load.error = "STL: 既不是二进制也不是以 solid 开头的 ASCII";
+    if (load.mesh.indices.size() % 3 != 0) {
+        load.mesh.indices.clear();
+        load.error = "STL: 顶点数不是 3 的倍数（面不完整）";
+    }
+    return load;
+}
+
+}  // namespace termchart::math::mesh
+
+// ===== include/termchart/math/mesh/mesh_repair.hpp =====
+// mesh_repair.hpp —— 网格修复（焊接 / 去退化 / 去重面 / 定向 / 补洞），header-only
+
+//
+// 修复顺序是有讲究的，repair_mesh 按这个顺序跑：
+//   1. 焊接重合顶点：STL 三角汤和 OBJ 分组导出都会把同一位置拆成一堆顶点，
+//      不先焊，后面"去重面/补洞"全部认不出拓扑；
+//   2. 删退化面（重复索引或面积 ~0）：它们没有法向，留着会毒化定向与补洞；
+//   3. 删重复面（同一组顶点出现多次）：定向的 BFS 会在它们之间来回翻；
+//   4. 定向：沿共享边 BFS，保证相邻面走过公共边时方向相反；
+//   5. 补洞：只补"每条边恰好一个面"的环形孔（manifold 边界），非流形一律不碰。
+//
+// 失败形态：repair_mesh 永不抛异常；无法修复的东西（非流形边、超大孔）原样保留，
+// 通过 RepairReport 的字段如实报告，调用方自己决定是否接受。
+
+#include <set>
+#include <unordered_set>
+
+
+namespace termchart::math::mesh {
+
+struct RepairOptions {
+    bool weld = true;
+    double weld_epsilon = 1e-9;
+    bool remove_degenerate = true;
+    double min_area = 1e-14;
+    bool remove_duplicate = true;
+    bool orient = true;
+    bool fill_holes = true;
+    std::size_t max_hole_edges = 64;
+};
+
+struct RepairReport {
+    std::size_t welded_vertices = 0;
+    std::size_t removed_degenerate = 0;
+    std::size_t removed_duplicate = 0;
+    std::size_t flipped_faces = 0;
+    std::size_t filled_holes = 0;
+    std::size_t skipped_holes = 0;
+    bool ok = false;
+};
+
+namespace detail {
+
+using Vec3 = vec::Unit<3, double>;
+
+[[nodiscard]] inline double triangle_area2(const Vec3& a, const Vec3& b, const Vec3& c) noexcept {
+    return vec::cross(b - a, c - a).length();
+}
+
+struct CellKey {
+    long long x = 0;
+    long long y = 0;
+    long long z = 0;
+
+    [[nodiscard]] bool operator==(const CellKey& other) const noexcept {
+        return x == other.x && y == other.y && z == other.z;
+    }
+};
+
+struct CellKeyHash {
+    [[nodiscard]] std::size_t operator()(const CellKey& key) const noexcept {
+        std::size_t h = static_cast<std::size_t>(key.x) * 73856093u;
+        h ^= static_cast<std::size_t>(key.y) * 19349663u;
+        h ^= static_cast<std::size_t>(key.z) * 83492791u;
+        return h;
+    }
+};
+
+[[nodiscard]] inline std::uint64_t directed_edge(std::uint32_t a, std::uint32_t b) noexcept {
+    return (static_cast<std::uint64_t>(a) << 32) | static_cast<std::uint64_t>(b);
+}
+
+[[nodiscard]] inline std::uint64_t undirected_edge(std::uint32_t a, std::uint32_t b) noexcept {
+    const std::uint32_t lo = std::min(a, b);
+    const std::uint32_t hi = std::max(a, b);
+    return (static_cast<std::uint64_t>(hi) << 32) | static_cast<std::uint64_t>(lo);
+}
+
+}  // namespace detail
+
+/// 合并距离不超过 epsilon 的顶点。返回合并掉的顶点数（顶点表被就地压实）。
+inline std::size_t weld_vertices(Mesh& mesh, double epsilon) {
+    if (!(epsilon > 0.0) || mesh.vertices.empty()) return 0;
+    const double inv = 1.0 / epsilon;
+    std::unordered_map<detail::CellKey, std::vector<std::uint32_t>, detail::CellKeyHash> grid;
+    std::vector<std::uint32_t> remap(mesh.vertices.size(), 0);
+    std::vector<detail::Vec3> merged;
+    merged.reserve(mesh.vertices.size());
+
+    for (std::size_t i = 0; i < mesh.vertices.size(); ++i) {
+        const detail::Vec3& p = mesh.vertices[i];
+        const detail::CellKey cell{static_cast<long long>(std::floor(p[0] * inv)),
+                                   static_cast<long long>(std::floor(p[1] * inv)),
+                                   static_cast<long long>(std::floor(p[2] * inv))};
+        std::uint32_t found = static_cast<std::uint32_t>(-1);
+        for (long long dx = -1; dx <= 1 && found == static_cast<std::uint32_t>(-1); ++dx) {
+            for (long long dy = -1; dy <= 1 && found == static_cast<std::uint32_t>(-1); ++dy) {
+                for (long long dz = -1; dz <= 1; ++dz) {
+                    const auto it = grid.find(
+                        detail::CellKey{cell.x + dx, cell.y + dy, cell.z + dz});
+                    if (it == grid.end()) continue;
+                    for (std::uint32_t candidate : it->second) {
+                        const detail::Vec3 diff = merged[candidate] - p;
+                        if (diff.dot(diff) <= epsilon * epsilon) {
+                            found = candidate;
+                            break;
+                        }
+                    }
+                    if (found != static_cast<std::uint32_t>(-1)) break;
+                }
+            }
+        }
+        if (found == static_cast<std::uint32_t>(-1)) {
+            found = static_cast<std::uint32_t>(merged.size());
+            merged.push_back(p);
+            grid[cell].push_back(found);
+        }
+        remap[i] = found;
+    }
+
+    const std::size_t removed = mesh.vertices.size() - merged.size();
+    if (removed > 0) {
+        for (std::uint32_t& index : mesh.indices) index = remap[index];
+        mesh.vertices = std::move(merged);
+    }
+    return removed;
+}
+
+/// 删除重复索引或面积（三角形面积的 2 倍）不超过 min_area 的面。
+inline std::size_t remove_degenerate_faces(Mesh& mesh, double min_area = 1e-14) {
+    std::vector<std::uint32_t> kept;
+    kept.reserve(mesh.indices.size());
+    for (std::size_t f = 0; f + 2 < mesh.indices.size(); f += 3) {
+        const std::uint32_t a = mesh.indices[f];
+        const std::uint32_t b = mesh.indices[f + 1];
+        const std::uint32_t c = mesh.indices[f + 2];
+        if (a == b || b == c || a == c) continue;
+        const double area2 = detail::triangle_area2(mesh.vertices[a], mesh.vertices[b],
+                                                    mesh.vertices[c]);
+        if (!(area2 > min_area)) continue;
+        kept.push_back(a);
+        kept.push_back(b);
+        kept.push_back(c);
+    }
+    const std::size_t removed = (mesh.indices.size() - kept.size()) / 3;
+    mesh.indices = std::move(kept);
+    return removed;
+}
+
+/// 删除顶点集合相同的重复面（不考虑顶点顺序）。
+inline std::size_t remove_duplicate_faces(Mesh& mesh) {
+    // 三个 32 位索引挤不进一个 64 位键（<<42 会溢出），用有序三元组做键：
+    // 网格面数远小于 log 因子能痛的量级，set 的 O(log n) 完全够用。
+    std::set<std::array<std::uint32_t, 3>> seen;
+    std::vector<std::uint32_t> kept;
+    kept.reserve(mesh.indices.size());
+    for (std::size_t f = 0; f + 2 < mesh.indices.size(); f += 3) {
+        std::array<std::uint32_t, 3> tri{mesh.indices[f], mesh.indices[f + 1], mesh.indices[f + 2]};
+        std::sort(tri.begin(), tri.end());
+        if (!seen.insert(tri).second) continue;
+        kept.push_back(mesh.indices[f]);
+        kept.push_back(mesh.indices[f + 1]);
+        kept.push_back(mesh.indices[f + 2]);
+    }
+    const std::size_t removed = (mesh.indices.size() - kept.size()) / 3;
+    mesh.indices = std::move(kept);
+    return removed;
+}
+
+/// 沿共享边做 BFS，把相邻面翻到"公共边方向相反"。返回翻转的面数。
+inline std::size_t orient_faces_consistently(Mesh& mesh) {
+    const std::size_t face_count = mesh.indices.size() / 3;
+    if (face_count == 0) return 0;
+
+    // 无向边 → 该边上的面（正常流形最多 2 个）
+    std::unordered_map<std::uint64_t, std::vector<std::uint32_t>> edge_faces;
+    edge_faces.reserve(face_count * 3);
+    for (std::size_t f = 0; f < face_count; ++f) {
+        for (int i = 0; i < 3; ++i) {
+            const std::uint32_t a = mesh.indices[3 * f + static_cast<std::size_t>(i)];
+            const std::uint32_t b = mesh.indices[3 * f + static_cast<std::size_t>((i + 1) % 3)];
+            edge_faces[detail::undirected_edge(a, b)].push_back(static_cast<std::uint32_t>(f));
+        }
+    }
+
+    auto edge_order = [&](std::size_t f, std::uint32_t a, std::uint32_t b) noexcept -> bool {
+        for (int i = 0; i < 3; ++i) {
+            const std::uint32_t u = mesh.indices[3 * f + static_cast<std::size_t>(i)];
+            const std::uint32_t v = mesh.indices[3 * f + static_cast<std::size_t>((i + 1) % 3)];
+            if (u == a && v == b) return true;
+        }
+        return false;
+    };
+
+    std::vector<char> visited(face_count, 0);
+    std::vector<std::uint32_t> stack;
+    std::size_t flipped = 0;
+    for (std::size_t seed = 0; seed < face_count; ++seed) {
+        if (visited[seed]) continue;
+        visited[seed] = 1;
+        stack.push_back(static_cast<std::uint32_t>(seed));
+        while (!stack.empty()) {
+            const std::uint32_t f = stack.back();
+            stack.pop_back();
+            for (int i = 0; i < 3; ++i) {
+                const std::uint32_t a = mesh.indices[3 * f + static_cast<std::size_t>(i)];
+                const std::uint32_t b = mesh.indices[3 * f + static_cast<std::size_t>((i + 1) % 3)];
+                const auto it = edge_faces.find(detail::undirected_edge(a, b));
+                if (it == edge_faces.end()) continue;
+                for (std::uint32_t g : it->second) {
+                    if (g == f) continue;
+                    const bool same_direction = edge_order(g, a, b);
+                    if (visited[g]) {
+                        continue;  // 已定向过：非流形/冲突由 fill_holes 的补洞条件兜底
+                    }
+                    if (same_direction) {
+                        std::swap(mesh.indices[3 * g + 1], mesh.indices[3 * g + 2]);
+                        ++flipped;
+                    }
+                    visited[g] = 1;
+                    stack.push_back(g);
+                }
+            }
+        }
+    }
+    return flipped;
+}
+
+/// 补 manifold 边界孔：按"只出现一次的有向边"串环，用扇形三角化。
+/// 返回补掉的孔数；loop 长度超过 max_hole_edges 或分叉（非流形）记为 skipped_holes。
+inline std::size_t fill_holes(Mesh& mesh, std::size_t max_hole_edges = 64,
+                              std::size_t* skipped = nullptr) {
+    std::unordered_map<std::uint64_t, std::uint32_t> directed_count;
+    for (std::size_t f = 0; f + 2 < mesh.indices.size(); f += 3) {
+        for (int i = 0; i < 3; ++i) {
+            const std::uint32_t a = mesh.indices[f + static_cast<std::size_t>(i)];
+            const std::uint32_t b = mesh.indices[f + static_cast<std::size_t>((i + 1) % 3)];
+            ++directed_count[detail::directed_edge(a, b)];
+        }
+    }
+
+    // 边界有向边：a→b 恰有一次且 b→a 一次都没有
+    std::unordered_map<std::uint32_t, std::uint32_t> next_vertex;
+    std::unordered_set<std::uint32_t> ambiguous;
+    for (const auto& [key, count] : directed_count) {
+        if (count != 1u) continue;
+        const std::uint32_t a = static_cast<std::uint32_t>(key >> 32);
+        const std::uint32_t b = static_cast<std::uint32_t>(key & 0xffffffffu);
+        if (directed_count.count(detail::directed_edge(b, a)) != 0) continue;
+        if (!next_vertex.emplace(a, b).second) ambiguous.insert(a);  // 分叉
+    }
+
+    std::size_t filled = 0;
+    std::size_t skipped_local = 0;
+    std::unordered_set<std::uint32_t> used;
+    for (const auto& [start, ignored] : next_vertex) {
+        (void)ignored;
+        if (used.count(start) != 0 || ambiguous.count(start) != 0) continue;
+        // 串环
+        std::vector<std::uint32_t> loop;
+        std::uint32_t current = start;
+        bool closed = false;
+        while (true) {
+            if (used.count(current) != 0) break;
+            used.insert(current);
+            loop.push_back(current);
+            const auto it = next_vertex.find(current);
+            if (it == next_vertex.end()) break;
+            current = it->second;
+            if (current == start) {
+                closed = true;
+                break;
+            }
+        }
+        if (!closed || loop.size() < 3 || loop.size() > max_hole_edges) {
+            ++skipped_local;
+            continue;
+        }
+        // 扇形三角化：补片必须走边界边的**反向**，故三角为 (v0, v_{i+1}, v_i)
+        for (std::size_t i = 1; i + 1 < loop.size(); ++i) {
+            mesh.indices.push_back(loop[0]);
+            mesh.indices.push_back(loop[i + 1]);
+            mesh.indices.push_back(loop[i]);
+        }
+        ++filled;
+    }
+    if (skipped != nullptr) *skipped = skipped_local;
+    return filled;
+}
+
+/// 删除没有被任何面引用的顶点，并把索引重映射到新表。
+inline std::size_t compact_mesh(Mesh& mesh) {
+    std::vector<char> used(mesh.vertices.size(), 0);
+    for (std::uint32_t index : mesh.indices) used[index] = 1;
+    std::vector<std::uint32_t> remap(mesh.vertices.size(), 0);
+    std::vector<detail::Vec3> vertices;
+    vertices.reserve(mesh.vertices.size());
+    for (std::size_t i = 0; i < mesh.vertices.size(); ++i) {
+        if (!used[i]) continue;
+        remap[i] = static_cast<std::uint32_t>(vertices.size());
+        vertices.push_back(mesh.vertices[i]);
+    }
+    const std::size_t removed = mesh.vertices.size() - vertices.size();
+    if (removed > 0) {
+        for (std::uint32_t& index : mesh.indices) index = remap[index];
+        mesh.vertices = std::move(vertices);
+    }
+    return removed;
+}
+
+/// 按 RepairOptions 的顺序跑完整修复流程。
+inline RepairReport repair_mesh(Mesh& mesh, const RepairOptions& options = {}) {
+    RepairReport report;
+    if (mesh.indices.size() % 3 != 0) return report;
+    for (std::uint32_t index : mesh.indices) {
+        if (index >= mesh.vertices.size()) return report;
+    }
+    if (options.weld) report.welded_vertices = weld_vertices(mesh, options.weld_epsilon);
+    if (options.remove_degenerate) {
+        report.removed_degenerate = remove_degenerate_faces(mesh, options.min_area);
+    }
+    if (options.remove_duplicate) report.removed_duplicate = remove_duplicate_faces(mesh);
+    if (options.orient) report.flipped_faces = orient_faces_consistently(mesh);
+    if (options.fill_holes) {
+        report.filled_holes = fill_holes(mesh, options.max_hole_edges, &report.skipped_holes);
+    }
+    compact_mesh(mesh);
+    report.ok = true;
+    return report;
+}
+
+}  // namespace termchart::math::mesh
+
+// ===== include/termchart/math/mesh/mesh_simplify.hpp =====
+// mesh_simplify.hpp —— 二次误差度量（QEM）边折叠简化，header-only
+
+//
+// 算法：Garland–Heckbert 的二次误差。每个顶点累积其相邻面的平面二次型
+// Q_v = Σ_f w_f · (n_f, d_f)(n_f, d_f)ᵀ（w_f 取三角形面积），折叠边 (a, b) 的代价
+// 是 min_p (pᵀ(Q_a + Q_b)p)；最优 p 由 3×3 线性方程解出，**矩阵奇异时**（平面、
+// 共线等退化配置）不硬求广义逆，退化为在两端点与中点里取代价最小者——这比
+// "加个 1e-8 正则强行求逆"稳，也不会把顶点甩到远处。
+//
+// 贪心顺序靠惰性堆：每个顶点带版本号，折叠后旧候选的版本失配即跳过。
+// 只折叠"共享一条边"的顶点对；折叠非法（会翻转面）时放弃该候选。
+//
+// 失败形态：
+//   - 输入不是三角网格（indices 非 3 的倍数）或顶点索引越界：返回空网格；
+//   - target_triangles >= 现有面数：原样返回（不增面）；
+//   - 无法再折叠（全部候选非法/堆空）：返回当前网格，reached_target=false。
+
+#include <queue>
+
+
+namespace termchart::math::mesh {
+
+struct SimplifyResult {
+    Mesh mesh;
+    std::size_t triangles = 0;
+    std::size_t collapsed = 0;
+    bool reached_target = false;
+    bool ok = false;
+};
+
+namespace detail {
+
+using Vec3 = vec::Unit<3, double>;
+
+/// 对称 4×4 二次型（只存上三角 10 项，行主序 a00 a01 a02 a03 a11 a12 a13 a22 a23 a33）
+struct Quadric {
+    std::array<double, 10> q{};
+
+    void add_plane(const Vec3& normal, double offset, double weight) noexcept {
+        const double a = normal[0], b = normal[1], c = normal[2], d = offset;
+        q[0] += weight * a * a;
+        q[1] += weight * a * b;
+        q[2] += weight * a * c;
+        q[3] += weight * a * d;
+        q[4] += weight * b * b;
+        q[5] += weight * b * c;
+        q[6] += weight * b * d;
+        q[7] += weight * c * c;
+        q[8] += weight * c * d;
+        q[9] += weight * d * d;
+    }
+
+    void add(const Quadric& other) noexcept {
+        for (std::size_t i = 0; i < q.size(); ++i) q[i] += other.q[i];
+    }
+
+    [[nodiscard]] double error(const Vec3& p) const noexcept {
+        const double x = p[0], y = p[1], z = p[2];
+        return q[0] * x * x + 2.0 * q[1] * x * y + 2.0 * q[2] * x * z + 2.0 * q[3] * x +
+               q[4] * y * y + 2.0 * q[5] * y * z + 2.0 * q[6] * y + q[7] * z * z +
+               2.0 * q[8] * z + q[9];
+    }
+};
+
+/// 解 (Q_a + Q_b) 的极小点。行主序 3×3：[[q0,q1,q2],[q1,q4,q5],[q2,q5,q7]]，右端 −[q3,q6,q8]。
+[[nodiscard]] inline bool optimal_position(const Quadric& q, Vec3& out) noexcept {
+    const double a00 = q.q[0], a01 = q.q[1], a02 = q.q[2];
+    const double a11 = q.q[4], a12 = q.q[5], a22 = q.q[7];
+    const double det = a00 * (a11 * a22 - a12 * a12) - a01 * (a01 * a22 - a12 * a02) +
+                       a02 * (a01 * a12 - a11 * a02);
+    if (!(std::abs(det) > 1e-14)) return false;
+    const double b0 = -q.q[3], b1 = -q.q[6], b2 = -q.q[8];
+    const double inv = 1.0 / det;
+    // 伴随矩阵解
+    const double x = inv * ((a11 * a22 - a12 * a12) * b0 + (a02 * a12 - a01 * a22) * b1 +
+                            (a01 * a12 - a02 * a11) * b2);
+    const double y = inv * ((a02 * a12 - a01 * a22) * b0 + (a00 * a22 - a02 * a02) * b1 +
+                            (a01 * a02 - a00 * a12) * b2);
+    const double z = inv * ((a01 * a12 - a02 * a11) * b0 + (a01 * a02 - a00 * a12) * b1 +
+                            (a00 * a11 - a01 * a01) * b2);
+    out = Vec3{x, y, z};
+    return true;
+}
+
+struct EdgeCandidate {
+    double cost;
+    std::uint32_t a;
+    std::uint32_t b;
+    std::uint32_t version_a;
+    std::uint32_t version_b;
+
+    [[nodiscard]] bool operator<(const EdgeCandidate& other) const noexcept {
+        return cost > other.cost;  // priority_queue 是大顶堆，代价小的先出
+    }
+};
+
+struct Triangle {
+    std::array<std::uint32_t, 3> v{};
+    bool alive = true;
+};
+
+}  // namespace detail
+
+/// 简化到目标面数（target_triangles）。max_flip_cos 用于拒掉会翻转朝向的折叠：
+/// 折叠前后相邻面法向的夹角余弦不得低于该值（默认 0，即不许翻过 90°）。
+[[nodiscard]] inline SimplifyResult simplify_qem(const Mesh& input, std::size_t target_triangles,
+                                                 double max_flip_cos = 0.0) {
+    SimplifyResult result;
+    const std::size_t n = input.vertices.size();
+    if (n == 0 || input.indices.size() % 3 != 0) return result;
+    for (std::uint32_t index : input.indices) {
+        if (index >= n) return result;
+    }
+
+    const std::size_t face_count = input.indices.size() / 3;
+    if (target_triangles >= face_count) {
+        result.mesh = input;
+        result.triangles = face_count;
+        result.reached_target = true;
+        result.ok = true;
+        return result;
+    }
+
+    std::vector<detail::Triangle> faces(face_count);
+    for (std::size_t f = 0; f < face_count; ++f) {
+        faces[f].v = {input.indices[3 * f], input.indices[3 * f + 1], input.indices[3 * f + 2]};
+    }
+
+    std::vector<std::vector<std::uint32_t>> vertex_faces(n);
+    for (std::size_t f = 0; f < face_count; ++f) {
+        for (std::uint32_t v : faces[f].v) vertex_faces[v].push_back(static_cast<std::uint32_t>(f));
+    }
+
+    std::vector<detail::Quadric> quadrics(n);
+    for (const detail::Triangle& face : faces) {
+        const detail::Vec3& p0 = input.vertices[face.v[0]];
+        const detail::Vec3& p1 = input.vertices[face.v[1]];
+        const detail::Vec3& p2 = input.vertices[face.v[2]];
+        const detail::Vec3 normal = vec::cross(p1 - p0, p2 - p0);
+        const double area2 = normal.length();
+        if (!(area2 > 0.0)) continue;
+        const detail::Vec3 unit = normal / area2;
+        const double offset = -unit.dot(p0);
+        for (std::uint32_t v : face.v) quadrics[v].add_plane(unit, offset, 0.5 * area2);
+    }
+
+    std::vector<detail::Vec3> positions = input.vertices;
+    std::vector<std::uint32_t> version(n, 0);
+    std::vector<bool> alive_vertex(n, true);
+    std::unordered_set<std::uint64_t> seen_edges;
+
+    auto edge_key = [](std::uint32_t a, std::uint32_t b) noexcept -> std::uint64_t {
+        const std::uint64_t lo = std::min(a, b);
+        const std::uint64_t hi = std::max(a, b);
+        return (hi << 32) | lo;
+    };
+
+    auto make_candidate = [&](std::uint32_t a, std::uint32_t b) -> detail::EdgeCandidate {
+        detail::Quadric sum = quadrics[a];
+        sum.add(quadrics[b]);
+        detail::EdgeCandidate candidate{};
+        candidate.a = a;
+        candidate.b = b;
+        candidate.version_a = version[a];
+        candidate.version_b = version[b];
+        detail::Vec3 best{};
+        if (detail::optimal_position(sum, best)) {
+            candidate.cost = sum.error(best);
+        } else {
+            // 退化配置：端点 / 中点三选一，不再硬求逆
+            candidate.cost = std::numeric_limits<double>::infinity();
+            const detail::Vec3 middle = (positions[a] + positions[b]) * 0.5;
+            for (const detail::Vec3& probe : {positions[a], positions[b], middle}) {
+                const double cost = sum.error(probe);
+                if (cost < candidate.cost) candidate.cost = cost;
+            }
+        }
+        if (!(candidate.cost >= 0.0)) candidate.cost = 0.0;  // 数值噪声可能给负值
+        return candidate;
+    };
+
+    std::priority_queue<detail::EdgeCandidate> queue;
+    for (const detail::Triangle& face : faces) {
+        for (std::size_t i = 0; i < 3; ++i) {
+            const std::uint32_t a = face.v[i];
+            const std::uint32_t b = face.v[(i + 1) % 3];
+            if (a == b) continue;
+            if (!seen_edges.insert(edge_key(a, b)).second) continue;
+            queue.push(make_candidate(a, b));
+        }
+    }
+
+    // 折叠 (a, b) 是否会让某个相邻面翻转：比较该面折叠前后的法向。
+    auto collapse_would_flip = [&](std::uint32_t keep, std::uint32_t drop,
+                                   const detail::Vec3& target) noexcept -> bool {
+        for (std::uint32_t f : vertex_faces[keep]) {
+            if (!faces[f].alive) continue;
+            // 折叠后 a、b 都映射到 target：两者都出现在该面里时就退化了，直接跳过
+            bool degenerate = false;
+            std::array<detail::Vec3, 3> after{};
+            for (std::size_t i = 0; i < 3; ++i) {
+                const std::uint32_t v = faces[f].v[i];
+                if (v == drop) {
+                    degenerate = true;
+                    break;
+                }
+                after[i] = (v == keep) ? target : positions[v];
+            }
+            if (degenerate) continue;
+            // 注意用 positions（已折叠过的当前位置），不能回读原始顶点表
+            const detail::Vec3& p0 = positions[faces[f].v[0]];
+            const detail::Vec3& p1 = positions[faces[f].v[1]];
+            const detail::Vec3& p2 = positions[faces[f].v[2]];
+            const detail::Vec3 before = vec::cross(p1 - p0, p2 - p0);
+            const detail::Vec3 now = vec::cross(after[1] - after[0], after[2] - after[0]);
+            if (before.length() == 0.0 || now.length() == 0.0) continue;
+            if (before.dot(now) / (before.length() * now.length()) < max_flip_cos) return true;
+        }
+        return false;
+    };
+
+    std::size_t alive_faces = face_count;
+    std::size_t collapsed = 0;
+    while (alive_faces > target_triangles && !queue.empty()) {
+        const detail::EdgeCandidate candidate = queue.top();
+        queue.pop();
+        if (candidate.a >= n || candidate.b >= n) continue;
+        if (!alive_vertex[candidate.a] || !alive_vertex[candidate.b]) continue;
+        if (version[candidate.a] != candidate.version_a ||
+            version[candidate.b] != candidate.version_b) {
+            continue;  // 过期候选
+        }
+        const std::uint32_t keep = candidate.a;
+        const std::uint32_t drop = candidate.b;
+
+        detail::Quadric sum = quadrics[keep];
+        sum.add(quadrics[drop]);
+        detail::Vec3 target{};
+        if (!detail::optimal_position(sum, target)) {
+            target = (positions[keep] + positions[drop]) * 0.5;
+        }
+        if (collapse_would_flip(keep, drop, target)) continue;
+
+        // 正式折叠：drop 的所有面改接 keep，退化面删除
+        positions[keep] = target;
+        quadrics[keep] = sum;
+        for (std::uint32_t f : vertex_faces[drop]) {
+            if (!faces[f].alive) continue;
+            bool had_keep = false;
+            for (std::uint32_t v : faces[f].v) {
+                if (v == keep) had_keep = true;
+            }
+            for (std::uint32_t& v : faces[f].v) {
+                if (v == drop) v = keep;
+            }
+            if (faces[f].v[0] == faces[f].v[1] || faces[f].v[1] == faces[f].v[2] ||
+                faces[f].v[0] == faces[f].v[2]) {
+                faces[f].alive = false;
+                --alive_faces;
+                for (std::uint32_t v : faces[f].v) {
+                    auto& list = vertex_faces[v];
+                    list.erase(std::remove(list.begin(), list.end(), f), list.end());
+                }
+                continue;
+            }
+            if (!had_keep) vertex_faces[keep].push_back(f);
+        }
+        vertex_faces[drop].clear();
+        alive_vertex[drop] = false;
+        ++version[keep];
+        ++version[drop];
+        ++collapsed;
+
+        // keep 的新邻域边全部重新入堆
+        std::unordered_set<std::uint64_t> local;
+        for (std::uint32_t f : vertex_faces[keep]) {
+            if (!faces[f].alive) continue;
+            for (std::size_t i = 0; i < 3; ++i) {
+                const std::uint32_t a = faces[f].v[i];
+                const std::uint32_t b = faces[f].v[(i + 1) % 3];
+                if (a == b || a == drop || b == drop) continue;
+                if (!alive_vertex[a] || !alive_vertex[b]) continue;
+                if (!local.insert(edge_key(a, b)).second) continue;
+                queue.push(make_candidate(a, b));
+            }
+        }
+    }
+
+    // 压实：只保留活顶点与活面
+    std::vector<std::uint32_t> remap(n, std::numeric_limits<std::uint32_t>::max());
+    std::vector<detail::Vec3> out_vertices;
+    out_vertices.reserve(n);
+    for (std::size_t v = 0; v < n; ++v) {
+        if (!alive_vertex[v]) continue;
+        remap[v] = static_cast<std::uint32_t>(out_vertices.size());
+        out_vertices.push_back(positions[v]);
+    }
+    std::vector<std::uint32_t> out_indices;
+    out_indices.reserve(alive_faces * 3);
+    for (const detail::Triangle& face : faces) {
+        if (!face.alive) continue;
+        out_indices.push_back(remap[face.v[0]]);
+        out_indices.push_back(remap[face.v[1]]);
+        out_indices.push_back(remap[face.v[2]]);
+    }
+
+    result.mesh.vertices = std::move(out_vertices);
+    result.mesh.indices = std::move(out_indices);
+    result.triangles = result.mesh.indices.size() / 3;
+    result.collapsed = collapsed;
+    result.reached_target = result.triangles <= target_triangles;
+    result.ok = true;
+    return result;
+}
+
+}  // namespace termchart::math::mesh
+
 // ===== include/termchart/math/mesh/mesh_utils.hpp =====
 // math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
 
@@ -6178,6 +10177,2670 @@ using Vec2i = Unit<2, int>;
 
 }  // namespace termchart::math::vec
 
+// ===== include/termchart/math/interpolate/interp_scattered.hpp =====
+// interp_scattered.hpp —— 散点插值（IDW / 径向基），header-only
+
+//
+// 一维/网格插值在 interp_1d / interp_2d；这里是**无拓扑**的散点数据：
+// 只给一堆 (x, y) 和对应的标量值，没有网格、没有连通关系。
+//
+// 两种方法的分工（5.7 默认实现唯一）：
+//   - IdwModel（默认）：反距离加权 / Modified Shepard。局部、不需求解线性方程组、
+//     绝不外插到离谱值（权重恒为非负且归一）；代价是极值点附近被"抹平"。
+//   - RbfModel：径向基全局插值。过数据点、光滑，但需要解 N×N 稠密方程，
+//     N 上千后 O(N³) 不可接受；核参数 epsilon 选错会病态。
+//
+// 失败形态：
+//   - 样本为空或 points/values 长度不一致：ok() == false，operator() 返回 NaN；
+//   - RBF 方程奇异（重复点、核参数极端）：make_rbf 返回 ok() == false 的模型；
+//   - 查询点恰为样本点：IDW 直接返回该样本值（不做 0/0）。
+
+
+
+namespace termchart::math::interpolate {
+
+using Vec2 = vec::Vec2;
+
+namespace detail {
+
+[[nodiscard]] inline double scatter_distance2(const Vec2& a, const Vec2& b) noexcept {
+    const double dx = a[0] - b[0];
+    const double dy = a[1] - b[1];
+    return dx * dx + dy * dy;
+}
+
+[[nodiscard]] inline constexpr double quiet_nan() noexcept {
+    return std::numeric_limits<double>::quiet_NaN();
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------- IDW / Shepard
+
+struct IdwModel {
+    std::vector<Vec2> points;
+    std::vector<double> values;
+    double power = 2.0;       ///< 权重指数 p：w = 1 / d^p（内部按 (d² + s²)^(p/2) 算）
+    double smoothing = 0.0;   ///< 平滑半径 s：s>0 时样本点附近不再奇异，也顺带抗噪
+    double radius = 0.0;      ///< >0 时只用半径内的样本（Modified Shepard 局部化）
+
+    [[nodiscard]] bool ok() const noexcept {
+        return !points.empty() && points.size() == values.size() && power > 0.0;
+    }
+
+    [[nodiscard]] double operator()(const Vec2& q) const noexcept {
+        if (!ok()) return detail::quiet_nan();
+        const double s2 = smoothing * smoothing;
+        const double r2 = radius * radius;
+        double num = 0.0;
+        double den = 0.0;
+        double nearest_d2 = std::numeric_limits<double>::infinity();
+        double nearest_value = detail::quiet_nan();
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            const double d2 = detail::scatter_distance2(points[i], q);
+            if (d2 < nearest_d2) {
+                nearest_d2 = d2;
+                nearest_value = values[i];
+            }
+            if (d2 <= s2) return values[i];  // 落在平滑半径内：直接取该样本值
+            if (radius > 0.0 && d2 > r2) continue;
+            const double w = 1.0 / std::pow(d2 + s2, 0.5 * power);
+            num += w * values[i];
+            den += w;
+        }
+        if (den == 0.0) return nearest_value;  // 半径内没有样本：退到最近样本（文档化行为）
+        return num / den;
+    }
+
+    [[nodiscard]] double operator()(double x, double y) const noexcept {
+        return (*this)(Vec2{x, y});
+    }
+};
+
+[[nodiscard]] inline IdwModel make_idw(std::vector<Vec2> points, std::vector<double> values,
+                                       double power = 2.0, double smoothing = 0.0,
+                                       double radius = 0.0) {
+    IdwModel model;
+    model.points = std::move(points);
+    model.values = std::move(values);
+    model.power = power;
+    model.smoothing = smoothing;
+    model.radius = radius;
+    return model;
+}
+
+// ---------------------------------------------------------------- RBF
+
+enum class RbfKernel {
+    thin_plate,             ///< r² log r（需再加 1 正则项，原点处极限为 0）
+    gaussian,               ///< exp(-(εr)²)
+    multiquadric,           ///< sqrt(1 + (εr)²)
+    inverse_multiquadric,   ///< 1 / sqrt(1 + (εr)²)
+    linear,                 ///< r
+};
+
+/// 核函数求值。r 为欧氏距离，epsilon 为形状参数（thin_plate / linear 忽略它）。
+[[nodiscard]] inline double rbf_eval(RbfKernel kernel, double r, double epsilon) noexcept {
+    const double er = epsilon * r;
+    switch (kernel) {
+        case RbfKernel::thin_plate:
+            return r > 0.0 ? r * r * std::log(r) : 0.0;
+        case RbfKernel::gaussian:
+            return std::exp(-(er * er));
+        case RbfKernel::multiquadric:
+            return std::sqrt(1.0 + er * er);
+        case RbfKernel::inverse_multiquadric:
+            return 1.0 / std::sqrt(1.0 + er * er);
+        case RbfKernel::linear:
+            return r;
+    }
+    return 0.0;
+}
+
+struct RbfModel {
+    std::vector<Vec2> points;
+    std::vector<double> weights;
+    RbfKernel kernel = RbfKernel::thin_plate;
+    double epsilon = 1.0;
+    bool solved = false;
+
+    [[nodiscard]] bool ok() const noexcept { return solved && !points.empty(); }
+
+    [[nodiscard]] double operator()(const Vec2& q) const noexcept {
+        if (!ok()) return detail::quiet_nan();
+        double sum = 0.0;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            const double r = std::sqrt(detail::scatter_distance2(points[i], q));
+            sum += weights[i] * rbf_eval(kernel, r, epsilon);
+        }
+        return sum;
+    }
+
+    [[nodiscard]] double operator()(double x, double y) const noexcept {
+        return (*this)(Vec2{x, y});
+    }
+};
+
+/// 解 RBF 方程组 A w = values。A_ij = φ(‖p_i − p_j‖)，thin_plate 额外加 1e-10 正则
+/// （φ(0)=0 时纯 thin plate 矩阵常数值向量落在零空间，不加正则会直接奇异）。
+[[nodiscard]] inline RbfModel make_rbf(const std::vector<Vec2>& points,
+                                       std::span<const double> values,
+                                       RbfKernel kernel = RbfKernel::thin_plate,
+                                       double epsilon = 1.0) {
+    RbfModel model;
+    model.points = points;
+    model.kernel = kernel;
+    model.epsilon = epsilon;
+    const std::size_t n = points.size();
+    if (n == 0 || values.size() != n) return model;
+
+    std::vector<double> a(n * n, 0.0);
+    const double regularization = (kernel == RbfKernel::thin_plate) ? 1e-10 : 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        a[i * n + i] = rbf_eval(kernel, 0.0, epsilon) + regularization;
+        for (std::size_t j = i + 1; j < n; ++j) {
+            const double r = std::sqrt(detail::scatter_distance2(points[i], points[j]));
+            const double value = rbf_eval(kernel, r, epsilon);
+            a[i * n + j] = value;
+            a[j * n + i] = value;
+        }
+    }
+
+    const matrix::LuFactors factors = matrix::lu_decompose(a, n);
+    if (!factors.ok) return model;
+    model.weights.assign(n, 0.0);
+    if (!matrix::lu_solve(factors, values, model.weights)) return model;
+    model.solved = true;
+    return model;
+}
+
+}  // namespace termchart::math::interpolate
+
+// ===== include/termchart/math/shape/bezier_fit.hpp =====
+// math/shape/bezier_fit.hpp —— 采样点拟合三次贝塞尔（Schneider 算法，header-only）
+//
+// 与"插值"不同：拟合不要求曲线穿过每个采样点，只要求最大偏差 <= max_error。
+// 步骤：弦长参数化 → 最小二乘解两个切线长度 → 牛顿法重新参数化 → 在最大误差处
+// 二分 → 递归。递归深度有硬上限，超限时直接接受当前段（宁可误差略大，不无限递归）。
+//
+// 失败形态：点数 < 2 返回空；max_error <= 0 时按 0 处理（仍会递归到深度上限）。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+struct CubicBezier {
+    Vec2 p0{};
+    Vec2 p1{};
+    Vec2 p2{};
+    Vec2 p3{};
+
+    [[nodiscard]] Vec2 at(double t) const noexcept {
+        const double u = 1.0 - t;
+        return p0 * (u * u * u) + p1 * (3.0 * u * u * t) + p2 * (3.0 * u * t * t) +
+               p3 * (t * t * t);
+    }
+
+    [[nodiscard]] Vec2 derivative(double t) const noexcept {
+        const double u = 1.0 - t;
+        return (p1 - p0) * (3.0 * u * u) + (p2 - p1) * (6.0 * u * t) + (p3 - p2) * (3.0 * t * t);
+    }
+};
+
+namespace detail {
+
+[[nodiscard]] inline Vec2 bezier_second_derivative(const CubicBezier& c, double t) noexcept {
+    return (c.p2 - c.p1 * 2.0 + c.p0) * (6.0 * (1.0 - t)) + (c.p3 - c.p2 * 2.0 + c.p1) * (6.0 * t);
+}
+
+[[nodiscard]] inline std::vector<double> chord_length_parameters(std::span<const Vec2> points) {
+    std::vector<double> u(points.size(), 0.0);
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        u[i] = u[i - 1] + (points[i] - points[i - 1]).length();
+    }
+    const double total = u.back();
+    if (total > 0.0) {
+        for (double& value : u) value /= total;
+    }
+    return u;
+}
+
+// 固定端点与切线方向，最小二乘解两个切线的长度。
+[[nodiscard]] inline CubicBezier generate_bezier(std::span<const Vec2> points,
+                                                 std::span<const double> u,
+                                                 const Vec2& left_tangent,
+                                                 const Vec2& right_tangent) {
+    const Vec2 p0 = points.front();
+    const Vec2 p3 = points.back();
+    double c00 = 0.0;
+    double c01 = 0.0;
+    double c11 = 0.0;
+    double x0 = 0.0;
+    double x1 = 0.0;
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const double t = u[i];
+        const double s = 1.0 - t;
+        const double b0 = s * s * s;
+        const double b1 = 3.0 * t * s * s;
+        const double b2 = 3.0 * t * t * s;
+        const double b3 = t * t * t;
+        const Vec2 a0 = left_tangent * b1;
+        const Vec2 a1 = right_tangent * b2;
+        c00 += a0.dot(a0);
+        c01 += a0.dot(a1);
+        c11 += a1.dot(a1);
+        const Vec2 tmp = points[i] - (p0 * (b0 + b1) + p3 * (b2 + b3));
+        x0 += a0.dot(tmp);
+        x1 += a1.dot(tmp);
+    }
+    const double chord = (p3 - p0).length();
+    const double fallback = chord > 0.0 ? chord / 3.0 : 0.0;
+    const double det = c00 * c11 - c01 * c01;
+    double alpha_l = fallback;
+    double alpha_r = fallback;
+    if (std::abs(det) > 1e-12) {
+        alpha_l = (x0 * c11 - x1 * c01) / det;
+        alpha_r = (c00 * x1 - c01 * x0) / det;
+    }
+    if (!(alpha_l > 1e-6) || !(alpha_r > 1e-6) || !std::isfinite(alpha_l) ||
+        !std::isfinite(alpha_r)) {
+        alpha_l = fallback;
+        alpha_r = fallback;
+    }
+    CubicBezier curve;
+    curve.p0 = p0;
+    curve.p3 = p3;
+    curve.p1 = p0 + left_tangent * alpha_l;
+    curve.p2 = p3 + right_tangent * alpha_r;
+    return curve;
+}
+
+// 牛顿法把参数拉回"曲线上离采样点最近"的位置。
+[[nodiscard]] inline double reparameterize(const CubicBezier& curve, const Vec2& point,
+                                           double u) noexcept {
+    const Vec2 q = curve.at(u) - point;
+    const Vec2 q1 = curve.derivative(u);
+    const Vec2 q2 = bezier_second_derivative(curve, u);
+    const double denominator = q1.dot(q1) + q.dot(q2);
+    if (std::abs(denominator) < 1e-12) return u;
+    double next = u - q.dot(q1) / denominator;
+    if (!(next > 0.0)) next = 0.0;
+    if (next > 1.0) next = 1.0;
+    return next;
+}
+
+// 返回最大误差，并通过 split_index 给出"最坏点"下标。
+[[nodiscard]] inline double max_error(std::span<const Vec2> points, std::span<const double> u,
+                                      const CubicBezier& curve, std::size_t& split_index) {
+    double worst = 0.0;
+    split_index = points.size() / 2;
+    for (std::size_t i = 1; i + 1 < points.size(); ++i) {
+        const double d = (curve.at(u[i]) - points[i]).length();
+        if (d >= worst) {
+            worst = d;
+            split_index = i;
+        }
+    }
+    return worst;
+}
+
+inline void fit_recursive(std::span<const Vec2> points, const Vec2& left_tangent,
+                          const Vec2& right_tangent, double error, int depth,
+                          std::vector<CubicBezier>& out) {
+    const std::size_t n = points.size();
+    if (n == 2) {
+        const double dist = (points[1] - points[0]).length() / 3.0;
+        CubicBezier curve;
+        curve.p0 = points[0];
+        curve.p1 = points[0] + left_tangent * dist;
+        curve.p2 = points[1] + right_tangent * dist;
+        curve.p3 = points[1];
+        out.push_back(curve);
+        return;
+    }
+
+    std::vector<double> u = chord_length_parameters(points);
+    CubicBezier curve = generate_bezier(points, u, left_tangent, right_tangent);
+    std::size_t split_index = 0;
+    double worst = max_error(points, u, curve, split_index);
+
+    if (worst <= error || depth >= 24) {
+        out.push_back(curve);
+        return;
+    }
+
+    // 最多 4 轮牛顿重参数化，误差达标就提前收手。
+    for (int round = 0; round < 4 && worst > error; ++round) {
+        for (std::size_t i = 1; i + 1 < n; ++i) u[i] = reparameterize(curve, points[i], u[i]);
+        curve = generate_bezier(points, u, left_tangent, right_tangent);
+        worst = max_error(points, u, curve, split_index);
+    }
+    if (worst <= error || split_index == 0 || split_index + 1 >= n) {
+        out.push_back(curve);
+        return;
+    }
+
+    Vec2 center_tangent = points[split_index - 1] - points[split_index + 1];
+    if (center_tangent.dot(center_tangent) > 0.0) {
+        center_tangent = center_tangent.normalized();
+    } else {
+        center_tangent = left_tangent;
+    }
+    fit_recursive(points.first(split_index + 1), left_tangent, center_tangent, error, depth + 1,
+                  out);
+    fit_recursive(points.subspan(split_index), center_tangent * -1.0, right_tangent, error,
+                  depth + 1, out);
+}
+
+}  // namespace detail
+
+// 把一串采样点拟合成若干段三次贝塞尔；段与段首尾相接。
+[[nodiscard]] inline std::vector<CubicBezier> fit_cubic_chain(std::span<const Vec2> points,
+                                                             double max_deviation = 0.5) {
+    std::vector<CubicBezier> out;
+    if (points.size() < 2) return out;
+    const double error = max_deviation > 0.0 ? max_deviation : 0.0;
+
+    Vec2 left = points[1] - points[0];
+    Vec2 right = points[points.size() - 2] - points.back();
+    left = left.dot(left) > 0.0 ? left.normalized() : Vec2{1.0, 0.0};
+    right = right.dot(right) > 0.0 ? right.normalized() : Vec2{-1.0, 0.0};
+    detail::fit_recursive(points, left, right, error, 0, out);
+    return out;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/convex2d.hpp =====
+// math/shape/convex2d.hpp —— 凸包 / 最小面积矩形 / 最小外接圆（header-only）
+//
+// 凸包用 Andrew 单调链（先按 (x,y) 字典序排序，天然去重并给出 CCW）。
+// 最小面积矩形用旋转卡壳的朴素版：对凸包每条边旋转到水平，取包围盒面积最小者
+// （凸包点数通常在几十以内，O(n²) 完全够用，且结果逐位可复现）。
+// 最小外接圆用固定种子 xorshift 洗牌后的增量算法（Welzl 的迭代形式）。
+//
+// 失败形态：点数 < 3 时凸包退化为 1/2 点；最小矩形/外接圆 ok=false 且面积/半径为 0。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+struct Obb2 {
+    Vec2 center{};
+    Vec2 axis_x{1.0, 0.0};
+    Vec2 axis_y{0.0, 1.0};
+    double half_width = 0.0;
+    double half_height = 0.0;
+    bool ok = false;
+
+    [[nodiscard]] double area() const noexcept { return 4.0 * half_width * half_height; }
+};
+
+struct Circle2 {
+    Vec2 center{};
+    double radius = 0.0;
+    bool ok = false;
+};
+
+// Andrew 单调链，逆时针，无重复顶点（共线点被剔除）。
+[[nodiscard]] inline std::vector<Vec2> convex_hull_2d(std::span<const Vec2> points) {
+    std::vector<Vec2> sorted(points.begin(), points.end());
+    std::sort(sorted.begin(), sorted.end(), [](const Vec2& l, const Vec2& r) {
+        return l.x < r.x || (l.x == r.x && l.y < r.y);
+    });
+    sorted.erase(std::unique(sorted.begin(), sorted.end(),
+                             [](const Vec2& l, const Vec2& r) {
+                                 return l.x == r.x && l.y == r.y;
+                             }),
+                 sorted.end());
+    if (sorted.size() <= 2) return sorted;
+
+    const auto cross = [](const Vec2& o, const Vec2& a, const Vec2& b) noexcept {
+        return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    };
+    std::vector<Vec2> hull(sorted.size() * 2);
+    std::size_t k = 0;
+    for (std::size_t i = 0; i < sorted.size(); ++i) {
+        while (k >= 2 && cross(hull[k - 2], hull[k - 1], sorted[i]) <= 0.0) --k;
+        hull[k++] = sorted[i];
+    }
+    const std::size_t lower = k + 1;
+    for (std::size_t i = sorted.size() - 1; i-- > 0;) {
+        while (k >= lower && cross(hull[k - 2], hull[k - 1], sorted[i]) <= 0.0) --k;
+        hull[k++] = sorted[i];
+    }
+    hull.resize(k - 1);  // 末点与首点重合
+    return hull;
+}
+
+// 最小面积外接矩形（凸包上旋转卡壳）。hull 须是 CCW 凸包，会自行再求一次以容错。
+[[nodiscard]] inline Obb2 min_area_rect(std::span<const Vec2> points) {
+    Obb2 best;
+    std::vector<Vec2> hull = convex_hull_2d(points);
+    if (hull.size() < 3) {
+        if (hull.size() == 2) {
+            best.center = (hull[0] + hull[1]) * 0.5;
+            const Vec2 delta = hull[1] - hull[0];
+            const double length = delta.length();
+            best.axis_x = length > 0.0 ? delta * (1.0 / length) : Vec2{1.0, 0.0};
+            best.axis_y = Vec2{-best.axis_x.y, best.axis_x.x};
+            best.half_width = length * 0.5;
+            best.half_height = 0.0;
+            best.ok = true;
+        }
+        return best;
+    }
+
+    double best_area = 1e300;
+    for (std::size_t i = 0; i < hull.size(); ++i) {
+        const Vec2& a = hull[i];
+        const Vec2& b = hull[(i + 1) % hull.size()];
+        const Vec2 edge = b - a;
+        const double length = edge.length();
+        if (!(length > 0.0)) continue;
+        const Vec2 axis_x = edge * (1.0 / length);
+        const Vec2 axis_y{-axis_x.y, axis_x.x};
+        double min_u = 1e300;
+        double max_u = -1e300;
+        double min_v = 1e300;
+        double max_v = -1e300;
+        for (const Vec2& p : hull) {
+            const double u = p.x * axis_x.x + p.y * axis_x.y;
+            const double v = p.x * axis_y.x + p.y * axis_y.y;
+            min_u = std::min(min_u, u);
+            max_u = std::max(max_u, u);
+            min_v = std::min(min_v, v);
+            max_v = std::max(max_v, v);
+        }
+        const double area = (max_u - min_u) * (max_v - min_v);
+        if (area < best_area) {
+            best_area = area;
+            const double mid_u = (min_u + max_u) * 0.5;
+            const double mid_v = (min_v + max_v) * 0.5;
+            best.center = Vec2{axis_x.x * mid_u + axis_y.x * mid_v,
+                               axis_x.y * mid_u + axis_y.y * mid_v};
+            best.axis_x = axis_x;
+            best.axis_y = axis_y;
+            best.half_width = (max_u - min_u) * 0.5;
+            best.half_height = (max_v - min_v) * 0.5;
+            best.ok = true;
+        }
+    }
+    return best;
+}
+
+namespace detail {
+
+[[nodiscard]] inline bool circle_contains(const Circle2& circle, const Vec2& p) noexcept {
+    const Vec2 delta = p - circle.center;
+    return delta.dot(delta) <= circle.radius * circle.radius * (1.0 + 1e-12) + 1e-18;
+}
+
+[[nodiscard]] inline Circle2 circle_from_two(const Vec2& a, const Vec2& b) noexcept {
+    Circle2 circle;
+    circle.center = (a + b) * 0.5;
+    circle.radius = (b - a).length() * 0.5;
+    circle.ok = true;
+    return circle;
+}
+
+[[nodiscard]] inline Circle2 circle_from_three(const Vec2& a, const Vec2& b, const Vec2& c) {
+    const double d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    if (std::abs(d) < 1e-18) {
+        // 共线：取相距最远两点。
+        Circle2 best = circle_from_two(a, b);
+        const Circle2 other = circle_from_two(a, c);
+        if (other.radius > best.radius) best = other;
+        const Circle2 third = circle_from_two(b, c);
+        if (third.radius > best.radius) best = third;
+        return best;
+    }
+    const double a2 = a.dot(a);
+    const double b2 = b.dot(b);
+    const double c2 = c.dot(c);
+    Circle2 circle;
+    circle.center.x = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
+    circle.center.y = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
+    circle.radius = (circle.center - a).length();
+    circle.ok = true;
+    return circle;
+}
+
+}  // namespace detail
+
+// 最小外接圆（固定洗牌，结果确定）。
+[[nodiscard]] inline Circle2 min_enclosing_circle(std::span<const Vec2> points) {
+    Circle2 best;
+    if (points.empty()) return best;
+    std::vector<Vec2> work(points.begin(), points.end());
+    if (work.size() == 1) {
+        best.center = work[0];
+        best.radius = 0.0;
+        best.ok = true;
+        return best;
+    }
+
+    std::uint32_t state = 0x9E3779B9u;
+    const auto next_random = [&state]() noexcept {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        return state;
+    };
+    for (std::size_t i = work.size(); i > 1; --i) {
+        const std::size_t j = static_cast<std::size_t>(next_random()) % i;
+        std::swap(work[i - 1], work[j]);
+    }
+
+    best.center = work[0];
+    best.radius = 0.0;
+    best.ok = true;
+    for (std::size_t i = 1; i < work.size(); ++i) {
+        if (detail::circle_contains(best, work[i])) continue;
+        best = Circle2{work[i], 0.0, true};
+        for (std::size_t j = 0; j < i; ++j) {
+            if (detail::circle_contains(best, work[j])) continue;
+            best = detail::circle_from_two(work[i], work[j]);
+            for (std::size_t k = 0; k < j; ++k) {
+                if (detail::circle_contains(best, work[k])) continue;
+                best = detail::circle_from_three(work[i], work[j], work[k]);
+            }
+        }
+    }
+    return best;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/curve_measure.hpp =====
+// math/shape/curve_measure.hpp —— 折线的弧长参数化（header-only）
+//
+// 折线本身没有解析弧长，因此这里的一切都以"累计弦长表"为准：
+// 先 build 一份 cumulative（与顶点一一对应），之后按弧长取点/取切线/等距重采样
+// 都只做一次二分查找。调用方持有顶点与累计表，本头不保存任何视图（避免悬垂）。
+//
+// 失败形态：空折线返回原点、长度 0、切线 (0,0)；弧长超出两端时夹到端点。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+// 累计弧长表：cumulative[i] = 从首点到第 i 个顶点的距离，cumulative[0] == 0。
+[[nodiscard]] inline std::vector<double> cumulative_lengths(std::span<const Vec2> points) {
+    std::vector<double> cumulative(points.size(), 0.0);
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        cumulative[i] = cumulative[i - 1] + (points[i] - points[i - 1]).length();
+    }
+    return cumulative;
+}
+
+[[nodiscard]] inline double polyline_length(std::span<const Vec2> points) {
+    if (points.size() < 2) return 0.0;
+    double total = 0.0;
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        total += (points[i] - points[i - 1]).length();
+    }
+    return total;
+}
+
+// 按弧长取点。cumulative 必须由 cumulative_lengths 生成且长度与 points 一致。
+[[nodiscard]] inline Vec2 point_at_length(std::span<const Vec2> points,
+                                          std::span<const double> cumulative, double s) noexcept {
+    if (points.empty()) return Vec2{};
+    if (points.size() == 1 || cumulative.size() != points.size()) return points.front();
+    const double total = cumulative.back();
+    if (!(s > 0.0)) return points.front();
+    if (s >= total) return points.back();
+    // 二分定位所在段：cumulative[i] <= s < cumulative[i+1]
+    std::size_t lo = 0;
+    std::size_t hi = points.size() - 1;
+    while (hi - lo > 1) {
+        const std::size_t mid = (lo + hi) / 2;
+        if (cumulative[mid] <= s) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    const double seg = cumulative[lo + 1] - cumulative[lo];
+    const double t = seg > 0.0 ? (s - cumulative[lo]) / seg : 0.0;
+    return points[lo] + (points[lo + 1] - points[lo]) * t;
+}
+
+// 按弧长取单位切线；端点处取相邻段方向，零长段退化为 (0,0)。
+[[nodiscard]] inline Vec2 tangent_at_length(std::span<const Vec2> points,
+                                            std::span<const double> cumulative,
+                                            double s) noexcept {
+    if (points.size() < 2 || cumulative.size() != points.size()) return Vec2{};
+    const double total = cumulative.back();
+    const double clamped = s < 0.0 ? 0.0 : (s > total ? total : s);
+    std::size_t seg = 0;
+    for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+        if (clamped <= cumulative[i + 1] || i + 2 == points.size()) {
+            seg = i;
+            break;
+        }
+    }
+    // 目标段可能零长：先看本段，再向后、向前找第一根非零段。
+    const Vec2 own = points[seg + 1] - points[seg];
+    if (own.dot(own) > 0.0) return own.normalized();
+    for (std::size_t i = seg + 1; i + 1 < points.size(); ++i) {
+        const Vec2 d = points[i + 1] - points[i];
+        if (d.dot(d) > 0.0) return d.normalized();
+    }
+    for (std::size_t i = seg + 1; i > 0; --i) {
+        const Vec2 d = points[i] - points[i - 1];
+        if (d.dot(d) > 0.0) return d.normalized();
+    }
+    return Vec2{};
+}
+
+// 等距重采样：在总弧长上均匀取 count 个点（含首尾）。count < 2 返回单点。
+[[nodiscard]] inline std::vector<Vec2> resample_equal_arc(std::span<const Vec2> points,
+                                                          std::size_t count) {
+    if (count == 0) return {};
+    const std::vector<double> cumulative = cumulative_lengths(points);
+    if (points.empty()) return std::vector<Vec2>(count, Vec2{});
+    if (count == 1) return {points.front()};
+    const double total = cumulative.back();
+    std::vector<Vec2> out;
+    out.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        const double s = total * static_cast<double>(i) / static_cast<double>(count - 1);
+        out.push_back(point_at_length(points, cumulative, s));
+    }
+    return out;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/detail/scanline_core.hpp =====
+// math/shape/detail/scanline_core.hpp —— 扫描线内核（header-only，仅供 shape/ 内部使用）
+//
+// 填充、阴影线、布尔运算三者共用同一份"求交 + 定区间"逻辑；分开写就会有三套
+// 半开区间规则，而这三套迟早会因为某处的 <= / < 不一致而对不上（结构文档 5.7）。
+//
+// 半开区间规则（决定"顶点上的像素算不算"）：边只在 y ∈ [min(y0,y1), max(y0,y1)) 上
+// 参与求交。这样"上下两半共享的顶点"只被算一次，奇偶规则才不会在接缝处裂开。
+
+
+
+namespace termchart::math::shape::detail {
+
+struct ScanEdge {
+    vec::Vec2 a{};
+    vec::Vec2 b{};
+    int winding = 1;  // +1 向上（y 增），-1 向下；纯奇偶填充不看它
+};
+
+struct Crossing {
+    double x = 0.0;
+    int winding = 0;
+};
+
+// 把一条环展开成套边（closed 时补最后一条闭合边）。winding 由边的方向决定。
+inline void append_ring_edges(std::span<const vec::Vec2> ring, bool closed,
+                              std::vector<ScanEdge>& out) {
+    const std::size_t n = ring.size();
+    if (n < 2) return;
+    const std::size_t count = closed ? n : n - 1;
+    for (std::size_t i = 0; i < count; ++i) {
+        const vec::Vec2& a = ring[i];
+        const vec::Vec2& b = ring[(i + 1) % n];
+        out.push_back(ScanEdge{a, b, b.y > a.y ? 1 : -1});
+    }
+}
+
+// 收集 y 处的全部交点（半开区间），输出**已按 x 升序**。
+inline void collect_crossings(std::span<const ScanEdge> edges, double y,
+                              std::vector<Crossing>& out) {
+    out.clear();
+    for (const ScanEdge& e : edges) {
+        const double lo = e.a.y < e.b.y ? e.a.y : e.b.y;
+        const double hi = e.a.y < e.b.y ? e.b.y : e.a.y;
+        if (!(y >= lo && y < hi)) continue;  // 半开区间：上端点归上一条边
+        const double dy = e.b.y - e.a.y;
+        if (dy == 0.0) continue;
+        const double t = (y - e.a.y) / dy;
+        out.push_back(Crossing{e.a.x + t * (e.b.x - e.a.x), e.winding});
+    }
+    std::sort(out.begin(), out.end(), [](const Crossing& l, const Crossing& r) { return l.x < r.x; });
+}
+
+// 按规则把排序后的交点转成区间；回调收到 [x0, x1)。
+template <class Fn>
+void for_each_span(std::vector<Crossing>& crossings, bool nonzero, Fn&& fn) {
+    int winding = 0;
+    bool even = false;
+    bool inside = false;
+    double start = 0.0;
+    for (const Crossing& c : crossings) {
+        winding += c.winding;
+        even = !even;
+        const bool now = nonzero ? (winding != 0) : even;
+        if (now && !inside) {
+            start = c.x;
+            inside = true;
+        } else if (!now && inside) {
+            inside = false;
+            if (c.x > start) fn(start, c.x);
+        }
+    }
+}
+
+// ── 带边号版本（布尔运算用：出区间时要知道左右端点是哪条边，才能在同一 y 带上
+//    精确求出两端的 x，而不是拿带中点的 x 当整带宽度） ────────────────────────
+struct EdgeHit {
+    double x = 0.0;
+    int winding = 0;
+    std::size_t edge = 0;
+};
+
+struct EdgeInterval {
+    double x0 = 0.0;
+    double x1 = 0.0;
+    std::size_t edge0 = 0;
+    std::size_t edge1 = 0;
+};
+
+[[nodiscard]] inline double edge_x_at(const ScanEdge& e, double y) noexcept {
+    const double dy = e.b.y - e.a.y;
+    if (dy == 0.0) return e.a.x;
+    return e.a.x + (y - e.a.y) / dy * (e.b.x - e.a.x);
+}
+
+// 与 collect_crossings 同一套半开区间规则，只是额外记住边号；按 (x, edge) 升序。
+inline void collect_edge_hits(std::span<const ScanEdge> edges, double y,
+                              std::vector<EdgeHit>& out) {
+    out.clear();
+    for (std::size_t i = 0; i < edges.size(); ++i) {
+        const ScanEdge& e = edges[i];
+        const double lo = e.a.y < e.b.y ? e.a.y : e.b.y;
+        const double hi = e.a.y < e.b.y ? e.b.y : e.a.y;
+        if (!(y >= lo && y < hi)) continue;
+        if (e.b.y == e.a.y) continue;
+        out.push_back(EdgeHit{edge_x_at(e, y), e.winding, i});
+    }
+    std::sort(out.begin(), out.end(), [](const EdgeHit& l, const EdgeHit& r) {
+        return l.x < r.x || (l.x == r.x && l.edge < r.edge);
+    });
+}
+
+inline void collect_edge_intervals(std::span<const ScanEdge> edges, double y, bool nonzero,
+                                   std::vector<EdgeInterval>& out) {
+    std::vector<EdgeHit> hits;
+    collect_edge_hits(edges, y, hits);
+    out.clear();
+    int winding = 0;
+    bool even = false;
+    bool inside = false;
+    double start = 0.0;
+    std::size_t start_edge = 0;
+    for (const EdgeHit& h : hits) {
+        winding += h.winding;
+        even = !even;
+        const bool now = nonzero ? (winding != 0) : even;
+        if (now && !inside) {
+            start = h.x;
+            start_edge = h.edge;
+            inside = true;
+        } else if (!now && inside) {
+            inside = false;
+            if (h.x > start) out.push_back(EdgeInterval{start, h.x, start_edge, h.edge});
+        }
+    }
+}
+
+// 有符号面积（逆时针为正）。奇偶规则对外环/孔洞不敏感，非零规则依赖它判方向。
+[[nodiscard]] inline double signed_area(std::span<const vec::Vec2> ring) noexcept {
+    const std::size_t n = ring.size();
+    if (n < 3) return 0.0;
+    double acc = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const vec::Vec2& a = ring[i];
+        const vec::Vec2& b = ring[(i + 1) % n];
+        acc += a.x * b.y - b.x * a.y;
+    }
+    return 0.5 * acc;
+}
+
+}  // namespace termchart::math::shape::detail
+
+// ===== include/termchart/math/shape/fill_rule.hpp =====
+// math/shape/fill_rule.hpp —— 多边形填充规则与扫描线区间（header-only）
+//
+// 输入是"环集合"：外环逆时针、孔洞顺时针；奇偶规则不看方向，非零规则看。
+// 输出是整数行号上的半开区间 [x0, x1)，行采样点固定在 y = row + 0.5，
+// 因此同一份环集合的"填充 / 阴影线 / 布尔"三条通路采样行完全一致。
+//
+// 失败形态：环少于 3 个点不产生边界；空集合返回空；区间永不产生 x1 <= x0。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+using Ring = std::span<const Vec2>;
+using RingSet = std::span<const Ring>;
+
+enum class FillRule { even_odd, nonzero };
+
+// y 是整数行号（行中心 = y + 0.5），[x0, x1) 是半开区间。
+struct FillSpan {
+    int y = 0;
+    double x0 = 0.0;
+    double x1 = 0.0;
+
+    [[nodiscard]] double width() const noexcept { return x1 - x0; }
+};
+
+namespace detail {
+
+struct RingBounds {
+    double min_x = 0.0;
+    double min_y = 0.0;
+    double max_x = 0.0;
+    double max_y = 0.0;
+    bool valid = false;
+};
+
+[[nodiscard]] inline RingBounds ring_set_bounds(RingSet rings) noexcept {
+    RingBounds bounds;
+    for (const Ring ring : rings) {
+        for (const Vec2& p : ring) {
+            if (!bounds.valid) {
+                bounds.min_x = bounds.max_x = p.x;
+                bounds.min_y = bounds.max_y = p.y;
+                bounds.valid = true;
+            } else {
+                bounds.min_x = std::min(bounds.min_x, p.x);
+                bounds.min_y = std::min(bounds.min_y, p.y);
+                bounds.max_x = std::max(bounds.max_x, p.x);
+                bounds.max_y = std::max(bounds.max_y, p.y);
+            }
+        }
+    }
+    return bounds;
+}
+
+inline void append_ring_set_edges(RingSet rings, std::vector<ScanEdge>& edges) {
+    for (const Ring ring : rings) append_ring_edges(ring, true, edges);
+}
+
+}  // namespace detail
+
+// 在 [y_begin, y_end) 的行带上按规则填充。y_begin/y_end 是实数坐标（不必是整数）。
+[[nodiscard]] inline std::vector<FillSpan> fill_spans(RingSet rings, FillRule rule, double y_begin,
+                                                      double y_end) {
+    std::vector<FillSpan> spans;
+    if (!(y_end > y_begin)) return spans;
+
+    std::vector<detail::ScanEdge> edges;
+    detail::append_ring_set_edges(rings, edges);
+    if (edges.empty()) return spans;
+
+    const bool nonzero = rule == FillRule::nonzero;
+    std::vector<detail::Crossing> crossings;
+    for (double y = std::floor(y_begin) + 0.5; y < y_end; y += 1.0) {
+        detail::collect_crossings(edges, y, crossings);
+        const int row = static_cast<int>(std::floor(y));
+        detail::for_each_span(crossings, nonzero, [&](double x0, double x1) {
+            spans.push_back(FillSpan{row, x0, x1});
+        });
+    }
+    return spans;
+}
+
+// 便捷重载：按环集合包围盒自动取行带。
+[[nodiscard]] inline std::vector<FillSpan> fill_spans(RingSet rings, FillRule rule) {
+    const detail::RingBounds bounds = detail::ring_set_bounds(rings);
+    if (!bounds.valid) return {};
+    return fill_spans(rings, rule, bounds.min_y, bounds.max_y);
+}
+
+// 点是否在填充区域内（射线向 +x）。
+[[nodiscard]] inline bool filled_contains(RingSet rings, const Vec2& point, FillRule rule) {
+    std::vector<detail::ScanEdge> edges;
+    detail::append_ring_set_edges(rings, edges);
+    std::vector<detail::Crossing> crossings;
+    detail::collect_crossings(edges, point.y, crossings);
+    int winding = 0;
+    bool even = false;
+    for (const detail::Crossing& c : crossings) {
+        if (c.x > point.x) {
+            winding += c.winding;
+            even = !even;
+        }
+    }
+    return rule == FillRule::nonzero ? (winding != 0) : even;
+}
+
+// 区间集合的面积（行高按 1 计）。作为布尔运算的守恒量使用。
+[[nodiscard]] inline double spans_area(std::span<const FillSpan> spans) noexcept {
+    double area = 0.0;
+    for (const FillSpan& span : spans) area += span.width();
+    return area;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/boolean2d.hpp =====
+// math/shape/boolean2d.hpp —— 多边形布尔（并/交/差），Clipper 式区间扫描（header-only）
+//
+// 输出是**精确梯形带**而不是整行光栅区间：每条 BooleanSpan 覆盖一段 y∈[y0,y1]，左右
+// 边界各自带 y0 / y1 处的 x，因此面积是解析值（不是行量化近似），满足
+//     area(A∪B) + area(A∩B) == area(A) + area(B)     （误差只来自浮点，≤ 1e-12 量级）
+//
+// 做法（为什么这样做而不是直接逐行采样，见结构文档 5.7 关于半开区的约定）：
+//   1. 事件 = 双方所有顶点 y + 所有边对的严格内点交点 y（含同集合自交）；
+//   2. 相邻两个事件之间没有任何顶点、也没有任何边相交，所以这一带内每条边的
+//      x(y) 都是同一条直线，带中点求出的区间在整带上成立；
+//   3. 每个带内用**带边号**的区间求交，端点边号决定 y0 / y1 处的 x，面积 = 梯形公式。
+//
+// 复杂度：事件枚举 O((n+m)²)、每带 O(k log k)，比 Bentley-Ottmann 的
+// O((n+m) log(n+m)) 差一档，换取的是"没有 O(n²) 交点枚举就不会漏 A×B 交点"的正确性。
+// 折线环量级（几十到几百点）下这是划算的；真要万级点数再上扫描线求交。
+//
+// 失败形态：任一环点数 < 3 直接忽略；事件为空（无有效环）→ ok=false、area=0。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+enum class BooleanOp { unite, intersect, difference };
+
+// 一段 y∈[y0,y1] 的区域，左右边界是直线（由某条多边形边支撑）。
+struct BooleanSpan {
+    double y0 = 0.0;
+    double y1 = 0.0;
+    double left0 = 0.0;
+    double left1 = 0.0;
+    double right0 = 0.0;
+    double right1 = 0.0;
+
+    [[nodiscard]] double area() const noexcept {
+        if (!(y1 > y0)) return 0.0;
+        const double w0 = right0 > left0 ? right0 - left0 : 0.0;
+        const double w1 = right1 > left1 ? right1 - left1 : 0.0;
+        return (y1 - y0) * 0.5 * (w0 + w1);
+    }
+};
+
+struct BooleanResult {
+    std::vector<BooleanSpan> spans;
+    double area = 0.0;
+    bool ok = false;
+};
+
+namespace detail {
+
+// 两条边在**严格内部**相交时的 y；端点相交已经由顶点事件覆盖，平行/共线返回 false。
+[[nodiscard]] inline bool edge_crossing_y(const ScanEdge& e, const ScanEdge& f,
+                                          double& y) noexcept {
+    const double d1x = e.b.x - e.a.x;
+    const double d1y = e.b.y - e.a.y;
+    const double d2x = f.b.x - f.a.x;
+    const double d2y = f.b.y - f.a.y;
+    const double den = d1x * d2y - d1y * d2x;
+    if (!(std::abs(den) > 1e-300)) return false;
+    const double dx = f.a.x - e.a.x;
+    const double dy = f.a.y - e.a.y;
+    const double t = (dx * d2y - dy * d2x) / den;
+    const double s = (dx * d1y - dy * d1x) / den;
+    constexpr double kEps = 1e-12;
+    if (!(t > kEps && t < 1.0 - kEps && s > kEps && s < 1.0 - kEps)) return false;
+    y = e.a.y + t * d1y;
+    return true;
+}
+
+inline void collect_events(std::span<const ScanEdge> ea, std::span<const ScanEdge> eb,
+                           std::vector<double>& ys) {
+    ys.clear();
+    ys.reserve(ea.size() * 2 + eb.size() * 2);
+    for (const ScanEdge& e : ea) {
+        ys.push_back(e.a.y);
+        ys.push_back(e.b.y);
+    }
+    for (const ScanEdge& e : eb) {
+        ys.push_back(e.a.y);
+        ys.push_back(e.b.y);
+    }
+    double crossing = 0.0;
+    for (std::size_t i = 0; i < ea.size(); ++i) {
+        for (std::size_t j = i + 1; j < ea.size(); ++j) {
+            if (edge_crossing_y(ea[i], ea[j], crossing)) ys.push_back(crossing);
+        }
+        for (std::size_t j = 0; j < eb.size(); ++j) {
+            if (edge_crossing_y(ea[i], eb[j], crossing)) ys.push_back(crossing);
+        }
+    }
+    for (std::size_t i = 0; i < eb.size(); ++i) {
+        for (std::size_t j = i + 1; j < eb.size(); ++j) {
+            if (edge_crossing_y(eb[i], eb[j], crossing)) ys.push_back(crossing);
+        }
+    }
+    std::sort(ys.begin(), ys.end());
+    // 去重：相对 1e-12 内的两个事件合并（合并后这一带宽度仍在浮点分辨率之上）。
+    std::size_t out = 0;
+    for (std::size_t i = 0; i < ys.size(); ++i) {
+        if (out > 0) {
+            const double prev = ys[out - 1];
+            const double scale = std::max(1.0, std::max(std::abs(prev), std::abs(ys[i])));
+            if (std::abs(ys[i] - prev) <= 1e-12 * scale) continue;
+        }
+        ys[out++] = ys[i];
+    }
+    ys.resize(out);
+}
+
+// 找 x == target 的来源边。x 都来自同一批 double，相等判定用精确比较。
+//
+// start=true 表示"这块区域在 target 处开始"：正常情况 target 是某个区间的 x0；
+// 但差集里被挖掉的那块，其左边界恰是 B 的**右**端 x1（同理区域结束处可能是某区间的 x0），
+// 所以各带主选失败时还要退化到另一端，否则整块区域会因为找不到边被丢弃、面积凭空消失。
+[[nodiscard]] inline bool find_edge_at(const std::vector<EdgeInterval>& intervals,
+                                       double target, bool start, std::size_t& edge) {
+    if (start) {
+        for (const EdgeInterval& it : intervals) {
+            if (it.x0 == target) {
+                edge = it.edge0;
+                return true;
+            }
+        }
+        for (const EdgeInterval& it : intervals) {
+            if (it.x1 == target) {
+                edge = it.edge1;
+                return true;
+            }
+        }
+    } else {
+        for (const EdgeInterval& it : intervals) {
+            if (it.x1 == target) {
+                edge = it.edge1;
+                return true;
+            }
+        }
+        for (const EdgeInterval& it : intervals) {
+            if (it.x0 == target) {
+                edge = it.edge0;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+[[nodiscard]] inline bool covered(const std::vector<EdgeInterval>& intervals, double x) {
+    for (const EdgeInterval& it : intervals) {
+        if (x >= it.x0 && x <= it.x1) return true;
+    }
+    return false;
+}
+
+}  // namespace detail
+
+[[nodiscard]] inline BooleanResult boolean_regions(std::span<const Ring> a,
+                                                   std::span<const Ring> b, BooleanOp op) {
+    BooleanResult result;
+    std::vector<detail::ScanEdge> ea;
+    std::vector<detail::ScanEdge> eb;
+    for (const Ring ring : a) detail::append_ring_edges(ring, true, ea);
+    for (const Ring ring : b) detail::append_ring_edges(ring, true, eb);
+    if (ea.empty() && eb.empty()) return result;
+
+    std::vector<double> ys;
+    detail::collect_events(ea, eb, ys);
+    if (ys.size() < 2) return result;
+
+    std::vector<detail::EdgeInterval> ia;
+    std::vector<detail::EdgeInterval> ib;
+    std::vector<double> xs;
+    for (std::size_t band = 0; band + 1 < ys.size(); ++band) {
+        const double y0 = ys[band];
+        const double y1 = ys[band + 1];
+        if (!(y1 > y0)) continue;
+        const double ym = 0.5 * (y0 + y1);
+        detail::collect_edge_intervals(ea, ym, true, ia);
+        detail::collect_edge_intervals(eb, ym, true, ib);
+
+        xs.clear();
+        xs.reserve(ia.size() * 2 + ib.size() * 2);
+        for (const detail::EdgeInterval& it : ia) {
+            xs.push_back(it.x0);
+            xs.push_back(it.x1);
+        }
+        for (const detail::EdgeInterval& it : ib) {
+            xs.push_back(it.x0);
+            xs.push_back(it.x1);
+        }
+        std::sort(xs.begin(), xs.end());
+        xs.erase(std::unique(xs.begin(), xs.end()), xs.end());
+
+        // 第 k 个间隙 [xs[k], xs[k+1]] 是否属于结果。用中点判定：带上没有事件，
+        // 所以中点落在哪一侧，整个间隙就都属于同一侧。
+        auto keep_gap = [&](std::size_t k) -> bool {
+            const double xl = xs[k];
+            const double xr = xs[k + 1];
+            if (!(xr > xl)) return false;
+            const double xm = 0.5 * (xl + xr);
+            const bool in_a = detail::covered(ia, xm);
+            const bool in_b = detail::covered(ib, xm);
+            switch (op) {
+                case BooleanOp::unite:
+                    return in_a || in_b;
+                case BooleanOp::intersect:
+                    return in_a && in_b;
+                case BooleanOp::difference:
+                    return in_a && !in_b;
+            }
+            return false;
+        };
+
+        // 相邻的 keep 间隙必须**合并成一条带**再溯源边界：逐间隙输出会把一条连续的
+        // 区域切成碎片，而碎片的内侧端点只是另一个多边形的端点（union 时可能是左端
+        // x0），按"左端找 x0、右端找 x1"去溯源就会失败整块丢弃，面积随之失真。
+        std::size_t k = 0;
+        while (k + 1 < xs.size()) {
+            if (!keep_gap(k)) {
+                ++k;
+                continue;
+            }
+            const std::size_t k0 = k;
+            while (k + 1 < xs.size() && keep_gap(k)) ++k;
+            const double xl = xs[k0];
+            const double xr = xs[k];  // 合并后横跨 [xl, xr]
+
+            std::size_t index = 0;
+            const detail::ScanEdge* le = nullptr;
+            const detail::ScanEdge* re = nullptr;
+            if (detail::find_edge_at(ia, xl, true, index)) {
+                le = &ea[index];
+            } else if (detail::find_edge_at(ib, xl, true, index)) {
+                le = &eb[index];
+            }
+            if (detail::find_edge_at(ia, xr, false, index)) {
+                re = &ea[index];
+            } else if (detail::find_edge_at(ib, xr, false, index)) {
+                re = &eb[index];
+            }
+            if (le == nullptr || re == nullptr) continue;
+
+            BooleanSpan span;
+            span.y0 = y0;
+            span.y1 = y1;
+            span.left0 = detail::edge_x_at(*le, y0);
+            span.left1 = detail::edge_x_at(*le, y1);
+            span.right0 = detail::edge_x_at(*re, y0);
+            span.right1 = detail::edge_x_at(*re, y1);
+            result.area += span.area();
+            result.spans.push_back(span);
+        }
+    }
+    result.ok = !result.spans.empty();
+    return result;
+}
+
+// 点是否在布尔结果内（非零规则判双方，再套布尔式）。精确判定，不经光栅。
+[[nodiscard]] inline bool boolean_contains(std::span<const Ring> a, std::span<const Ring> b,
+                                          const Vec2& point, BooleanOp op) {
+    const bool in_a = filled_contains(a, point, FillRule::nonzero);
+    const bool in_b = filled_contains(b, point, FillRule::nonzero);
+    switch (op) {
+        case BooleanOp::unite:
+            return in_a || in_b;
+        case BooleanOp::intersect:
+            return in_a && in_b;
+        case BooleanOp::difference:
+            return in_a && !in_b;
+    }
+    return false;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/hatch.hpp =====
+// math/shape/hatch.hpp —— 多边形阴影线（header-only）
+//
+// 做法：把环整体旋转 -angle，使阴影线变成水平线；在旋转坐标系里用扫描线内核
+// 求每个间距的行为若干区间；再把端点旋转回来。这样不必为任意角度单独推导直线求交，
+// 也保证与非零/奇偶填充规则共用同一份半开区间语义。
+//
+// 失败形态：spacing <= 0、环为空或无有效面积时返回空。
+
+
+
+namespace termchart::math::shape {
+
+// 在环集合内生成等距平行线段。phase 是相对包围盒最小 y 的偏移（可为负）。
+[[nodiscard]] inline std::vector<geom::Segment2> hatch_polygon(RingSet rings, double angle,
+                                                               double spacing, double phase = 0.0,
+                                                               FillRule rule = FillRule::nonzero) {
+    std::vector<geom::Segment2> segments;
+    if (!(spacing > 0.0)) return segments;
+
+    const double c = std::cos(-angle);
+    const double s = std::sin(-angle);
+    const auto rotate_forward = [&](const Vec2& p) noexcept {
+        return Vec2{p.x * c - p.y * s, p.x * s + p.y * c};
+    };
+    const auto rotate_back = [&](const Vec2& p) noexcept {
+        return Vec2{p.x * c + p.y * s, -p.x * s + p.y * c};
+    };
+
+    std::vector<detail::ScanEdge> edges;
+    double min_y = 0.0;
+    double max_y = 0.0;
+    bool valid = false;
+    for (const Ring ring : rings) {
+        if (ring.size() < 3) continue;
+        std::vector<Vec2> rotated;
+        rotated.reserve(ring.size());
+        for (const Vec2& p : ring) rotated.push_back(rotate_forward(p));
+        detail::append_ring_edges(rotated, true, edges);
+        for (const Vec2& p : rotated) {
+            if (!valid) {
+                min_y = max_y = p.y;
+                valid = true;
+            } else {
+                min_y = std::min(min_y, p.y);
+                max_y = std::max(max_y, p.y);
+            }
+        }
+    }
+    if (!valid || edges.empty()) return segments;
+
+    const bool nonzero = rule == FillRule::nonzero;
+    std::vector<detail::Crossing> crossings;
+    // 线族 y = min_y + phase + k*spacing；只从进入包围盒的第一根开始扫。
+    const double start = min_y + phase;
+    const double first = start + std::ceil((min_y - start) / spacing) * spacing;
+    for (double y = first; y < max_y; y += spacing) {
+        detail::collect_crossings(edges, y, crossings);
+        detail::for_each_span(crossings, nonzero, [&](double x0, double x1) {
+            segments.push_back(geom::Segment2{rotate_back(Vec2{x0, y}),
+                                              rotate_back(Vec2{x1, y})});
+        });
+    }
+    return segments;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/polyline_offset.hpp =====
+// math/shape/polyline_offset.hpp —— 折线等距偏移（header-only）
+//
+// 顶点偏移取两侧法向的角平分方向，长度按 1/cos(θ/2) 放大（即斜接）。
+// 斜接过长（尖角）时按 miter_limit 退化为斜切：在同一点先后放入两条边的偏移点，
+// 形成一个小缺口——这是刻意的"宁可缺口，不要长刺"。
+//
+// 失败形态：distance 为 0、点数 < 2、零长段全部被跳过；输出点数可能与输入不同
+// （180° 折返处会插入两点）。不做偏移曲线的自交消解：自交是几何事实，
+// 需要的话应由 fill_rule 的非零绕数在填充阶段吸收。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+enum class OffsetJoin { miter, bevel, round };
+
+namespace detail {
+
+[[nodiscard]] inline Vec2 left_normal(const Vec2& direction) noexcept {
+    return Vec2{-direction.y, direction.x};
+}
+
+// 去掉零长段，返回单位方向序列与去重后的顶点。
+inline void clean_polyline(std::span<const Vec2> points, std::vector<Vec2>& cleaned,
+                           std::vector<Vec2>& directions) {
+    cleaned.clear();
+    directions.clear();
+    for (const Vec2& p : points) {
+        if (cleaned.empty() || (p - cleaned.back()).dot(p - cleaned.back()) > 0.0) {
+            cleaned.push_back(p);
+        }
+    }
+    for (std::size_t i = 1; i < cleaned.size(); ++i) {
+        directions.push_back((cleaned[i] - cleaned[i - 1]).normalized());
+    }
+}
+
+}  // namespace detail
+
+// 把折线沿左法向偏移 distance（负值为右法向）。closed 时首尾按环处理。
+[[nodiscard]] inline std::vector<Vec2> offset_polyline(std::span<const Vec2> points,
+                                                       double distance,
+                                                       OffsetJoin join = OffsetJoin::miter,
+                                                       double miter_limit = 4.0,
+                                                       bool closed = false) {
+    std::vector<Vec2> vertices;
+    std::vector<Vec2> dirs;
+    detail::clean_polyline(points, vertices, dirs);
+    if (vertices.size() < 2 || distance == 0.0) return vertices;
+
+    const double limit = miter_limit > 0.0 ? miter_limit : 0.0;
+    const double abs_distance = std::abs(distance);
+    std::vector<Vec2> out;
+    out.reserve(vertices.size() * 2);
+
+    const auto emit_vertex = [&](const Vec2& position, const Vec2& d_prev, const Vec2& d_next) {
+        const Vec2 n0 = detail::left_normal(d_prev);
+        const Vec2 n1 = detail::left_normal(d_next);
+        Vec2 bisector = n0 + n1;
+        const double bisector_length = bisector.length();
+        if (bisector_length < 1e-12) {
+            // 180° 折返：斜接不存在，退化为两条偏移边的端点。
+            out.push_back(position + n0 * distance);
+            out.push_back(position + n1 * distance);
+            return;
+        }
+        bisector = bisector * (1.0 / bisector_length);
+        const double cos_half = bisector.dot(n0);
+        const double miter_length =
+            cos_half > 1e-12 ? abs_distance / cos_half : abs_distance * (limit + 1.0);
+        if (join == OffsetJoin::miter && miter_length <= abs_distance * limit) {
+            out.push_back(position + bisector * (miter_length * (distance < 0.0 ? -1.0 : 1.0)));
+            return;
+        }
+        if (join == OffsetJoin::round) {
+            const double a0 = std::atan2(n0.y, n0.x);
+            double delta = std::atan2(n1.y, n1.x) - a0;
+            while (delta > 3.14159265358979323846) delta -= 2.0 * 3.14159265358979323846;
+            while (delta < -3.14159265358979323846) delta += 2.0 * 3.14159265358979323846;
+            const int steps = 6;
+            for (int k = 0; k <= steps; ++k) {
+                const double angle = a0 + delta * static_cast<double>(k) / static_cast<double>(steps);
+                out.push_back(Vec2{position.x + std::cos(angle) * distance,
+                                   position.y + std::sin(angle) * distance});
+            }
+            return;
+        }
+        // bevel（或被 miter_limit 否决的 miter）
+        out.push_back(position + n0 * distance);
+        out.push_back(position + n1 * distance);
+    };
+
+    if (closed) {
+        const std::size_t n = vertices.size();
+        for (std::size_t i = 0; i < n; ++i) {
+            emit_vertex(vertices[i], dirs[(i + n - 1) % n], dirs[i % n]);
+        }
+    } else {
+        out.push_back(vertices.front() + detail::left_normal(dirs.front()) * distance);
+        for (std::size_t i = 0; i + 1 < vertices.size(); ++i) {
+            if (i + 1 == vertices.size() - 1) break;
+            emit_vertex(vertices[i + 1], dirs[i], dirs[i + 1]);
+        }
+        out.push_back(vertices.back() + detail::left_normal(dirs.back()) * distance);
+    }
+    return out;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/polyline_simplify.hpp =====
+// math/shape/polyline_simplify.hpp —— 折线简化（header-only）
+//
+// 两个默认实现并存不是重复：Douglas-Peucker 保"到弦的最大偏差"，适合阈值语义
+// （"误差不超过 0.5 像素"）；Visvalingam 保"有效面积"，适合视觉重要性排序
+// （先删最不起眼的拐点）。两者都保端点，都不改变首尾。
+//
+// 失败形态：点数 < 2 原样返回；容差为负按 0 处理（等价于"只删严格共线点"）。
+// 全部输入只读，输出为新建 vector。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+namespace detail {
+
+[[nodiscard]] inline double point_segment_distance(const Vec2& p, const Vec2& a,
+                                                   const Vec2& b) noexcept {
+    const Vec2 ab = b - a;
+    const double denom = ab.dot(ab);
+    if (denom == 0.0) return (p - a).length();
+    double t = (p - a).dot(ab) / denom;
+    t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    return (p - (a + ab * t)).length();
+}
+
+// 三角形有效面积（Visvalingam 的权重）。
+[[nodiscard]] inline double triangle_area(const Vec2& a, const Vec2& b,
+                                          const Vec2& c) noexcept {
+    return 0.5 * std::abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
+}
+
+}  // namespace detail
+
+// Douglas-Peucker：显式栈，深度只受点数限制（不递归，避免十万点折线爆栈）。
+[[nodiscard]] inline std::vector<Vec2> simplify_douglas_peucker(std::span<const Vec2> points,
+                                                               double tolerance) {
+    const std::size_t n = points.size();
+    if (n <= 2) return std::vector<Vec2>(points.begin(), points.end());
+
+    const double tol = tolerance > 0.0 ? tolerance : 0.0;
+    std::vector<char> keep(n, 0);
+    keep.front() = 1;
+    keep.back() = 1;
+
+    struct Range {
+        std::size_t first;
+        std::size_t last;
+    };
+    std::vector<Range> stack;
+    stack.push_back({0, n - 1});
+    while (!stack.empty()) {
+        const Range range = stack.back();
+        stack.pop_back();
+        if (range.last <= range.first + 1) continue;
+        double max_dist = -1.0;
+        std::size_t max_index = range.first;
+        for (std::size_t i = range.first + 1; i < range.last; ++i) {
+            const double d = detail::point_segment_distance(points[i], points[range.first],
+                                                            points[range.last]);
+            if (d > max_dist) {
+                max_dist = d;
+                max_index = i;
+            }
+        }
+        if (max_dist > tol) {
+            keep[max_index] = 1;
+            stack.push_back({range.first, max_index});
+            stack.push_back({max_index, range.last});
+        }
+    }
+
+    std::vector<Vec2> out;
+    out.reserve(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        if (keep[i]) out.push_back(points[i]);
+    }
+    return out;
+}
+
+// Visvalingam-Whyatt：反复删掉有效面积最小的内部点，直到最小面积 >= min_area。
+// 面积按"当前邻居"现算（不做堆缓存），O(n²)；地图/图表折线点数在千级以内足够。
+// 平局取下标最小者，保证同一输入逐位可复现。
+[[nodiscard]] inline std::vector<Vec2> simplify_visvalingam(std::span<const Vec2> points,
+                                                           double min_area) {
+    const std::size_t n = points.size();
+    if (n <= 2) return std::vector<Vec2>(points.begin(), points.end());
+
+    std::vector<Vec2> work(points.begin(), points.end());
+    const double threshold = min_area > 0.0 ? min_area : 0.0;
+    while (work.size() > 2) {
+        double best_area = threshold;
+        std::size_t best_index = 0;
+        bool found = false;
+        for (std::size_t i = 1; i + 1 < work.size(); ++i) {
+            const double area = detail::triangle_area(work[i - 1], work[i], work[i + 1]);
+            if (area < best_area) {
+                best_area = area;
+                best_index = i;
+                found = true;
+            }
+        }
+        if (!found) break;
+        work.erase(work.begin() + static_cast<std::ptrdiff_t>(best_index));
+    }
+    return work;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/contour2d.hpp =====
+// math/shape/contour2d.hpp —— 标量场等值线（marching squares，header-only）
+//
+// 输入是行主序 w×h 标量场（values[y*w+x]），输出若干条折线。格子编号约定：
+// v0=(x,y) 左下、v1=(x+1,y) 右下、v2=(x+1,y+1) 右上、v3=(x,y+1) 左上；
+// 边 0=下、1=右、2=上、3=左。鞍点（case 5/10）用四角均值与 level 比较决定连接方式，
+// 同一输入永远得到同一连接方式。
+//
+// 失败形态：w<2 或 h<2 或 values 尺寸不足返回空；level 恰好等于某角值时按 >= 处理。
+
+#include <map>
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+struct ContourLine {
+    std::vector<Vec2> points;
+    bool closed = false;
+};
+
+namespace detail {
+
+using ContourKey = std::pair<long long, long long>;
+
+[[nodiscard]] inline ContourKey contour_key(const Vec2& p) noexcept {
+    constexpr double kScale = 1e7;
+    return {static_cast<long long>(std::llround(p.x * kScale)),
+            static_cast<long long>(std::llround(p.y * kScale))};
+}
+
+[[nodiscard]] inline Vec2 contour_interpolate(const Vec2& a, const Vec2& b, double va, double vb,
+                                              double level) noexcept {
+    const double denom = vb - va;
+    const double t = std::abs(denom) > 1e-300 ? (level - va) / denom : 0.5;
+    return a + (b - a) * t;
+}
+
+// 一条边上的交点：edge 0=下(0-1) 1=右(1-2) 2=上(2-3) 3=左(3-0)
+[[nodiscard]] inline Vec2 contour_edge_point(int edge, const Vec2 corners[4],
+                                             const double values[4], double level) noexcept {
+    switch (edge) {
+        case 0:
+            return contour_interpolate(corners[0], corners[1], values[0], values[1], level);
+        case 1:
+            return contour_interpolate(corners[1], corners[2], values[1], values[2], level);
+        case 2:
+            return contour_interpolate(corners[2], corners[3], values[2], values[3], level);
+        default:
+            return contour_interpolate(corners[3], corners[0], values[3], values[0], level);
+    }
+}
+
+struct ContourSegment {
+    Vec2 a{};
+    Vec2 b{};
+};
+
+}  // namespace detail
+
+// 等值线段（未连接），主要给需要自己按拓扑重连的调用方。
+[[nodiscard]] inline std::vector<detail::ContourSegment> marching_squares_segments(
+    std::span<const double> values, int w, int h, double level) {
+    std::vector<detail::ContourSegment> segments;
+    if (w < 2 || h < 2 || values.size() < static_cast<std::size_t>(w) * static_cast<std::size_t>(h)) {
+        return segments;
+    }
+
+    // 每种 case 的边对（-1 表示无）。
+    static constexpr int kTable[16][4] = {
+        {-1, -1, -1, -1}, {3, 0, -1, -1}, {0, 1, -1, -1}, {3, 1, -1, -1},
+        {1, 2, -1, -1},   {3, 0, 1, 2},   {0, 2, -1, -1}, {3, 2, -1, -1},
+        {2, 3, -1, -1},   {0, 2, -1, -1}, {0, 1, 2, 3},   {1, 2, -1, -1},
+        {1, 3, -1, -1},   {0, 1, -1, -1}, {0, 3, -1, -1}, {-1, -1, -1, -1},
+    };
+
+    for (int y = 0; y + 1 < h; ++y) {
+        for (int x = 0; x + 1 < w; ++x) {
+            const std::size_t base = static_cast<std::size_t>(y) * static_cast<std::size_t>(w) +
+                                     static_cast<std::size_t>(x);
+            const double v[4] = {values[base], values[base + 1],
+                                 values[base + static_cast<std::size_t>(w) + 1],
+                                 values[base + static_cast<std::size_t>(w)]};
+            const Vec2 corners[4] = {Vec2{static_cast<double>(x), static_cast<double>(y)},
+                                     Vec2{static_cast<double>(x + 1), static_cast<double>(y)},
+                                     Vec2{static_cast<double>(x + 1), static_cast<double>(y + 1)},
+                                     Vec2{static_cast<double>(x), static_cast<double>(y + 1)}};
+            int code = 0;
+            if (v[0] >= level) code |= 1;
+            if (v[1] >= level) code |= 2;
+            if (v[2] >= level) code |= 4;
+            if (v[3] >= level) code |= 8;
+            if (code == 0 || code == 15) continue;
+
+            int pairs[4] = {kTable[code][0], kTable[code][1], kTable[code][2], kTable[code][3]};
+            if (code == 5 || code == 10) {
+                // 鞍点：均值在 level 之上时把"内部"视为连通，选择另一组边对。
+                const double average = (v[0] + v[1] + v[2] + v[3]) * 0.25;
+                if (average >= level) {
+                    if (code == 5) {
+                        pairs[0] = 3;
+                        pairs[1] = 2;
+                        pairs[2] = 0;
+                        pairs[3] = 1;
+                    } else {
+                        pairs[0] = 3;
+                        pairs[1] = 0;
+                        pairs[2] = 1;
+                        pairs[3] = 2;
+                    }
+                }
+            }
+            for (int pair = 0; pair < 4; pair += 2) {
+                if (pairs[pair] < 0) continue;
+                detail::ContourSegment segment;
+                segment.a = detail::contour_edge_point(pairs[pair], corners, v, level);
+                segment.b = detail::contour_edge_point(pairs[pair + 1], corners, v, level);
+                if ((segment.b - segment.a).dot(segment.b - segment.a) > 0.0) {
+                    segments.push_back(segment);
+                }
+            }
+        }
+    }
+    return segments;
+}
+
+// 等值线（把线段按共享端点串成折线）。closed 表示首尾闭合（环）。
+[[nodiscard]] inline std::vector<ContourLine> marching_squares(std::span<const double> values,
+                                                               int w, int h, double level) {
+    std::vector<detail::ContourSegment> segments = marching_squares_segments(values, w, h, level);
+    std::vector<ContourLine> lines;
+    if (segments.empty()) return lines;
+
+    using detail::contour_key;
+    std::map<detail::ContourKey, std::vector<std::size_t>> adjacency;
+    for (std::size_t i = 0; i < segments.size(); ++i) {
+        adjacency[contour_key(segments[i].a)].push_back(i);
+        adjacency[contour_key(segments[i].b)].push_back(i);
+    }
+
+    std::vector<char> used(segments.size(), 0);
+    const auto neighbour = [&](const Vec2& point, std::size_t& index, Vec2& other) -> bool {
+        const auto it = adjacency.find(contour_key(point));
+        if (it == adjacency.end()) return false;
+        for (const std::size_t candidate : it->second) {
+            if (used[candidate]) continue;
+            used[candidate] = 1;
+            index = candidate;
+            const detail::ContourSegment& segment = segments[candidate];
+            other = contour_key(segment.a) == contour_key(point) ? segment.b : segment.a;
+            return true;
+        }
+        return false;
+    };
+
+    for (std::size_t seed = 0; seed < segments.size(); ++seed) {
+        if (used[seed]) continue;
+        used[seed] = 1;
+        std::vector<Vec2> chain{segments[seed].a, segments[seed].b};
+
+        std::size_t index = 0;
+        Vec2 next{};
+        while (neighbour(chain.back(), index, next)) chain.push_back(next);
+
+        std::vector<Vec2> head;
+        while (neighbour(chain.front(), index, next)) head.push_back(next);
+
+        ContourLine line;
+        line.points.reserve(head.size() + chain.size());
+        for (auto it = head.rbegin(); it != head.rend(); ++it) line.points.push_back(*it);
+        line.points.insert(line.points.end(), chain.begin(), chain.end());
+        if (line.points.size() > 2 &&
+            contour_key(line.points.front()) == contour_key(line.points.back())) {
+            line.points.pop_back();
+            line.closed = true;
+        }
+        if (line.points.size() >= 2) lines.push_back(std::move(line));
+    }
+    return lines;
+}
+
+// 对每条等值线做 Douglas-Peucker 简化；闭合线的首尾视为同一点。
+[[nodiscard]] inline std::vector<ContourLine> simplify_contours(const std::vector<ContourLine>& lines,
+                                                                double tolerance) {
+    std::vector<ContourLine> out;
+    out.reserve(lines.size());
+    for (const ContourLine& line : lines) {
+        ContourLine simplified;
+        simplified.closed = line.closed;
+        if (line.closed && line.points.size() > 2) {
+            std::vector<Vec2> ring = line.points;
+            ring.push_back(line.points.front());
+            ring = simplify_douglas_peucker(ring, tolerance);
+            if (ring.size() > 1) ring.pop_back();
+            simplified.points = std::move(ring);
+        } else {
+            simplified.points = simplify_douglas_peucker(line.points, tolerance);
+        }
+        if (simplified.points.size() >= 2) out.push_back(std::move(simplified));
+    }
+    return out;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/polyline_smooth.hpp =====
+// math/shape/polyline_smooth.hpp —— 折线平滑（header-only）
+//
+// Chaikin 切角：每段取 1/4、3/4 两点，点数翻倍但曲线被"切角"；
+// Catmull-Rom 重采样：曲线穿过所有原始点（插值型），适合先平滑再等距取点。
+//
+// 失败形态：点数 < 2 原样返回；iterations <= 0 原样返回；closed 环不重复首点。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+// Chaikin 切角。closed=true 时输入视为环（首尾自动相连），输出也是环。
+[[nodiscard]] inline std::vector<Vec2> chaikin(std::span<const Vec2> points, int iterations,
+                                               bool closed = false) {
+    std::vector<Vec2> current(points.begin(), points.end());
+    if (current.size() < 2) return current;
+    const int rounds = iterations > 0 ? iterations : 0;
+    for (int step = 0; step < rounds; ++step) {
+        if (current.size() < 2) break;
+        const std::size_t n = current.size();
+        std::vector<Vec2> next;
+        next.reserve(n * 2);
+        const std::size_t segments = closed ? n : n - 1;
+        if (!closed) next.push_back(current.front());
+        for (std::size_t i = 0; i < segments; ++i) {
+            const Vec2& a = current[i];
+            const Vec2& b = current[(i + 1) % n];
+            next.push_back(a * 0.75 + b * 0.25);
+            next.push_back(a * 0.25 + b * 0.75);
+        }
+        if (!closed) next.push_back(current.back());
+        current.swap(next);
+    }
+    return current;
+}
+
+// Chaikin 直到"控制点相对原折线的最大偏移 <= tolerance"。
+// 用原折线的点到新折线的最近距离近似偏差；迭代次数上限兜底。
+[[nodiscard]] inline std::vector<Vec2> chaikin_until(std::span<const Vec2> points,
+                                                     double tolerance, int max_iterations = 8,
+                                                     bool closed = false) {
+    std::vector<Vec2> result = chaikin(points, 1, closed);
+    if (tolerance <= 0.0) return result;
+    const int limit = max_iterations > 0 ? max_iterations : 1;
+    for (int i = 1; i < limit; ++i) {
+        double worst = 0.0;
+        for (const Vec2& p : result) {
+            double best = 1e300;
+            const std::size_t n = points.size();
+            const std::size_t segs = closed ? n : (n > 1 ? n - 1 : 0);
+            for (std::size_t k = 0; k < segs; ++k) {
+                const Vec2& a = points[k];
+                const Vec2& b = points[(k + 1) % n];
+                const Vec2 ab = b - a;
+                const double denom = ab.dot(ab);
+                double t = denom > 0.0 ? (p - a).dot(ab) / denom : 0.0;
+                t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+                const double d = (p - (a + ab * t)).length();
+                if (d < best) best = d;
+            }
+            if (best > worst) worst = best;
+        }
+        if (worst <= tolerance) break;
+        result = chaikin(result, 1, closed);
+    }
+    return result;
+}
+
+// Catmull-Rom 重采样：每段采样 samples_per_segment 个点（不含段首，含段尾）。
+// 端点切线用"镜像虚拟点"补，曲线穿过所有原始点。
+[[nodiscard]] inline std::vector<Vec2> catmull_rom(std::span<const Vec2> points,
+                                                   int samples_per_segment = 8,
+                                                   bool closed = false) {
+    const std::size_t n = points.size();
+    if (n < 2) return std::vector<Vec2>(points.begin(), points.end());
+    const int samples = samples_per_segment > 0 ? samples_per_segment : 1;
+    std::vector<Vec2> out;
+    out.reserve(n * static_cast<std::size_t>(samples) + 1);
+
+    const auto at = [&](std::ptrdiff_t i) -> Vec2 {
+        if (closed) {
+            const std::ptrdiff_t m = static_cast<std::ptrdiff_t>(n);
+            std::ptrdiff_t k = i % m;
+            if (k < 0) k += m;
+            return points[static_cast<std::size_t>(k)];
+        }
+        const std::ptrdiff_t m = static_cast<std::ptrdiff_t>(n);
+        if (i < 0) i = 0;
+        if (i >= m) i = m - 1;
+        return points[static_cast<std::size_t>(i)];
+    };
+
+    const std::size_t segments = closed ? n : n - 1;
+    out.push_back(points.front());
+    for (std::size_t seg = 0; seg < segments; ++seg) {
+        const Vec2 p0 = at(static_cast<std::ptrdiff_t>(seg) - 1);
+        const Vec2 p1 = at(static_cast<std::ptrdiff_t>(seg));
+        const Vec2 p2 = at(static_cast<std::ptrdiff_t>(seg) + 1);
+        const Vec2 p3 = at(static_cast<std::ptrdiff_t>(seg) + 2);
+        for (int k = 1; k <= samples; ++k) {
+            const double t = static_cast<double>(k) / static_cast<double>(samples);
+            const double t2 = t * t;
+            const double t3 = t2 * t;
+            const Vec2 point = (p1 * 2.0 + (p2 - p0) * t +
+                                (p0 * 2.0 - p1 * 5.0 + p2 * 4.0 - p3) * t2 +
+                                (p1 * 3.0 - p0 - p2 * 3.0 + p3) * t3) * 0.5;
+            out.push_back(point);
+        }
+    }
+    if (!closed) {
+        // 上面最后一段已把终点算进去；此处不重复追加。
+        out.back() = points.back();
+    } else {
+        out.pop_back();  // 环不重复首点
+    }
+    return out;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/rounded_rect.hpp =====
+// math/shape/rounded_rect.hpp —— 圆角矩形 / 胶囊 / 弧段采样（header-only）
+//
+// 只出折线环（CCW，标准数学方向 y 向上），交给 fill_rule 填充或 stroke 描边。
+// 半径按 half extent 夹取，半径 <= 0 退化为直角矩形（仍返回环，不返回空）。
+// 失败形态：半宽/半高为负视为 0；segments <= 0 时每条角弧只留端点。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+
+// 圆弧采样：角度按弧度，含首尾两端，共 segments+1 个点（segments<=0 时两点）。
+[[nodiscard]] inline std::vector<Vec2> arc_points(const Vec2& center, double radius,
+                                                  double start_angle, double end_angle,
+                                                  int segments) {
+    const int steps = segments > 0 ? segments : 1;
+    std::vector<Vec2> out;
+    out.reserve(static_cast<std::size_t>(steps) + 1);
+    for (int i = 0; i <= steps; ++i) {
+        const double t = static_cast<double>(i) / static_cast<double>(steps);
+        const double angle = start_angle + (end_angle - start_angle) * t;
+        out.push_back(Vec2{center.x + radius * std::cos(angle),
+                           center.y + radius * std::sin(angle)});
+    }
+    return out;
+}
+
+// 轴对齐圆角矩形：中心 + 半宽/半高 + 圆角半径。返回 CCW 环。
+[[nodiscard]] inline std::vector<Vec2> rounded_rect(const Vec2& center, double half_width,
+                                                    double half_height, double radius,
+                                                    int segments_per_corner = 4) {
+    const double hw = half_width > 0.0 ? half_width : 0.0;
+    const double hh = half_height > 0.0 ? half_height : 0.0;
+    double r = radius > 0.0 ? radius : 0.0;
+    if (r > hw) r = hw;
+    if (r > hh) r = hh;
+
+    const int segs = segments_per_corner > 0 ? segments_per_corner : 1;
+    std::vector<Vec2> ring;
+    if (r <= 0.0) {
+        ring.push_back(Vec2{center.x + hw, center.y - hh});
+        ring.push_back(Vec2{center.x + hw, center.y + hh});
+        ring.push_back(Vec2{center.x - hw, center.y + hh});
+        ring.push_back(Vec2{center.x - hw, center.y - hh});
+        return ring;
+    }
+
+    // 四个角心：右下、右上、左上、左下（CCW 顺序）。
+    const Vec2 corners[4] = {
+        Vec2{center.x + hw - r, center.y - hh + r},
+        Vec2{center.x + hw - r, center.y + hh - r},
+        Vec2{center.x - hw + r, center.y + hh - r},
+        Vec2{center.x - hw + r, center.y - hh + r},
+    };
+    const double start_angles[4] = {-0.5 * 3.14159265358979323846, 0.0,
+                                    0.5 * 3.14159265358979323846,
+                                    3.14159265358979323846};
+    const double end_angles[4] = {0.0, 0.5 * 3.14159265358979323846,
+                                  3.14159265358979323846,
+                                  1.5 * 3.14159265358979323846};
+
+    ring.reserve(static_cast<std::size_t>(4 * segs + 4));
+    for (int corner = 0; corner < 4; ++corner) {
+        const std::vector<Vec2> arc = arc_points(corners[corner], r, start_angles[corner],
+                                                 end_angles[corner], segs);
+        // 每个角弧的末点与下一个角弧的首点重合，省掉末点避免重复顶点。
+        const std::size_t take = (corner == 3) ? arc.size() : arc.size() - 1;
+        for (std::size_t i = 0; i < take; ++i) ring.push_back(arc[i]);
+    }
+    return ring;
+}
+
+[[nodiscard]] inline std::vector<Vec2> rounded_rect_bounds(const Vec2& min_corner,
+                                                           const Vec2& max_corner, double radius,
+                                                           int segments_per_corner = 4) {
+    const Vec2 center{(min_corner.x + max_corner.x) * 0.5, (min_corner.y + max_corner.y) * 0.5};
+    const double hw = std::abs(max_corner.x - min_corner.x) * 0.5;
+    const double hh = std::abs(max_corner.y - min_corner.y) * 0.5;
+    return rounded_rect(center, hw, hh, radius, segments_per_corner);
+}
+
+// 胶囊：沿线段 a→b 扫掠半径 radius。返回 CCW 环。
+[[nodiscard]] inline std::vector<Vec2> capsule(const Vec2& a, const Vec2& b, double radius,
+                                               int segments_per_cap = 8) {
+    const double r = radius > 0.0 ? radius : 0.0;
+    const int segs = segments_per_cap > 0 ? segments_per_cap : 1;
+    const Vec2 delta = b - a;
+    const double length = delta.length();
+    if (r <= 0.0 || length == 0.0) {
+        return arc_points(a, r > 0.0 ? r : 0.0, 0.0, 2.0 * 3.14159265358979323846, segs * 2);
+    }
+    const double angle = std::atan2(delta.y, delta.x);
+    const double half_pi = 0.5 * 3.14159265358979323846;
+    std::vector<Vec2> ring;
+    // 绕 b 半圆：angle-90° → angle+90°
+    const std::vector<Vec2> cap_b = arc_points(b, r, angle - half_pi, angle + half_pi, segs);
+    ring.insert(ring.end(), cap_b.begin(), cap_b.end());
+    // 绕 a 半圆：angle+90° → angle+270°
+    const std::vector<Vec2> cap_a = arc_points(a, r, angle + half_pi, angle + 3.0 * half_pi, segs);
+    // 首点与 cap_b 末点重合，跳过
+    for (std::size_t i = 1; i < cap_a.size(); ++i) ring.push_back(cap_a[i]);
+    return ring;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/shape/stroke.hpp =====
+// math/shape/stroke.hpp —— 折线描边成可填充区域（header-only）
+//
+// 输出是一组简单环（每段一个矩形、每个拐点一个楔形/斜接四边形、端点一个端帽）。
+// 环之间可以重叠，交给 fill_rule 的非零绕数一次性吸收——这比"拼一条不自交的
+// 布尔轮廓"简单得多，也不会在尖角处产生自交轮廓常见的反向三角形。
+//
+// 失败形态：width <= 0、点数 < 2 返回空；零长段被跳过；dash <= 0 视为实线，
+// dash > 0 且 gap <= 0 时按 gap = dash 处理（避免死循环）。
+
+
+
+namespace termchart::math::shape {
+
+using Vec2 = vec::Vec2;
+using LineJoin = OffsetJoin;
+using StrokeRings = std::vector<std::vector<Vec2>>;
+
+enum class LineCap { butt, round, square };
+
+struct StrokeStyle {
+    double width = 1.0;
+    LineJoin join = LineJoin::miter;
+    LineCap cap = LineCap::butt;
+    double miter_limit = 4.0;
+    double dash = 0.0;
+    double gap = 0.0;
+    double dash_phase = 0.0;
+};
+
+namespace detail {
+
+inline void push_ring(StrokeRings& out, std::vector<Vec2> ring) {
+    if (ring.size() >= 3) out.push_back(std::move(ring));
+}
+
+inline void push_join_round(StrokeRings& out, const Vec2& vertex, double half_width,
+                            const Vec2& n0, const Vec2& n1, int steps = 6) {
+    const double a0 = std::atan2(n0.y, n0.x);
+    double delta = std::atan2(n1.y, n1.x) - a0;
+    constexpr double kPi = 3.14159265358979323846;
+    while (delta > kPi) delta -= 2.0 * kPi;
+    while (delta < -kPi) delta += 2.0 * kPi;
+    std::vector<Vec2> ring;
+    ring.reserve(static_cast<std::size_t>(steps) + 2);
+    ring.push_back(vertex);
+    for (int k = 0; k <= steps; ++k) {
+        const double angle = a0 + delta * static_cast<double>(k) / static_cast<double>(steps);
+        ring.push_back(Vec2{vertex.x + std::cos(angle) * half_width,
+                            vertex.y + std::sin(angle) * half_width});
+    }
+    push_ring(out, std::move(ring));
+}
+
+inline void push_cap(StrokeRings& out, const Vec2& endpoint, double half_width,
+                     const Vec2& unit_direction, const Vec2& outward, LineCap cap, int steps = 8) {
+    constexpr double kPi = 3.14159265358979323846;
+    const Vec2 normal{-unit_direction.y, unit_direction.x};
+    if (cap == LineCap::butt) return;
+    if (cap == LineCap::square) {
+        std::vector<Vec2> ring;
+        ring.push_back(endpoint + normal * half_width);
+        ring.push_back(endpoint - normal * half_width);
+        ring.push_back(endpoint - normal * half_width + outward * half_width);
+        ring.push_back(endpoint + normal * half_width + outward * half_width);
+        push_ring(out, std::move(ring));
+        return;
+    }
+    const double a0 = std::atan2(normal.y, normal.x);
+    const double mid = a0 + 0.5 * kPi;
+    const bool counter_clockwise =
+        std::cos(mid) * outward.x + std::sin(mid) * outward.y > 0.0;
+    const double delta = counter_clockwise ? kPi : -kPi;
+    std::vector<Vec2> ring;
+    ring.reserve(static_cast<std::size_t>(steps) + 2);
+    ring.push_back(endpoint);
+    for (int k = 0; k <= steps; ++k) {
+        const double angle = a0 + delta * static_cast<double>(k) / static_cast<double>(steps);
+        ring.push_back(Vec2{endpoint.x + std::cos(angle) * half_width,
+                            endpoint.y + std::sin(angle) * half_width});
+    }
+    push_ring(out, std::move(ring));
+}
+
+inline void stroke_open(StrokeRings& out, std::span<const Vec2> points, double half_width,
+                        const StrokeStyle& style) {
+    std::vector<Vec2> vertices;
+    std::vector<Vec2> dirs;
+    clean_polyline(points, vertices, dirs);
+    if (vertices.size() < 2) return;
+
+    for (std::size_t i = 0; i < dirs.size(); ++i) {
+        const Vec2& a = vertices[i];
+        const Vec2& b = vertices[i + 1];
+        const Vec2 n{-dirs[i].y * half_width, dirs[i].x * half_width};
+        std::vector<Vec2> quad{a + n, b + n, b - n, a - n};
+        push_ring(out, std::move(quad));
+    }
+
+    for (std::size_t i = 1; i + 1 < vertices.size(); ++i) {
+        const Vec2& d0 = dirs[i - 1];
+        const Vec2& d1 = dirs[i];
+        const double cross = d0.x * d1.y - d0.y * d1.x;
+        if (std::abs(cross) < 1e-12) continue;
+        const double side = cross > 0.0 ? -1.0 : 1.0;  // 外角所在侧
+        const Vec2 n0{-d0.y * side, d0.x * side};
+        const Vec2 n1{-d1.y * side, d1.x * side};
+        const Vec2& vertex = vertices[i];
+        if (style.join == LineJoin::round) {
+            push_join_round(out, vertex, half_width, n0, n1);
+            continue;
+        }
+        if (style.join == LineJoin::miter) {
+            Vec2 bisector = n0 + n1;
+            const double length = bisector.length();
+            if (length > 1e-12) {
+                bisector = bisector * (1.0 / length);
+                const double cos_half = bisector.dot(n0);
+                const double limit = style.miter_limit > 0.0 ? style.miter_limit : 0.0;
+                const double miter_length = cos_half > 1e-12 ? half_width / cos_half : 1e300;
+                if (miter_length <= half_width * limit) {
+                    std::vector<Vec2> ring{vertex, vertex + n0 * half_width,
+                                           vertex + bisector * miter_length,
+                                           vertex + n1 * half_width};
+                    push_ring(out, std::move(ring));
+                    continue;
+                }
+            }
+        }
+        // bevel（或被 miter_limit 否决的 miter）
+        std::vector<Vec2> ring{vertex, vertex + n0 * half_width, vertex + n1 * half_width};
+        push_ring(out, std::move(ring));
+    }
+
+    push_cap(out, vertices.front(), half_width, dirs.front(), dirs.front() * -1.0, style.cap);
+    push_cap(out, vertices.back(), half_width, dirs.back(), dirs.back(), style.cap);
+}
+
+// 从折线中按弧长取出 [s0, s1] 子折线（含两端插值点）。
+inline std::vector<Vec2> sub_polyline(std::span<const Vec2> points,
+                                      std::span<const double> cumulative, double s0, double s1) {
+    std::vector<Vec2> out;
+    if (!(s1 > s0) || points.size() < 2) return out;
+    out.push_back(point_at_length(points, cumulative, s0));
+    for (std::size_t i = 1; i + 1 < points.size(); ++i) {
+        if (cumulative[i] > s0 && cumulative[i] < s1) out.push_back(points[i]);
+    }
+    out.push_back(point_at_length(points, cumulative, s1));
+    return out;
+}
+
+}  // namespace detail
+
+// 折线描边。返回的是"可交给非零绕数填充"的环集合。
+[[nodiscard]] inline StrokeRings stroke_polyline(std::span<const Vec2> points,
+                                                 const StrokeStyle& style) {
+    StrokeRings out;
+    if (!(style.width > 0.0) || points.size() < 2) return out;
+    const double half_width = style.width * 0.5;
+
+    if (style.dash <= 0.0) {
+        detail::stroke_open(out, points, half_width, style);
+        return out;
+    }
+
+    const double dash = style.dash;
+    const double gap = style.gap > 0.0 ? style.gap : style.dash;
+    const double pattern = dash + gap;
+    double phase = std::fmod(style.dash_phase, pattern);
+    if (phase < 0.0) phase += pattern;
+    bool on = phase < dash;
+    double remaining = on ? dash - phase : pattern - phase;
+
+    const std::vector<double> cumulative = cumulative_lengths(points);
+    const double total = cumulative.back();
+    double cursor = 0.0;
+    while (cursor < total) {
+        const double next = cursor + remaining < total ? cursor + remaining : total;
+        if (on) {
+            std::vector<Vec2> piece = detail::sub_polyline(points, cumulative, cursor, next);
+            if (piece.size() >= 2) detail::stroke_open(out, piece, half_width, style);
+        }
+        cursor = next;
+        on = !on;
+        remaining = on ? dash : gap;
+    }
+    return out;
+}
+
+}  // namespace termchart::math::shape
+
+// ===== include/termchart/math/spatial3d/cross2.hpp =====
+// math/spatial3d/cross2.hpp —— 2D 有向面积（header-only）
+//
+// 三角采样、三角化、点在多边形内判定都要同一份「2× 有向面积」。
+// 曾经 sample_triangle / triangulate 各写一份，单头拼接时 ODR 冲突（同名同签名重定义），
+// 因此抽到这里当唯一真源。本头自足：直接用 vec::Vec2，不依赖外部 using 别名。
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+// 2 × 三角形 (o, a, b) 的有向面积：逆时针为正，顺时针为负，共线为 0。
+[[nodiscard]] inline double cross2(const vec::Vec2& o, const vec::Vec2& a, const vec::Vec2& b) noexcept {
+    return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+}
+
+}  // namespace detail
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/sample_triangle.hpp =====
+// sample_triangle.hpp —— 三角形在离散网格上的采样（header-only）
+//
+// 契约（3.8 全组同一条）：**几何进、标量出**。这里不产像素、不产颜色、不产字符，
+// 只回答"网格的哪些位置落在三角形里、重心权重是多少"。
+//
+// 实现：边函数（edge function）半平面判定 + 逐行扫描。逐行先求该行与三条边的交点，
+// 得到本行的 x 区间，只在该区间内逐格测重心 —— 这就是"长条裁剪"：
+// 窄长三角形不会被展开成整个包围盒的逐格循环。
+//
+// 重心权重对绕序不敏感：按有向面积归一化后，逆时针/顺时针三角形都直接落在 [0,1]。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec2 = vec::Vec2;
+
+// 网格上的整数矩形（半开区间 [x0,x1) × [y0,y1)）。
+struct GridBounds {
+    int x0 = 0;
+    int y0 = 0;
+    int x1 = 0;
+    int y1 = 0;
+
+    [[nodiscard]] bool empty() const noexcept { return x1 <= x0 || y1 <= y0; }
+    [[nodiscard]] int width() const noexcept { return empty() ? 0 : x1 - x0; }
+    [[nodiscard]] int height() const noexcept { return empty() ? 0 : y1 - y0; }
+    [[nodiscard]] std::size_t area() const noexcept {
+        return static_cast<std::size_t>(width()) * static_cast<std::size_t>(height());
+    }
+};
+
+// 三角形在 [0,w)×[0,h) 网格上的包围盒，按像素中心取整并夹到网格内。
+[[nodiscard]] inline GridBounds triangle_bounds(const Vec2& a, const Vec2& b, const Vec2& c, int w, int h) {
+    GridBounds out;
+    if (w <= 0 || h <= 0) return out;
+    const double minx = std::fmin(a.x, std::fmin(b.x, c.x));
+    const double maxx = std::fmax(a.x, std::fmax(b.x, c.x));
+    const double miny = std::fmin(a.y, std::fmin(b.y, c.y));
+    const double maxy = std::fmax(a.y, std::fmax(b.y, c.y));
+    if (!(maxx >= 0.0) || !(maxy >= 0.0) || !(minx < static_cast<double>(w)) ||
+        !(miny < static_cast<double>(h))) {
+        return out;  // 完全在网格外
+    }
+    out.x0 = std::max(0, static_cast<int>(std::floor(minx - 0.5)));
+    out.y0 = std::max(0, static_cast<int>(std::floor(miny - 0.5)));
+    out.x1 = std::min(w, static_cast<int>(std::ceil(maxx + 0.5)));
+    out.y1 = std::min(h, static_cast<int>(std::ceil(maxy + 0.5)));
+    return out;
+}
+
+struct TriangleSampling {
+    int width = 0;
+    int height = 0;
+    GridBounds bounds{};
+    std::vector<std::uint8_t> coverage;   // w*h，1 = 像素中心在三角形内
+    std::vector<double> bary;             // 可选：w*h*3 重心权重（未覆盖为 0）
+    std::vector<std::uint32_t> pixels;    // 被覆盖像素的线性索引（紧凑表，便于逐条带消费）
+    double area = 0.0;                    // 三角形有向面积的一半（带符号）
+
+    [[nodiscard]] bool covered(int x, int y) const {
+        if (x < 0 || y < 0 || x >= width || y >= height) return false;
+        return coverage[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+                        static_cast<std::size_t>(x)] != 0;
+    }
+
+    [[nodiscard]] double weight(int x, int y, int corner) const {
+        if (bary.empty() || x < 0 || y < 0 || x >= width || y >= height) return 0.0;
+        const std::size_t id = (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+                                static_cast<std::size_t>(x)) *
+                                   3 +
+                               static_cast<std::size_t>(corner);
+        return bary[id];
+    }
+};
+
+// want_bary = false 时只填 coverage / pixels，省下 w*h*3 的权重缓冲。
+inline TriangleSampling sample_triangle(const Vec2& a, const Vec2& b, const Vec2& c, int w, int h,
+                                        bool want_bary = true) {
+    TriangleSampling out;
+    out.width = w;
+    out.height = h;
+    out.bounds = triangle_bounds(a, b, c, w, h);
+    if (out.bounds.empty() || w <= 0 || h <= 0) return out;
+
+    const double area2 = detail::cross2(a, b, c);  // 2 × 有向面积
+    out.area = area2 * 0.5;
+    if (!(std::fabs(area2) > 1e-300)) return out;  // 退化三角形不覆盖任何像素
+
+    const std::size_t grid_size = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+    out.coverage.assign(grid_size, 0);
+    if (want_bary) out.bary.assign(grid_size * 3, 0.0);
+
+    const double inv_area2 = 1.0 / area2;
+    for (int y = out.bounds.y0; y < out.bounds.y1; ++y) {
+        const double py = static_cast<double>(y) + 0.5;
+        // 本行与三条边的交点（水平线 py），得到本行的 x 扫描区间。
+        double lo = static_cast<double>(out.bounds.x1);
+        double hi = static_cast<double>(out.bounds.x0);
+        const Vec2 verts[3] = {a, b, c};
+        for (int i = 0; i < 3; ++i) {
+            const Vec2& p = verts[i];
+            const Vec2& q = verts[(i + 1) % 3];
+            if ((p.y <= py && q.y >= py) || (q.y <= py && p.y >= py)) {
+                const double dy = q.y - p.y;
+                if (std::fabs(dy) > 1e-300) {
+                    const double t = (py - p.y) / dy;
+                    const double x = p.x + (q.x - p.x) * t;
+                    lo = std::fmin(lo, x);
+                    hi = std::fmax(hi, x);
+                } else {
+                    lo = std::fmin(lo, std::fmin(p.x, q.x));
+                    hi = std::fmax(hi, std::fmax(p.x, q.x));
+                }
+            }
+        }
+        if (!(hi >= lo)) continue;
+        const int x0 = std::max(out.bounds.x0, static_cast<int>(std::floor(lo - 1.0)));
+        const int x1 = std::min(out.bounds.x1, static_cast<int>(std::ceil(hi + 1.0)));
+        for (int x = x0; x < x1; ++x) {
+            const double px = static_cast<double>(x) + 0.5;
+            const Vec2 p{px, py};
+            // w0 对应边 (b,c) 的对顶点 a，依此类推。
+            const double w0 = detail::cross2(b, c, p) * inv_area2;
+            const double w1 = detail::cross2(c, a, p) * inv_area2;
+            const double w2 = 1.0 - w0 - w1;
+            constexpr double kEps = -1e-9;
+            if (w0 < kEps || w1 < kEps || w2 < kEps) continue;
+            const std::size_t id = static_cast<std::size_t>(y) * static_cast<std::size_t>(w) +
+                                   static_cast<std::size_t>(x);
+            out.coverage[id] = 1;
+            out.pixels.push_back(static_cast<std::uint32_t>(id));
+            if (want_bary) {
+                out.bary[id * 3 + 0] = w0;
+                out.bary[id * 3 + 1] = w1;
+                out.bary[id * 3 + 2] = w2;
+            }
+        }
+    }
+    return out;
+}
+
+// 顶点属性（每个角一个标量）按重心权重插值到被覆盖像素。
+// 返回长度 w*h 的缓冲，未覆盖像素为 0。
+[[nodiscard]] inline std::vector<double> interpolate_attribute(const TriangleSampling& sampling, double va,
+                                                               double vb, double vc) {
+    std::vector<double> out(static_cast<std::size_t>(sampling.width) *
+                                static_cast<std::size_t>(sampling.height),
+                            0.0);
+    if (sampling.bary.empty()) return out;
+    for (std::uint32_t id : sampling.pixels) {
+        const std::size_t base = static_cast<std::size_t>(id) * 3;
+        out[id] = sampling.bary[base + 0] * va + sampling.bary[base + 1] * vb +
+                  sampling.bary[base + 2] * vc;
+    }
+    return out;
+}
+
+// 三个属性的向量版本（例如按顶点位置插值出三维坐标场），步长由调用方控制。
+template <typename T, typename Lerp>
+void interpolate_attribute(const TriangleSampling& sampling, const T& va, const T& vb, const T& vc,
+                           const Lerp& lerp, std::vector<T>& out) {
+    out.assign(static_cast<std::size_t>(sampling.width) * static_cast<std::size_t>(sampling.height),
+               T{});
+    if (sampling.bary.empty()) return;
+    for (std::uint32_t id : sampling.pixels) {
+        const std::size_t base = static_cast<std::size_t>(id) * 3;
+        out[id] = lerp(sampling.bary[base + 0], va, sampling.bary[base + 1], vb,
+                       sampling.bary[base + 2], vc);
+    }
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/coverage.hpp =====
+// coverage.hpp —— 纯几何覆盖率（header-only）
+//
+// 输出是"每个网格位置被三角形覆盖了多少"，值为 [0,1] 的比例，不是像素、不是颜色。
+// 三种粒度：
+//   * 中心采样（center）：0 或 1，等价 sample_triangle 的 coverage；
+//   * MSAA 子样本：每格内固定 4/8/16 个偏移子样本，命中比例 = 覆盖率（离散近似）；
+//   * 解析面积：只给整三角形的面积与每格的"边缘权重"（像素中心到边界的带符号距离），
+//     供上层做无 MSAA 的抗锯齿。
+//
+// 子样本偏移是**规则格点 + 抖动**的固定表，不是蒙特卡洛随机：图表渲染要求同一输入
+// 逐字节可复现（见文档 8.6 浮点确定性），随机采样会破坏 golden 比对。
+
+
+
+namespace termchart::math::spatial3d {
+
+enum class SamplePattern { center, msaa4, msaa8, msaa16 };
+
+// 单位格内的子样本偏移（(0,1)² 内，固定顺序）。
+[[nodiscard]] inline std::vector<Vec2> subsample_offsets(SamplePattern pattern) {
+    switch (pattern) {
+        case SamplePattern::center:
+            return {{0.5, 0.5}};
+        case SamplePattern::msaa4:
+            // 2×2 旋转 45° 的经典 4 样本位置（RGSS）。
+            return {{0.375, 0.125}, {0.875, 0.375}, {0.625, 0.875}, {0.125, 0.625}};
+        case SamplePattern::msaa8:
+            return {{0.5625, 0.3125}, {0.4375, 0.6875}, {0.8125, 0.5625}, {0.3125, 0.1875},
+                    {0.1875, 0.8125}, {0.0625, 0.4375}, {0.6875, 0.0625}, {0.9375, 0.9375}};
+        case SamplePattern::msaa16: {
+            std::vector<Vec2> out;
+            out.reserve(16);
+            // 4×4 规则子样本：可复现、无噪点、对轴向对齐边精确。
+            for (int y = 0; y < 4; ++y) {
+                for (int x = 0; x < 4; ++x) {
+                    out.push_back({(static_cast<double>(x) + 0.5) / 4.0,
+                                   (static_cast<double>(y) + 0.5) / 4.0});
+                }
+            }
+            return out;
+        }
+    }
+    return {{0.5, 0.5}};
+}
+
+struct CoverageGrid {
+    int width = 0;
+    int height = 0;
+    GridBounds bounds{};
+    std::vector<double> ratio;  // w*h，[0,1]
+
+    [[nodiscard]] double at(int x, int y) const {
+        if (x < 0 || y < 0 || x >= width || y >= height) return 0.0;
+        return ratio[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+                     static_cast<std::size_t>(x)];
+    }
+
+    [[nodiscard]] bool covered(int x, int y) const { return at(x, y) > 0.0; }
+
+    // 覆盖率对整格求和 = 覆盖面积（单位：格）。
+    [[nodiscard]] double covered_area() const {
+        double sum = 0.0;
+        for (double v : ratio) sum += v;
+        return sum;
+    }
+};
+
+// 子样本覆盖率：每格命中子样本数 / 子样本总数。
+inline CoverageGrid rasterize_coverage(const Vec2& a, const Vec2& b, const Vec2& c, int w, int h,
+                                      SamplePattern pattern = SamplePattern::msaa4) {
+    CoverageGrid out;
+    out.width = w;
+    out.height = h;
+    out.bounds = triangle_bounds(a, b, c, w, h);
+    if (out.bounds.empty()) return out;
+
+    const std::vector<Vec2> offsets = subsample_offsets(pattern);
+    const double inv_count = 1.0 / static_cast<double>(offsets.size());
+    const double area2 = detail::cross2(a, b, c);
+    if (!(std::fabs(area2) > 1e-300)) return out;
+    const double inv_area2 = 1.0 / area2;
+
+    std::vector<double> grid(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), 0.0);
+    for (int y = out.bounds.y0; y < out.bounds.y1; ++y) {
+        for (int x = out.bounds.x0; x < out.bounds.x1; ++x) {
+            int hits = 0;
+            for (const Vec2& off : offsets) {
+                const Vec2 p{static_cast<double>(x) + off.x, static_cast<double>(y) + off.y};
+                const double w0 = detail::cross2(b, c, p) * inv_area2;
+                const double w1 = detail::cross2(c, a, p) * inv_area2;
+                const double w2 = 1.0 - w0 - w1;
+                if (w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0) ++hits;
+            }
+            if (hits > 0) {
+                grid[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) +
+                     static_cast<std::size_t>(x)] = static_cast<double>(hits) * inv_count;
+            }
+        }
+    }
+    out.ratio = std::move(grid);
+    return out;
+}
+
+// 三角形面积（无符号）。
+[[nodiscard]] inline double triangle_area(const Vec2& a, const Vec2& b, const Vec2& c) {
+    return std::fabs(detail::cross2(a, b, c)) * 0.5;
+}
+
+[[nodiscard]] inline double triangle_perimeter(const Vec2& a, const Vec2& b, const Vec2& c) {
+    const double ab = std::hypot(b.x - a.x, b.y - a.y);
+    const double bc = std::hypot(c.x - b.x, c.y - b.y);
+    const double ca = std::hypot(a.x - c.x, a.y - c.y);
+    return ab + bc + ca;
+}
+
+// 边缘权重：每个网格位置到三角形边界的最短距离（内部为负、外部为正）。
+// 上层按 coverage + 该距离做 1 像素宽的抗锯齿过渡，不依赖 MSAA。
+// 返回长度 w*h 的缓冲，包围盒外为 +∞ 以外的哨兵（用 +1e30 表示"远"）。
+[[nodiscard]] inline std::vector<double> edge_distance(const Vec2& a, const Vec2& b, const Vec2& c, int w,
+                                                       int h) {
+    std::vector<double> out(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), 1e30);
+    const GridBounds bounds = triangle_bounds(a, b, c, w, h);
+    if (bounds.empty()) return out;
+
+    const double area2 = detail::cross2(a, b, c);
+    if (!(std::fabs(area2) > 1e-300)) return out;
+    const double inv_area2 = 1.0 / area2;
+
+    // 点到线段距离。
+    const auto seg_dist = [](const Vec2& p, const Vec2& u, const Vec2& v) {
+        const double dx = v.x - u.x;
+        const double dy = v.y - u.y;
+        const double len2 = dx * dx + dy * dy;
+        double t = 0.0;
+        if (len2 > 0.0) t = std::clamp(((p.x - u.x) * dx + (p.y - u.y) * dy) / len2, 0.0, 1.0);
+        const double qx = u.x + dx * t;
+        const double qy = u.y + dy * t;
+        return std::hypot(p.x - qx, p.y - qy);
+    };
+
+    for (int y = bounds.y0; y < bounds.y1; ++y) {
+        for (int x = bounds.x0; x < bounds.x1; ++x) {
+            const Vec2 p{static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5};
+            const double w0 = detail::cross2(b, c, p) * inv_area2;
+            const double w1 = detail::cross2(c, a, p) * inv_area2;
+            const double w2 = 1.0 - w0 - w1;
+            const double d = std::fmin(seg_dist(p, a, b), std::fmin(seg_dist(p, b, c), seg_dist(p, c, a)));
+            const bool inside = w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0;
+            out[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)] =
+                inside ? -d : d;
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/triangulate.hpp =====
+// triangulate.hpp —— 耳切三角化（header-only）
+//
+// 输入二维简单多边形（可能带洞），输出指向输入点集的下标三元组。
+// 只做耳切：O(n²)，对终端图表几十个轮廓点足够；不做约束 Delaunay（那需要
+// 扫描线 + 鲁棒谓词，另一个量级）。
+// 三条真实数据上必须过的边界：退化共线（严格凸才当耳）、洞（桥接进外环）、
+// 绕序（内部统一按 CCW 处理，输出 CCW）。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec2 = vec::Vec2;
+
+namespace detail {
+
+inline bool point_in_tri(const Vec2& p, const Vec2& a, const Vec2& b, const Vec2& c) noexcept {
+    const double d1 = cross2(a, b, p);
+    const double d2 = cross2(b, c, p);
+    const double d3 = cross2(c, a, p);
+    const bool neg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+    const bool pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+    return !(neg && pos);  // 同号（含 0）即在内部
+}
+
+inline double signed_area(std::span<const Vec2> poly) noexcept {
+    double s = 0.0;
+    for (std::size_t i = 0; i < poly.size(); ++i) {
+        const Vec2& a = poly[i];
+        const Vec2& b = poly[(i + 1) % poly.size()];
+        s += a.x * b.y - b.x * a.y;
+    }
+    return 0.5 * s;
+}
+
+}  // namespace detail
+
+// 简单多边形耳切；点集不动，只用下标表裁剪，所以输出下标始终指向入参。
+[[nodiscard]] inline std::vector<std::uint32_t> triangulate_polygon(std::span<const Vec2> poly) {
+    std::vector<std::uint32_t> tris;
+    const std::size_t n = poly.size();
+    if (n < 3) return tris;
+
+    std::vector<std::uint32_t> idx(n);
+    for (std::uint32_t i = 0; i < n; ++i) idx[i] = i;
+    if (detail::signed_area(poly) < 0.0) {
+        for (std::size_t i = 0; i < n / 2; ++i) std::swap(idx[i], idx[n - 1 - i]);
+    }
+
+    std::size_t guard = 0;
+    const std::size_t guard_limit = n * n + 16;
+    while (idx.size() > 3 && guard++ < guard_limit) {
+        bool clipped = false;
+        for (std::size_t i = 0; i < idx.size(); ++i) {
+            const std::uint32_t ia = idx[(i + idx.size() - 1) % idx.size()];
+            const std::uint32_t ib = idx[i];
+            const std::uint32_t ic = idx[(i + 1) % idx.size()];
+            // 严格凸才是候选耳；共线点（叉积≈0）直接跳过。
+            if (!(detail::cross2(poly[ia], poly[ib], poly[ic]) > 1e-12)) continue;
+
+            bool ear = true;
+            for (std::size_t k = 0; k < idx.size(); ++k) {
+                const std::uint32_t ip = idx[k];
+                if (ip == ia || ip == ib || ip == ic) continue;
+                if (detail::point_in_tri(poly[ip], poly[ia], poly[ib], poly[ic])) {
+                    ear = false;
+                    break;
+                }
+            }
+            if (!ear) continue;
+
+            tris.push_back(ia);
+            tris.push_back(ib);
+            tris.push_back(ic);
+            idx.erase(idx.begin() + static_cast<std::ptrdiff_t>(i));
+            clipped = true;
+            break;
+        }
+        if (!clipped) {
+            // 全共线/自交的退化输入：退化成扇形，保证有输出而不是空结果。
+            for (std::size_t i = 1; i + 1 < idx.size(); ++i) {
+                tris.push_back(idx[0]);
+                tris.push_back(idx[i]);
+                tris.push_back(idx[i + 1]);
+            }
+            return tris;
+        }
+    }
+    if (idx.size() == 3) {
+        tris.push_back(idx[0]);
+        tris.push_back(idx[1]);
+        tris.push_back(idx[2]);
+    }
+    return tris;
+}
+
+// 把洞桥接进外环：洞的最右顶点连到外环上最近的顶点，形成一条"来回走一趟"的
+// 桥。合成后就是一个简单多边形，交给耳切。
+// 注意输出下标的落点：它指向内部合并点表 `poly`（外环点在前、各洞点按桥起点续在后面，
+// 桥端的外环点会重复出现一次），**不是** `merged`，也**不是**原始输入下标。
+// 需要回到原始点/洞的下标时，必须自己按桥接规则重建这张映射表。
+[[nodiscard]] inline std::vector<std::uint32_t> triangulate_with_holes(std::span<const Vec2> outer,
+                                                                        std::span<const std::span<const Vec2>> holes) {
+    if (holes.empty()) return triangulate_polygon(outer);
+
+    std::vector<Vec2> merged(outer.begin(), outer.end());
+    std::vector<std::uint32_t> ring(outer.size());
+    for (std::uint32_t i = 0; i < outer.size(); ++i) ring[i] = i;
+
+    for (const auto& hole : holes) {
+        if (hole.size() < 3) continue;
+        // 洞的最右点（x 最大，平手取 y 小）作为桥的起点。
+        std::size_t bi = 0;
+        for (std::size_t i = 1; i < hole.size(); ++i) {
+            if (hole[i].x > hole[bi].x || (hole[i].x == hole[bi].x && hole[i].y < hole[bi].y)) bi = i;
+        }
+        // 外环上离它最近的顶点作为桥的另一端。
+        const Vec2& bp = hole[bi];
+        std::size_t oi = 0;
+        double best = 1e300;
+        for (std::size_t i = 0; i < merged.size(); ++i) {
+            const double dx = merged[i].x - bp.x;
+            const double dy = merged[i].y - bp.y;
+            const double d = dx * dx + dy * dy;
+            if (d < best) {
+                best = d;
+                oi = i;
+            }
+        }
+        // 把洞的点按 bi 起头绕一圈插进外环 oi 之后，再回到 oi（桥边）。
+        const std::uint32_t oi32 = static_cast<std::uint32_t>(oi);
+        std::vector<std::uint32_t> hole_ring;
+        hole_ring.reserve(hole.size());
+        for (std::size_t k = 0; k < hole.size(); ++k) {
+            const Vec2& p = hole[(bi + k) % hole.size()];
+            hole_ring.push_back(static_cast<std::uint32_t>(merged.size()));
+            merged.push_back(p);
+        }
+        std::vector<std::uint32_t> next;
+        next.reserve(ring.size() + hole_ring.size() + 2);
+        for (std::size_t i = 0; i < ring.size(); ++i) {
+            next.push_back(ring[i]);
+            if (ring[i] == oi32) {
+                for (std::uint32_t hv : hole_ring) next.push_back(hv);
+                next.push_back(oi32);  // 桥：回到外环
+            }
+        }
+        ring = std::move(next);
+    }
+
+    // ring 是合并后的多边形索引链，但耳切需要与之对应的点序：直接构造点表。
+    std::vector<Vec2> poly;
+    poly.reserve(ring.size());
+    for (std::uint32_t i : ring) poly.push_back(merged[i]);
+    return triangulate_polygon(poly);
+}
+
+}  // namespace termchart::math::spatial3d
+
 // ===== include/termchart/math/vec/vec3.hpp =====
 // math/vec/vec3.hpp —— 3D 向量别名（header-only）
 //
@@ -6192,11 +12855,2089 @@ using Vec3i = Unit<3, int>;
 
 }  // namespace termchart::math::vec
 
+// ===== include/termchart/math/numeric/ode.hpp =====
+// math/numeric/ode.hpp —— 显式 Euler / 中点 / RK4 / Dormand-Prince 自适应 / Verlet（header-only）
+//
+// 派生函数签名统一为 `void f(double t, std::span<const double> y, std::span<double> dydt)`：
+// 状态是**扁平 double 缓冲**（与 StridedSpan 的连续视图一致），不做向量泛型——
+// 泛型会让每个算子重复实例化，而这里的调用方只有动画与物理积分。
+//
+// 工作区对象（Rk4Workspace / Rk45Workspace）是刻意的：热循环里每步 new 一次
+// std::vector 在小维度上比积分本身还贵。size 变了才重新分配。
+
+
+
+namespace termchart::math::numeric {
+
+struct Rk4Workspace {
+    explicit Rk4Workspace(std::size_t n = 0) : k1(n), k2(n), k3(n), k4(n), tmp(n) {}
+
+    [[nodiscard]] std::size_t size() const noexcept { return k1.size(); }
+
+    void resize(std::size_t n) {
+        if (k1.size() == n) return;
+        k1.resize(n);
+        k2.resize(n);
+        k3.resize(n);
+        k4.resize(n);
+        tmp.resize(n);
+    }
+
+    std::vector<double> k1;
+    std::vector<double> k2;
+    std::vector<double> k3;
+    std::vector<double> k4;
+    std::vector<double> tmp;
+};
+
+// 经典四阶 Runge-Kutta 单步：out = y + h*(k1 + 2k2 + 2k3 + k4)/6。
+template <class F>
+[[nodiscard]] bool rk4_step(F&& f, Rk4Workspace& ws, double t, std::span<const double> y, double h,
+                            std::span<double> out) {
+    const std::size_t n = y.size();
+    if (n == 0 || out.size() < n) return false;
+    ws.resize(n);
+    auto& g = f;
+    auto& k1 = ws.k1;
+    auto& k2 = ws.k2;
+    auto& k3 = ws.k3;
+    auto& k4 = ws.k4;
+    auto& tmp = ws.tmp;
+
+    g(t, y, k1);
+    for (std::size_t i = 0; i < n; ++i) tmp[i] = y[i] + 0.5 * h * k1[i];
+    g(t + 0.5 * h, tmp, k2);
+    for (std::size_t i = 0; i < n; ++i) tmp[i] = y[i] + 0.5 * h * k2[i];
+    g(t + 0.5 * h, tmp, k3);
+    for (std::size_t i = 0; i < n; ++i) tmp[i] = y[i] + h * k3[i];
+    g(t + h, tmp, k4);
+    for (std::size_t i = 0; i < n; ++i) {
+        out[i] = y[i] + h / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
+    }
+    return true;
+}
+
+// 显式 Euler 单步（只在教学 / 一阶近似里用）。
+template <class F>
+[[nodiscard]] bool euler_step(F&& f, double t, std::span<const double> y, double h,
+                             std::span<double> out) {
+    const std::size_t n = y.size();
+    if (n == 0 || out.size() < n) return false;
+    std::vector<double> k(n);
+    f(t, y, k);
+    for (std::size_t i = 0; i < n; ++i) out[i] = y[i] + h * k[i];
+    return true;
+}
+
+// 中点法（二阶）。
+template <class F>
+[[nodiscard]] bool midpoint_step(F&& f, double t, std::span<const double> y, double h,
+                                std::span<double> out) {
+    const std::size_t n = y.size();
+    if (n == 0 || out.size() < n) return false;
+    std::vector<double> k1(n), k2(n), tmp(n);
+    f(t, y, k1);
+    for (std::size_t i = 0; i < n; ++i) tmp[i] = y[i] + 0.5 * h * k1[i];
+    f(t + 0.5 * h, tmp, k2);
+    for (std::size_t i = 0; i < n; ++i) out[i] = y[i] + h * k2[i];
+    return true;
+}
+
+struct OdeReport {
+    int accepted = 0;
+    int rejected = 0;
+    double h_final = 0.0;
+    bool ok = false;
+};
+
+// 定步长 RK4 积分 [t0, t1]，就地更新 y。末段步长自动缩短到恰好落在 t1。
+template <class F>
+[[nodiscard]] OdeReport integrate_rk4(F&& f, double t0, double t1, double h, std::span<double> y) {
+    OdeReport report;
+    if (h <= 0.0 || t1 <= t0 || y.empty()) return report;
+    Rk4Workspace ws(y.size());
+    std::vector<double> next(y.size());
+    double t = t0;
+    while (t < t1) {
+        const double step = (t + h > t1) ? (t1 - t) : h;
+        if (!rk4_step(f, ws, t, y, step, next)) return report;
+        for (std::size_t i = 0; i < y.size(); ++i) y[i] = next[i];
+        t += step;
+        ++report.accepted;
+        if (report.accepted > 10000000) return report;  // 防御：h 小到几乎不推进
+    }
+    report.h_final = h;
+    report.ok = true;
+    return report;
+}
+
+// 自适应 Dormand-Prince 5(4)：容差 tol 按无穷范数判据，步长按 0.9*(1/err)^(1/5) 调整。
+template <class F>
+[[nodiscard]] OdeReport rk45_adaptive(F&& f, double t0, double t1, std::span<double> y,
+                                      double tol = 1e-6, double h_init = 1e-3,
+                                      int max_steps = 200000) {
+    OdeReport report;
+    const std::size_t n = y.size();
+    if (n == 0 || t1 <= t0 || h_init <= 0.0 || tol <= 0.0) return report;
+
+    std::vector<double> k1(n), k2(n), k3(n), k4(n), k5(n), k6(n), k7(n);
+    std::vector<double> tmp(n), y_new(n), y_err(n);
+    auto& g = f;
+    double t = t0;
+    double h = h_init;
+
+    auto stage = [&](double hh, std::span<const double> base, std::span<double> out_k) {
+        g(t + hh, base, out_k);
+    };
+
+    for (int step = 0; step < max_steps && t < t1; ++step) {
+        if (t + h > t1) h = t1 - t;
+        g(t, y, k1);
+        for (std::size_t i = 0; i < n; ++i) tmp[i] = y[i] + h * (k1[i] / 5.0);
+        stage(h / 5.0, tmp, k2);
+        for (std::size_t i = 0; i < n; ++i) tmp[i] = y[i] + h * (3.0 / 40.0 * k1[i] + 9.0 / 40.0 * k2[i]);
+        stage(3.0 * h / 10.0, tmp, k3);
+        for (std::size_t i = 0; i < n; ++i) {
+            tmp[i] = y[i] + h * (44.0 / 45.0 * k1[i] - 56.0 / 15.0 * k2[i] + 32.0 / 9.0 * k3[i]);
+        }
+        stage(4.0 * h / 5.0, tmp, k4);
+        for (std::size_t i = 0; i < n; ++i) {
+            tmp[i] = y[i] + h * (19372.0 / 6561.0 * k1[i] - 25360.0 / 2187.0 * k2[i] +
+                                 64448.0 / 6561.0 * k3[i] - 212.0 / 729.0 * k4[i]);
+        }
+        stage(8.0 * h / 9.0, tmp, k5);
+        for (std::size_t i = 0; i < n; ++i) {
+            tmp[i] = y[i] + h * (9017.0 / 3168.0 * k1[i] - 355.0 / 33.0 * k2[i] +
+                                 46732.0 / 5247.0 * k3[i] + 49.0 / 176.0 * k4[i] -
+                                 5103.0 / 18656.0 * k5[i]);
+        }
+        stage(h, tmp, k6);
+        for (std::size_t i = 0; i < n; ++i) {
+            y_new[i] = y[i] + h * (35.0 / 384.0 * k1[i] + 500.0 / 1113.0 * k3[i] +
+                                   125.0 / 192.0 * k4[i] - 2187.0 / 6784.0 * k5[i] +
+                                   11.0 / 84.0 * k6[i]);
+        }
+        stage(h, y_new, k7);
+        for (std::size_t i = 0; i < n; ++i) {
+            y_err[i] = h * (71.0 / 57600.0 * k1[i] - 71.0 / 16695.0 * k3[i] +
+                            71.0 / 1920.0 * k4[i] - 17253.0 / 339200.0 * k5[i] +
+                            22.0 / 525.0 * k6[i] - 1.0 / 40.0 * k7[i]);
+        }
+
+        double err = 0.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            const double scale = tol + tol * std::abs(y[i]);
+            const double ratio = std::abs(y_err[i]) / scale;
+            if (!std::isfinite(ratio)) return report;
+            if (ratio > err) err = ratio;
+        }
+
+        if (err <= 1.0) {
+            for (std::size_t i = 0; i < n; ++i) y[i] = y_new[i];
+            t += h;
+            ++report.accepted;
+        } else {
+            ++report.rejected;
+        }
+
+        const double factor = err == 0.0 ? 5.0 : 0.9 * std::pow(err, -0.2);
+        h *= (factor < 0.2 ? 0.2 : (factor > 5.0 ? 5.0 : factor));
+        if (h < 1e-12) return report;
+        report.h_final = h;
+    }
+    report.ok = t >= t1;
+    return report;
+}
+
+// Verlet / Störmer 单步（约束稳定，能量守恒优于显式 Euler）。
+inline void verlet_step(vec::Vec3& position, vec::Vec3& velocity, const vec::Vec3& acceleration,
+                        double dt) noexcept {
+    position += velocity * dt + acceleration * (0.5 * dt * dt);
+    velocity += acceleration * dt;
+}
+
+}  // namespace termchart::math::numeric
+
+// ===== include/termchart/math/numeric/pca.hpp =====
+// math/numeric/pca.hpp —— 主成分分析 / 平面拟合 / OBB 轴（header-only）
+//
+// 为什么放在 math 而不是图表层：AutoViz 散点矩阵降维、点云 OBB、法向估计都要它，
+// 但它们的共同前置只有"样本表 + 协方差 + 对称特征分解"。把这份数学留在 L1，
+// 图表层就只负责取主成分画图（结构文档 5.7：不许在 chart 里再写一份协方差）。
+//
+// 口径：
+//   * 样本为行主序 n×dim（每行一个样本）；
+//   * 协方差用 n-1 归一（无偏），n < 2 时返回 ok=false；
+//   * 主方向按特征值降序，符号已规范化（每行首个非零分量为正），保证跨平台一致。
+
+
+
+namespace termchart::math::numeric {
+
+struct PcaResult {
+    std::vector<double> mean;                       // 长度 dim
+    std::vector<double> eigenvalues;                // 长度 k，降序
+    std::vector<double> components;                 // k×dim 行主序，每行一个主方向
+    std::vector<double> explained_variance_ratio;   // 长度 k
+    bool ok = false;
+};
+
+// components == 0 表示取全部 dim 个主方向。
+[[nodiscard]] inline PcaResult pca(std::span<const double> samples, std::size_t n_samples,
+                                   std::size_t dim, std::size_t components = 0) {
+    PcaResult out;
+    if (n_samples < 2 || dim == 0 || samples.size() < n_samples * dim) return out;
+    const std::size_t k = components == 0 ? dim : (components < dim ? components : dim);
+
+    out.mean.assign(dim, 0.0);
+    for (std::size_t i = 0; i < n_samples; ++i) {
+        for (std::size_t d = 0; d < dim; ++d) out.mean[d] += samples[i * dim + d];
+    }
+    for (std::size_t d = 0; d < dim; ++d) out.mean[d] /= static_cast<double>(n_samples);
+
+    std::vector<double> cov(dim * dim, 0.0);
+    std::vector<double> centered(dim);
+    for (std::size_t i = 0; i < n_samples; ++i) {
+        for (std::size_t d = 0; d < dim; ++d) centered[d] = samples[i * dim + d] - out.mean[d];
+        for (std::size_t a = 0; a < dim; ++a) {
+            for (std::size_t b = a; b < dim; ++b) cov[a * dim + b] += centered[a] * centered[b];
+        }
+    }
+    const double scale = 1.0 / static_cast<double>(n_samples - 1);
+    for (std::size_t a = 0; a < dim; ++a) {
+        for (std::size_t b = a; b < dim; ++b) {
+            const double v = cov[a * dim + b] * scale;
+            cov[a * dim + b] = v;
+            cov[b * dim + a] = v;
+        }
+    }
+
+    std::vector<double> values(dim);
+    std::vector<double> vectors(dim * dim);
+    if (!matrix::symmetric_eigen(cov, dim, values, vectors)) return out;
+    matrix::sort_eigen_descending(values, vectors, dim);
+
+    double total = 0.0;
+    for (std::size_t i = 0; i < dim; ++i) total += values[i] > 0.0 ? values[i] : 0.0;
+
+    out.eigenvalues.resize(k);
+    out.components.assign(k * dim, 0.0);
+    out.explained_variance_ratio.resize(k);
+    for (std::size_t c = 0; c < k; ++c) {
+        out.eigenvalues[c] = values[c];
+        out.explained_variance_ratio[c] = total > 0.0 ? (values[c] > 0.0 ? values[c] : 0.0) / total : 0.0;
+        for (std::size_t d = 0; d < dim; ++d) out.components[c * dim + d] = vectors[d * dim + c];
+    }
+    out.ok = true;
+    return out;
+}
+
+// 把样本投影到前 k 个主方向上（结果 n×k 行主序，调用方自备缓冲）。
+[[nodiscard]] inline bool pca_project(std::span<const double> samples, std::size_t n_samples,
+                                      std::size_t dim, const PcaResult& model, std::span<double> out) {
+    const std::size_t k = model.eigenvalues.size();
+    if (!model.ok || n_samples == 0 || k == 0 || out.size() < n_samples * k) return false;
+    for (std::size_t i = 0; i < n_samples; ++i) {
+        for (std::size_t c = 0; c < k; ++c) {
+            double acc = 0.0;
+            for (std::size_t d = 0; d < dim; ++d) {
+                acc += (samples[i * dim + d] - model.mean[d]) * model.components[c * dim + d];
+            }
+            out[i * k + c] = acc;
+        }
+    }
+    return true;
+}
+
+// ── 点云平面拟合（最小特征值方向即法向） ────────────────────────────────
+struct PlaneModel {
+    vec::Vec3 normal{};
+    vec::Vec3 centroid{};
+    double offset = 0.0;  // normal · centroid
+    double rms = 0.0;     // 点到平面的均方根距离
+    bool ok = false;
+};
+
+[[nodiscard]] inline PlaneModel fit_plane(std::span<const vec::Vec3> points) {
+    PlaneModel out;
+    const std::size_t n = points.size();
+    if (n < 3) return out;
+
+    vec::Vec3 mean{};
+    for (const vec::Vec3& p : points) mean += p;
+    mean *= 1.0 / static_cast<double>(n);
+
+    double cov[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    for (const vec::Vec3& p : points) {
+        const vec::Vec3 d = p - mean;
+        for (std::size_t a = 0; a < 3; ++a) {
+            for (std::size_t b = 0; b < 3; ++b) cov[a * 3 + b] += d[a] * d[b];
+        }
+    }
+    for (double& v : cov) v /= static_cast<double>(n);
+
+    double values[3] = {0, 0, 0};
+    double vectors[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    if (!matrix::symmetric_eigen(std::span<const double>(cov, 9), 3, std::span<double>(values, 3),
+                                 std::span<double>(vectors, 9))) {
+        return out;
+    }
+    matrix::sort_eigen_descending(std::span<double>(values, 3), std::span<double>(vectors, 9), 3);
+    out.normal = vec::Vec3{vectors[0 * 3 + 2], vectors[1 * 3 + 2], vectors[2 * 3 + 2]}.normalized();
+    out.centroid = mean;
+    out.offset = out.normal.dot(mean);
+
+    double acc = 0.0;
+    for (const vec::Vec3& p : points) {
+        const double d = out.normal.dot(p) - out.offset;
+        acc += d * d;
+    }
+    out.rms = std::sqrt(acc / static_cast<double>(n));
+    out.ok = true;
+    return out;
+}
+
+// ── 点云 OBB（有向包围盒） ──────────────────────────────────────────────
+struct ObbModel {
+    vec::Vec3 center{};
+    vec::Vec3 axes[3]{};     // 单位正交轴（长轴在前）
+    double extents[3]{};     // 半长
+    bool ok = false;
+};
+
+[[nodiscard]] inline ObbModel fit_obb(std::span<const vec::Vec3> points) {
+    ObbModel out;
+    const std::size_t n = points.size();
+    if (n < 3) return out;
+
+    vec::Vec3 mean{};
+    for (const vec::Vec3& p : points) mean += p;
+    mean *= 1.0 / static_cast<double>(n);
+
+    double cov[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    for (const vec::Vec3& p : points) {
+        const vec::Vec3 d = p - mean;
+        for (std::size_t a = 0; a < 3; ++a) {
+            for (std::size_t b = 0; b < 3; ++b) cov[a * 3 + b] += d[a] * d[b];
+        }
+    }
+    for (double& v : cov) v /= static_cast<double>(n);
+
+    double values[3] = {0, 0, 0};
+    double vectors[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    if (!matrix::symmetric_eigen(std::span<const double>(cov, 9), 3, std::span<double>(values, 3),
+                                 std::span<double>(vectors, 9))) {
+        return out;
+    }
+    matrix::sort_eigen_descending(std::span<double>(values, 3), std::span<double>(vectors, 9), 3);
+
+    for (std::size_t a = 0; a < 3; ++a) {
+        out.axes[a] = vec::Vec3{vectors[0 * 3 + a], vectors[1 * 3 + a], vectors[2 * 3 + a]}.normalized();
+    }
+    double lo[3] = {1e300, 1e300, 1e300};
+    double hi[3] = {-1e300, -1e300, -1e300};
+    for (const vec::Vec3& p : points) {
+        const vec::Vec3 d = p - mean;
+        for (std::size_t a = 0; a < 3; ++a) {
+            const double t = d.dot(out.axes[a]);
+            if (t < lo[a]) lo[a] = t;
+            if (t > hi[a]) hi[a] = t;
+        }
+    }
+    vec::Vec3 center = mean;
+    for (std::size_t a = 0; a < 3; ++a) {
+        out.extents[a] = 0.5 * (hi[a] - lo[a]);
+        center += out.axes[a] * (0.5 * (hi[a] + lo[a]));
+    }
+    out.center = center;
+    out.ok = true;
+    return out;
+}
+
+}  // namespace termchart::math::numeric
+
+// ===== include/termchart/math/numeric/quadrature.hpp =====
+// math/numeric/quadrature.hpp —— Gauss-Legendre / 自适应 Simpson / 四面体质量属性（header-only）
+//
+// 为什么节点现场算而不是查表：结构文档 5.8 要求"需要的表必须由生成器产出"。这里
+// 用 Legendre 递推 + 牛顿迭代现算节点，结果是确定性的、无表可漂，也就不需要生成器。
+// 阶数上限 64（更高阶的舍入误差反而变大，且 64 点已覆盖本库所有需求）。
+//
+// 面积 / 质心不在这里重复实现：二维多边形走 geom/polygon.hpp 的 area / centroid
+// （结构文档 5.7：已有实现只做替换，不新增第二份）。
+
+
+
+namespace termchart::math::numeric {
+
+namespace detail {
+
+inline constexpr double kPi = 3.14159265358979323846;
+
+// 计算第 i 个 Legendre 根（i 从 1 开始）与对应权重：P_n(x) 的牛顿迭代。
+inline void legendre_node(int order, int i, double& node, double& weight) noexcept {
+    double x = std::cos(kPi * (static_cast<double>(i) - 0.25) / (static_cast<double>(order) + 0.5));
+    for (int it = 0; it < 100; ++it) {
+        double p0 = 1.0;
+        double p1 = x;
+        for (int k = 2; k <= order; ++k) {
+            const double p2 = ((2.0 * k - 1.0) * x * p1 - (k - 1.0) * p0) / static_cast<double>(k);
+            p0 = p1;
+            p1 = p2;
+        }
+        const double dp = static_cast<double>(order) * (x * p1 - p0) / (x * x - 1.0);
+        const double dx = p1 / dp;
+        x -= dx;
+        if (std::abs(dx) < 1e-15) break;
+    }
+    double p0 = 1.0;
+    double p1 = x;
+    for (int k = 2; k <= order; ++k) {
+        const double p2 = ((2.0 * k - 1.0) * x * p1 - (k - 1.0) * p0) / static_cast<double>(k);
+        p0 = p1;
+        p1 = p2;
+    }
+    const double dp = static_cast<double>(order) * (x * p1 - p0) / (x * x - 1.0);
+    node = x;
+    weight = 2.0 / ((1.0 - x * x) * dp * dp);
+}
+
+inline auto cross3(const vec::Vec3& a, const vec::Vec3& b) noexcept -> vec::Vec3 {
+    return vec::Vec3{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
+}  // namespace detail
+
+// n 点 Gauss-Legendre：2n-1 次以下多项式精确（光滑被积函数默认选它）。
+template <class F>
+[[nodiscard]] double gauss_legendre(F&& f, double a, double b, int order = 5) {
+    if (order < 1) return 0.0;
+    if (order > 64) order = 64;
+    const double mid = 0.5 * (a + b);
+    const double half = 0.5 * (b - a);
+    double acc = 0.0;
+    for (int i = 1; i <= (order + 1) / 2; ++i) {
+        double node = 0.0;
+        double weight = 0.0;
+        detail::legendre_node(order, i, node, weight);
+        acc += weight * f(mid + half * node);
+        if (i - 1 != order - i) acc += weight * f(mid - half * node);  // 奇阶中心点只算一次
+    }
+    return acc * half;
+}
+
+namespace detail {
+
+[[nodiscard]] inline double simpson_rule(double a, double b, double fa, double fm, double fb) {
+    return (b - a) / 6.0 * (fa + 4.0 * fm + fb);
+}
+
+template <class F>
+[[nodiscard]] double adaptive_simpson_rec(F& f, double a, double b, double fa, double fm, double fb,
+                                          double whole, double tol, int depth) {
+    const double m = 0.5 * (a + b);
+    const double lm = 0.5 * (a + m);
+    const double rm = 0.5 * (m + b);
+    const double flm = f(lm);
+    const double frm = f(rm);
+    const double left = simpson_rule(a, m, fa, flm, fm);
+    const double right = simpson_rule(m, b, fm, frm, fb);
+    const double delta = left + right - whole;
+    if (depth <= 0 || std::abs(delta) <= 15.0 * tol) return left + right + delta / 15.0;
+    return adaptive_simpson_rec(f, a, m, fa, flm, fm, left, tol * 0.5, depth - 1) +
+           adaptive_simpson_rec(f, m, b, fm, frm, fb, right, tol * 0.5, depth - 1);
+}
+
+}  // namespace detail
+
+// 自适应 Simpson：不光滑（含拐点/尖峰）的被积函数用它。max_depth 限制递归深度。
+template <class F>
+[[nodiscard]] double adaptive_simpson(F&& f, double a, double b, double tol = 1e-9, int max_depth = 20) {
+    auto& g = f;
+    const double fa = g(a);
+    const double fb = g(b);
+    const double fm = g(0.5 * (a + b));
+    const double whole = detail::simpson_rule(a, b, fa, fm, fb);
+    return detail::adaptive_simpson_rec(g, a, b, fa, fm, fb, whole, tol, max_depth);
+}
+
+// 有符号四面体六倍体积：det[b-a, c-a, d-a]。
+[[nodiscard]] inline double tetra_six_volume(const vec::Vec3& a, const vec::Vec3& b, const vec::Vec3& c,
+                                             const vec::Vec3& d) noexcept {
+    const vec::Vec3 u = b - a;
+    const vec::Vec3 v = c - a;
+    const vec::Vec3 w = d - a;
+    return u.dot(detail::cross3(v, w));
+}
+
+[[nodiscard]] inline double tetra_volume(const vec::Vec3& a, const vec::Vec3& b, const vec::Vec3& c,
+                                         const vec::Vec3& d) noexcept {
+    return tetra_six_volume(a, b, c, d) / 6.0;
+}
+
+struct MassProperties {
+    double volume = 0.0;
+    vec::Vec3 centroid{};
+};
+
+// 四面体网格的质量属性：输入顶点表 + 每 4 个下标一组。下标越界或长度非 4 的倍数
+// 返回 false 且不改 out（8.4）。
+[[nodiscard]] inline bool volume_and_centroid(std::span<const vec::Vec3> vertices,
+                                              std::span<const std::uint32_t> tetra_indices,
+                                              MassProperties& out) noexcept {
+    if (vertices.empty() || tetra_indices.empty() || tetra_indices.size() % 4 != 0) return false;
+    for (const std::uint32_t idx : tetra_indices) {
+        if (idx >= vertices.size()) return false;
+    }
+
+    double total = 0.0;
+    vec::Vec3 weighted{};
+    for (std::size_t t = 0; t < tetra_indices.size(); t += 4) {
+        const vec::Vec3& a = vertices[tetra_indices[t]];
+        const vec::Vec3& b = vertices[tetra_indices[t + 1]];
+        const vec::Vec3& c = vertices[tetra_indices[t + 2]];
+        const vec::Vec3& d = vertices[tetra_indices[t + 3]];
+        const double vol = tetra_six_volume(a, b, c, d) / 6.0;
+        total += vol;
+        weighted += (a + b + c + d) * (vol * 0.25);
+    }
+    if (total == 0.0 || !std::isfinite(total)) return false;
+
+    out.volume = total;
+    out.centroid = weighted / total;
+    return true;
+}
+
+}  // namespace termchart::math::numeric
+
+// ===== include/termchart/math/numeric/ransac.hpp =====
+// math/numeric/ransac.hpp —— 直线 / 圆 / 平面 / 球的确定性 RANSAC（header-only）
+//
+// 为什么不用 std::mt19937 + std::uniform_*：标准库的分布实现是"实现定义"的，
+// 同一 seed 在 MinGW / libc++ / MSVC 上抽样序列不同 → 拟合结果不逐字节一致，
+// golden 与跨平台回归立刻失效。这里用 xorshift32 + 整数取模，自己定义序列（8.5 / 8.6）。
+//
+// 流程固定为三段：最小样本假设 → 内点计数 → 用全部内点做最小二乘精修。
+// 精修比"取最好的假设"重要：RANSAC 只负责挑出内点集合。
+
+
+
+namespace termchart::math::numeric {
+
+// 确定性伪随机：xorshift32。seed == 0 会被替换成 1（全零状态不动）。
+class Xorshift32 {
+public:
+    explicit constexpr Xorshift32(std::uint32_t seed = 0x9e3779b9u)
+        : state_(seed == 0u ? 1u : seed) {}
+
+    [[nodiscard]] constexpr std::uint32_t next() noexcept {
+        std::uint32_t x = state_;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        state_ = x;
+        return x;
+    }
+
+    [[nodiscard]] constexpr double next_unit() noexcept {
+        return static_cast<double>(next() >> 8) * (1.0 / 16777216.0);
+    }
+
+    [[nodiscard]] constexpr std::size_t index(std::size_t n) noexcept {
+        return n == 0 ? 0 : static_cast<std::size_t>(next() % static_cast<std::uint32_t>(n));
+    }
+
+private:
+    std::uint32_t state_;
+};
+
+// 从 n 个下标里抽 k 个互不相同的（k 很小、n 一般也不大，用线性查重即可）。
+inline bool sample_indices(Xorshift32& rng, std::size_t n, std::size_t k,
+                           std::vector<std::size_t>& out) {
+    if (k > n) return false;
+    out.clear();
+    while (out.size() < k) {
+        const std::size_t candidate = rng.index(n);
+        bool duplicate = false;
+        for (const std::size_t v : out) {
+            if (v == candidate) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) out.push_back(candidate);
+    }
+    return true;
+}
+
+struct Line2Model {
+    vec::Vec2 point{};
+    vec::Vec2 direction{1.0, 0.0};
+    double rms = 0.0;
+    std::size_t inliers = 0;
+    bool ok = false;
+};
+
+struct Circle2Model {
+    vec::Vec2 center{};
+    double radius = 0.0;
+    double rms = 0.0;
+    std::size_t inliers = 0;
+    bool ok = false;
+};
+
+struct PlaneModel3 {
+    vec::Vec3 normal{0.0, 0.0, 1.0};
+    double offset = 0.0;
+    double rms = 0.0;
+    std::size_t inliers = 0;
+    bool ok = false;
+};
+
+struct SphereModel {
+    vec::Vec3 center{};
+    double radius = 0.0;
+    double rms = 0.0;
+    std::size_t inliers = 0;
+    bool ok = false;
+};
+
+namespace detail {
+
+inline double point_line_distance(const vec::Vec2& p, const vec::Vec2& a, const vec::Vec2& dir) {
+    const double len = dir.length();
+    if (!(len > 1e-300)) return 1e300;
+    const vec::Vec2 d = p - a;
+    return std::abs(dir.x * d.y - dir.y * d.x) / len;
+}
+
+// 三点外接圆；共线返回 false。
+inline bool circumcircle(const vec::Vec2& a, const vec::Vec2& b, const vec::Vec2& c,
+                         vec::Vec2& center, double& radius) {
+    const double d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    if (std::abs(d) < 1e-12) return false;
+    const double aa = a.x * a.x + a.y * a.y;
+    const double bb = b.x * b.x + b.y * b.y;
+    const double cc = c.x * c.x + c.y * c.y;
+    center.x = (aa * (b.y - c.y) + bb * (c.y - a.y) + cc * (a.y - b.y)) / d;
+    center.y = (aa * (c.x - b.x) + bb * (a.x - c.x) + cc * (b.x - a.x)) / d;
+    radius = (a - center).length();
+    return radius > 0.0;
+}
+
+inline double point_plane_distance(const vec::Vec3& p, const vec::Vec3& normal, double offset) {
+    return std::abs(normal.dot(p) - offset);
+}
+
+}  // namespace detail
+
+// 直线拟合：距离阈值 threshold，迭代 iterations 次，seed 决定抽样序列。
+[[nodiscard]] inline Line2Model fit_line_2d(std::span<const vec::Vec2> points, double threshold,
+                                            int iterations = 300,
+                                            std::uint32_t seed = 0x9e3779b9u) {
+    Line2Model out;
+    if (points.size() < 3 || !(threshold > 0.0)) return out;
+
+    Xorshift32 rng(seed);
+    std::vector<std::size_t> pick;
+    std::vector<vec::Vec2> best_inliers;
+    for (int it = 0; it < iterations; ++it) {
+        if (!sample_indices(rng, points.size(), 2, pick)) return out;
+        const vec::Vec2 a = points[pick[0]];
+        const vec::Vec2 b = points[pick[1]];
+        const vec::Vec2 dir = b - a;
+        if (dir.length() <= 1e-12) continue;
+        std::vector<vec::Vec2> inliers;
+        for (const vec::Vec2& p : points) {
+            if (detail::point_line_distance(p, a, dir) <= threshold) inliers.push_back(p);
+        }
+        if (inliers.size() > best_inliers.size()) best_inliers = std::move(inliers);
+    }
+    if (best_inliers.size() < 2) return out;
+
+    // 精修：对全部内点做 2D PCA，最大特征值方向即直线方向。
+    std::vector<double> flat;
+    flat.reserve(best_inliers.size() * 2);
+    for (const vec::Vec2& p : best_inliers) {
+        flat.push_back(p.x);
+        flat.push_back(p.y);
+    }
+    const PcaResult model = pca(flat, best_inliers.size(), 2);
+    if (!model.ok) return out;
+    out.direction = vec::Vec2{model.components[0], model.components[1]}.normalized();
+    out.point = vec::Vec2{model.mean[0], model.mean[1]};
+    out.inliers = best_inliers.size();
+
+    double acc = 0.0;
+    for (const vec::Vec2& p : best_inliers) {
+        const double d = detail::point_line_distance(p, out.point, out.direction);
+        acc += d * d;
+    }
+    out.rms = std::sqrt(acc / static_cast<double>(best_inliers.size()));
+    out.ok = true;
+    return out;
+}
+
+// 圆拟合：3 点假设 + 全部内点的代数（Kasa）最小二乘。
+[[nodiscard]] inline Circle2Model fit_circle_2d(std::span<const vec::Vec2> points, double threshold,
+                                                int iterations = 300,
+                                                std::uint32_t seed = 0x9e3779b9u) {
+    Circle2Model out;
+    if (points.size() < 4 || !(threshold > 0.0)) return out;
+
+    Xorshift32 rng(seed);
+    std::vector<std::size_t> pick;
+    std::vector<vec::Vec2> best_inliers;
+    for (int it = 0; it < iterations; ++it) {
+        if (!sample_indices(rng, points.size(), 3, pick)) return out;
+        vec::Vec2 center;
+        double radius = 0.0;
+        if (!detail::circumcircle(points[pick[0]], points[pick[1]], points[pick[2]], center, radius)) {
+            continue;
+        }
+        std::vector<vec::Vec2> inliers;
+        for (const vec::Vec2& p : points) {
+            if (std::abs((p - center).length() - radius) <= threshold) inliers.push_back(p);
+        }
+        if (inliers.size() > best_inliers.size()) best_inliers = std::move(inliers);
+    }
+    if (best_inliers.size() < 3) return out;
+
+    // 代数拟合：2a x + 2b y + c = x² + y²，解 (a, b, c)，圆心 (a, b)，r = √(c + a² + b²)。
+    const std::size_t m = best_inliers.size();
+    std::vector<double> a(m * 3);
+    std::vector<double> b(m);
+    for (std::size_t i = 0; i < m; ++i) {
+        const vec::Vec2& p = best_inliers[i];
+        a[i * 3 + 0] = 2.0 * p.x;
+        a[i * 3 + 1] = 2.0 * p.y;
+        a[i * 3 + 2] = 1.0;
+        b[i] = p.x * p.x + p.y * p.y;
+    }
+    double sol[3] = {0.0, 0.0, 0.0};
+    if (!matrix::least_squares(a, m, 3, b, std::span<double>(sol, 3))) return out;
+    const double r2 = sol[2] + sol[0] * sol[0] + sol[1] * sol[1];
+    if (!(r2 > 0.0)) return out;
+
+    out.center = vec::Vec2{sol[0], sol[1]};
+    out.radius = std::sqrt(r2);
+    out.inliers = m;
+    double acc = 0.0;
+    for (const vec::Vec2& p : best_inliers) {
+        const double d = (p - out.center).length() - out.radius;
+        acc += d * d;
+    }
+    out.rms = std::sqrt(acc / static_cast<double>(m));
+    out.ok = true;
+    return out;
+}
+
+// 平面拟合：3 点假设 + 全部内点的 PCA 精修。
+[[nodiscard]] inline PlaneModel3 fit_plane_3d(std::span<const vec::Vec3> points, double threshold,
+                                              int iterations = 300,
+                                              std::uint32_t seed = 0x9e3779b9u) {
+    PlaneModel3 out;
+    if (points.size() < 4 || !(threshold > 0.0)) return out;
+
+    Xorshift32 rng(seed);
+    std::vector<std::size_t> pick;
+    std::vector<vec::Vec3> best_inliers;
+    for (int it = 0; it < iterations; ++it) {
+        if (!sample_indices(rng, points.size(), 3, pick)) return out;
+        const vec::Vec3 u = points[pick[1]] - points[pick[0]];
+        const vec::Vec3 v = points[pick[2]] - points[pick[0]];
+        const vec::Vec3 n{u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
+        const double len = n.length();
+        if (len <= 1e-12) continue;
+        const vec::Vec3 normal = n / len;
+        const double offset = normal.dot(points[pick[0]]);
+        std::vector<vec::Vec3> inliers;
+        for (const vec::Vec3& p : points) {
+            if (detail::point_plane_distance(p, normal, offset) <= threshold) inliers.push_back(p);
+        }
+        if (inliers.size() > best_inliers.size()) best_inliers = std::move(inliers);
+    }
+    if (best_inliers.size() < 3) return out;
+
+    const PlaneModel refined = fit_plane(best_inliers);
+    if (!refined.ok) return out;
+    out.normal = refined.normal;
+    out.offset = refined.offset;
+    out.inliers = best_inliers.size();
+    out.rms = refined.rms;
+    out.ok = true;
+    return out;
+}
+
+// 球拟合：4 点假设（解 3×3 线性系统）+ 全部内点的线性最小二乘。
+[[nodiscard]] inline SphereModel fit_sphere_3d(std::span<const vec::Vec3> points, double threshold,
+                                               int iterations = 300,
+                                               std::uint32_t seed = 0x9e3779b9u) {
+    SphereModel out;
+    if (points.size() < 5 || !(threshold > 0.0)) return out;
+
+    Xorshift32 rng(seed);
+    std::vector<std::size_t> pick;
+    std::vector<vec::Vec3> best_inliers;
+    for (int it = 0; it < iterations; ++it) {
+        if (!sample_indices(rng, points.size(), 4, pick)) return out;
+        const vec::Vec3& p0 = points[pick[0]];
+        double a[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+        double b[3] = {0, 0, 0};
+        for (std::size_t row = 0; row < 3; ++row) {
+            const vec::Vec3 diff = points[pick[row + 1]] - p0;
+            for (std::size_t col = 0; col < 3; ++col) a[row * 3 + col] = 2.0 * diff[col];
+            b[row] = diff.dot(points[pick[row + 1]] + p0);
+        }
+        double c[3] = {0, 0, 0};
+        if (!matrix::lu_solve(matrix::lu_decompose(std::span<const double>(a, 9), 3),
+                              std::span<const double>(b, 3), std::span<double>(c, 3))) {
+            continue;
+        }
+        const vec::Vec3 center{c[0], c[1], c[2]};
+        const double radius = (p0 - center).length();
+        if (!(radius > 0.0)) continue;
+        std::vector<vec::Vec3> inliers;
+        for (const vec::Vec3& p : points) {
+            if (std::abs((p - center).length() - radius) <= threshold) inliers.push_back(p);
+        }
+        if (inliers.size() > best_inliers.size()) best_inliers = std::move(inliers);
+    }
+    if (best_inliers.size() < 4) return out;
+
+    const std::size_t m = best_inliers.size();
+    std::vector<double> a(m * 4);
+    std::vector<double> b(m);
+    for (std::size_t i = 0; i < m; ++i) {
+        const vec::Vec3& p = best_inliers[i];
+        a[i * 4 + 0] = 2.0 * p.x;
+        a[i * 4 + 1] = 2.0 * p.y;
+        a[i * 4 + 2] = 2.0 * p.z;
+        a[i * 4 + 3] = 1.0;
+        b[i] = p.dot(p);
+    }
+    double sol[4] = {0.0, 0.0, 0.0, 0.0};
+    if (!matrix::least_squares(a, m, 4, b, std::span<double>(sol, 4))) return out;
+    const double r2 =
+        sol[3] + sol[0] * sol[0] + sol[1] * sol[1] + sol[2] * sol[2];
+    if (!(r2 > 0.0)) return out;
+
+    out.center = vec::Vec3{sol[0], sol[1], sol[2]};
+    out.radius = std::sqrt(r2);
+    out.inliers = m;
+    double acc = 0.0;
+    for (const vec::Vec3& p : best_inliers) {
+        const double d = (p - out.center).length() - out.radius;
+        acc += d * d;
+    }
+    out.rms = std::sqrt(acc / static_cast<double>(m));
+    out.ok = true;
+    return out;
+}
+
+}  // namespace termchart::math::numeric
+
+// ===== include/termchart/math/spatial3d/kd_tree.hpp =====
+// kd_tree.hpp —— 静态 kd 树：kNN 与半径查询（header-only）
+//
+// 构建：按最大值轴中位数切分（`nth_element`，O(n log n)），只存索引不搬点。
+// 查询：kNN 用"上界优先队列 + 分裂平面剪枝"——当 PQ 里已有 k 个且
+// `|q[axis] - split|` 超过当前最差距离时整枝跳过，这是 kd 树唯一的剪枝依据。
+//
+// 树是静态的（构建后不改）：动态插入会让剪枝失效，那种场景用 `spatial_hash.hpp`。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+class KdTree {
+public:
+    struct Node {
+        std::uint32_t begin = 0;   // 指向 order_ 的区间 [begin, end)
+        std::uint32_t end = 0;
+        std::uint32_t left = kNone;
+        std::uint32_t right = kNone;
+        int axis = 0;
+        double split = 0.0;
+    };
+
+    struct Neighbor {
+        std::uint32_t index = 0;
+        double distance_squared = 0.0;
+    };
+
+    static constexpr std::uint32_t kNone = 0xffffffffu;
+    static constexpr std::uint32_t kLeafSize = 8;
+
+    void build(std::span<const Vec3> points) {
+        points_.assign(points.begin(), points.end());
+        order_.resize(points_.size());
+        for (std::uint32_t i = 0; i < order_.size(); ++i) order_[i] = i;
+        nodes_.clear();
+        if (!order_.empty()) build_node(0, static_cast<std::uint32_t>(order_.size()));
+    }
+
+    [[nodiscard]] bool empty() const noexcept { return points_.empty(); }
+    [[nodiscard]] std::size_t size() const noexcept { return points_.size(); }
+    [[nodiscard]] const std::vector<Vec3>& points() const noexcept { return points_; }
+
+    // 半径查询（闭区间）：返回索引 + 距离平方，按距离升序。
+    [[nodiscard]] std::vector<Neighbor> query_radius(const Vec3& q, double radius) const {
+        std::vector<Neighbor> out;
+        if (radius <= 0.0 || nodes_.empty()) return out;
+        const double r2 = radius * radius;
+        radius_search(0, q, r2, out);
+        std::sort(out.begin(), out.end(),
+                  [](const Neighbor& a, const Neighbor& b) { return a.distance_squared < b.distance_squared; });
+        return out;
+    }
+
+    // kNN：返回至多 k 个，按距离升序。k=0 或空树返回空。
+    [[nodiscard]] std::vector<Neighbor> query_knn(const Vec3& q, std::size_t k) const {
+        std::vector<Neighbor> out;
+        if (k == 0 || nodes_.empty()) return out;
+        knn_search(0, q, k, out);
+        std::sort(out.begin(), out.end(),
+                  [](const Neighbor& a, const Neighbor& b) { return a.distance_squared < b.distance_squared; });
+        return out;
+    }
+
+private:
+    void build_node(std::uint32_t begin, std::uint32_t end) {
+        const auto node_index = static_cast<std::uint32_t>(nodes_.size());
+        nodes_.push_back({});
+        Node& node = nodes_.back();
+        node.begin = begin;
+        node.end = end;
+        if (end - begin <= kLeafSize) return;
+
+        // 按包围盒最长轴切；退化（共面/共线）时仍能切，只是轴固定为 0/1/2。
+        Vec3 lo = points_[order_[begin]];
+        Vec3 hi = lo;
+        for (std::uint32_t i = begin + 1; i < end; ++i) {
+            const Vec3& p = points_[order_[i]];
+            lo = {std::fmin(lo.x, p.x), std::fmin(lo.y, p.y), std::fmin(lo.z, p.z)};
+            hi = {std::fmax(hi.x, p.x), std::fmax(hi.y, p.y), std::fmax(hi.z, p.z)};
+        }
+        const Vec3 ext = hi - lo;
+        node.axis = ext.x >= ext.y && ext.x >= ext.z ? 0 : (ext.y >= ext.z ? 1 : 2);
+
+        const std::uint32_t mid = begin + (end - begin) / 2;
+        const int axis = node.axis;
+        std::nth_element(order_.begin() + begin, order_.begin() + mid, order_.begin() + end,
+                         [this, axis](std::uint32_t a, std::uint32_t b) {
+                             return points_[a][static_cast<std::size_t>(axis)] <
+                                    points_[b][static_cast<std::size_t>(axis)];
+                         });
+        node.split = points_[order_[mid]][static_cast<std::size_t>(axis)];
+
+        // nth_element 之后 nodes_ 可能已扩容，必须重新取引用。
+        nodes_[node_index].left = build_child(begin, mid);
+        nodes_[node_index].right = build_child(mid, end);
+    }
+
+    [[nodiscard]] std::uint32_t build_child(std::uint32_t begin, std::uint32_t end) {
+        if (begin >= end) return kNone;
+        const auto idx = static_cast<std::uint32_t>(nodes_.size());
+        build_node(begin, end);
+        return idx;
+    }
+
+    void radius_search(std::uint32_t node_index, const Vec3& q, double r2,
+                       std::vector<Neighbor>& out) const {
+        const Node& node = nodes_[node_index];
+        if (node.left == kNone && node.right == kNone) {
+            for (std::uint32_t i = node.begin; i < node.end; ++i) {
+                const std::uint32_t pi = order_[i];
+                const Vec3 d = points_[pi] - q;
+                const double d2 = d.dot(d);
+                if (d2 <= r2) out.push_back({pi, d2});
+            }
+            return;
+        }
+        const double delta = q[static_cast<std::size_t>(node.axis)] - node.split;
+        if (delta <= 0.0) {
+            if (node.left != kNone) radius_search(node.left, q, r2, out);
+            if (delta * delta <= r2 && node.right != kNone) radius_search(node.right, q, r2, out);
+        } else {
+            if (node.right != kNone) radius_search(node.right, q, r2, out);
+            if (delta * delta <= r2 && node.left != kNone) radius_search(node.left, q, r2, out);
+        }
+    }
+
+    // 递归收集后由调用方排序；上界用"当前第 k 差的距离"剪枝，所以必须维护堆性质。
+    void knn_search(std::uint32_t node_index, const Vec3& q, std::size_t k,
+                    std::vector<Neighbor>& out) const {
+        const Node& node = nodes_[node_index];
+        if (node.left == kNone && node.right == kNone) {
+            for (std::uint32_t i = node.begin; i < node.end; ++i) {
+                const std::uint32_t pi = order_[i];
+                const Vec3 d = points_[pi] - q;
+                push_candidate(out, {pi, d.dot(d)}, k);
+            }
+            return;
+        }
+        const double delta = q[static_cast<std::size_t>(node.axis)] - node.split;
+        const std::uint32_t near_child = delta <= 0.0 ? node.left : node.right;
+        const std::uint32_t far_child = delta <= 0.0 ? node.right : node.left;
+        if (near_child != kNone) knn_search(near_child, q, k, out);
+        const double worst = out.size() < k ? std::numeric_limits<double>::infinity() : out.back().distance_squared;
+        if (delta * delta < worst && far_child != kNone) knn_search(far_child, q, k, out);
+    }
+
+    static void push_candidate(std::vector<Neighbor>& out, Neighbor cand, std::size_t k) {
+        if (out.size() < k) {
+            out.push_back(cand);
+            std::sort(out.begin(), out.end(),
+                      [](const Neighbor& a, const Neighbor& b) { return a.distance_squared < b.distance_squared; });
+            return;
+        }
+        if (cand.distance_squared >= out.back().distance_squared) return;
+        out.back() = cand;
+        std::sort(out.begin(), out.end(),
+                  [](const Neighbor& a, const Neighbor& b) { return a.distance_squared < b.distance_squared; });
+    }
+
+    std::vector<Vec3> points_;
+    std::vector<std::uint32_t> order_;
+    std::vector<Node> nodes_;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/lod.hpp =====
+// lod.hpp —— 细节层级选择（header-only）
+//
+// 终端画布的分辨率极低（80×24 起），"远处用更少的点/段"是渲染大点云时唯一
+// 有效的降复杂度手段。判据用**屏幕占比**而不是世界距离：距离阈值在改缩放时
+// 立刻失效，屏幕占比重算一次就跟着变。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+// 层级表：levels[i] 是第 i 级的"降采样步长"（1=全量，2=隔一取一，…）。
+// thresholds[i] 是"升到第 i 级"所需的屏幕占比下界（占屏面积比，0~1）。
+struct LodTable {
+    static constexpr std::size_t kMaxLevels = 4;
+
+    std::array<int, kMaxLevels> stride{1, 2, 4, 8};
+    std::array<double, kMaxLevels> thresholds{0.0, 0.25, 0.05, 0.01};  // 递减：占比越小越粗
+    std::size_t count = kMaxLevels;
+
+    // 屏幕占比 -> 步长。占比 >= 25% 用全量，<=1% 用最粗一级。
+    [[nodiscard]] int select_by_screen_ratio(double ratio) const noexcept {
+        if (!(ratio > 0.0) || count == 0) return 1;
+        for (std::size_t i = 0; i < count; ++i) {
+            if (ratio >= thresholds[i]) return stride[i];
+        }
+        return stride[count - 1];
+    }
+
+    // 世界尺寸 -> 屏幕占比（竖直方向）。fovy 用角度；dist 是到相机的距离。
+    [[nodiscard]] static double screen_ratio(double world_extent, double dist, double fovy_deg) noexcept {
+        if (!(dist > 1e-9) || !(world_extent > 0.0)) return 1.0;
+        const double half_h = std::tan(fovy_deg * 0.017453292519943295769 * 0.5) * dist;
+        if (!(half_h > 1e-12)) return 1.0;
+        const double ratio = (world_extent * 0.5) / half_h;
+        return ratio > 1.0 ? 1.0 : ratio;
+    }
+
+    // 便捷：直接由"包围球 + 相机距离"取步长。
+    [[nodiscard]] int select(double radius, double dist, double fovy_deg) const noexcept {
+        return select_by_screen_ratio(screen_ratio(radius * 2.0, dist, fovy_deg));
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/morton.hpp =====
+// morton.hpp —— Z-order 编码与空间排序（header-only）
+//
+// 用途：把 3D 点按 Morton 码排序后，空间相邻的点在内存里也相邻，逐点遍历的
+// 缓存命中率显著上升（体素/点云的通用加速手段）。**只做编码与排序**，不做
+// 树结构——树在 morton 序上用"公共前缀分块"即可，见 `bbox_tree.hpp` 的构建。
+//
+// 位宽：3D 每轴 21 位（总 63 位，塞进 uint64_t）；2D 每轴 32 位（uint64_t）。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+// 3D：把 21 位三轴交错成 63 位。
+[[nodiscard]] constexpr std::uint64_t morton_encode3(std::uint32_t x, std::uint32_t y,
+                                                     std::uint32_t z) noexcept {
+    // 每个 32 位值先把低位散开到 3 位间隔（经典 "magic bits" 展开）。
+    auto spread = [](std::uint64_t v) constexpr {
+        v &= 0x1fffff;  // 只保留 21 位
+        v = (v | (v << 32)) & 0x1f00000000ffffULL;
+        v = (v | (v << 16)) & 0x1f0000ff0000ffULL;
+        v = (v | (v << 8)) & 0x100f00f00f00f00fULL;
+        v = (v | (v << 4)) & 0x10c30c30c30c30c3ULL;
+        v = (v | (v << 2)) & 0x1249249249249249ULL;
+        return v;
+    };
+    return spread(x) | (spread(y) << 1) | (spread(z) << 2);
+}
+
+// 3D 解码：把编码值拆回三轴（低 21 位有效）。
+inline void morton_decode3(std::uint64_t code, std::uint32_t& x, std::uint32_t& y,
+                           std::uint32_t& z) noexcept {
+    auto compact = [](std::uint64_t v) {
+        v &= 0x1249249249249249ULL;
+        v = (v | (v >> 2)) & 0x10c30c30c30c30c3ULL;
+        v = (v | (v >> 4)) & 0x100f00f00f00f00fULL;
+        v = (v | (v >> 8)) & 0x1f0000ff0000ffULL;
+        v = (v | (v >> 16)) & 0x1f00000000ffffULL;
+        v = (v | (v >> 32)) & 0x1fffffULL;
+        return static_cast<std::uint32_t>(v);
+    };
+    x = compact(code);
+    y = compact(code >> 1);
+    z = compact(code >> 2);
+}
+
+// 2D：两轴各 32 位交错。
+[[nodiscard]] constexpr std::uint64_t morton_encode2(std::uint32_t x, std::uint32_t y) noexcept {
+    auto spread = [](std::uint64_t v) constexpr {
+        v &= 0xffffffffULL;
+        v = (v | (v << 16)) & 0x0000ffff0000ffffULL;
+        v = (v | (v << 8)) & 0x00ff00ff00ff00ffULL;
+        v = (v | (v << 4)) & 0x0f0f0f0f0f0f0f0fULL;
+        v = (v | (v << 2)) & 0x3333333333333333ULL;
+        v = (v | (v << 1)) & 0x5555555555555555ULL;
+        return v;
+    };
+    return spread(x) | (spread(y) << 1);
+}
+
+// 把包围盒内的连续坐标量化到 [0, 2^bits) 再编码——量化步长 = extent / 2^bits。
+[[nodiscard]] inline std::uint64_t quantized_morton(const Vec3& p, const Vec3& lo, const Vec3& hi,
+                                                    int bits = 21) noexcept {
+    const int b = std::clamp(bits, 1, 21);
+    const std::uint32_t max_v = (1u << static_cast<unsigned>(b)) - 1u;
+    auto quant = [max_v](double v, double l, double h) {
+        const double span = h - l;
+        const double t = span > 1e-15 ? (v - l) / span : 0.0;
+        const double clamped = std::clamp(t, 0.0, 1.0);
+        return static_cast<std::uint32_t>(clamped * static_cast<double>(max_v) + 0.5);
+    };
+    return morton_encode3(quant(p.x, lo.x, hi.x), quant(p.y, lo.y, hi.y), quant(p.z, lo.z, hi.z));
+}
+
+// 按 Morton 码排序索引（返回下标序列，不搬运原数组）。
+[[nodiscard]] inline std::vector<std::uint32_t> morton_order(std::span<const Vec3> points,
+                                                             const Vec3& lo, const Vec3& hi,
+                                                             int bits = 21) {
+    std::vector<std::pair<std::uint64_t, std::uint32_t>> keyed;
+    keyed.reserve(points.size());
+    for (std::uint32_t i = 0; i < points.size(); ++i) {
+        keyed.emplace_back(quantized_morton(points[i], lo, hi, bits), i);
+    }
+    std::sort(keyed.begin(), keyed.end());
+    std::vector<std::uint32_t> order;
+    order.reserve(keyed.size());
+    for (const auto& [code, idx] : keyed) {
+        (void)code;
+        order.push_back(idx);
+    }
+    return order;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/octree.hpp =====
+// octree.hpp —— 八叉树：点云/体素索引与半径查询（header-only）
+//
+// 与 kd 树的分工：kd 树按"中位数切一个轴"，适合查询分布稀疏的点云；
+// 八叉树按"空间等分八格"，天然对齐体素网格、支持"取某层所有非空格"这类
+// 操作（体渲染/占位图），代价是极端聚簇时会退化成链——用 `kMaxDepth` 兜底。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+class Octree {
+public:
+    static constexpr std::uint32_t kLeafCapacity = 8;
+    static constexpr int kMaxDepth = 10;
+    static constexpr std::uint32_t kNone = 0xffffffffu;
+
+    struct Cell {
+        Vec3 center{};
+        double half_extent = 0.0;
+        int depth = 0;
+        std::size_t count = 0;   // 该格内点数
+        bool leaf = false;
+    };
+
+    void build(std::span<const Vec3> points) {
+        points_.assign(points.begin(), points.end());
+        index_.resize(points_.size());
+        for (std::uint32_t i = 0; i < index_.size(); ++i) index_[i] = i;
+        nodes_.clear();
+        if (points_.empty()) return;
+        Vec3 lo = points_[0];
+        Vec3 hi = points_[0];
+        for (const Vec3& p : points_) {
+            lo = {std::fmin(lo.x, p.x), std::fmin(lo.y, p.y), std::fmin(lo.z, p.z)};
+            hi = {std::fmax(hi.x, p.x), std::fmax(hi.y, p.y), std::fmax(hi.z, p.z)};
+        }
+        const Vec3 ext = hi - lo;
+        const double half = 0.5 * std::fmax(1e-6, std::fmax(ext.x, std::fmax(ext.y, ext.z))) * 1.001;
+        const Vec3 center = (lo + hi) * 0.5;
+        build_node(center, half, 0, static_cast<std::uint32_t>(index_.size()), 0);
+    }
+
+    [[nodiscard]] bool empty() const noexcept { return points_.empty(); }
+    [[nodiscard]] bool is_leaf(std::uint32_t node) const noexcept { return nodes_[node].leaf; }
+    [[nodiscard]] std::uint32_t root() const noexcept { return nodes_.empty() ? kNone : 0; }
+    [[nodiscard]] std::size_t node_count() const noexcept { return nodes_.size(); }
+
+    // 半径查询：返回命中索引（不排序）。
+    [[nodiscard]] std::vector<std::uint32_t> query_radius(const Vec3& q, double radius) const {
+        std::vector<std::uint32_t> out;
+        if (nodes_.empty() || !(radius > 0.0)) return out;
+        const double r2 = radius * radius;
+        radius_node(0, q, r2, out);
+        return out;
+    }
+
+    // 某层的所有非空叶子格（体素化/占位图用）。
+    [[nodiscard]] std::vector<Cell> cells_at_depth(int depth) const {
+        std::vector<Cell> out;
+        if (nodes_.empty() || depth < 0) return out;
+        collect_cells(0, depth, out);
+        return out;
+    }
+
+    // 统计最大深度与实际节点数（调试/自适应用）。
+    [[nodiscard]] int max_depth() const noexcept {
+        int d = 0;
+        for (const Node& n : nodes_) d = n.depth > d ? n.depth : d;
+        return d;
+    }
+
+private:
+    struct Node {
+        Vec3 center{};
+        double half_extent = 0.0;
+        std::uint32_t begin = 0;
+        std::uint32_t end = 0;
+        std::array<std::uint32_t, 8> child{kNone, kNone, kNone, kNone, kNone, kNone, kNone, kNone};
+        int depth = 0;
+        bool leaf = true;
+    };
+
+    void build_node(const Vec3& center, double half, std::uint32_t begin, std::uint32_t end, int depth) {
+        const auto node_index = static_cast<std::uint32_t>(nodes_.size());
+        Node n;
+        n.center = center;
+        n.half_extent = half;
+        n.begin = begin;
+        n.end = end;
+        n.depth = depth;
+        nodes_.push_back(n);
+        if (end - begin <= kLeafCapacity || depth >= kMaxDepth) return;
+
+        const double quarter = half * 0.5;
+        std::array<std::vector<std::uint32_t>, 8> buckets;
+        for (std::uint32_t i = begin; i < end; ++i) {
+            const Vec3& p = points_[index_[i]];
+            const std::size_t bit = static_cast<std::size_t>((p.x >= center.x ? 1 : 0) |
+                                                             (p.y >= center.y ? 2 : 0) |
+                                                             (p.z >= center.z ? 4 : 0));
+            buckets[bit].push_back(index_[i]);
+        }
+        int non_empty = 0;
+        for (const auto& b : buckets) non_empty += b.empty() ? 0 : 1;
+        if (non_empty <= 1) return;  // 全部同格：再分无收益
+
+        std::uint32_t cursor = begin;
+        for (const auto& b : buckets) {
+            for (std::uint32_t v : b) index_[cursor++] = v;
+        }
+        nodes_[node_index].leaf = false;
+        cursor = begin;
+        for (std::size_t bit = 0; bit < 8; ++bit) {
+            const auto count = static_cast<std::uint32_t>(buckets[bit].size());
+            if (count == 0) continue;
+            const Vec3 child_center{center.x + ((bit & 1u) ? quarter : -quarter),
+                                    center.y + ((bit & 2u) ? quarter : -quarter),
+                                    center.z + ((bit & 4u) ? quarter : -quarter)};
+            const auto child = static_cast<std::uint32_t>(nodes_.size());
+            build_node(child_center, quarter, cursor, cursor + count, depth + 1);
+            nodes_[node_index].child[bit] = child;
+            cursor += count;
+        }
+    }
+
+    void radius_node(std::uint32_t node_index, const Vec3& q, double r2,
+                     std::vector<std::uint32_t>& out) const {
+        const Node& node = nodes_[node_index];
+        // 格心到查询点的最近距离 > 半径 + 外接球半径 → 整格剪掉。
+        const Vec3 d = node.center - q;
+        const double reach = std::sqrt(r2) + node.half_extent * 1.7320508075688772;  // √3
+        if (d.dot(d) > reach * reach) return;
+        if (node.leaf) {
+            for (std::uint32_t i = node.begin; i < node.end; ++i) {
+                const std::uint32_t pi = index_[i];
+                const Vec3 dv = points_[pi] - q;
+                if (dv.dot(dv) <= r2) out.push_back(pi);
+            }
+            return;
+        }
+        for (std::uint32_t c : node.child) {
+            if (c != kNone) radius_node(c, q, r2, out);
+        }
+    }
+
+    void collect_cells(std::uint32_t node_index, int target, std::vector<Cell>& out) const {
+        const Node& node = nodes_[node_index];
+        if (node.leaf) {
+            out.push_back(Cell{node.center, node.half_extent, node.depth, node.end - node.begin, true});
+            return;
+        }
+        if (node.depth >= target) {
+            out.push_back(Cell{node.center, node.half_extent, node.depth, node.end - node.begin, false});
+            return;
+        }
+        for (std::uint32_t c : node.child) {
+            if (c != kNone) collect_cells(c, target, out);
+        }
+    }
+
+    std::vector<Vec3> points_;
+    std::vector<std::uint32_t> index_;
+    std::vector<Node> nodes_;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/sdf.hpp =====
+// sdf.hpp —— 有符号距离场原语与布尔运算（header-only）
+//
+// 约定：**负值在内、正值在外**、单位与世界坐标一致（欧氏距离）。
+// 这些函数直接可以喂给 `marching_cubes_from_field` 或 `VolumeGrid` 采样。
+//
+// 只提供解析原语 + min/max 布尔：不做 BSP、不做网格到 SDF 的烘焙（后者需要
+// 距离查询加速结构，落地在 `bbox_tree.hpp` 之外，属于离线工具而非运行时）。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+namespace sdf {
+
+[[nodiscard]] inline Vec3 vabs(const Vec3& v) noexcept {
+    return {std::fabs(v.x), std::fabs(v.y), std::fabs(v.z)};
+}
+
+[[nodiscard]] inline double sphere(const Vec3& p, const Vec3& center, double radius) noexcept {
+    return (p - center).length() - radius;
+}
+
+// 轴对齐盒：half_extents 是半长。
+[[nodiscard]] inline double box(const Vec3& p, const Vec3& center, const Vec3& half_extents) noexcept {
+    const Vec3 q = vabs(p - center) - half_extents;
+    const double outside = Vec3{std::fmax(q.x, 0.0), std::fmax(q.y, 0.0), std::fmax(q.z, 0.0)}.length();
+    const double inside = std::fmin(std::fmax(q.x, std::fmax(q.y, q.z)), 0.0);
+    return outside + inside;
+}
+
+// 圆环：axis 决定环所在的平面法线（此处默认绕 XZ 平面法线 = Y）。
+[[nodiscard]] inline double torus(const Vec3& p, const Vec3& center, double major_radius,
+                                  double minor_radius) noexcept {
+    const Vec3 d = p - center;
+    const double q = std::sqrt(d.x * d.x + d.z * d.z) - major_radius;
+    return std::sqrt(q * q + d.y * d.y) - minor_radius;
+}
+
+// 胶囊（线段 + 半径）：a、b 为两端点。
+[[nodiscard]] inline double capsule(const Vec3& p, const Vec3& a, const Vec3& b, double radius) noexcept {
+    const Vec3 ab = b - a;
+    const double len2 = ab.dot(ab);
+    const double t = len2 > 1e-15 ? std::fmax(0.0, std::fmin(1.0, (p - a).dot(ab) / len2)) : 0.0;
+    return (p - (a + ab * t)).length() - radius;
+}
+
+// 平面：normal 单位化、offset 为平面到原点距离；正值在半空间外侧。
+[[nodiscard]] inline double plane(const Vec3& p, const Vec3& normal, double offset) noexcept {
+    const double len = normal.length();
+    const Vec3 n = len > 1e-15 ? normal * (1.0 / len) : Vec3{0.0, 1.0, 0.0};
+    return p.dot(n) + offset;
+}
+
+// —— 布尔运算 ——
+[[nodiscard]] inline double union_of(double a, double b) noexcept { return std::fmin(a, b); }
+[[nodiscard]] inline double intersect_of(double a, double b) noexcept { return std::fmax(a, b); }
+[[nodiscard]] inline double subtract_of(double a, double b) noexcept { return std::fmax(a, -b); }
+
+// 平滑并集：k 越大过渡越圆（k→0 退化为硬并集）。经典多项式版本。
+[[nodiscard]] inline double smooth_union(double a, double b, double k) noexcept {
+    if (!(k > 0.0)) return std::fmin(a, b);
+    const double h = std::fmax(k - std::fabs(a - b), 0.0) / k;
+    return std::fmin(a, b) - h * h * k * 0.25;
+}
+
+[[nodiscard]] inline double smooth_intersect(double a, double b, double k) noexcept {
+    return -smooth_union(-a, -b, k);
+}
+
+// 数值法线（中心差分）。解析梯度只对原语有效，组合后只能数值求——
+// 统一用数值版本，避免为每个组合维护梯度函数。
+[[nodiscard]] inline Vec3 normal_of(const Vec3& p, const Vec3& center, const Vec3& half_extents,
+                                    double eps = 1e-3) noexcept {
+    const double dx = box({p.x + eps, p.y, p.z}, center, half_extents) -
+                      box({p.x - eps, p.y, p.z}, center, half_extents);
+    const double dy = box({p.x, p.y + eps, p.z}, center, half_extents) -
+                      box({p.x, p.y - eps, p.z}, center, half_extents);
+    const double dz = box({p.x, p.y, p.z + eps}, center, half_extents) -
+                      box({p.x, p.y, p.z - eps}, center, half_extents);
+    const Vec3 g{dx, dy, dz};
+    const double len = g.length();
+    return len > 1e-15 ? g * (1.0 / len) : Vec3{0.0, 1.0, 0.0};
+}
+
+}  // namespace sdf
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/spatial_hash.hpp =====
+// spatial_hash.hpp —— 均匀网格空间哈希（header-only）
+//
+// 适用：点密度**近似均匀**的粒子/点云邻域查询。密度差异大时（聚簇）均匀网格
+// 会退化（多数点挤在一个格子里），那种情况该用 `kd_tree.hpp`——这是刻意的分工，
+// 两个实现各有明确适用面，不做"自适应网格"折中。
+//
+// 实现：`unordered_map<cell_key, vector<index>>`，cell 边长固定。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+class SpatialHash {
+public:
+    explicit SpatialHash(double cell_size) noexcept
+        : inv_cell_(cell_size > 1e-9 ? 1.0 / cell_size : 1.0) {}
+
+    [[nodiscard]] double cell_size() const noexcept { return 1.0 / inv_cell_; }
+    [[nodiscard]] std::size_t size() const noexcept { return positions_.size(); }
+
+    void clear() noexcept {
+        cells_.clear();
+        positions_.clear();
+    }
+
+    void reserve(std::size_t n) {
+        positions_.reserve(n);
+        cells_.reserve(n / 4 + 1);
+    }
+
+    // 插入并返回索引（索引即插入顺序，供调用方关联自己的数据）。
+    std::uint32_t insert(const Vec3& p) {
+        const auto idx = static_cast<std::uint32_t>(positions_.size());
+        positions_.push_back(p);
+        cells_[key(cell_of(p))].push_back(idx);
+        return idx;
+    }
+
+    void build(std::span<const Vec3> points) {
+        clear();
+        reserve(points.size());
+        for (const Vec3& p : points) insert(p);
+    }
+
+    // 半径查询：返回所有满足 |p - q| <= radius 的索引。半径较大时自动扩大扫描格数。
+    [[nodiscard]] std::vector<std::uint32_t> query_radius(const Vec3& q, double radius) const {
+        std::vector<std::uint32_t> out;
+        if (!(radius > 0.0)) return out;
+        const double r2 = radius * radius;
+        const int span = static_cast<int>(std::ceil(radius * inv_cell_));
+        const auto base = cell_of(q);
+        for (int dz = -span; dz <= span; ++dz) {
+            for (int dy = -span; dy <= span; ++dy) {
+                for (int dx = -span; dx <= span; ++dx) {
+                    const Cell c{base.x + dx, base.y + dy, base.z + dz};
+                    const auto it = cells_.find(key(c));
+                    if (it == cells_.end()) continue;
+                    for (std::uint32_t idx : it->second) {
+                        const Vec3 d = positions_[idx] - q;
+                        if (d.dot(d) <= r2) out.push_back(idx);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    // 最近邻（半径内），r2 由调用方给出上界以提前剪枝；无命中返回 -1。
+    [[nodiscard]] std::int64_t query_nearest(const Vec3& q, double max_radius) const {
+        std::int64_t best = -1;
+        double best_d2 = max_radius * max_radius;
+        const int span = static_cast<int>(std::ceil(max_radius * inv_cell_));
+        const auto base = cell_of(q);
+        for (int dz = -span; dz <= span; ++dz) {
+            for (int dy = -span; dy <= span; ++dy) {
+                for (int dx = -span; dx <= span; ++dx) {
+                    const Cell c{base.x + dx, base.y + dy, base.z + dz};
+                    const auto it = cells_.find(key(c));
+                    if (it == cells_.end()) continue;
+                    for (std::uint32_t idx : it->second) {
+                        const Vec3 d = positions_[idx] - q;
+                        const double d2 = d.dot(d);
+                        if (d2 < best_d2) {
+                            best_d2 = d2;
+                            best = idx;
+                        }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    // 去重：合并同一格内距离 <= tol 的点，返回每个原始点的"代表点索引"。
+    [[nodiscard]] std::vector<std::uint32_t> dedupe(double tol) const {
+        std::vector<std::uint32_t> rep(positions_.size());
+        std::vector<bool> used(positions_.size(), false);
+        for (std::uint32_t i = 0; i < positions_.size(); ++i) {
+            if (used[i]) {
+                rep[i] = rep[rep[i]];  // 已归并：跟随到代表
+                continue;
+            }
+            rep[i] = i;
+            used[i] = true;
+            for (std::uint32_t j : query_radius(positions_[i], tol)) {
+                if (j != i && !used[j]) {
+                    used[j] = true;
+                    rep[j] = i;
+                }
+            }
+        }
+        return rep;
+    }
+
+private:
+    struct Cell {
+        int x = 0;
+        int y = 0;
+        int z = 0;
+
+        [[nodiscard]] bool operator==(const Cell& o) const noexcept {
+            return x == o.x && y == o.y && z == o.z;
+        }
+    };
+
+    struct CellHash {
+        [[nodiscard]] std::size_t operator()(const Cell& c) const noexcept {
+            // 三个小整数混合成 64 位再交给 std::hash。
+            const std::uint64_t a = static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.x)) * 0x9e3779b97f4a7c15ULL;
+            const std::uint64_t b = static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.y)) * 0xc2b2ae3d27d4eb4fULL;
+            const std::uint64_t d = static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.z)) * 0x165667b19e3779f9ULL;
+            return std::hash<std::uint64_t>{}(a ^ (b << 21) ^ (d << 42));
+        }
+    };
+
+    [[nodiscard]] Cell cell_of(const Vec3& p) const noexcept {
+        return {static_cast<int>(std::floor(p.x * inv_cell_)), static_cast<int>(std::floor(p.y * inv_cell_)),
+                static_cast<int>(std::floor(p.z * inv_cell_))};
+    }
+
+    [[nodiscard]] static std::uint64_t key(const Cell& c) noexcept {
+        return (static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.x)) << 42) |
+               (static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.y)) << 21) |
+               static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.z));
+    }
+
+    double inv_cell_ = 1.0;
+    std::vector<Vec3> positions_;
+    std::unordered_map<std::uint64_t, std::vector<std::uint32_t>> cells_;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/sphere.hpp =====
+// sphere.hpp —— 包围球与球体求交（header-only）
+//
+// 包围球只用于**剔除与自动取景**，不追求最紧：中心取包围盒中心、半径取到最远点，
+// 加 2% 余量吸收浮点误差。最紧包围球（Welzl）在 3D 里代价高而收益仅几个百分点，
+// 对终端图表毫无意义，因此刻意不做。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+struct Sphere3 {
+    Vec3 center{};
+    double radius = 0.0;
+
+    [[nodiscard]] bool contains(const Vec3& p) const noexcept {
+        return (p - center).length() <= radius;
+    }
+
+    [[nodiscard]] bool intersects(const Sphere3& o) const noexcept {
+        return (o.center - center).length() <= radius + o.radius;
+    }
+
+    // 与轴对齐盒（中心 + 半长）求交：把中心夹到盒内取最近点。
+    [[nodiscard]] bool intersects_box(const Vec3& box_center, const Vec3& half_extents) const noexcept {
+        const double dx = std::fmax(0.0, std::fabs(center.x - box_center.x) - half_extents.x);
+        const double dy = std::fmax(0.0, std::fabs(center.y - box_center.y) - half_extents.y);
+        const double dz = std::fmax(0.0, std::fabs(center.z - box_center.z) - half_extents.z);
+        return dx * dx + dy * dy + dz * dz <= radius * radius;
+    }
+
+    // 由点集求包围球（空点集返回零球）。
+    [[nodiscard]] static Sphere3 from_points(std::span<const Vec3> points) noexcept {
+        if (points.empty()) return {};
+        Vec3 lo = points[0];
+        Vec3 hi = points[0];
+        for (const Vec3& p : points) {
+            lo = {std::fmin(lo.x, p.x), std::fmin(lo.y, p.y), std::fmin(lo.z, p.z)};
+            hi = {std::fmax(hi.x, p.x), std::fmax(hi.y, p.y), std::fmax(hi.z, p.z)};
+        }
+        Sphere3 s;
+        s.center = (lo + hi) * 0.5;
+        double r2 = 0.0;
+        for (const Vec3& p : points) {
+            const Vec3 d = p - s.center;
+            r2 = std::fmax(r2, d.dot(d));
+        }
+        s.radius = std::sqrt(r2) * 1.02;
+        return s;
+    }
+
+    // 从"盒子中心 + 半长"构造（与 from_points 同一余量约定）。
+    [[nodiscard]] static Sphere3 from_box(const Vec3& box_center, const Vec3& half_extents) noexcept {
+        Sphere3 s;
+        s.center = box_center;
+        s.radius = half_extents.length() * 1.02;
+        return s;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/viewport.hpp =====
+// viewport.hpp —— NDC/像素坐标互转（header-only）
+//
+// 终端画布的 y 轴向下，NDC 的 y 轴向上，这一处符号翻转是最常见的 3D 上下颠倒
+// 来源；只在 `ndc_to_screen` 里翻一次，其它地方一律按 NDC 处理。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+struct Viewport {
+    double x = 0.0;       // 左上角
+    double y = 0.0;
+    double width = 1.0;
+    double height = 1.0;
+    double min_depth = 0.0;  // 深度映射区间（默认 NDC 的 [0,1]）
+    double max_depth = 1.0;
+
+    [[nodiscard]] double aspect() const noexcept {
+        return height > 0.0 ? width / height : 1.0;
+    }
+
+    // 像素中心约定：像素 (col,row) 覆盖 [col,col+1)×[row,row+1)，中心在 +0.5。
+    [[nodiscard]] Vec3 ndc_to_screen(double ndc_x, double ndc_y, double ndc_z) const noexcept {
+        const double sx = x + (ndc_x * 0.5 + 0.5) * width;
+        const double sy = y + (1.0 - (ndc_y * 0.5 + 0.5)) * height;  // y 翻转
+        const double sz = min_depth + ndc_z * (max_depth - min_depth);
+        return {sx, sy, sz};
+    }
+
+    [[nodiscard]] Vec3 screen_to_ndc(double sx, double sy, double sz = 0.0) const noexcept {
+        const double nx = width > 0.0 ? (sx - x) / width * 2.0 - 1.0 : 0.0;
+        const double ny = height > 0.0 ? 1.0 - (sy - y) / height * 2.0 : 0.0;
+        const double span = max_depth - min_depth;
+        const double nz = std::fabs(span) > 1e-12 ? (sz - min_depth) / span : 0.0;
+        return {nx, ny, nz};
+    }
+
+    // 屏幕包围盒（半开区间），用于裁剪 Scene 图元与命中测试。
+    [[nodiscard]] bool contains(double sx, double sy) const noexcept {
+        return sx >= x && sx < x + width && sy >= y && sy < y + height;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/volume_grid.hpp =====
+// volume_grid.hpp —— 稠密标量场网格（header-only）
+//
+// 等值面提取（marching cubes）、体渲染、SDF 采样的公共底座：规则网格 + 标量值，
+// 查询用三线性插值，梯度用中心差分。故意只支持**轴对齐规则网格**——稀疏/自适应
+// 网格的复杂度在终端渲染场景里完全换不回收益。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+class VolumeGrid {
+public:
+    VolumeGrid() = default;
+
+    // dims 是各轴样本数（>=2），origin 是样本 (0,0,0) 的世界坐标，spacing 是样本间距。
+    VolumeGrid(std::size_t nx, std::size_t ny, std::size_t nz, const Vec3& origin = {},
+               const Vec3& spacing = {1.0, 1.0, 1.0})
+        : nx_(nx), ny_(ny), nz_(nz), origin_(origin), spacing_(spacing) {
+        values_.assign(nx_ * ny_ * nz_, 0.0);
+    }
+
+    [[nodiscard]] std::size_t nx() const noexcept { return nx_; }
+    [[nodiscard]] std::size_t ny() const noexcept { return ny_; }
+    [[nodiscard]] std::size_t nz() const noexcept { return nz_; }
+    [[nodiscard]] const Vec3& origin() const noexcept { return origin_; }
+    [[nodiscard]] const Vec3& spacing() const noexcept { return spacing_; }
+    [[nodiscard]] std::vector<double>& values() noexcept { return values_; }
+    [[nodiscard]] const std::vector<double>& values() const noexcept { return values_; }
+
+    [[nodiscard]] std::size_t index(std::size_t x, std::size_t y, std::size_t z) const noexcept {
+        return (z * ny_ + y) * nx_ + x;
+    }
+
+    [[nodiscard]] bool contains_index(std::size_t x, std::size_t y, std::size_t z) const noexcept {
+        return x < nx_ && y < ny_ && z < nz_;
+    }
+
+    double& at(std::size_t x, std::size_t y, std::size_t z) noexcept {
+        return values_[index(x, y, z)];
+    }
+
+    [[nodiscard]] double at(std::size_t x, std::size_t y, std::size_t z) const noexcept {
+        return values_[index(x, y, z)];
+    }
+
+    // 越界访问夹到边界（等值面提取时角标 ±1 很常见，夹边比到处判界更省事）。
+    [[nodiscard]] double at_clamped(int x, int y, int z) const noexcept {
+        const int cx = clamp_int(x, static_cast<int>(nx_));
+        const int cy = clamp_int(y, static_cast<int>(ny_));
+        const int cz = clamp_int(z, static_cast<int>(nz_));
+        return values_[index(static_cast<std::size_t>(cx), static_cast<std::size_t>(cy), static_cast<std::size_t>(cz))];
+    }
+
+    // 网格坐标 -> 世界坐标。
+    [[nodiscard]] Vec3 to_world(double gx, double gy, double gz) const noexcept {
+        return {origin_.x + gx * spacing_.x, origin_.y + gy * spacing_.y, origin_.z + gz * spacing_.z};
+    }
+
+    // 世界坐标 -> 网格坐标（未夹紧，调用方自行判断是否在网格内）。
+    [[nodiscard]] Vec3 to_grid(const Vec3& p) const noexcept {
+        return {(p.x - origin_.x) / (spacing_.x != 0.0 ? spacing_.x : 1.0),
+                (p.y - origin_.y) / (spacing_.y != 0.0 ? spacing_.y : 1.0),
+                (p.z - origin_.z) / (spacing_.z != 0.0 ? spacing_.z : 1.0)};
+    }
+
+    [[nodiscard]] bool in_grid(const Vec3& g) const noexcept {
+        return g.x >= 0.0 && g.y >= 0.0 && g.z >= 0.0 && g.x <= static_cast<double>(nx_ - 1) &&
+               g.y <= static_cast<double>(ny_ - 1) && g.z <= static_cast<double>(nz_ - 1);
+    }
+
+    // 三线性插值（网格坐标）；越界夹边。
+    [[nodiscard]] double sample(double gx, double gy, double gz) const noexcept {
+        if (values_.empty()) return 0.0;
+        const int x0 = std::max(0, std::min(static_cast<int>(nx_) - 1, static_cast<int>(std::floor(gx))));
+        const int y0 = std::max(0, std::min(static_cast<int>(ny_) - 1, static_cast<int>(std::floor(gy))));
+        const int z0 = std::max(0, std::min(static_cast<int>(nz_) - 1, static_cast<int>(std::floor(gz))));
+        const int x1 = clamp_int(x0 + 1, static_cast<int>(nx_));
+        const int y1 = clamp_int(y0 + 1, static_cast<int>(ny_));
+        const int z1 = clamp_int(z0 + 1, static_cast<int>(nz_));
+        const double tx = clamp01(gx - static_cast<double>(x0));
+        const double ty = clamp01(gy - static_cast<double>(y0));
+        const double tz = clamp01(gz - static_cast<double>(z0));
+
+        auto L = [&](int xa, int ya, int za, int xb, int yb, int zb, double t) {
+            const double a = values_[index(static_cast<std::size_t>(xa), static_cast<std::size_t>(ya),
+                                           static_cast<std::size_t>(za))];
+            const double b = values_[index(static_cast<std::size_t>(xb), static_cast<std::size_t>(yb),
+                                           static_cast<std::size_t>(zb))];
+            return a + (b - a) * t;
+        };
+        // 先 x、再 y、最后 z 的三次一维插值。
+        const double c00 = L(x0, y0, z0, x1, y0, z0, tx);
+        const double c10 = L(x0, y1, z0, x1, y1, z0, tx);
+        const double c01 = L(x0, y0, z1, x1, y0, z1, tx);
+        const double c11 = L(x0, y1, z1, x1, y1, z1, tx);
+        const double c0 = c00 + (c10 - c00) * ty;
+        const double c1 = c01 + (c11 - c01) * ty;
+        return c0 + (c1 - c0) * tz;
+    }
+
+    [[nodiscard]] double sample_world(const Vec3& p) const noexcept {
+        const Vec3 g = to_grid(p);
+        return sample(g.x, g.y, g.z);
+    }
+
+    // 梯度（世界空间），中心差分；边界用前向/后向差分。
+    [[nodiscard]] Vec3 gradient_world(const Vec3& p) const noexcept {
+        const Vec3 g = to_grid(p);
+        const int x = static_cast<int>(std::floor(g.x));
+        const int y = static_cast<int>(std::floor(g.y));
+        const int z = static_cast<int>(std::floor(g.z));
+        const double dx = derivative(x, y, z, 0);
+        const double dy = derivative(x, y, z, 1);
+        const double dz = derivative(x, y, z, 2);
+        return {dx / safe(spacing_.x), dy / safe(spacing_.y), dz / safe(spacing_.z)};
+    }
+
+    // 整个网格的标量范围（自动取景/色标用）。
+    void value_range(double& lo, double& hi) const noexcept {
+        lo = 0.0;
+        hi = 0.0;
+        if (values_.empty()) return;
+        lo = hi = values_[0];
+        for (double v : values_) {
+            lo = std::fmin(lo, v);
+            hi = std::fmax(hi, v);
+        }
+    }
+
+private:
+    [[nodiscard]] double derivative(int x, int y, int z, int axis) const noexcept {
+        const int lim = axis == 0 ? static_cast<int>(nx_) : (axis == 1 ? static_cast<int>(ny_) : static_cast<int>(nz_));
+        const int c = axis == 0 ? x : (axis == 1 ? y : z);
+        const int fwd = std::min(lim - 1, c + 1);
+        const int bwd = std::max(0, c - 1);
+        const double a = axis == 0 ? at_clamped(fwd, y, z) : (axis == 1 ? at_clamped(x, fwd, z) : at_clamped(x, y, fwd));
+        const double b = axis == 0 ? at_clamped(bwd, y, z) : (axis == 1 ? at_clamped(x, bwd, z) : at_clamped(x, y, bwd));
+        const double h = (fwd == c ? 1.0 : (bwd == c ? 1.0 : 2.0));  // 单侧差分跨度 1，中心差分跨度 2
+        return (a - b) / h;
+    }
+
+    [[nodiscard]] static double clamp01(double v) noexcept {
+        return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+    }
+    [[nodiscard]] static int clamp_int(int v, int lim) noexcept { return v < 0 ? 0 : (v >= lim ? lim - 1 : v); }
+    [[nodiscard]] static double safe(double v) noexcept { return std::fabs(v) > 1e-15 ? v : 1.0; }
+
+    std::size_t nx_ = 0;
+    std::size_t ny_ = 0;
+    std::size_t nz_ = 0;
+    Vec3 origin_{};
+    Vec3 spacing_{1.0, 1.0, 1.0};
+    std::vector<double> values_;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/fast_marching.hpp =====
+// fast_marching.hpp —— 快速行进法（FMM，header-only）
+//
+// 解程函方程 |∇T| = 1 / F：给定速度场 F > 0 与种子点（T = 0），求每个格点的到达时间。
+// F ≡ 1 时 T 就是测地距离场 —— 距离场 → 等值面（marching_*）→ 终端可视化，一条链。
+//
+// 实现要点（一阶 Godunov 迎风 + 二叉堆 + 惰性删除）：
+//   * 每轴只取"已被确定（accepted）"邻点里最小的两个时间，按可用轴数解 1/2/3 维
+//     一元二次，判别式为负就降维；
+//   * 堆里是暂定时间，弹出最小者即可确定（单调性，Dijkstra 式），一次扫完不迭代；
+//   * 惰性删除代替可减键堆：弹出时比较暂定值与当前值即可判过期。
+//
+// 精度取舍：一阶迎风在轴向对齐界面上精确，对角方向 O(h) 误差（优于快速扫描，
+// 劣于二阶 FMM）。图表用例够用；要更高精度请换二阶迎风，本文件刻意不展开。
+// 各向异性间距会破坏 Godunov 单侧差分的简单形式，故用平均格距 h。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct FastMarchingResult {
+    std::vector<double> time;     // 到达时间，与 grid.values() 同序
+    std::size_t accepted = 0;     // 被确定的节点数
+    std::size_t unreachable = 0;  // 被 F <= 0 的墙隔开的节点数
+    double max_time = 0.0;
+};
+
+namespace detail {
+
+inline double solve_eikonal_1d(double a, double h, double f) { return a + h / f; }
+
+// 二维：(t−a)² + (t−b)² = (h/f)²，取较大根；判别式为负说明该方向不该参与，退化为一维。
+inline double solve_eikonal_2d(double a, double b, double h, double f) {
+    const double s = (a < b) ? a : b;
+    const double l = (a < b) ? b : a;
+    const double disc = 2.0 * h * h / (f * f) - (s - l) * (s - l);
+    if (disc < 0.0) return solve_eikonal_1d(s, h, f);
+    return 0.5 * (s + l + std::sqrt(disc));
+}
+
+inline double solve_eikonal_3d(double a, double b, double c, double h, double f) {
+    double v[3] = {a, b, c};
+    for (int i = 1; i < 3; ++i) {
+        const double key = v[i];
+        int j = i - 1;
+        while (j >= 0 && v[j] > key) {
+            v[j + 1] = v[j];
+            --j;
+        }
+        v[j + 1] = key;
+    }
+    const double sum = v[0] + v[1] + v[2];
+    const double sum2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+    const double disc = sum * sum - 3.0 * (sum2 - h * h / (f * f));
+    if (disc >= 0.0) {
+        const double t = (sum + std::sqrt(disc)) / 3.0;
+        if (t >= v[2]) return t;  // 根必须不小于最大方向值，否则该方向不参与
+    }
+    return solve_eikonal_2d(v[2], v[0], h, f);
+}
+
+}  // namespace detail
+
+// 返回 time 场。种子的 T = 0；种子自身的 F 不参与计算。
+inline FastMarchingResult fast_marching(const VolumeGrid& speed,
+                                       const std::vector<std::array<std::size_t, 3>>& seeds,
+                                       double h_in = 0.0) {
+    FastMarchingResult out;
+    const std::size_t nx = speed.nx(), ny = speed.ny(), nz = speed.nz();
+    const std::size_t total = nx * ny * nz;
+    constexpr double kInf = std::numeric_limits<double>::infinity();
+    out.time.assign(total, kInf);
+    if (total == 0) return out;
+
+    const Vec3 sp = speed.spacing();
+    const double h = (h_in > 0.0) ? h_in
+                                  : std::fmax(1e-12, (std::fabs(sp.x) + std::fabs(sp.y) + std::fabs(sp.z)) / 3.0);
+
+    const auto index = [nx, ny](std::size_t x, std::size_t y, std::size_t z) {
+        return (z * ny + y) * nx + x;
+    };
+
+    std::vector<std::uint8_t> state(total, 0);  // 0 = far, 1 = trial, 2 = accepted
+    using Item = std::pair<double, std::size_t>;
+    std::priority_queue<Item, std::vector<Item>, std::greater<Item>> heap;
+
+    for (const auto& s : seeds) {
+        if (s[0] >= nx || s[1] >= ny || s[2] >= nz) continue;
+        const std::size_t id = index(s[0], s[1], s[2]);
+        out.time[id] = 0.0;
+        state[id] = 2;
+        heap.emplace(0.0, id);
+    }
+
+    std::size_t coords[3];
+    std::size_t dims[3] = {nx, ny, nz};
+
+    const auto try_update = [&](std::size_t x, std::size_t y, std::size_t z) {
+        const std::size_t id = index(x, y, z);
+        if (state[id] == 2) return;
+        coords[0] = x;
+        coords[1] = y;
+        coords[2] = z;
+
+        // 每轴：accepted 邻居里的最小时间（升序只留最小即可，双方向取 min）。
+        double cand[3];
+        int axes = 0;
+        for (int axis = 0; axis < 3; ++axis) {
+            double best = kInf;
+            for (int d = -1; d <= 1; d += 2) {
+                const long long c = static_cast<long long>(coords[axis]) + d;
+                if (c < 0 || c >= static_cast<long long>(dims[axis])) continue;
+                std::size_t nb[3] = {coords[0], coords[1], coords[2]};
+                nb[axis] = static_cast<std::size_t>(c);
+                const std::size_t nid = index(nb[0], nb[1], nb[2]);
+                if (state[nid] != 2) continue;
+                const double t = out.time[nid];
+                if (t < best) best = t;
+            }
+            if (best < kInf) cand[axes++] = best;
+        }
+        if (axes == 0) return;
+
+        const double f = speed.at(x, y, z);
+        if (!(f > 0.0)) return;  // F <= 0 就是墙
+
+        double t = 0.0;
+        if (axes == 1) {
+            t = detail::solve_eikonal_1d(cand[0], h, f);
+        } else if (axes == 2) {
+            t = detail::solve_eikonal_2d(std::min(cand[0], cand[1]), std::max(cand[0], cand[1]), h, f);
+        } else {
+            t = detail::solve_eikonal_3d(cand[0], cand[1], cand[2], h, f);
+        }
+        if (!(t < out.time[id])) return;
+        out.time[id] = t;
+        state[id] = 1;
+        heap.emplace(t, id);
+    };
+
+    const auto push_neighbors = [&](std::size_t x, std::size_t y, std::size_t z) {
+        if (x > 0) try_update(x - 1, y, z);
+        if (x + 1 < nx) try_update(x + 1, y, z);
+        if (y > 0) try_update(x, y - 1, z);
+        if (y + 1 < ny) try_update(x, y + 1, z);
+        if (z > 0) try_update(x, y, z - 1);
+        if (z + 1 < nz) try_update(x, y, z + 1);
+    };
+
+    for (const auto& s : seeds) {
+        if (s[0] >= nx || s[1] >= ny || s[2] >= nz) continue;
+        push_neighbors(s[0], s[1], s[2]);
+    }
+
+    while (!heap.empty()) {
+        const Item item = heap.top();
+        heap.pop();
+        const double t = item.first;
+        const std::size_t id = item.second;
+        if (state[id] == 2) continue;    // 惰性删除
+        if (t > out.time[id]) continue;  // 过期条目
+        state[id] = 2;
+        ++out.accepted;
+        if (t > out.max_time) out.max_time = t;
+
+        const std::size_t x = id % nx;
+        const std::size_t y = (id / nx) % ny;
+        const std::size_t z = id / (nx * ny);
+        push_neighbors(x, y, z);
+    }
+
+    const double sentinel = std::isfinite(out.max_time) ? out.max_time + h : 1e30;
+    for (double& t : out.time) {
+        if (!std::isfinite(t)) {
+            ++out.unreachable;
+            t = sentinel;  // 给有限哨兵值，可直接当标量场喂 marching_*
+        }
+    }
+    return out;
+}
+
+// 单位速度（F ≡ 1）的测地距离场：只需尺寸与种子，不必先造一张 speed 场。
+inline FastMarchingResult geodesic_distance(std::size_t nx, std::size_t ny, std::size_t nz,
+                                           const std::vector<std::array<std::size_t, 3>>& seeds,
+                                           const Vec3& origin = {}, const Vec3& spacing = {1.0, 1.0, 1.0}) {
+    VolumeGrid speed(nx, ny, nz, origin, spacing);
+    for (double& v : speed.values()) v = 1.0;
+    return fast_marching(speed, seeds);
+}
+
+}  // namespace termchart::math::spatial3d
+
 // ===== include/termchart/math/vec/vec4.hpp =====
 // math/vec/vec4.hpp —— 4D 向量别名（header-only）
 //
 // 同 vec2.hpp：别名头，真源是 unit.hpp 的 `Unit<4, Scalar>`。
-// 注意 4×4 齐次变换本体在 math3d/math4d（L3），本层只提供向量代数。
+// 注意 4×4 齐次变换本体在 math/spatial3d、math/spatial4d（L1），本层只提供向量代数。
 
 
 namespace termchart::math::vec {
@@ -6206,6 +14947,4694 @@ using Vec4f = Unit<4, float>;
 using Vec4i = Unit<4, int>;
 
 }  // namespace termchart::math::vec
+
+// ===== include/termchart/math/spatial3d/mat4.hpp =====
+// mat4.hpp —— 4×4 齐次变换矩阵（header-only，行主序）
+//
+// 约定与图形教材一致：矩阵 × 列向量，元素 m[r*4+c] 即第 r 行第 c 列。
+// 变换链 = perspective · look_at，即 clip = perspective(look_at(p))。
+//
+// 与 matrix/mat4.hpp 的分工：那边是纯代数（Matrix<4,4>、乘逆、谱分解），
+// 不认"相机/投影"语义；本头是**3D 变换语义**（view/projection/TRS），
+// 并且投影矩阵支持随时改（resize 后改 fovy/aspect 的移动端惯用法）。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+using Vec4 = vec::Vec4;
+
+struct Mat4 {
+    double m[16] = {};  // 行主序，初值全 0
+
+    constexpr Mat4() { identity(); }
+
+    constexpr void identity() noexcept {
+        for (int i = 0; i < 16; ++i) {
+            m[i] = (i % 5 == 0) ? 1.0 : 0.0;  // 对角线（index 0,5,10,15）
+        }
+    }
+
+    constexpr double& at(int r, int c) noexcept { return m[r * 4 + c]; }
+    constexpr double at(int r, int c) const noexcept { return m[r * 4 + c]; }
+
+    // M · (x,y,z,1)，丢弃齐次分量（需要 w 时用 transform_vec4 / clip_w）。
+    constexpr Vec3 transform(const Vec3& p) const noexcept {
+        const double x = p.x, y = p.y, z = p.z;
+        return {m[0] * x + m[1] * y + m[2] * z + m[3],
+                m[4] * x + m[5] * y + m[6] * z + m[7],
+                m[8] * x + m[9] * y + m[10] * z + m[11]};
+    }
+
+    // 完整齐次结果 M · (x,y,z,1)：透视投影后需要它做裁剪（-w ≤ x,y,z ≤ w）。
+    constexpr Vec4 transform_vec4(const Vec3& p) const noexcept {
+        const double x = p.x, y = p.y, z = p.z;
+        return {m[0] * x + m[1] * y + m[2] * z + m[3],
+                m[4] * x + m[5] * y + m[6] * z + m[7],
+                m[8] * x + m[9] * y + m[10] * z + m[11],
+                m[12] * x + m[13] * y + m[14] * z + m[15]};
+    }
+
+    // 透视除法后的齐次 w（投影矩阵填在 m[11]，clip.w = -z_view）。
+    constexpr double clip_w(const Vec3& p) const noexcept {
+        const double x = p.x, y = p.y, z = p.z;
+        return m[12] * x + m[13] * y + m[14] * z + m[15];
+    }
+
+    // ---- 成员式构造（新代码推荐；自由函数保留给既有调用方） ----
+
+    [[nodiscard]] static constexpr Mat4 translate(double tx, double ty, double tz) noexcept {
+        Mat4 r;
+        r.at(0, 3) = tx;
+        r.at(1, 3) = ty;
+        r.at(2, 3) = tz;
+        return r;
+    }
+
+    [[nodiscard]] static constexpr Mat4 scale(double sx, double sy, double sz) noexcept {
+        Mat4 r;
+        r.at(0, 0) = sx;
+        r.at(1, 1) = sy;
+        r.at(2, 2) = sz;
+        return r;
+    }
+
+    // 绕任意单位轴旋转（Rodrigues）；axis 非单位时按长度归一，零轴返回单位矩阵。
+    [[nodiscard]] static inline Mat4 rotate_axis(const Vec3& axis, double angle_rad) noexcept {
+        const double len = axis.length();
+        if (!(len > 0.0)) {
+            return {};
+        }
+        const double x = axis.x / len, y = axis.y / len, z = axis.z / len;
+        const double c = std::cos(angle_rad), s = std::sin(angle_rad);
+        const double t = 1.0 - c;
+        Mat4 r;
+        r.at(0, 0) = t * x * x + c;
+        r.at(0, 1) = t * x * y - s * z;
+        r.at(0, 2) = t * x * z + s * y;
+        r.at(1, 0) = t * x * y + s * z;
+        r.at(1, 1) = t * y * y + c;
+        r.at(1, 2) = t * y * z - s * x;
+        r.at(2, 0) = t * x * z - s * y;
+        r.at(2, 1) = t * y * z + s * x;
+        r.at(2, 2) = t * z * z + c;
+        return r;
+    }
+
+    // 透视投影（右手系，相机看向 -Z）。**可随时改**：改 fovy/aspect 不必重建对象。
+    static inline Mat4 perspective_mutable(double fovy_rad, double aspect, double near,
+                                           double far) noexcept {
+        Mat4 r;  // 全 0
+        const double f = 1.0 / std::tan(fovy_rad / 2.0);
+        r.at(0, 0) = f / aspect;
+        r.at(1, 1) = f;
+        r.at(2, 2) = (far + near) / (near - far);
+        r.at(2, 3) = (2.0 * far * near) / (near - far);
+        r.at(3, 2) = -1.0;
+        return r;
+    }
+
+    // 正交投影（left/right/bottom/top/near/far 同坐标系）。
+    [[nodiscard]] static constexpr Mat4 ortho(double l, double r, double b, double t, double n,
+                                             double f) noexcept {
+        Mat4 m;
+        m.at(0, 0) = 2.0 / (r - l);
+        m.at(1, 1) = 2.0 / (t - b);
+        m.at(2, 2) = -2.0 / (f - n);
+        m.at(0, 3) = -(r + l) / (r - l);
+        m.at(1, 3) = -(t + b) / (t - b);
+        m.at(2, 3) = -(f + n) / (f - n);
+        return m;
+    }
+
+    // 视图矩阵：世界 → 以 eye 为原点、看向 center 的相机空间。
+    // up 与视线近似平行时退化为 (0,0,1)，避免叉乘退化出零向量。
+    [[nodiscard]] static inline Mat4 look_at(const Vec3& eye, const Vec3& center,
+                                             const Vec3& up) noexcept {
+        const Vec3 z = (eye - center).normalized();
+        Vec3 up_used = up;
+        if (std::fabs(z.dot(up_used)) > 0.999) {
+            up_used = Vec3{0.0, 0.0, 1.0};
+        }
+        const Vec3 x = cross(up_used, z).normalized();
+        const Vec3 y = cross(z, x);
+        Mat4 r;
+        r.at(0, 0) = x.x;
+        r.at(0, 1) = x.y;
+        r.at(0, 2) = x.z;
+        r.at(0, 3) = -x.dot(eye);
+        r.at(1, 0) = y.x;
+        r.at(1, 1) = y.y;
+        r.at(1, 2) = y.z;
+        r.at(1, 3) = -y.dot(eye);
+        r.at(2, 0) = z.x;
+        r.at(2, 1) = z.y;
+        r.at(2, 2) = z.z;
+        r.at(2, 3) = -z.dot(eye);
+        r.at(3, 3) = 1.0;
+        return r;
+    }
+};
+
+constexpr Mat4 operator*(const Mat4& a, const Mat4& b) noexcept {
+    Mat4 r;
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) {
+            double s = 0.0;
+            for (int k = 0; k < 4; ++k) {
+                s += a.at(i, k) * b.at(k, j);
+            }
+            r.at(i, j) = s;
+        }
+    }
+    return r;
+}
+
+// ---- 自由函数：与既有调用方（chart/spatial3d、tests）逐字节兼容 ----
+
+constexpr Mat4 translate(double tx, double ty, double tz) noexcept {
+    return Mat4::translate(tx, ty, tz);
+}
+
+constexpr Mat4 scale(double sx, double sy, double sz) noexcept {
+    return Mat4::scale(sx, sy, sz);
+}
+
+// 绕 X 轴旋转（右手系，正角逆时针看向 +X）。
+constexpr Mat4 rotate_x(double a) noexcept {
+    Mat4 r;
+    const double c = std::cos(a), s = std::sin(a);
+    r.at(1, 1) = c;
+    r.at(1, 2) = -s;
+    r.at(2, 1) = s;
+    r.at(2, 2) = c;
+    return r;
+}
+
+constexpr Mat4 rotate_y(double a) noexcept {
+    Mat4 r;
+    const double c = std::cos(a), s = std::sin(a);
+    r.at(0, 0) = c;
+    r.at(0, 2) = s;
+    r.at(2, 0) = -s;
+    r.at(2, 2) = c;
+    return r;
+}
+
+constexpr Mat4 rotate_z(double a) noexcept {
+    Mat4 r;
+    const double c = std::cos(a), s = std::sin(a);
+    r.at(0, 0) = c;
+    r.at(0, 1) = -s;
+    r.at(1, 0) = s;
+    r.at(1, 1) = c;
+    return r;
+}
+
+// 透视投影（右手系，相机看向 -Z）。fovy/near/far 单位为同一坐标空间。
+inline Mat4 perspective(double fovy_rad, double aspect, double near, double far) noexcept {
+    return Mat4::perspective_mutable(fovy_rad, aspect, near, far);
+}
+
+// 视图矩阵：把世界坐标变换到以 eye 为原点、看向 center 的相机空间。
+inline Mat4 look_at(const Vec3& eye, const Vec3& center, const Vec3& up) noexcept {
+    return Mat4::look_at(eye, center, up);
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/camera.hpp =====
+// camera.hpp —— 3D 轨道相机 + 透视投影到画布坐标（header-only）
+//
+// 设计取舍：3D 渲染**不**自造 z-buffer/终端光栅器，而是把 3D 点投影到 2D 画布
+// 坐标后，作为 Scene 图元交给已有的 Scene→Canvas（braille/halfblock）管线。
+// 深度只决定着色（近亮远暗），以最低成本获得可辨识的立体感。
+//
+// 矩阵缓存：view/projection/view-projection 只在相机参数变化时重算一次；
+// 一个散点/曲面里的成千上万次 project 不再重复建矩阵。`project_batch` 是
+// 批量入口，语义与逐个调用 `project` 完全一致。
+
+
+
+namespace termchart::math::spatial3d {
+
+constexpr double kDeg2Rad = 0.017453292519943295769;  // π/180
+
+struct Projected {
+    double x = 0.0;       // 画布列坐标
+    double y = 0.0;       // 画布行坐标
+    double depth = 0.0;   // 归一化深度：0=最近，1=最远，供着色
+    bool visible = false;  // 在视锥内且位于相机前方
+};
+
+struct Camera {
+    Vec3 eye{0.0, 0.0, 5.0};
+    Vec3 target{0.0, 0.0, 0.0};
+    Vec3 up{0.0, 1.0, 0.0};
+    double fovy_deg = 55.0;
+    double aspect = 1.0;  // vw / vh
+    double near = 0.1;
+    double far = 100.0;
+
+    // 参数改了就叫一次 invalidate，投影时重建缓存（改字段后忘记调也可，投影入口
+    // 会用 dirty 标记兜底；直接写 eye/target 的既有代码仍正确，只是多算一次）。
+    void invalidate() const noexcept { dirty_ = true; }
+
+    // 以 target 为中心、按方位角/仰角/距离摆放 eye。
+    void orbit(double azimuth_deg, double elevation_deg, double distance) noexcept {
+        const double az = azimuth_deg * kDeg2Rad;
+        const double el = elevation_deg * kDeg2Rad;
+        const double ce = std::cos(el);
+        eye = target + Vec3{ce * std::sin(az), std::sin(el), ce * std::cos(az)} * distance;
+        dirty_ = true;
+    }
+
+    // 从 eye 看向 target（保持 up）。
+    void look_at(const Vec3& eye_pos, const Vec3& target_pos) noexcept {
+        eye = eye_pos;
+        target = target_pos;
+        dirty_ = true;
+    }
+
+    // 相机正交基：right / up / forward（forward = target - eye，归一化）。
+    struct Basis {
+        Vec3 right;
+        Vec3 up;
+        Vec3 forward;
+    };
+
+    [[nodiscard]] Basis basis() const noexcept {
+        const Vec3 fwd = (target - eye).normalized();
+        Vec3 up_used = up;
+        if (std::fabs(fwd.dot(up_used)) > 0.999) {
+            up_used = Vec3{0.0, 0.0, 1.0};
+        }
+        const Vec3 r = cross(fwd, up_used).normalized();
+        const Vec3 u = cross(r, fwd);
+        return {r, u, fwd};
+    }
+
+    // 世界坐标 → 画布坐标。vw/vh 为画布尺寸（格）。
+    [[nodiscard]] Projected project(const Vec3& world, double vw, double vh) const noexcept {
+        ensure();
+        const Vec3 clip = vp_.transform(world);
+        const double w = vp_.clip_w(world);  // 透视矩阵 clip.w = -z_view
+        if (w <= 0.0) {
+            return {};  // 相机后方
+        }
+        const double invw = 1.0 / w;
+        const double ndcx = clip.x * invw;
+        const double ndcy = clip.y * invw;
+        const double ndcz = clip.z * invw;
+        if (ndcz < -1.0 || ndcz > 1.0) {
+            return {};  // 超出近/远裁剪面
+        }
+
+        const double sx = (ndcx * 0.5 + 0.5) * vw;
+        const double sy = (1.0 - (ndcy * 0.5 + 0.5)) * vh;
+
+        const Vec3 viewp = view_.transform(world);
+        const double span = far - near;
+        const double t = (span > 0.0) ? clamp_d(((-viewp.z) - near) / span, 0.0, 1.0) : 0.0;
+        return {sx, sy, t, true};
+    }
+
+    // 批量投影：out[i] = project(pts[i], vw, vh)。矩阵只构建一次。
+    void project_batch(const Vec3* pts, std::size_t n, double vw, double vh,
+                       Projected* out) const noexcept {
+        if (pts == nullptr || out == nullptr) {
+            return;
+        }
+        ensure();
+        for (std::size_t i = 0; i < n; ++i) {
+            out[i] = project_ready(pts[i], vw, vh);
+        }
+    }
+
+private:
+    static constexpr double clamp_d(double v, double lo, double hi) noexcept {
+        return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    void ensure() const noexcept {
+        if (!dirty_) {
+            return;
+        }
+        view_ = Mat4::look_at(eye, target, up);
+        proj_ = Mat4::perspective_mutable(fovy_deg * kDeg2Rad, aspect, near, far);
+        vp_ = proj_ * view_;
+        dirty_ = false;
+    }
+
+    // project 的无缓存检查版本（调用方已 ensure）。
+    [[nodiscard]] Projected project_ready(const Vec3& world, double vw, double vh) const noexcept {
+        const Vec3 clip = vp_.transform(world);
+        const double w = vp_.clip_w(world);
+        if (w <= 0.0) {
+            return {};
+        }
+        const double invw = 1.0 / w;
+        const double ndcx = clip.x * invw;
+        const double ndcy = clip.y * invw;
+        const double ndcz = clip.z * invw;
+        if (ndcz < -1.0 || ndcz > 1.0) {
+            return {};
+        }
+        const double sx = (ndcx * 0.5 + 0.5) * vw;
+        const double sy = (1.0 - (ndcy * 0.5 + 0.5)) * vh;
+        const Vec3 viewp = view_.transform(world);
+        const double span = far - near;
+        const double t = (span > 0.0) ? clamp_d(((-viewp.z) - near) / span, 0.0, 1.0) : 0.0;
+        return {sx, sy, t, true};
+    }
+
+    mutable Mat4 view_{};
+    mutable Mat4 proj_{};
+    mutable Mat4 vp_{};
+    mutable bool dirty_ = true;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/camera_controller.hpp =====
+// camera_controller.hpp —— 轨道相机交互状态（header-only）
+//
+// 把"拖拽 = 改方位角/俯仰角、滚轮 = 改距离、右键拖 = 改目标点"这套交互状态
+// 从 GUI/TUI 事件处理里抽出来，两端共用同一套手感与限位（俯仰角钳制在
+// ±89.9° 避免 up 与视线共线、距离钳制避免穿过目标点）。
+//
+// 摄像头本身的矩阵构造在 camera.hpp；这里只产出 `Camera` 的 eye/target 参数。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct OrbitState {
+    double azimuth = 0.8;     // 方位角（弧度，绕 Y 轴）
+    double elevation = 0.35;  // 俯仰角（弧度，[-π/2, π/2)）
+    double distance = 1.0;    // eye 到 target 的距离（世界单位）
+    Vec3 target{};
+
+    static constexpr double kMaxElevation = 1.5690;  // ≈ 89.9°
+    static constexpr double kMinDistance = 1e-3;
+
+    // 拖拽：pixels 为屏幕位移，scale 是"每像素多少弧度"（GUI 常用 0.01）。
+    void orbit(double dx_pixels, double dy_pixels, double rad_per_pixel = 0.01) noexcept {
+        azimuth += dx_pixels * rad_per_pixel;
+        elevation = clamp_elevation(elevation + dy_pixels * rad_per_pixel);
+    }
+
+    // 滚轮：factor>1 拉远、<1 推近。按乘法缩放，远近手感与当前距离无关。
+    void zoom(double factor) noexcept {
+        if (!(factor > 0.0)) return;
+        distance = std::fmax(kMinDistance, distance * factor);
+    }
+
+    // 平移目标点：沿相机的右向/上向移动（这样拖拽方向与画面方向一致）。
+    // 水平前向 = (sin az, 0, cos az)，右向 = cross(前向, up) = (-cos az, 0, sin az)。
+    void pan(double dx_pixels, double dy_pixels, double world_per_pixel = 0.01) noexcept {
+        const Vec3 right{-std::cos(azimuth), 0.0, std::sin(azimuth)};
+        const Vec3 up{0.0, 1.0, 0.0};
+        target = target + right * (dx_pixels * world_per_pixel) + up * (dy_pixels * world_per_pixel);
+    }
+
+    // 转成渲染用的 Camera。cols/rows 只用于推导屏幕宽高比。
+    [[nodiscard]] Camera to_camera(double cols, double rows, double fovy_deg = 55.0,
+                                   double near_dist = 0.01, double far_dist = 1000.0) const noexcept {
+        const double el = clamp_elevation(elevation);
+        const Vec3 dir{std::cos(el) * std::sin(azimuth), std::sin(el), std::cos(el) * std::cos(azimuth)};
+        Camera cam;
+        cam.eye = target + dir * distance;
+        cam.target = target;
+        cam.up = {0.0, 1.0, 0.0};
+        cam.fovy_deg = fovy_deg;
+        cam.aspect = rows > 0.0 ? cols / rows : 1.0;
+        cam.near = near_dist;
+        cam.far = far_dist;
+        cam.invalidate();
+        return cam;
+    }
+
+    [[nodiscard]] static double clamp_elevation(double e) noexcept {
+        return std::fmin(kMaxElevation, std::fmax(-kMaxElevation, e));
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/frustum.hpp =====
+// frustum.hpp —— 视锥 6 平面 + 剔除判定（header-only）
+//
+// 平面从**行主序** view-projection 矩阵直接抽出（Gribb–Hartmann）：行主序下
+// "第 4 列 ± 第 i 列"给出 6 个平面，不需要转置。抽出的平面法线指向锥内，
+// 因此 `signed_distance >= 0` 表示"在内侧"。
+//
+// 剔除是保守的：返回 false 只表示"确定不可见"，仍可能漏掉真正不可见的物体
+// （盒子只测中心与半径，不做逐角点），这符合渲染里对剔除的惯例要求。
+
+
+
+namespace termchart::math::spatial3d {
+
+// 3D 平面：normal·p + offset = 0，法线指向"内侧"。
+struct Plane3 {
+    Vec3 normal{0.0, 1.0, 0.0};
+    double offset = 0.0;
+
+    [[nodiscard]] double signed_distance(const Vec3& p) const noexcept {
+        return normal.dot(p) + offset;
+    }
+
+    [[nodiscard]] Plane3 normalized() const noexcept {
+        const double len = normal.length();
+        if (!(len > 1e-15)) return *this;
+        return {normal * (1.0 / len), offset / len};
+    }
+
+    // 平面翻转（法线取反、offset 取反）。
+    [[nodiscard]] Plane3 flipped() const noexcept { return {normal * -1.0, -offset}; }
+};
+
+struct Frustum {
+    enum Side : int { left = 0, right = 1, bottom = 2, top = 3, near_plane = 4, far_plane = 5 };
+    std::array<Plane3, 6> planes{};
+    bool valid = false;
+
+    // 从 view-projection 矩阵抽取 6 个平面（行主序）。
+    [[nodiscard]] static Frustum from_view_projection(const Mat4& vp) noexcept {
+        Frustum f;
+        auto row = [&vp](int r, int c) { return vp.at(r, c); };
+        for (int i = 0; i < 6; ++i) {
+            const int r = i / 2;          // 0=x, 1=y, 2=z
+            const double s = (i % 2 == 0) ? 1.0 : -1.0;   // 偶数取 m3+m_i（内侧），奇数取 m3-m_i
+            const Vec3 n{row(0, 3) + s * row(0, r), row(1, 3) + s * row(1, r),
+                         row(2, 3) + s * row(2, r)};
+            const double d = row(3, 3) + s * row(3, r);
+            f.planes[static_cast<std::size_t>(i)] = Plane3{n, d}.normalized();
+        }
+        f.valid = true;
+        return f;
+    }
+
+    [[nodiscard]] bool contains(const Vec3& p) const noexcept {
+        for (const Plane3& pl : planes) {
+            if (pl.signed_distance(p) < 0.0) return false;
+        }
+        return valid;
+    }
+
+    // 球剔除：球心到平面的有符号距离 < -r 即完全在外。
+    [[nodiscard]] bool visible(const Sphere3& s) const noexcept {
+        if (!valid) return true;  // 未初始化视锥视为"全都可见"，绝不误剔除
+        for (const Plane3& pl : planes) {
+            if (pl.signed_distance(s.center) < -s.radius) return false;
+        }
+        return true;
+    }
+
+    // 盒剔除：每个平面只测"最靠外侧的那个角"（中心 - 半长的加权和）。
+    [[nodiscard]] bool visible_box(const Vec3& center, const Vec3& half_extents) const noexcept {
+        if (!valid) return true;
+        for (const Plane3& pl : planes) {
+            const double r = std::fabs(pl.normal.x) * half_extents.x +
+                             std::fabs(pl.normal.y) * half_extents.y +
+                             std::fabs(pl.normal.z) * half_extents.z;
+            if (pl.signed_distance(center) < -r) return false;
+        }
+        return true;
+    }
+
+    // 视锥到点的最近平面距离（用于 LOD/排序，正值=在内侧）。
+    [[nodiscard]] double min_distance(const Vec3& p) const noexcept {
+        double best = 1e300;
+        for (const Plane3& pl : planes) best = std::fmin(best, pl.signed_distance(p));
+        return best;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/clip.hpp =====
+// clip.hpp —— Sutherland–Hodgman 多边形裁剪 + Liang–Barsky 线段裁剪（header-only）
+//
+// 3D 多边形裁剪按**半空间**做（可以裁到视锥任一平面、也可以裁到用户切面）；
+// 2D 线段裁剪只裁矩形（终端画布就是矩形），用 Liang–Barsky 一次算完参数区间。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+// 保留 plane.signed_distance >= 0 的一侧。退化输入（<3 顶点）返回空。
+[[nodiscard]] inline std::vector<Vec3> clip_polygon(std::span<const Vec3> polygon,
+                                                    const Plane3& plane, double eps = 1e-12) {
+    std::vector<Vec3> out;
+    if (polygon.size() < 3) return out;
+    out.reserve(polygon.size() + 1);
+    for (std::size_t i = 0; i < polygon.size(); ++i) {
+        const Vec3& cur = polygon[i];
+        const Vec3& nxt = polygon[(i + 1) % polygon.size()];
+        const double d_cur = plane.signed_distance(cur);
+        const double d_nxt = plane.signed_distance(nxt);
+        const bool cur_in = d_cur >= -eps;
+        const bool nxt_in = d_nxt >= -eps;
+        if (cur_in) out.push_back(cur);
+        if (cur_in != nxt_in) {
+            const double denom = d_cur - d_nxt;
+            if (std::fabs(denom) > eps) {
+                const double t = d_cur / denom;
+                out.push_back(cur + (nxt - cur) * t);
+            }
+        }
+    }
+    return out;
+}
+
+// 依次裁到多个平面（视锥 6 面 / 用户多个切面）。
+[[nodiscard]] inline std::vector<Vec3> clip_polygon_against(std::span<const Vec3> polygon,
+                                                            const Frustum& frustum, double eps = 1e-12) {
+    std::vector<Vec3> poly(polygon.begin(), polygon.end());
+    for (const Plane3& pl : frustum.planes) {
+        if (poly.size() < 3) return {};
+        poly = clip_polygon(poly, pl, eps);
+    }
+    return poly;
+}
+
+// 2D 矩形裁剪（半开区间 [x0,x1)×[y0,y1) 的闭包）：
+// 返回是否与矩形相交，并把参数区间写回 t0/t1（沿 a→b 的比例）。
+// 线段完全在外返回 false 且不修改 t0/t1。
+[[nodiscard]] inline bool clip_segment_2d(double ax, double ay, double bx, double by, double x0, double y0,
+                                          double x1, double y1, double& t0, double& t1) noexcept {
+    double lo = 0.0;
+    double hi = 1.0;
+    const double dx = bx - ax;
+    const double dy = by - ay;
+    const double p[4] = {-dx, dx, -dy, dy};
+    const double q[4] = {ax - x0, x1 - ax, ay - y0, y1 - ay};
+    for (int i = 0; i < 4; ++i) {
+        if (p[i] == 0.0) {
+            if (q[i] < 0.0) return false;  // 平行且在边界外
+            continue;
+        }
+        const double r = q[i] / p[i];
+        if (p[i] < 0.0) {
+            if (r > hi) return false;
+            if (r > lo) lo = r;
+        } else {
+            if (r < lo) return false;
+            if (r < hi) hi = r;
+        }
+    }
+    t0 = lo;
+    t1 = hi;
+    return true;
+}
+
+// 3D 线段裁剪：保留 plane 内侧部分，写回裁剪后的端点。
+[[nodiscard]] inline bool clip_segment(std::pair<Vec3, Vec3>& seg, const Plane3& plane,
+                                       double eps = 1e-12) noexcept {
+    const double d0 = plane.signed_distance(seg.first);
+    const double d1 = plane.signed_distance(seg.second);
+    if (d0 >= -eps && d1 >= -eps) return true;   // 全在内
+    if (d0 < -eps && d1 < -eps) return false;    // 全在外
+    const double denom = d0 - d1;
+    if (std::fabs(denom) < eps) return false;
+    const double t = d0 / denom;
+    const Vec3 hit = seg.first + (seg.second - seg.first) * t;
+    if (d0 < 0.0) {
+        seg.first = hit;
+    } else {
+        seg.second = hit;
+    }
+    return true;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/clip_planes.hpp =====
+// clip_planes.hpp —— 用户切面集合（剖切/半透明视图，header-only）
+//
+// 与 frustum 的区别：视锥平面由投影矩阵决定且**不可配置**，用户切面是任意
+// 平面、可以多个、可以逐个开关。多个切面之间是**与**关系（都在内侧才保留），
+// 与 OpenGL 的 gl_ClipDistance 语义一致。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+struct ClipPlaneSet {
+    static constexpr std::size_t kMaxPlanes = 4;
+
+    std::array<Plane3, kMaxPlanes> planes{};
+    std::array<bool, kMaxPlanes> enabled{};
+    std::size_t count = 0;
+
+    // 加一个切面（保留 normal 正侧）。超上限时返回 false，不覆盖已有切面。
+    bool add(const Vec3& normal, double offset) noexcept {
+        if (count >= kMaxPlanes) return false;
+        planes[count] = Plane3{normal, offset}.normalized();
+        enabled[count] = true;
+        ++count;
+        return true;
+    }
+
+    void clear() noexcept {
+        count = 0;
+        enabled = {};
+    }
+
+    void set_enabled(std::size_t index, bool on) noexcept {
+        if (index < count) enabled[index] = on;
+    }
+
+    [[nodiscard]] bool empty() const noexcept { return count == 0; }
+
+    // -1 = 完全在外，0 = 跨平面，1 = 完全在内。
+    [[nodiscard]] int classify(const Vec3& p, double eps = 1e-9) const noexcept {
+        bool any_out = false;
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!enabled[i]) continue;
+            const double d = planes[i].signed_distance(p);
+            if (d < -eps) any_out = true;
+            else if (d <= eps) return 0;
+        }
+        return any_out ? -1 : 1;
+    }
+
+    // 线段裁剪：返回 false 表示整段被裁掉；否则写回裁剪后的端点。
+    [[nodiscard]] bool clip_segment(Vec3& a, Vec3& b, double eps = 1e-12) const noexcept {
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!enabled[i]) continue;
+            const Plane3& pl = planes[i];
+            const double d0 = pl.signed_distance(a);
+            const double d1 = pl.signed_distance(b);
+            if (d0 < -eps && d1 < -eps) return false;
+            if (d0 < -eps || d1 < -eps) {
+                const double denom = d0 - d1;
+                if (std::fabs(denom) < eps) return false;
+                const double t = d0 / denom;
+                const Vec3 hit = a + (b - a) * t;
+                if (d0 < 0.0) a = hit;
+                else b = hit;
+            }
+        }
+        return true;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/obb.hpp =====
+// obb.hpp —— 有向包围盒（OBB，header-only）
+//
+// OBB 存在的意义是**倾斜物体的紧包围**：AABB 对旋转 45° 的长条会膨胀到 2 倍，
+// 剔除精度直接掉一半。这里只做"中心 + 三个正交半轴"的表示与最常用的两个判定
+// （点包含、OBB-OBB），不实现最紧 OBB 拟合（需要协方差 + PCA 特征向量）。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct Obb3 {
+    Vec3 center{};
+    Vec3 half_extents{1.0, 1.0, 1.0};
+    Mat4 orientation{};  // 只用左上 3×3，三个列向量为局部轴
+
+    [[nodiscard]] Vec3 axis(int i) const noexcept {
+        return {orientation.at(0, i), orientation.at(1, i), orientation.at(2, i)};
+    }
+
+    // 世界坐标 -> 局部坐标（减去中点后投影到三个轴上）。
+    [[nodiscard]] Vec3 to_local(const Vec3& p) const noexcept {
+        const Vec3 d = p - center;
+        return {d.dot(axis(0)), d.dot(axis(1)), d.dot(axis(2))};
+    }
+
+    [[nodiscard]] Vec3 to_world(const Vec3& local) const noexcept {
+        return center + axis(0) * local.x + axis(1) * local.y + axis(2) * local.z;
+    }
+
+    [[nodiscard]] bool contains(const Vec3& p) const noexcept {
+        const Vec3 l = to_local(p);
+        return std::fabs(l.x) <= half_extents.x && std::fabs(l.y) <= half_extents.y &&
+               std::fabs(l.z) <= half_extents.z;
+    }
+
+    // 与盒子中心的最近点（内部点返回自身）。
+    [[nodiscard]] Vec3 closest_point(const Vec3& p) const noexcept {
+        const Vec3 l = to_local(p);
+        const Vec3 clamped{std::fmax(-half_extents.x, std::fmin(half_extents.x, l.x)),
+                           std::fmax(-half_extents.y, std::fmin(half_extents.y, l.y)),
+                           std::fmax(-half_extents.z, std::fmin(half_extents.z, l.z))};
+        return to_world(clamped);
+    }
+
+    [[nodiscard]] Sphere3 bounding_sphere() const noexcept {
+        Sphere3 s;
+        s.center = center;
+        s.radius = half_extents.length() * 1.02;
+        return s;
+    }
+
+    // OBB-OBB：分离轴定理，15 根轴（3+3+9）。任一根轴上投影区间不重叠即分离。
+    // 交叉轴（Ai×Bj）长度接近 0（两轴近平行）时跳过——那根轴退化，测它只会引入
+    // 数值噪声，标准做法就是跳过。
+    [[nodiscard]] bool intersects(const Obb3& o, double eps = 1e-12) const noexcept {
+        const Vec3 a0 = axis(0), a1 = axis(1), a2 = axis(2);
+        const Vec3 b0 = o.axis(0), b1 = o.axis(1), b2 = o.axis(2);
+        const Vec3 t = o.center - center;
+        const Vec3 ha = half_extents;
+        const Vec3 hb = o.half_extents;
+
+        const Vec3 axes_self[3] = {a0, a1, a2};
+        const Vec3 axes_other[3] = {b0, b1, b2};
+        const double ha_arr[3] = {ha.x, ha.y, ha.z};
+        const double hb_arr[3] = {hb.x, hb.y, hb.z};
+
+        for (int i = 0; i < 3; ++i) {
+            const double ra = ha_arr[i];
+            const double rb = hb_arr[0] * std::fabs(axes_other[0].dot(axes_self[i])) +
+                              hb_arr[1] * std::fabs(axes_other[1].dot(axes_self[i])) +
+                              hb_arr[2] * std::fabs(axes_other[2].dot(axes_self[i]));
+            if (std::fabs(t.dot(axes_self[i])) > ra + rb) return false;
+        }
+        for (int j = 0; j < 3; ++j) {
+            const double ra = ha_arr[0] * std::fabs(axes_other[j].dot(axes_self[0])) +
+                              ha_arr[1] * std::fabs(axes_other[j].dot(axes_self[1])) +
+                              ha_arr[2] * std::fabs(axes_other[j].dot(axes_self[2]));
+            const double rb = hb_arr[j];
+            if (std::fabs(t.dot(axes_other[j])) > ra + rb) return false;
+        }
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) {
+                const Vec3 axis = cross(axes_self[i], axes_other[j]);
+                const double len = axis.length();
+                if (len < eps) continue;  // 近平行：这根本身退化
+                const Vec3 n = axis * (1.0 / len);
+                const double ra = ha_arr[0] * std::fabs(n.dot(axes_self[0])) +
+                                  ha_arr[1] * std::fabs(n.dot(axes_self[1])) +
+                                  ha_arr[2] * std::fabs(n.dot(axes_self[2]));
+                const double rb = hb_arr[0] * std::fabs(n.dot(axes_other[0])) +
+                                  hb_arr[1] * std::fabs(n.dot(axes_other[1])) +
+                                  hb_arr[2] * std::fabs(n.dot(axes_other[2]));
+                if (std::fabs(n.dot(t)) > ra + rb) return false;
+            }
+        }
+        return true;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/point_cloud.hpp =====
+// point_cloud.hpp —— 点云基础算子（header-only）
+//
+// 四件事：法线估计（PCA）、体素下采样、统计离群滤波、ICP 配准。
+//
+// 邻域一律用**暴力 kNN**，不建 KD 树：这里的输入规模是"终端能可视化的点云"（万级以内），
+// 暴力 O(n·k) 的常数比建树 + 指针追逐更小，且完全无状态、无随机、可复现。真要百万点
+// 请上 `kd_tree.hpp`，那是另一条路径。
+//
+// ICP 的旋转用 **Horn 四元数法**求闭式最优解：对 4×4 对称矩阵做幂迭代取主特征向量，
+// 避免引入 SVD。代价是极少数近简并构型（输入共线/共面且权重退化）收敛慢，实现里用
+// 固定迭代上限兜底，并把最终 rms 交回调用方判断可信度。
+
+
+
+namespace termchart::math::spatial3d {
+
+// 索引 kNN 的结果：下标 + 平方距离，按距离升序。
+struct NearestNeighbors {
+    std::vector<std::uint32_t> indices;
+    std::vector<double> squared_distances;
+};
+
+namespace detail {
+
+// 暴力 kNN。exclude_self 为真时跳过 i 自身（同一数组内查询时用）。
+inline NearestNeighbors knn_bruteforce(const std::vector<Vec3>& points, const Vec3& query, int k,
+                                       std::uint32_t exclude_index = 0xffffffffu) {
+    NearestNeighbors out;
+    if (k <= 0 || points.empty()) return out;
+    const std::size_t kk = static_cast<std::size_t>(k);
+
+    // 小顶堆改为"维持容量 k 的最大堆"，省一次全排序。
+    std::vector<std::pair<double, std::uint32_t>> heap;
+    heap.reserve(kk + 1);
+    const auto cmp = [](const auto& a, const auto& b) { return a.first < b.first; };
+
+    for (std::uint32_t i = 0; i < points.size(); ++i) {
+        if (i == exclude_index) continue;
+        const Vec3 d = points[i] - query;
+        const double dist2 = d.dot(d);
+        if (heap.size() < kk) {
+            heap.emplace_back(dist2, i);
+            std::push_heap(heap.begin(), heap.end(), cmp);
+        } else if (dist2 < heap.front().first) {
+            std::pop_heap(heap.begin(), heap.end(), cmp);
+            heap.back() = {dist2, i};
+            std::push_heap(heap.begin(), heap.end(), cmp);
+        }
+    }
+
+    std::sort_heap(heap.begin(), heap.end(), cmp);
+    out.indices.reserve(heap.size());
+    out.squared_distances.reserve(heap.size());
+    for (const auto& [d2, idx] : heap) {
+        out.squared_distances.push_back(d2);
+        out.indices.push_back(idx);
+    }
+    return out;
+}
+
+// 3×3 对称矩阵最小特征值对应的特征向量。
+// 用 (trace·I − C) 的最大特征向量代替：它的谱平移后仍半正定，主特征向量与 C 的最小
+// 特征向量重合，且不需要做完整特征分解。
+inline Vec3 smallest_eigenvector_3x3(const std::array<double, 6>& c) {
+    // c = {xx, yy, zz, xy, xz, yz}
+    const double trace = c[0] + c[1] + c[2];
+    std::array<std::array<double, 3>, 3> a{};
+    a[0][0] = trace - c[0];
+    a[1][1] = trace - c[1];
+    a[2][2] = trace - c[2];
+    a[0][1] = a[1][0] = -c[3];
+    a[0][2] = a[2][0] = -c[4];
+    a[1][2] = a[2][1] = -c[5];
+
+    Vec3 v{1.0, 0.37, -0.61};  // 确定性初值，避免与主方向正交
+    for (int iter = 0; iter < 64; ++iter) {
+        const Vec3 next{a[0][0] * v.x + a[0][1] * v.y + a[0][2] * v.z,
+                        a[1][0] * v.x + a[1][1] * v.y + a[1][2] * v.z,
+                        a[2][0] * v.x + a[2][1] * v.y + a[2][2] * v.z};
+        const double len = next.length();
+        if (!(len > 1e-300)) break;
+        v = Vec3{next.x / len, next.y / len, next.z / len};
+    }
+    return v;
+}
+
+}  // namespace detail
+
+// 法线估计：k 邻域协方差的最小特征向量。
+// viewpoint 为 {0,0,0} 时按"背离点云质心"定向（开放曲面的常用启发式），
+// 非零时统一朝向 viewpoint（闭合物体扫描的标准做法）。
+inline std::vector<Vec3> estimate_normals(const std::vector<Vec3>& points, int k = 8,
+                                          const Vec3& viewpoint = Vec3{0.0, 0.0, 0.0}) {
+    std::vector<Vec3> normals(points.size(), Vec3{0.0, 0.0, 1.0});
+    if (points.empty()) return normals;
+
+    Vec3 centroid{0.0, 0.0, 0.0};
+    for (const Vec3& p : points) centroid += p;
+    const double inv_n = 1.0 / static_cast<double>(points.size());
+    centroid = Vec3{centroid.x * inv_n, centroid.y * inv_n, centroid.z * inv_n};
+
+    const bool use_viewpoint = viewpoint.length() > 1e-12;
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const NearestNeighbors nb =
+            detail::knn_bruteforce(points, points[i], k, static_cast<std::uint32_t>(i));
+        std::array<double, 6> cov{};
+        if (nb.indices.empty()) {
+            normals[i] = Vec3{0.0, 0.0, 1.0};
+            continue;
+        }
+        Vec3 mean{0.0, 0.0, 0.0};
+        for (std::uint32_t idx : nb.indices) mean += points[idx];
+        const double inv_m = 1.0 / static_cast<double>(nb.indices.size());
+        mean = Vec3{mean.x * inv_m, mean.y * inv_m, mean.z * inv_m};
+        for (std::uint32_t idx : nb.indices) {
+            const Vec3 d = points[idx] - mean;
+            cov[0] += d.x * d.x;
+            cov[1] += d.y * d.y;
+            cov[2] += d.z * d.z;
+            cov[3] += d.x * d.y;
+            cov[4] += d.x * d.z;
+            cov[5] += d.y * d.z;
+        }
+        Vec3 n = detail::smallest_eigenvector_3x3(cov);
+        const Vec3 orient = use_viewpoint ? (viewpoint - points[i]) : (points[i] - centroid);
+        if (n.dot(orient) < 0.0) n = Vec3{-n.x, -n.y, -n.z};
+        normals[i] = n;
+    }
+    return normals;
+}
+
+// 体素下采样：每个体素取质心。voxel_size ≤ 0 时原样返回（不猜默认值）。
+inline std::vector<Vec3> voxel_downsample(const std::vector<Vec3>& points, double voxel_size) {
+    if (!(voxel_size > 0.0) || points.empty()) return points;
+
+    std::map<std::array<std::int64_t, 3>, std::pair<Vec3, std::size_t>> buckets;
+    for (const Vec3& p : points) {
+        const std::array<std::int64_t, 3> key{
+            static_cast<std::int64_t>(std::floor(p.x / voxel_size)),
+            static_cast<std::int64_t>(std::floor(p.y / voxel_size)),
+            static_cast<std::int64_t>(std::floor(p.z / voxel_size))};
+        auto it = buckets.find(key);
+        if (it == buckets.end()) {
+            buckets.emplace(key, std::make_pair(p, std::size_t{1}));
+        } else {
+            it->second.first += p;
+            ++it->second.second;
+        }
+    }
+
+    std::vector<Vec3> out;
+    out.reserve(buckets.size());
+    for (const auto& [key, acc] : buckets) {
+        (void)key;
+        const double inv = 1.0 / static_cast<double>(acc.second);
+        out.push_back(Vec3{acc.first.x * inv, acc.first.y * inv, acc.first.z * inv});
+    }
+    return out;  // map 有序 ⇒ 输出按体素坐标排序，稳定可复现
+}
+
+// 统计离群滤波：kNN 平均距离超过 mean + std_ratio·std 的点被剔除。
+inline std::vector<Vec3> statistical_outlier_remove(const std::vector<Vec3>& points, int k = 8,
+                                                    double std_ratio = 2.0) {
+    if (points.empty() || k <= 0) return points;
+
+    std::vector<double> mean_dist(points.size(), 0.0);
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const NearestNeighbors nb =
+            detail::knn_bruteforce(points, points[i], k, static_cast<std::uint32_t>(i));
+        if (nb.squared_distances.empty()) continue;
+        double sum = 0.0;
+        for (double d2 : nb.squared_distances) sum += std::sqrt(d2);
+        mean_dist[i] = sum / static_cast<double>(nb.squared_distances.size());
+    }
+
+    double mean = 0.0;
+    for (double d : mean_dist) mean += d;
+    mean /= static_cast<double>(points.size());
+    double var = 0.0;
+    for (double d : mean_dist) {
+        const double delta = d - mean;
+        var += delta * delta;
+    }
+    var /= static_cast<double>(points.size());
+    const double threshold = mean + std_ratio * std::sqrt(var);
+
+    std::vector<Vec3> out;
+    out.reserve(points.size());
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        if (mean_dist[i] <= threshold) out.push_back(points[i]);
+    }
+    return out;
+}
+
+struct IcpResult {
+    Mat4 transform;      // src → dst 的刚体变换
+    int iterations = 0;
+    double rms = 0.0;    // 最终对应点的均方根距离
+    int correspondences = 0;
+    bool converged = false;
+};
+
+namespace detail {
+
+// Horn 四元数法：给定已去心的两组点，返回最优旋转（行主序 4×4 的 3×3 部分）。
+inline Mat4 horn_rotation(const std::vector<Vec3>& src, const std::vector<Vec3>& dst) {
+    std::array<double, 9> s{};  // S = Σ src · dstᵀ
+    for (std::size_t i = 0; i < src.size(); ++i) {
+        const double px = src[i].x, py = src[i].y, pz = src[i].z;
+        const double qx = dst[i].x, qy = dst[i].y, qz = dst[i].z;
+        s[0] += px * qx; s[1] += px * qy; s[2] += px * qz;
+        s[3] += py * qx; s[4] += py * qy; s[5] += py * qz;
+        s[6] += pz * qx; s[7] += pz * qy; s[8] += pz * qz;
+    }
+    const double sxx = s[0], sxy = s[1], sxz = s[2];
+    const double syx = s[3], syy = s[4], syz = s[5];
+    const double szx = s[6], szy = s[7], szz = s[8];
+
+    // 对称 4×4：主特征向量即最优四元数 (w, x, y, z)。
+    const std::array<std::array<double, 4>, 4> n{{
+        {{sxx + syy + szz, syz - szy, szx - sxz, sxy - syx}},
+        {{syz - szy, sxx - syy - szz, sxy + syx, szx + sxz}},
+        {{szx - sxz, sxy + syx, -sxx + syy - szz, syz + szy}},
+        {{sxy - syx, szx + sxz, syz + szy, -sxx - syy + szz}},
+    }};
+
+    // N 的特征值可正可负，|λ| 接近时会正负振荡（各向同性/对称点云上必现），
+    // 所以先做 Gershgorin 谱平移 A = N + σI：半正定、主特征向量不变、幂迭代单调收敛。
+    double sigma = 0.0;
+    for (std::size_t r = 0; r < 4; ++r) {
+        double row_abs = 0.0;
+        for (std::size_t c = 0; c < 4; ++c) row_abs += std::fabs(n[r][c]);
+        sigma = std::fmax(sigma, row_abs);
+    }
+
+    std::array<double, 4> q{1.0, 0.3, -0.2, 0.7};
+    double norm = std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+    for (double& v : q) v /= norm;
+    for (int iter = 0; iter < 256; ++iter) {
+        std::array<double, 4> next{};
+        for (std::size_t r = 0; r < 4; ++r) {
+            double acc = sigma * q[r];
+            for (std::size_t c = 0; c < 4; ++c) acc += n[r][c] * q[c];
+            next[r] = acc;
+        }
+        const double len = std::sqrt(next[0] * next[0] + next[1] * next[1] + next[2] * next[2] +
+                                    next[3] * next[3]);
+        if (!(len > 1e-300)) break;
+        for (double& v : next) v /= len;
+        q = next;
+    }
+
+    const double w = q[0], x = q[1], y = q[2], z = q[3];
+    Mat4 r;
+    r.at(0, 0) = 1.0 - 2.0 * (y * y + z * z);
+    r.at(0, 1) = 2.0 * (x * y - w * z);
+    r.at(0, 2) = 2.0 * (x * z + w * y);
+    r.at(1, 0) = 2.0 * (x * y + w * z);
+    r.at(1, 1) = 1.0 - 2.0 * (x * x + z * z);
+    r.at(1, 2) = 2.0 * (y * z - w * x);
+    r.at(2, 0) = 2.0 * (x * z - w * y);
+    r.at(2, 1) = 2.0 * (y * z + w * x);
+    r.at(2, 2) = 1.0 - 2.0 * (x * x + y * y);
+    r.at(3, 3) = 1.0;
+    return r;
+}
+
+inline Vec3 centroid_of(const std::vector<Vec3>& pts) {
+    if (pts.empty()) return Vec3{0.0, 0.0, 0.0};
+    Vec3 sum{0.0, 0.0, 0.0};
+    for (const Vec3& p : pts) sum += p;
+    const double inv = 1.0 / static_cast<double>(pts.size());
+    return Vec3{sum.x * inv, sum.y * inv, sum.z * inv};
+}
+
+// 刚体变换作用于点（只取左上 3×4，齐次坐标末位固定 1）。
+inline Vec3 apply_rigid(const Mat4& m, const Vec3& p) {
+    return Vec3{m.at(0, 0) * p.x + m.at(0, 1) * p.y + m.at(0, 2) * p.z + m.at(0, 3),
+                m.at(1, 0) * p.x + m.at(1, 1) * p.y + m.at(1, 2) * p.z + m.at(1, 3),
+                m.at(2, 0) * p.x + m.at(2, 1) * p.y + m.at(2, 2) * p.z + m.at(2, 3)};
+}
+
+}  // namespace detail
+
+// ICP（point-to-point）：每轮找最近点 → Horn 求闭式最优刚体变换 → 累积。
+// max_correspondence_distance 用于剔除坏对应（如 2 倍体素边长）；为 0 表示不限。
+inline IcpResult icp(const std::vector<Vec3>& src, const std::vector<Vec3>& dst,
+                     int max_iterations = 30, double tolerance = 1e-7,
+                     double max_correspondence_distance = 0.0) {
+    IcpResult result;
+    result.transform = Mat4{};
+    result.transform.at(0, 0) = result.transform.at(1, 1) = result.transform.at(2, 2) =
+        result.transform.at(3, 3) = 1.0;
+    if (src.empty() || dst.empty() || max_iterations <= 0) return result;
+
+    std::vector<Vec3> current = src;
+    const double max_dist2 =
+        (max_correspondence_distance > 0.0) ? max_correspondence_distance * max_correspondence_distance
+                                            : std::numeric_limits<double>::infinity();
+
+    for (int iter = 0; iter < max_iterations; ++iter) {
+        std::vector<Vec3> from;
+        std::vector<Vec3> to;
+        std::vector<Vec3> from_raw;
+        from.reserve(current.size());
+        to.reserve(current.size());
+        from_raw.reserve(current.size());
+        for (const Vec3& p : current) {
+            const NearestNeighbors nb = detail::knn_bruteforce(dst, p, 1);
+            if (nb.indices.empty()) continue;
+            if (nb.squared_distances[0] > max_dist2) continue;
+            from_raw.push_back(p);
+            to.push_back(dst[nb.indices[0]]);
+        }
+        if (from_raw.size() < 3) break;  // 有效对应太少，解退化
+
+        // 逐步：是"当前点 → 目标点"的增量变换，再与累积变换复合。
+        const Vec3 cs = detail::centroid_of(from_raw);
+        const Vec3 cd = detail::centroid_of(to);
+        for (std::size_t i = 0; i < from_raw.size(); ++i) {
+            from.push_back(from_raw[i] - cs);
+        }
+        std::vector<Vec3> to_centered;
+        to_centered.reserve(to.size());
+        for (const Vec3& p : to) to_centered.push_back(p - cd);
+
+        const Mat4 rotation = detail::horn_rotation(from, to_centered);
+        // t = cd − R·cs
+        const Vec3 rotated_cs{rotation.at(0, 0) * cs.x + rotation.at(0, 1) * cs.y + rotation.at(0, 2) * cs.z,
+                              rotation.at(1, 0) * cs.x + rotation.at(1, 1) * cs.y + rotation.at(1, 2) * cs.z,
+                              rotation.at(2, 0) * cs.x + rotation.at(2, 1) * cs.y + rotation.at(2, 2) * cs.z};
+        Mat4 step = rotation;
+        step.at(0, 3) = cd.x - rotated_cs.x;
+        step.at(1, 3) = cd.y - rotated_cs.y;
+        step.at(2, 3) = cd.z - rotated_cs.z;
+
+        for (Vec3& p : current) p = detail::apply_rigid(step, p);
+        result.transform = step * result.transform;
+
+        // 收敛判据：本轮位移能量（含旋转）足够小即停。
+        double movement = 0.0;
+        for (std::size_t i = 0; i < from_raw.size(); ++i) {
+            const Vec3 d = detail::apply_rigid(step, from_raw[i]) - from_raw[i];
+            movement += d.dot(d);
+        }
+        movement = std::sqrt(movement / static_cast<double>(from_raw.size()));
+        result.iterations = iter + 1;
+        if (movement < tolerance) {
+            result.converged = true;
+            break;
+        }
+    }
+
+    // 最终 rms + 对应点数（用累积变换后的点重新查一遍）。
+    double sum2 = 0.0;
+    int count = 0;
+    for (const Vec3& p : current) {
+        const NearestNeighbors nb = detail::knn_bruteforce(dst, p, 1);
+        if (nb.indices.empty() || nb.squared_distances[0] > max_dist2) continue;
+        sum2 += nb.squared_distances[0];
+        ++count;
+    }
+    result.correspondences = count;
+    result.rms = (count > 0) ? std::sqrt(sum2 / static_cast<double>(count)) : 0.0;
+    return result;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/projection.hpp =====
+// projection.hpp —— 投影参数包 + NDC 映射（header-only）
+//
+// 投影"类型"（透视/正交）与"参数"（fovy/aspect/near/far 或 half-extent）在
+// 场景里要一起传，所以打成一个包；`to_ndc` 负责 w 除法与视锥内判定。
+// 矩阵构造仍然落到 Mat4::perspective_mutable / Mat4::ortho，不重复公式。
+
+
+
+namespace termchart::math::spatial3d {
+
+enum class ProjectionKind { perspective, orthographic };
+
+// NDC：右手系，x/y ∈ [-1,1]，z ∈ [0,1]（近=0，远=1，与 Mat4::perspective_mutable 一致）。
+struct NdcPoint {
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    bool inside = false;   // -w ≤ x,y ≤ w 且 0 ≤ z ≤ 1
+    bool behind = false;   // w ≤ 0（相机后方/近平面内），此时 x/y/z 无意义
+};
+
+struct Projection {
+    ProjectionKind kind = ProjectionKind::perspective;
+    double fovy_deg = 55.0;     // 透视：垂直视场（角度）
+    double aspect = 1.0;        // 宽/高
+    double near_plane = 0.1;
+    double far_plane = 1000.0;
+    double half_width = 1.0;    // 正交：半宽
+    double half_height = 1.0;   // 正交：半高
+
+    [[nodiscard]] static Projection perspective_of(double fovy_deg, double aspect, double near_plane,
+                                                   double far_plane) noexcept {
+        Projection p;
+        p.kind = ProjectionKind::perspective;
+        p.fovy_deg = fovy_deg;
+        p.aspect = aspect;
+        p.near_plane = near_plane;
+        p.far_plane = far_plane;
+        return p;
+    }
+
+    [[nodiscard]] static Projection ortho_of(double half_width, double half_height, double near_plane,
+                                             double far_plane) noexcept {
+        Projection p;
+        p.kind = ProjectionKind::orthographic;
+        p.half_width = half_width;
+        p.half_height = half_height;
+        p.near_plane = near_plane;
+        p.far_plane = far_plane;
+        return p;
+    }
+
+    [[nodiscard]] Mat4 matrix() const noexcept {
+        if (kind == ProjectionKind::orthographic) {
+            return Mat4::ortho(-half_width, half_width, -half_height, half_height, near_plane, far_plane);
+        }
+        return Mat4::perspective_mutable(fovy_deg * 0.017453292519943295769,
+                                         aspect > 0.0 ? aspect : 1.0, near_plane, far_plane);
+    }
+
+    // 视空间坐标 -> NDC（含 w 除法与视锥内判定）。
+    [[nodiscard]] NdcPoint to_ndc(const Vec3& view_pos) const noexcept {
+        const Vec4 clip = matrix().transform_vec4(view_pos);  // Unit<4>：只能下标访问
+        NdcPoint r;
+        const double w = clip[3];
+        if (!(w > 1e-12)) {
+            // 正交投影 w 恒为 1；透视投影 w ≤ 0 表示点在相机后方，不可见。
+            r.behind = true;
+            return r;
+        }
+        const double inv_w = 1.0 / w;
+        r.x = clip[0] * inv_w;
+        r.y = clip[1] * inv_w;
+        r.z = clip[2] * inv_w;
+        r.inside = r.x >= -1.0 && r.x <= 1.0 && r.y >= -1.0 && r.y <= 1.0 && r.z >= 0.0 && r.z <= 1.0;
+        return r;
+    }
+
+    // 近平面处的半高（透视）；正交直接返回 half_height。给视锥剔除/自动取景用。
+    [[nodiscard]] double near_half_height() const noexcept {
+        if (kind == ProjectionKind::orthographic) return half_height;
+        return std::tan(fovy_deg * 0.017453292519943295769 * 0.5) * near_plane;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/quat.hpp =====
+// quat.hpp —— 单位四元数：旋转表示、插值、与 Mat4 互转（header-only）
+//
+// 为什么内部表示用四元数而不是欧拉角：多层变换叠加（相机轨道 + 物体自转 +
+// 4D 旋转平面投影）时欧拉角会万向节死锁，而且线性插值走的是错误路径。
+// 欧拉角只出现在"用户输入 / 显示"两端，进出各转一次（见 euler.hpp）。
+//
+// 约定：本类型的四元数用于表示**旋转**，非单位四元数在参与组合前先归一化；
+// 归一化遇到零长度时退化为单位四元数（不抛异常、不产生 NaN）。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct Quat {
+    double w = 1.0;
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+
+    [[nodiscard]] static constexpr Quat identity() noexcept { return {}; }
+
+    // 轴角构造：axis 不必归一化；轴长为 0 时返回单位四元数（宁可不转，也不给 NaN）。
+    [[nodiscard]] static Quat from_axis_angle(const Vec3& axis, double radians) noexcept {
+        const double len = axis.length();
+        if (!(len > 0.0)) return {};
+        const double half = 0.5 * radians;
+        const double s = std::sin(half) / len;
+        return {std::cos(half), axis.x * s, axis.y * s, axis.z * s};
+    }
+
+    // 从 Mat4 左上 3×3 取旋转部分（其余分量忽略）。用于反解相机/对象的朝向。
+    [[nodiscard]] static Quat from_mat4(const Mat4& m) noexcept {
+        const double m00 = m.at(0, 0), m01 = m.at(0, 1), m02 = m.at(0, 2);
+        const double m10 = m.at(1, 0), m11 = m.at(1, 1), m12 = m.at(1, 2);
+        const double m20 = m.at(2, 0), m21 = m.at(2, 1), m22 = m.at(2, 2);
+        const double trace = m00 + m11 + m22;
+        Quat q;
+        if (trace > 0.0) {
+            const double s = std::sqrt(trace + 1.0) * 2.0;  // 4w
+            q = {0.25 * s, (m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s};
+        } else if (m00 > m11 && m00 > m22) {
+            const double s = std::sqrt(1.0 + m00 - m11 - m22) * 2.0;  // 4x
+            q = {(m21 - m12) / s, 0.25 * s, (m01 + m10) / s, (m02 + m20) / s};
+        } else if (m11 > m22) {
+            const double s = std::sqrt(1.0 + m11 - m00 - m22) * 2.0;  // 4y
+            q = {(m02 - m20) / s, (m01 + m10) / s, 0.25 * s, (m12 + m21) / s};
+        } else {
+            const double s = std::sqrt(1.0 + m22 - m00 - m11) * 2.0;  // 4z
+            q = {(m10 - m01) / s, (m02 + m20) / s, (m12 + m21) / s, 0.25 * s};
+        }
+        return q.normalized();
+    }
+
+    [[nodiscard]] double norm() const noexcept {
+        return std::sqrt(w * w + x * x + y * y + z * z);
+    }
+
+    [[nodiscard]] Quat normalized() const noexcept {
+        const double n = norm();
+        if (!(n > 0.0)) return {};
+        const double inv = 1.0 / n;
+        return {w * inv, x * inv, y * inv, z * inv};
+    }
+
+    [[nodiscard]] constexpr Quat conjugate() const noexcept { return {w, -x, -y, -z}; }
+
+    // 单位四元数的逆是共轭；这里先归一化，非单位输入也给出正确结果。
+    [[nodiscard]] Quat inverse() const noexcept { return normalized().conjugate(); }
+
+    // Hamilton 积：this ∘ rhs 表示"先 rhs 再 this"（与矩阵乘法同序）。
+    [[nodiscard]] constexpr Quat operator*(const Quat& rhs) const noexcept {
+        return {w * rhs.w - x * rhs.x - y * rhs.y - z * rhs.z,
+                w * rhs.x + x * rhs.w + y * rhs.z - z * rhs.y,
+                w * rhs.y - x * rhs.z + y * rhs.w + z * rhs.x,
+                w * rhs.z + x * rhs.y - y * rhs.x + z * rhs.w};
+    }
+
+    [[nodiscard]] constexpr Quat operator*(double s) const noexcept { return {w * s, x * s, y * s, z * s}; }
+    [[nodiscard]] constexpr Quat operator+(const Quat& o) const noexcept {
+        return {w + o.w, x + o.x, y + o.y, z + o.z};
+    }
+    [[nodiscard]] constexpr Quat operator-(const Quat& o) const noexcept {
+        return {w - o.w, x - o.x, y - o.y, z - o.z};
+    }
+    [[nodiscard]] constexpr Quat operator-() const noexcept { return {-w, -x, -y, -z}; }
+
+    [[nodiscard]] constexpr double dot(const Quat& o) const noexcept {
+        return w * o.w + x * o.x + y * o.y + z * o.z;
+    }
+
+    // 旋转向量：v' = q v q*（展开成无四元数乘法的形式，省一次构造）。
+    [[nodiscard]] Vec3 rotate(const Vec3& v) const noexcept {
+        const double tx = 2.0 * (y * v.z - z * v.y);
+        const double ty = 2.0 * (z * v.x - x * v.z);
+        const double tz = 2.0 * (x * v.y - y * v.x);
+        return {v.x + w * tx + (y * tz - z * ty),
+                v.y + w * ty + (z * tx - x * tz),
+                v.z + w * tz + (x * ty - y * tx)};
+    }
+
+    // 转 4×4 旋转矩阵（平移/缩放位保持单位阵，可直接乘进变换栈）。
+    [[nodiscard]] Mat4 to_mat4() const noexcept {
+        const Quat q = normalized();
+        Mat4 r;
+        const double xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+        const double xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+        const double wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+        const double r00 = 1.0 - 2.0 * (yy + zz);
+        const double r01 = 2.0 * (xy - wz);
+        const double r02 = 2.0 * (xz + wy);
+        const double r10 = 2.0 * (xy + wz);
+        const double r11 = 1.0 - 2.0 * (xx + zz);
+        const double r12 = 2.0 * (yz - wx);
+        const double r20 = 2.0 * (xz - wy);
+        const double r21 = 2.0 * (yz + wx);
+        const double r22 = 1.0 - 2.0 * (xx + yy);
+        r.at(0, 0) = r00; r.at(0, 1) = r01; r.at(0, 2) = r02;
+        r.at(1, 0) = r10; r.at(1, 1) = r11; r.at(1, 2) = r12;
+        r.at(2, 0) = r20; r.at(2, 1) = r21; r.at(2, 2) = r22;
+        return r;
+    }
+
+    // 轴角读出：旋转量 ∈ [0, π]（四元数符号二义性在 w<0 时翻正）。
+    [[nodiscard]] double angle() const noexcept {
+        const Quat q = w < 0.0 ? -(*this) : *this;
+        return 2.0 * std::acos(std::fmin(1.0, std::fmax(-1.0, q.normalized().w)));
+    }
+
+    [[nodiscard]] Vec3 axis() const noexcept {
+        const Quat q = w < 0.0 ? -(*this) : *this;
+        const double s = std::sqrt(std::fmax(0.0, 1.0 - q.w * q.w));
+        if (!(s > 1e-12)) return {0.0, 0.0, 1.0};
+        return {q.x / s, q.y / s, q.z / s};
+    }
+
+    // 球面线性插值。四点注意：(1) 取短弧（dot<0 时翻号）；(2) 近平行时退到 nlerp，
+    // 避免 sin(θ)→0 的除零；(3) t 不受限，可做外插；(4) 结果总是单位四元数。
+    [[nodiscard]] static Quat slerp(const Quat& a, const Quat& b, double t) noexcept {
+        const Quat qa = a.normalized();
+        Quat qb = b.normalized();
+        double d = qa.dot(qb);
+        if (d < 0.0) {
+            qb = -qb;
+            d = -d;
+        }
+        if (d > 0.9995) {
+            return (qa + (qb - qa) * t).normalized();
+        }
+        const double theta = std::acos(std::fmin(1.0, d));
+        const double sin_theta = std::sin(theta);
+        const double wa = std::sin((1.0 - t) * theta) / sin_theta;
+        const double wb = std::sin(t * theta) / sin_theta;
+        return (qa * wa + qb * wb).normalized();
+    }
+
+    [[nodiscard]] static constexpr bool nearly_equal(const Quat& a, const Quat& b,
+                                                     double eps = 1e-9) noexcept {
+        // q 与 -q 表示同一旋转，比较时两种符号都接受。
+        const bool same = std::fabs(a.w - b.w) <= eps && std::fabs(a.x - b.x) <= eps &&
+                          std::fabs(a.y - b.y) <= eps && std::fabs(a.z - b.z) <= eps;
+        const bool flipped = std::fabs(a.w + b.w) <= eps && std::fabs(a.x + b.x) <= eps &&
+                             std::fabs(a.y + b.y) <= eps && std::fabs(a.z + b.z) <= eps;
+        return same || flipped;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/affine3.hpp =====
+// affine3.hpp —— 分离存储的仿射变换 R/t（header-only）
+//
+// 为什么除了 Mat4 还要这个类型：Mat4 把旋转、平移、缩放混在 16 个数里，
+// 做"只改平移、保留旋转"或"只取旋转"时必须先分解。仿射变换把 3×3 旋转与
+// 平移分开存，算逆只需转置（旋转正交时），最常用的 3D 变换路径因此不需要
+// 通用 4×4 求逆（通用求逆见 matrix/linalg.hpp）。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct Affine3 {
+    Mat4 linear;          // 只用左上 3×3（旋转/缩放），平移位必须是 0
+    Vec3 translation{};   // 平移量
+
+    [[nodiscard]] static constexpr Affine3 identity() noexcept { return {}; }
+
+    [[nodiscard]] static Affine3 from_rotation(const Quat& q) noexcept { return {q.to_mat4(), {}}; }
+
+    [[nodiscard]] static Affine3 from_translation(const Vec3& t) noexcept {
+        Affine3 a;
+        a.translation = t;
+        return a;
+    }
+
+    // 从 Mat4 拆出 R/t：平移取第 4 列，线性部分取左上 3×3（缩放会被保留在 linear 里）。
+    [[nodiscard]] static Affine3 from_mat4(const Mat4& m) noexcept {
+        Affine3 a;
+        a.linear = m;
+        a.linear.at(0, 3) = a.linear.at(1, 3) = a.linear.at(2, 3) = 0.0;
+        a.linear.at(3, 0) = a.linear.at(3, 1) = a.linear.at(3, 2) = 0.0;
+        a.linear.at(3, 3) = 1.0;
+        a.translation = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+        return a;
+    }
+
+    [[nodiscard]] Mat4 to_mat4() const noexcept {
+        Mat4 m = linear;
+        m.at(0, 3) = translation.x;
+        m.at(1, 3) = translation.y;
+        m.at(2, 3) = translation.z;
+        m.at(3, 3) = 1.0;
+        return m;
+    }
+
+    // 作用在点上：R·p + t（含线性部分的缩放）。
+    [[nodiscard]] Vec3 apply(const Vec3& p) const noexcept { return linear.transform(p) + translation; }
+
+    // 作用在方向上：只做线性部分，忽略平移。
+    [[nodiscard]] Vec3 apply_vector(const Vec3& v) const noexcept { return linear.transform(v); }
+
+    // 组合：this ∘ rhs 表示"先 rhs 再 this"。
+    [[nodiscard]] Affine3 operator*(const Affine3& rhs) const noexcept {
+        return {linear * rhs.linear, linear.transform(rhs.translation) + translation};
+    }
+
+    // 逆：线性部分是纯旋转（正交）时用转置；否则回退到伴随矩阵求逆。
+    // 退化（行列式 ≈ 0）时返回单位变换——调用方应先用 determinant() 判可用性。
+    [[nodiscard]] Affine3 inverse() const noexcept {
+        const double det = determinant();
+        if (!(std::fabs(det) > 1e-12)) return {};
+        // 3×3 逆 = 伴随矩阵 / det，写回左上角。
+        const double a = linear.at(0, 0), b = linear.at(0, 1), c = linear.at(0, 2);
+        const double d = linear.at(1, 0), e = linear.at(1, 1), f = linear.at(1, 2);
+        const double g = linear.at(2, 0), h = linear.at(2, 1), i = linear.at(2, 2);
+        const double inv = 1.0 / det;
+        Affine3 r;
+        r.linear.at(0, 0) = (e * i - f * h) * inv;
+        r.linear.at(0, 1) = (c * h - b * i) * inv;
+        r.linear.at(0, 2) = (b * f - c * e) * inv;
+        r.linear.at(1, 0) = (f * g - d * i) * inv;
+        r.linear.at(1, 1) = (a * i - c * g) * inv;
+        r.linear.at(1, 2) = (c * d - a * f) * inv;
+        r.linear.at(2, 0) = (d * h - e * g) * inv;
+        r.linear.at(2, 1) = (b * g - a * h) * inv;
+        r.linear.at(2, 2) = (a * e - b * d) * inv;
+        r.translation = r.linear.transform(translation) * -1.0;
+        return r;
+    }
+
+    [[nodiscard]] double determinant() const noexcept {
+        const double a = linear.at(0, 0), b = linear.at(0, 1), c = linear.at(0, 2);
+        const double d = linear.at(1, 0), e = linear.at(1, 1), f = linear.at(1, 2);
+        const double g = linear.at(2, 0), h = linear.at(2, 1), i = linear.at(2, 2);
+        return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    }
+
+    // 纯旋转部分（去掉缩放）：对 3 个列向量做 Gram-Schmidt。
+    // 行列式为负（镜像）时第三列取反，保证返回的是真旋转。
+    [[nodiscard]] Quat rotation() const noexcept {
+        Vec3 c0{linear.at(0, 0), linear.at(1, 0), linear.at(2, 0)};
+        Vec3 c1{linear.at(0, 1), linear.at(1, 1), linear.at(2, 1)};
+        Vec3 c2{linear.at(0, 2), linear.at(1, 2), linear.at(2, 2)};
+        if (!(c0.length() > 1e-12) || !(c1.length() > 1e-12)) return {};
+        c0 = c0.normalized();
+        c1 = (c1 - c0 * c0.dot(c1)).normalized();
+        c2 = cross(c0, c1);
+        Mat4 m;
+        m.at(0, 0) = c0.x; m.at(0, 1) = c1.x; m.at(0, 2) = c2.x;
+        m.at(1, 0) = c0.y; m.at(1, 1) = c1.y; m.at(1, 2) = c2.y;
+        m.at(2, 0) = c0.z; m.at(2, 1) = c1.z; m.at(2, 2) = c2.z;
+        return Quat::from_mat4(m);
+    }
+
+    // 缩放向量（每列模长）；非均匀缩放在 rotation() 里已被丢弃，需要还原就用这里。
+    [[nodiscard]] Vec3 scale() const noexcept {
+        return {Vec3{linear.at(0, 0), linear.at(1, 0), linear.at(2, 0)}.length(),
+                Vec3{linear.at(0, 1), linear.at(1, 1), linear.at(2, 1)}.length(),
+                Vec3{linear.at(0, 2), linear.at(1, 2), linear.at(2, 2)}.length()};
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/dual_quat.hpp =====
+// dual_quat.hpp —— 对偶四元数：刚性变换的插值正确表示（header-only）
+//
+// 为什么需要它：分别对旋转（slerp）与平移（lerp）做插值，得到的是"螺旋线以外"
+// 的错误路径——轴心会漂移。对偶四元数把旋转与平移编码进同一个双四元数，
+// 用 DLB（dual quaternion linear blending）插值，任意 t 的结果都是刚体变换，
+// 且轴心保持不动。终端图表用它做相机/骨骼的平滑过渡。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+struct DualQuat {
+    Quat real{};   // 旋转
+    Quat dual{};   // 平移编码：dual = 0.5·t·real（t 作纯四元数）
+
+    [[nodiscard]] static constexpr DualQuat identity() noexcept { return {}; }
+
+    [[nodiscard]] static DualQuat from_rotation_translation(const Quat& rotation,
+                                                            const Vec3& translation) noexcept {
+        const Quat r = rotation.normalized();
+        const Quat t{0.0, translation.x, translation.y, translation.z};
+        return {r, (t * r) * 0.5};
+    }
+
+    // 组合：this ∘ rhs（先 rhs 再 this），与矩阵乘法同序。
+    [[nodiscard]] DualQuat operator*(const DualQuat& rhs) const noexcept {
+        return {real * rhs.real, real * rhs.dual + dual * rhs.real};
+    }
+
+    // 归一化：实部取单位长度，虚部按其与实部的点积修正（防止数值漂移破坏刚体性）。
+    [[nodiscard]] DualQuat normalized() const noexcept {
+        const double n = real.norm();
+        if (!(n > 0.0)) return {};
+        const double inv = 1.0 / n;
+        Quat r{real.w * inv, real.x * inv, real.y * inv, real.z * inv};
+        Quat d{dual.w * inv, dual.x * inv, dual.y * inv, dual.z * inv};
+        const double dot_rd = r.dot(d);
+        d = d - r * dot_rd;  // 正交化：保证 dual·real = 0
+        return {r, d};
+    }
+
+    [[nodiscard]] Quat rotation() const noexcept { return real.normalized(); }
+
+    // 平移 = 2·dual·conj(real)，取纯四元数的虚部。
+    [[nodiscard]] Vec3 translation() const noexcept {
+        const Quat r = real.normalized();
+        const Quat t = (dual * r.conjugate()) * 2.0;
+        return {t.x, t.y, t.z};
+    }
+
+    [[nodiscard]] Vec3 transform_point(const Vec3& p) const noexcept {
+        return rotation().rotate(p) + translation();
+    }
+
+    [[nodiscard]] Vec3 transform_vector(const Vec3& v) const noexcept { return rotation().rotate(v); }
+
+    // DLB 插值：短弧（real 点积为负时整体取反），退化到 lerp+归一化时仍保持刚体性。
+    [[nodiscard]] static DualQuat blend(const DualQuat& a, const DualQuat& b, double t) noexcept {
+        DualQuat qb = b;
+        double sign = 1.0;
+        if (a.real.dot(b.real) < 0.0) {
+            qb = {-b.real, -b.dual};
+            sign = -1.0;
+        }
+        (void)sign;
+        DualQuat r{a.real + (qb.real - a.real) * t, a.dual + (qb.dual - a.dual) * t};
+        return r.normalized();
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/euler.hpp =====
+// euler.hpp —— 欧拉角 <-> 四元数/矩阵（header-only）
+//
+// 欧拉角只用于**用户输入与显示**（拖动条、DSL 配置、日志），不参与内部组合：
+// 组合走四元数（quat.hpp），因此这里只提供两个方向的转换。
+//
+// 旋转顺序按右手系语义定义：`EulerOrder::XYZ` 表示"先绕 X、再绕 Y、最后绕 Z"，
+// 与 `R = Rz · Ry · Rx` 等价。**角度 -> 四元数**六种顺序都支持（终端图表 3D 视角
+// 只需要 YXZ，其余顺序留给导入外部模型的场景）；**四元数 -> 角度**只有 XYZ / YXZ /
+// ZYX 有解析解，其余三种退回 XYZ 分解并把 `Euler::order` 改成 XYZ（见 to_euler）。
+
+
+
+namespace termchart::math::spatial3d {
+
+enum class EulerOrder {
+    XYZ,  // R = Rz·Ry·Rx
+    XZY,  // R = Ry·Rz·Rx
+    YXZ,  // R = Rz·Rx·Ry（相机常用：先偏航、再俯仰、最后翻滚）
+    YZX,
+    ZXY,
+    ZYX,
+};
+
+struct Euler {
+    double x = 0.0;  // 绕 X（弧度）
+    double y = 0.0;  // 绕 Y
+    double z = 0.0;  // 绕 Z
+    EulerOrder order = EulerOrder::YXZ;
+
+    [[nodiscard]] static constexpr Euler degrees(double xd, double yd, double zd,
+                                                 EulerOrder order_ = EulerOrder::YXZ) noexcept {
+        return {xd * 0.017453292519943295769, yd * 0.017453292519943295769,
+                zd * 0.017453292519943295769, order_};
+    }
+};
+
+namespace detail {
+
+[[nodiscard]] inline Quat axis_quat(double angle, int axis) noexcept {
+    if (!(angle != 0.0)) return {};
+    Vec3 a{0.0, 0.0, 0.0};
+    a[static_cast<std::size_t>(axis)] = 1.0;
+    return Quat::from_axis_angle(a, angle);
+}
+
+}  // namespace detail
+
+// 欧拉角 -> 四元数。顺序由 order 决定"谁先作用"。
+[[nodiscard]] inline Quat to_quat(const Euler& e) noexcept {
+    const Quat qx = detail::axis_quat(e.x, 0);
+    const Quat qy = detail::axis_quat(e.y, 1);
+    const Quat qz = detail::axis_quat(e.z, 2);
+    switch (e.order) {
+        case EulerOrder::XYZ: return qz * qy * qx;
+        case EulerOrder::XZY: return qy * qz * qx;
+        case EulerOrder::YXZ: return qz * qx * qy;
+        case EulerOrder::YZX: return qx * qz * qy;
+        case EulerOrder::ZXY: return qy * qx * qz;
+        case EulerOrder::ZYX: return qx * qy * qz;
+    }
+    return qz * qx * qy;
+}
+
+[[nodiscard]] inline Mat4 to_mat4(const Euler& e) noexcept { return to_quat(e).to_mat4(); }
+
+// 四元数 -> 欧拉角。只有 XYZ / YXZ / ZYX 有解析解（图表视角只需要这三种；
+// 其余顺序见下面的 default 分支）。中间那个角落在 (-π/2, π/2] 主区间内；
+// 万向节附近（|sin(中间角)| 接近 1）两个外侧角不可分离，此时把组合量全部
+// 记在"先作用"的那个角上、另一个置 0，保证往返转换稳定而不是随机挑一组解。
+[[nodiscard]] inline Euler to_euler(const Quat& q_in, EulerOrder order = EulerOrder::YXZ) noexcept {
+    const Quat q = q_in.normalized();
+    const double w = q.w, x = q.x, y = q.y, z = q.z;
+    Euler e;
+    e.order = order;
+    switch (order) {
+        case EulerOrder::YXZ: {
+            // R = Rz·Rx·Ry：中间角是绕 X 的俯仰，R[2][1] = sin(pitch)。
+            const double sinp = 2.0 * (w * x + y * z);
+            e.x = std::asin(std::fmin(1.0, std::fmax(-1.0, sinp)));
+            if (std::fabs(sinp) > 0.999999) {
+                // 俯仰卡在 ±90°：yaw 与 roll 只以 (yaw ± roll) 的组合出现，
+                // 把组合量记在 yaw 上、roll 置 0（R[0][0]/R[0][2] 在 z=0 时即 cos/sin）。
+                const double m02 = 2.0 * (x * z + w * y);
+                const double m00 = 1.0 - 2.0 * (y * y + z * z);
+                e.y = std::atan2(m02, m00);
+                e.z = 0.0;
+            } else {
+                e.y = std::atan2(-2.0 * (x * z - w * y), 1.0 - 2.0 * (x * x + y * y));
+                e.z = std::atan2(-2.0 * (x * y - w * z), 1.0 - 2.0 * (x * x + z * z));
+            }
+            return e;
+        }
+        case EulerOrder::XYZ: {
+            const double siny = 2.0 * (w * y - z * x);
+            e.y = std::asin(std::fmin(1.0, std::fmax(-1.0, siny)));
+            if (std::fabs(siny) > 0.999999) {
+                e.x = 2.0 * std::atan2(x, w);
+                e.z = 0.0;
+            } else {
+                e.x = std::atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y));
+                e.z = std::atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z));
+            }
+            return e;
+        }
+        case EulerOrder::ZYX: {
+            // R = Rx·Ry·Rz：中间角是绕 Y 的俯仰，R[0][2] = sin(pitch)。
+            const double siny = 2.0 * (w * y + x * z);
+            e.y = std::asin(std::fmin(1.0, std::fmax(-1.0, siny)));
+            if (std::fabs(siny) > 0.999999) {
+                // 俯仰卡在 ±90°：yaw 与 roll 只以 (roll ± yaw) 的组合出现，
+                // 把组合量记在 yaw(z) 上、roll(x) 置 0。
+                const double m21 = 2.0 * (y * z + w * x);  // R[2][1]
+                const double m20 = 2.0 * (x * z - w * y);  // R[2][0]
+                e.z = siny >= 0.0 ? std::atan2(m21, -m20) : std::atan2(-m21, m20);
+                e.x = 0.0;
+            } else {
+                // roll(x) 看 -R[1][2]/R[2][2]，yaw(z) 看 -R[0][1]/R[0][0]。
+                e.x = std::atan2(2.0 * (w * x - y * z), 1.0 - 2.0 * (x * x + y * y));
+                e.z = std::atan2(2.0 * (w * z - x * y), 1.0 - 2.0 * (y * y + z * z));
+            }
+            return e;
+        }
+        default:
+            // XZY / YZX / ZXY 没有便宜的解析式。**不**返回"套着错误 order 标签的
+            // XYZ 角度"（那样 to_quat 会给出另一个旋转）；这里直接退回 XYZ 分解，
+            // 并把 order 一起改写成 XYZ，保证 to_quat(to_euler(q, o)) 仍等于 q。
+            // 需要精确的其余顺序请用 to_mat4() + 自己的分解逻辑。
+            return to_euler(q, EulerOrder::XYZ);
+    }
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/shadow_map.hpp =====
+// shadow_map.hpp —— 光空间深度图 + PCF 可见性查询（header-only）
+//
+// 输出仍然是标量场（深度网格）与标量可见性（0..1），不产像素。
+//
+// 深度用投影后的 NDC z：它在透视投影下非线性，但**单调**，做"比大小"足够；
+// 若上层需要线性深度（比如按距离衰减的软阴影），请在 light_view_proj 里改，
+// 本文件不替你二次线性化。
+//
+// 已知取舍：完全落在近平面之后的三角形被整块丢弃（不做裁剪），因为图表场景里
+// 投影体由调用方精确设置，近平面切割是调用方的责任。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct ShadowMap {
+    DepthGrid depth;                  // 光空间深度（越小越近）
+    Mat4 light_view_proj;             // 世界 → 光裁剪空间
+    double bias = 1e-3;               // 自阴影偏移，按 NDC z 单位
+
+    // 世界坐标 → (格坐标, NDC z)。返回 false 表示在光源背后或裁剪体外。
+    [[nodiscard]] bool project(const Vec3& world, Vec2& screen, double& z) const {
+        // Vec4 是 Unit<4,double>，只有 operator[]/data[]，没有 x/y/z/w 命名成员。
+        const Vec4 clip = light_view_proj.transform_vec4(world);
+        if (!(clip[3] > 1e-12)) return false;
+        const double inv_w = 1.0 / clip[3];
+        const double ndc_x = clip[0] * inv_w;
+        const double ndc_y = clip[1] * inv_w;
+        z = clip[2] * inv_w;
+        screen.x = (ndc_x * 0.5 + 0.5) * static_cast<double>(depth.width) - 0.5;
+        screen.y = (0.5 - ndc_y * 0.5) * static_cast<double>(depth.height) - 0.5;
+        return true;
+    }
+
+    // 单点可见性：0 = 完全在阴影里，1 = 完全受光。
+    [[nodiscard]] double visibility(const Vec3& world) const {
+        Vec2 screen;
+        double z = 0.0;
+        if (!project(world, screen, z)) return 1.0;  // 光源背后不产生阴影
+        const int x = static_cast<int>(std::lround(screen.x));
+        const int y = static_cast<int>(std::lround(screen.y));
+        if (!depth.contains(x, y)) return 1.0;
+        return (z - bias <= depth.at(x, y)) ? 1.0 : 0.0;
+    }
+
+    // PCF：radius 格内 (2r+1)² 次比较取平均。radius = 0 退化为单次比较。
+    [[nodiscard]] double pcf_visibility(const Vec3& world, int radius = 1) const {
+        Vec2 screen;
+        double z = 0.0;
+        if (!project(world, screen, z)) return 1.0;
+        const int cx = static_cast<int>(std::lround(screen.x));
+        const int cy = static_cast<int>(std::lround(screen.y));
+        int lit = 0;
+        int total = 0;
+        for (int dy = -radius; dy <= radius; ++dy) {
+            for (int dx = -radius; dx <= radius; ++dx) {
+                const int x = cx + dx;
+                const int y = cy + dy;
+                ++total;
+                if (!depth.contains(x, y)) {
+                    ++lit;  // 图外按受光处理，避免边缘出现一圈硬阴影
+                    continue;
+                }
+                if (z - bias <= depth.at(x, y)) ++lit;
+            }
+        }
+        return total > 0 ? static_cast<double>(lit) / static_cast<double>(total) : 1.0;
+    }
+};
+
+// 从三角形网格生成光空间深度图。
+// indices 为空时按 positions 每三个一组当独立三角形（多边形汤）。
+inline ShadowMap build_shadow_map(const std::vector<Vec3>& positions,
+                                  const std::vector<std::uint32_t>& indices,
+                                  const Mat4& light_view_proj, int width, int height,
+                                  double bias = 1e-3) {
+    ShadowMap map;
+    map.light_view_proj = light_view_proj;
+    map.bias = bias;
+    map.depth.resize(width, height, std::numeric_limits<double>::infinity());
+    if (width <= 0 || height <= 0) return map;
+
+    const std::size_t tri_count =
+        indices.empty() ? positions.size() / 3 : indices.size() / 3;
+    std::vector<Vec3> screen_pos;
+    std::vector<double> screen_z;
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        screen_pos.clear();
+        screen_z.clear();
+        bool valid = true;
+        for (int k = 0; k < 3; ++k) {
+            const std::size_t vi = indices.empty() ? t * 3 + static_cast<std::size_t>(k) : indices[t * 3 + static_cast<std::size_t>(k)];
+            if (vi >= positions.size()) {
+                valid = false;
+                break;
+            }
+            Vec2 s;
+            double z = 0.0;
+            if (!map.project(positions[vi], s, z)) {
+                valid = false;
+                break;
+            }
+            screen_pos.push_back(Vec3{s.x, s.y, 0.0});
+            screen_z.push_back(z);
+        }
+        if (!valid || screen_pos.size() != 3) continue;
+
+        const TriangleSampling sampling =
+            sample_triangle(Vec2{screen_pos[0].x, screen_pos[0].y}, Vec2{screen_pos[1].x, screen_pos[1].y},
+                            Vec2{screen_pos[2].x, screen_pos[2].y}, width, height, true);
+        if (sampling.pixels.empty()) continue;
+        for (std::uint32_t id : sampling.pixels) {
+            const std::size_t base = static_cast<std::size_t>(id) * 3;
+            const double z = sampling.bary[base + 0] * screen_z[0] +
+                             sampling.bary[base + 1] * screen_z[1] +
+                             sampling.bary[base + 2] * screen_z[2];
+            const int x = static_cast<int>(id % static_cast<std::uint32_t>(width));
+            const int y = static_cast<int>(id / static_cast<std::uint32_t>(width));
+            map.depth.write(x, y, z, DepthCompare::less_equal);
+        }
+    }
+    return map;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/transform.hpp =====
+// transform.hpp —— 变换的组合/分解与相机投影构造（header-only）
+//
+// 本文件是"语义层薄壳"：组合/分解、look_at、perspective、auto_fit 都在这里，
+// 底层仍然只调用 Mat4 的成员构造，不重新推导矩阵公式。分解出的平移/旋转/缩放
+// 与 `Affine3`（分离存储）配合使用；需要四元数就直接取 `rotation()`。
+
+
+
+namespace termchart::math::spatial3d {
+
+// 绘制顺序友好的组合：translate(t) · rotate(r) · scale(s)
+// （先缩放、再旋转、最后平移——这是建模软件的通行语义，也是 SRT 的名字来源）。
+[[nodiscard]] inline Mat4 compose(const Vec3& translation, const Quat& rotation, const Vec3& scale) noexcept {
+    return Mat4::translate(translation.x, translation.y, translation.z) * rotation.to_mat4() *
+           Mat4::scale(scale.x, scale.y, scale.z);
+}
+
+struct Decomposed {
+    Vec3 translation{};
+    Quat rotation{};
+    Vec3 scale{1.0, 1.0, 1.0};
+    bool mirrored = false;  // 行列式为负（含镜像），rotation 已按右手旋转修正
+};
+
+// 分解为 T/R/S。假设矩阵是"平移 + 旋转 + 正/负缩放"（不含错切）；含错切时
+// 结果是最接近的 T/R/S（Gram-Schmidt 取正交部分），不报错也不猜测错切量。
+[[nodiscard]] inline Decomposed decompose(const Mat4& m) noexcept {
+    Decomposed d;
+    d.translation = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+    Vec3 c0{m.at(0, 0), m.at(1, 0), m.at(2, 0)};
+    Vec3 c1{m.at(0, 1), m.at(1, 1), m.at(2, 1)};
+    Vec3 c2{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+    d.scale = {c0.length(), c1.length(), c2.length()};
+    // 行列式为负说明有一轴被翻转；把 Z 缩放记成负值，旋转仍是右手系。
+    const double det = c0.dot(cross(c1, c2));
+    if (det < 0.0) {
+        d.mirrored = true;
+        d.scale.z = -d.scale.z;
+        c2 = c2 * -1.0;
+    }
+    Affine3 a;
+    a.linear.at(0, 0) = c0.x; a.linear.at(0, 1) = c1.x; a.linear.at(0, 2) = c2.x;
+    a.linear.at(1, 0) = c0.y; a.linear.at(1, 1) = c1.y; a.linear.at(1, 2) = c2.y;
+    a.linear.at(2, 0) = c0.z; a.linear.at(2, 1) = c1.z; a.linear.at(2, 2) = c2.z;
+    d.rotation = a.rotation();
+    return d;
+}
+
+// 视图矩阵：与 Mat4::look_at 同一实现，这里只是给它一个"语义名"，
+// 便于调用方在读代码时区分"视图矩阵"与"模型矩阵"。
+[[nodiscard]] inline Mat4 view_matrix(const Vec3& eye, const Vec3& center,
+                                      const Vec3& up = {0.0, 1.0, 0.0}) noexcept {
+    return Mat4::look_at(eye, center, up);
+}
+
+// 透视投影：fovy 用**角度**（用户输入层），内部转弧度。
+// 与 mat4.hpp 的自由函数 `perspective(fovy_rad, ...)` 刻意分开命名，避免误传角度。
+[[nodiscard]] inline Mat4 perspective_deg(double fovy_deg, double aspect, double near_plane,
+                                          double far_plane) noexcept {
+    return Mat4::perspective_mutable(fovy_deg * 0.017453292519943295769, aspect, near_plane, far_plane);
+}
+
+// 正交投影：围绕原点、给定半宽半高。
+[[nodiscard]] inline Mat4 ortho_extent(double half_width, double half_height, double near_plane,
+                                       double far_plane) noexcept {
+    return Mat4::ortho(-half_width, half_width, -half_height, half_height, near_plane, far_plane);
+}
+
+// 自动取景：把半径为 radius 的包围球完整放进 fovy/aspect 的视锥，
+// 返回相机到目标的距离。给 `make_camera` 之外的自定义相机用。
+// 注意要同时满足垂直与水平两个方向：横向视场更窄时按横向算。
+[[nodiscard]] inline double fit_distance(double radius, double fovy_deg, double aspect) noexcept {
+    if (!(radius > 0.0)) return 1.0;
+    const double fovy = fovy_deg * 0.017453292519943295769;
+    const double half_v = fovy * 0.5;
+    const double half_h = std::atan(std::tan(half_v) * (aspect > 0.0 ? aspect : 1.0));
+    const double half = std::fmin(half_v, half_h);
+    const double s = std::sin(half > 1e-6 ? half : 1e-6);
+    return radius / (s > 1e-6 ? s : 1e-6);
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/transform_stack.hpp =====
+// transform_stack.hpp —— 变换栈（场景图 push/pop，header-only）
+//
+// 场景图遍历时每进一层乘一个局部矩阵、出层还原——用栈而不是递归传参，
+// 好处是深度优先遍历里只有一条"当前矩阵"，任何时刻取它就是世界矩阵。
+//
+// 语义：`push()` 先把当前矩阵复制压栈（不改变当前），`push(m)` 再左乘 m；
+// `pop()` 出栈恢复。深度上限固定，栈满时 push 变成 no-op（不抛异常）——
+// 图表场景图的深度是个位数，触顶说明写错了调用方，no-op 至少不会崩。
+
+
+
+namespace termchart::math::spatial3d {
+
+class TransformStack {
+public:
+    static constexpr std::size_t kMaxDepth = 32;
+
+    [[nodiscard]] const Mat4& current() const noexcept { return stack_[depth_]; }
+    [[nodiscard]] std::size_t depth() const noexcept { return depth_; }
+    [[nodiscard]] std::size_t capacity() const noexcept { return kMaxDepth; }
+
+    void reset(const Mat4& m = Mat4{}) noexcept {
+        stack_[0] = m;
+        depth_ = 0;
+    }
+
+    // 保存当前矩阵，并左乘 m。
+    void push(const Mat4& m) noexcept {
+        if (depth_ + 1 >= kMaxDepth) return;
+        stack_[depth_ + 1] = stack_[depth_] * m;
+        ++depth_;
+    }
+
+    // 保存当前矩阵但不改变它（只做作用域配对时用）。
+    void push() noexcept { push(Mat4{}); }
+
+    // 回退一层；已在根层时 no-op。
+    void pop() noexcept {
+        if (depth_ > 0) --depth_;
+    }
+
+    [[nodiscard]] Mat4 world() const noexcept { return stack_[depth_]; }
+
+private:
+    std::array<Mat4, kMaxDepth> stack_{};
+    std::size_t depth_ = 0;
+};
+
+// RAII 作用域：构造 push、析构 pop。用于"忘记 pop"的地方（早退/异常路径）。
+class TransformScope {
+public:
+    TransformScope(TransformStack& stack, const Mat4& m) noexcept : stack_(stack) { stack_.push(m); }
+    ~TransformScope() { stack_.pop(); }
+    TransformScope(const TransformScope&) = delete;
+    TransformScope& operator=(const TransformScope&) = delete;
+    TransformScope(TransformScope&&) = delete;
+    TransformScope& operator=(TransformScope&&) = delete;
+
+private:
+    TransformStack& stack_;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial4d/cross4.hpp =====
+// cross4.hpp —— 4D 三重叉积 / 超平面法向（header-only）
+//
+// 4D 里"垂直于三条向量"的那个方向就是三重叉积：n = cross4(a,b,c)，模长等于
+// 三向量张成的平行六面体的 3-体积。它是 4D 超平面法向的唯一来源（hyperplane）、
+// 也是 4D 多胞体面法向与切片方向的原语（polytope4 / slice4）。
+//
+// 两个必须写在契约里的点：
+//   1. 退化判据用 |n| 而不是某个坐标：三向量线性相关时 n 全零，符号毫无意义。
+//   2. 超平面没有方向（n 与 −n 是同一张平面）。要比较两张平面必须先把符号统一，
+//      否则同一组端点换个顺序就得到相反法向，"点在平面上侧还是下侧"会随机翻转。
+
+
+
+namespace termchart::math::spatial4d {
+
+using Vec4 = vec::Vec4;
+
+// 3×3 行列式：4D 叉积的余子式单元。参数是三个"行"，det3(a,b,c) = a·(b×c)。
+[[nodiscard]] inline double det3(const double a[3], const double b[3], const double c[3]) noexcept {
+    return a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) +
+           a[2] * (b[0] * c[1] - b[1] * c[0]);
+}
+
+// 4D 三重叉积：结果同时正交于 a、b、c，方向由右手约定（第 i 分量取 (−1)^i 余子式）。
+// 三向量共面时返回零向量，调用方必须自己判 |n|。
+[[nodiscard]] inline Vec4 cross4(const Vec4& a, const Vec4& b, const Vec4& c) noexcept {
+    Vec4 n{};
+    for (int i = 0; i < 4; ++i) {
+        double m[3][3] = {};
+        int row = 0;
+        for (int k = 0; k < 4; ++k) {
+            if (k == i) continue;
+            const std::size_t kk = static_cast<std::size_t>(k);
+            m[0][row] = a[kk];
+            m[1][row] = b[kk];
+            m[2][row] = c[kk];
+            ++row;
+        }
+        const double sub = det3(m[0], m[1], m[2]);
+        n[static_cast<std::size_t>(i)] = ((i % 2 == 0) ? -sub : sub);
+    }
+    return n;
+}
+
+// 单位法向的符号规范化：首个"非零"分量为正（阈值 1e-12，与退化判据同量级）。
+// 输入应当是已归一化的向量；非单位输入也照常处理（不改模长）。
+[[nodiscard]] inline Vec4 canonical_normal4(const Vec4& unit) noexcept {
+    for (std::size_t i = 0; i < 4; ++i) {
+        if (unit[i] > 1e-12) return unit;
+        if (unit[i] < -1e-12) return Vec4{-unit[0], -unit[1], -unit[2], -unit[3]};
+    }
+    return unit;  // 全零向量（退化），原样返回
+}
+
+// 三条边 → 单位化、符号规范化后的法向。三点共线/共面退化时返回 false。
+[[nodiscard]] inline bool normal4_from_edges(const Vec4& u, const Vec4& v, const Vec4& w,
+                                            Vec4& out) noexcept {
+    const Vec4 n = cross4(u, v, w);
+    const double len = n.length();
+    if (!(len > 1e-12)) return false;
+    out = canonical_normal4(n * (1.0 / len));
+    return true;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/mat5.hpp =====
+// mat5.hpp —— 5×5 齐次矩阵（header-only，行主序，4D 齐次坐标）
+//
+// 约定与 spatial3d/mat4.hpp 一致：矩阵 × 列向量。用 5×5（而非 4×4）容纳 4D
+// 齐次坐标 (x,y,z,w,1)：`transform(p)` 计算 M·(x,y,z,w,1) 并取前四个分量，
+// 平移也落进同一个矩阵（与 mat4 的 w=1 齐次平移同思路）。
+//
+// 4D 旋转与 3D 的本质区别：3D 只有 3 个坐标轴、旋转发生在**轴正交的平面**里
+// （XY/XZ/YZ）；4D 有 4 个轴，任取两轴张成一个旋转平面，共 C(4,2)=6 个：
+//   XY(0,1) XZ(0,2) XW(0,3) YZ(1,2) YW(1,3) ZW(2,3)。
+
+
+
+namespace termchart::math::spatial4d {
+
+using Vec4 = vec::Vec4;
+
+struct Mat5 {
+    double m[25] = {};  // 行主序，初值全 0
+
+    constexpr Mat5() { identity(); }
+
+    constexpr void identity() noexcept {
+        for (int i = 0; i < 25; ++i) {
+            m[i] = (i % 6 == 0) ? 1.0 : 0.0;  // 对角线（index 0,6,12,18,24）
+        }
+    }
+
+    constexpr double& at(int r, int c) noexcept { return m[r * 5 + c]; }
+    constexpr double at(int r, int c) const noexcept { return m[r * 5 + c]; }
+
+    // M · (x,y,z,w,1)，取前 4 行（第 5 行是齐次占位）。
+    constexpr Vec4 transform(const Vec4& p) const noexcept {
+        const double x = p[0], y = p[1], z = p[2], w = p[3];
+        return {m[0] * x + m[1] * y + m[2] * z + m[3] * w + m[4],
+                m[5] * x + m[6] * y + m[7] * z + m[8] * w + m[9],
+                m[10] * x + m[11] * y + m[12] * z + m[13] * w + m[14],
+                m[15] * x + m[16] * y + m[17] * z + m[18] * w + m[19]};
+    }
+
+    // 只看第 5 行的齐次分量（4D 裁剪用）。
+    constexpr double clip_h(const Vec4& p) const noexcept {
+        return m[20] * p[0] + m[21] * p[1] + m[22] * p[2] + m[23] * p[3] + m[24];
+    }
+};
+
+constexpr Mat5 operator*(const Mat5& a, const Mat5& b) noexcept {
+    Mat5 r;
+    for (int i = 0; i < 5; ++i) {
+        for (int j = 0; j < 5; ++j) {
+            double s = 0.0;
+            for (int k = 0; k < 5; ++k) {
+                s += a.at(i, k) * b.at(k, j);
+            }
+            r.at(i, j) = s;
+        }
+    }
+    return r;
+}
+
+// 4D 平移：平移量落在最后一列（行主序下为 m[4]/m[9]/m[14]/m[19]）。
+constexpr Mat5 translate(double tx, double ty, double tz, double tw) noexcept {
+    Mat5 r;
+    r.at(0, 4) = tx;
+    r.at(1, 4) = ty;
+    r.at(2, 4) = tz;
+    r.at(3, 4) = tw;
+    return r;
+}
+
+constexpr Mat5 scale(double sx, double sy, double sz, double sw) noexcept {
+    Mat5 r;
+    r.at(0, 0) = sx;
+    r.at(1, 1) = sy;
+    r.at(2, 2) = sz;
+    r.at(3, 3) = sw;
+    return r;
+}
+
+// 绕 (i,j) 坐标平面的旋转（i,j ∈ {0,1,2,3}，对应 x,y,z,w），符号约定与
+// mat4::rotate_x 一致（plane(1,2) 即 rotate_x）：at(i,i)=c at(i,j)=-s
+// at(j,i)=s at(j,j)=c。正角把第 i 轴转向第 j 轴。
+constexpr Mat5 rotate_plane(int i, int j, double a) noexcept {
+    Mat5 r;
+    const double c = std::cos(a), s = std::sin(a);
+    r.at(i, i) = c;
+    r.at(i, j) = -s;
+    r.at(j, i) = s;
+    r.at(j, j) = c;
+    return r;
+}
+
+// 4D 的 6 个旋转平面（见文件头注释）。rotate_xy(90°) 把 e_x 送到 e_y，余类推。
+constexpr Mat5 rotate_xy(double a) noexcept { return rotate_plane(0, 1, a); }
+constexpr Mat5 rotate_xz(double a) noexcept { return rotate_plane(0, 2, a); }
+constexpr Mat5 rotate_xw(double a) noexcept { return rotate_plane(0, 3, a); }
+constexpr Mat5 rotate_yz(double a) noexcept { return rotate_plane(1, 2, a); }
+constexpr Mat5 rotate_yw(double a) noexcept { return rotate_plane(1, 3, a); }
+constexpr Mat5 rotate_zw(double a) noexcept { return rotate_plane(2, 3, a); }
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/bounds4.hpp =====
+// bounds4.hpp —— 4D 轴对齐包围盒（header-only）
+//
+// 和 3D 的 Bounds 一样是 [min, max] 逐轴夹持，但 4D 多一个常被忽略的坑：
+// 变换后的 AABB 必须用 16 个角点重算，不能只变换 min/max 两个点——旋转会把
+// 原先的极值轴互换，只变换两点会得到一个偏小（甚至空）的盒子。
+
+
+
+namespace termchart::math::spatial4d {
+
+struct Bounds4 {
+    Vec4 min{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity(),
+             std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()};
+    Vec4 max{-std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity(),
+             -std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()};
+
+    [[nodiscard]] bool empty() const noexcept {
+        return !(min[0] <= max[0] && min[1] <= max[1] && min[2] <= max[2] && min[3] <= max[3]);
+    }
+
+    void expand(const Vec4& p) noexcept {
+        for (std::size_t i = 0; i < 4; ++i) {
+            min[i] = std::fmin(min[i], p[i]);
+            max[i] = std::fmax(max[i], p[i]);
+        }
+    }
+
+    void expand(const Bounds4& other) noexcept {
+        if (other.empty()) return;
+        expand(other.min);
+        expand(other.max);
+    }
+
+    [[nodiscard]] Vec4 center() const noexcept {
+        return (min + max) * 0.5;
+    }
+
+    [[nodiscard]] Vec4 size() const noexcept {
+        return max - min;
+    }
+
+    [[nodiscard]] bool contains(const Vec4& p) const noexcept {
+        for (std::size_t i = 0; i < 4; ++i) {
+            if (p[i] < min[i] || p[i] > max[i]) return false;
+        }
+        return true;
+    }
+
+    [[nodiscard]] bool overlaps(const Bounds4& o) const noexcept {
+        if (empty() || o.empty()) return false;
+        for (std::size_t i = 0; i < 4; ++i) {
+            if (max[i] < o.min[i] || o.max[i] < min[i]) return false;
+        }
+        return true;
+    }
+
+    [[nodiscard]] Bounds4 intersection(const Bounds4& o) const noexcept {
+        Bounds4 r;
+        for (std::size_t i = 0; i < 4; ++i) {
+            r.min[i] = std::fmax(min[i], o.min[i]);
+            r.max[i] = std::fmin(max[i], o.max[i]);
+        }
+        return r;
+    }
+
+    // 超体积：4D 的"体积"是 4 维测度，表面积（3-体积）则是 8 个 3D 盒面之和。
+    [[nodiscard]] double hypervolume() const noexcept {
+        if (empty()) return 0.0;
+        const Vec4 s = size();
+        return s[0] * s[1] * s[2] * s[3];
+    }
+
+    [[nodiscard]] double surface_volume() const noexcept {
+        if (empty()) return 0.0;
+        const Vec4 s = size();
+        return 2.0 * (s[1] * s[2] * s[3] + s[0] * s[2] * s[3] + s[0] * s[1] * s[3] + s[0] * s[1] * s[2]);
+    }
+
+    [[nodiscard]] std::array<Vec4, 16> corners() const noexcept {
+        std::array<Vec4, 16> out{};
+        for (int i = 0; i < 16; ++i) {
+            out[static_cast<std::size_t>(i)] =
+                Vec4{((i & 1) != 0) ? max[0] : min[0], ((i & 2) != 0) ? max[1] : min[1],
+                     ((i & 4) != 0) ? max[2] : min[2], ((i & 8) != 0) ? max[3] : min[3]};
+        }
+        return out;
+    }
+
+    // 变换后重算：16 角点逐个变换再夹持（理由见文件头）。
+    [[nodiscard]] Bounds4 transformed(const Mat5& m) const noexcept {
+        Bounds4 out;
+        if (empty()) return out;
+        for (const Vec4& c : corners()) {
+            Vec4 q{};
+            for (int i = 0; i < 4; ++i) {
+                double acc = 0.0;
+                for (int j = 0; j < 4; ++j) acc += m.at(i, j) * c[static_cast<std::size_t>(j)];
+                q[static_cast<std::size_t>(i)] = acc;
+            }
+            out.expand(q);
+        }
+        return out;
+    }
+
+    // 最长轴（用于选择切分平面/分裂轴）。
+    [[nodiscard]] int longest_axis() const noexcept {
+        const Vec4 s = size();
+        int best = 0;
+        for (int i = 1; i < 4; ++i) {
+            if (s[static_cast<std::size_t>(i)] > s[static_cast<std::size_t>(best)]) best = i;
+        }
+        return best;
+    }
+};
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/camera4.hpp =====
+// camera4.hpp —— 4D→3D 透视投影（header-only，"除以 W"的齐次除法）
+//
+// 4D 管线第一阶段的世界→3D：把 4D 相机架在第 4 轴（W）上、看向原点，对 Vec4
+// 做透视除法，产出 spatial3d::Vec3（交给 3D 轨道相机做第二阶段 3D→2D）。
+// spatial3d::Camera 吃 Vec3 出画布坐标，本结构吃 Vec4 出 Vec3——串起来即完整
+// 4D→2D 链。3D 向量语义归 spatial3d，两者同在 L1 math，依赖方向合法。
+
+
+
+namespace termchart::math::spatial4d {
+
+constexpr double kDeg2Rad = 0.017453292519943295769;  // π/180（与 spatial3d 同值）
+
+// 4D→3D 投影结果。xyz 即投影到的 3D 点；w_view 是相机空间深度
+// （distance - w，越大越远），供着色/调试；visible 表示位于相机前方且
+// 不在近裁剪面之内。
+struct Projected4 {
+    spatial3d::Vec3 xyz{};
+    double w_view = 0.0;
+    bool visible = false;
+};
+
+struct Camera4 {
+    double distance = 3.0;  // 4D 相机置于 +W 轴、距原点 distance，看向 -W（朝原点）
+    double focal = 2.0;     // W 向焦距：投影缩放 = focal / w_view（越大视野越窄）
+    double near = 0.1;      // 近裁剪：w_view 的下界（含）以外的点不可见
+
+    // 透视除以 W：先把点移到相机前方深度 w_view = distance - p.w，再按
+    // focal / w_view 缩放 xyz。w_view <= near（相机处、后方或太近）→ 不可见，
+    // 避免除出巨大/负值坐标（与 spatial3d::Camera 的 w<=0 早退同思路）。
+    [[nodiscard]] Projected4 project(const Vec4& p) const noexcept {
+        Projected4 r;
+        const double w_view = distance - p[3];
+        if (!(w_view > near)) {
+            return r;  // NaN 也走这里：!(NaN>near) 为真
+        }
+        const double k = focal / w_view;
+        r.xyz = spatial3d::Vec3{p[0] * k, p[1] * k, p[2] * k};
+        r.w_view = w_view;
+        r.visible = true;
+        return r;
+    }
+};
+
+// 由 W 向垂直视场角推焦距：f = 1 / tan(fov/2)，与 spatial3d 透视的 f 同式。
+// fov_deg 越小视野越窄、焦距越大（放大）；60° → ≈1.732。
+inline double focal_from_fov_deg(double fov_deg) noexcept {
+    return 1.0 / std::tan(fov_deg * kDeg2Rad / 2.0);
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/field4.hpp =====
+// field4.hpp —— 4D 标量场视图（span + 4 维尺寸 + 轴序），header-only
+
+//
+// 刻意分成"视图 / 拥有"两种类型，理由和 media/image 一致：
+//   - Field4 只持 std::span<const double>，可零拷贝指向别人的缓冲区（体数据往往
+//     来自文件映射或解码器，不该被复制一遍），也进得了 constexpr 之外的热路径；
+//   - Field4Values 拥有 std::vector<double>，由 field4_ops 的算子返回。
+//
+// 轴序 axis_order：axis_order[a] 越小表示轴 a 在内存里越靠外（变化越慢），
+// 默认 {0,1,2,3} 就是行主序（轴 3 最快）。strides 由它推出来，所以同一份缓冲区
+// 可以按不同轴序解释，不用重排数据。
+//
+// 物理坐标与索引：index_of(p) = (p − origin) / spacing。sample() 用四线性并**钳制**
+// 到边界（体数据的常规语义：视口外的查询取最近边缘值，而不是 0 或 NaN）。
+
+
+
+namespace termchart::math::spatial4d {
+
+/// 由尺寸与轴序推 strides（轴序值大的轴更快，步长更小）。
+[[nodiscard]] inline std::array<std::size_t, 4> field4_strides(
+    const std::array<std::size_t, 4>& dims, const std::array<int, 4>& axis_order) noexcept {
+    std::array<int, 4> order{0, 1, 2, 3};
+    std::sort(order.begin(), order.end(), [&axis_order](std::size_t a, std::size_t b) {
+        return axis_order[a] > axis_order[b];
+    });
+    std::array<std::size_t, 4> strides{};
+    std::size_t acc = 1;
+    for (int axis : order) {
+        strides[static_cast<std::size_t>(axis)] = acc;
+        acc *= dims[static_cast<std::size_t>(axis)];
+    }
+    return strides;
+}
+
+/// 非拥有视图。
+struct Field4 {
+    std::span<const double> values{};
+    std::array<std::size_t, 4> dims{1, 1, 1, 1};
+    std::array<std::size_t, 4> strides{1, 1, 1, 1};
+    std::array<double, 4> origin{0.0, 0.0, 0.0, 0.0};
+    std::array<double, 4> spacing{1.0, 1.0, 1.0, 1.0};
+    std::array<int, 4> axis_order{0, 1, 2, 3};
+
+    [[nodiscard]] std::size_t size() const noexcept {
+        return dims[0] * dims[1] * dims[2] * dims[3];
+    }
+
+    [[nodiscard]] bool ok() const noexcept {
+        if (size() == 0 || values.size() < size()) return false;
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            if (dims[axis] == 0) return false;
+            if (!(spacing[axis] > 0.0)) return false;
+        }
+        return true;
+    }
+
+    [[nodiscard]] std::size_t index(std::size_t i, std::size_t j, std::size_t k,
+                                    std::size_t l) const noexcept {
+        return i * strides[0] + j * strides[1] + k * strides[2] + l * strides[3];
+    }
+
+    [[nodiscard]] double at(std::size_t i, std::size_t j, std::size_t k,
+                            std::size_t l) const noexcept {
+        return values[index(i, j, k, l)];
+    }
+
+    /// 物理坐标 → 索引空间（不做钳制，调用方需要时自己 clamp）。
+    [[nodiscard]] std::array<double, 4> index_of(const Vec4& p) const noexcept {
+        std::array<double, 4> out{};
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            out[axis] = (p[axis] - origin[axis]) / spacing[axis];
+        }
+        return out;
+    }
+
+    /// 四线性采样，越界钳制到边界。
+    [[nodiscard]] double sample(const Vec4& p) const noexcept {
+        if (!ok()) return 0.0;
+        std::array<std::size_t, 4> i0{};
+        std::array<std::size_t, 4> i1{};
+        std::array<double, 4> t{};
+        const std::array<double, 4> grid = index_of(p);
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            const double last = static_cast<double>(dims[axis] - 1);
+            const double c = std::clamp(grid[axis], 0.0, last);
+            const double base = std::floor(c);
+            i0[axis] = static_cast<std::size_t>(base);
+            i1[axis] = std::min(i0[axis] + 1, dims[axis] - 1);
+            t[axis] = c - base;
+        }
+        double acc = 0.0;
+        for (int corner = 0; corner < 16; ++corner) {
+            const std::size_t i = (corner & 1) ? i1[0] : i0[0];
+            const std::size_t j = (corner & 2) ? i1[1] : i0[1];
+            const std::size_t k = (corner & 4) ? i1[2] : i0[2];
+            const std::size_t l = (corner & 8) ? i1[3] : i0[3];
+            double weight = 1.0;
+            weight *= ((corner & 1) ? t[0] : (1.0 - t[0]));
+            weight *= ((corner & 2) ? t[1] : (1.0 - t[1]));
+            weight *= ((corner & 4) ? t[2] : (1.0 - t[2]));
+            weight *= ((corner & 8) ? t[3] : (1.0 - t[3]));
+            acc += weight * at(i, j, k, l);
+        }
+        return acc;
+    }
+
+    /// 梯度（对物理坐标），中心差分；边界由 sample 的钳制退化为单侧。
+    [[nodiscard]] Vec4 gradient(const Vec4& p) const noexcept {
+        Vec4 out{};
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            Vec4 lo = p;
+            Vec4 hi = p;
+            lo[axis] -= spacing[axis] * 0.5;
+            hi[axis] += spacing[axis] * 0.5;
+            out[axis] = (sample(hi) - sample(lo)) / spacing[axis];
+        }
+        return out;
+    }
+};
+
+[[nodiscard]] inline Field4 make_field4(std::span<const double> values,
+                                        const std::array<std::size_t, 4>& dims,
+                                        const std::array<double, 4>& origin = {},
+                                        const std::array<double, 4>& spacing = {1.0, 1.0, 1.0, 1.0},
+                                        const std::array<int, 4>& axis_order = {0, 1, 2, 3}) {
+    Field4 field;
+    field.values = values;
+    field.dims = dims;
+    field.axis_order = axis_order;
+    field.strides = field4_strides(dims, axis_order);
+    field.origin = origin;
+    field.spacing = spacing;
+    return field;
+}
+
+/// 拥有数据的版本（field4_ops 的返回值）。
+struct Field4Values {
+    std::array<std::size_t, 4> dims{1, 1, 1, 1};
+    std::array<std::size_t, 4> strides{1, 1, 1, 1};
+    std::array<double, 4> origin{0.0, 0.0, 0.0, 0.0};
+    std::array<double, 4> spacing{1.0, 1.0, 1.0, 1.0};
+    std::array<int, 4> axis_order{0, 1, 2, 3};
+    std::vector<double> data;
+
+    [[nodiscard]] bool ok() const noexcept {
+        return data.size() == dims[0] * dims[1] * dims[2] * dims[3];
+    }
+
+    [[nodiscard]] Field4 view() const noexcept {
+        return make_field4(std::span<const double>(data.data(), data.size()), dims, origin,
+                           spacing, axis_order);
+    }
+
+    [[nodiscard]] double& at(std::size_t i, std::size_t j, std::size_t k,
+                             std::size_t l) noexcept {
+        return data[i * strides[0] + j * strides[1] + k * strides[2] + l * strides[3]];
+    }
+
+    [[nodiscard]] double at(std::size_t i, std::size_t j, std::size_t k,
+                            std::size_t l) const noexcept {
+        return data[i * strides[0] + j * strides[1] + k * strides[2] + l * strides[3]];
+    }
+};
+
+[[nodiscard]] inline Field4Values make_field4_values(const std::array<std::size_t, 4>& dims,
+                                                     const std::array<double, 4>& origin = {},
+                                                     const std::array<double, 4>& spacing = {
+                                                         1.0, 1.0, 1.0, 1.0},
+                                                     double fill = 0.0,
+                                                     const std::array<int, 4>& axis_order = {
+                                                         0, 1, 2, 3}) {
+    Field4Values out;
+    out.dims = dims;
+    out.axis_order = axis_order;
+    out.strides = field4_strides(dims, axis_order);
+    out.origin = origin;
+    out.spacing = spacing;
+    out.data.assign(dims[0] * dims[1] * dims[2] * dims[3], fill);
+    return out;
+}
+
+/// 四维向量场视图：四个分量各自是一份标量场视图（同一套网格几何）。
+struct Field4Vector {
+    std::array<Field4, 4> components{};
+
+    [[nodiscard]] bool ok() const noexcept {
+        for (const Field4& component : components) {
+            if (!component.ok()) return false;
+        }
+        return true;
+    }
+
+    [[nodiscard]] Vec4 at(std::size_t i, std::size_t j, std::size_t k,
+                          std::size_t l) const noexcept {
+        Vec4 out{};
+        for (std::size_t c = 0; c < 4; ++c) out[c] = components[c].at(i, j, k, l);
+        return out;
+    }
+
+    [[nodiscard]] Vec4 sample(const Vec4& p) const noexcept {
+        Vec4 out{};
+        for (std::size_t c = 0; c < 4; ++c) out[c] = components[c].sample(p);
+        return out;
+    }
+};
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/field4_ops.hpp =====
+// field4_ops.hpp —— 4D 场的逐点算子、微分算子、沿轴归约与重采样，header-only
+
+//
+// 约定：
+//   - 所有算子都返回**拥有数据**的 Field4Values（或 Field4MultiValues），不就地改输入；
+//     输入是视图，改它等于改调用方的缓冲区，不符合"算子"的语义。
+//   - 网格不匹配（dims 不同）直接返回 ok()==false 的空结果，不猜、不广播。
+//   - 微分全部在**网格索引**上做中心差分，边界退化为单侧；导数值再除以 spacing，
+//     所以结果是对物理坐标的导数（量纲正确）。
+//   - 4D 旋度是 2-形式，有 6 个独立分量，顺序固定为
+//     (01, 02, 03, 12, 13, 23)，即 components[c] = ∂i·v[j] − ∂j·v[i]。
+//   - 重采样保持物理范围不变（origin 与最外端不动），new_dims 只改采样密度。
+
+
+
+namespace termchart::math::spatial4d {
+
+/// 多分量场（向量场 4 分量 / 2-形式 6 分量）的拥有版本。
+struct Field4MultiValues {
+    std::array<std::size_t, 4> dims{1, 1, 1, 1};
+    std::array<std::size_t, 4> strides{1, 1, 1, 1};
+    std::array<double, 4> origin{0.0, 0.0, 0.0, 0.0};
+    std::array<double, 4> spacing{1.0, 1.0, 1.0, 1.0};
+    std::array<int, 4> axis_order{0, 1, 2, 3};
+    std::vector<std::vector<double>> components;
+
+    [[nodiscard]] bool ok() const noexcept {
+        const std::size_t total = dims[0] * dims[1] * dims[2] * dims[3];
+        if (components.empty()) return false;
+        for (const auto& component : components) {
+            if (component.size() != total) return false;
+        }
+        return true;
+    }
+
+    [[nodiscard]] Field4 component(std::size_t c) const noexcept {
+        return make_field4(std::span<const double>(components[c].data(), components[c].size()),
+                           dims, origin, spacing, axis_order);
+    }
+};
+
+/// 4D 旋度分量的轴对顺序，与 curl 的输出顺序一一对应。
+inline constexpr int kCurl4Pair[6][2] = {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}};
+
+enum class Field4Reduce { sum, mean, minimum, maximum };
+
+namespace detail {
+
+[[nodiscard]] inline bool same_lattice(const Field4& a, const Field4& b) noexcept {
+    return a.dims == b.dims && a.ok() && b.ok();
+}
+
+[[nodiscard]] inline Field4Values blank_like(const Field4& prototype) noexcept {
+    return make_field4_values(prototype.dims, prototype.origin, prototype.spacing, 0.0,
+                              prototype.axis_order);
+}
+
+}  // namespace detail
+
+/// 逐点映射。
+template <typename Fn>
+[[nodiscard]] Field4Values field4_map(const Field4& field, Fn&& fn) {
+    Field4Values out = detail::blank_like(field);
+    if (!field.ok()) {
+        out.data.clear();
+        return out;
+    }
+    for (std::size_t i = 0; i < field.dims[0]; ++i) {
+        for (std::size_t j = 0; j < field.dims[1]; ++j) {
+            for (std::size_t k = 0; k < field.dims[2]; ++k) {
+                for (std::size_t l = 0; l < field.dims[3]; ++l) {
+                    out.at(i, j, k, l) = fn(field.at(i, j, k, l));
+                }
+            }
+        }
+    }
+    return out;
+}
+
+/// 逐点二元运算（dims 必须一致）。
+template <typename Fn>
+[[nodiscard]] Field4Values field4_zip(const Field4& a, const Field4& b, Fn&& fn) {
+    if (!detail::same_lattice(a, b)) {
+        Field4Values empty;
+        empty.data.clear();
+        return empty;
+    }
+    Field4Values out = detail::blank_like(a);
+    for (std::size_t i = 0; i < a.dims[0]; ++i) {
+        for (std::size_t j = 0; j < a.dims[1]; ++j) {
+            for (std::size_t k = 0; k < a.dims[2]; ++k) {
+                for (std::size_t l = 0; l < a.dims[3]; ++l) {
+                    out.at(i, j, k, l) = fn(a.at(i, j, k, l), b.at(i, j, k, l));
+                }
+            }
+        }
+    }
+    return out;
+}
+
+[[nodiscard]] inline Field4Values field4_add(const Field4& a, const Field4& b) {
+    return field4_zip(a, b, [](double x, double y) { return x + y; });
+}
+
+[[nodiscard]] inline Field4Values field4_sub(const Field4& a, const Field4& b) {
+    return field4_zip(a, b, [](double x, double y) { return x - y; });
+}
+
+[[nodiscard]] inline Field4Values field4_mul(const Field4& a, const Field4& b) {
+    return field4_zip(a, b, [](double x, double y) { return x * y; });
+}
+
+[[nodiscard]] inline Field4Values field4_scale(const Field4& field, double factor) {
+    return field4_map(field, [factor](double v) { return v * factor; });
+}
+
+[[nodiscard]] inline Field4Values field4_clamp(const Field4& field, double lo, double hi) {
+    return field4_map(field, [lo, hi](double v) { return std::clamp(v, lo, hi); });
+}
+
+/// 沿单个轴归约，结果的该轴尺寸变为 1。
+[[nodiscard]] inline Field4Values field4_reduce_axis(const Field4& field, std::size_t axis,
+                                                    Field4Reduce op = Field4Reduce::mean) {
+    if (!field.ok() || axis > 3) {
+        Field4Values empty;
+        empty.data.clear();
+        return empty;
+    }
+    std::array<std::size_t, 4> dims = field.dims;
+    dims[axis] = 1;
+    Field4Values out = make_field4_values(dims, field.origin, field.spacing, 0.0, field.axis_order);
+    const std::size_t count = field.dims[axis];
+
+    for (std::size_t i = 0; i < dims[0]; ++i) {
+        for (std::size_t j = 0; j < dims[1]; ++j) {
+            for (std::size_t k = 0; k < dims[2]; ++k) {
+                for (std::size_t l = 0; l < dims[3]; ++l) {
+                    std::size_t cursor[4] = {i, j, k, l};
+                    double acc = field.at(cursor[0], cursor[1], cursor[2], cursor[3]);
+                    for (std::size_t t = 1; t < count; ++t) {
+                        cursor[axis] = t;
+                        const double v = field.at(cursor[0], cursor[1], cursor[2], cursor[3]);
+                        switch (op) {
+                            case Field4Reduce::sum:
+                            case Field4Reduce::mean:
+                                acc += v;
+                                break;
+                            case Field4Reduce::minimum:
+                                acc = std::min(acc, v);
+                                break;
+                            case Field4Reduce::maximum:
+                                acc = std::max(acc, v);
+                                break;
+                        }
+                    }
+                    if (op == Field4Reduce::mean) {
+                        acc /= static_cast<double>(count);
+                    }
+                    out.at(i, j, k, l) = acc;
+                }
+            }
+        }
+    }
+    return out;
+}
+
+/// 全网格归约成标量。
+[[nodiscard]] inline double field4_reduce_all(const Field4& field, Field4Reduce op,
+                                             double fallback = 0.0) {
+    if (!field.ok()) return fallback;
+    double acc = field.at(0, 0, 0, 0);
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < field.dims[0]; ++i) {
+        for (std::size_t j = 0; j < field.dims[1]; ++j) {
+            for (std::size_t k = 0; k < field.dims[2]; ++k) {
+                for (std::size_t l = 0; l < field.dims[3]; ++l) {
+                    const double v = field.at(i, j, k, l);
+                    ++count;
+                    switch (op) {
+                        case Field4Reduce::sum:
+                        case Field4Reduce::mean:
+                            acc += v;
+                            break;
+                        case Field4Reduce::minimum:
+                            acc = std::min(acc, v);
+                            break;
+                        case Field4Reduce::maximum:
+                            acc = std::max(acc, v);
+                            break;
+                    }
+                }
+            }
+        }
+    }
+    if (op == Field4Reduce::mean && count > 0) acc /= static_cast<double>(count);
+    return acc;
+}
+
+/// 沿 axis 的偏导（物理坐标量纲），中心差分，边界单侧。
+[[nodiscard]] inline Field4Values field4_derivative_axis(const Field4& field, std::size_t axis) {
+    if (!field.ok() || axis > 3) {
+        Field4Values empty;
+        empty.data.clear();
+        return empty;
+    }
+    Field4Values out = detail::blank_like(field);
+    const std::size_t count = field.dims[axis];
+    for (std::size_t i = 0; i < field.dims[0]; ++i) {
+        for (std::size_t j = 0; j < field.dims[1]; ++j) {
+            for (std::size_t k = 0; k < field.dims[2]; ++k) {
+                for (std::size_t l = 0; l < field.dims[3]; ++l) {
+                    std::size_t cursor[4] = {i, j, k, l};
+                    const std::size_t here = cursor[axis];
+                    const std::size_t lo = here == 0 ? here : here - 1;
+                    const std::size_t hi = here + 1 >= count ? here : here + 1;
+                    cursor[axis] = lo;
+                    const double v_lo = field.at(cursor[0], cursor[1], cursor[2], cursor[3]);
+                    cursor[axis] = hi;
+                    const double v_hi = field.at(cursor[0], cursor[1], cursor[2], cursor[3]);
+                    const double span = static_cast<double>(hi - lo) * field.spacing[axis];
+                    out.at(i, j, k, l) = span > 0.0 ? (v_hi - v_lo) / span : 0.0;
+                }
+            }
+        }
+    }
+    return out;
+}
+
+/// 梯度场（4 个分量，顺序与轴一致）。
+[[nodiscard]] inline Field4MultiValues field4_gradient_field(const Field4& field) {
+    Field4MultiValues out;
+    if (!field.ok()) return out;
+    out.dims = field.dims;
+    out.strides = field.strides;
+    out.origin = field.origin;
+    out.spacing = field.spacing;
+    out.axis_order = field.axis_order;
+    out.components.resize(4);
+    for (std::size_t axis = 0; axis < 4; ++axis) {
+        out.components[axis] = field4_derivative_axis(field, axis).data;
+    }
+    return out;
+}
+
+/// 散度：Σ_a ∂_a v_a。
+[[nodiscard]] inline Field4Values field4_divergence(const Field4Vector& field) {
+    if (!field.ok()) {
+        Field4Values empty;
+        empty.data.clear();
+        return empty;
+    }
+    Field4Values out = detail::blank_like(field.components[0]);
+    for (std::size_t axis = 0; axis < 4; ++axis) {
+        const Field4Values derivative = field4_derivative_axis(field.components[axis], axis);
+        for (std::size_t t = 0; t < out.data.size(); ++t) out.data[t] += derivative.data[t];
+    }
+    return out;
+}
+
+/// 旋度：4D 里是 2-形式，6 个分量，顺序见 kCurl4Pair。
+[[nodiscard]] inline Field4MultiValues field4_curl(const Field4Vector& field) {
+    Field4MultiValues out;
+    if (!field.ok()) return out;
+    const Field4& first = field.components[0];
+    out.dims = first.dims;
+    out.strides = first.strides;
+    out.origin = first.origin;
+    out.spacing = first.spacing;
+    out.axis_order = first.axis_order;
+    out.components.resize(6);
+    for (int pair = 0; pair < 6; ++pair) {
+        const std::size_t i = static_cast<std::size_t>(kCurl4Pair[pair][0]);
+        const std::size_t j = static_cast<std::size_t>(kCurl4Pair[pair][1]);
+        const Field4Values di = field4_derivative_axis(field.components[j], i);
+        const Field4Values dj = field4_derivative_axis(field.components[i], j);
+        out.components[static_cast<std::size_t>(pair)].resize(di.data.size());
+        for (std::size_t t = 0; t < di.data.size(); ++t) {
+            out.components[static_cast<std::size_t>(pair)][t] = di.data[t] - dj.data[t];
+        }
+    }
+    return out;
+}
+
+/// 沿 axis 的二阶偏导（物理坐标量纲），用**二阶差分**直接算。
+/// 刻意不写成"对一阶导数场再求一次导"：那样边界上一阶导是单侧的，再差分一次
+/// 会在次边界节点上引入 O(h) 误差（对二次场 f=Σx² 会看到 1.5 而不是 2）。
+[[nodiscard]] inline Field4Values field4_second_derivative_axis(const Field4& field,
+                                                              std::size_t axis) {
+    if (!field.ok() || axis > 3) {
+        Field4Values empty;
+        empty.data.clear();
+        return empty;
+    }
+    Field4Values out = detail::blank_like(field);
+    const std::size_t count = field.dims[axis];
+    if (count < 3) return out;  // 少于 3 个采样点没有二阶差分
+    const double h2 = field.spacing[axis] * field.spacing[axis];
+    for (std::size_t i = 0; i < field.dims[0]; ++i) {
+        for (std::size_t j = 0; j < field.dims[1]; ++j) {
+            for (std::size_t k = 0; k < field.dims[2]; ++k) {
+                for (std::size_t l = 0; l < field.dims[3]; ++l) {
+                    std::size_t cursor[4] = {i, j, k, l};
+                    const std::size_t here = cursor[axis];
+                    std::size_t a = here;
+                    std::size_t b = here;
+                    std::size_t c = here;
+                    if (here == 0) {
+                        a = 0;
+                        b = 1;
+                        c = 2;
+                    } else if (here + 1 >= count) {
+                        a = count - 3;
+                        b = count - 2;
+                        c = count - 1;
+                    } else {
+                        a = here - 1;
+                        b = here;
+                        c = here + 1;
+                    }
+                    cursor[axis] = a;
+                    const double va = field.at(cursor[0], cursor[1], cursor[2], cursor[3]);
+                    cursor[axis] = b;
+                    const double vb = field.at(cursor[0], cursor[1], cursor[2], cursor[3]);
+                    cursor[axis] = c;
+                    const double vc = field.at(cursor[0], cursor[1], cursor[2], cursor[3]);
+                    out.at(i, j, k, l) = (va - 2.0 * vb + vc) / h2;
+                }
+            }
+        }
+    }
+    return out;
+}
+
+/// 拉普拉斯：Σ_a ∂²/∂x_a²。（对常值/线性场恒为 0，对 Σx² 恒为 8，是最好用的自检式子。）
+[[nodiscard]] inline Field4Values field4_laplacian(const Field4& field) {
+    if (!field.ok()) {
+        Field4Values empty;
+        empty.data.clear();
+        return empty;
+    }
+    Field4Values out = detail::blank_like(field);
+    for (std::size_t axis = 0; axis < 4; ++axis) {
+        const Field4Values second = field4_second_derivative_axis(field, axis);
+        for (std::size_t t = 0; t < out.data.size(); ++t) out.data[t] += second.data[t];
+    }
+    return out;
+}
+
+/// 重采样到新的采样密度（物理范围不变），四线性取值。
+[[nodiscard]] inline Field4Values field4_resample(const Field4& field,
+                                                 const std::array<std::size_t, 4>& new_dims) {
+    if (!field.ok()) {
+        Field4Values empty;
+        empty.data.clear();
+        return empty;
+    }
+    std::array<double, 4> spacing = field.spacing;
+    for (std::size_t axis = 0; axis < 4; ++axis) {
+        if (new_dims[axis] < 2 || field.dims[axis] < 2) continue;
+        const double extent = static_cast<double>(field.dims[axis] - 1) * field.spacing[axis];
+        spacing[axis] = extent / static_cast<double>(new_dims[axis] - 1);
+    }
+    Field4Values out =
+        make_field4_values(new_dims, field.origin, spacing, 0.0, field.axis_order);
+    for (std::size_t i = 0; i < new_dims[0]; ++i) {
+        for (std::size_t j = 0; j < new_dims[1]; ++j) {
+            for (std::size_t k = 0; k < new_dims[2]; ++k) {
+                for (std::size_t l = 0; l < new_dims[3]; ++l) {
+                    Vec4 p{};
+                    const std::size_t cursor[4] = {i, j, k, l};
+                    for (std::size_t axis = 0; axis < 4; ++axis) {
+                        p[axis] = field.origin[axis] +
+                                  static_cast<double>(cursor[axis]) * spacing[axis];
+                    }
+                    out.at(i, j, k, l) = field.sample(p);
+                }
+            }
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/hopf.hpp =====
+// hopf.hpp —— Hopf 纤维化 S³ → S²，header-only
+
+//
+// 把 S³ ⊂ R⁴ 写成两个复数 (z1, z2)，z1 = x + iy、z2 = z + iw，Hopf 映射取
+//   h(p) = ( 2·Re(z1·conj z2), 2·Im(z1·conj z2), |z1|² − |z2|² ) ∈ S²
+// 展开成实坐标就是 (2(xz+yw), 2(yz−xw), x²+y²−z²−w²)。
+//
+// 纤维 = S¹：整体左乘 e^{iθ} 同时旋转 (x,y) 与 (z,w) 两个平面，h 不变——这正好是
+// 4D 里"等斜旋转"的一个特例，也是 4D 可视化里最常用的那根旋钮。
+//
+// 逆映射（给 S² 点 + 纤维相位回 S³）：取 ρ1 = sqrt((1+c)/2)，z1 = ρ1，
+// z2 = (a − ib)/(2ρ1)，再整体乘 e^{iθ/2}？不——用 (z1,z2) → (e^{iθ}z1, e^{iθ}z2)
+// 就行，θ 就是纤维参数，直接对应上面那对平面旋转。
+//
+// 退化：base 不是单位向量时先归一化；base = (0,0,-1) 时 ρ1 = 0 会除零，
+// 此时取极点 (0,0,0,1)（纤维退化成一个点，相位无意义，返回定值）。
+
+
+
+namespace termchart::math::spatial4d {
+
+using Vec3s = vec::Unit<3, double>;
+
+/// S³ → S²。输入会被归一化（不是单位向量也能用）。
+[[nodiscard]] inline Vec3s hopf_map(const Vec4& p) noexcept {
+    const double len = p.length();
+    if (!(len > 1e-12)) return Vec3s{0.0, 0.0, 1.0};
+    const double x = p[0] / len, y = p[1] / len, z = p[2] / len, w = p[3] / len;
+    return Vec3s{2.0 * (x * z + y * w), 2.0 * (y * z - x * w),
+                 x * x + y * y - z * z - w * w};
+}
+
+/// 沿纤维旋转（两个平面同角），h 保持不变。
+[[nodiscard]] inline Vec4 hopf_rotate(const Vec4& p, double phase) noexcept {
+    const double c = std::cos(phase);
+    const double s = std::sin(phase);
+    return Vec4{p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2] * c - p[3] * s,
+                p[2] * s + p[3] * c};
+}
+
+/// 给定 S² 上的基点与纤维相位，取 S³ 上对应点。
+[[nodiscard]] inline Vec4 hopf_fiber(Vec3s base, double phase) noexcept {
+    const double len = base.length();
+    if (!(len > 1e-12)) base = Vec3s{0.0, 0.0, 1.0};
+    else base = base / len;
+
+    const double a = base[0], b = base[1], c = base[2];
+    const double rho1 = std::sqrt(std::max(0.0, 0.5 * (1.0 + c)));
+    if (!(rho1 > 1e-12)) return Vec4{0.0, 0.0, 0.0, 1.0};  // c = -1：纤维退化
+    // z1 = rho1（实数），z2 = (a − ib)/(2·rho1)
+    const Vec4 point{rho1, 0.0, a / (2.0 * rho1), -b / (2.0 * rho1)};
+    return hopf_rotate(point, phase);
+}
+
+/// 纤维角：S³ 上一点在其纤维上的相位（0 表示落在 hopf_fiber 的基准截面上）。
+[[nodiscard]] inline double hopf_phase(const Vec4& p) noexcept {
+    // 基准截面取 y = 0（z1 为实数）；相位 = atan2(y, x)
+    return std::atan2(p[1], p[0]);
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/hyperplane.hpp =====
+// hyperplane.hpp —— 4D 超平面（3 维仿射子空间）（header-only）
+//
+// 4D 里的"平面"是 3 维超平面，由 单位法向量 + 偏移量 描述：n·p = offset。
+// 四点确定一个超平面，法向量是三条边向量的 4D 叉积（3×3 余子式展开）。
+// 退化判据必须用 |n| 而不是行列式符号：四点共面时叉积的模趋零，符号毫无意义。
+
+
+
+namespace termchart::math::spatial4d {
+
+struct Hyperplane4 {
+    Vec4 normal{0.0, 0.0, 0.0, 1.0};  // 单位法向量
+    double offset = 0.0;              // n·p = offset
+};
+
+[[nodiscard]] inline Hyperplane4 hyperplane_from_point_normal(const Vec4& p, const Vec4& n) noexcept {
+    Hyperplane4 out;
+    const double len = n.length();
+    if (!(len > 1e-12)) return out;
+    out.normal = n * (1.0 / len);
+    out.offset = out.normal[0] * p[0] + out.normal[1] * p[1] + out.normal[2] * p[2] + out.normal[3] * p[3];
+    return out;
+}
+
+// 过四点的超平面：三条独立边做 4D 叉积得法向，再按 |a−origin| 定偏移。
+// 法向的取反约定（首个非零分量为正）在 cross4.hpp 的 canonical_normal4 里统一，
+// 保证同一张平面换点顺序后 (n, offset) 不变。
+[[nodiscard]] inline bool hyperplane_from_points(const Vec4& a, const Vec4& b, const Vec4& c,
+                                                const Vec4& d, Hyperplane4& out) noexcept {
+    Vec4 unit{};
+    if (!normal4_from_edges(b - a, c - a, d - a, unit)) return false;  // 四点共面/退化
+    out.normal = unit;
+    out.offset = out.normal[0] * a[0] + out.normal[1] * a[1] + out.normal[2] * a[2] + out.normal[3] * a[3];
+    return true;
+}
+
+[[nodiscard]] inline double hyperplane_signed_distance(const Hyperplane4& h, const Vec4& p) noexcept {
+    double acc = -h.offset;
+    for (std::size_t i = 0; i < 4; ++i) acc += h.normal[i] * p[i];
+    return acc;
+}
+
+// 到超平面的最近点：p − d·n（n 已单位化，所以 d 就是距离）。
+[[nodiscard]] inline Vec4 hyperplane_project(const Hyperplane4& h, const Vec4& p) noexcept {
+    const double d = hyperplane_signed_distance(h, p);
+    return Vec4{p[0] - d * h.normal[0], p[1] - d * h.normal[1], p[2] - d * h.normal[2],
+                p[3] - d * h.normal[3]};
+}
+
+// 线段与超平面的交点参数 t ∈ [0,1]；两端同侧返回 false（不相交）。
+[[nodiscard]] inline bool hyperplane_intersect_segment(const Hyperplane4& h, const Vec4& a, const Vec4& b,
+                                                     double& t) noexcept {
+    const double da = hyperplane_signed_distance(h, a);
+    const double db = hyperplane_signed_distance(h, b);
+    if ((da > 0.0 && db > 0.0) || (da < 0.0 && db < 0.0)) return false;
+    const double denom = da - db;
+    t = (std::fabs(denom) > 1e-300) ? da / denom : 0.0;
+    return t >= 0.0 && t <= 1.0;
+}
+
+// 超平面内的正交归一基（3 个向量）：用 Gram-Schmidt 把标准基投影下去。
+// 4D 里画截面/做 3D 化都要它。
+[[nodiscard]] inline int hyperplane_basis(const Hyperplane4& h, Vec4 basis[3]) noexcept {
+    int found = 0;
+    for (int k = 0; k < 4 && found < 3; ++k) {
+        Vec4 v{};
+        v[static_cast<std::size_t>(k)] = 1.0;
+        // 去掉法向分量
+        const double dn = v[0] * h.normal[0] + v[1] * h.normal[1] + v[2] * h.normal[2] + v[3] * h.normal[3];
+        v = v - h.normal * dn;
+        for (int f = 0; f < found; ++f) v = v - basis[f] * basis[f].dot(v);
+        const double len = v.length();
+        if (!(len > 1e-6)) continue;
+        basis[found] = v * (1.0 / len);
+        ++found;
+    }
+    return found;
+}
+
+// 凸多胞体（点集 + 面）被半空间 n·p ≤ offset 裁剪后的点集。
+// 只裁点集（不重建面），够 slice / 体素化用。
+[[nodiscard]] inline std::vector<Vec4> hyperplane_clip_points(const Hyperplane4& h,
+                                                             const std::vector<Vec4>& points) noexcept {
+    std::vector<Vec4> out;
+    out.reserve(points.size());
+    for (const Vec4& p : points) {
+        if (hyperplane_signed_distance(h, p) <= 0.0) out.push_back(p);
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/marching4.hpp =====
+// marching4.hpp —— 4D 等值面提取（逐 4-单形，输出 4D 三角网格），header-only
+
+//
+// 4D 标量场 f 的等值面 {f = iso} 是**三维**流形，嵌在 R⁴ 里，所以输出顶点是 Vec4、
+// 面是三角形。做法是 3D 里 marching tetrahedra 的直译：
+//   1. 每个超立方体单元按 Kuhn 分解切成 24 个 5-cell（4! = 24 种坐标递增顺序）；
+//   2. 单个 5-cell 与超平面相交只有两种拓扑：1/4 分（切出一个四面体）与 2/3 分
+//      （切出三角棱柱，再拆成 3 个四面体）；
+//   3. 四面体拆成 4 个三角形。
+//
+// 交叉点按边线性插值，因此对**线性场**等值面是精确的（顶点值都精确落在 iso 上）。
+// 相邻单元共享的交叉点会被重复输出（同 marching cubes 的朴素做法）：本文档层面
+// 不焊接，需要时自行按坐标合并或交给 mesh 层。
+//
+// 朝向说明：4D 里三角形没有"内蕴法向"（法向是 1-余向量 ∇f，而三角形的两个切向量
+// 只能把它确定到相差一个符号），所以没有"逆时针"可对齐；这里只保证**同一个 5-cell
+// 内部用同一套绕序**，让相邻三角形的共享边方向相反（可焊接、可做半边结构）。
+// 要按 ∇f 统一朝向的调用方请自行比较 ∇f 与叉积再决定是否交换两个顶点。
+
+
+
+namespace termchart::math::spatial4d {
+
+struct Mesh4 {
+    std::vector<Vec4> vertices;
+    std::vector<std::uint32_t> indices;  // 每 3 个一组
+
+    [[nodiscard]] std::size_t triangle_count() const noexcept { return indices.size() / 3; }
+};
+
+namespace detail {
+
+constexpr std::uint32_t kNoVertex = 0xFFFFFFFFu;
+
+/// 四面体的 4 个表面，全部用同一套绕序（见文件头朝向说明）。
+inline void emit_tet(Mesh4& mesh, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                     std::uint32_t d) {
+    const std::uint32_t faces[4][3] = {{a, c, b}, {a, b, d}, {b, c, d}, {a, d, c}};
+    for (const auto& face : faces) {
+        mesh.indices.push_back(face[0]);
+        mesh.indices.push_back(face[1]);
+        mesh.indices.push_back(face[2]);
+    }
+}
+
+/// 收尾：丢掉零面积三角形，再把不再被引用的顶点压掉。
+/// 等值面**正好穿过格点**时，同一个格点在多条边上的插值结果会重合（t = 0 或 1），
+/// 该 5-cell 里就会冒出面积严格为 0 的三角形——对下游（焊接/半边/法向）都是垃圾。
+inline void finalize_mesh(Mesh4& mesh) {
+    std::vector<std::uint32_t> kept;
+    kept.reserve(mesh.indices.size());
+    for (std::size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+        const Vec4& pa = mesh.vertices[mesh.indices[t]];
+        const Vec4& pb = mesh.vertices[mesh.indices[t + 1]];
+        const Vec4& pc = mesh.vertices[mesh.indices[t + 2]];
+        const Vec4 ab = pb - pa;
+        const Vec4 ac = pc - pa;
+        const double ab2 = ab.dot(ab);
+        const double ac2 = ac.dot(ac);
+        const double scale = ab2 * ac2;
+        const double gram = scale - ab.dot(ac) * ab.dot(ac);
+        // gram / scale = sin²θ，只按相对量判退化，避免尺度影响
+        if (!(scale > 0.0) || gram <= 1e-20 * scale) continue;
+        kept.push_back(mesh.indices[t]);
+        kept.push_back(mesh.indices[t + 1]);
+        kept.push_back(mesh.indices[t + 2]);
+    }
+    if (kept.size() == mesh.indices.size()) return;
+    mesh.indices.swap(kept);
+
+    std::vector<std::uint32_t> remap(mesh.vertices.size(), kNoVertex);
+    for (std::uint32_t index : mesh.indices) remap[index] = 0;
+    std::vector<Vec4> vertices;
+    vertices.reserve(mesh.indices.size());
+    for (std::size_t i = 0; i < mesh.vertices.size(); ++i) {
+        if (remap[i] == kNoVertex) continue;
+        remap[i] = static_cast<std::uint32_t>(vertices.size());
+        vertices.push_back(mesh.vertices[i]);
+    }
+    for (std::uint32_t& index : mesh.indices) index = remap[index];
+    mesh.vertices.swap(vertices);
+}
+
+}  // namespace detail
+
+/// 提取 {f = iso}。网格不足（任一维 < 2）时返回空网格。
+[[nodiscard]] inline Mesh4 marching4(const Field4& field, double iso) {
+    Mesh4 mesh;
+    if (!field.ok()) return mesh;
+    for (std::size_t axis = 0; axis < 4; ++axis) {
+        if (field.dims[axis] < 2) return mesh;
+    }
+
+    // Kuhn 分解的 24 种坐标递增顺序
+    std::array<std::array<int, 4>, 24> orders{};
+    std::size_t order_count = 0;
+    std::array<int, 4> perm{0, 1, 2, 3};
+    do {
+        orders[order_count++] = perm;
+    } while (std::next_permutation(perm.begin(), perm.end()));
+
+    // 5-cell 的 5 个角点（用 bitmask 表示相对偏移），由 permutation 现场生成
+    auto corner_position = [&field](std::size_t i, std::size_t j, std::size_t k, std::size_t l,
+                                    int mask) noexcept {
+        const std::size_t base[4] = {i, j, k, l};
+        Vec4 p{};
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            const double offset = static_cast<double>(base[axis] + ((mask >> axis) & 1));
+            p[axis] = field.origin[axis] + offset * field.spacing[axis];
+        }
+        return p;
+    };
+
+    // 边上插值出交叉点，返回新顶点索引
+    auto push_crossing = [&](double value_a, double value_b, const Vec4& pa,
+                             const Vec4& pb) -> std::uint32_t {
+        const double denominator = value_b - value_a;
+        double t = std::abs(denominator) > 0.0 ? (iso - value_a) / denominator : 0.5;
+        t = std::clamp(t, 0.0, 1.0);
+        const std::uint32_t index = static_cast<std::uint32_t>(mesh.vertices.size());
+        mesh.vertices.push_back(pa + (pb - pa) * t);
+        return index;
+    };
+
+    for (std::size_t i = 0; i + 1 < field.dims[0]; ++i) {
+        for (std::size_t j = 0; j + 1 < field.dims[1]; ++j) {
+            for (std::size_t k = 0; k + 1 < field.dims[2]; ++k) {
+                for (std::size_t l = 0; l + 1 < field.dims[3]; ++l) {
+                    // 16 个角点的值与位置（位置按需算，值先取）
+                    std::array<double, 16> value{};
+                    std::array<Vec4, 16> position{};
+                    bool any_inside = false;
+                    bool any_outside = false;
+                    for (int mask = 0; mask < 16; ++mask) {
+                        value[static_cast<std::size_t>(mask)] = field.at(
+                            i + static_cast<std::size_t>(mask & 1),
+                            j + static_cast<std::size_t>((mask >> 1) & 1),
+                            k + static_cast<std::size_t>((mask >> 2) & 1),
+                            l + static_cast<std::size_t>((mask >> 3) & 1));
+                        position[static_cast<std::size_t>(mask)] =
+                            corner_position(i, j, k, l, mask);
+                        if (value[static_cast<std::size_t>(mask)] < iso) any_inside = true;
+                        else any_outside = true;
+                    }
+                    if (!any_inside || !any_outside) continue;  // 整个单元在等值面一侧
+
+                    for (std::size_t o = 0; o < order_count; ++o) {
+                        // 5-cell：从 0 号角点出发按 orders[o] 逐个坐标递增
+                        std::array<int, 5> cell{};
+                        cell[0] = 0;
+                        int cursor = 0;
+                        for (int step = 0; step < 4; ++step) {
+                            cursor |= 1 << orders[o][static_cast<std::size_t>(step)];
+                            cell[static_cast<std::size_t>(step + 1)] = cursor;
+                        }
+                        int inside[5] = {0, 0, 0, 0, 0};
+                        int outside[5] = {0, 0, 0, 0, 0};
+                        int inside_count = 0;
+                        int outside_count = 0;
+                        for (int c = 0; c < 5; ++c) {
+                            if (value[static_cast<std::size_t>(cell[static_cast<std::size_t>(c)])] < iso) {
+                                inside[inside_count++] = cell[static_cast<std::size_t>(c)];
+                            } else {
+                                outside[outside_count++] = cell[static_cast<std::size_t>(c)];
+                            }
+                        }
+                        if (inside_count == 0 || outside_count == 0) continue;
+
+                        if (inside_count == 1 || outside_count == 1) {
+                            // 1/4 分：孤立顶点与其余 4 个顶点的连线都穿过等值面
+                            const int lone = inside_count == 1 ? inside[0] : outside[0];
+                            const int* others = inside_count == 1 ? outside : inside;
+                            std::uint32_t tet[4]{};
+                            for (int s = 0; s < 4; ++s) {
+                                const std::size_t other = static_cast<std::size_t>(others[s]);
+                                tet[static_cast<std::size_t>(s)] = push_crossing(
+                                    value[static_cast<std::size_t>(lone)], value[other],
+                                    position[static_cast<std::size_t>(lone)], position[other]);
+                            }
+                            detail::emit_tet(mesh, tet[0], tet[1], tet[2], tet[3]);
+                        } else {
+                            // 2/3 分：三角棱柱 → 3 个四面体
+                            std::uint32_t low[3]{};
+                            std::uint32_t high[3]{};
+                            const std::size_t side_a = static_cast<std::size_t>(
+                                inside_count == 2 ? inside[0] : outside[0]);
+                            const std::size_t side_b = static_cast<std::size_t>(
+                                inside_count == 2 ? inside[1] : outside[1]);
+                            for (int s = 0; s < 3; ++s) {
+                                const std::size_t other = static_cast<std::size_t>(
+                                    inside_count == 2 ? outside[s] : inside[s]);
+                                low[static_cast<std::size_t>(s)] =
+                                    push_crossing(value[side_a], value[other],
+                                                  position[side_a], position[other]);
+                                high[static_cast<std::size_t>(s)] =
+                                    push_crossing(value[side_b], value[other],
+                                                  position[side_b], position[other]);
+                            }
+                            // 棱柱的"阶梯"三角化（对任意三角棱柱都成立）
+                            detail::emit_tet(mesh, low[0], low[1], low[2], high[0]);
+                            detail::emit_tet(mesh, low[1], low[2], high[0], high[1]);
+                            detail::emit_tet(mesh, low[2], high[0], high[1], high[2]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    detail::finalize_mesh(mesh);
+    return mesh;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/polytope4.hpp =====
+// polytope4.hpp —— 4D 正多胞体线框生成（header-only）
+//
+// chart/spatial4d/wire.hpp 要的是「顶点表 + 边表」，此前没有任何库内生成器：
+// 超立方体的 16 顶点 / 32 边是在 examples/74、examples/75 与 gui_win32 demo 里
+// 各手写一遍的。这里把几何收进 math 层，示例与 GUI 只消费。
+//
+// 四个正多胞体（都按"所有边长 = edge_length"输出，具体尺度由参数定，默认 2.0）：
+//   4-cube   {4,3,3}  tesseract4  16 顶点 / 32 边（4-正则）
+//   4-simplex{3,3,3}  simplex4     5 顶点 / 10 边（5-cell，完全图）
+//   16-cell  {3,3,4}  cell16_4     8 顶点 / 24 边（6-正则，超八面体）
+//   24-cell  {3,4,3}  cell24_4    24 顶点 / 96 边（8-正则，唯一自对偶）
+//
+// 只产线框，不产面/胞：终端线框渲染只用边，面级数据（4D 光栅化所需）等真有消费者再加。
+
+
+
+namespace termchart::math::spatial4d {
+
+using Vec4 = vec::Vec4;
+
+// 一条边 = 顶点索引对（first < second）。与 chart::spatial4d::Edge 完全同型，
+// 因此可以直接喂 wire4d(verts, edges, ...) 而不需要转换。
+using Edge4 = std::pair<std::uint32_t, std::uint32_t>;
+
+struct Polytope4 {
+    std::vector<Vec4> vertices;
+    std::vector<Edge4> edges;
+
+    [[nodiscard]] std::size_t vertex_count() const noexcept { return vertices.size(); }
+    [[nodiscard]] std::size_t edge_count() const noexcept { return edges.size(); }
+
+    // 每个顶点的度数。正多胞体应当全部相等（4-正则/6-正则/…），
+    // 这是"边表生成对不对"最便宜的自检，测试也用它。
+    [[nodiscard]] std::vector<std::uint32_t> degrees() const {
+        std::vector<std::uint32_t> out(vertices.size(), 0);
+        for (const Edge4& e : edges) {
+            if (e.first < out.size()) ++out[e.first];
+            if (e.second < out.size()) ++out[e.second];
+        }
+        return out;
+    }
+};
+
+namespace detail {
+
+// 统一出口：按 raw_edge_length 把原始坐标缩放到 edge_length，再枚举索引对跑邻接判据。
+// 邻接判据一律作用在**原始坐标**上（整数/√2 尺度），避免缩放后的浮点比较。
+template <typename Adjacent>
+Polytope4 build_polytope4(const std::vector<Vec4>& raw, double raw_edge_length, double edge_length,
+                          const Adjacent& adjacent) {
+    Polytope4 out;
+    const double s = (raw_edge_length > 1e-12) ? edge_length / raw_edge_length : 1.0;
+    out.vertices.reserve(raw.size());
+    for (const Vec4& v : raw) {
+        out.vertices.push_back(Vec4{v[0] * s, v[1] * s, v[2] * s, v[3] * s});
+    }
+    const auto n = static_cast<std::uint32_t>(raw.size());
+    for (std::uint32_t i = 0; i < n; ++i) {
+        for (std::uint32_t j = i + 1; j < n; ++j) {
+            if (adjacent(i, j)) out.edges.emplace_back(i, j);
+        }
+    }
+    return out;
+}
+
+}  // namespace detail
+
+// 超立方体（tesseract，{4,3,3}）：16 个 (±1,±1,±1,±1)，边长 2 → 缩放到 edge_length。
+// 邻接 = 只有一个坐标符号不同（索引异或值是 2 的幂）。
+[[nodiscard]] inline Polytope4 tesseract4(double edge_length = 2.0) {
+    std::vector<Vec4> raw;
+    raw.reserve(16);
+    for (int m = 0; m < 16; ++m) {
+        const auto bit = [m](int b) { return ((m >> b) & 1) ? 1.0 : -1.0; };
+        raw.push_back(Vec4{bit(0), bit(1), bit(2), bit(3)});
+    }
+    return detail::build_polytope4(raw, 2.0, edge_length, [](std::uint32_t i, std::uint32_t j) {
+        const std::uint32_t diff = i ^ j;
+        return diff != 0u && (diff & (diff - 1u)) == 0u;  // 汉明距离 1
+    });
+}
+
+// 正五胞体（5-cell，{3,3,3}）：5 个等距点，未缩放边长 √2、质心在原点。
+// 构造：R⁵ 的 5 个标准基减去质心后落在超平面 Σx=0 内，再用该超平面的 Helmert
+// 正交基投影到 R⁴，距离因此严格保持。第 k 个顶点在第 j 个坐标上的分量就是
+// Helmert 行 (1,1,…,1,−j,0,…)/√(j(j+1)) 的第 k 项。
+// 注意：不能「只取前 4 个坐标」——那不是正交投影，会把 5 个点压得不等距。
+[[nodiscard]] inline Polytope4 simplex4(double edge_length = 2.0) {
+    std::vector<Vec4> raw;
+    raw.reserve(5);
+    for (int k = 0; k < 5; ++k) {
+        double x[4] = {0.0, 0.0, 0.0, 0.0};
+        for (int j = 0; j < 4; ++j) {
+            const int jj = j + 1;  // Helmert 行号 1..4（R⁵ → R⁴ 取前 4 行）
+            double h = 0.0;
+            if (k < jj) {
+                h = 1.0;
+            } else if (k == jj) {
+                h = -static_cast<double>(jj);
+            }
+            x[j] = h / std::sqrt(static_cast<double>(jj * (jj + 1)));
+        }
+        raw.push_back(Vec4{x[0], x[1], x[2], x[3]});
+    }
+    return detail::build_polytope4(raw, std::sqrt(2.0), edge_length,
+                                   [](std::uint32_t, std::uint32_t) { return true; });
+}
+
+// 超八面体（16-cell，{3,3,4}）：8 个 (±1,0,0,0) 的排列，边长 √2。
+// 索引按「轴 × 符号」排，相反点（i^1）不相邻 → 每点 6 邻，共 24 边。
+[[nodiscard]] inline Polytope4 cell16_4(double edge_length = 2.0) {
+    std::vector<Vec4> raw;
+    raw.reserve(8);
+    for (int axis = 0; axis < 4; ++axis) {
+        for (int sign = -1; sign <= 1; sign += 2) {
+            double c[4] = {0.0, 0.0, 0.0, 0.0};
+            c[axis] = static_cast<double>(sign);
+            raw.push_back(Vec4{c[0], c[1], c[2], c[3]});
+        }
+    }
+    return detail::build_polytope4(
+        raw, std::sqrt(2.0), edge_length,
+        [](std::uint32_t i, std::uint32_t j) { return (i ^ j) != 1u; });
+}
+
+// 24-cell（{3,4,3}）：24 个 (±1,±1,0,0) 的排列，边长 √2，每点 8 邻 → 96 边。
+// 邻接判据：原始整数坐标下距离² 恰为 2（其余可能值 4/6/8 都非边）。
+[[nodiscard]] inline Polytope4 cell24_4(double edge_length = 2.0) {
+    std::vector<Vec4> raw;
+    raw.reserve(24);
+    for (int a = 0; a < 4; ++a) {
+        for (int b = a + 1; b < 4; ++b) {
+            for (int sa = -1; sa <= 1; sa += 2) {
+                for (int sb = -1; sb <= 1; sb += 2) {
+                    double c[4] = {0.0, 0.0, 0.0, 0.0};
+                    c[a] = static_cast<double>(sa);
+                    c[b] = static_cast<double>(sb);
+                    raw.push_back(Vec4{c[0], c[1], c[2], c[3]});
+                }
+            }
+        }
+    }
+    return detail::build_polytope4(
+        raw, std::sqrt(2.0), edge_length, [&raw](std::uint32_t i, std::uint32_t j) {
+            double d2 = 0.0;
+            for (int k = 0; k < 4; ++k) {
+                const double d = raw[i][static_cast<std::size_t>(k)] - raw[j][static_cast<std::size_t>(k)];
+                d2 += d * d;
+            }
+            return std::fabs(d2 - 2.0) < 1e-12;
+        });
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/projection4d.hpp =====
+// projection4d.hpp —— 4D → 3D/2D 投影（header-only）
+//
+// 4D 透视没有"眼睛在某个点"的直观几何，但公式与 3D 完全同构：观察者站在
+// w = +d 处看向 w = 0，把点沿 w 方向压到 w = 0 的"视网膜"上：
+//     (x,y,z,w) → (x,y,z) · d / (d − w)
+// d − w ≤ 0 表示点落在观察者身后或在视网膜平面上，必须判为不可见（否则会翻号）。
+
+
+
+namespace termchart::math::spatial4d {
+
+using Vec2 = vec::Vec2;
+using Vec3 = vec::Vec3;
+
+// 4 维齐次变换作用在 Vec4 上（只取左上 4×4）。
+[[nodiscard]] inline Vec4 project4d_apply(const Mat5& m, const Vec4& p) noexcept {
+    Vec4 out{};
+    for (int i = 0; i < 4; ++i) {
+        double acc = 0.0;
+        for (int j = 0; j < 4; ++j) acc += m.at(i, j) * p[static_cast<std::size_t>(j)];
+        out[static_cast<std::size_t>(i)] = acc;
+    }
+    return out;
+}
+
+struct Projection4d {
+    Mat5 view;                  // 世界 → 相机（4D）
+    double distance = 3.0;      // 观察者所在 w = +distance
+    double scale = 1.0;         // 投影后整体缩放
+    bool perspective = true;    // false 时退化为正交（直接丢 w）
+};
+
+struct Projected4d {
+    Vec3 point{};
+    bool visible = false;
+};
+
+[[nodiscard]] inline Projected4d project4d(const Projection4d& proj, const Vec4& world) noexcept {
+    const Vec4 cam = project4d_apply(proj.view, world);
+    Projected4d out;
+    if (!proj.perspective) {
+        out.point = Vec3{cam[0] * proj.scale, cam[1] * proj.scale, cam[2] * proj.scale};
+        out.visible = true;
+        return out;
+    }
+    const double denom = proj.distance - cam[3];
+    if (!(denom > 1e-9)) return out;  // 身后/视网膜平面上：不可见，别算出翻号的点
+    const double k = proj.distance * proj.scale / denom;
+    out.point = Vec3{cam[0] * k, cam[1] * k, cam[2] * k};
+    out.visible = true;
+    return out;
+}
+
+// 再投到二维屏面：正交看掉 z，透视同理（3D 屏幕坐标的世界仍然按 3D 相机看）。
+[[nodiscard]] inline Vec2 project4d_screen(const Projected4d& p, double scale = 1.0) noexcept {
+    return Vec2{p.point.x * scale, p.point.y * scale};
+}
+
+// 4D 视锥的近裁剪：对线段 (a,b) 求出仍在 d − w > 0 一侧的参数区间。
+// 返回 false 表示整段都不可见；否则 t0/t1 是保留的 [0,1] 子区间。
+[[nodiscard]] inline bool clip_segment4d(const Projection4d& proj, const Vec4& a, const Vec4& b,
+                                        double& t0, double& t1) noexcept {
+    if (!proj.perspective) {
+        t0 = 0.0;
+        t1 = 1.0;
+        return true;
+    }
+    const Vec4 ca = project4d_apply(proj.view, a);
+    const Vec4 cb = project4d_apply(proj.view, b);
+    const double fa = proj.distance - ca[3];  // > 0 可见
+    const double fb = proj.distance - cb[3];
+    if (fa <= 0.0 && fb <= 0.0) return false;
+    t0 = 0.0;
+    t1 = 1.0;
+    if (fa <= 0.0) t0 = fa / (fa - fb);
+    else if (fb <= 0.0) t1 = fa / (fa - fb);
+    return t0 < t1;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/simplex4.hpp =====
+// simplex4.hpp —— 4D 单纯形（5-cell）：体积 / 重心坐标 / 包含判定，header-only
+
+//
+// 4D 单纯形 = 5 个仿射无关的顶点张成的四维"四面体"。它既是 Delaunay 的单元，
+// 也是 marching4 的基本切片单位（Kuhn 分解把超立方体切成 24 个 5-cell）。
+//
+// 体积：|det(v1−v0, v2−v0, v3−v0, v4−v0)| / 4!，4! = 24——三维里是 /6，
+// 每加一维多除以 (新维数)，别照抄三维的常数。
+//
+// 失败形态：顶点退化（行列式 ~0）时 barycentric() 返回 false 且不写 out，
+// contains() 返回 false；不抛异常。
+
+
+
+namespace termchart::math::spatial4d {
+
+struct Simplex4 {
+    std::array<Vec4, 5> v{};
+
+    [[nodiscard]] Vec4 centroid() const noexcept {
+        Vec4 sum{};
+        for (const Vec4& p : v) sum += p;
+        return sum * 0.2;
+    }
+
+    /// 4D 体积 = |det| / 24。
+    [[nodiscard]] double volume() const noexcept {
+        const Vec4 a = v[1] - v[0];
+        const Vec4 b = v[2] - v[0];
+        const Vec4 c = v[3] - v[0];
+        const Vec4 d = v[4] - v[0];
+        const double det = a[0] * (b[1] * (c[2] * d[3] - c[3] * d[2]) -
+                                   b[2] * (c[1] * d[3] - c[3] * d[1]) +
+                                   b[3] * (c[1] * d[2] - c[2] * d[1])) -
+                           a[1] * (b[0] * (c[2] * d[3] - c[3] * d[2]) -
+                                   b[2] * (c[0] * d[3] - c[3] * d[0]) +
+                                   b[3] * (c[0] * d[2] - c[2] * d[0])) +
+                           a[2] * (b[0] * (c[1] * d[3] - c[3] * d[1]) -
+                                   b[1] * (c[0] * d[3] - c[3] * d[0]) +
+                                   b[3] * (c[0] * d[1] - c[1] * d[0])) -
+                           a[3] * (b[0] * (c[1] * d[2] - c[2] * d[1]) -
+                                   b[1] * (c[0] * d[2] - c[2] * d[0]) +
+                                   b[2] * (c[0] * d[1] - c[1] * d[0]));
+        return std::abs(det) / 24.0;
+    }
+
+    /// 重心坐标 λ0..λ4（和为 1）。退化时返回 false。
+    [[nodiscard]] bool barycentric(const Vec4& p, std::array<double, 5>& out) const {
+        // p = v0 + Σ_{i=1..4} λ_i (v_i − v0)，解 4×4；λ0 = 1 − Σλ_i
+        std::array<double, 16> a{};
+        for (std::size_t col = 1; col <= 4; ++col) {
+            const Vec4 d = v[col] - v[0];
+            for (std::size_t row = 0; row < 4; ++row) a[row * 4 + (col - 1)] = d[row];
+        }
+        const Vec4 rhs = p - v[0];
+        std::vector<double> b{rhs[0], rhs[1], rhs[2], rhs[3]};
+        std::vector<double> x(4, 0.0);
+        const matrix::LuFactors factors = matrix::lu_decompose(a, 4);
+        if (!factors.ok) return false;
+        if (!matrix::lu_solve(factors, b, x)) return false;
+        double rest = 0.0;
+        for (std::size_t i = 0; i < 4; ++i) {
+            out[i + 1] = x[i];
+            rest += x[i];
+        }
+        out[0] = 1.0 - rest;
+        return true;
+    }
+
+    /// 点是否在单纯形内（重心坐标全 ≥ −eps）。
+    [[nodiscard]] bool contains(const Vec4& p, double eps = 1e-9) const {
+        std::array<double, 5> lambda{};
+        if (!barycentric(p, lambda)) return false;
+        for (double value : lambda) {
+            if (value < -eps) return false;
+        }
+        return true;
+    }
+
+    /// 第 i 个面（去掉第 i 个顶点后的 4 个顶点）。
+    [[nodiscard]] std::array<Vec4, 4> facet(std::size_t i) const {
+        std::array<Vec4, 4> out{};
+        std::size_t k = 0;
+        for (std::size_t j = 0; j < 5; ++j) {
+            if (j == i) continue;
+            out[k++] = v[j];
+        }
+        return out;
+    }
+
+    /// 第 i 个面的外法向（朝向被去掉的顶点）。退化时返回零向量。
+    [[nodiscard]] Vec4 facet_normal(std::size_t i) const {
+        const std::array<Vec4, 4> f = facet(i);
+        Vec4 n = cross4(f[1] - f[0], f[2] - f[0], f[3] - f[0]);
+        const double len = n.length();
+        if (!(len > 0.0)) return Vec4{};
+        n = n / len;
+        if (n.dot(v[i] - f[0]) > 0.0) n = -n;  // 指向被去掉的顶点 = 朝外
+        return n;
+    }
+};
+
+/// 标准 4D 单纯形：v0 = 原点，v_i = scale·e_i。
+[[nodiscard]] inline Simplex4 unit_simplex4(double scale = 1.0) noexcept {
+    Simplex4 simplex;
+    simplex.v[0] = Vec4{0.0, 0.0, 0.0, 0.0};
+    for (std::size_t i = 0; i < 4; ++i) {
+        Vec4 p{};
+        p[i] = scale;
+        simplex.v[i + 1] = p;
+    }
+    return simplex;
+}
+
+/// 给定 5 个顶点构造单纯形（不做仿射无关性检查；退化由 volume()/barycentric() 体现）。
+[[nodiscard]] inline Simplex4 make_simplex4(std::span<const Vec4> points) noexcept {
+    Simplex4 simplex;
+    for (std::size_t i = 0; i < 5 && i < points.size(); ++i) simplex.v[i] = points[i];
+    return simplex;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/delaunay4.hpp =====
+// delaunay4.hpp —— 4D Delaunay 剖分（空外接超球枚举），header-only
+
+//
+// 判据而不是流程：Delaunay 剖分的胞恰好是"外接超球内部不含其它样本点"的 5 点组。
+// 一般位置下这条判据与 Bowyer-Watson 的增量结果一致，但实现上不需要维护
+// cavity/horizon，也不会因为插入顺序不同得到不同拓扑——所以这里直接枚举 C(n,5)，
+// 每个 5 元组解一次 4×4 线性系统求外接球心，再逐个点验空。
+//
+// 代价 O(C(n,5)·n)，n 上限 max_points（默认 20，约 1.5e4 个元组）。
+// 文档里写的"点数 ≤ 5×10^4 / Bowyer-Watson"在这个实现上不成立，据实登记：
+// 超限返回 ok=false，提示降采样；要上 5e4 得换真正的增量实现。
+//
+// 退化：5 点共超平面（4×4 奇异）直接跳过该元组；共球输入（如超立方体顶点）
+// 会产生重叠胞，volume() 随之偏大——需要时先给坐标加微小抖动。
+
+
+
+namespace termchart::math::spatial4d {
+
+struct Delaunay4 {
+    std::vector<Vec4> points;
+    std::vector<std::array<std::uint32_t, 5>> cells;  // 无序 5 元组：只有顶点序，没有朝向
+    bool ok = false;
+    const char* error = nullptr;
+
+    [[nodiscard]] double volume() const noexcept {
+        double total = 0.0;
+        for (const auto& cell : cells) {
+            Simplex4 simplex;
+            for (std::size_t i = 0; i < 5; ++i) simplex.v[i] = points[cell[i]];
+            total += simplex.volume();
+        }
+        return total;
+    }
+};
+
+namespace detail {
+
+/// 5 点的外接超球：解 2(p_i − p_0)·c = |p_i|² − |p_0|²（i = 1..4）。退化返回 false。
+[[nodiscard]] inline bool circumsphere4(const std::array<Vec4, 5>& s, Vec4& center,
+                                        double& radius2) {
+    std::array<double, 16> a{};
+    const double base_norm = s[0].dot(s[0]);
+    for (std::size_t i = 1; i <= 4; ++i) {
+        for (std::size_t col = 0; col < 4; ++col) {
+            a[(i - 1) * 4 + col] = 2.0 * (s[i][col] - s[0][col]);
+        }
+    }
+    std::vector<double> b(4, 0.0);
+    for (std::size_t i = 1; i <= 4; ++i) b[i - 1] = s[i].dot(s[i]) - base_norm;
+    std::vector<double> x(4, 0.0);
+    const matrix::LuFactors factors = matrix::lu_decompose(a, 4);
+    if (!factors.ok) return false;
+    if (!matrix::lu_solve(factors, b, x)) return false;
+    Vec4 c{};
+    for (std::size_t i = 0; i < 4; ++i) c[i] = x[i];
+    center = c;
+    radius2 = (c - s[0]).dot(c - s[0]);
+    return std::isfinite(radius2);
+}
+
+}  // namespace detail
+
+[[nodiscard]] inline Delaunay4 delaunay4(const std::vector<Vec4>& input,
+                                         std::size_t max_points = 20, double eps = 1e-9) {
+    Delaunay4 result;
+    for (const Vec4& p : input) {
+        bool duplicate = false;
+        for (const Vec4& q : result.points) {
+            if ((p - q).dot(p - q) <= eps * eps) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) result.points.push_back(p);
+    }
+    const std::size_t n = result.points.size();
+    if (n < 5) {
+        result.error = "delaunay4: 至少需要 5 个仿射无关点";
+        return result;
+    }
+    if (n > max_points) {
+        result.error = "delaunay4: 点数超过上限（按 5 元组枚举），请先降采样";
+        return result;
+    }
+
+    for (std::size_t a = 0; a + 4 < n; ++a) {
+        for (std::size_t b = a + 1; b + 3 < n; ++b) {
+            for (std::size_t c = b + 1; c + 2 < n; ++c) {
+                for (std::size_t d = c + 1; d + 1 < n; ++d) {
+                    for (std::size_t e = d + 1; e < n; ++e) {
+                        const std::array<Vec4, 5> tuple{result.points[a], result.points[b],
+                                                        result.points[c], result.points[d],
+                                                        result.points[e]};
+                        Vec4 center{};
+                        double radius2 = 0.0;
+                        if (!detail::circumsphere4(tuple, center, radius2)) continue;
+
+                        bool empty = true;
+                        const double tolerance = eps * (1.0 + radius2);
+                        for (std::size_t k = 0; k < n && empty; ++k) {
+                            if (k == a || k == b || k == c || k == d || k == e) continue;
+                            const double distance2 =
+                                (result.points[k] - center).dot(result.points[k] - center);
+                            if (distance2 < radius2 - tolerance) empty = false;
+                        }
+                        if (!empty) continue;
+
+                        result.cells.push_back({static_cast<std::uint32_t>(a),
+                                                static_cast<std::uint32_t>(b),
+                                                static_cast<std::uint32_t>(c),
+                                                static_cast<std::uint32_t>(d),
+                                                static_cast<std::uint32_t>(e)});
+                    }
+                }
+            }
+        }
+    }
+
+    if (result.cells.empty()) {
+        result.error = "delaunay4: 没有找到有效的 5-胞（输入可能共超平面）";
+        return result;
+    }
+    result.ok = true;
+    return result;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/interp4.hpp =====
+// interp4.hpp —— 4D 插值（4-单形重心 / 网格四线性 / 距离反比），header-only
+
+//
+// 三种插值对应三种输入形态，别混用：
+//   1. 散点 + 4-单形：重心插值，值在 5 个顶点值张成的仿射函数上精确，单形外的点
+//      给的是线性外推（这对可视化是有用的，所以不钳制、不报错）；
+//   2. 规则网格：坐标给的是**索引空间**的浮点下标（不是物理坐标），四线性取 16 个角；
+//      越界钳制到边界（体数据的常规语义）；
+//   3. 散点无拓扑：Shepard 距离反比，p 与样本重合时直接返回该样本值（避免 0/0）。
+//
+// 失败形态：单形退化（barycentric 失败）返回 false 且不写 out；距离反比样本为空、
+// 或全部距离为 0 且没有任何重合点，同样返回 false。
+
+
+
+namespace termchart::math::spatial4d {
+
+/// 4-单形内重心插值；单形退化时返回 false。
+[[nodiscard]] inline bool barycentric_interp4(const Simplex4& simplex,
+                                              const std::array<double, 5>& values,
+                                              const Vec4& p, double& out) {
+    std::array<double, 5> lambda{};
+    if (!simplex.barycentric(p, lambda)) return false;
+    double acc = 0.0;
+    for (std::size_t i = 0; i < 5; ++i) acc += lambda[i] * values[i];
+    out = acc;
+    return true;
+}
+
+/// 规则网格四线性插值。coords 是**索引空间**的浮点下标（0 ≤ coords[i] ≤ dims[i]−1），
+/// dims 按行主序（轴 0 最慢）。越界钳制。数据量不足时返回 false。
+[[nodiscard]] inline bool lattice4_interp(std::span<const double> values,
+                                          const std::array<std::size_t, 4>& dims,
+                                          const Vec4& coords, double& out) {
+    for (std::size_t i = 0; i < 4; ++i) {
+        if (dims[i] == 0) return false;
+    }
+    const std::size_t total = dims[0] * dims[1] * dims[2] * dims[3];
+    if (values.size() < total) return false;
+
+    std::array<std::size_t, 4> i0{};
+    std::array<std::size_t, 4> i1{};
+    std::array<double, 4> t{};
+    for (std::size_t axis = 0; axis < 4; ++axis) {
+        const double last = static_cast<double>(dims[axis] - 1);
+        const double c = std::clamp(coords[axis], 0.0, last);
+        const double base = std::floor(c);
+        i0[axis] = static_cast<std::size_t>(base);
+        i1[axis] = std::min(i0[axis] + 1, dims[axis] - 1);
+        t[axis] = c - base;
+    }
+
+    const std::size_t s1 = dims[3];
+    const std::size_t s2 = dims[2] * dims[3];
+    const std::size_t s3 = dims[1] * dims[2] * dims[3];
+    double acc = 0.0;
+    for (int corner = 0; corner < 16; ++corner) {
+        const std::array<std::size_t, 4> index{
+            (corner & 1) ? i1[0] : i0[0], (corner & 2) ? i1[1] : i0[1],
+            (corner & 4) ? i1[2] : i0[2], (corner & 8) ? i1[3] : i0[3]};
+        double weight = 1.0;
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            const bool high = ((corner >> axis) & 1) != 0;
+            weight *= high ? t[axis] : (1.0 - t[axis]);
+        }
+        acc += weight * values[index[0] * s3 + index[1] * s2 + index[2] * s1 + index[3]];
+    }
+    out = acc;
+    return true;
+}
+
+/// Shepard 距离反比（power=2 为经典 IDW）。p 与某样本重合时直接取该样本值。
+[[nodiscard]] inline bool idw_interp4(std::span<const Vec4> points,
+                                      std::span<const double> values, const Vec4& p,
+                                      double& out, double power = 2.0) {
+    if (points.empty() || points.size() != values.size()) return false;
+    constexpr double kCoincident = 1e-24;
+    double weight_sum = 0.0;
+    double value_sum = 0.0;
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const Vec4 d = p - points[i];
+        const double distance2 = d.dot(d);
+        if (distance2 <= kCoincident) {
+            out = values[i];
+            return true;
+        }
+        const double w = std::pow(distance2, -0.5 * power);
+        weight_sum += w;
+        value_sum += w * values[i];
+    }
+    if (!(weight_sum > 0.0)) return false;
+    out = value_sum / weight_sum;
+    return true;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/slice4.hpp =====
+// slice4.hpp —— 4D 线框的超平面切片（header-only）
+//
+// 4D 形体的"截面"是 3D 的，但终端上看 4D 最省事的表达是：把每条边与切片超平面的
+// 交点挑出来，连成一圈/一团点。这里只做前半段——**求交点集**，且只承认两类点：
+//   1. 边跨过超平面（两端异侧）→ 一个交点；
+//   2. 端点本身贴在超平面上（|d| ≤ eps）→ 该端点。
+// 交点集是"形"的来源：想画成线框就按边顺序连，想画点云就逐点打点；排序/成环涉及
+// 面上相邻关系，等真有消费者再加，不在这里猜。
+//
+// 落在超平面内的整条边会贡献两个端点，语义上正确（这条边属于截面）。
+
+
+
+namespace termchart::math::spatial4d {
+
+// 线框被超平面切片 → 切片上的点集（已去重，顺序为"边遍历顺序"，不保证成环）。
+// eps 同时用于「贴平面判据」和「点重复判据」（判据尺度一致，避免两套阈值打架）。
+[[nodiscard]] inline std::vector<Vec4> slice_wire4(const std::vector<Vec4>& verts,
+                                                   const std::vector<Edge4>& edges,
+                                                   const Hyperplane4& h, double eps = 1e-9) {
+    std::vector<Vec4> out;
+    if (!(eps > 0.0)) eps = 1e-9;
+
+    const auto push_unique = [&out, eps](const Vec4& p) {
+        for (const Vec4& q : out) {
+            double d2 = 0.0;
+            for (int k = 0; k < 4; ++k) {
+                const double d = q[static_cast<std::size_t>(k)] - p[static_cast<std::size_t>(k)];
+                d2 += d * d;
+            }
+            if (d2 <= eps * eps) return;
+        }
+        out.push_back(p);
+    };
+
+    for (const Edge4& e : edges) {
+        if (e.first >= verts.size() || e.second >= verts.size()) continue;
+        const Vec4& a = verts[e.first];
+        const Vec4& b = verts[e.second];
+        const double da = hyperplane_signed_distance(h, a);
+        const double db = hyperplane_signed_distance(h, b);
+        if (std::fabs(da) <= eps) {
+            push_unique(a);
+            continue;
+        }
+        if (std::fabs(db) <= eps) {
+            push_unique(b);
+            continue;
+        }
+        if (da * db < 0.0) {
+            const double t = da / (da - db);  // 两端异侧 ⇒ da−db 与 da 同号，分母不为 0
+            push_unique(Vec4{a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t,
+                             a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t});
+        }
+    }
+    return out;
+}
+
+// 按坐标轴切片：超平面 x_axis = value。axis 越界返回空集（不抛异常）。
+[[nodiscard]] inline std::vector<Vec4> slice_axis4(const std::vector<Vec4>& verts,
+                                                   const std::vector<Edge4>& edges, int axis,
+                                                   double value, double eps = 1e-9) {
+    if (axis < 0 || axis > 3) return {};
+    Hyperplane4 h{};
+    Vec4 n{0.0, 0.0, 0.0, 0.0};
+    n[static_cast<std::size_t>(axis)] = 1.0;
+    h.normal = n;  // 已是单位向量，符号按 canonical（首个非零为正）——切片点集与符号无关
+    h.offset = value;
+    return slice_wire4(verts, edges, h, eps);
+}
+
+// 便捷重载：直接对一个多胞体切片。
+[[nodiscard]] inline std::vector<Vec4> slice_polytope4(const Polytope4& p, const Hyperplane4& h,
+                                                       double eps = 1e-9) {
+    return slice_wire4(p.vertices, p.edges, h, eps);
+}
+
+[[nodiscard]] inline std::vector<Vec4> slice_polytope_axis4(const Polytope4& p, int axis,
+                                                           double value, double eps = 1e-9) {
+    return slice_axis4(p.vertices, p.edges, axis, value, eps);
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/so4.hpp =====
+// so4.hpp —— SO(4) 的指数/对数映射与双旋转分解（header-only）
+//
+// 3D 旋转 3 个数就够，4D 要 6 个；且 SO(4) = (S³×S³)/{±1}，任意 4D 旋转都能写成
+// **两个平面旋转之积**，两角可以不等。要拿到这两个角/平面并做唯一插值，只能走
+// 李代数（反对称矩阵）的 log/exp。
+//
+// 符号约定与 mat5::rotate_plane 一致：生成元 E_k 的 (i,j) = −1、(j,i) = +1，
+// 所以 so4_exp({a,0,0,0,0,0}) == rotate_xy(a)，不会翻号。
+
+
+
+namespace termchart::math::spatial4d {
+
+// 六个平面的两轴下标，顺序与 rotation4::Plane4 一致。
+inline constexpr int kSo4Axis[6][2] = {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}};
+
+namespace detail {
+
+// 4×4 行主序：李代数元素不是齐次矩阵，不该借 Mat5。
+using M4 = std::array<double, 16>;
+
+inline M4 m4_identity() noexcept {
+    M4 r{};
+    r[0] = r[5] = r[10] = r[15] = 1.0;
+    return r;
+}
+
+inline M4 m4_mul(const M4& a, const M4& b) noexcept {
+    M4 r{};
+    for (int i = 0; i < 4; ++i) {
+        for (int k = 0; k < 4; ++k) {
+            const double aik = a[static_cast<std::size_t>(i * 4 + k)];
+            if (aik == 0.0) continue;
+            for (int j = 0; j < 4; ++j) {
+                r[static_cast<std::size_t>(i * 4 + j)] += aik * b[static_cast<std::size_t>(k * 4 + j)];
+            }
+        }
+    }
+    return r;
+}
+
+inline M4 m4_of(const Mat5& m) noexcept {
+    M4 r{};
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) r[static_cast<std::size_t>(i * 4 + j)] = m.at(i, j);
+    }
+    return r;
+}
+
+// 6 个平面分量 → 反对称矩阵（符号见文件头）。
+inline M4 m4_skew(const double angles[6]) noexcept {
+    M4 a{};
+    for (int k = 0; k < 6; ++k) {
+        const int i = kSo4Axis[k][0], j = kSo4Axis[k][1];
+        a[static_cast<std::size_t>(i * 4 + j)] -= angles[k];
+        a[static_cast<std::size_t>(j * 4 + i)] += angles[k];
+    }
+    return a;
+}
+
+// a += angle·(v uᵀ − u vᵀ)：把以 (u,v) 为基的平面旋转累加进反对称矩阵。
+inline void m4_add_plane(M4& a, const Vec4& u, const Vec4& v, double angle) noexcept {
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) {
+            a[static_cast<std::size_t>(i * 4 + j)] +=
+                angle * (v[static_cast<std::size_t>(i)] * u[static_cast<std::size_t>(j)] -
+                         u[static_cast<std::size_t>(i)] * v[static_cast<std::size_t>(j)]);
+        }
+    }
+}
+
+// 对称 4×4 的 Jacobi 特征分解；输出按 |λ| 升序（只要"最接近零"的子空间）。
+inline void sym_eig4(const double in[16], double eval[4], double evec[16]) noexcept {
+    double a[4][4] = {};
+    double v[4][4] = {};
+    for (int i = 0; i < 4; ++i) {
+        v[i][i] = 1.0;
+        for (int j = 0; j < 4; ++j) a[i][j] = in[static_cast<std::size_t>(i * 4 + j)];
+    }
+    for (int sweep = 0; sweep < 50; ++sweep) {
+        double off = 0.0;
+        for (int i = 0; i < 4; ++i) {
+            for (int j = i + 1; j < 4; ++j) off += a[i][j] * a[i][j];
+        }
+        if (off < 1e-30) break;
+        for (int p = 0; p < 3; ++p) {
+            for (int q = p + 1; q < 4; ++q) {
+                if (!(std::fabs(a[p][q]) > 1e-300)) continue;
+                const double th = (a[q][q] - a[p][p]) / (2.0 * a[p][q]);
+                const double t = ((th >= 0.0) ? 1.0 : -1.0) /
+                                 (std::fabs(th) + std::sqrt(th * th + 1.0));
+                const double c = 1.0 / std::sqrt(t * t + 1.0);
+                const double s = t * c;
+                for (int k = 0; k < 4; ++k) {
+                    const double akp = a[k][p], akq = a[k][q];
+                    a[k][p] = c * akp - s * akq;
+                    a[k][q] = s * akp + c * akq;
+                }
+                for (int k = 0; k < 4; ++k) {
+                    const double apk = a[p][k], aqk = a[q][k];
+                    a[p][k] = c * apk - s * aqk;
+                    a[q][k] = s * apk + c * aqk;
+                }
+                for (int k = 0; k < 4; ++k) {
+                    const double vkp = v[k][p], vkq = v[k][q];
+                    v[k][p] = c * vkp - s * vkq;
+                    v[k][q] = s * vkp + c * vkq;
+                }
+            }
+        }
+    }
+    int ord[4] = {0, 1, 2, 3};
+    for (int i = 0; i < 4; ++i) {
+        for (int j = i + 1; j < 4; ++j) {
+            if (std::fabs(a[ord[j]][ord[j]]) < std::fabs(a[ord[i]][ord[i]])) {
+                const int t = ord[i];
+                ord[i] = ord[j];
+                ord[j] = t;
+            }
+        }
+    }
+    for (int i = 0; i < 4; ++i) {
+        eval[i] = a[ord[i]][ord[i]];
+        for (int k = 0; k < 4; ++k) evec[static_cast<std::size_t>(k * 4 + i)] = v[k][ord[i]];
+    }
+}
+
+// 4D 旋转的两个角与两个平面，全部闭式：
+//   tr(R)   = 2(c1 + c2)
+//   tr(R²)  = 4(c1² + c2²) − 4
+// 于是 c1,c2 是 t² − S t + (S²−Q)/2 = 0 的根（S = tr/2、Q = (tr(R²)+4)/4）。
+// 平面取 (R+Rᵀ)/2 − c·I 最接近零的特征子空间——在该平面上 R+Rᵀ 恰好等于 2c·I。
+// 不用矩阵开方/特征分解：那两条路在等角旋转（两角相等）上都会退化。
+struct So4Invariants {
+    double angle[2] = {0.0, 0.0};
+    Vec4 basis[2][2] = {};
+    bool ok = false;
+};
+
+inline So4Invariants so4_invariants(const Mat5& r) noexcept {
+    So4Invariants out;
+    const M4 rot = m4_of(r);
+
+    double tr = 0.0, tr2 = 0.0;
+    for (int i = 0; i < 4; ++i) tr += rot[static_cast<std::size_t>(i * 4 + i)];
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) {
+            tr2 += rot[static_cast<std::size_t>(i * 4 + j)] * rot[static_cast<std::size_t>(j * 4 + i)];
+        }
+    }
+    const double s = 0.5 * tr;
+    const double q = 0.25 * (tr2 + 4.0);
+    double disc = 2.0 * q - s * s;  // (c1 − c2)²
+    if (disc < 0.0) {
+        if (disc < -1e-9) return out;  // 不是旋转矩阵
+        disc = 0.0;
+    }
+    const double root = std::sqrt(disc);
+    double cs[2] = {0.5 * (s + root), 0.5 * (s - root)};
+    for (double& c : cs) c = std::fmin(1.0, std::fmax(-1.0, c));
+    out.angle[0] = std::acos(cs[0]);
+    out.angle[1] = std::acos(cs[1]);
+
+    double sym[16] = {};
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) {
+            sym[static_cast<std::size_t>(i * 4 + j)] =
+                0.5 * (rot[static_cast<std::size_t>(i * 4 + j)] + rot[static_cast<std::size_t>(j * 4 + i)]);
+        }
+    }
+
+    double eval[4] = {};
+    double evec[16] = {};
+    for (int p = 0; p < 2; ++p) {
+        double m[16];
+        for (int i = 0; i < 16; ++i) m[i] = sym[i];
+        for (int i = 0; i < 4; ++i) m[static_cast<std::size_t>(i * 4 + i)] -= cs[p];
+        sym_eig4(m, eval, evec);
+        // 等角旋转时两个平面简并（四个特征值都≈0），第二个平面错开取后两个向量。
+        const bool flat = (std::fabs(eval[0]) < 1e-9 && std::fabs(eval[1]) < 1e-9 &&
+                           std::fabs(eval[2]) < 1e-9 && std::fabs(eval[3]) < 1e-9);
+        const int first = (flat && p == 1) ? 2 : 0;
+        for (int b = 0; b < 2; ++b) {
+            Vec4 v{};
+            for (int k = 0; k < 4; ++k) v[static_cast<std::size_t>(k)] = evec[static_cast<std::size_t>(k * 4 + first + b)];
+            out.basis[p][b] = v;
+        }
+        // 用 R 的作用重定第二基方向：R u = c·u + sinθ·v。
+        Vec4 ru{};
+        for (int i = 0; i < 4; ++i) {
+            double acc = 0.0;
+            for (int j = 0; j < 4; ++j) {
+                acc += rot[static_cast<std::size_t>(i * 4 + j)] * out.basis[p][0][static_cast<std::size_t>(j)];
+            }
+            ru[static_cast<std::size_t>(i)] = acc;
+        }
+        Vec4 w{};
+        for (int i = 0; i < 4; ++i) {
+            w[static_cast<std::size_t>(i)] = ru[static_cast<std::size_t>(i)] - cs[p] * out.basis[p][0][static_cast<std::size_t>(i)];
+        }
+        const double len = w.length();
+        if (len > 1e-9) out.basis[p][1] = w * (1.0 / len);
+    }
+    out.ok = true;
+    return out;
+}
+
+}  // namespace detail
+
+// 指数映射：6 个平面角 → 旋转矩阵。
+// 缩放-平方：先把 ‖A‖ 压到 0.5 以下（14 项 Taylor 已远超双精度），平方 k 次还原。
+[[nodiscard]] inline Mat5 so4_exp(const double angles[6]) noexcept {
+    detail::M4 a = detail::m4_skew(angles);
+    double nrm = 0.0;
+    for (double v : a) nrm += v * v;
+    nrm = std::sqrt(nrm);
+
+    int squarings = 0;
+    while (squarings < 60 && std::ldexp(nrm, -squarings) > 0.5) ++squarings;
+    const double factor = std::ldexp(1.0, -squarings);
+    for (double& v : a) v *= factor;
+
+    detail::M4 term = detail::m4_identity();
+    detail::M4 sum = detail::m4_identity();
+    for (int n = 1; n <= 14; ++n) {
+        term = detail::m4_mul(term, a);
+        const double inv_n = 1.0 / static_cast<double>(n);
+        for (double& v : term) v *= inv_n;
+        for (std::size_t i = 0; i < 16; ++i) sum[i] += term[i];
+    }
+    for (int k = 0; k < squarings; ++k) sum = detail::m4_mul(sum, sum);
+
+    Mat5 out;
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) out.at(i, j) = sum[static_cast<std::size_t>(i * 4 + j)];
+    }
+    return out;
+}
+
+// 对数映射：旋转矩阵 → 6 个平面角。非旋转（含镜像）返回 false 且不写 out。
+[[nodiscard]] inline bool so4_log(const Mat5& r, double out_angles[6]) noexcept {
+    const detail::So4Invariants inv = detail::so4_invariants(r);
+    if (!inv.ok) return false;
+
+    detail::M4 a{};
+    for (int p = 0; p < 2; ++p) {
+        if (inv.angle[p] < 1e-12) continue;
+        detail::m4_add_plane(a, inv.basis[p][0], inv.basis[p][1], inv.angle[p]);
+    }
+    for (int k = 0; k < 6; ++k) {
+        const int i = kSo4Axis[k][0], j = kSo4Axis[k][1];
+        out_angles[k] = a[static_cast<std::size_t>(j * 4 + i)];  // 与 m4_skew 互逆
+    }
+    return true;
+}
+
+// 双旋转分解：两个角 + 两组平面基（basis[p][0..1] 张成第 p 个不变平面）。
+struct DoubleRotation {
+    double angle[2] = {0.0, 0.0};
+    Vec4 basis[2][2] = {};
+    bool ok = false;
+};
+
+[[nodiscard]] inline DoubleRotation so4_decompose(const Mat5& r) noexcept {
+    const detail::So4Invariants inv = detail::so4_invariants(r);
+    DoubleRotation out;
+    if (!inv.ok) return out;
+    out.angle[0] = inv.angle[0];
+    out.angle[1] = inv.angle[1];
+    out.basis[0][0] = inv.basis[0][0];
+    out.basis[0][1] = inv.basis[0][1];
+    out.basis[1][0] = inv.basis[1][0];
+    out.basis[1][1] = inv.basis[1][1];
+    out.ok = true;
+    return out;
+}
+
+// 旋转矩阵的逆 = 左上 4×4 的转置。
+[[nodiscard]] inline Mat5 so4_transpose(const Mat5& m) noexcept {
+    Mat5 out;
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) out.at(i, j) = m.at(j, i);
+    }
+    return out;
+}
+
+// 4D 旋转插值：唯一正确的做法是走李代数——直接对矩阵元素 lerp 结果不再是旋转。
+[[nodiscard]] inline Mat5 so4_slerp(const Mat5& a, const Mat5& b, double t) noexcept {
+    double ang[6] = {};
+    if (!so4_log(so4_transpose(a) * b, ang)) return (t < 0.5) ? a : b;
+    for (int k = 0; k < 6; ++k) ang[k] *= t;
+    return a * so4_exp(ang);
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/rotation4.hpp =====
+// rotation4.hpp —— 六个平面生成元与双旋转（header-only）
+//
+// 4D 旋转的自由度是 6（三个两两正交的旋转平面两两组合）。`rotate_plane` 来自
+// mat5，本文件只补"语义层"：把平面写成命名常量、给出**双旋转**（两个正交平面
+// 同时旋转，等角或不等角）的构造与判定。
+//
+// 关键事实：SO(4) 里任意两个**正交平面**的旋转互不干扰，因此可以直接相乘；
+// 两个不垂直的平面组合后不再是"绕平面转"，必须走 so4.hpp 的指数映射。
+
+
+
+namespace termchart::math::spatial4d {
+
+// 六个旋转平面（用两轴下标标识）。
+enum class Plane4 { xy = 0, xz = 1, xw = 2, yz = 3, yw = 4, zw = 5 };
+
+namespace detail {
+constexpr int kPlaneAxis[6][2] = {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}};
+}  // namespace detail
+
+[[nodiscard]] constexpr std::pair<int, int> plane_axes(Plane4 p) noexcept {
+    return {detail::kPlaneAxis[static_cast<int>(p)][0], detail::kPlaneAxis[static_cast<int>(p)][1]};
+}
+
+// 绕给定平面的旋转（rad 为正时第 i 轴转向第 j 轴）。
+[[nodiscard]] constexpr Mat5 rotate_about(Plane4 p, double radians) noexcept {
+    const auto [i, j] = plane_axes(p);
+    return rotate_plane(i, j, radians);
+}
+
+// 双旋转：两个正交平面各转一个角。angles 顺序与 Plane4 的顺序一致（6 个）。
+// 正交平面之间可交换，直接连乘即可；非正交平面请改用 so4_exp。
+[[nodiscard]] inline Mat5 double_rotation(Plane4 a, double angle_a, Plane4 b, double angle_b) noexcept {
+    if (a == b) return rotate_about(a, angle_a + angle_b);
+    return rotate_about(a, angle_a) * rotate_about(b, angle_b);
+}
+
+// 等角双旋转（isoclinic）：两个正交平面转同样的角。4D 里这类旋转是"左右乘同一
+// 单位四元数"的那一半，可视化上表现为所有点都沿等距的螺旋线运动。
+[[nodiscard]] inline Mat5 isoclinic_rotation(Plane4 a, Plane4 b, double radians) noexcept {
+    return double_rotation(a, radians, b, radians);
+}
+
+// 判断两个平面是否正交（共享一条轴即正交：4D 里平面 {xy} 与 {zw} 正交，
+// {xy} 与 {xz} 共享 x 轴也正交——判据是"轴集合交集为空 或 交集非空但不成同平面"。
+// 这里采用严格定义：无公共轴才算正交平面，共享轴的组合不可交换。
+[[nodiscard]] constexpr bool orthogonal_planes(Plane4 a, Plane4 b) noexcept {
+    const auto [ai, aj] = plane_axes(a);
+    const auto [bi, bj] = plane_axes(b);
+    return ai != bi && ai != bj && aj != bi && aj != bj;
+}
+
+// 从 6 个平面角构造旋转（平面按 Plane4 顺序；非正交平面组合走指数映射）。
+// 用"分块小角近似 + 乘积累加"不如直接走 so4_exp——这里直接委托，见头文件末尾。
+[[nodiscard]] Mat5 from_plane_angles(const double angles[6]) noexcept;
+
+}  // namespace termchart::math::spatial4d
+
+
+namespace termchart::math::spatial4d {
+
+inline Mat5 from_plane_angles(const double angles[6]) noexcept {
+    return so4_exp(angles);
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/so4_sampling.hpp =====
+// so4_sampling.hpp —— SO(4) 上的均匀采样与 Haar 密度（header-only）
+//
+// SO(4) 的 Haar 测度不是 SO(3) 那样"轴角均匀"。用双四元数 (qL,qR) ∈ S³×S³ 表示时
+// r = qL p qR*，均匀采样等于分别在两个 S³ 上均匀取点——这是最省事且严格正确的做法。
+// 若改用双角 (θ1,θ2) 参数化，密度要乘 (cos θ1 − cos θ2)² sin θ1 sin θ2，否则会
+// 在等角处（θ1=θ2）漏样本。
+
+
+
+namespace termchart::math::spatial4d {
+
+// 四元数左乘矩阵 L(q)：L(q)·p == q·p（p 视为纯四元数/4 维实向量）。
+[[nodiscard]] inline Mat5 so4_left_matrix(const Vec4& q) noexcept {
+    const double a = q[0], b = q[1], c = q[2], d = q[3];
+    Mat5 m;
+    const double v[16] = {a, -b, -c, -d, b, a, -d, c, c, d, a, -b, d, -c, b, a};
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) m.at(i, j) = v[i * 4 + j];
+    }
+    return m;
+}
+
+// 四元数右乘矩阵 Rm(q)：Rm(q)·p == p·q。
+[[nodiscard]] inline Mat5 so4_right_matrix(const Vec4& q) noexcept {
+    const double a = q[0], b = q[1], c = q[2], d = q[3];
+    Mat5 m;
+    const double v[16] = {a, -b, -c, -d, b, a, d, -c, c, -d, a, b, d, c, -b, a};
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) m.at(i, j) = v[i * 4 + j];
+    }
+    return m;
+}
+
+// 双覆盖：qL、qR 与 −qL、−qR 给出同一个旋转，所以两个四元数各自归一化即可。
+[[nodiscard]] inline Mat5 so4_from_quaternion_pair(const Vec4& ql_in, const Vec4& qr_in) noexcept {
+    const double ll = ql_in.length();
+    const double lr = qr_in.length();
+    if (!(ll > 1e-12) || !(lr > 1e-12)) return Mat5{};  // 默认构造即单位阵
+    const Vec4 ql = ql_in * (1.0 / ll);
+    const Vec4 qr = qr_in * (1.0 / lr);
+    // p' = qL p qR⁻¹ = L(qL) Rm(qR)ᵀ —— 右乘矩阵是正交的，转置即逆。
+    return so4_left_matrix(ql) * so4_transpose(so4_right_matrix(qr));
+}
+
+// 确定性的小 PRNG：分布只要"够均匀"，不需要 Mersenne 级别的周期，
+// 但必须有显式种子，否则测试/回放无法复现。
+struct So4Sampler {
+    std::uint64_t state = 0x9E3779B97F4A7C15ull;
+
+    [[nodiscard]] std::uint64_t next() noexcept {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        return state;
+    }
+
+    // [0,1) 均匀
+    [[nodiscard]] double uniform() noexcept {
+        return static_cast<double>(next() >> 11) * (1.0 / 9007199254740992.0);
+    }
+};
+
+// S³ 上均匀采样：Marsaglia 的"四维球面"技巧——四元数取标准正态再归一化等价于
+// 直接在 S³ 上均匀。这里用两组独立的拒绝采样得到正态分量，避免引入 <random>。
+[[nodiscard]] inline Vec4 so4_sample_s3(So4Sampler& s) noexcept {
+    double v[4] = {};
+    for (int i = 0; i < 4; ++i) {
+        // 12 个均匀数求和近似正态（中心极限），四维球面上足够均匀。
+        double sum = 0.0;
+        for (int k = 0; k < 12; ++k) sum += s.uniform();
+        v[i] = sum - 6.0;
+    }
+    Vec4 q{v[0], v[1], v[2], v[3]};
+    const double len = q.length();
+    if (!(len > 1e-12)) return Vec4{1.0, 0.0, 0.0, 0.0};
+    return q * (1.0 / len);
+}
+
+// SO(4) 上按 Haar 测度均匀采样。
+[[nodiscard]] inline Mat5 so4_uniform(So4Sampler& s) noexcept {
+    return so4_from_quaternion_pair(so4_sample_s3(s), so4_sample_s3(s));
+}
+
+// 双角参数下的 Haar 密度（未归一化）：∝ (cos θ1 − cos θ2)² sin θ1 sin θ2。
+// 用它可以检查"按角均匀采样"会造成多大偏差——等角处密度为零，恰恰是最容易
+// 被均匀角采样高估的区域。
+[[nodiscard]] inline double so4_haar_density(double theta1, double theta2) noexcept {
+    const double dc = std::cos(theta1) - std::cos(theta2);
+    return dc * dc * std::sin(theta1) * std::sin(theta2);
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/rotor4.hpp =====
+// rotor4.hpp —— 4D 旋量（双四元数）表示（header-only）
+//
+// 4D 旋转最紧凑正确的表示不是 6 个角（有 ±2π 周期与等角退化），而是**两个单位
+// 四元数**：p' = qL·p·qR*。它把 SO(4) = (S³×S³)/{±1} 的双覆盖直接摆出来：
+// 复合只需两组四元数乘法，插值只需两次 S³ slerp，且没有万向锁。
+//
+// 分量约定 q = (实部, i, j, k)，与 so4_sampling 的左/右乘矩阵一致。
+
+
+
+namespace termchart::math::spatial4d {
+
+struct Rotor4 {
+    Vec4 l{1.0, 0.0, 0.0, 0.0};  // 左乘四元数
+    Vec4 r{1.0, 0.0, 0.0, 0.0};  // 右乘四元数
+};
+
+// 四元数乘法（分量式，不借 vec3 叉积：这里的 4 个分量是 (1,i,j,k) 不是 (x,y,z)）。
+[[nodiscard]] inline Vec4 quat_mul(const Vec4& a, const Vec4& b) noexcept {
+    const double a0 = a[0], a1 = a[1], a2 = a[2], a3 = a[3];
+    const double b0 = b[0], b1 = b[1], b2 = b[2], b3 = b[3];
+    return Vec4{a0 * b0 - a1 * b1 - a2 * b2 - a3 * b3,
+                a0 * b1 + a1 * b0 + a2 * b3 - a3 * b2,
+                a0 * b2 - a1 * b3 + a2 * b0 + a3 * b1,
+                a0 * b3 + a1 * b2 - a2 * b1 + a3 * b0};
+}
+
+[[nodiscard]] inline Vec4 quat_conj(const Vec4& q) noexcept {
+    return Vec4{q[0], -q[1], -q[2], -q[3]};
+}
+
+[[nodiscard]] inline Vec4 quat_normalize(const Vec4& q) noexcept {
+    const double len = q.length();
+    if (!(len > 1e-12)) return Vec4{1.0, 0.0, 0.0, 0.0};
+    return q * (1.0 / len);
+}
+
+[[nodiscard]] inline Rotor4 rotor4_identity() noexcept { return Rotor4{}; }
+
+// 复合：先作用 b 再作用 a —— (aL bL, aR bR) 的推导见文件头。
+[[nodiscard]] inline Rotor4 rotor4_mul(const Rotor4& a, const Rotor4& b) noexcept {
+    Rotor4 out;
+    out.l = quat_mul(a.l, b.l);
+    out.r = quat_mul(a.r, b.r);
+    return out;
+}
+
+// 作用在 4 维向量上：p' = qL · p · qR*（p 视为纯四元数）。
+[[nodiscard]] inline Vec4 rotor4_apply(const Rotor4& q, const Vec4& v) noexcept {
+    return quat_mul(quat_mul(q.l, v), quat_conj(q.r));
+}
+
+// 逆：单位四元数取共轭，且左右互换顺序。
+[[nodiscard]] inline Rotor4 rotor4_inverse(const Rotor4& q) noexcept {
+    Rotor4 out;
+    out.l = quat_conj(q.l);
+    out.r = quat_conj(q.r);
+    return out;
+}
+
+[[nodiscard]] inline Rotor4 rotor4_normalized(const Rotor4& q) noexcept {
+    Rotor4 out;
+    out.l = quat_normalize(q.l);
+    out.r = quat_normalize(q.r);
+    return out;
+}
+
+[[nodiscard]] inline Mat5 rotor4_to_mat5(const Rotor4& q) noexcept {
+    return so4_from_quaternion_pair(q.l, q.r);
+}
+
+// 两次 S³ slerp 组成 4D 插值：这是 rotor 表示最直接的收益。
+// 每对四元数都要处理双覆盖（点积为负时先取反，否则会绕远路转 2π−θ）。
+[[nodiscard]] inline Vec4 quat_slerp(const Vec4& a, const Vec4& b, double t) noexcept {
+    double d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    Vec4 bb = b;
+    if (d < 0.0) {
+        bb = b * -1.0;
+        d = -d;
+    }
+    if (d > 0.9995) {  // 太近：线性插值 + 归一化，避免 sin 除零
+        return quat_normalize(a + (bb - a) * t);
+    }
+    const double theta = std::acos(d);
+    const double s = std::sin(theta);
+    const double w1 = std::sin((1.0 - t) * theta) / s;
+    const double w2 = std::sin(t * theta) / s;
+    return a * w1 + bb * w2;
+}
+
+[[nodiscard]] inline Rotor4 rotor4_slerp(const Rotor4& a, const Rotor4& b, double t) noexcept {
+    Rotor4 out;
+    out.l = quat_slerp(a.l, b.l, t);
+    out.r = quat_slerp(a.r, b.r, t);
+    return out;
+}
+
+// 双旋转（两个角 + 两个平面）从 rotor 直接得到：把 qL、qR 各自分解成
+// "等角部分" 与 "差角部分"，两个角就是 (αL + αR) 与 (αL − αR)。
+// 这里只提供角度：平面由 so4_decompose 给出（需要矩阵口径的基）。
+struct Rotor4Angles {
+    double angle[2] = {0.0, 0.0};
+    bool ok = false;
+};
+
+[[nodiscard]] inline Rotor4Angles rotor4_angles(const Rotor4& q) noexcept {
+    Rotor4Angles out;
+    const Vec4 l = quat_normalize(q.l);
+    const Vec4 r = quat_normalize(q.r);
+    const double a = std::acos(std::fmin(1.0, std::fabs(l[0])));  // 等角部分
+    const double b = std::acos(std::fmin(1.0, std::fabs(r[0])));  // 差角部分
+    out.angle[0] = std::fmin(6.283185307179586, 2.0 * (a + b));
+    out.angle[1] = std::fmin(6.283185307179586, std::fabs(2.0 * (a - b)));
+    out.ok = true;
+    return out;
+}
+
+}  // namespace termchart::math::spatial4d
+
+// ===== include/termchart/math/spatial4d/transform4.hpp =====
+// transform4.hpp —— 5×5 构造与分解：平移 / 6 平面旋转 / 缩放（header-only）
+//
+// 与 spatial3d/transform.hpp 同一套语义：compose = T·R·S，decompose 逆运算。
+// 4D 的旋转部分有 16 个元素，分解时对 4 个列向量做 Gram-Schmidt —— 与 3D 完全
+// 同构，只是维数从 3 变 4。
+
+
+
+namespace termchart::math::spatial4d {
+
+[[nodiscard]] inline double determinant4(const Mat5& m) noexcept;  // 定义见文件末尾
+
+// 先缩放、再旋转、最后平移（与 3D 的 SRT 语义一致）。
+[[nodiscard]] inline Mat5 compose4(const Vec4& translation, const Mat5& rotation, const Vec4& scale) noexcept {
+    return translate(translation[0], translation[1], translation[2], translation[3]) * rotation *
+           ::termchart::math::spatial4d::scale(scale[0], scale[1], scale[2], scale[3]);
+}
+
+struct Decomposed4 {
+    Vec4 translation{};
+    Mat5 rotation{};
+    Vec4 scale{1.0, 1.0, 1.0, 1.0};
+    bool mirrored = false;
+};
+
+// 假定是"平移 + 旋转 + 正/负缩放"（不含错切）；含错切时返回最接近的 T/R/S。
+[[nodiscard]] inline Decomposed4 decompose4(const Mat5& m) noexcept {
+    Decomposed4 d;
+    d.translation = {m.at(0, 4), m.at(1, 4), m.at(2, 4), m.at(3, 4)};
+
+    Vec4 c[4];
+    for (int j = 0; j < 4; ++j) {
+        c[j] = {m.at(0, j), m.at(1, j), m.at(2, j), m.at(3, j)};
+        d.scale[static_cast<std::size_t>(j)] = c[j].length();
+    }
+    // 行列式为负 → 有一轴被镜像：把最后一个轴的缩放记负，旋转仍是真正的 SO(4)。
+    double det = determinant4(m);
+    if (det < 0.0) {
+        d.mirrored = true;
+        d.scale[3] = -d.scale[3];
+        c[3] = c[3] * -1.0;
+    }
+    // Gram-Schmidt（4 维）：逐个正交化并归一化。
+    for (int j = 0; j < 4; ++j) {
+        if (!(c[j].length() > 1e-12)) {
+            d.rotation = Mat5{};
+            return d;
+        }
+        Vec4 v = c[j];
+        for (int k = 0; k < j; ++k) {
+            v = v - c[k] * c[k].dot(v);
+        }
+        const double len = v.length();
+        if (!(len > 1e-12)) {
+            d.rotation = Mat5{};
+            return d;
+        }
+        c[j] = v * (1.0 / len);
+    }
+    Mat5 r;
+    for (int i = 0; i < 4; ++i) {
+        for (int j = 0; j < 4; ++j) r.at(i, j) = c[j][static_cast<std::size_t>(i)];
+    }
+    d.rotation = r;
+    return d;
+}
+
+// 左上 4×4 子块的行列式（5×5 齐次矩阵的几何缩放系数就是它）。
+[[nodiscard]] inline double determinant4(const Mat5& m) noexcept {
+    // 4×4 展开成 4 个 3×3 余子式。
+    auto sub3 = [&m](int r0, int r1, int r2, int c0, int c1, int c2) {
+        const double a = m.at(r0, c0), b = m.at(r0, c1), c = m.at(r0, c2);
+        const double d = m.at(r1, c0), e = m.at(r1, c1), f = m.at(r1, c2);
+        const double g = m.at(r2, c0), h = m.at(r2, c1), i = m.at(r2, c2);
+        return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    };
+    double det = 0.0;
+    for (int c = 0; c < 4; ++c) {
+        // 按第 0 行展开。
+        const int c1 = (c + 1) % 4;
+        const int c2 = (c + 2) % 4;
+        const int c3 = (c + 3) % 4;
+        // 余子式列顺序要保号：按 (c1,c2,c3) 升序时的逆序数决定符号。
+        int sorted[3] = {c1, c2, c3};
+        int inversions = 0;
+        for (int x = 0; x < 3; ++x) {
+            for (int y = x + 1; y < 3; ++y) inversions += sorted[x] > sorted[y] ? 1 : 0;
+        }
+        const double sign = ((c + inversions) % 2 == 0) ? 1.0 : -1.0;
+        det += sign * m.at(0, c) * sub3(1, 2, 3, c1, c2, c3);
+    }
+    return det;
+}
+
+}  // namespace termchart::math::spatial4d
 
 // ===== include/termchart/math/vec/vec_swizzle.hpp =====
 // math/vec/swizzle.hpp —— 分量重组/洗牌（header-only）
@@ -6294,7 +19723,7 @@ template <std::size_t Dim, class Scalar>
 //
 // 使用限制（结构文档 5.3）：仅供**外部用户**一行拉齐数学能力，库内部代码禁止
 // include 本头——内部一律精确 include 具体子头，否则任何一次编译都要展开整层，
-// 编译期成本会退化成"核弹"。同理，math3d(3) / math4d(3) / data(4) 不在此聚合，
+// 编译期成本会退化成"核弹"。同理，spatial3d/spatial4d 在 math 内，聚合只到 math/ 一级；data(4) 不在此聚合，
 // 它们层号高于 math(1)，聚合进来会让本头反向依赖上层。
 
 // scalar/ —— 标量底层
@@ -6313,9 +19742,4893 @@ template <std::size_t Dim, class Scalar>
 
 // signal/ —— 信号处理
 
-// mesh/ —— 网格生成
+// mesh/ —— 网格生成 / 简化 / 修复 / 序列化
 
 // 色彩空间（文档未单列子目录，属 math 的纯函数，留在根）
+
+// ===== include/termchart/math/spatial3d/rotation.hpp =====
+// rotation.hpp —— 旋转的常用构造/分解（header-only）
+//
+// 这里放"由两个方向算一个旋转"这类几何语义，纯矩阵代数在 matrix/，旋转表示在
+// quat.hpp；本文件只做**语义层**：从一个/两个向量直接得到旋转，避免调用方
+// 反复手写 Rodrigues 公式与正交化。
+
+
+
+namespace termchart::math::spatial3d {
+
+// 两个方向的旋转：把 from 转到 to，转过的是它们之间的**最短弧**（不引入额外的翻滚）。
+// 反向（夹角 ≈ 180°）时最短弧不唯一，这里选与 from 最不平行的坐标轴做转轴，
+// 结果确定且可复现——比"返回单位四元数"更有用，也不会产生 NaN。
+[[nodiscard]] inline Quat rotation_between(const Vec3& from, const Vec3& to) noexcept {
+    const double lf = from.length();
+    const double lt = to.length();
+    if (!(lf > 0.0) || !(lt > 0.0)) return {};
+    const Vec3 a = from * (1.0 / lf);
+    const Vec3 b = to * (1.0 / lt);
+    const double d = a.dot(b);
+    if (d < -0.999999) {
+        // 反向：取与 a 最不平行的基底叉乘当转轴。
+        const Vec3 helper = std::fabs(a.x) < 0.9 ? Vec3{1.0, 0.0, 0.0} : Vec3{0.0, 1.0, 0.0};
+        const Vec3 axis = cross(a, helper).normalized();
+        return Quat::from_axis_angle(axis, 3.14159265358979323846);
+    }
+    if (d > 0.999999) return {};
+    const Vec3 axis = cross(a, b);  // 未归一化，长度 = sin θ
+    return Quat{1.0 + d, axis.x, axis.y, axis.z}.normalized();
+}
+
+// 视线朝向：从 eye 看向 target，up 决定翻滚。up 与视线近平行时自动换备用上方向
+// （与 Camera::basis() 同一判定阈值），保证 look_at 永远不退化。
+[[nodiscard]] inline Quat look_rotation(const Vec3& eye, const Vec3& target,
+                                        const Vec3& up = {0.0, 1.0, 0.0}) noexcept {
+    const Vec3 fwd = (target - eye).normalized();
+    Vec3 up_used = up;
+    if (std::fabs(fwd.dot(up_used.normalized())) > 0.999) {
+        up_used = std::fabs(fwd.y) < 0.9 ? Vec3{0.0, 1.0, 0.0} : Vec3{0.0, 0.0, 1.0};
+    }
+    const Vec3 right = cross(fwd, up_used).normalized();
+    const Vec3 true_up = cross(right, fwd);
+    // 列向量构成的旋转矩阵（right, up, -fwd）——相机看向 -Z 的约定。
+    Mat4 m;
+    m.at(0, 0) = right.x;  m.at(0, 1) = true_up.x;  m.at(0, 2) = -fwd.x;
+    m.at(1, 0) = right.y;  m.at(1, 1) = true_up.y;  m.at(1, 2) = -fwd.y;
+    m.at(2, 0) = right.z;  m.at(2, 1) = true_up.z;  m.at(2, 2) = -fwd.z;
+    return Quat::from_mat4(m);
+}
+
+// 轴角 -> 矩阵（四元数中转，避免单独维护一套 Rodrigues 展开）。
+[[nodiscard]] inline Mat4 axis_angle_mat4(const Vec3& axis, double radians) noexcept {
+    return Quat::from_axis_angle(axis, radians).to_mat4();
+}
+
+// 绕任意过原点的轴旋转；pivot 非零时等价于 translate(pivot)·R·translate(-pivot)。
+[[nodiscard]] inline Mat4 rotate_about(const Vec3& pivot, const Vec3& axis, double radians) noexcept {
+    const Mat4 r = axis_angle_mat4(axis, radians);
+    return Mat4::translate(pivot.x, pivot.y, pivot.z) * r *
+           Mat4::translate(-pivot.x, -pivot.y, -pivot.z);
+}
+
+// 把向量的正交基取出来（右手系）：第一个分量归一化，第二个 Gram-Schmidt 正交化，
+// 第三个直接叉乘。用于从法线快速造 TBN（切线空间）。
+[[nodiscard]] inline bool orthonormal_basis(const Vec3& normal, Vec3& t, Vec3& b) noexcept {
+    const double len = normal.length();
+    if (!(len > 1e-12)) return false;
+    const Vec3 n = normal * (1.0 / len);
+    const Vec3 helper = std::fabs(n.x) < 0.9 ? Vec3{1.0, 0.0, 0.0} : Vec3{0.0, 1.0, 0.0};
+    t = cross(helper, n).normalized();
+    b = cross(n, t);
+    return true;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/pose.hpp =====
+// pose.hpp —— 位姿：位置 + 朝向 + 缩放（header-only）
+//
+// `Pose` 是"场景里一个对象在哪、朝哪、多大"，与 `Affine3`（通用仿射）的区别是
+// 它把缩放单独放且**总是可逆**（compute 时跳过零缩放）。场景图节点、拾取、
+// 相机跟随都用它；要矩阵就 `to_mat4()`，要反变换就 `inverse()`。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct Pose {
+    Vec3 position{};
+    Quat orientation{};
+    Vec3 scale{1.0, 1.0, 1.0};
+
+    [[nodiscard]] static constexpr Pose identity() noexcept { return {}; }
+
+    [[nodiscard]] Mat4 to_mat4() const noexcept {
+        return Mat4::translate(position.x, position.y, position.z) * orientation.to_mat4() *
+               Mat4::scale(scale.x, scale.y, scale.z);
+    }
+
+    [[nodiscard]] Vec3 transform_point(const Vec3& p) const noexcept {
+        const Vec3 s{p.x * scale.x, p.y * scale.y, p.z * scale.z};
+        return orientation.rotate(s) + position;
+    }
+
+    // 方向只吃旋转与缩放，不吃平移。
+    [[nodiscard]] Vec3 transform_vector(const Vec3& v) const noexcept {
+        return orientation.rotate(Vec3{v.x * scale.x, v.y * scale.y, v.z * scale.z});
+    }
+
+    // 反变换：p_local = R⁻¹·(p_world - position) / scale。
+    // 任一分量缩放为 0 时该分量按 0 处理（不产生 inf）——不可逆的位姿在
+    // 拾取里表现为"该轴退化"，比抛异常或返回 NaN 更容易排查。
+    [[nodiscard]] Vec3 inverse_point(const Vec3& p) const noexcept {
+        const Vec3 d = orientation.conjugate().rotate(p - position);
+        return {inv_or_zero(scale.x) * d.x, inv_or_zero(scale.y) * d.y, inv_or_zero(scale.z) * d.z};
+    }
+
+    [[nodiscard]] Vec3 forward() const noexcept { return orientation.rotate({0.0, 0.0, -1.0}); }
+    [[nodiscard]] Vec3 up() const noexcept { return orientation.rotate({0.0, 1.0, 0.0}); }
+    [[nodiscard]] Vec3 right() const noexcept { return orientation.rotate({1.0, 0.0, 0.0}); }
+
+    // 朝目标看：朝向取 look_rotation（不是最短弧——相机要的是"看向 -Z"的完整基）。
+    void look_at(const Vec3& target, const Vec3& up_hint = {0.0, 1.0, 0.0}) noexcept {
+        orientation = look_rotation(position, target, up_hint);
+    }
+
+    // 前进（沿当前朝向平移），用于第一人称相机。
+    void move_forward(double distance) noexcept { position = position + forward() * distance; }
+
+private:
+    [[nodiscard]] static double inv_or_zero(double s) noexcept {
+        return std::fabs(s) > 1e-12 ? 1.0 / s : 0.0;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/triangle.hpp =====
+// triangle.hpp —— 三角形语义（法线/面积/重心/包含判定，header-only）
+//
+// 2D/3D 的通用多边形算法在 geom/，这里只放**三角形**这一种最常用的形状：
+// 它的重心坐标有解析解、包含判定无歧义，因此值得单独一个类型而不是走通用多边形。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+struct Triangle3 {
+    Vec3 a{};
+    Vec3 b{};
+    Vec3 c{};
+
+    [[nodiscard]] Vec3 edge_ab() const noexcept { return b - a; }
+    [[nodiscard]] Vec3 edge_ac() const noexcept { return c - a; }
+
+    // 未归一化法线 = 边长乘积 × sin(夹角)；退化三角形返回零向量。
+    [[nodiscard]] Vec3 normal_unnormalized() const noexcept { return cross(edge_ab(), edge_ac()); }
+
+    [[nodiscard]] Vec3 normal() const noexcept {
+        const Vec3 n = normal_unnormalized();
+        const double len = n.length();
+        return len > 1e-15 ? n * (1.0 / len) : Vec3{0.0, 0.0, 0.0};
+    }
+
+    [[nodiscard]] double area() const noexcept { return 0.5 * normal_unnormalized().length(); }
+
+    [[nodiscard]] Vec3 centroid() const noexcept { return (a + b + c) * (1.0 / 3.0); }
+
+    [[nodiscard]] Vec3 barycentric(const Vec3& p) const noexcept {
+        const Vec3 v0 = b - a;
+        const Vec3 v1 = c - a;
+        const Vec3 v2 = p - a;
+        const double d00 = v0.dot(v0);
+        const double d01 = v0.dot(v1);
+        const double d11 = v1.dot(v1);
+        const double d20 = v2.dot(v0);
+        const double d21 = v2.dot(v1);
+        const double denom = d00 * d11 - d01 * d01;
+        if (std::fabs(denom) < 1e-18) return {1.0, 0.0, 0.0};  // 退化：全部算在 a 上
+        const double v = (d11 * d20 - d01 * d21) / denom;
+        const double w = (d00 * d21 - d01 * d20) / denom;
+        return {1.0 - v - w, v, w};
+    }
+
+    // 包含判定用重心坐标 + 容差：投影到三角平面后判，因此点略高于平面也能判为内含
+    // （终端渲染的坐标精度只有 1e-3 量级，严格共面判定会误判）。
+    [[nodiscard]] bool contains(const Vec3& p, double eps = 1e-9) const noexcept {
+        const Vec3 bc = barycentric(p);
+        return bc.x >= -eps && bc.y >= -eps && bc.z >= -eps;
+    }
+
+    // 按重心坐标插值（颜色/UV/法线都走这一个入口）。
+    [[nodiscard]] Vec3 interpolate(const Vec3& bc) const noexcept {
+        return a * bc.x + b * bc.y + c * bc.z;
+    }
+
+    // 绕序是否与参考方向一致（用于背面剔除：与视线方向点乘）。
+    [[nodiscard]] bool faces(const Vec3& view_dir) const noexcept {
+        return normal().dot(view_dir) < 0.0;
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/hidden_line.hpp =====
+// hidden_line.hpp —— 隐藏线消除：线段按深度缓冲逐点测试（header-only）
+//
+// 输入是"已经投影到网格坐标 + 带深度"的线段，输出是可见子段（同一坐标系）。
+// 这是隐藏线消除里最朴素也最稳的一档：把线段按 DDA 步进，逐点查深度缓冲，
+// 连续可见的采样点合并成一段。缺点是被遮挡处的端点精度受步长限制 —— 但终端只有
+// 几十行几百列，一个格就是最小可分辨单位，逐点测试已经超出显示精度。
+//
+// 与 chart 的 `hlr`（隐藏线）同级算法，但那一份在 chart 层处理 Document/Scene 语义；
+// 这里只处理"网格 + 深度"，不认识任何上层类型。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec2 = vec::Vec2;
+
+struct ScreenSegment {
+    Vec2 a;
+    Vec2 b;
+};
+
+// 一条带深度的屏幕线段：(x, y, depth)，深度约定与 DepthGrid 一致（越小越近）。
+using DepthSegment = std::array<Vec3, 2>;
+
+namespace detail {
+
+// 单点可见：深度比缓冲里的小（含 bias 容差）即可见。
+inline bool point_visible(const DepthGrid& grid, int x, int y, double depth, double bias) {
+    if (!grid.contains(x, y)) return false;  // 出界按不可见，避免可见段被拉出画布
+    const double stored = grid.at(x, y);
+    if (!std::isfinite(stored)) return true;  // 空处直接可见
+    return depth - bias <= stored;
+}
+
+}  // namespace detail
+
+// 单段：返回可见子段列表（端点按参数 t 还原，因此在原线段上，不是格中心）。
+inline std::vector<ScreenSegment> visible_subsegments(const DepthGrid& grid, const Vec2& a, const Vec2& b,
+                                                     double depth_a, double depth_b,
+                                                     double bias = 1e-3) {
+    std::vector<ScreenSegment> out;
+    const double dx = b.x - a.x;
+    const double dy = b.y - a.y;
+    const int steps = static_cast<int>(std::ceil(std::fmax(std::fabs(dx), std::fabs(dy))));
+    if (steps <= 0) {
+        const int x = static_cast<int>(std::lround(a.x));
+        const int y = static_cast<int>(std::lround(a.y));
+        if (detail::point_visible(grid, x, y, depth_a, bias)) out.push_back({a, b});
+        return out;
+    }
+
+    const double inv_steps = 1.0 / static_cast<double>(steps);
+    // 采样点 i 的参数 t_i = i / steps；遇到可见点就记下这段的起点 t。
+    double run_start_t = -1.0;
+    for (int i = 0; i <= steps; ++i) {
+        const double t = static_cast<double>(i) * inv_steps;
+        const double px = a.x + dx * t;
+        const double py = a.y + dy * t;
+        const double depth = depth_a + (depth_b - depth_a) * t;
+        const int x = static_cast<int>(std::lround(px));
+        const int y = static_cast<int>(std::lround(py));
+        const bool visible = detail::point_visible(grid, x, y, depth, bias);
+        if (visible && run_start_t < 0.0) {
+            run_start_t = t;
+        } else if (!visible && run_start_t >= 0.0) {
+            // 回退一格作为终点，别把被遮挡的那点包进可见段。
+            const double t_end = t - inv_steps;
+            if (t_end > run_start_t) {
+                out.push_back({Vec2{a.x + dx * run_start_t, a.y + dy * run_start_t},
+                               Vec2{a.x + dx * t_end, a.y + dy * t_end}});
+            }
+            run_start_t = -1.0;
+        }
+    }
+    if (run_start_t >= 0.0) {
+        out.push_back({Vec2{a.x + dx * run_start_t, a.y + dy * run_start_t}, b});
+    }
+    return out;
+}
+
+// 批量：逐段做可见性裁剪，拼成一张"可见段总表"。
+inline std::vector<ScreenSegment> hidden_line_visible(const DepthGrid& grid,
+                                                     const std::vector<DepthSegment>& segments,
+                                                     double bias = 1e-3) {
+    std::vector<ScreenSegment> out;
+    for (const DepthSegment& seg : segments) {
+        const Vec2 a{seg[0].x, seg[0].y};
+        const Vec2 b{seg[1].x, seg[1].y};
+        const std::vector<ScreenSegment> vis = visible_subsegments(grid, a, b, seg[0].z, seg[1].z, bias);
+        out.insert(out.end(), vis.begin(), vis.end());
+    }
+    return out;
+}
+
+// 便利：顶点世界坐标 → 网格坐标 + 深度（正交投影，由调用方给缩放与平移）。
+// 这里不引入相机：摄像机的投影在 spatial3d/camera.hpp，本文件只做深度测试。
+inline std::vector<DepthSegment> project_segments_ortho(const std::vector<std::pair<Vec3, Vec3>>& segments,
+                                                        double scale_x, double scale_y, int offset_x,
+                                                        int offset_y, const Vec3& view_dir) {
+    std::vector<DepthSegment> out;
+    out.reserve(segments.size());
+    // 深度取沿视线方向的投影，保证与 DepthGrid 的"越小越近"一致。
+    const double inv_len = (view_dir.length() > 1e-12) ? 1.0 / view_dir.length() : 0.0;
+    const Vec3 axis{view_dir.x * inv_len, view_dir.y * inv_len, view_dir.z * inv_len};
+    for (const auto& [pa, pb] : segments) {
+        const Vec3 sa{static_cast<double>(offset_x) + pa.x * scale_x,
+                      static_cast<double>(offset_y) + pa.y * scale_y, pa.dot(axis)};
+        const Vec3 sb{static_cast<double>(offset_x) + pb.x * scale_x,
+                      static_cast<double>(offset_y) + pb.y * scale_y, pb.dot(axis)};
+        out.push_back(DepthSegment{sa, sb});
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/intersect3.hpp =====
+// intersect3.hpp —— 3D 求交（射线/线段 × 三角/盒/球/平面，header-only）
+//
+// 全部返回"是否命中 + 参数 t"（t 是沿 ray 方向的比例，命中点 = origin + t·dir）。
+// 约定：(1) dir **不必**归一化，t 的单位随之改变；(2) 只接受 t ≥ 0 的命中
+// （射线不向后打）；(3) 退化输入（零长方向、零面积三角）一律返回 false，
+// 不返回 NaN 的 t——终端渲染宁可丢一个像素，也不能让坐标变 NaN 扩散到整帧。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+struct Hit {
+    bool hit = false;
+    double t = 0.0;
+
+    [[nodiscard]] explicit operator bool() const noexcept { return hit; }
+};
+
+// Möller–Trumbore。两面都命中（不做背面剔除），背面剔除交给调用方判绕序。
+[[nodiscard]] inline Hit ray_triangle(const Vec3& origin, const Vec3& dir, const Triangle3& tri,
+                                      double eps = 1e-12) noexcept {
+    const Vec3 e1 = tri.b - tri.a;
+    const Vec3 e2 = tri.c - tri.a;
+    const Vec3 p = cross(dir, e2);
+    const double det = e1.dot(p);
+    if (std::fabs(det) < eps) return {};  // 射线与三角平行
+    const double inv_det = 1.0 / det;
+    const Vec3 tv = origin - tri.a;
+    const double u = tv.dot(p) * inv_det;
+    if (u < 0.0 || u > 1.0) return {};
+    const Vec3 q = cross(tv, e1);
+    const double v = dir.dot(q) * inv_det;
+    if (v < 0.0 || u + v > 1.0) return {};
+    const double t = e2.dot(q) * inv_det;
+    if (t < 0.0) return {};
+    return {true, t};
+}
+
+// 轴对齐盒（中心 + 半长）的 slab 法。返回进入参数 t（在盒内出发时 t=0）。
+[[nodiscard]] inline Hit ray_box(const Vec3& origin, const Vec3& dir, const Vec3& center,
+                                 const Vec3& half_extents, double eps = 1e-12) noexcept {
+    double t_min = 0.0;
+    double t_max = 1e300;
+    const double o[3] = {origin.x - center.x, origin.y - center.y, origin.z - center.z};
+    const double d[3] = {dir.x, dir.y, dir.z};
+    const double h[3] = {half_extents.x, half_extents.y, half_extents.z};
+    for (int i = 0; i < 3; ++i) {
+        if (std::fabs(d[i]) < eps) {
+            if (std::fabs(o[i]) > h[i]) return {};  // 平行且在外侧
+            continue;
+        }
+        const double inv = 1.0 / d[i];
+        double t1 = (-h[i] - o[i]) * inv;
+        double t2 = (h[i] - o[i]) * inv;
+        if (t1 > t2) {
+            const double tmp = t1;
+            t1 = t2;
+            t2 = tmp;
+        }
+        if (t1 > t_min) t_min = t1;
+        if (t2 < t_max) t_max = t2;
+        if (t_min > t_max) return {};
+    }
+    return {true, t_min};
+}
+
+// 球。dir 未归一化时先归一化再算 t，保证 t 的单位有意义。
+[[nodiscard]] inline Hit ray_sphere(const Vec3& origin, const Vec3& dir, const Vec3& center,
+                                    double radius, double eps = 1e-12) noexcept {
+    const double dir_len = dir.length();
+    if (!(dir_len > eps) || !(radius > 0.0)) return {};
+    const Vec3 d = dir * (1.0 / dir_len);
+    const Vec3 oc = origin - center;
+    const double b = oc.dot(d);
+    const double c = oc.dot(oc) - radius * radius;
+    const double disc = b * b - c;
+    if (disc < 0.0) return {};
+    const double sq = std::sqrt(disc);
+    const double t_far = -b + sq;
+    if (t_far < 0.0) return {};              // 球在射线后方
+    const double t_near = -b - sq;
+    const double t = t_near >= 0.0 ? t_near : t_far;
+    return {true, t / dir_len};              // 换算回原 dir 的参数
+}
+
+// 线段与平面求交（含端点，返回比例 t ∈ [0,1]）。
+[[nodiscard]] inline Hit segment_plane(const Vec3& a, const Vec3& b, const Vec3& normal,
+                                       double offset, double eps = 1e-12) noexcept {
+    const double da = normal.dot(a) + offset;
+    const double db = normal.dot(b) + offset;
+    if (std::fabs(da - db) < eps) return {};  // 平行
+    const double t = da / (da - db);
+    if (t < 0.0 || t > 1.0) return {};
+    return {true, t};
+}
+
+// 两个轴对齐盒是否重叠（中心 + 半长）。
+[[nodiscard]] inline bool box_overlap(const Vec3& ca, const Vec3& ha, const Vec3& cb,
+                                      const Vec3& hb) noexcept {
+    return std::fabs(ca.x - cb.x) <= ha.x + hb.x && std::fabs(ca.y - cb.y) <= ha.y + hb.y &&
+           std::fabs(ca.z - cb.z) <= ha.z + hb.z;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/bbox_tree.hpp =====
+// bbox_tree.hpp —— 静态 BVH：批量视锥剔除与射线查询（header-only）
+//
+// 构建用**最长轴中位数分裂**而不是 SAH：SAH 每次要对候选划分做面积代价评估，
+// 构建慢一个量级、查询快 10~20%；终端图表的图元量（万级）里构建时间更显眼，
+// 因此选 median。文件头写清取舍，避免以后有人误以为这是 SAH 实现。
+//
+// 遍历顺序：视锥剔除与射线都用"先近后远"的顺序，射线查询可以在首个命中后
+// 提前返回（`first_hit_only`）。
+
+
+
+namespace termchart::math::spatial3d {
+
+// 每个图元用一个包围盒描述（中心 + 半长），BVH 只处理"盒子"。
+struct BvhItem {
+    Vec3 center{};
+    Vec3 half_extents{};
+    std::uint32_t id = 0;  // 调用方的图元索引
+};
+
+class BboxTree {
+public:
+    static constexpr std::uint32_t kLeafCapacity = 4;
+    static constexpr std::uint32_t kNone = 0xffffffffu;
+
+    struct Hit {
+        std::uint32_t id = 0;
+        double t = 0.0;
+    };
+
+    void build(std::span<const BvhItem> items) {
+        items_.assign(items.begin(), items.end());
+        order_.resize(items_.size());
+        for (std::uint32_t i = 0; i < order_.size(); ++i) order_[i] = i;
+        nodes_.clear();
+        if (!order_.empty()) build_node(0, static_cast<std::uint32_t>(order_.size()));
+    }
+
+    [[nodiscard]] bool empty() const noexcept { return items_.empty(); }
+    [[nodiscard]] std::size_t size() const noexcept { return items_.size(); }
+    [[nodiscard]] std::size_t node_count() const noexcept { return nodes_.size(); }
+
+    // 批量视锥剔除：返回可见图元 id。宁可多返回也不漏（保守）。
+    [[nodiscard]] std::vector<std::uint32_t> cull(const Frustum& frustum) const {
+        std::vector<std::uint32_t> out;
+        if (nodes_.empty()) return out;
+        cull_node(0, frustum, out);
+        return out;
+    }
+
+    // 射线查询：返回全部命中图元（按 t 升序）；first_hit_only 时只返回最近一个。
+    [[nodiscard]] std::vector<Hit> raycast(const Vec3& origin, const Vec3& dir,
+                                           bool first_hit_only = false) const {
+        std::vector<Hit> out;
+        if (nodes_.empty()) return out;
+        ray_node(0, origin, dir, first_hit_only, out);
+        std::sort(out.begin(), out.end(), [](const Hit& a, const Hit& b) { return a.t < b.t; });
+        if (first_hit_only && out.size() > 1) out.resize(1);
+        return out;
+    }
+
+private:
+    struct Node {
+        Vec3 center{};
+        Vec3 half_extents{};
+        std::uint32_t begin = 0;
+        std::uint32_t end = 0;
+        std::uint32_t left = kNone;
+        std::uint32_t right = kNone;
+        bool leaf = true;
+    };
+
+    void build_node(std::uint32_t begin, std::uint32_t end) {
+        const auto node_index = static_cast<std::uint32_t>(nodes_.size());
+        nodes_.push_back(Node{});
+        Vec3 lo{1e300, 1e300, 1e300};
+        Vec3 hi{-1e300, -1e300, -1e300};
+        for (std::uint32_t i = begin; i < end; ++i) {
+            const BvhItem& it = items_[order_[i]];
+            lo = {std::fmin(lo.x, it.center.x - it.half_extents.x), std::fmin(lo.y, it.center.y - it.half_extents.y),
+                  std::fmin(lo.z, it.center.z - it.half_extents.z)};
+            hi = {std::fmax(hi.x, it.center.x + it.half_extents.x), std::fmax(hi.y, it.center.y + it.half_extents.y),
+                  std::fmax(hi.z, it.center.z + it.half_extents.z)};
+        }
+        nodes_[node_index].begin = begin;
+        nodes_[node_index].end = end;
+        nodes_[node_index].center = (lo + hi) * 0.5;
+        nodes_[node_index].half_extents = (hi - lo) * 0.5;
+        if (end - begin <= kLeafCapacity) return;
+
+        const Vec3 ext = hi - lo;
+        const int axis = ext.x >= ext.y && ext.x >= ext.z ? 0 : (ext.y >= ext.z ? 1 : 2);
+        const std::uint32_t mid = begin + (end - begin) / 2;
+        std::nth_element(order_.begin() + begin, order_.begin() + mid, order_.begin() + end,
+                         [this, axis](std::uint32_t a, std::uint32_t b) {
+                             return items_[a].center[static_cast<std::size_t>(axis)] <
+                                    items_[b].center[static_cast<std::size_t>(axis)];
+                         });
+        nodes_[node_index].leaf = false;
+        const auto left = static_cast<std::uint32_t>(nodes_.size());
+        build_node(begin, mid);
+        const auto right = static_cast<std::uint32_t>(nodes_.size());
+        build_node(mid, end);
+        nodes_[node_index].left = left;
+        nodes_[node_index].right = right;
+    }
+
+    void cull_node(std::uint32_t node_index, const Frustum& frustum, std::vector<std::uint32_t>& out) const {
+        const Node& node = nodes_[node_index];
+        if (!frustum.visible_box(node.center, node.half_extents)) return;
+        if (node.leaf) {
+            for (std::uint32_t i = node.begin; i < node.end; ++i) out.push_back(items_[order_[i]].id);
+            return;
+        }
+        if (node.left != kNone) cull_node(node.left, frustum, out);
+        if (node.right != kNone) cull_node(node.right, frustum, out);
+    }
+
+    void ray_node(std::uint32_t node_index, const Vec3& origin, const Vec3& dir, bool first_hit_only,
+                  std::vector<Hit>& out) const {
+        const Node& node = nodes_[node_index];
+        if (!ray_box(origin, dir, node.center, node.half_extents)) return;
+        if (node.leaf) {
+            for (std::uint32_t i = node.begin; i < node.end; ++i) {
+                const BvhItem& it = items_[order_[i]];
+                const ::termchart::math::spatial3d::Hit h = ray_box(origin, dir, it.center, it.half_extents);
+                if (h.hit) out.push_back(Hit{it.id, h.t});
+            }
+            return;
+        }
+        // 先近后远：两子节点的入口参数小者优先，提前返回时才是真最近。
+        const double tl = entry_t(node.left, origin, dir);
+        const double tr = entry_t(node.right, origin, dir);
+        const bool left_first = tl <= tr;
+        const std::uint32_t a = left_first ? node.left : node.right;
+        const std::uint32_t b = left_first ? node.right : node.left;
+        if (a != kNone) ray_node(a, origin, dir, first_hit_only, out);
+        if (first_hit_only && !out.empty()) return;
+        if (b != kNone) ray_node(b, origin, dir, first_hit_only, out);
+    }
+
+    [[nodiscard]] double entry_t(std::uint32_t node_index, const Vec3& origin, const Vec3& dir) const {
+        if (node_index == kNone) return 1e300;
+        const Node& node = nodes_[node_index];
+        const ::termchart::math::spatial3d::Hit h = ray_box(origin, dir, node.center, node.half_extents);
+        return h.hit ? h.t : 1e300;
+    }
+
+    std::vector<BvhItem> items_;
+    std::vector<std::uint32_t> order_;
+    std::vector<Node> nodes_;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/mesh.hpp =====
+// mesh.hpp —— 三角网格的通用容器（header-only）
+//
+// 索引化网格：(positions, indices) 分离存储。所有网格生成器（marching cubes /
+// convex hull / subdivision）都产出这个类型，所有消费者（渲染、拾取、法线计算）
+// 都只认它——这是 3D 管线里唯一的数据契约，避免每个算法自带一套顶点结构。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct Mesh3 {
+    std::vector<Vec3> positions;
+    std::vector<std::uint32_t> indices;  // 每 3 个一组
+
+    [[nodiscard]] std::size_t triangle_count() const noexcept { return indices.size() / 3; }
+    [[nodiscard]] bool empty() const noexcept { return indices.empty(); }
+
+    [[nodiscard]] Triangle3 triangle(std::size_t i) const noexcept {
+        const std::size_t b = i * 3;
+        return {positions[indices[b]], positions[indices[b + 1]], positions[indices[b + 2]]};
+    }
+
+    void add_triangle(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+        indices.push_back(a);
+        indices.push_back(b);
+        indices.push_back(c);
+    }
+
+    void clear() noexcept {
+        positions.clear();
+        indices.clear();
+    }
+
+    // 顶点法线（面积加权平均面法线）。细分/光照用；退化三角形贡献零向量。
+    [[nodiscard]] std::vector<Vec3> vertex_normals() const {
+        std::vector<Vec3> normals(positions.size(), Vec3{0.0, 0.0, 0.0});
+        for (std::size_t t = 0; t < triangle_count(); ++t) {
+            const Triangle3 tri = triangle(t);
+            const Vec3 fn = tri.normal_unnormalized();  // 长度 = 2×面积 → 天然面积加权
+            normals[indices[t * 3]] = normals[indices[t * 3]] + fn;
+            normals[indices[t * 3 + 1]] = normals[indices[t * 3 + 1]] + fn;
+            normals[indices[t * 3 + 2]] = normals[indices[t * 3 + 2]] + fn;
+        }
+        for (Vec3& n : normals) {
+            const double len = n.length();
+            if (len > 1e-15) n = n * (1.0 / len);
+        }
+        return normals;
+    }
+
+    // 顶点合并（容差内）：网格生成器按边去重后常仍需合并缝合处的重复点。
+    void weld(double tolerance) {
+        if (positions.empty() || !(tolerance > 0.0)) return;
+        std::vector<Vec3> unique;
+        std::vector<std::uint32_t> remap(positions.size(), 0);
+        unique.reserve(positions.size());
+        const double tol2 = tolerance * tolerance;
+        for (std::size_t i = 0; i < positions.size(); ++i) {
+            std::uint32_t found = 0xffffffffu;
+            for (std::uint32_t j = 0; j < unique.size(); ++j) {
+                const Vec3 d = unique[j] - positions[i];
+                if (d.dot(d) <= tol2) {
+                    found = j;
+                    break;
+                }
+            }
+            if (found == 0xffffffffu) {
+                found = static_cast<std::uint32_t>(unique.size());
+                unique.push_back(positions[i]);
+            }
+            remap[i] = found;
+        }
+        for (std::uint32_t& idx : indices) idx = remap[idx];
+        positions = std::move(unique);
+    }
+
+    [[nodiscard]] Sphere3 bounding_sphere() const noexcept {
+        return Sphere3::from_points(std::span<const Vec3>(positions.data(), positions.size()));
+    }
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/ao.hpp =====
+// ao.hpp —— 环境光遮蔽（header-only）
+//
+// 两种口径，输出都是 [0,1] 标量（0 = 完全遮蔽，1 = 完全敞开）：
+//   * vertex_ambient_occlusion：几何真值。每顶点沿法线半球投射固定样本，
+//     射线被挡住的比例就是遮蔽率。候选面用 BboxTree 的 AABB 查询粗筛，
+//     再做 Möller–Trumbore 精确求交 —— 不能直接拿 AABB 命中当遮挡，否则凹陷处会过暗。
+//   * screen_space_ao：只有深度图时的近似。对每格看邻域深度，比它更近的邻居贡献遮蔽。
+//
+// 样本方向用确定性的 Fibonacci 半球 + 固定旋转，不用随机数：
+// 同一网格必须每次得到逐位相同的 AO（文档 8.6 浮点确定性）。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct AoOptions {
+    int samples = 16;      // 半球样本数
+    double radius = 1.0;   // 遮蔽搜索半径（世界单位）
+    double bias = 1e-4;    // 起点沿法线的偏移，防自交
+};
+
+namespace detail {
+
+// 与 n 正交的一对基（Duff 等人的分支less 构造）。
+inline void orthonormal_basis(const Vec3& n, Vec3& t, Vec3& b) {
+    const double sign = (n.z >= 0.0) ? 1.0 : -1.0;
+    const double a = -1.0 / (sign + n.z);
+    const double c = n.x * n.y * a;
+    t = Vec3{1.0 + sign * n.x * n.x * a, sign * c, -sign * n.x};
+    b = Vec3{c, sign + n.y * n.y * a, -n.y};
+}
+
+// Fibonacci 半球第 i 个方向（n 为法线）。
+inline Vec3 hemisphere_direction(int i, int count, const Vec3& n) {
+    const double golden = 0.6180339887498949;  // 1/φ
+    const double u = (static_cast<double>(i) + 0.5) / static_cast<double>(count);
+    const double cos_theta = std::sqrt(std::fmax(0.0, 1.0 - u * u));  // 余弦加权（半球内均匀投影）
+    const double sin_theta = std::sqrt(std::fmax(0.0, 1.0 - cos_theta * cos_theta));
+    const double phi = 2.0 * 3.14159265358979323846 * (static_cast<double>(i) * golden);
+    Vec3 t;
+    Vec3 b;
+    orthonormal_basis(n, t, b);
+    return Vec3{t.x * (sin_theta * std::cos(phi)) + b.x * (sin_theta * std::sin(phi)) + n.x * cos_theta,
+                t.y * (sin_theta * std::cos(phi)) + b.y * (sin_theta * std::sin(phi)) + n.y * cos_theta,
+                t.z * (sin_theta * std::cos(phi)) + b.z * (sin_theta * std::sin(phi)) + n.z * cos_theta};
+}
+
+// Möller–Trumbore；t 必须落在 (eps, t_max] 内才算命中。
+inline bool ray_hits_triangle(const Vec3& origin, const Vec3& dir, const Vec3& a, const Vec3& b,
+                              const Vec3& c, double t_max) {
+    const Vec3 e1 = b - a;
+    const Vec3 e2 = c - a;
+    const Vec3 pvec = cross(dir, e2);
+    const double det = e1.dot(pvec);
+    if (std::fabs(det) < 1e-12) return false;
+    const double inv_det = 1.0 / det;
+    const Vec3 tvec = origin - a;
+    const double u = tvec.dot(pvec) * inv_det;
+    if (u < 0.0 || u > 1.0) return false;
+    const Vec3 qvec = cross(tvec, e1);
+    const double v = dir.dot(qvec) * inv_det;
+    if (v < 0.0 || u + v > 1.0) return false;
+    const double t = e2.dot(qvec) * inv_det;
+    return t > 1e-9 && t <= t_max;
+}
+
+}  // namespace detail
+
+// 逐顶点 AO。normals 可为空（内部按面法线累加平均），长度非空时必须与顶点数一致。
+inline std::vector<double> vertex_ambient_occlusion(const Mesh3& mesh,
+                                                    const std::vector<Vec3>& normals = {},
+                                                    const AoOptions& options = {}) {
+    const std::size_t vertex_count = mesh.positions.size();
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    std::vector<double> ao(vertex_count, 1.0);
+    if (vertex_count == 0 || tri_count == 0) return ao;
+
+    std::vector<Vec3> nrm;
+    if (normals.size() == vertex_count) {
+        nrm = normals;
+    } else {
+        nrm.assign(vertex_count, Vec3{});
+        for (std::size_t t = 0; t < tri_count; ++t) {
+            const std::uint32_t i0 = mesh.indices[t * 3 + 0];
+            const std::uint32_t i1 = mesh.indices[t * 3 + 1];
+            const std::uint32_t i2 = mesh.indices[t * 3 + 2];
+            const Vec3 fn = cross(mesh.positions[i1] - mesh.positions[i0], mesh.positions[i2] - mesh.positions[i0]);
+            nrm[i0] += fn;
+            nrm[i1] += fn;
+            nrm[i2] += fn;
+        }
+        for (Vec3& n : nrm) {
+            const double len = n.length();
+            n = (len > 1e-12) ? Vec3{n.x / len, n.y / len, n.z / len} : Vec3{0.0, 0.0, 1.0};
+        }
+    }
+
+    // AABB 树用于粗筛；索引与三角形一一对应。
+    std::vector<BvhItem> items(tri_count);
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const Vec3& p0 = mesh.positions[mesh.indices[t * 3 + 0]];
+        const Vec3& p1 = mesh.positions[mesh.indices[t * 3 + 1]];
+        const Vec3& p2 = mesh.positions[mesh.indices[t * 3 + 2]];
+        const Vec3 lo{std::fmin(p0.x, std::fmin(p1.x, p2.x)), std::fmin(p0.y, std::fmin(p1.y, p2.y)),
+                      std::fmin(p0.z, std::fmin(p1.z, p2.z))};
+        const Vec3 hi{std::fmax(p0.x, std::fmax(p1.x, p2.x)), std::fmax(p0.y, std::fmax(p1.y, p2.y)),
+                      std::fmax(p0.z, std::fmax(p1.z, p2.z))};
+        items[t].center = Vec3{(lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5};
+        items[t].half_extents = Vec3{(hi.x - lo.x) * 0.5, (hi.y - lo.y) * 0.5, (hi.z - lo.z) * 0.5};
+    }
+    BboxTree tree;
+    tree.build(items);
+
+    const int samples = std::max(1, options.samples);
+    const double radius = std::fmax(1e-9, options.radius);
+    for (std::size_t v = 0; v < vertex_count; ++v) {
+        const Vec3 origin = mesh.positions[v] + nrm[v] * options.bias;
+        int occluded = 0;
+        for (int s = 0; s < samples; ++s) {
+            const Vec3 dir = detail::hemisphere_direction(s, samples, nrm[v]);
+            bool blocked = false;
+            for (const BboxTree::Hit& hit : tree.raycast(origin, dir, false)) {
+                if (hit.t > radius) break;  // raycast 结果按 t 升序
+                if (hit.id >= tri_count) continue;
+                const std::uint32_t i0 = mesh.indices[hit.id * 3 + 0];
+                const std::uint32_t i1 = mesh.indices[hit.id * 3 + 1];
+                const std::uint32_t i2 = mesh.indices[hit.id * 3 + 2];
+                if (detail::ray_hits_triangle(origin, dir, mesh.positions[i0], mesh.positions[i1],
+                                              mesh.positions[i2], radius)) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (blocked) ++occluded;
+        }
+        ao[v] = 1.0 - static_cast<double>(occluded) / static_cast<double>(samples);
+    }
+    return ao;
+}
+
+// 屏幕空间 AO：只看深度图。radius_px 为邻域半径（格），samples 为每格采样方向数。
+// 深度越小越近；找不到有效深度（∞）的邻居跳过。
+inline std::vector<double> screen_space_ao(const DepthGrid& depth, double radius_px = 3.0,
+                                          int samples = 8, double strength = 1.0) {
+    const std::size_t total = static_cast<std::size_t>(std::max(0, depth.width)) *
+                              static_cast<std::size_t>(std::max(0, depth.height));
+    std::vector<double> ao(total, 1.0);
+    if (total == 0 || samples <= 0 || !(radius_px > 0.0)) return ao;
+
+    const double golden = 2.39996322972865332;  // 黄金角（弧度）
+    for (int y = 0; y < depth.height; ++y) {
+        for (int x = 0; x < depth.width; ++x) {
+            const double center = depth.at(x, y);
+            if (!std::isfinite(center)) continue;
+            double occlusion = 0.0;
+            int used = 0;
+            for (int s = 0; s < samples; ++s) {
+                const double angle = static_cast<double>(s) * golden;
+                const double r = radius_px * std::sqrt((static_cast<double>(s) + 0.5) /
+                                                       static_cast<double>(samples));
+                const int nx = x + static_cast<int>(std::lround(std::cos(angle) * r));
+                const int ny = y + static_cast<int>(std::lround(std::sin(angle) * r));
+                if (!depth.contains(nx, ny)) continue;
+                const double neighbour = depth.at(nx, ny);
+                if (!std::isfinite(neighbour)) continue;
+                ++used;
+                // 邻居更近（深度更小）→ 它遮住了我；差值越大遮蔽越强，按 radius 归一。
+                const double delta = center - neighbour;
+                if (delta > 0.0) occlusion += std::fmin(1.0, delta / radius_px);
+            }
+            if (used > 0) {
+                ao[static_cast<std::size_t>(y) * static_cast<std::size_t>(depth.width) +
+                   static_cast<std::size_t>(x)] =
+                    1.0 - std::fmin(1.0, strength * occlusion / static_cast<double>(used));
+            }
+        }
+    }
+    return ao;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/convex_hull.hpp =====
+// convex_hull.hpp —— 3D 凸包（增量法，header-only）
+//
+// 算法：先取 4 个不共面的种子点组成初始四面体，再逐点加入——删掉所有"该点可见"
+// 的面，用 horizon 边（只被一个可见面用到的边）与新点重新缝面。
+// 复杂度 O(n·F)，n 是点数；图表里的散点/体素云在几千点量级，够用。
+// 不做 QuickHull 的极值点预筛，也不做共面点的免疫处理（共面输入会退化成
+// 最小四面体——调用方应先确认输入是三维的）。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct ConvexHull3 {
+    std::vector<Vec3> points;       // 去重后的输入点
+    std::vector<std::uint32_t> faces;  // 每 3 个一组，CCW 朝外
+    [[nodiscard]] std::size_t face_count() const noexcept { return faces.size() / 3; }
+
+    // 转成可渲染的 Mesh3（凸包就是三角面，直接搬）。
+    [[nodiscard]] Mesh3 to_mesh() const {
+        Mesh3 m;
+        m.positions = points;
+        m.indices = faces;
+        return m;
+    }
+};
+
+[[nodiscard]] inline ConvexHull3 convex_hull(const std::vector<Vec3>& input) {
+    ConvexHull3 hull;
+    // 去重：同一位置的重复点会让种子四面体退化。
+    for (const auto& p : input) {
+        bool dup = false;
+        for (const auto& q : hull.points) {
+            if (std::fabs(p.x - q.x) < 1e-9 && std::fabs(p.y - q.y) < 1e-9 && std::fabs(p.z - q.z) < 1e-9) {
+                dup = true;
+                break;
+            }
+        }
+        if (!dup) hull.points.push_back(p);
+    }
+    if (hull.points.size() < 4) return hull;
+
+    using Tri = std::array<std::uint32_t, 3>;
+    std::vector<Tri> tris;
+
+    // 种子：p0 取 x 最小；p1 取离 p0 最远；p2 取离直线最远；p3 取离平面最远。
+    const auto dist2 = [](const Vec3& a, const Vec3& b) {
+        const Vec3 d = a - b;
+        return d.dot(d);
+    };
+    std::uint32_t i0 = 0;
+    for (std::uint32_t i = 1; i < hull.points.size(); ++i) {
+        if (hull.points[i].x < hull.points[i0].x) i0 = i;
+    }
+    std::uint32_t i1 = static_cast<std::uint32_t>((i0 + 1) % hull.points.size());
+    double best = -1.0;
+    for (std::uint32_t i = 0; i < hull.points.size(); ++i) {
+        const double d = dist2(hull.points[i], hull.points[i0]);
+        if (d > best) {
+            best = d;
+            i1 = i;
+        }
+    }
+    if (!(best > 1e-18)) return hull;
+
+    const Vec3 e1 = hull.points[i1] - hull.points[i0];
+    std::uint32_t i2 = i1;
+    best = -1.0;
+    for (std::uint32_t i = 0; i < hull.points.size(); ++i) {
+        const Vec3 v = hull.points[i] - hull.points[i0];
+        const Vec3 c = cross(e1, v);
+        const double d = c.dot(c);
+        if (d > best) {
+            best = d;
+            i2 = i;
+        }
+    }
+    if (!(best > 1e-18)) return hull;  // 所有点共线
+
+    const Vec3 n0 = cross(hull.points[i1] - hull.points[i0], hull.points[i2] - hull.points[i0]);
+    std::uint32_t i3 = i2;
+    best = -1.0;
+    for (std::uint32_t i = 0; i < hull.points.size(); ++i) {
+        const double d = std::fabs(n0.dot(hull.points[i] - hull.points[i0]));
+        if (d > best) {
+            best = d;
+            i3 = i;
+        }
+    }
+    if (!(best > 1e-12)) return hull;  // 共面
+
+    // 初始四面体四个面，统一朝外：用质心判断方向。
+    const Vec3 centroid =
+        (hull.points[i0] + hull.points[i1] + hull.points[i2] + hull.points[i3]) * 0.25;
+    const std::uint32_t seed[4] = {i0, i1, i2, i3};
+    const int seed_faces[4][3] = {{0, 2, 1}, {0, 1, 3}, {1, 2, 3}, {0, 3, 2}};
+    for (const auto& sf : seed_faces) {
+        Tri t{seed[sf[0]], seed[sf[1]], seed[sf[2]]};
+        const Vec3 n = cross(hull.points[t[1]] - hull.points[t[0]], hull.points[t[2]] - hull.points[t[0]]);
+        if (n.dot(centroid - hull.points[t[0]]) > 0.0) std::swap(t[1], t[2]);
+        tris.push_back(t);
+    }
+
+    std::vector<bool> consumed(hull.points.size(), false);
+    consumed[i0] = consumed[i1] = consumed[i2] = consumed[i3] = true;
+
+    for (std::uint32_t pi = 0; pi < hull.points.size(); ++pi) {
+        if (consumed[pi]) continue;
+        const Vec3& p = hull.points[pi];
+
+        // 可见面：点落在该面的外侧（法线朝外，dot > eps）。
+        std::vector<bool> visible(tris.size(), false);
+        bool any = false;
+        for (std::size_t f = 0; f < tris.size(); ++f) {
+            const Tri& t = tris[f];
+            const Vec3 n = cross(hull.points[t[1]] - hull.points[t[0]], hull.points[t[2]] - hull.points[t[0]]);
+            if (n.dot(p - hull.points[t[0]]) > 1e-12) {
+                visible[f] = true;
+                any = true;
+            }
+        }
+        if (!any) continue;  // 点在凸包内部
+
+        // horizon：可见面上的有向边，若反向边不在任何可见面上，则该边是边界。
+        std::vector<std::pair<std::uint32_t, std::uint32_t>> horizon;
+        for (std::size_t f = 0; f < tris.size(); ++f) {
+            if (!visible[f]) continue;
+            for (std::size_t k = 0; k < 3; ++k) {
+                const std::uint32_t a = tris[f][k];
+                const std::uint32_t b = tris[f][(k + 1) % 3];
+                bool shared = false;
+                for (std::size_t g = 0; g < tris.size() && !shared; ++g) {
+                    if (!visible[g] || g == f) continue;
+                    for (std::size_t m = 0; m < 3; ++m) {
+                        if (tris[g][m] == b && tris[g][(m + 1) % 3] == a) {
+                            shared = true;
+                            break;
+                        }
+                    }
+                }
+                if (!shared) horizon.emplace_back(a, b);
+            }
+        }
+
+        // 删可见面（保留不可见的），再补 horizon→p 的新面。
+        std::vector<Tri> kept;
+        kept.reserve(tris.size());
+        for (std::size_t f = 0; f < tris.size(); ++f) {
+            if (!visible[f]) kept.push_back(tris[f]);
+        }
+        tris = std::move(kept);
+        for (const auto& [a, b] : horizon) {
+            Tri t{a, b, pi};
+            const Vec3 n = cross(hull.points[t[1]] - hull.points[t[0]], hull.points[t[2]] - hull.points[t[0]]);
+            if (n.dot(centroid - hull.points[t[0]]) > 0.0) std::swap(t[1], t[2]);
+            tris.push_back(t);
+        }
+        consumed[pi] = true;
+    }
+
+    hull.faces.reserve(tris.size() * 3);
+    for (const auto& t : tris) {
+        hull.faces.push_back(t[0]);
+        hull.faces.push_back(t[1]);
+        hull.faces.push_back(t[2]);
+    }
+    return hull;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/csg.hpp =====
+// csg.hpp —— 三角网格实体布尔（union / intersect / subtract，header-only）
+//
+// 算法：BSP 树（Naylor 的构造实体几何经典做法，即 csg.js 所采用的那一套）。
+//   1. 把网格拆成"多边形汤"（每个三角形一个多边形，带所在平面）；
+//   2. 用多边形集合建 BSP 树，`clipTo` 把一棵树的全部多边形裁到另一棵树的空间里；
+//   3. union = a.clipTo(b) ∪ b.clipTo(a) ∪ (b ∩ a 的反面) ……
+//      具体三步在 csg_boolean() 里给出，减法只是把 b 反转后再求交。
+//   4. 多边形三角化回 Mesh3（扇形，weld 合并重复点）。
+//
+// 为什么不在这里做"精确谓词 + 鲁棒内核"：
+//   本库是图表库，CSG 服务于"把两个几何体拼起来看形状"，不是 CAD 布尔运算。
+//   BSP 对**已闭合、绕序一致**的网格是稳定可用的；退化输入（自相交、非流形、
+//   缝隙）会给出一致但不保证水密的结果——这是明确的取舍，不是遗漏。
+//
+// 符号约定：多边形绕序 = 外法线右手定则，封闭实体用法线朝外。
+
+
+
+namespace termchart::math::spatial3d {
+
+// ---------------------------------------------------------------------------
+// 平面与多边形
+// ---------------------------------------------------------------------------
+
+struct CsgPlane {
+    Vec3 normal{0.0, 0.0, 1.0};
+    double w = 0.0;  // 平面方程：dot(normal, x) == w
+
+    // 三点定平面；退化（共线/重合）时 valid() 为 false。
+    [[nodiscard]] static CsgPlane from_points(const Vec3& a, const Vec3& b, const Vec3& c) noexcept {
+        CsgPlane p;
+        const Vec3 n = cross(b - a, c - a);
+        const double len = n.length();
+        if (!(len > 0.0)) {
+            p.normal = Vec3{0.0, 0.0, 0.0};
+            p.w = 0.0;
+            return p;
+        }
+        p.normal = n * (1.0 / len);
+        p.w = p.normal.dot(a);
+        return p;
+    }
+
+    [[nodiscard]] bool valid() const noexcept { return normal.length() > 0.5; }
+
+    [[nodiscard]] double distance(const Vec3& p) const noexcept { return normal.dot(p) - w; }
+
+    void flip() noexcept {
+        normal = -normal;
+        w = -w;
+    }
+};
+
+struct CsgPolygon {
+    std::vector<Vec3> vertices;
+    CsgPlane plane{};
+
+    [[nodiscard]] bool valid() const noexcept { return vertices.size() >= 3 && plane.valid(); }
+
+    void flip() noexcept {
+        for (std::size_t i = 0, j = vertices.size(); i < --j; ++i) {
+            const Vec3 tmp = vertices[i];
+            vertices[i] = vertices[j];
+            vertices[j] = tmp;
+        }
+        plane.flip();
+    }
+};
+
+namespace detail {
+
+// 把一个多边形按平面切分，分到四个桶（共面朝前 / 共面朝后 / 前 / 后）。
+// eps 是"贴面"容差：|距离| <= eps 视为在平面上，避免薄片反复切分产生碎渣。
+inline void csg_split_polygon(const CsgPlane& plane, const CsgPolygon& poly, double eps,
+                              std::vector<CsgPolygon>& coplanar_front,
+                              std::vector<CsgPolygon>& coplanar_back,
+                              std::vector<CsgPolygon>& front,
+                              std::vector<CsgPolygon>& back) {
+    enum : int { kCoplanar = 0, kFront = 1, kBack = 2, kSpanning = 3 };
+
+    int poly_type = kCoplanar;
+    const std::size_t n = poly.vertices.size();
+    std::vector<int> types(n, kCoplanar);
+    for (std::size_t i = 0; i < n; ++i) {
+        const double t = plane.distance(poly.vertices[i]);
+        const int type = (t < -eps) ? kBack : (t > eps ? kFront : kCoplanar);
+        poly_type |= type;
+        types[i] = type;
+    }
+
+    switch (poly_type) {
+        case kCoplanar:
+            ((plane.normal.dot(poly.plane.normal) > 0.0) ? coplanar_front : coplanar_back).push_back(poly);
+            break;
+        case kFront:
+            front.push_back(poly);
+            break;
+        case kBack:
+            back.push_back(poly);
+            break;
+        default: {
+            CsgPolygon f;
+            CsgPolygon b;
+            f.plane = poly.plane;
+            b.plane = poly.plane;
+            f.vertices.reserve(n + 1);
+            b.vertices.reserve(n + 1);
+            for (std::size_t i = 0; i < n; ++i) {
+                const std::size_t j = (i + 1) % n;
+                const int ti = types[i];
+                const int tj = types[j];
+                const Vec3& vi = poly.vertices[i];
+                const Vec3& vj = poly.vertices[j];
+                if (ti != kBack) f.vertices.push_back(vi);
+                if (ti != kFront) b.vertices.push_back(vi);
+                if ((ti | tj) == kSpanning) {
+                    const Vec3 d = vj - vi;
+                    const double denom = plane.normal.dot(d);
+                    if (denom != 0.0) {
+                        const double t = (plane.w - plane.normal.dot(vi)) / denom;
+                        const Vec3 v = vi + d * t;
+                        f.vertices.push_back(v);
+                        b.vertices.push_back(v);
+                    }
+                }
+            }
+            if (f.vertices.size() >= 3) front.push_back(std::move(f));
+            if (b.vertices.size() >= 3) back.push_back(std::move(b));
+            break;
+        }
+    }
+}
+
+inline void csg_append(std::vector<CsgPolygon>& dst, std::vector<CsgPolygon>&& src) {
+    if (dst.empty()) {
+        dst = std::move(src);
+        return;
+    }
+    dst.insert(dst.end(), std::make_move_iterator(src.begin()), std::make_move_iterator(src.end()));
+    src.clear();
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------------------
+// BSP 节点
+//
+// 用显式栈而不是递归实现 build / invert / clipTo / clipPolygons：BSP 在退化网格上
+// 可能退化成一条链（深度 ≈ 多边形数），递归写法在 O(1e5) 三角形上会爆栈。
+// ---------------------------------------------------------------------------
+
+class CsgNode {
+public:
+    CsgNode() = default;
+    CsgNode(std::vector<CsgPolygon> polygons, double eps) : eps_(eps) { build(std::move(polygons)); }
+
+    [[nodiscard]] bool empty() const noexcept { return !has_plane_; }
+
+    void build(std::vector<CsgPolygon> polygons) {
+        struct Frame {
+            CsgNode* node = nullptr;
+            std::vector<CsgPolygon> polys;
+        };
+        std::vector<Frame> stack;
+        stack.push_back(Frame{this, std::move(polygons)});
+        while (!stack.empty()) {
+            Frame frame = std::move(stack.back());
+            stack.pop_back();
+            if (frame.polys.empty()) continue;
+            CsgNode* node = frame.node;
+            if (!node->has_plane_) {
+                node->plane_ = frame.polys.front().plane;
+                node->has_plane_ = true;
+            }
+            std::vector<CsgPolygon> front;
+            std::vector<CsgPolygon> back;
+            for (const CsgPolygon& poly : frame.polys) {
+                detail::csg_split_polygon(node->plane_, poly, eps_, node->polygons_, node->polygons_, front, back);
+            }
+            frame.polys.clear();
+            if (!front.empty()) {
+                if (!node->front_) node->front_ = std::make_unique<CsgNode>();
+                node->front_->eps_ = node->eps_;
+                stack.push_back(Frame{node->front_.get(), std::move(front)});
+            }
+            if (!back.empty()) {
+                if (!node->back_) node->back_ = std::make_unique<CsgNode>();
+                node->back_->eps_ = node->eps_;
+                stack.push_back(Frame{node->back_.get(), std::move(back)});
+            }
+        }
+    }
+
+    // 整棵树取反：平面翻转、多边形反绕序、前/后子树互换。
+    void invert() {
+        std::vector<CsgNode*> stack{this};
+        while (!stack.empty()) {
+            CsgNode* node = stack.back();
+            stack.pop_back();
+            for (CsgPolygon& poly : node->polygons_) poly.flip();
+            if (node->has_plane_) node->plane_.flip();
+            std::swap(node->front_, node->back_);
+            if (node->front_) stack.push_back(node->front_.get());
+            if (node->back_) stack.push_back(node->back_.get());
+        }
+    }
+
+    // 把多边形集合裁到本树表示的空间内：落在后侧且无后子树可去的部分被丢弃。
+    [[nodiscard]] std::vector<CsgPolygon> clip_polygons(const std::vector<CsgPolygon>& polygons) const {
+        std::vector<CsgPolygon> out;
+        if (polygons.empty()) return out;
+
+        struct Frame {
+            const CsgNode* node = nullptr;
+            std::vector<CsgPolygon> polys;
+        };
+        std::vector<Frame> stack;
+        stack.push_back(Frame{this, polygons});
+        while (!stack.empty()) {
+            Frame frame = std::move(stack.back());
+            stack.pop_back();
+            const CsgNode* node = frame.node;
+            if (!node->has_plane_) {
+                detail::csg_append(out, std::move(frame.polys));
+                continue;
+            }
+            std::vector<CsgPolygon> front;
+            std::vector<CsgPolygon> back;
+            for (const CsgPolygon& poly : frame.polys) {
+                detail::csg_split_polygon(node->plane_, poly, eps_, front, back, front, back);
+            }
+            frame.polys.clear();
+            if (node->front_) {
+                if (!front.empty()) stack.push_back(Frame{node->front_.get(), std::move(front)});
+            } else {
+                detail::csg_append(out, std::move(front));
+            }
+            // back 侧：有后子树就继续下沉，否则丢弃（这就是"裁掉"）。
+            if (node->back_ && !back.empty()) stack.push_back(Frame{node->back_.get(), std::move(back)});
+        }
+        return out;
+    }
+
+    // 用另一棵树裁剪本树（含全部子树）。
+    void clip_to(const CsgNode& bsp) {
+        std::vector<CsgNode*> stack{this};
+        while (!stack.empty()) {
+            CsgNode* node = stack.back();
+            stack.pop_back();
+            node->polygons_ = bsp.clip_polygons(node->polygons_);
+            if (node->front_) stack.push_back(node->front_.get());
+            if (node->back_) stack.push_back(node->back_.get());
+        }
+    }
+
+    [[nodiscard]] std::vector<CsgPolygon> all_polygons() const {
+        std::vector<CsgPolygon> out;
+        std::vector<const CsgNode*> stack{this};
+        while (!stack.empty()) {
+            const CsgNode* node = stack.back();
+            stack.pop_back();
+            out.insert(out.end(), node->polygons_.begin(), node->polygons_.end());
+            if (node->front_) stack.push_back(node->front_.get());
+            if (node->back_) stack.push_back(node->back_.get());
+        }
+        return out;
+    }
+
+private:
+    CsgPlane plane_{};
+    bool has_plane_ = false;
+    double eps_ = 1e-9;
+    std::vector<CsgPolygon> polygons_;
+    std::unique_ptr<CsgNode> front_;
+    std::unique_ptr<CsgNode> back_;
+};
+
+// ---------------------------------------------------------------------------
+// 网格 ↔ 多边形汤
+// ---------------------------------------------------------------------------
+
+// 把网格三角形转成多边形；退化三角形（面积 ~ 0）与非法索引被丢弃。
+inline std::vector<CsgPolygon> mesh_to_polygons(const Mesh3& mesh) {
+    std::vector<CsgPolygon> out;
+    out.reserve(mesh.triangle_count());
+    const std::size_t vertex_count = mesh.positions.size();
+    for (std::size_t t = 0; t < mesh.triangle_count(); ++t) {
+        const std::uint32_t ia = mesh.indices[t * 3];
+        const std::uint32_t ib = mesh.indices[t * 3 + 1];
+        const std::uint32_t ic = mesh.indices[t * 3 + 2];
+        if (ia >= vertex_count || ib >= vertex_count || ic >= vertex_count) continue;
+        const Vec3& a = mesh.positions[ia];
+        const Vec3& b = mesh.positions[ib];
+        const Vec3& c = mesh.positions[ic];
+        CsgPolygon poly;
+        poly.plane = CsgPlane::from_points(a, b, c);
+        if (!poly.plane.valid()) continue;
+        poly.vertices = {a, b, c};
+        out.push_back(std::move(poly));
+    }
+    return out;
+}
+
+// 多边形汤 → 三角网格：每块多边形按扇形三角化，最后按容差合并重复顶点。
+// weld_tolerance 默认 0（只做上面那次精确去重）：Mesh3::weld 是 O(V²) 的，
+// 大网格上默认容差合并会喧宾夺主；需要时由调用方显式给容差。
+inline Mesh3 polygons_to_mesh(const std::vector<CsgPolygon>& polygons, double weld_tolerance = 0.0) {
+    Mesh3 mesh;
+    std::size_t total = 0;
+    for (const CsgPolygon& p : polygons) total += (p.vertices.size() >= 3) ? p.vertices.size() : 0;
+    mesh.positions.reserve(total);
+    mesh.indices.reserve(total * 3);
+
+    std::vector<CsgPolygon> valid;
+    valid.reserve(polygons.size());
+    for (const CsgPolygon& p : polygons) {
+        if (!p.valid()) continue;
+        valid.push_back(p);
+    }
+
+    // 先按浮点位模式精确去重（成本 O(1)/顶点），再交给 weld 做容差合并——
+    // BSP 切分产生的交点在不同多边形里是同一组 double，精确去重能吃掉绝大多数重复。
+    struct Key {
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+        bool operator==(const Key&) const = default;
+    };
+    struct KeyHash {
+        std::size_t operator()(const Key& k) const noexcept {
+            std::size_t h = 0xcbf29ce484222325ull;
+            const double v[3] = {k.x, k.y, k.z};
+            for (double d : v) {
+                std::uint64_t bits = 0;
+                static_assert(sizeof(bits) == sizeof(d), "double 必须是 8 字节");
+                std::memcpy(&bits, &d, sizeof(bits));
+                h = (h ^ bits) * 0x100000001b3ull;
+            }
+            return h;
+        }
+    };
+    std::unordered_map<Key, std::uint32_t, KeyHash> lookup;
+    lookup.reserve(total);
+    std::vector<std::uint32_t> local;
+    for (const CsgPolygon& p : valid) {
+        local.assign(p.vertices.size(), 0);
+        for (std::size_t i = 0; i < p.vertices.size(); ++i) {
+            const Vec3& v = p.vertices[i];
+            const Key key{v.x, v.y, v.z};
+            const auto [it, inserted] =
+                lookup.try_emplace(key, static_cast<std::uint32_t>(mesh.positions.size()));
+            if (inserted) mesh.positions.push_back(v);
+            local[i] = it->second;
+        }
+        for (std::size_t i = 1; i + 1 < p.vertices.size(); ++i) {
+            mesh.add_triangle(local[0], local[i], local[i + 1]);
+        }
+    }
+    if (weld_tolerance > 0.0) mesh.weld(weld_tolerance);
+    return mesh;
+}
+
+// ---------------------------------------------------------------------------
+// 布尔运算
+// ---------------------------------------------------------------------------
+
+enum class CsgOp { union_shape, intersect, subtract };
+
+namespace detail {
+
+inline double csg_scale_epsilon(const std::vector<CsgPolygon>& a, const std::vector<CsgPolygon>& b) {
+    double hi = 0.0;
+    for (const auto* list : {&a, &b}) {
+        for (const CsgPolygon& p : *list) {
+            for (const Vec3& v : p.vertices) {
+                hi = std::fmax(hi, std::fmax(std::fabs(v.x), std::fmax(std::fabs(v.y), std::fabs(v.z))));
+            }
+        }
+    }
+    // 相对容差：坐标量级 1e3 时约 1e-6，量级 1 时 1e-9 —— 与单精度几何误差同阶。
+    return std::fmax(1e-12, hi * 1e-9);
+}
+
+}  // namespace detail
+
+inline std::vector<CsgPolygon> polygons_boolean(const std::vector<CsgPolygon>& a,
+                                                const std::vector<CsgPolygon>& b, CsgOp op) {
+    if (a.empty()) return (op == CsgOp::union_shape) ? b : std::vector<CsgPolygon>{};
+    if (b.empty()) return (op == CsgOp::intersect) ? std::vector<CsgPolygon>{} : a;
+
+    const double eps = detail::csg_scale_epsilon(a, b);
+    CsgNode na(a, eps);
+    CsgNode nb(b, eps);
+
+    switch (op) {
+        case CsgOp::union_shape: {
+            na.clip_to(nb);
+            nb.clip_to(na);
+            // b 落进 a 内部的那层壳要反过来，否则会在实体内部留一层朝外的面。
+            nb.invert();
+            nb.clip_to(na);
+            nb.invert();
+            na.build(nb.all_polygons());
+            return na.all_polygons();
+        }
+        case CsgOp::intersect: {
+            na.invert();
+            nb.clip_to(na);
+            nb.invert();
+            na.clip_to(nb);
+            nb.clip_to(na);
+            na.build(nb.all_polygons());
+            na.invert();
+            return na.all_polygons();
+        }
+        case CsgOp::subtract: {
+            na.invert();
+            na.clip_to(nb);
+            nb.clip_to(na);
+            nb.invert();
+            nb.clip_to(na);
+            nb.invert();
+            na.build(nb.all_polygons());
+            na.invert();
+            return na.all_polygons();
+        }
+    }
+    return {};
+}
+
+// 网格级布尔：内部走多边形汤，输出三角网格。
+inline Mesh3 csg_boolean(const Mesh3& a, const Mesh3& b, CsgOp op, double weld_tolerance = 1e-9) {
+    const std::vector<CsgPolygon> pa = mesh_to_polygons(a);
+    const std::vector<CsgPolygon> pb = mesh_to_polygons(b);
+    return polygons_to_mesh(polygons_boolean(pa, pb, op), weld_tolerance);
+}
+
+[[nodiscard]] inline Mesh3 csg_union(const Mesh3& a, const Mesh3& b) {
+    return csg_boolean(a, b, CsgOp::union_shape);
+}
+
+[[nodiscard]] inline Mesh3 csg_intersect(const Mesh3& a, const Mesh3& b) {
+    return csg_boolean(a, b, CsgOp::intersect);
+}
+
+// 注意方向：csg_subtract(a, b) = a - b（从 a 里挖掉 b）。
+[[nodiscard]] inline Mesh3 csg_subtract(const Mesh3& a, const Mesh3& b) {
+    return csg_boolean(a, b, CsgOp::subtract);
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/curvature.hpp =====
+// curvature.hpp —— 离散曲率（header-only）
+//
+// 走 Meyer 的 Laplace–Beltrami 框架，不拟合局部二次曲面（那个对不规则采样更脆）：
+//   * 平均曲率法向： H·n = (1 / 2A) Σ_j (cot α_ij + cot β_ij)(p_j − p_i)
+//   * 高斯曲率：     K = (2π − Σ 角度) / A（角亏）
+//   * 主曲率：       κ₁,₂ = H ± √(H² − K)
+// 面积 A 用混合面积（锐角三角形取 Voronoi 面积，钝角三角形取 半/四分之一面积）——
+// 直接拿三角形面积均分会在不规则网格上把曲率估歪 2–3 倍。
+//
+// 平均曲率符号跟顶点法线走：法线朝外时，凸处 H < 0（球面外侧为正曲率但 H 为负），
+// 与 Meyer 原文一致。上游要"凸为正"就自己取负。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct CurvatureField {
+    std::vector<double> mean;       // 平均曲率 H（带符号，沿法线方向）
+    std::vector<double> gaussian;   // 高斯曲率 K
+    std::vector<double> k_max;      // 主曲率大者
+    std::vector<double> k_min;      // 主曲率小者
+    std::vector<Vec3> normals;      // 本函数实际用到的法线（调用方给或内部估）
+    std::vector<double> mix_area;   // 混合面积（补测/调试用）
+
+    [[nodiscard]] bool empty() const noexcept { return mean.empty(); }
+    [[nodiscard]] std::size_t size() const noexcept { return mean.size(); }
+};
+
+namespace detail {
+
+// 顶点法线：面法线按面积加权累加（面积已隐含在叉积长度里）。
+inline std::vector<Vec3> area_weighted_normals(const Mesh3& mesh) {
+    std::vector<Vec3> normals(mesh.positions.size(), Vec3{});
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const std::uint32_t i0 = mesh.indices[t * 3 + 0];
+        const std::uint32_t i1 = mesh.indices[t * 3 + 1];
+        const std::uint32_t i2 = mesh.indices[t * 3 + 2];
+        const Vec3 fn = cross(mesh.positions[i1] - mesh.positions[i0], mesh.positions[i2] - mesh.positions[i0]);
+        normals[i0] += fn;
+        normals[i1] += fn;
+        normals[i2] += fn;
+    }
+    for (Vec3& n : normals) {
+        const double len = n.length();
+        n = (len > 1e-12) ? Vec3{n.x / len, n.y / len, n.z / len} : Vec3{0.0, 0.0, 1.0};
+    }
+    return normals;
+}
+
+// 三角形在顶点 a 处的余切（cot of the angle at a）。
+inline double cot_angle(const Vec3& a, const Vec3& b, const Vec3& c) {
+    const Vec3 e1 = b - a;
+    const Vec3 e2 = c - a;
+    const Vec3 cr = cross(e1, e2);
+    const double sin_area2 = cr.length();
+    if (!(sin_area2 > 1e-300)) return 0.0;
+    return e1.dot(e2) / sin_area2;  // cot = cos/sin = (e1·e2)/|e1×e2|
+}
+
+}  // namespace detail
+
+// normals 可为空（内部按面积加权估）；非空时必须与顶点数一致。
+inline CurvatureField mesh_curvature(const Mesh3& mesh, const std::vector<Vec3>& normals = {}) {
+    CurvatureField out;
+    const std::size_t vertex_count = mesh.positions.size();
+    if (vertex_count == 0) return out;
+
+    out.normals = (normals.size() == vertex_count) ? normals : detail::area_weighted_normals(mesh);
+    out.mean.assign(vertex_count, 0.0);
+    out.gaussian.assign(vertex_count, 0.0);
+    out.k_max.assign(vertex_count, 0.0);
+    out.k_min.assign(vertex_count, 0.0);
+    out.mix_area.assign(vertex_count, 0.0);
+
+    // 曲率法向累加器（Δp）与角亏累加器。
+    std::vector<Vec3> laplace(vertex_count, Vec3{});
+    std::vector<double> angle_sum(vertex_count, 0.0);
+
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const std::uint32_t v[3] = {mesh.indices[t * 3 + 0], mesh.indices[t * 3 + 1],
+                                    mesh.indices[t * 3 + 2]};
+        if (v[0] >= vertex_count || v[1] >= vertex_count || v[2] >= vertex_count) continue;
+        const Vec3& p0 = mesh.positions[v[0]];
+        const Vec3& p1 = mesh.positions[v[1]];
+        const Vec3& p2 = mesh.positions[v[2]];
+
+        const Vec3 e01 = p1 - p0;
+        const Vec3 e02 = p2 - p0;
+        const Vec3 e12 = p2 - p1;
+        const double area2 = cross(e01, e02).length();
+        const double area = area2 * 0.5;
+        if (!(area > 1e-300)) continue;
+
+        // 三个内角与余切。
+        const double cot0 = e01.dot(e02) / area2;
+        const double cot1 = (-e01).dot(e12) / area2;
+        const double cot2 = (p0 - p2).dot(p1 - p2) / area2;
+
+        const double a01 = e01.length();
+        const double a02 = e02.length();
+        const double a12 = e12.length();
+
+        // 余弦值判断是否为钝角三角形。
+        const double cos0 = e01.dot(e02) / std::fmax(1e-300, a01 * a02);
+        const double cos1 = (-e01).dot(e12) / std::fmax(1e-300, a01 * a12);
+        const double cos2 = (p0 - p2).dot(p1 - p2) / std::fmax(1e-300, a02 * a12);
+
+        if (cos0 < 0.0 || cos1 < 0.0 || cos2 < 0.0) {
+            // 钝角三角形：钝角顶点取 area/2，其余取 area/4。
+            for (int k = 0; k < 3; ++k) {
+                const double cosk = (k == 0) ? cos0 : (k == 1 ? cos1 : cos2);
+                out.mix_area[v[k]] += (cosk < 0.0) ? area * 0.5 : area * 0.25;
+            }
+        } else {
+            // 锐角：Voronoi 面积。
+            out.mix_area[v[0]] += (a01 * a01 * cot2 + a02 * a02 * cot1) / 8.0;
+            out.mix_area[v[1]] += (a01 * a01 * cot2 + a12 * a12 * cot0) / 8.0;
+            out.mix_area[v[2]] += (a02 * a02 * cot1 + a12 * a12 * cot0) / 8.0;
+        }
+
+        // 角亏用的内角。
+        angle_sum[v[0]] += std::acos(std::clamp(cos0, -1.0, 1.0));
+        angle_sum[v[1]] += std::acos(std::clamp(cos1, -1.0, 1.0));
+        angle_sum[v[2]] += std::acos(std::clamp(cos2, -1.0, 1.0));
+
+        // 曲率法向：边 (i,j) 的权重取该边对角的余切（单个三角形内只有一个对角顶点）。
+        // 顶点 0：边 (0,1) 的对角是顶点 2 → cot2；边 (0,2) 的对角是顶点 1 → cot1。
+        laplace[v[0]] += (p1 - p0) * cot2 + (p2 - p0) * cot1;
+        laplace[v[1]] += (p0 - p1) * cot2 + (p2 - p1) * cot0;
+        laplace[v[2]] += (p0 - p2) * cot1 + (p1 - p2) * cot0;
+    }
+
+    constexpr double kTwoPi = 6.283185307179586476925286766559;
+    for (std::size_t v = 0; v < vertex_count; ++v) {
+        const double area = out.mix_area[v];
+        if (!(area > 1e-300)) {
+            out.mean[v] = 0.0;
+            out.gaussian[v] = 0.0;
+            out.k_max[v] = 0.0;
+            out.k_min[v] = 0.0;
+            continue;
+        }
+        // Δp = laplace/(2A) 满足 Δp = 2H·n，所以 H = (Δp·n)/2——
+        // 少的这一半很要命：漏掉就是 2 倍曲率，球面会算出 −2 而不是 −1。
+        const Vec3 laplace_beltrami = laplace[v] / (2.0 * area);
+        const double h = 0.5 * laplace_beltrami.dot(out.normals[v]);
+        out.mean[v] = h;
+        out.gaussian[v] = (kTwoPi - angle_sum[v]) / area;
+        const double disc = std::fmax(0.0, h * h - out.gaussian[v]);
+        const double root = std::sqrt(disc);
+        out.k_max[v] = h + root;
+        out.k_min[v] = h - root;
+    }
+    return out;
+}
+
+// 曲率场 → 供着色用的标量（0..1 归一）。type 选曲率种类，clip 为分位裁剪（1% 与 99%）。
+enum class CurvatureKind { mean, gaussian, k_max, k_min };
+
+[[nodiscard]] inline std::vector<double> normalize_curvature(const CurvatureField& field,
+                                                             CurvatureKind kind = CurvatureKind::mean,
+                                                             double clip = 0.02) {
+    const std::vector<double>* src = nullptr;
+    switch (kind) {
+        case CurvatureKind::mean: src = &field.mean; break;
+        case CurvatureKind::gaussian: src = &field.gaussian; break;
+        case CurvatureKind::k_max: src = &field.k_max; break;
+        case CurvatureKind::k_min: src = &field.k_min; break;
+    }
+    std::vector<double> out;
+    if (src == nullptr || src->empty()) return out;
+    std::vector<double> sorted = *src;
+    std::sort(sorted.begin(), sorted.end());
+    const double lo_q = std::clamp(clip, 0.0, 0.5);
+    const std::size_t lo_i = static_cast<std::size_t>(lo_q * static_cast<double>(sorted.size() - 1));
+    const std::size_t hi_i = sorted.size() - 1 - lo_i;
+    const double lo = sorted[lo_i];
+    const double hi = sorted[hi_i];
+    const double span = (hi - lo > 1e-300) ? (hi - lo) : 1.0;
+    out.resize(src->size());
+    for (std::size_t i = 0; i < src->size(); ++i) {
+        out[i] = std::clamp(((*src)[i] - lo) / span, 0.0, 1.0);
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/delaunay3d.hpp =====
+// delaunay3d.hpp —— 3D Delaunay 四面体化（Bowyer-Watson，header-only）
+//
+// 流程与其他实现一致：先造一个包住所有点的"超四面体"，逐点插入——删掉所有
+// 外接球包含该点的四面体，把剩下的洞用该点与边界三角形重新缝合，最后删掉
+// 含超四面体顶点的单元。
+// 退化：四点共面/外接球半径异常大时该单元会被判为"不坏"而保留，因此极端共面
+// 输入的结果可能含有非 Delaunay 的薄片——这是 Bowyer-Watson 的已知弱点，
+// 本库不做精确谓词，调用方对共面点云应先抖动。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct Delaunay3D {
+    std::vector<Vec3> points;                  // 输入点（原样，含未被使用的）
+    std::vector<std::array<std::uint32_t, 4>> tets;
+    std::vector<Vec3> circumcenters;           // 与 tets 一一对应
+    [[nodiscard]] std::size_t tet_count() const noexcept { return tets.size(); }
+
+    // 四面体表面（每个四面体 4 个三角面），便于直接渲染。
+    [[nodiscard]] Mesh3 to_mesh() const {
+        Mesh3 m;
+        m.positions = points;
+        for (const auto& t : tets) {
+            m.add_triangle(t[0], t[1], t[2]);
+            m.add_triangle(t[0], t[1], t[3]);
+            m.add_triangle(t[0], t[2], t[3]);
+            m.add_triangle(t[1], t[2], t[3]);
+        }
+        return m;
+    }
+};
+
+namespace detail {
+
+// 四面体外接球心：解 (c − p0)·(pi − p0) = |pi − p0|²/2（i=1,2,3）的 3×3 线性方程。
+[[nodiscard]] inline bool circumsphere(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, Vec3& center,
+                                       double& radius2) noexcept {
+    const Vec3 row0 = b - a;
+    const Vec3 row1 = c - a;
+    const Vec3 row2 = d - a;
+    const double r0 = row0.dot(row0) * 0.5;
+    const double r1 = row1.dot(row1) * 0.5;
+    const double r2 = row2.dot(row2) * 0.5;
+    // 行列式（拉普拉斯展开）。
+    const double det = row0.x * (row1.y * row2.z - row1.z * row2.y) -
+                       row0.y * (row1.x * row2.z - row1.z * row2.x) +
+                       row0.z * (row1.x * row2.y - row1.y * row2.x);
+    if (std::fabs(det) < 1e-14) return false;
+    // 克拉默法则：三列分别替换。
+    const double detx = r0 * (row1.y * row2.z - row1.z * row2.y) -
+                        row0.y * (r1 * row2.z - row1.z * r2) +
+                        row0.z * (r1 * row2.y - row1.y * r2);
+    const double dety = row0.x * (r1 * row2.z - row1.z * r2) -
+                        r0 * (row1.x * row2.z - row1.z * row2.x) +
+                        row0.z * (row1.x * r2 - r1 * row2.x);
+    const double detz = row0.x * (row1.y * r2 - r1 * row2.y) -
+                        row0.y * (row1.x * r2 - r1 * row2.x) +
+                        r0 * (row1.x * row2.y - row1.y * row2.x);
+    const Vec3 rel{detx / det, dety / det, detz / det};
+    center = a + rel;
+    radius2 = rel.dot(rel);
+    return std::isfinite(radius2);
+}
+
+}  // namespace detail
+
+[[nodiscard]] inline Delaunay3D delaunay_tetrahedralize(const std::vector<Vec3>& input) {
+    Delaunay3D out;
+    out.points = input;
+    const std::uint32_t n = static_cast<std::uint32_t>(input.size());
+    if (n < 4) return out;
+
+    // 包围盒 → 超四面体（顶点索引 n..n+3）。
+    Vec3 lo = input[0];
+    Vec3 hi = input[0];
+    for (const auto& p : input) {
+        lo.x = std::fmin(lo.x, p.x);
+        lo.y = std::fmin(lo.y, p.y);
+        lo.z = std::fmin(lo.z, p.z);
+        hi.x = std::fmax(hi.x, p.x);
+        hi.y = std::fmax(hi.y, p.y);
+        hi.z = std::fmax(hi.z, p.z);
+    }
+    const Vec3 c = (lo + hi) * 0.5;
+    const double r = std::fmax((hi - lo).length(), 1e-6) * 20.0;
+
+    std::vector<Vec3> pts = input;
+    pts.push_back(c + Vec3{3.0 * r, 0.0, 0.0});
+    pts.push_back(c + Vec3{-r, 2.0 * r, 0.0});
+    pts.push_back(c + Vec3{-r, -2.0 * r, 0.5 * r});
+    pts.push_back(c + Vec3{-r, 0.0, -3.0 * r});
+
+    struct Cell {
+        std::array<std::uint32_t, 4> v;
+        Vec3 center;
+        double r2 = 0.0;
+    };
+    std::vector<Cell> cells;
+    {
+        Cell first{{n, n + 1, n + 2, n + 3}, {}, 0.0};
+        if (!detail::circumsphere(pts[n], pts[n + 1], pts[n + 2], pts[n + 3], first.center, first.r2)) return out;
+        cells.push_back(first);
+    }
+
+    for (std::uint32_t pi = 0; pi < n; ++pi) {
+        // 1. 收集"坏"单元格（点在它的外接球内）。
+        std::vector<std::uint32_t> bad;
+        for (std::uint32_t i = 0; i < cells.size(); ++i) {
+            const Vec3 d = pts[pi] - cells[i].center;
+            if (d.dot(d) < cells[i].r2 * (1.0 + 1e-12)) bad.push_back(i);
+        }
+        if (bad.empty()) continue;
+
+        // 2. 边界三角形：只被一个坏单元用到的面。用"无向面 + 计数"。
+        struct FaceKey {
+            std::uint32_t a, b, cc;
+        };
+        std::vector<FaceKey> boundary;
+        std::vector<int> used(bad.size(), 0);
+        auto push_face = [&](std::uint32_t x, std::uint32_t y, std::uint32_t z) {
+            std::array<std::uint32_t, 3> s{x, y, z};
+            std::sort(s.begin(), s.end());
+            FaceKey key{s[0], s[1], s[2]};
+            for (std::size_t k = 0; k < boundary.size(); ++k) {
+                if (boundary[k].a == key.a && boundary[k].b == key.b && boundary[k].cc == key.cc) {
+                    boundary.erase(boundary.begin() + static_cast<std::ptrdiff_t>(k));
+                    return;  // 第二次出现 → 内部面，不再是边界
+                }
+            }
+            boundary.push_back(key);
+        };
+        for (std::uint32_t bi : bad) {
+            const auto& t = cells[bi].v;
+            push_face(t[0], t[1], t[2]);
+            push_face(t[0], t[1], t[3]);
+            push_face(t[0], t[2], t[3]);
+            push_face(t[1], t[2], t[3]);
+        }
+        (void)used;
+
+        // 3. 删坏单元（保留好的），4. 边界面 + 新点建单元。
+        std::vector<Cell> kept;
+        kept.reserve(cells.size());
+        std::vector<bool> is_bad(cells.size(), false);
+        for (std::uint32_t bi : bad) is_bad[bi] = true;
+        for (std::uint32_t i = 0; i < cells.size(); ++i) {
+            if (!is_bad[i]) kept.push_back(cells[i]);
+        }
+        cells = std::move(kept);
+
+        for (const auto& f : boundary) {
+            Cell cell{{f.a, f.b, f.cc, pi}, {}, 0.0};
+            if (!detail::circumsphere(pts[cell.v[0]], pts[cell.v[1]], pts[cell.v[2]], pts[cell.v[3]], cell.center,
+                                      cell.r2)) {
+                continue;  // 共面，跳过
+            }
+            cells.push_back(cell);
+        }
+    }
+
+    // 5. 丢掉含超四面体顶点的单元。
+    for (const auto& cell : cells) {
+        bool has_super = false;
+        for (std::uint32_t v : cell.v) {
+            if (v >= n) has_super = true;
+        }
+        if (has_super) continue;
+        out.tets.push_back(cell.v);
+        out.circumcenters.push_back(cell.center);
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/feature.hpp =====
+// feature.hpp —— 特征线提取（header-only）
+//
+// 三类特征，输出都是**边集**（顶点对），供上层加粗/着色：
+//   * 锐边（sharp）：相邻两面法线夹角超过阈值。这是"硬边"的几何定义，
+//     与渲染里的 smoothing group 同一个判据；
+//   * 边界环（boundary）：只被一个面引用的边；
+//   * 脊/谷（ridge/valley）：沿主曲率方向曲率的局部极值。判定用"顶点曲率大于所有邻点"
+//     这个保守形式 —— 真正的脊线要求沿**最大主曲率方向**求导，但那个方向在离散网格上
+//     只能按切平面投影估，噪声比信号大。保守判据在规则网格上同样能出脊，且不会伪造。
+//
+// 所有判据都只看两侧面/邻点，不迭代、不生长，因此结果可复现且与遍历顺序无关
+// （输出按 (min,max) 顶点对排序）。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Edge = std::array<std::uint32_t, 2>;  // 恒为 (min, max)
+
+struct FeatureEdges {
+    std::vector<Edge> sharp;
+    std::vector<Edge> boundary;
+    std::vector<Edge> ridge;
+    std::vector<Edge> valley;
+
+    [[nodiscard]] bool empty() const noexcept {
+        return sharp.empty() && boundary.empty() && ridge.empty() && valley.empty();
+    }
+};
+
+namespace detail {
+
+inline Edge make_edge(std::uint32_t a, std::uint32_t b) {
+    return Edge{std::min(a, b), std::max(a, b)};
+}
+
+// 边 → 两侧面索引。第三个及以后的引用记为非流形（只保留前两个）。
+inline std::map<Edge, std::pair<std::uint32_t, std::uint32_t>> build_edge_faces(
+    const Mesh3& mesh, std::uint32_t kNoFace) {
+    std::map<Edge, std::pair<std::uint32_t, std::uint32_t>> out;
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const std::uint32_t v[3] = {mesh.indices[t * 3 + 0], mesh.indices[t * 3 + 1],
+                                    mesh.indices[t * 3 + 2]};
+        for (int k = 0; k < 3; ++k) {
+            const Edge e = make_edge(v[k], v[(k + 1) % 3]);
+            const auto it = out.find(e);
+            if (it == out.end()) {
+                out.emplace(e, std::make_pair(static_cast<std::uint32_t>(t), kNoFace));
+            } else if (it->second.second == kNoFace) {
+                it->second.second = static_cast<std::uint32_t>(t);
+            }
+        }
+    }
+    return out;
+}
+
+}  // namespace detail
+
+// sharp_angle_deg：面法线夹角阈值（度）。0 会把所有折角都算成锐边，180 则一条不出。
+inline FeatureEdges detect_features(const Mesh3& mesh, double sharp_angle_deg = 45.0,
+                                    const CurvatureField* curvature = nullptr) {
+    FeatureEdges out;
+    const std::size_t vertex_count = mesh.positions.size();
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    if (vertex_count == 0 || tri_count == 0) return out;
+
+    std::vector<Vec3> face_normals(tri_count, Vec3{});
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const Vec3& p0 = mesh.positions[mesh.indices[t * 3 + 0]];
+        const Vec3& p1 = mesh.positions[mesh.indices[t * 3 + 1]];
+        const Vec3& p2 = mesh.positions[mesh.indices[t * 3 + 2]];
+        const Vec3 n = cross(p1 - p0, p2 - p0);
+        const double len = n.length();
+        face_normals[t] = (len > 1e-12) ? Vec3{n.x / len, n.y / len, n.z / len} : Vec3{0.0, 0.0, 1.0};
+    }
+
+    constexpr std::uint32_t kNoFace = 0xffffffffu;
+    const auto edge_faces = detail::build_edge_faces(mesh, kNoFace);
+    const double cos_threshold = std::cos(sharp_angle_deg * 3.14159265358979323846 / 180.0);
+
+    for (const auto& [edge, faces] : edge_faces) {
+        if (faces.second == kNoFace) {
+            out.boundary.push_back(edge);
+            continue;
+        }
+        // 二面角：法线夹角超过阈值 → 锐边。用 dot 判，省 acos。
+        if (face_normals[faces.first].dot(face_normals[faces.second]) < cos_threshold) {
+            out.sharp.push_back(edge);
+        }
+    }
+
+    // 脊/谷：需要曲率；不给就跳过（不自动算，避免默认路径上 O(n) 的意外开销）。
+    if (curvature != nullptr && curvature->size() == vertex_count) {
+        std::vector<std::vector<std::uint32_t>> neighbors(vertex_count);
+        for (const auto& [edge, faces] : edge_faces) {
+            (void)faces;
+            neighbors[edge[0]].push_back(edge[1]);
+            neighbors[edge[1]].push_back(edge[0]);
+        }
+        // 脊：k_max 在邻域内严格最大且为正；谷：k_min 严格最小且为负。
+        for (std::size_t v = 0; v < vertex_count; ++v) {
+            const std::vector<std::uint32_t>& nb = neighbors[v];
+            if (nb.empty()) continue;
+            const double kmax = curvature->k_max[v];
+            const double kmin = curvature->k_min[v];
+            bool ridge_peak = kmax > 0.0;
+            bool valley_bottom = kmin < 0.0;
+            for (std::uint32_t u : nb) {
+                if (!(kmax > curvature->k_max[u])) ridge_peak = false;
+                if (!(kmin < curvature->k_min[u])) valley_bottom = false;
+                if (!ridge_peak && !valley_bottom) break;
+            }
+            if (ridge_peak) {
+                for (std::uint32_t u : nb) out.ridge.push_back(detail::make_edge(static_cast<std::uint32_t>(v), u));
+            }
+            if (valley_bottom) {
+                for (std::uint32_t u : nb) out.valley.push_back(detail::make_edge(static_cast<std::uint32_t>(v), u));
+            }
+        }
+        // 去重 + 排序，保证输出与遍历顺序无关。
+        const auto dedup = [](std::vector<Edge>& edges) {
+            std::sort(edges.begin(), edges.end());
+            edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+        };
+        dedup(out.ridge);
+        dedup(out.valley);
+    }
+    return out;
+}
+
+// 把边集转成线段（世界坐标对），直接可交给线渲染或 hlr。
+[[nodiscard]] inline std::vector<std::pair<Vec3, Vec3>> edges_to_segments(const Mesh3& mesh,
+                                                                         const std::vector<Edge>& edges) {
+    std::vector<std::pair<Vec3, Vec3>> out;
+    out.reserve(edges.size());
+    for (const Edge& e : edges) {
+        if (e[0] >= mesh.positions.size() || e[1] >= mesh.positions.size()) continue;
+        out.emplace_back(mesh.positions[e[0]], mesh.positions[e[1]]);
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/half_edge.hpp =====
+// half_edge.hpp —— 半边结构（header-only）
+//
+// 所有拓扑算法（细分、重网格、曲率、轮廓线、UV 展开）都要求"从一条边能 O(1)
+// 找到它的对边/相邻面"这一条性质。三角面列表做不到：查对边要扫全表，O(F)。
+//
+// 本实现刻意**不引入第二个网格类型**：Mesh3 仍是唯一的数据载体，半边只是它上面
+// 的一层只读索引视图（从 Mesh3 构建，不反向写入）。这样 chart 层拿到的还是普通
+// 三角列表，只有需要拓扑的算法才付这层构建代价。
+
+
+
+namespace termchart::math::spatial3d {
+
+inline constexpr std::uint32_t kNoHalfEdge = 0xFFFFFFFFu;
+
+struct HalfEdge {
+    std::uint32_t origin = 0;  // 起点顶点
+    std::uint32_t face = 0;    // 所属三角形
+    std::uint32_t next = kNoHalfEdge;
+    std::uint32_t twin = kNoHalfEdge;
+
+    [[nodiscard]] bool on_boundary() const noexcept { return twin == kNoHalfEdge; }
+};
+
+class HalfEdgeMesh {
+public:
+    [[nodiscard]] static HalfEdgeMesh from_mesh(const Mesh3& mesh) {
+        HalfEdgeMesh h;
+        h.vertex_count_ = mesh.positions.size();
+        const std::size_t face_count = mesh.indices.size() / 3;
+        h.half_edges_.reserve(face_count * 3);
+        h.face_first_.resize(face_count, kNoHalfEdge);
+
+        // (u,v) → 半边下标：用来配对 twin。同一条有向边出现两次即非流形，
+        // 这里只保留第一次配对，重复的 twin 留空并且计数（非流形检测用）。
+        std::unordered_map<std::uint64_t, std::uint32_t> directed;
+        directed.reserve(face_count * 3);
+
+        for (std::size_t f = 0; f < face_count; ++f) {
+            std::uint32_t v[3]{};
+            for (int k = 0; k < 3; ++k) v[k] = mesh.indices[f * 3 + static_cast<std::size_t>(k)];
+
+            const std::uint32_t base = static_cast<std::uint32_t>(h.half_edges_.size());
+            h.face_first_[f] = base;
+            for (int k = 0; k < 3; ++k) {
+                HalfEdge e;
+                e.origin = v[k];
+                e.face = static_cast<std::uint32_t>(f);
+                e.next = base + static_cast<std::uint32_t>((k + 1) % 3);
+                h.half_edges_.push_back(e);
+            }
+            for (int k = 0; k < 3; ++k) {
+                const std::uint32_t from = v[k];
+                const std::uint32_t to = v[(k + 1) % 3];
+                const std::uint64_t key = (static_cast<std::uint64_t>(from) << 32) | to;
+                const std::uint32_t he = base + static_cast<std::uint32_t>(k);
+                if (!directed.emplace(key, he).second) {
+                    ++h.non_manifold_directed_;
+                }
+                // 反向边已存在 → 互为 twin。
+                const std::uint64_t rkey = (static_cast<std::uint64_t>(to) << 32) | from;
+                const auto it = directed.find(rkey);
+                if (it != directed.end() && it->second != he) {
+                    h.half_edges_[he].twin = it->second;
+                    h.half_edges_[it->second].twin = he;
+                }
+            }
+        }
+        return h;
+    }
+
+    [[nodiscard]] std::size_t vertex_count() const noexcept { return vertex_count_; }
+    [[nodiscard]] std::size_t face_count() const noexcept { return face_first_.size(); }
+    [[nodiscard]] std::size_t edge_count() const noexcept {
+        std::size_t boundary = 0;
+        for (const auto& e : half_edges_) {
+            if (e.twin == kNoHalfEdge) ++boundary;
+        }
+        // 每条内部边被两条半边共享，边界边只有一条。
+        return (half_edges_.size() + boundary) / 2;
+    }
+    [[nodiscard]] const std::vector<HalfEdge>& half_edges() const noexcept { return half_edges_; }
+
+    // 面 f 的三条半边。
+    [[nodiscard]] std::vector<std::uint32_t> face_half_edges(std::uint32_t f) const {
+        std::vector<std::uint32_t> out;
+        const std::uint32_t first = face_first_.at(f);
+        if (first == kNoHalfEdge) return out;
+        std::uint32_t e = first;
+        do {
+            out.push_back(e);
+            e = half_edges_[e].next;
+        } while (e != first && e != kNoHalfEdge);
+        return out;
+    }
+
+    // 顶点 v 的邻居顶点（按半边绕一圈；边界顶点会漏最后一段，这里用全表兜底保证完整）。
+    [[nodiscard]] std::vector<std::uint32_t> vertex_neighbors(std::uint32_t v) const {
+        std::vector<std::uint32_t> out;
+        for (const auto& e : half_edges_) {
+            if (e.origin != v) continue;
+            // 边的终点 = next.origin
+            if (e.next == kNoHalfEdge) continue;
+            const std::uint32_t to = half_edges_[e.next].origin;
+            bool seen = false;
+            for (std::uint32_t o : out) {
+                if (o == to) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) out.push_back(to);
+        }
+        return out;
+    }
+
+    [[nodiscard]] std::vector<std::uint32_t> vertex_faces(std::uint32_t v) const {
+        std::vector<std::uint32_t> out;
+        for (const auto& e : half_edges_) {
+            if (e.origin != v) continue;
+            bool seen = false;
+            for (std::uint32_t o : out) {
+                if (o == e.face) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) out.push_back(e.face);
+        }
+        return out;
+    }
+
+    [[nodiscard]] std::vector<std::uint32_t> face_neighbors(std::uint32_t f) const {
+        std::vector<std::uint32_t> out;
+        for (std::uint32_t e : face_half_edges(f)) {
+            const std::uint32_t t = half_edges_[e].twin;
+            if (t != kNoHalfEdge) out.push_back(half_edges_[t].face);
+        }
+        return out;
+    }
+
+    // 边界环：沿边界半边（twin 为空）首尾相接走的闭合链。
+    [[nodiscard]] std::vector<std::vector<std::uint32_t>> boundary_loops() const {
+        // 顶点 → 从它出发的边界半边
+        std::unordered_map<std::uint32_t, std::uint32_t> out_he;
+        for (std::uint32_t i = 0; i < half_edges_.size(); ++i) {
+            const auto& e = half_edges_[i];
+            if (e.on_boundary()) out_he.emplace(e.origin, i);
+        }
+        std::vector<std::vector<std::uint32_t>> loops;
+        std::vector<bool> used(half_edges_.size(), false);
+        for (std::uint32_t i = 0; i < half_edges_.size(); ++i) {
+            if (!half_edges_[i].on_boundary() || used[i]) continue;
+            std::vector<std::uint32_t> loop;
+            std::uint32_t cur = i;
+            while (cur != kNoHalfEdge && !used[cur]) {
+                used[cur] = true;
+                loop.push_back(half_edges_[cur].origin);
+                const std::uint32_t to = half_edges_[half_edges_[cur].next].origin;
+                const auto it = out_he.find(to);
+                cur = (it != out_he.end()) ? it->second : kNoHalfEdge;
+            }
+            if (loop.size() >= 3) loops.push_back(std::move(loop));
+        }
+        return loops;
+    }
+
+    // 非流形边：同一条无向边被 3 个以上面共享。判定用"有向边重复出现"。
+    [[nodiscard]] std::size_t non_manifold_edges() const noexcept { return non_manifold_directed_; }
+
+    [[nodiscard]] std::vector<std::uint32_t> isolated_vertices() const {
+        std::vector<bool> touched(vertex_count_, false);
+        for (const auto& e : half_edges_) {
+            if (e.origin < touched.size()) touched[e.origin] = true;
+        }
+        std::vector<std::uint32_t> out;
+        for (std::uint32_t v = 0; v < touched.size(); ++v) {
+            if (!touched[v]) out.push_back(v);
+        }
+        return out;
+    }
+
+    // 欧拉示性数 V - E + F。闭合可定向曲面 2 亏格 g 时 = 2 - 2g；带 b 个边界环的
+    // 盘面 = 1。这是细分/重网格后"拓扑没被改坏"的最便宜自检。
+    [[nodiscard]] long euler_characteristic() const noexcept {
+        return static_cast<long>(vertex_count_) - static_cast<long>(edge_count()) +
+               static_cast<long>(face_count());
+    }
+
+private:
+    std::vector<HalfEdge> half_edges_;
+    std::vector<std::uint32_t> face_first_;
+    std::size_t vertex_count_ = 0;
+    std::size_t non_manifold_directed_ = 0;
+};
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/marching_tetrahedra.hpp =====
+// marching_tetrahedra.hpp —— 四面体等值面提取（header-only）
+//
+// 相比 marching cubes 的 256 项查表：四面体分解只有 **16 种顶点内外组合**、
+// 只有 1 种歧义（2 内 2 外），且那个歧义在四面体上是"面四边形"，两种三角化
+// 都合法、不会产生裂洞。因此这里没有任何查表，代码量是 MC 的十分之一，
+// 代价是三角形数量多约 2 倍（每个立方体切 6 个四面体）。
+//
+// 立方体 → 6 四面体：以 0–6 对角线为公共边切分，6 个四面体恰好铺满立方体
+// 且相邻立方体的分解在共享面上一致（都按同一对角线切），因此曲面无缝。
+
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+// 顶点去重：用"网格顶点对的规范化键"标识边，保证相邻四面体/立方体共享顶点。
+class EdgeVertexCache {
+public:
+    explicit EdgeVertexCache(Mesh3& mesh) : mesh_(mesh) {}
+
+    // pa/pb/va/vb 按值传：下面要按顶点下标顺序交换它们（引用不能 swap）。
+    std::uint32_t vertex_on_edge(std::uint32_t a, std::uint32_t b, Vec3 pa, Vec3 pb, double va,
+                                 double vb, double iso) {
+        if (a > b) {
+            std::swap(a, b);
+            std::swap(pa, pb);
+            std::swap(va, vb);
+        }
+        const std::uint64_t key = (static_cast<std::uint64_t>(a) << 32) | b;
+        const auto it = cache_.find(key);
+        if (it != cache_.end()) return it->second;
+        const double denom = va - vb;
+        const double t = std::fabs(denom) > 1e-15 ? (va - iso) / denom : 0.5;
+        const Vec3 p = pa + (pb - pa) * t;
+        const auto idx = static_cast<std::uint32_t>(mesh_.positions.size());
+        mesh_.positions.push_back(p);
+        cache_.emplace(key, idx);
+        return idx;
+    }
+
+private:
+    Mesh3& mesh_;
+    std::unordered_map<std::uint64_t, std::uint32_t> cache_;
+};
+
+// 一个四面体的 4 个角：顶点下标 + 世界坐标 + 标量值。
+struct Tet {
+    std::uint32_t id[4]{};
+    Vec3 p[4]{};
+    double v[4]{};
+};
+
+// 单个四面体出 0/1/2 个三角形。
+inline void march_one_tet(const Tet& tet, double iso, EdgeVertexCache& cache, Mesh3& mesh) {
+    int inside[4]{};
+    int inside_count = 0;
+    for (int i = 0; i < 4; ++i) {
+        inside[i] = tet.v[i] < iso ? 1 : 0;
+        inside_count += inside[i];
+    }
+    if (inside_count == 0 || inside_count == 4) return;
+
+    auto cross_edge = [&](int i, int j) {
+        return cache.vertex_on_edge(tet.id[i], tet.id[j], tet.p[i], tet.p[j], tet.v[i], tet.v[j], iso);
+    };
+
+    if (inside_count == 1 || inside_count == 3) {
+        // 单个顶点独立在另一侧：取该顶点出发的 3 条边，得到一个三角形。
+        int lone = 0;
+        for (int i = 0; i < 4; ++i) {
+            if (inside[i] == (inside_count == 1 ? 1 : 0)) {
+                lone = i;
+                break;
+            }
+        }
+        const int a = (lone + 1) % 4;
+        const int b = (lone + 2) % 4;
+        const int c = (lone + 3) % 4;
+        const std::uint32_t i0 = cross_edge(lone, a);
+        const std::uint32_t i1 = cross_edge(lone, b);
+        const std::uint32_t i2 = cross_edge(lone, c);
+        if (i0 != i1 && i1 != i2 && i0 != i2) mesh.add_triangle(i0, i1, i2);
+        return;
+    }
+
+    // 2 内 2 外：4 条跨界边构成一个四边形，拆成两个三角形。
+    int in_idx[2]{};
+    int out_idx[2]{};
+    int ii = 0;
+    int oi = 0;
+    for (int i = 0; i < 4; ++i) {
+        if (inside[i]) in_idx[ii++] = i;
+        else out_idx[oi++] = i;
+    }
+    const std::uint32_t e0 = cross_edge(in_idx[0], out_idx[0]);
+    const std::uint32_t e1 = cross_edge(in_idx[0], out_idx[1]);
+    const std::uint32_t e2 = cross_edge(in_idx[1], out_idx[0]);
+    const std::uint32_t e3 = cross_edge(in_idx[1], out_idx[1]);
+    mesh.add_triangle(e0, e1, e3);
+    mesh.add_triangle(e0, e3, e2);
+}
+
+}  // namespace detail
+
+// 从标量场提取 |v| == iso 的等值面。三角形绕序按"值从小到大"定向（外部指向内部的反面），
+// 渲染时统一按双面着色即可，不依赖绕序做背面剔除。
+[[nodiscard]] inline Mesh3 march_tetrahedra(const VolumeGrid& grid, double iso) {
+    Mesh3 mesh;
+    detail::EdgeVertexCache cache(mesh);
+    if (grid.nx() < 2 || grid.ny() < 2 || grid.nz() < 2) return mesh;
+
+    // 立方体必然包含 iso 才需要细分（用 8 个角的 min/max 快速跳过）。
+    for (std::size_t z = 0; z + 1 < grid.nz(); ++z) {
+        for (std::size_t y = 0; y + 1 < grid.ny(); ++y) {
+            for (std::size_t x = 0; x + 1 < grid.nx(); ++x) {
+                // 角点编号：bit0=x, bit1=y, bit2=z。
+                std::uint32_t cid[8]{};
+                Vec3 cp[8]{};
+                double cv[8]{};
+                double lo = 0.0;
+                double hi = 0.0;
+                for (int c = 0; c < 8; ++c) {
+                    const std::size_t gx = x + static_cast<std::size_t>(c & 1);
+                    const std::size_t gy = y + static_cast<std::size_t>((c >> 1) & 1);
+                    const std::size_t gz = z + static_cast<std::size_t>((c >> 2) & 1);
+                    cp[c] = grid.to_world(static_cast<double>(gx), static_cast<double>(gy), static_cast<double>(gz));
+                    cv[c] = grid.at(gx, gy, gz);
+                    cid[c] = static_cast<std::uint32_t>(grid.index(gx, gy, gz));
+                    if (c == 0) {
+                        lo = hi = cv[c];
+                    } else {
+                        lo = std::fmin(lo, cv[c]);
+                        hi = std::fmax(hi, cv[c]);
+                    }
+                }
+                if (iso < lo || iso > hi) continue;
+
+                // 6 个四面体共用对角线 0–6（分解表与 Bloomenthal 一致）。
+                static constexpr int kDecomp[6][4] = {{0, 5, 1, 6}, {0, 1, 2, 6}, {0, 2, 3, 6},
+                                                      {0, 3, 7, 6}, {0, 7, 4, 6}, {0, 4, 5, 6}};
+                for (const auto& tet_idx : kDecomp) {
+                    detail::Tet tet;
+                    for (int k = 0; k < 4; ++k) {
+                        tet.id[k] = cid[tet_idx[k]];
+                        tet.p[k] = cp[tet_idx[k]];
+                        tet.v[k] = cv[tet_idx[k]];
+                    }
+                    detail::march_one_tet(tet, iso, cache, mesh);
+                }
+            }
+        }
+    }
+    return mesh;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/level_set.hpp =====
+// level_set.hpp —— 水平集方程（header-only）
+//
+// 三种操作，都直接在 VolumeGrid 上跑：
+//   1. level_set_advance(phi, dt, speed)    —— φ_t + F|∇φ| = 0，一阶 Godunov 迎风；
+//   2. level_set_reinitialize(phi)          —— 用 fast_marching 在内外两侧各跑一次
+//                                              单位速度到达时间，得到**精确到一阶**的符号距离，
+//                                              比 PDE 重初始化（φ_τ + sign(φ0)(|∇φ|−1) = 0）
+//                                              少一套 CFL 与收敛判据；
+//   3. level_set_curvature_flow(phi, dt, w) —— φ_t = −w·κ|∇φ|，κ = div(∇φ/|∇φ|)，
+//                                              把界面往曲率中心拉（平滑尖刺）。
+//
+// 为什么重初始化走 FMM 而不是 PDE：PDE 版本要跑几十步、要盯 CFL、还可能在界面附近
+// 把零水平集推出原本位置；FMM 版本只解一次程函方程，零水平集位置由种子（符号变化处）
+// 决定，天然不动。代价是内外两侧速度场是"单位速度"，不做局部速度修正（不需要）。
+
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+// Godunov 迎风 |∇φ|：F > 0 时取 max(D⁻φ,0) 与 min(D⁺φ,0)，F < 0 时取相反。
+[[nodiscard]] inline double godunov_grad(const VolumeGrid& phi, std::size_t x, std::size_t y,
+                                         std::size_t z, double f) {
+    const std::size_t dims[3] = {phi.nx(), phi.ny(), phi.nz()};
+    const std::size_t idx[3] = {x, y, z};
+    const Vec3 sp = phi.spacing();
+    const double h[3] = {std::fabs(sp.x) > 0.0 ? std::fabs(sp.x) : 1.0,
+                         std::fabs(sp.y) > 0.0 ? std::fabs(sp.y) : 1.0,
+                         std::fabs(sp.z) > 0.0 ? std::fabs(sp.z) : 1.0};
+
+    double sum = 0.0;
+    for (int axis = 0; axis < 3; ++axis) {
+        const double c = phi.at(idx[0], idx[1], idx[2]);
+        double dm = 0.0;  // 后向差分
+        double dp = 0.0;  // 前向差分
+        if (idx[axis] > 0) {
+            std::size_t m[3] = {idx[0], idx[1], idx[2]};
+            m[axis] -= 1;
+            dm = (c - phi.at(m[0], m[1], m[2])) / h[axis];
+        }
+        if (idx[axis] + 1 < dims[axis]) {
+            std::size_t p[3] = {idx[0], idx[1], idx[2]};
+            p[axis] += 1;
+            dp = (phi.at(p[0], p[1], p[2]) - c) / h[axis];
+        }
+        double term = 0.0;
+        if (f > 0.0) {
+            const double a = std::fmax(dm, 0.0);
+            const double b = std::fmin(dp, 0.0);
+            term = std::fmax(a * a, b * b);
+        } else if (f < 0.0) {
+            const double a = std::fmin(dm, 0.0);
+            const double b = std::fmax(dp, 0.0);
+            term = std::fmax(a * a, b * b);
+        }
+        sum += term;
+    }
+    return std::sqrt(sum);
+}
+
+}  // namespace detail
+
+// 一步演化：φ ← φ − dt·F·|∇φ|。speed 以世界坐标 (x,y,z) 为参数返回 F（可为负）。
+// 返回实际使用的 dt（按 CFL 缩放后），便于调用方累积真实时间。
+template <typename SpeedFn>
+double level_set_advance(VolumeGrid& phi, double dt, SpeedFn&& speed, double cfl = 0.4) {
+    const std::size_t nx = phi.nx(), ny = phi.ny(), nz = phi.nz();
+    if (nx == 0 || ny == 0 || nz == 0 || !(dt > 0.0)) return 0.0;
+
+    const Vec3 sp = phi.spacing();
+    const double h_min = std::fmax(1e-12, std::fmin(std::fabs(sp.x),
+                                                   std::fmin(std::fabs(sp.y), std::fabs(sp.z))));
+
+    // 先探一遍速度量级，做 CFL 限制：dt ≤ cfl·h / max|F|。
+    double max_f = 0.0;
+    for (std::size_t z = 0; z < nz; ++z) {
+        for (std::size_t y = 0; y < ny; ++y) {
+            for (std::size_t x = 0; x < nx; ++x) {
+                const Vec3 p = phi.to_world(static_cast<double>(x), static_cast<double>(y),
+                                            static_cast<double>(z));
+                max_f = std::fmax(max_f, std::fabs(static_cast<double>(speed(p))));
+            }
+        }
+    }
+    double step = dt;
+    if (max_f > 0.0) step = std::fmin(dt, cfl * h_min / max_f);
+    if (!(step > 0.0)) return 0.0;
+
+    std::vector<double> next(phi.values().size(), 0.0);
+    for (std::size_t z = 0; z < nz; ++z) {
+        for (std::size_t y = 0; y < ny; ++y) {
+            for (std::size_t x = 0; x < nx; ++x) {
+                const Vec3 p = phi.to_world(static_cast<double>(x), static_cast<double>(y),
+                                            static_cast<double>(z));
+                const double f = static_cast<double>(speed(p));
+                const double g = detail::godunov_grad(phi, x, y, z, f);
+                const std::size_t id = (z * ny + y) * nx + x;
+                next[id] = phi.values()[id] - step * f * g;
+            }
+        }
+    }
+    phi.values() = std::move(next);
+    return step;
+}
+
+// 曲率流：φ ← φ − dt·w·κ·|∇φ|，κ = div(∇φ/|∇φ|)。w 越大平滑越强。
+inline double level_set_curvature_flow(VolumeGrid& phi, double dt, double weight = 1.0, double cfl = 0.25) {
+    const std::size_t nx = phi.nx(), ny = phi.ny(), nz = phi.nz();
+    if (nx < 3 || ny < 3 || nz < 3 || !(dt > 0.0)) return 0.0;
+    const Vec3 sp = phi.spacing();
+    const double h_min = std::fmax(1e-12, std::fmin(std::fabs(sp.x),
+                                                   std::fmin(std::fabs(sp.y), std::fabs(sp.z))));
+    const double step = std::fmin(dt, cfl * h_min * h_min / std::fmax(1e-12, std::fabs(weight)));
+
+    std::vector<double> next = phi.values();
+    for (std::size_t z = 1; z + 1 < nz; ++z) {
+        for (std::size_t y = 1; y + 1 < ny; ++y) {
+            for (std::size_t x = 1; x + 1 < nx; ++x) {
+                // 中心差分算 ∇φ 与 |∇φ|。
+                const double gx = (phi.at(x + 1, y, z) - phi.at(x - 1, y, z)) * 0.5;
+                const double gy = (phi.at(x, y + 1, z) - phi.at(x, y - 1, z)) * 0.5;
+                const double gz = (phi.at(x, y, z + 1) - phi.at(x, y, z - 1)) * 0.5;
+                const double mag = std::sqrt(gx * gx + gy * gy + gz * gz);
+                if (!(mag > 1e-12)) continue;
+                // κ = div(∇φ/|∇φ|)，用中心差分的散度（对平滑场足够）。
+                const auto unit = [&](std::size_t cx, std::size_t cy, std::size_t cz) {
+                    const double ax = (phi.at(cx + 1, cy, cz) - phi.at(cx - 1, cy, cz)) * 0.5;
+                    const double ay = (phi.at(cx, cy + 1, cz) - phi.at(cx, cy - 1, cz)) * 0.5;
+                    const double az = (phi.at(cx, cy, cz + 1) - phi.at(cx, cy, cz - 1)) * 0.5;
+                    const double m = std::sqrt(ax * ax + ay * ay + az * az);
+                    if (!(m > 1e-12)) return std::array<double, 3>{0.0, 0.0, 0.0};
+                    return std::array<double, 3>{ax / m, ay / m, az / m};
+                };
+                const auto uxp = unit(x + 1, y, z);
+                const auto uxm = unit(x - 1, y, z);
+                const auto uyp = unit(x, y + 1, z);
+                const auto uym = unit(x, y - 1, z);
+                const auto uzp = unit(x, y, z + 1);
+                const auto uzm = unit(x, y, z - 1);
+                const double kappa = (uxp[0] - uxm[0] + uyp[1] - uym[1] + uzp[2] - uzm[2]) * 0.5;
+                const std::size_t id = (z * ny + y) * nx + x;
+                next[id] = phi.values()[id] - step * weight * kappa * mag;
+            }
+        }
+    }
+    phi.values() = std::move(next);
+    return step;
+}
+
+// 重初始化为符号距离：取 φ 的符号变化处作为种子，内外两侧各跑一次 FMM。
+// 返回 false 表示没有零水平集（全正或全负），此时按常值距离场填充。
+inline bool level_set_reinitialize(VolumeGrid& phi, double iso = 0.0) {
+    const std::size_t nx = phi.nx(), ny = phi.ny(), nz = phi.nz();
+    if (nx < 2 || ny < 2 || nz < 2) return false;
+
+    std::vector<std::array<std::size_t, 3>> inside_seeds;   // φ <= iso 一侧，距离 = 0 的界面格点
+    std::vector<std::array<std::size_t, 3>> outside_seeds;
+
+    // 界面上没有"格点"恰好在 iso 上，因此把符号变化的相邻对里、离 iso 更近的那个
+    // 格点当作种子：它的 φ 与 0 的偏差不超过半格，FMM 从它出发即可。
+    for (std::size_t z = 0; z < nz; ++z) {
+        for (std::size_t y = 0; y < ny; ++y) {
+            for (std::size_t x = 0; x < nx; ++x) {
+                const double c = phi.at(x, y, z);
+                bool near_interface = false;
+                bool inward = c <= iso;
+                const std::size_t dims[3] = {nx, ny, nz};
+                const std::size_t idx[3] = {x, y, z};
+                for (int axis = 0; axis < 3 && !near_interface; ++axis) {
+                    for (int d = -1; d <= 1; d += 2) {
+                        const long long n = static_cast<long long>(idx[axis]) + d;
+                        if (n < 0 || n >= static_cast<long long>(dims[axis])) continue;
+                        std::size_t nb[3] = {x, y, z};
+                        nb[axis] = static_cast<std::size_t>(n);
+                        if ((phi.at(nb[0], nb[1], nb[2]) <= iso) != inward) {
+                            near_interface = true;
+                            break;
+                        }
+                    }
+                }
+                if (!near_interface) continue;
+                if (inward) {
+                    inside_seeds.push_back({x, y, z});
+                } else {
+                    outside_seeds.push_back({x, y, z});
+                }
+            }
+        }
+    }
+    if (inside_seeds.empty() && outside_seeds.empty()) {
+        // 没有界面：按到边界/常值的距离填充，保证场仍是"距离量纲"。
+        double lo = phi.values().empty() ? 0.0 : *std::min_element(phi.values().begin(), phi.values().end());
+        double hi = phi.values().empty() ? 0.0 : *std::max_element(phi.values().begin(), phi.values().end());
+        const double fill = (std::fabs(lo) > std::fabs(hi)) ? -1.0 : 1.0;
+        std::fill(phi.values().begin(), phi.values().end(), fill);
+        return false;
+    }
+
+    std::vector<double> dist(phi.values().size(), 0.0);
+    for (std::size_t id = 0; id < dist.size(); ++id) dist[id] = 1e30;
+
+    if (!inside_seeds.empty()) {
+        VolumeGrid speed(nx, ny, nz, phi.origin(), phi.spacing());
+        for (double& v : speed.values()) v = 1.0;
+        const FastMarchingResult fm = fast_marching(speed, inside_seeds);
+        for (std::size_t id = 0; id < dist.size(); ++id) {
+            dist[id] = std::fmin(dist[id], fm.time[id]);
+        }
+    }
+    if (!outside_seeds.empty()) {
+        VolumeGrid speed(nx, ny, nz, phi.origin(), phi.spacing());
+        for (double& v : speed.values()) v = 1.0;
+        const FastMarchingResult fm = fast_marching(speed, outside_seeds);
+        // 外侧距离取较大者没有意义：两侧合并用"离界面最近的那一侧"，
+        // 也就是两侧各跑一次后取 min，再按原符号赋号。
+        std::vector<double> merged = dist;
+        for (std::size_t id = 0; id < dist.size(); ++id) {
+            merged[id] = std::fmin(dist[id], fm.time[id]);
+        }
+        dist = std::move(merged);
+    }
+
+    // 两侧各跑一次 FMM 后取 min = 到零水平集的最近距离；符号沿用原 φ。
+    for (std::size_t id = 0; id < dist.size(); ++id) {
+        const double sign = (phi.values()[id] <= iso) ? -1.0 : 1.0;
+        phi.values()[id] = sign * std::fabs(dist[id]);
+    }
+    return true;
+}
+
+// 便捷：把 φ 的某等值面抽成网格（四分解剖，天然水密）。
+[[nodiscard]] inline Mesh3 level_set_mesh(const VolumeGrid& phi, double iso = 0.0) {
+    return march_tetrahedra(phi, iso);
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/marching_cubes.hpp =====
+// marching_cubes.hpp —— 等值面提取入口（header-only）
+//
+// 本库的 marching cubes 走**立方体→6 四面体分解**（实现见 `marching_tetrahedra.hpp`），
+// 不内嵌 256 项三角形查表。取舍写清：
+//   · 收益：零查表（头文件里没有上千行表数据）、无"歧义面"（经典 MC 的 6 个
+//     歧义构型需要额外判定才能不裂洞）、代码量与维护成本低一个数量级。
+//   · 代价：三角形数量约为经典 MC 的 2 倍。终端画布的分辨率下这个代价无关紧要，
+//     点云/体素规模也撑不到需要省那一半三角形的量级。
+// 需要严格经典 MC 拓扑（如与外部工具逐三角对比）时应另写带表的实现，不要改这里。
+
+
+namespace termchart::math::spatial3d {
+
+// 提取 |values - iso| == 0 的等值面。
+[[nodiscard]] inline Mesh3 marching_cubes(const VolumeGrid& grid, double iso) {
+    return march_tetrahedra(grid, iso);
+}
+
+// 由 SDF 采样结果提取零等值面（`sdf.hpp` 的常见组合用法）。
+template <typename FieldFn>
+[[nodiscard]] Mesh3 marching_cubes_from_field(FieldFn&& field, std::size_t nx, std::size_t ny, std::size_t nz,
+                                              const Vec3& origin, const Vec3& spacing, double iso = 0.0) {
+    VolumeGrid grid(nx, ny, nz, origin, spacing);
+    for (std::size_t z = 0; z < nz; ++z) {
+        for (std::size_t y = 0; y < ny; ++y) {
+            for (std::size_t x = 0; x < nx; ++x) {
+                grid.at(x, y, z) = field(grid.to_world(static_cast<double>(x), static_cast<double>(y),
+                                                       static_cast<double>(z)));
+            }
+        }
+    }
+    return marching_cubes(grid, iso);
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/mesh_spectral.hpp =====
+// mesh_spectral.hpp —— 网格拉普拉斯特征模态（header-only）
+//
+// 求归一化图拉普拉斯 L_sym = I − D^{-1/2} W D^{-1/2} 的**最小几个非零特征值**对应的
+// 特征向量。W 用余切权重（几何量，不是拓扑邻接），因此模态反映形状而不是连接关系。
+//
+// 为什么不直接对 L_sym 做幂迭代：幂迭代收敛到**最大**特征值，而我们要最小。于是改用
+// A = I − L_sym 的幂迭代（A 与 L_sym 特征向量相同、特征值 1−λ 互为镜像），每求出一个
+// 模态就对已求出的模态（含常数向量）做一次 Gram–Schmidt 正交化 —— 这是子空间迭代的
+// 最简形式（power iteration with deflation），不需要 Lanczos/ARnoldi 的复杂度。
+//
+// 代价：收敛速度由相邻特征值的比值决定，模态越多越慢，且对近简并特征值会退化。
+// 对"低频形变 / 图分割 / 聚类"这几个用途够用；要健壮的完整谱，请换 ARPACK 一类的实现。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct SpectralModes {
+    // modes[k] 长度 = 顶点数，单位长度，符号已规范（最大绝对值分量为正）。
+    // 不含常数向量；第 0 个是最小的非零特征值（Fiedler 向量）。
+    std::vector<std::vector<double>> modes;
+    std::vector<double> eigenvalues;  // L_sym 的特征值，升序，与 modes 对应
+    int iterations = 0;
+    bool converged = false;
+
+    [[nodiscard]] bool empty() const noexcept { return modes.empty(); }
+    [[nodiscard]] std::size_t mode_count() const noexcept { return modes.size(); }
+};
+
+namespace detail {
+
+// 余切权重邻接（对称）：w_ij = (cot α + cot β) / 2，α、β 为共边两侧的对角。
+inline std::vector<std::vector<std::pair<std::uint32_t, double>>> cotangent_weights(const Mesh3& mesh) {
+    const std::size_t vertex_count = mesh.positions.size();
+    std::vector<std::vector<std::pair<std::uint32_t, double>>> adj(vertex_count);
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const std::uint32_t v[3] = {mesh.indices[t * 3 + 0], mesh.indices[t * 3 + 1],
+                                    mesh.indices[t * 3 + 2]};
+        if (v[0] >= vertex_count || v[1] >= vertex_count || v[2] >= vertex_count) continue;
+        const Vec3& p0 = mesh.positions[v[0]];
+        const Vec3& p1 = mesh.positions[v[1]];
+        const Vec3& p2 = mesh.positions[v[2]];
+        const double cot[3] = {cot_angle(p0, p1, p2), cot_angle(p1, p0, p2),
+                               cot_angle(p2, p0, p1)};
+        // 边 (v0,v1) 的对角是 v2 → cot[2]，依此类推。
+        const double w01 = 0.5 * cot[2];
+        const double w12 = 0.5 * cot[0];
+        const double w20 = 0.5 * cot[1];
+        adj[v[0]].emplace_back(v[1], w01);
+        adj[v[1]].emplace_back(v[0], w01);
+        adj[v[1]].emplace_back(v[2], w12);
+        adj[v[2]].emplace_back(v[1], w12);
+        adj[v[2]].emplace_back(v[0], w20);
+        adj[v[0]].emplace_back(v[2], w20);
+    }
+    return adj;
+}
+
+// 确定性初值：不依赖随机数，保证同一网格每次得到同一组模态。
+inline std::vector<double> deterministic_seed(std::size_t n, int salt) {
+    std::vector<double> x(n, 0.0);
+    for (std::size_t i = 0; i < n; ++i) {
+        const double t = static_cast<double>(i) + 1.0;
+        x[i] = std::sin(t * (0.7 + 0.11 * static_cast<double>(salt))) +
+               std::cos(t * (1.3 + 0.07 * static_cast<double>(salt)));
+    }
+    return x;
+}
+
+inline double dot_dense(const std::vector<double>& a, const std::vector<double>& b) {
+    double s = 0.0;
+    const std::size_t n = std::min(a.size(), b.size());
+    for (std::size_t i = 0; i < n; ++i) s += a[i] * b[i];
+    return s;
+}
+
+inline void normalize_inplace(std::vector<double>& x) {
+    const double norm = std::sqrt(dot_dense(x, x));
+    if (norm > 1e-300) {
+        const double inv = 1.0 / norm;
+        for (double& v : x) v *= inv;
+    }
+}
+
+}  // namespace detail
+
+// mode_count：要算的非平凡模态数。max_iterations：每个模态的幂迭代上限。
+inline SpectralModes laplacian_eigenmodes(const Mesh3& mesh, int mode_count = 4,
+                                         int max_iterations = 300, double tolerance = 1e-9) {
+    SpectralModes out;
+    const std::size_t n = mesh.positions.size();
+    if (n < 3 || mode_count <= 0) return out;
+
+    out.converged = true;  // 下面任一模态未达 tolerance 就置 false
+
+    const auto adj = detail::cotangent_weights(mesh);
+    // 度 = 对角元（权重和）。余切权重在凹角处为负，度可能非正；退化顶点按 1 处理，
+    // 否则 D^{-1/2} 会除零或翻号。
+    std::vector<double> degree(n, 0.0);
+    for (std::size_t v = 0; v < n; ++v) {
+        double sum = 0.0;
+        for (const auto& [u, w] : adj[v]) {
+            (void)u;
+            sum += w;
+        }
+        degree[v] = sum;
+    }
+    for (double& d : degree) {
+        if (!(d > 1e-12)) d = 1.0;
+    }
+
+    // 算子 A = I − L_sym/2，其中 (L_sym x)_i = x_i − (1/√d_i) Σ w_ij/√d_j · x_j。
+    // 归一化拉普拉斯的特征值 λ ∈ [0, 2]，故 A 的谱落在 [0, 1]：常数向量对应 A 的 1，
+    // 其余模态对应 1 − λ/2。先做一次 deflation 去掉常数向量后，幂迭代就收敛到 λ 最小的
+    // 非平凡模态。收敛速度因此由 λ_k 决定（1 − λ_k/2 越接近 1 越慢），这是这个方案
+    // 最主要的性能特征。
+    const auto apply = [&adj, &degree, n](const std::vector<double>& x, std::vector<double>& y) {
+        for (std::size_t v = 0; v < n; ++v) {
+            double acc = 0.0;
+            for (const auto& [u, w] : adj[v]) acc += w * x[u] / std::sqrt(degree[u]);
+            const double lx = x[v] - acc / std::sqrt(degree[v]);
+            y[v] = x[v] - lx * 0.5;
+        }
+    };
+
+    std::vector<std::vector<double>> basis;  // 已求出的模态（含常数向量）
+    std::vector<double> constant(n, 1.0 / std::sqrt(static_cast<double>(n)));
+    basis.push_back(constant);
+
+    std::vector<double> y(n, 0.0);
+    for (int m = 0; m < mode_count; ++m) {
+        std::vector<double> x = detail::deterministic_seed(n, m);
+        // 先正交化到已知子空间上（含常数向量），否则 x 会被常数向量吞掉。
+        for (const std::vector<double>& b : basis) {
+            const double proj = detail::dot_dense(x, b);
+            for (std::size_t i = 0; i < n; ++i) x[i] -= proj * b[i];
+        }
+        detail::normalize_inplace(x);
+
+        double rayleigh = 0.0;
+        double residual = 1.0;
+        int used = 0;
+        for (int it = 0; it < max_iterations; ++it) {
+            apply(x, y);
+            for (const std::vector<double>& b : basis) {
+                const double proj = detail::dot_dense(y, b);
+                for (std::size_t i = 0; i < n; ++i) y[i] -= proj * b[i];
+            }
+            const double norm = std::sqrt(detail::dot_dense(y, y));
+            if (!(norm > 1e-14)) break;  // 已无剩余分量（顶点数小于模态数）
+            const double inv = 1.0 / norm;
+            for (std::size_t i = 0; i < n; ++i) x[i] = y[i] * inv;
+
+            apply(x, y);
+            rayleigh = detail::dot_dense(x, y);
+            residual = 0.0;
+            for (std::size_t i = 0; i < n; ++i) {
+                const double d = y[i] - rayleigh * x[i];
+                residual += d * d;
+            }
+            residual = std::sqrt(residual);
+            used = it + 1;
+            if (residual < tolerance) break;
+        }
+        out.iterations += used;
+
+        // 符号规范化：最大绝对值分量为正，避免相邻两次运行整体翻号。
+        std::size_t arg = 0;
+        double best = 0.0;
+        for (std::size_t i = 0; i < n; ++i) {
+            if (std::fabs(x[i]) > best) {
+                best = std::fabs(x[i]);
+                arg = i;
+            }
+        }
+        if (best > 0.0 && x[arg] < 0.0) {
+            for (double& v : x) v = -v;
+        }
+
+        out.modes.push_back(x);
+        out.eigenvalues.push_back(std::clamp(2.0 * (1.0 - rayleigh), 0.0, 2.0));
+        basis.push_back(std::move(x));
+        if (!(residual < tolerance)) out.converged = false;  // 任一模态没收敛即整体未收敛
+    }
+    if (out.modes.empty()) out.converged = false;
+    return out;
+}
+
+// 用前 use_modes 个模态坐标做确定性 k-means（初值取分位点，不用随机）。
+// 返回每个顶点的簇号 [0, clusters)。
+inline std::vector<int> spectral_cluster(const SpectralModes& modes, int clusters, int use_modes = 2,
+                                        int iterations = 30) {
+    if (modes.empty() || clusters <= 0) return {};
+    const std::size_t n = modes.modes[0].size();
+    const int dims = std::max(1, std::min(use_modes, static_cast<int>(modes.mode_count())));
+
+    std::vector<double> coord(n * static_cast<std::size_t>(dims), 0.0);
+    for (int k = 0; k < dims; ++k) {
+        for (std::size_t i = 0; i < n; ++i) {
+            coord[i * static_cast<std::size_t>(dims) + static_cast<std::size_t>(k)] =
+                modes.modes[static_cast<std::size_t>(k)][i];
+        }
+    }
+
+    // 初值：按第一维排序后等分取簇中心。
+    std::vector<std::size_t> order(n);
+    for (std::size_t i = 0; i < n; ++i) order[i] = i;
+    std::sort(order.begin(), order.end(), [&coord, dims](std::size_t a, std::size_t b) {
+        return coord[a * static_cast<std::size_t>(dims)] < coord[b * static_cast<std::size_t>(dims)];
+    });
+
+    std::vector<double> centers(static_cast<std::size_t>(clusters) * static_cast<std::size_t>(dims), 0.0);
+    for (int c = 0; c < clusters; ++c) {
+        const std::size_t pick = std::min(n - 1, static_cast<std::size_t>(
+                                                      (static_cast<double>(c) + 0.5) * static_cast<double>(n) /
+                                                      static_cast<double>(clusters)));
+        for (int k = 0; k < dims; ++k) {
+            centers[static_cast<std::size_t>(c) * static_cast<std::size_t>(dims) +
+                    static_cast<std::size_t>(k)] = coord[order[pick] * static_cast<std::size_t>(dims) +
+                                                        static_cast<std::size_t>(k)];
+        }
+    }
+
+    std::vector<int> label(n, 0);
+    for (int iter = 0; iter < iterations; ++iter) {
+        bool changed = false;
+        for (std::size_t i = 0; i < n; ++i) {
+            int best_c = 0;
+            double best_d = 1e300;
+            for (int c = 0; c < clusters; ++c) {
+                double d = 0.0;
+                for (int k = 0; k < dims; ++k) {
+                    const double delta =
+                        coord[i * static_cast<std::size_t>(dims) + static_cast<std::size_t>(k)] -
+                        centers[static_cast<std::size_t>(c) * static_cast<std::size_t>(dims) +
+                                static_cast<std::size_t>(k)];
+                    d += delta * delta;
+                }
+                if (d < best_d) {
+                    best_d = d;
+                    best_c = c;
+                }
+            }
+            if (label[i] != best_c) {
+                label[i] = best_c;
+                changed = true;
+            }
+        }
+        if (!changed) break;
+
+        std::vector<double> sums(centers.size(), 0.0);
+        std::vector<int> counts(static_cast<std::size_t>(clusters), 0);
+        for (std::size_t i = 0; i < n; ++i) {
+            ++counts[static_cast<std::size_t>(label[i])];
+            for (int k = 0; k < dims; ++k) {
+                sums[static_cast<std::size_t>(label[i]) * static_cast<std::size_t>(dims) +
+                     static_cast<std::size_t>(k)] +=
+                    coord[i * static_cast<std::size_t>(dims) + static_cast<std::size_t>(k)];
+            }
+        }
+        for (int c = 0; c < clusters; ++c) {
+            if (counts[static_cast<std::size_t>(c)] == 0) continue;  // 空簇保持原中心
+            for (int k = 0; k < dims; ++k) {
+                centers[static_cast<std::size_t>(c) * static_cast<std::size_t>(dims) +
+                        static_cast<std::size_t>(k)] /=
+                    static_cast<double>(counts[static_cast<std::size_t>(c)]);
+            }
+        }
+    }
+    return label;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/param_map.hpp =====
+// param_map.hpp —— UV 展开：调和映射（边界固定）+ LSCM 简版（header-only）
+//
+// 调和映射的原理只有一句：内部顶点的 UV 取邻居 UV 的平均（离散 Laplace 方程），
+// 边界顶点的 UV 先固定。于是问题变成"边界怎么放"——本实现用**按弧长比例放到
+// 单位圆**（Tutte 嵌入），它有一个很强的保证：**只要网格是凸边界的拓扑盘，
+// 结果一定无翻转**。这就是为什么它当作默认路径：不需要求解线性系统、
+// 不会失败、还有翻转计数可以自检。
+//
+// LSCM 简版走的是同一套 Gauss-Seidel 迭代，只是把内部顶点的目标从"平均"换成
+// "保角"（用两个正交方向的方程交替松弛）。它允许边界自由、形状更接近原曲面，
+// 但**没有数学上的无翻转保证**，所以 `flipped_triangles` 必须由调用方检查。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec2 = vec::Vec2;
+
+struct UvResult {
+    std::vector<Vec2> uv;         // 与 mesh.positions 同长
+    std::size_t flipped = 0;      // UV 空间里绕序与原 3D 空间不一致的三角形数
+    bool ok = false;              // flipped == 0 才算成功
+
+    [[nodiscard]] bool succeeded() const noexcept { return ok; }
+};
+
+namespace detail {
+
+// 边界顶点（度为 1 的无向边端点）+ 边界环（按半边走向串起来）。
+inline std::vector<std::vector<std::uint32_t>> boundary_rings(const Mesh3& mesh) {
+    std::unordered_map<std::uint64_t, int> count;
+    const std::size_t faces = mesh.indices.size() / 3;
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        for (int k = 0; k < 3; ++k) {
+            std::uint32_t a = v[k];
+            std::uint32_t b = v[(k + 1) % 3];
+            if (a > b) { const std::uint32_t t = a; a = b; b = t; }
+            ++count[(static_cast<std::uint64_t>(a) << 32) | b];
+        }
+    }
+    // 有向边界边：只在"计数为 1"的无向边对应的那个方向存在。
+    std::unordered_map<std::uint32_t, std::uint32_t> next_of;
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        for (int k = 0; k < 3; ++k) {
+            std::uint32_t a = v[k];
+            std::uint32_t b = v[(k + 1) % 3];
+            std::uint32_t lo = a;
+            std::uint32_t hi = b;
+            if (lo > hi) { const std::uint32_t t = lo; lo = hi; hi = t; }
+            if (count[(static_cast<std::uint64_t>(lo) << 32) | hi] == 1) next_of.emplace(a, b);
+        }
+    }
+    std::vector<std::vector<std::uint32_t>> rings;
+    std::vector<bool> used(mesh.positions.size(), false);
+    for (const auto& [start, unused_next] : next_of) {
+        (void)unused_next;
+        if (used[start]) continue;
+        std::vector<std::uint32_t> ring;
+        std::uint32_t cur = start;
+        while (!used[cur]) {
+            used[cur] = true;
+            ring.push_back(cur);
+            const auto it = next_of.find(cur);
+            if (it == next_of.end()) break;
+            cur = it->second;
+        }
+        if (ring.size() >= 3) rings.push_back(std::move(ring));
+    }
+    return rings;
+}
+
+}  // namespace detail
+
+// 调和映射（Tutte）：边界按弧长放到单位圆，内部顶点做 Gauss-Seidel 到收敛。
+[[nodiscard]] inline UvResult harmonic_uv(const Mesh3& mesh, int iterations = 800) {
+    UvResult out;
+    out.uv.assign(mesh.positions.size(), Vec2{0.0, 0.0});
+    if (mesh.positions.size() < 3) return out;
+
+    // 邻接
+    std::vector<std::vector<std::uint32_t>> adj(mesh.positions.size());
+    const std::size_t faces = mesh.indices.size() / 3;
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        for (int k = 0; k < 3; ++k) {
+            adj[v[k]].push_back(v[(k + 1) % 3]);
+            adj[v[k]].push_back(v[(k + 2) % 3]);
+        }
+    }
+    for (auto& list : adj) {
+        std::sort(list.begin(), list.end());
+        list.erase(std::unique(list.begin(), list.end()), list.end());
+    }
+
+    // 边界：每条环按弧长比例铺到单位圆。
+    std::vector<bool> fixed(mesh.positions.size(), false);
+    const auto rings = detail::boundary_rings(mesh);
+    for (const auto& ring : rings) {
+        double total = 0.0;
+        std::vector<double> seg(ring.size(), 0.0);
+        for (std::size_t i = 0; i < ring.size(); ++i) {
+            seg[i] = (mesh.positions[ring[(i + 1) % ring.size()]] - mesh.positions[ring[i]]).length();
+            total += seg[i];
+        }
+        if (!(total > 1e-12)) continue;
+        double acc = 0.0;
+        for (std::size_t i = 0; i < ring.size(); ++i) {
+            const double t = acc / total;
+            const double ang = 6.283185307179586 * t;
+            out.uv[ring[i]] = Vec2{std::cos(ang), std::sin(ang)};
+            fixed[ring[i]] = true;
+            acc += seg[i];
+        }
+    }
+    if (rings.empty()) return out;  // 闭合网格没有边界，调和解不唯一：需要切开（本库不做切割）
+
+    // Gauss-Seidel：u ← mean(neighbors u)。边界顶点固定不动。
+    for (int it = 0; it < iterations; ++it) {
+        for (std::uint32_t v = 0; v < mesh.positions.size(); ++v) {
+            if (fixed[v] || adj[v].empty()) continue;
+            double sx = 0.0;
+            double sy = 0.0;
+            for (std::uint32_t nb : adj[v]) {
+                sx += out.uv[nb].x;
+                sy += out.uv[nb].y;
+            }
+            const double inv = 1.0 / static_cast<double>(adj[v].size());
+            out.uv[v] = Vec2{sx * inv, sy * inv};
+        }
+    }
+
+    // 翻转统计：UV 三角形的有向面积符号必须与 3D 三角形法线方向一致。
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t a = mesh.indices[f * 3];
+        const std::uint32_t b = mesh.indices[f * 3 + 1];
+        const std::uint32_t c = mesh.indices[f * 3 + 2];
+        const double area2 = (out.uv[b].x - out.uv[a].x) * (out.uv[c].y - out.uv[a].y) -
+                             (out.uv[b].y - out.uv[a].y) * (out.uv[c].x - out.uv[a].x);
+        if (area2 <= 0.0) ++out.flipped;
+    }
+    out.ok = (out.flipped == 0);
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/pick.hpp =====
+// pick.hpp —— 射线拾取：命中面 + 重心坐标（header-only）
+//
+// `intersect3.hpp` 只回答"命中没有、t 是多少"；拾取要的是"命中的是第几个面、
+// 面上的哪个位置（重心坐标）"——这样才能把命中点映射回数据点/顶点属性。
+// 因此这里在三角形级别做批量求交并在命中间取最小 t。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec3 = vec::Vec3;
+
+struct PickResult {
+    bool hit = false;
+    std::uint32_t triangle_index = 0;
+    double t = 0.0;
+    Vec3 position{};   // origin + t·dir
+    Vec3 barycentric{};  // (u,v,w)，对应三角形的 (a,b,c)
+};
+
+// 逐三角形求交，取最小 t。`indices` 每 3 个为一组的顶点下标；为空时按顺序三元组。
+[[nodiscard]] inline PickResult pick_triangles(std::span<const Vec3> vertices,
+                                               std::span<const std::uint32_t> indices,
+                                               const Vec3& origin, const Vec3& dir) {
+    PickResult best;
+    const std::size_t tri_count = (indices.empty() ? vertices.size() : indices.size()) / 3;
+    const double dir_len = dir.length();
+    if (!(dir_len > 1e-12) || tri_count == 0) return best;
+    const Vec3 unit_dir = dir * (1.0 / dir_len);
+    best.t = 1e300;
+    for (std::size_t tri = 0; tri < tri_count; ++tri) {
+        const std::uint32_t i0 = indices.empty() ? static_cast<std::uint32_t>(tri * 3) : indices[tri * 3];
+        const std::uint32_t i1 = indices.empty() ? static_cast<std::uint32_t>(tri * 3 + 1) : indices[tri * 3 + 1];
+        const std::uint32_t i2 = indices.empty() ? static_cast<std::uint32_t>(tri * 3 + 2) : indices[tri * 3 + 2];
+        if (i0 >= vertices.size() || i1 >= vertices.size() || i2 >= vertices.size()) continue;
+        const Triangle3 tri3{vertices[i0], vertices[i1], vertices[i2]};
+        const Hit h = ray_triangle(origin, unit_dir, tri3);
+        if (!h.hit || h.t >= best.t) continue;
+        best.hit = true;
+        best.t = h.t;
+        best.triangle_index = static_cast<std::uint32_t>(tri);
+        best.position = origin + unit_dir * h.t;
+        best.barycentric = tri3.barycentric(best.position);
+    }
+    if (!best.hit) best.t = 0.0;
+    return best;
+}
+
+// 单三角形拾取（不建集合时最常用的入口）。
+[[nodiscard]] inline PickResult pick_triangle(const Triangle3& tri, const Vec3& origin, const Vec3& dir) {
+    PickResult r;
+    const double dir_len = dir.length();
+    if (!(dir_len > 1e-12)) return r;
+    const Vec3 unit_dir = dir * (1.0 / dir_len);
+    const Hit h = ray_triangle(origin, unit_dir, tri);
+    if (!h.hit) return r;
+    r.hit = true;
+    r.t = h.t;
+    r.position = origin + unit_dir * h.t;
+    r.barycentric = tri.barycentric(r.position);
+    return r;
+}
+
+// 批量拾取：对多个候选（如已用 BVH 剔除后的 id 列表）逐个取最近命中。
+[[nodiscard]] inline PickResult pick_nearest(std::span<const PickResult> candidates) {
+    PickResult best;
+    best.t = 1e300;
+    for (const PickResult& c : candidates) {
+        if (!c.hit || c.t >= best.t) continue;
+        best = c;
+    }
+    if (!best.hit) best.t = 0.0;
+    return best;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/remesh.hpp =====
+// remesh.hpp —— 各向同性重网格（目标边长 + 切向松弛，header-only）
+//
+// 每轮迭代四步（Botsch & Kobbelt 的 incremental isotropic remeshing）：
+//   split（边长 > split_ratio·L 插中点）→ collapse（< collapse_ratio·L 坍缩）
+//   → flip（按 valence 偏离 6 的能量下降翻内边）→ relax（切向 Laplacian + 投影回原曲面）。
+//
+// 为什么松弛后必须投影回输入曲面：纯切向松弛会沿曲面滑动，几轮后薄壳会明显缩水；
+// 用"原始网格最近点"作投影目标，重网格顶点始终贴在输入曲面上。
+// 边界默认钉死（boundary_fixed）：破坏边界折线比留几条过短的边更糟。
+
+
+
+namespace termchart::math::spatial3d {
+
+struct RemeshOptions {
+    int iterations = 3;
+    int relax_steps = 3;
+    double split_ratio = 4.0 / 3.0;
+    double collapse_ratio = 4.0 / 5.0;
+    double relax_lambda = 0.5;
+    bool project = true;
+    bool boundary_fixed = true;
+};
+
+struct RemeshResult {
+    Mesh3 mesh;
+    double target_edge_length = 0.0;
+    std::size_t splits = 0;
+    std::size_t collapses = 0;
+    std::size_t flips = 0;
+
+    [[nodiscard]] double mean_edge_length() const {
+        double sum = 0.0;
+        std::size_t count = 0;
+        for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            for (std::size_t k = 0; k < 3; ++k) {
+                const Vec3& a = mesh.positions[mesh.indices[i + k]];
+                const Vec3& b = mesh.positions[mesh.indices[i + (k + 1) % 3]];
+                sum += (b - a).length();
+                ++count;
+            }
+        }
+        return count == 0 ? 0.0 : sum / static_cast<double>(count);
+    }
+};
+
+namespace detail {
+
+using RemeshFace = std::array<std::uint32_t, 3>;
+
+// 三角形上离 p 最近的点（Ericson 的七区域判定）。
+inline Vec3 closest_point_on_triangle(const Vec3& p, const Vec3& a, const Vec3& b, const Vec3& c) {
+    const Vec3 ab = b - a, ac = c - a, ap = p - a;
+    const double d1 = ab.dot(ap), d2 = ac.dot(ap);
+    if (d1 <= 0.0 && d2 <= 0.0) return a;
+    const Vec3 bp = p - b;
+    const double d3 = ab.dot(bp), d4 = ac.dot(bp);
+    if (d3 >= 0.0 && d4 <= d3) return b;
+    const double vc = d1 * d4 - d3 * d2;
+    if (vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0) return (d1 - d3) != 0.0 ? a + ab * (d1 / (d1 - d3)) : a;
+    const Vec3 cp = p - c;
+    const double d5 = ab.dot(cp), d6 = ac.dot(cp);
+    if (d6 >= 0.0 && d5 <= d6) return c;
+    const double vb = d5 * d2 - d1 * d6;
+    if (vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0) return (d2 - d6) != 0.0 ? a + ac * (d2 / (d2 - d6)) : a;
+    const double va = d3 * d6 - d5 * d4;
+    if (va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0) {
+        const double den = (d4 - d3) + (d5 - d6);
+        return den != 0.0 ? b + (c - b) * ((d4 - d3) / den) : b;
+    }
+    const double den = va + vb + vc;
+    if (!(std::fabs(den) > 0.0)) return a;
+    return a + ab * (vb / den) + ac * (vc / den);
+}
+
+// 输入曲面上的最近点查询：均匀网格 + 按壳层外扩，找到解后用距离下界提前收敛。
+class SurfaceProjector {
+public:
+    void build(const std::vector<Vec3>& pos, const std::vector<RemeshFace>& faces) {
+        pos_ = &pos;
+        tris_.clear();
+        Vec3 lo{1e300, 1e300, 1e300}, hi{-1e300, -1e300, -1e300};
+        for (const RemeshFace& f : faces) {
+            const Vec3 n = cross(pos[f[1]] - pos[f[0]], pos[f[2]] - pos[f[0]]);
+            if (!(n.length() > 0.0)) continue;
+            tris_.push_back(f);
+            for (std::uint32_t k = 0; k < 3; ++k) {
+                const Vec3& v = pos[f[k]];
+                lo = {std::fmin(lo.x, v.x), std::fmin(lo.y, v.y), std::fmin(lo.z, v.z)};
+                hi = {std::fmax(hi.x, v.x), std::fmax(hi.y, v.y), std::fmax(hi.z, v.z)};
+            }
+        }
+        if (tris_.empty()) {
+            dim_ = {1, 1, 1};
+            cell_ = 1.0;
+            cells_.assign(1, {});
+            return;
+        }
+        const Vec3 ext = hi - lo;
+        const double m = std::fmax(ext.x, std::fmax(ext.y, ext.z));
+        cell_ = m > 0.0 ? m / 24.0 : 1.0;
+        origin_ = lo;
+        for (std::size_t k = 0; k < 3; ++k) {
+            dim_[k] = std::max(1, static_cast<int>(ext[k] / cell_) + 1);
+        }
+        cells_.assign(static_cast<std::size_t>(dim_[0]) * static_cast<std::size_t>(dim_[1]) *
+                          static_cast<std::size_t>(dim_[2]),
+                      {});
+        for (std::uint32_t id = 0; id < tris_.size(); ++id) {
+            auto a = cell_of(pos[tris_[id][0]]);
+            auto b = cell_of(pos[tris_[id][1]]);
+            auto c = cell_of(pos[tris_[id][2]]);
+            for (int x = std::min({a[0], b[0], c[0]}); x <= std::max({a[0], b[0], c[0]}); ++x) {
+                for (int y = std::min({a[1], b[1], c[1]}); y <= std::max({a[1], b[1], c[1]}); ++y) {
+                    for (int z = std::min({a[2], b[2], c[2]}); z <= std::max({a[2], b[2], c[2]}); ++z) {
+                        cells_[index(x, y, z)].push_back(id);
+                    }
+                }
+            }
+        }
+    }
+
+    [[nodiscard]] Vec3 project(const Vec3& p) const {
+        if (tris_.empty()) return p;
+        const std::array<int, 3> c = cell_of(p);
+        double best2 = 1e300;
+        Vec3 best = p;
+        const int limit = std::max(dim_[0], std::max(dim_[1], dim_[2]));
+        for (int r = 0; r <= limit; ++r) {
+            for (int x = c[0] - r; x <= c[0] + r; ++x) {
+                if (x < 0 || x >= dim_[0]) continue;
+                for (int y = c[1] - r; y <= c[1] + r; ++y) {
+                    if (y < 0 || y >= dim_[1]) continue;
+                    for (int z = c[2] - r; z <= c[2] + r; ++z) {
+                        if (z < 0 || z >= dim_[2]) continue;
+                        if (r > 0 && std::abs(x - c[0]) != r && std::abs(y - c[1]) != r &&
+                            std::abs(z - c[2]) != r) {
+                            continue;  // 只扫壳层
+                        }
+                        for (std::uint32_t id : cells_[index(x, y, z)]) {
+                            const RemeshFace& f = tris_[id];
+                            const Vec3 q = closest_point_on_triangle(p, (*pos_)[f[0]], (*pos_)[f[1]],
+                                                                     (*pos_)[f[2]]);
+                            const double d2 = (q - p).dot(q - p);
+                            if (d2 < best2) {
+                                best2 = d2;
+                                best = q;
+                            }
+                        }
+                    }
+                }
+            }
+            const double reach = static_cast<double>(r) * cell_;
+            if (best2 < 1e299 && reach * reach >= best2) break;
+        }
+        return best;
+    }
+
+private:
+    [[nodiscard]] std::array<int, 3> cell_of(const Vec3& p) const {
+        const Vec3 d = p - origin_;
+        std::array<int, 3> out{};
+        for (std::size_t k = 0; k < 3; ++k) {
+            const int v = static_cast<int>(std::floor(d[k] / cell_));
+            out[k] = std::min(std::max(v, 0), dim_[k] - 1);
+        }
+        return out;
+    }
+
+    [[nodiscard]] std::size_t index(int x, int y, int z) const {
+        return (static_cast<std::size_t>(x) * static_cast<std::size_t>(dim_[1]) +
+                static_cast<std::size_t>(y)) *
+                   static_cast<std::size_t>(dim_[2]) +
+               static_cast<std::size_t>(z);
+    }
+
+    const std::vector<Vec3>* pos_ = nullptr;
+    std::vector<RemeshFace> tris_;
+    std::vector<std::vector<std::uint32_t>> cells_;
+    Vec3 origin_{};
+    double cell_ = 1.0;
+    std::array<int, 3> dim_{1, 1, 1};
+};
+
+struct RemeshAdjacency {
+    std::vector<std::vector<std::uint32_t>> neighbors;     // 去重、升序
+    std::vector<std::vector<std::uint32_t>> vertex_faces;  // 顶点 → 邻接面
+    std::vector<bool> boundary;
+    std::vector<std::array<std::uint32_t, 2>> edges;
+    std::vector<std::uint32_t> edge_face_count;  // 1 = 边界，2 = 流形内边
+};
+
+[[nodiscard]] inline bool has_edge(const RemeshAdjacency& adj, std::uint32_t a, std::uint32_t b) {
+    return std::binary_search(adj.neighbors[a].begin(), adj.neighbors[a].end(), b);
+}
+
+inline RemeshAdjacency build_adjacency(std::size_t vertex_count, const std::vector<RemeshFace>& faces) {
+    RemeshAdjacency adj;
+    adj.neighbors.assign(vertex_count, {});
+    adj.vertex_faces.assign(vertex_count, {});
+    adj.boundary.assign(vertex_count, false);
+    std::unordered_map<std::uint64_t, std::uint32_t> ids;
+    ids.reserve(faces.size() * 3);
+    for (std::uint32_t fi = 0; fi < faces.size(); ++fi) {
+        const RemeshFace& f = faces[fi];
+        for (int k = 0; k < 3; ++k) {
+            const std::uint32_t a = f[static_cast<std::size_t>(k)];
+            const std::uint32_t b = f[static_cast<std::size_t>((k + 1) % 3)];
+            if (a == b) continue;
+            adj.vertex_faces[a].push_back(fi);
+            adj.neighbors[a].push_back(b);
+            adj.neighbors[b].push_back(a);
+            const std::uint64_t key = (static_cast<std::uint64_t>(std::min(a, b)) << 32) | std::max(a, b);
+            const auto it = ids.find(key);
+            if (it == ids.end()) {
+                ids.emplace(key, static_cast<std::uint32_t>(adj.edges.size()));
+                adj.edges.push_back({std::min(a, b), std::max(a, b)});
+                adj.edge_face_count.push_back(1);
+            } else {
+                ++adj.edge_face_count[it->second];
+            }
+        }
+    }
+    for (std::size_t e = 0; e < adj.edges.size(); ++e) {
+        if (adj.edge_face_count[e] == 1) {
+            adj.boundary[adj.edges[e][0]] = true;
+            adj.boundary[adj.edges[e][1]] = true;
+        }
+    }
+    for (std::vector<std::uint32_t>& n : adj.neighbors) {
+        std::sort(n.begin(), n.end());
+        n.erase(std::unique(n.begin(), n.end()), n.end());
+    }
+    return adj;
+}
+
+inline void compact(std::vector<Vec3>& pos, std::vector<RemeshFace>& faces) {
+    faces.erase(std::remove_if(faces.begin(), faces.end(),
+                              [](const RemeshFace& f) {
+                                  return f[0] == f[1] || f[1] == f[2] || f[0] == f[2];
+                              }),
+                faces.end());
+    std::vector<std::uint32_t> remap(pos.size(), 0xffffffffu);
+    std::vector<Vec3> kept;
+    kept.reserve(pos.size());
+    for (RemeshFace& f : faces) {
+        for (std::uint32_t& idx : f) {
+            if (remap[idx] == 0xffffffffu) {
+                remap[idx] = static_cast<std::uint32_t>(kept.size());
+                kept.push_back(pos[idx]);
+            }
+            idx = remap[idx];
+        }
+    }
+    pos = std::move(kept);
+}
+
+}  // namespace detail
+
+// ---------------------------------------------------------------------------
+// 主入口
+// ---------------------------------------------------------------------------
+
+inline RemeshResult remesh_isotropic(const Mesh3& input, double target_edge_length,
+                                    const RemeshOptions& options = {}) {
+    RemeshResult result;
+    result.target_edge_length = target_edge_length;
+    std::vector<Vec3> pos = input.positions;
+    std::vector<detail::RemeshFace> faces;
+    for (std::size_t t = 0; t < input.triangle_count(); ++t) {
+        const std::uint32_t a = input.indices[t * 3], b = input.indices[t * 3 + 1],
+                            c = input.indices[t * 3 + 2];
+        if (a >= pos.size() || b >= pos.size() || c >= pos.size()) continue;
+        if (a == b || b == c || a == c) continue;
+        faces.push_back({a, b, c});
+    }
+    if (!(target_edge_length > 0.0) || faces.empty()) {
+        result.mesh = input;
+        return result;
+    }
+
+    detail::SurfaceProjector projector;
+    if (options.project) projector.build(pos, faces);
+
+    const double L = target_edge_length;
+    const double hi_len = options.split_ratio * L;
+    const double lo_len = options.collapse_ratio * L;
+    const double min_area = 1e-10 * L * L;
+
+    for (int iter = 0; iter < std::max(0, options.iterations); ++iter) {
+        // ---- split：长边插中点，按被切边数 1/2/3 分别裂成 2/3/4 个三角形 ----
+        {
+            std::unordered_map<std::uint64_t, std::uint32_t> mids;
+            std::vector<detail::RemeshFace> out;
+            out.reserve(faces.size() * 2);
+            for (const detail::RemeshFace& f : faces) {
+                std::uint32_t mid[3] = {0xffffffffu, 0xffffffffu, 0xffffffffu};
+                int cut = 0;
+                for (int k = 0; k < 3; ++k) {
+                    const std::uint32_t a = f[static_cast<std::size_t>(k)];
+                    const std::uint32_t b = f[static_cast<std::size_t>((k + 1) % 3)];
+                    if ((pos[b] - pos[a]).length() <= hi_len) continue;
+                    const std::uint64_t key =
+                        (static_cast<std::uint64_t>(std::min(a, b)) << 32) | std::max(a, b);
+                    const auto it = mids.find(key);
+                    if (it != mids.end()) {
+                        mid[k] = it->second;
+                    } else {
+                        mid[k] = static_cast<std::uint32_t>(pos.size());
+                        pos.push_back((pos[a] + pos[b]) * 0.5);
+                        mids.emplace(key, mid[k]);
+                    }
+                    ++cut;
+                }
+                const std::uint32_t v0 = f[0], v1 = f[1], v2 = f[2];
+                const std::uint32_t m01 = mid[0], m12 = mid[1], m20 = mid[2];
+                if (cut == 0) {
+                    out.push_back(f);
+                } else if (cut == 1) {
+                    if (m01 != 0xffffffffu) {
+                        out.push_back({v0, m01, v2});
+                        out.push_back({m01, v1, v2});
+                    } else if (m12 != 0xffffffffu) {
+                        out.push_back({v0, v1, m12});
+                        out.push_back({v0, m12, v2});
+                    } else {
+                        out.push_back({v0, v1, m20});
+                        out.push_back({m20, v1, v2});
+                    }
+                } else if (cut == 2) {
+                    if (m01 == 0xffffffffu) {
+                        out.push_back({v0, v1, m12});
+                        out.push_back({v0, m12, m20});
+                        out.push_back({m20, m12, v2});
+                    } else if (m12 == 0xffffffffu) {
+                        out.push_back({v1, v2, m20});
+                        out.push_back({v1, m20, m01});
+                        out.push_back({m01, m20, v0});
+                    } else {
+                        out.push_back({v2, v0, m01});
+                        out.push_back({v2, m01, m12});
+                        out.push_back({m12, m01, v1});
+                    }
+                } else {
+                    out.push_back({v0, m01, m20});
+                    out.push_back({m01, v1, m12});
+                    out.push_back({m20, m12, v2});
+                    out.push_back({m01, m12, m20});
+                }
+            }
+            result.splits += out.size() > faces.size() ? out.size() - faces.size() : 0;
+            faces = std::move(out);
+        }
+
+        detail::RemeshAdjacency adj = detail::build_adjacency(pos.size(), faces);
+
+        // ---- collapse：短边折叠。要求内边、非边界顶点、两个端点无公共邻点以外的共享 ----
+        {
+            std::vector<std::uint32_t> redirect(pos.size());
+            for (std::uint32_t i = 0; i < redirect.size(); ++i) redirect[i] = i;
+            for (std::size_t e = 0; e < adj.edges.size(); ++e) {
+                if (adj.edge_face_count[e] != 2) continue;
+                std::uint32_t a = adj.edges[e][0], b = adj.edges[e][1];
+                while (redirect[a] != a) a = redirect[a] = redirect[redirect[a]];
+                while (redirect[b] != b) b = redirect[b] = redirect[redirect[b]];
+                if (a == b) continue;
+                if (options.boundary_fixed && (adj.boundary[a] || adj.boundary[b])) continue;
+                if ((pos[b] - pos[a]).length() >= lo_len) continue;
+                if (adj.neighbors[a].size() <= 3 || adj.neighbors[b].size() <= 3) continue;
+                // link condition：公共邻点只能是这条边的两个对顶点。
+                std::vector<std::uint32_t> common;
+                std::set_intersection(adj.neighbors[a].begin(), adj.neighbors[a].end(),
+                                      adj.neighbors[b].begin(), adj.neighbors[b].end(),
+                                      std::back_inserter(common));
+                if (common.size() != 2) continue;
+                // 不翻面：a 的每个邻面上把 a 换成 b 后，法线方向不能反、面积不能塌。
+                bool ok = true;
+                for (std::uint32_t fi : adj.vertex_faces[a]) {
+                    const detail::RemeshFace& f = faces[fi];
+                    Vec3 p[3] = {pos[f[0]], pos[f[1]], pos[f[2]]};
+                    const Vec3 ref = cross(p[1] - p[0], p[2] - p[0]);
+                    for (int k = 0; k < 3; ++k) {
+                        if (f[static_cast<std::size_t>(k)] == a) p[k] = pos[b];
+                    }
+                    const Vec3 now = cross(p[1] - p[0], p[2] - p[0]);
+                    if (!(now.length() > min_area) || now.dot(ref) <= 0.0) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (!ok) continue;
+                redirect[a] = b;
+                ++result.collapses;
+            }
+            bool changed = false;
+            for (std::size_t i = 0; i < redirect.size(); ++i) {
+                if (redirect[i] != i) changed = true;
+            }
+            if (changed) {
+                for (detail::RemeshFace& f : faces) {
+                    for (std::uint32_t& idx : f) {
+                        while (redirect[idx] != idx) idx = redirect[idx];
+                    }
+                }
+                detail::compact(pos, faces);
+            }
+        }
+
+        adj = detail::build_adjacency(pos.size(), faces);
+
+        // ---- flip：valence 偏离 6 的总能量下降才翻，且两个新面都不能退化/反绕 ----
+        // 两阶段：先在只读邻接上收集候选，再只应用"面互不重叠"的那批 ——
+        // 边翻完后邻接立刻失效，边算边改会让 valence 判定读到过时数据。
+        {
+            struct Flip {
+                std::uint32_t a, b, c, d, f0, f1;
+            };
+            std::vector<Flip> candidates;
+            const auto valence = [&adj](std::uint32_t v) {
+                return static_cast<double>(adj.neighbors[v].size());
+            };
+            for (std::size_t e = 0; e < adj.edges.size(); ++e) {
+                if (adj.edge_face_count[e] != 2) continue;
+                const std::uint32_t a = adj.edges[e][0], b = adj.edges[e][1];
+                if (options.boundary_fixed && (adj.boundary[a] || adj.boundary[b])) continue;
+
+                // 从 a 的邻面里挑恰含 {a,b} 的两个，剩下那个顶点就是对顶点。
+                std::uint32_t f[2] = {0xffffffffu, 0xffffffffu};
+                std::uint32_t opposite[2] = {0xffffffffu, 0xffffffffu};
+                int found = 0;
+                for (std::uint32_t fi : adj.vertex_faces[a]) {
+                    const detail::RemeshFace& face = faces[fi];
+                    const bool has_b = face[0] == b || face[1] == b || face[2] == b;
+                    if (!has_b) continue;
+                    if (found >= 2) break;
+                    for (std::uint32_t v : face) {
+                        if (v != a && v != b) opposite[found] = v;
+                    }
+                    f[found] = fi;
+                    ++found;
+                }
+                if (found != 2) continue;
+                const std::uint32_t c = opposite[0], d = opposite[1];
+                if (c == d || detail::has_edge(adj, c, d)) continue;
+
+                const double before = std::pow(valence(a) - 6.0, 2) + std::pow(valence(b) - 6.0, 2) +
+                                      std::pow(valence(c) - 6.0, 2) + std::pow(valence(d) - 6.0, 2);
+                const double after = std::pow(valence(a) - 7.0, 2) + std::pow(valence(b) - 7.0, 2) +
+                                     std::pow(valence(c) - 5.0, 2) + std::pow(valence(d) - 5.0, 2);
+                if (!(after < before - 1e-12)) continue;
+
+                const Vec3 n0 = cross(pos[faces[f[0]][1]] - pos[faces[f[0]][0]],
+                                      pos[faces[f[0]][2]] - pos[faces[f[0]][0]]);
+                const Vec3 n1 = cross(pos[faces[f[1]][1]] - pos[faces[f[1]][0]],
+                                      pos[faces[f[1]][2]] - pos[faces[f[1]][0]]);
+                if (n0.dot(n1) <= 0.0) continue;  // 本来就不是同向共面片，翻它没意义
+                const Vec3 q0 = cross(pos[d] - pos[a], pos[c] - pos[a]);
+                const Vec3 q1 = cross(pos[c] - pos[b], pos[d] - pos[b]);
+                if (!(q0.length() > min_area) || !(q1.length() > min_area)) continue;
+                if (q0.dot(n0) <= 0.0 || q1.dot(n0) <= 0.0) continue;
+                candidates.push_back(Flip{a, b, c, d, f[0], f[1]});
+            }
+            std::vector<bool> used(faces.size(), false);
+            for (const Flip& flip : candidates) {
+                if (used[flip.f0] || used[flip.f1]) continue;
+                // 保持绕序：(a,c,d) 与 (b,d,c) → (a,d,c) 与 (b,c,d)。
+                faces[flip.f0] = {flip.a, flip.d, flip.c};
+                faces[flip.f1] = {flip.b, flip.c, flip.d};
+                used[flip.f0] = true;
+                used[flip.f1] = true;
+                ++result.flips;
+            }
+        }
+
+        // ---- relax：切向 Laplacian + 投影 ----
+        if (options.relax_steps > 0) {
+            adj = detail::build_adjacency(pos.size(), faces);
+            std::vector<Vec3> normals(pos.size(), Vec3{0.0, 0.0, 0.0});
+            for (const detail::RemeshFace& f : faces) {
+                const Vec3 n = cross(pos[f[1]] - pos[f[0]], pos[f[2]] - pos[f[0]]);
+                for (std::uint32_t v : f) normals[v] = normals[v] + n;
+            }
+            for (int step = 0; step < options.relax_steps; ++step) {
+                std::vector<Vec3> next = pos;
+                for (std::size_t v = 0; v < pos.size(); ++v) {
+                    if (adj.neighbors[v].empty()) continue;
+                    if (options.boundary_fixed && adj.boundary[v]) continue;
+                    Vec3 centroid{0.0, 0.0, 0.0};
+                    for (std::uint32_t n : adj.neighbors[v]) centroid = centroid + pos[n];
+                    centroid = centroid * (1.0 / static_cast<double>(adj.neighbors[v].size()));
+                    Vec3 delta = centroid - pos[v];
+                    const double len = normals[v].length();
+                    if (len > 0.0) {
+                        const Vec3 nrm = normals[v] * (1.0 / len);
+                        delta = delta - nrm * delta.dot(nrm);  // 去掉法向分量 → 只沿切向滑
+                    }
+                    next[v] = pos[v] + delta * options.relax_lambda;
+                }
+                pos = std::move(next);
+                if (options.project) {
+                    for (std::size_t v = 0; v < pos.size(); ++v) {
+                        if (options.boundary_fixed && adj.boundary[v]) continue;
+                        pos[v] = projector.project(pos[v]);
+                    }
+                }
+            }
+        }
+    }
+
+    result.mesh.positions = std::move(pos);
+    result.mesh.indices.reserve(faces.size() * 3);
+    for (const detail::RemeshFace& f : faces) {
+        result.mesh.add_triangle(f[0], f[1], f[2]);
+    }
+    return result;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/silhouette.hpp =====
+// silhouette.hpp —— 轮廓线（header-only）
+//
+// 轮廓边 = 两侧面朝向观察者的符号不同的边。两种口径：
+//   * faceted：用面法线判朝向。硬边网格（多面体）的正确做法，轮廓是折线；
+//   * smooth：用顶点法线判朝向，边两端符号不同即为轮廓。平滑网格上能得到连续的
+//     一圈轮廓，代价是轮廓位置受法线插值影响（与渲染器的 silhouette 一致）。
+//
+// view_dir 约定：**从观察者指向场景**。dots > 0 即背面（朝远处）。透视版本用
+// (eye − p) 逐点替换常量方向，因此需要把每个候选的参考点取在面重心上。
+
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+inline std::vector<Vec3> face_normals_unit(const Mesh3& mesh) {
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    std::vector<Vec3> out(tri_count, Vec3{0.0, 0.0, 1.0});
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const Vec3& p0 = mesh.positions[mesh.indices[t * 3 + 0]];
+        const Vec3& p1 = mesh.positions[mesh.indices[t * 3 + 1]];
+        const Vec3& p2 = mesh.positions[mesh.indices[t * 3 + 2]];
+        const Vec3 n = cross(p1 - p0, p2 - p0);
+        const double len = n.length();
+        out[t] = (len > 1e-12) ? Vec3{n.x / len, n.y / len, n.z / len} : Vec3{0.0, 0.0, 1.0};
+    }
+    return out;
+}
+
+// 从"两侧面朝向不同"的边集里挑轮廓。
+inline std::vector<Edge> silhouette_from_facing(
+    const std::map<Edge, std::pair<std::uint32_t, std::uint32_t>>& edge_faces,
+    const std::vector<std::uint8_t>& front) {
+    std::vector<Edge> out;
+    constexpr std::uint32_t kNoFace = 0xffffffffu;
+    for (const auto& [edge, faces] : edge_faces) {
+        if (faces.second == kNoFace) continue;  // 边界边不是轮廓（由 feature 给）
+        if (front[faces.first] != front[faces.second]) out.push_back(edge);
+    }
+    return out;
+}
+
+}  // namespace detail
+
+// 面法线口径（正交视角）。
+inline std::vector<Edge> silhouette_edges(const Mesh3& mesh, const Vec3& view_dir) {
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    if (tri_count == 0) return {};
+    const std::vector<Vec3> normals = detail::face_normals_unit(mesh);
+    std::vector<std::uint8_t> front(tri_count, 0);
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        // view_dir 从观察者指向场景：dot < 0 表示面朝观察者。
+        front[t] = normals[t].dot(view_dir) < 0.0 ? 1 : 0;
+    }
+    const auto edge_faces = detail::build_edge_faces(mesh, 0xffffffffu);
+    return detail::silhouette_from_facing(edge_faces, front);
+}
+
+// 面法线口径（透视视角）：逐面用"面重心 → 眼睛"的方向判朝向。
+inline std::vector<Edge> silhouette_edges_perspective(const Mesh3& mesh, const Vec3& eye) {
+    const std::size_t tri_count = mesh.indices.size() / 3;
+    if (tri_count == 0) return {};
+    const std::vector<Vec3> normals = detail::face_normals_unit(mesh);
+    std::vector<std::uint8_t> front(tri_count, 0);
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const Vec3& p0 = mesh.positions[mesh.indices[t * 3 + 0]];
+        const Vec3& p1 = mesh.positions[mesh.indices[t * 3 + 1]];
+        const Vec3& p2 = mesh.positions[mesh.indices[t * 3 + 2]];
+        const Vec3 centroid{(p0.x + p1.x + p2.x) / 3.0, (p0.y + p1.y + p2.y) / 3.0,
+                            (p0.z + p1.z + p2.z) / 3.0};
+        const Vec3 to_eye = eye - centroid;
+        front[t] = normals[t].dot(to_eye) > 0.0 ? 1 : 0;
+    }
+    const auto edge_faces = detail::build_edge_faces(mesh, 0xffffffffu);
+    return detail::silhouette_from_facing(edge_faces, front);
+}
+
+// 顶点法线口径（平滑网格）：边两端朝向不同即轮廓。
+// normals 为空时用面积加权法线（与 curvature 同一套），非空须与顶点数一致。
+inline std::vector<Edge> silhouette_edges_smooth(const Mesh3& mesh, const Vec3& view_dir,
+                                                const std::vector<Vec3>& normals = {}) {
+    const std::size_t vertex_count = mesh.positions.size();
+    if (vertex_count == 0) return {};
+    std::vector<Vec3> n_use = normals;
+    if (n_use.size() != vertex_count) n_use = detail::area_weighted_normals(mesh);
+
+    std::vector<std::uint8_t> front(vertex_count, 0);
+    for (std::size_t v = 0; v < vertex_count; ++v) {
+        front[v] = n_use[v].dot(view_dir) < 0.0 ? 1 : 0;
+    }
+    const auto edge_faces = detail::build_edge_faces(mesh, 0xffffffffu);
+    std::vector<Edge> out;
+    constexpr std::uint32_t kNoFace = 0xffffffffu;
+    for (const auto& [edge, faces] : edge_faces) {
+        if (faces.second == kNoFace) continue;
+        if (front[edge[0]] != front[edge[1]]) out.push_back(edge);
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/smoothing.hpp =====
+// smoothing.hpp —— 网格平滑：Laplacian / Taubin / 保体积（header-only）
+//
+// 只吃 Mesh3 的 positions，顶点邻接由 indices 现算（一次 O(F)，比建半边便宜）。
+//
+// 三个函数的取舍：
+//   · laplacian：最朴素，几轮就明显缩水（体积蒸发），只适合"消锯齿"这种一次性用途；
+//   · taubin：λ/μ 两步（μ 为负），把收缩抵消掉——需要保形的场合**默认用它**；
+//   · volume_preserving：Taubin 之后按包围体积做一次整体缩放，处理"极端曲率
+//     区域仍缓慢缩水"的残余项。缩放是全局的，会略微改变局部尺寸，这是刻意的
+//     折中（真正的局部保体积需要逐顶点体积权重，本库不打算做到那么重）。
+
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+// 邻接表 + 权重：这里用均匀权重（每个邻居等权）。余切权重需要角度计算，
+// 对"消锯齿"没有实质收益，先不做。
+inline std::vector<std::vector<std::uint32_t>> build_adjacency(const Mesh3& mesh) {
+    std::vector<std::vector<std::uint32_t>> adj(mesh.positions.size());
+    const std::size_t faces = mesh.indices.size() / 3;
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        for (int k = 0; k < 3; ++k) {
+            const std::uint32_t a = v[k];
+            const std::uint32_t b = v[(k + 1) % 3];
+            if (a >= adj.size() || b >= adj.size()) continue;
+            adj[a].push_back(b);
+            adj[b].push_back(a);
+        }
+    }
+    // 去重（同一条边被两个面共享会重复入表）。
+    for (auto& list : adj) {
+        std::sort(list.begin(), list.end());
+        list.erase(std::unique(list.begin(), list.end()), list.end());
+    }
+    return adj;
+}
+
+// 一轮均匀 Laplacian：p ← p + λ·(mean(neighbors) − p)。factor 为负即反平滑（Taubin 的 μ 步）。
+inline void laplacian_pass(Mesh3& mesh, const std::vector<std::vector<std::uint32_t>>& adj, double factor) {
+    std::vector<Vec3> updated = mesh.positions;
+    for (std::size_t v = 0; v < mesh.positions.size(); ++v) {
+        if (adj[v].empty()) continue;
+        Vec3 sum{0.0, 0.0, 0.0};
+        for (std::uint32_t n : adj[v]) sum = sum + mesh.positions[n];
+        const Vec3 mean = sum * (1.0 / static_cast<double>(adj[v].size()));
+        updated[v] = mesh.positions[v] + (mean - mesh.positions[v]) * factor;
+    }
+    mesh.positions = std::move(updated);
+}
+
+}  // namespace detail
+
+// 纯 Laplacian 平滑：iterations 轮、每轮 λ。会缩水，见文件头。
+inline void laplacian_smooth(Mesh3& mesh, int iterations = 1, double lambda = 0.5) {
+    if (!(lambda > 0.0) || iterations <= 0) return;
+    const auto adj = detail::build_adjacency(mesh);
+    for (int i = 0; i < iterations; ++i) detail::laplacian_pass(mesh, adj, lambda);
+}
+
+// Taubin 平滑：每轮一正一负。典型 λ=0.5 / μ=-0.53（|μ| 略大于 λ 才能抵消收缩，
+// 取 0.53/0.5 是文献里长期用的经验值）。
+inline void taubin_smooth(Mesh3& mesh, int iterations = 2, double lambda = 0.5, double mu = -0.53) {
+    if (iterations <= 0 || !(lambda > 0.0)) return;
+    const auto adj = detail::build_adjacency(mesh);
+    for (int i = 0; i < iterations; ++i) {
+        detail::laplacian_pass(mesh, adj, lambda);
+        detail::laplacian_pass(mesh, adj, mu);
+    }
+}
+
+// 用散度定理的近似体积：Σ (a × b) · c / 6 对每个三角形求和（闭合网格才是真实体积，
+// 开网格只是个"尺度代理"——但缩放修正只关心比例，够用）。
+[[nodiscard]] inline double mesh_volume(const Mesh3& mesh) noexcept {
+    double vol = 0.0;
+    const std::size_t faces = mesh.indices.size() / 3;
+    for (std::size_t f = 0; f < faces; ++f) {
+        const Vec3& a = mesh.positions[mesh.indices[f * 3]];
+        const Vec3& b = mesh.positions[mesh.indices[f * 3 + 1]];
+        const Vec3& c = mesh.positions[mesh.indices[f * 3 + 2]];
+        vol += cross(a, b).dot(c);
+    }
+    return vol / 6.0;
+}
+
+// Taubin 之后按体积比例整体缩放，把残余收缩补回来（体积符号不影响比例）。
+inline void volume_preserving_smooth(Mesh3& mesh, int iterations = 2) {
+    const double before = mesh_volume(mesh);
+    if (std::fabs(before) < 1e-12) {
+        taubin_smooth(mesh, iterations);
+        return;
+    }
+    taubin_smooth(mesh, iterations);
+    const double after = mesh_volume(mesh);
+    if (std::fabs(after) < 1e-15) return;
+
+    // 体积 ∝ 尺度³，所以线性缩放因子是 |after/before|^(1/3)（保留符号方向）。
+    const double ratio = before / after;
+    const double scale = (ratio > 0.0) ? std::cbrt(ratio) : 1.0;
+    // 以包围盒中心为缩放中心，避免整体偏移。
+    Vec3 center{0.0, 0.0, 0.0};
+    for (const auto& p : mesh.positions) center = center + p;
+    if (!mesh.positions.empty()) center = center * (1.0 / static_cast<double>(mesh.positions.size()));
+    for (auto& p : mesh.positions) p = center + (p - center) * scale;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/subdivision.hpp =====
+// subdivision.hpp —— 细分曲面：Loop / Catmull-Clark（header-only）
+//
+// Mesh3 只有三角面，所以：
+//   · `loop_subdivide` 是标准 Loop（三角网格的正牌细分）；
+//   · `catmull_clark_subdivide` 在三角网格上按 CC 的顶点/边/面点规则做一次
+//     1→3 四边形化再三角化（CC 的标准形式是四边形网格；三角网格上这是等价
+//     推广，产出比 Loop 更"方"的表面）。
+// 不做蝴蝶细分：它的优势在带尖特征的插值型细分，而这里没有特征边标注机制，
+// 按普通边用蝴蝶权重反而会产生过冲。
+
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+// 无向边 → 边下标；同时收集每条边的两个端点与"对顶点"（用于 Loop 边点）。
+struct EdgeTable {
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> ends;
+    std::unordered_map<std::uint64_t, std::uint32_t> index;
+    std::vector<std::vector<std::uint32_t>> opposite;  // 边 → 对顶点（三角网格通常 2 个）
+};
+
+inline EdgeTable build_edge_table(const Mesh3& mesh) {
+    EdgeTable t;
+    const std::size_t faces = mesh.indices.size() / 3;
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        for (int k = 0; k < 3; ++k) {
+            std::uint32_t a = v[k];
+            std::uint32_t b = v[(k + 1) % 3];
+            if (a > b) std::swap(a, b);
+            const std::uint64_t key = (static_cast<std::uint64_t>(a) << 32) | b;
+            auto it = t.index.find(key);
+            std::uint32_t ei;
+            if (it == t.index.end()) {
+                ei = static_cast<std::uint32_t>(t.ends.size());
+                t.index.emplace(key, ei);
+                t.ends.emplace_back(a, b);
+                t.opposite.emplace_back();
+            } else {
+                ei = it->second;
+            }
+            t.opposite[ei].push_back(v[(k + 2) % 3]);
+        }
+    }
+    return t;
+}
+
+}  // namespace detail
+
+// 一轮 Loop 细分（1→4）。边界边/边界顶点用边界规则，内部点用 Loop 权重。
+[[nodiscard]] inline Mesh3 loop_subdivide(const Mesh3& mesh) {
+    Mesh3 out;
+    const std::size_t nv = mesh.positions.size();
+    const auto edges = detail::build_edge_table(mesh);
+
+    // 顶点邻接（一次扫面）。
+    std::vector<std::vector<std::uint32_t>> adj(nv);
+    const std::size_t faces = mesh.indices.size() / 3;
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        for (int k = 0; k < 3; ++k) {
+            adj[v[k]].push_back(v[(k + 1) % 3]);
+            adj[v[k]].push_back(v[(k + 2) % 3]);
+        }
+    }
+    for (auto& list : adj) {
+        std::sort(list.begin(), list.end());
+        list.erase(std::unique(list.begin(), list.end()), list.end());
+    }
+
+    // 边界顶点集合：只出现在一条边上的顶点。
+    std::vector<std::uint32_t> boundary_degree(nv, 0);
+    for (std::size_t i = 0; i < edges.ends.size(); ++i) {
+        const auto& e = edges.ends[i];
+        if (edges.opposite[i].size() == 1) {
+            ++boundary_degree[e.first];
+            ++boundary_degree[e.second];
+        }
+    }
+
+    out.positions.resize(nv);
+    for (std::uint32_t v = 0; v < nv; ++v) {
+        const std::size_t n = adj[v].size();
+        if (boundary_degree[v] > 0 || n < 3) {
+            // 边界：3/4 v + 1/8(两个边界邻居)；退化点原样保留。
+            Vec3 sum{0.0, 0.0, 0.0};
+            int cnt = 0;
+            for (std::uint32_t nb : adj[v]) {
+                if (boundary_degree[nb] > 0 && cnt < 2) {
+                    sum = sum + mesh.positions[nb];
+                    ++cnt;
+                }
+            }
+            out.positions[v] = (cnt == 2) ? mesh.positions[v] * 0.75 + sum * 0.125 : mesh.positions[v];
+            continue;
+        }
+        // 内部：β = (1/n)(5/8 − (3/8 + 1/4·cos(2π/n))²)，经典 Loop 权。
+        const double nd = static_cast<double>(n);
+        const double c = 3.0 / 8.0 + 0.25 * std::cos(6.283185307179586 / nd);
+        const double beta = (5.0 / 8.0 - c * c) / nd;
+        Vec3 sum{0.0, 0.0, 0.0};
+        for (std::uint32_t nb : adj[v]) sum = sum + mesh.positions[nb];
+        out.positions[v] = mesh.positions[v] * (1.0 - nd * beta) + sum * beta;
+    }
+
+    // 边点：内部 3/8(a+b) + 1/8(c+d)；边界取中点。
+    std::vector<std::uint32_t> edge_vertex(edges.ends.size());
+    for (std::size_t e = 0; e < edges.ends.size(); ++e) {
+        const auto& [a, b] = edges.ends[e];
+        const auto& opp = edges.opposite[e];
+        Vec3 p;
+        if (opp.size() >= 2) {
+            p = (mesh.positions[a] + mesh.positions[b]) * 0.375 +
+                (mesh.positions[opp[0]] + mesh.positions[opp[1]]) * 0.125;
+        } else {
+            p = (mesh.positions[a] + mesh.positions[b]) * 0.5;
+        }
+        edge_vertex[e] = static_cast<std::uint32_t>(out.positions.size());
+        out.positions.push_back(p);
+    }
+
+    // 每个三角形 1→4：角点 + 三条边点。
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        std::uint32_t em[3];
+        for (int k = 0; k < 3; ++k) {
+            std::uint32_t a = v[k];
+            std::uint32_t b = v[(k + 1) % 3];
+            if (a > b) std::swap(a, b);
+            em[k] = edge_vertex[edges.index.at((static_cast<std::uint64_t>(a) << 32) | b)];
+        }
+        out.add_triangle(v[0], em[0], em[2]);
+        out.add_triangle(v[1], em[1], em[0]);
+        out.add_triangle(v[2], em[2], em[1]);
+        out.add_triangle(em[0], em[1], em[2]);
+    }
+    return out;
+}
+
+// 一轮 Catmull-Clark（三角网格版）：面点=重心、边点=边中点、顶点=(F + 2R + (n−3)v)/n，
+// 每个三角形拆成 3 个四边形再各三角化成 2 个三角形（1→6）。
+[[nodiscard]] inline Mesh3 catmull_clark_subdivide(const Mesh3& mesh) {
+    Mesh3 out;
+    const std::size_t nv = mesh.positions.size();
+    const std::size_t faces = mesh.indices.size() / 3;
+    const auto edges = detail::build_edge_table(mesh);
+
+    // 面点。
+    std::vector<std::uint32_t> face_point(faces);
+    out.positions.resize(nv);
+    for (std::size_t f = 0; f < faces; ++f) {
+        const Vec3 c = (mesh.positions[mesh.indices[f * 3]] + mesh.positions[mesh.indices[f * 3 + 1]] +
+                        mesh.positions[mesh.indices[f * 3 + 2]]) *
+                       (1.0 / 3.0);
+        face_point[f] = static_cast<std::uint32_t>(out.positions.size());
+        out.positions.push_back(c);
+    }
+    // 边点 = 中点。
+    std::vector<std::uint32_t> edge_point(edges.ends.size());
+    for (std::size_t e = 0; e < edges.ends.size(); ++e) {
+        edge_point[e] = static_cast<std::uint32_t>(out.positions.size());
+        out.positions.push_back((mesh.positions[edges.ends[e].first] + mesh.positions[edges.ends[e].second]) * 0.5);
+    }
+
+    // 顶点更新：F = 相邻面点均值，R = 相邻边点均值。
+    std::vector<Vec3> face_sum(nv, Vec3{0.0, 0.0, 0.0});
+    std::vector<Vec3> edge_sum(nv, Vec3{0.0, 0.0, 0.0});
+    std::vector<std::uint32_t> face_deg(nv, 0);
+    std::vector<std::uint32_t> edge_deg(nv, 0);
+    for (std::size_t f = 0; f < faces; ++f) {
+        for (int k = 0; k < 3; ++k) {
+            const std::uint32_t v = mesh.indices[f * 3 + static_cast<std::size_t>(k)];
+            face_sum[v] = face_sum[v] + out.positions[face_point[f]];
+            ++face_deg[v];
+        }
+    }
+    for (std::size_t e = 0; e < edges.ends.size(); ++e) {
+        const std::uint32_t a = edges.ends[e].first;
+        const std::uint32_t b = edges.ends[e].second;
+        edge_sum[a] = edge_sum[a] + out.positions[edge_point[e]];
+        edge_sum[b] = edge_sum[b] + out.positions[edge_point[e]];
+        ++edge_deg[a];
+        ++edge_deg[b];
+    }
+    for (std::uint32_t v = 0; v < nv; ++v) {
+        const double n = static_cast<double>(face_deg[v]);
+        if (n < 3.0 || edge_deg[v] == 0) {
+            out.positions[v] = mesh.positions[v];
+            continue;
+        }
+        const Vec3 F = face_sum[v] * (1.0 / std::max(1.0, n));
+        const Vec3 R = edge_sum[v] * (1.0 / static_cast<double>(edge_deg[v]));
+        out.positions[v] = (F + R * 2.0 + mesh.positions[v] * (n - 3.0)) * (1.0 / n);
+    }
+
+    // 每三角形 → 3 个四边形 (v, e_k, face, e_{k-1}) → 各 2 个三角形。
+    for (std::size_t f = 0; f < faces; ++f) {
+        const std::uint32_t v[3] = {mesh.indices[f * 3], mesh.indices[f * 3 + 1], mesh.indices[f * 3 + 2]};
+        std::uint32_t em[3];
+        for (int k = 0; k < 3; ++k) {
+            std::uint32_t a = v[k];
+            std::uint32_t b = v[(k + 1) % 3];
+            if (a > b) std::swap(a, b);
+            em[k] = edge_point[edges.index.at((static_cast<std::uint64_t>(a) << 32) | b)];
+        }
+        const std::uint32_t fp = face_point[f];
+        for (int k = 0; k < 3; ++k) {
+            const std::uint32_t corner = v[k];
+            const std::uint32_t e_next = em[k];             // v[k] → v[k+1]
+            const std::uint32_t e_prev = em[(k + 2) % 3];   // v[k-1] → v[k]
+            // 四边形 corner → e_next → face → e_prev，绕序与三角形一致。
+            out.add_triangle(corner, e_next, fp);
+            out.add_triangle(corner, fp, e_prev);
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/surface_nets.hpp =====
+// surface_nets.hpp —— 快速等值面：每格一个顶点、每边一个四边形（header-only）
+//
+// Surface Nets 与 Marching Cubes 的区别只有两点：
+//   1. **顶点在格内，不在格边上**——每格（含符号变化的格子）放一个顶点，位置取该格
+//      所有穿越边交点（线性插值）的平均值。相邻格子天然共享顶点，不必去重。
+//   2. **不需要 256 项查表**：格子的 8 个角点混合符号时，对 12 条边逐条判断是否穿越，
+//      每条穿越边连接它周围 4 个格子的顶点，形成一个四边形。
+// 代价是没有 MC 的形状保真（顶点被压到格心附近），收益是内存占用与实现量都显著更低，
+// 且在纯终端可视化里（等值面最终要栅格化成字符/半块）这种精度差异基本看不出。
+
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+// 立方体角点与棱的共享表（surface_nets / dual_contouring 共用，宏守卫避免重复定义）。
+#ifndef TERMCHART_MATH_SPATIAL3D_ISO_TABLES
+#define TERMCHART_MATH_SPATIAL3D_ISO_TABLES
+namespace iso {
+
+// 角点 i：bit0 = x、bit1 = y、bit2 = z。
+inline constexpr int kCorner[8][3] = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {1, 1, 0},
+                                      {0, 0, 1}, {1, 0, 1}, {0, 1, 1}, {1, 1, 1}};
+
+// 12 条棱（角点对）：先 4 条沿 x，再 4 条沿 y，最后 4 条沿 z。
+inline constexpr int kEdge[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3},
+                                     {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+
+}  // namespace iso
+#endif  // TERMCHART_MATH_SPATIAL3D_ISO_TABLES
+
+inline constexpr std::uint32_t kNoIsoVertex = 0xffffffffu;
+
+}  // namespace detail
+
+struct SurfaceNetsResult {
+    Mesh3 mesh;
+    std::size_t vertex_cells = 0;  // 生成了顶点的格数（≈ 表面积 / 格面积）
+};
+
+// 等值面：phi < iso 视为内部。返回的三角形绕序保证法线朝外（phi 增大方向）。
+inline SurfaceNetsResult surface_nets(const VolumeGrid& grid, double iso = 0.0) {
+    SurfaceNetsResult out;
+    const int nx = static_cast<int>(grid.nx());
+    const int ny = static_cast<int>(grid.ny());
+    const int nz = static_cast<int>(grid.nz());
+    if (nx < 2 || ny < 2 || nz < 2) return out;
+
+    const int cx = nx - 1;  // 格子数
+    const int cy = ny - 1;
+    const int cz = nz - 1;
+    const auto cell_index = [cx, cy](int x, int y, int z) noexcept -> std::size_t {
+        return (static_cast<std::size_t>(z) * static_cast<std::size_t>(cy) +
+                static_cast<std::size_t>(y)) *
+                   static_cast<std::size_t>(cx) +
+               static_cast<std::size_t>(x);
+    };
+    const std::size_t cell_count =
+        static_cast<std::size_t>(cx) * static_cast<std::size_t>(cy) * static_cast<std::size_t>(cz);
+
+    // 每格一个顶点槽位；未生成顶点的是 kNoIsoVertex。
+    std::vector<std::uint32_t> cell_vertex(cell_count, detail::kNoIsoVertex);
+    std::vector<std::size_t> node_index(8, 0);
+    // 三线性插值：phi 从 a 走到 b，iso 的位置参数 t。
+    const auto crossing = [&grid, iso](int ax, int ay, int az, int bx, int by, int bz,
+                                       Vec3& pos) -> bool {
+        const double va = grid.at(static_cast<std::size_t>(ax), static_cast<std::size_t>(ay),
+                                  static_cast<std::size_t>(az));
+        const double vb = grid.at(static_cast<std::size_t>(bx), static_cast<std::size_t>(by),
+                                  static_cast<std::size_t>(bz));
+        if ((va < iso) == (vb < iso)) return false;
+        const double denom = vb - va;
+        const double t = (std::fabs(denom) > 1e-300) ? (iso - va) / denom : 0.5;
+        const Vec3 pa = grid.to_world(static_cast<double>(ax), static_cast<double>(ay), static_cast<double>(az));
+        const Vec3 pb = grid.to_world(static_cast<double>(bx), static_cast<double>(by), static_cast<double>(bz));
+        pos = pa + (pb - pa) * t;
+        return true;
+    };
+
+    // ---- 1. 每格一个顶点：穿越边交点的平均 ----
+    for (int z = 0; z < cz; ++z) {
+        for (int y = 0; y < cy; ++y) {
+            for (int x = 0; x < cx; ++x) {
+                int sign_mask = 0;
+                for (int c = 0; c < 8; ++c) {
+                    const double v = grid.at(static_cast<std::size_t>(x + detail::iso::kCorner[c][0]),
+                                             static_cast<std::size_t>(y + detail::iso::kCorner[c][1]),
+                                             static_cast<std::size_t>(z + detail::iso::kCorner[c][2]));
+                    if (v < iso) sign_mask |= (1 << c);
+                }
+                if (sign_mask == 0 || sign_mask == 0xff) continue;  // 全内或全外
+
+                Vec3 sum{0.0, 0.0, 0.0};
+                int hits = 0;
+                for (const auto& e : detail::iso::kEdge) {
+                    const int* a = detail::iso::kCorner[e[0]];
+                    const int* b = detail::iso::kCorner[e[1]];
+                    Vec3 pos{};
+                    if (crossing(x + a[0], y + a[1], z + a[2], x + b[0], y + b[1], z + b[2], pos)) {
+                        sum = sum + pos;
+                        ++hits;
+                    }
+                }
+                if (hits == 0) continue;
+                const std::uint32_t id = static_cast<std::uint32_t>(out.mesh.positions.size());
+                out.mesh.positions.push_back(sum * (1.0 / static_cast<double>(hits)));
+                cell_vertex[cell_index(x, y, z)] = id;
+                ++out.vertex_cells;
+            }
+        }
+    }
+    if (out.mesh.positions.empty()) return out;
+
+    const auto vertex_of = [&](int x, int y, int z) {
+        return x < 0 || y < 0 || z < 0 || x >= cx || y >= cy || z >= cz
+                   ? detail::kNoIsoVertex
+                   : cell_vertex[cell_index(x, y, z)];
+    };
+
+    // 发出四边形（4 个格子顶点）。winding 用几何法线对齐 axis_positive 判定，
+    // 不靠手推符号：负一侧 → 正一侧的方向就是等值面外法线。
+    const auto emit_quad = [&](std::uint32_t v0, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3,
+                               const Vec3& axis_positive) {
+        if (v0 == detail::kNoIsoVertex || v1 == detail::kNoIsoVertex || v2 == detail::kNoIsoVertex ||
+            v3 == detail::kNoIsoVertex) {
+            return;
+        }
+        const Vec3& p0 = out.mesh.positions[v0];
+        const Vec3& p1 = out.mesh.positions[v1];
+        const Vec3& p2 = out.mesh.positions[v2];
+        const Vec3& p3 = out.mesh.positions[v3];
+        const Vec3 n = cross(p2 - p0, p3 - p1);
+        if (n.dot(axis_positive) >= 0.0) {
+            out.mesh.add_triangle(v0, v1, v2);
+            out.mesh.add_triangle(v0, v2, v3);
+        } else {
+            out.mesh.add_triangle(v0, v3, v2);
+            out.mesh.add_triangle(v0, v2, v1);
+        }
+    };
+
+    // ---- 2. 每条穿越的网格边 → 连接它周围 4 个格子的顶点 ----
+    for (int z = 1; z < nz - 1; ++z) {
+        for (int y = 1; y < ny - 1; ++y) {
+            for (int x = 1; x < nx - 1; ++x) {
+                const double v0 = grid.at(static_cast<std::size_t>(x), static_cast<std::size_t>(y),
+                                          static_cast<std::size_t>(z));
+                const bool in0 = v0 < iso;
+                // x 方向边：(x,y,z)-(x+1,y,z)，周围 4 格在 y/z 方向各占一侧。
+                if (in0 != (grid.at(static_cast<std::size_t>(x + 1), static_cast<std::size_t>(y),
+                                    static_cast<std::size_t>(z)) < iso)) {
+                    emit_quad(vertex_of(x, y - 1, z - 1), vertex_of(x, y, z - 1), vertex_of(x, y, z),
+                              vertex_of(x, y - 1, z), Vec3{1.0, 0.0, 0.0});
+                }
+                if (in0 != (grid.at(static_cast<std::size_t>(x), static_cast<std::size_t>(y + 1),
+                                    static_cast<std::size_t>(z)) < iso)) {
+                    emit_quad(vertex_of(x - 1, y, z - 1), vertex_of(x - 1, y, z), vertex_of(x, y, z),
+                              vertex_of(x, y, z - 1), Vec3{0.0, 1.0, 0.0});
+                }
+                if (in0 != (grid.at(static_cast<std::size_t>(x), static_cast<std::size_t>(y),
+                                    static_cast<std::size_t>(z + 1)) < iso)) {
+                    emit_quad(vertex_of(x - 1, y - 1, z), vertex_of(x, y - 1, z), vertex_of(x, y, z),
+                              vertex_of(x - 1, y, z), Vec3{0.0, 0.0, 1.0});
+                }
+            }
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/dual_contouring.hpp =====
+// dual_contouring.hpp —— 对偶轮廓（Hermite 数据 + QEF 顶点，header-only）
+//
+// 与 surface_nets 的差别只在"顶点放哪里"：
+//   surface_nets 用穿越边交点的平均（mass point），dual_contouring 解一个
+//   QEF（二次误差函数）：min Σ (nᵢ·(x − pᵢ))²，其中 pᵢ 是穿越边上的交点、
+//   nᵢ 是那里的梯度（Hermite 法线）。QEF 解能让顶点同时贴合多张切平面，
+//   于是尖锐棱角与薄壁不会被磨圆 —— 这正是 DC 相对 SN 的全部价值。
+//
+// QEF 求解：直接解 3×3 正规方程 (Σnnᵀ) x = Σn(n·p)，外加 Tikhonov 正则
+//   ‖Ax−b‖² + α‖x−m‖²（m 为 mass point）。正则项有两个作用：
+//     1. 网格平坦区域 Σnnᵀ 奇异（所有法线共线），正则保证可解；
+//     2. 把解往格子中心拉，避免 SVD 伪逆那种"最小范数解跑到格外的角落"。
+//   代价是严格来说不再是"精确最小范数解"，但这在本库的目标精度下不可见，
+//   而省掉整套对称特征分解带来的是实现量与数值稳定性的双重收益。
+//
+// 顶点一律夹到本格 bbox 内：QEF 在病态输入（例如 6 个法线互相垂直）下解可以
+// 飞到很远，夹取是标准做法，也是 DC 保持"每格一个顶点"结构的前提。
+
+
+
+namespace termchart::math::spatial3d {
+
+namespace detail {
+
+// 带正则的最小二乘小方块（3×3 对称正定）。
+class QefSolver {
+public:
+    void add(const Vec3& point, const Vec3& normal) {
+        mass_ = mass_ + point;
+        ++count_;
+        const double n[3] = {normal.x, normal.y, normal.z};
+        for (int i = 0; i < 3; ++i) {
+            for (int j = i; j < 3; ++j) {
+                ata_[i * 3 + j] += n[i] * n[j];
+            }
+            const double d = normal.dot(point);
+            atb_[i] += n[i] * d;
+        }
+    }
+
+    [[nodiscard]] std::size_t count() const noexcept { return count_; }
+
+    [[nodiscard]] Vec3 mass_point() const {
+        return count_ == 0 ? Vec3{0.0, 0.0, 0.0} : mass_ * (1.0 / static_cast<double>(count_));
+    }
+
+    // 正则化求解；失败（矩阵几乎奇异且 count 为 0）时退回 mass point。
+    [[nodiscard]] Vec3 solve() const {
+        if (count_ == 0) return Vec3{0.0, 0.0, 0.0};
+        const Vec3 m = mass_point();
+        const double a[3][3] = {{ata_[0], ata_[1], ata_[2]},
+                                {ata_[1], ata_[4], ata_[5]},
+                                {ata_[2], ata_[5], ata_[8]}};
+        const double trace = a[0][0] + a[1][1] + a[2][2];
+        // 相对正则：法线共线时 trace 仍 > 0（夹角越大 trace 越大），因此取 trace 的比例。
+        const double alpha = std::fmax(1e-9, trace * 0.01);
+
+        double m3[3] = {m.x, m.y, m.z};
+        double b[3] = {atb_[0] + alpha * m3[0], atb_[1] + alpha * m3[1], atb_[2] + alpha * m3[2]};
+        double mat[3][3];
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) mat[i][j] = a[i][j];
+            mat[i][i] += alpha;
+        }
+        // 3×3 高斯消元（部分主元）。
+        for (int col = 0; col < 3; ++col) {
+            int pivot = col;
+            for (int r = col + 1; r < 3; ++r) {
+                if (std::fabs(mat[r][col]) > std::fabs(mat[pivot][col])) pivot = r;
+            }
+            if (std::fabs(mat[pivot][col]) < 1e-15) return m;
+            if (pivot != col) {
+                for (int c = 0; c < 3; ++c) std::swap(mat[col][c], mat[pivot][c]);
+                std::swap(b[col], b[pivot]);
+            }
+            const double inv = 1.0 / mat[col][col];
+            for (int r = 0; r < 3; ++r) {
+                if (r == col) continue;
+                const double factor = mat[r][col] * inv;
+                if (factor == 0.0) continue;
+                for (int c = col; c < 3; ++c) mat[r][c] -= factor * mat[col][c];
+                b[r] -= factor * b[col];
+            }
+        }
+        const Vec3 solved{b[0] / mat[0][0], b[1] / mat[1][1], b[2] / mat[2][2]};
+        // 极端病态下解可能带 NaN/Inf：一并退回 mass point。
+        if (!std::isfinite(solved.x) || !std::isfinite(solved.y) || !std::isfinite(solved.z)) return m;
+        return solved;
+    }
+
+private:
+    Vec3 mass_{0.0, 0.0, 0.0};
+    std::size_t count_ = 0;
+    double ata_[9] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};  // 只用到上三角
+    double atb_[3] = {0.0, 0.0, 0.0};
+};
+
+}  // namespace detail
+
+struct DualContouringResult {
+    Mesh3 mesh;
+    std::size_t vertex_cells = 0;
+    double mean_qef_residual = 0.0;  // 平均 Σ(n·(x−p))²，用于判断等值面是否被过度平滑
+};
+
+inline DualContouringResult dual_contour(const VolumeGrid& grid, double iso = 0.0) {
+    DualContouringResult out;
+    const int nx = static_cast<int>(grid.nx());
+    const int ny = static_cast<int>(grid.ny());
+    const int nz = static_cast<int>(grid.nz());
+    if (nx < 2 || ny < 2 || nz < 2) return out;
+
+    const int cx = nx - 1, cy = ny - 1, cz = nz - 1;
+    const auto cell_id = [cx, cy](int x, int y, int z) noexcept -> std::size_t {
+        return (static_cast<std::size_t>(z) * static_cast<std::size_t>(cy) +
+                static_cast<std::size_t>(y)) *
+                   static_cast<std::size_t>(cx) +
+               static_cast<std::size_t>(x);
+    };
+    std::vector<std::uint32_t> cell_vertex(
+        static_cast<std::size_t>(cx) * static_cast<std::size_t>(cy) * static_cast<std::size_t>(cz),
+        detail::kNoIsoVertex);
+
+    double residual_sum = 0.0;
+    for (int z = 0; z < cz; ++z) {
+        for (int y = 0; y < cy; ++y) {
+            for (int x = 0; x < cx; ++x) {
+                int sign_mask = 0;
+                for (int c = 0; c < 8; ++c) {
+                    const double v = grid.at(static_cast<std::size_t>(x + detail::iso::kCorner[c][0]),
+                                             static_cast<std::size_t>(y + detail::iso::kCorner[c][1]),
+                                             static_cast<std::size_t>(z + detail::iso::kCorner[c][2]));
+                    if (v < iso) sign_mask |= (1 << c);
+                }
+                if (sign_mask == 0 || sign_mask == 0xff) continue;
+
+                detail::QefSolver qef;
+                for (const auto& e : detail::iso::kEdge) {
+                    const int* ca = detail::iso::kCorner[e[0]];
+                    const int* cb = detail::iso::kCorner[e[1]];
+                    const int ax = x + ca[0], ay = y + ca[1], az = z + ca[2];
+                    const int bx = x + cb[0], by = y + cb[1], bz = z + cb[2];
+                    const double va = grid.at(static_cast<std::size_t>(ax), static_cast<std::size_t>(ay),
+                                              static_cast<std::size_t>(az));
+                    const double vb = grid.at(static_cast<std::size_t>(bx), static_cast<std::size_t>(by),
+                                              static_cast<std::size_t>(bz));
+                    if ((va < iso) == (vb < iso)) continue;
+                    const double denom = vb - va;
+                    const double t = (std::fabs(denom) > 1e-300) ? (iso - va) / denom : 0.5;
+                    const Vec3 pa = grid.to_world(static_cast<double>(ax), static_cast<double>(ay),
+                                                  static_cast<double>(az));
+                    const Vec3 pb = grid.to_world(static_cast<double>(bx), static_cast<double>(by),
+                                                  static_cast<double>(bz));
+                    const Vec3 p = pa + (pb - pa) * t;
+                    Vec3 n = grid.gradient_world(p);
+                    const double len = n.length();
+                    if (!(len > 0.0)) continue;
+                    qef.add(p, n * (1.0 / len));
+                }
+                if (qef.count() == 0) continue;
+
+                Vec3 v = qef.solve();
+                // 夹到本格 bbox（外扩半格容差，允许顶点贴到格面上）。
+                const Vec3 lo = grid.to_world(static_cast<double>(x), static_cast<double>(y),
+                                              static_cast<double>(z));
+                const Vec3 hi = grid.to_world(static_cast<double>(x + 1), static_cast<double>(y + 1),
+                                              static_cast<double>(z + 1));
+                const Vec3 pad{std::fabs(grid.spacing().x) * 0.5, std::fabs(grid.spacing().y) * 0.5,
+                               std::fabs(grid.spacing().z) * 0.5};
+                v = {std::min(std::max(v.x, lo.x - pad.x), hi.x + pad.x),
+                     std::min(std::max(v.y, lo.y - pad.y), hi.y + pad.y),
+                     std::min(std::max(v.z, lo.z - pad.z), hi.z + pad.z)};
+
+                const Vec3 m = qef.mass_point();
+                residual_sum += (v - m).dot(v - m);  // 位移量作为"被拉走多少"的粗残差
+
+                cell_vertex[cell_id(x, y, z)] = static_cast<std::uint32_t>(out.mesh.positions.size());
+                out.mesh.positions.push_back(v);
+                ++out.vertex_cells;
+            }
+        }
+    }
+    if (out.mesh.positions.empty()) return out;
+    out.mean_qef_residual = residual_sum / static_cast<double>(out.vertex_cells);
+
+    const auto vertex_of = [&](int x, int y, int z) {
+        return x < 0 || y < 0 || z < 0 || x >= cx || y >= cy || z >= cz
+                   ? detail::kNoIsoVertex
+                   : cell_vertex[cell_id(x, y, z)];
+    };
+    const auto emit_quad = [&](std::uint32_t v0, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3,
+                               const Vec3& axis_positive) {
+        if (v0 == detail::kNoIsoVertex || v1 == detail::kNoIsoVertex || v2 == detail::kNoIsoVertex ||
+            v3 == detail::kNoIsoVertex) {
+            return;
+        }
+        const Vec3 n = cross(out.mesh.positions[v2] - out.mesh.positions[v0],
+                             out.mesh.positions[v3] - out.mesh.positions[v1]);
+        if (n.dot(axis_positive) >= 0.0) {
+            out.mesh.add_triangle(v0, v1, v2);
+            out.mesh.add_triangle(v0, v2, v3);
+        } else {
+            out.mesh.add_triangle(v0, v3, v2);
+            out.mesh.add_triangle(v0, v2, v1);
+        }
+    };
+
+    for (int z = 1; z < nz - 1; ++z) {
+        for (int y = 1; y < ny - 1; ++y) {
+            for (int x = 1; x < nx - 1; ++x) {
+                const double v0 = grid.at(static_cast<std::size_t>(x), static_cast<std::size_t>(y),
+                                          static_cast<std::size_t>(z));
+                if ((v0 < iso) != (grid.at(static_cast<std::size_t>(x + 1), static_cast<std::size_t>(y),
+                                           static_cast<std::size_t>(z)) < iso)) {
+                    emit_quad(vertex_of(x, y - 1, z - 1), vertex_of(x, y, z - 1), vertex_of(x, y, z),
+                              vertex_of(x, y - 1, z), Vec3{1.0, 0.0, 0.0});
+                }
+                if ((v0 < iso) != (grid.at(static_cast<std::size_t>(x), static_cast<std::size_t>(y + 1),
+                                           static_cast<std::size_t>(z)) < iso)) {
+                    emit_quad(vertex_of(x - 1, y, z - 1), vertex_of(x - 1, y, z), vertex_of(x, y, z),
+                              vertex_of(x, y, z - 1), Vec3{0.0, 1.0, 0.0});
+                }
+                if ((v0 < iso) != (grid.at(static_cast<std::size_t>(x), static_cast<std::size_t>(y),
+                                           static_cast<std::size_t>(z + 1)) < iso)) {
+                    emit_quad(vertex_of(x - 1, y - 1, z), vertex_of(x, y - 1, z), vertex_of(x, y, z),
+                              vertex_of(x - 1, y, z), Vec3{0.0, 0.0, 1.0});
+                }
+            }
+        }
+    }
+    return out;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/tangent_space.hpp =====
+// tangent_space.hpp —— 切线空间（TBN）构建（header-only）
+//
+// 法线贴图要靠 TBN 把纹理空间的方向掰到世界空间。这里只做数学，不读贴图：
+// 给 positions + uvs + indices + normals，返回每顶点的正交 TBN。
+//
+// 用 Lengyel 的逐三角形累加：每个三角形解出 ∂P/∂u 与 ∂P/∂v，按面积权重不显式加权
+// （累加密度的天然权重就是面积），再做 Gram–Schmidt 让 tangent 与 normal 正交，
+// bitangent 的手性（±）交给 handedness 累加值的符号决定 —— 镜像 UV 的网格也能对。
+
+
+
+namespace termchart::math::spatial3d {
+
+using Vec2 = vec::Vec2;
+
+struct TangentFrame {
+    Vec3 tangent{1.0, 0.0, 0.0};
+    Vec3 bitangent{0.0, 1.0, 0.0};
+    Vec3 normal{0.0, 0.0, 1.0};
+    double handedness = 1.0;  // +1 右手、-1 左手（镜像 UV 时为 -1）
+};
+
+// 切线空间法线 → 世界空间（结果已归一化）。
+[[nodiscard]] inline Vec3 tbn_to_world(const TangentFrame& frame, const Vec3& tangent_normal) {
+    const Vec3 out{frame.tangent.x * tangent_normal.x + frame.bitangent.x * tangent_normal.y +
+                       frame.normal.x * tangent_normal.z,
+                   frame.tangent.y * tangent_normal.x + frame.bitangent.y * tangent_normal.y +
+                       frame.normal.y * tangent_normal.z,
+                   frame.tangent.z * tangent_normal.x + frame.bitangent.z * tangent_normal.y +
+                       frame.normal.z * tangent_normal.z};
+    const double len = out.length();
+    return (len > 1e-12) ? Vec3{out.x / len, out.y / len, out.z / len} : frame.normal;
+}
+
+// 世界空间方向 → 切线空间（用于把光照方向搬到贴图空间，或做各向异性）。
+[[nodiscard]] inline Vec3 world_to_tbn(const TangentFrame& frame, const Vec3& world_dir) {
+    return {world_dir.dot(frame.tangent), world_dir.dot(frame.bitangent), world_dir.dot(frame.normal)};
+}
+
+// uvs.size() 必须等于 positions.size()；normals 可空（空则按面法线累加）。
+// 退化处（UV 面积为 0）回落到"任取一个与法线正交的方向"，不返回零向量。
+inline std::vector<TangentFrame> generate_tangent_frames(const std::vector<Vec3>& positions,
+                                                         const std::vector<Vec2>& uvs,
+                                                         const std::vector<std::uint32_t>& indices,
+                                                         const std::vector<Vec3>& normals = {}) {
+    const std::size_t vertex_count = positions.size();
+    std::vector<TangentFrame> frames(vertex_count);
+    if (vertex_count == 0) return frames;
+    const std::size_t tri_count = indices.size() / 3;
+
+    std::vector<Vec3> tangent_sum(vertex_count, Vec3{});
+    std::vector<Vec3> bitangent_sum(vertex_count, Vec3{});
+    std::vector<double> handedness_sum(vertex_count, 0.0);
+
+    for (std::size_t t = 0; t < tri_count; ++t) {
+        const std::uint32_t i0 = indices[t * 3 + 0];
+        const std::uint32_t i1 = indices[t * 3 + 1];
+        const std::uint32_t i2 = indices[t * 3 + 2];
+        if (i0 >= vertex_count || i1 >= vertex_count || i2 >= vertex_count) continue;
+        if (uvs.size() == vertex_count) {
+            const Vec3 e1 = positions[i1] - positions[i0];
+            const Vec3 e2 = positions[i2] - positions[i0];
+            const double du1 = uvs[i1].x - uvs[i0].x;
+            const double dv1 = uvs[i1].y - uvs[i0].y;
+            const double du2 = uvs[i2].x - uvs[i0].x;
+            const double dv2 = uvs[i2].y - uvs[i0].y;
+            const double det = du1 * dv2 - du2 * dv1;
+            if (std::fabs(det) > 1e-20) {
+                const double inv = 1.0 / det;
+                const Vec3 tan{(e1.x * dv2 - e2.x * dv1) * inv, (e1.y * dv2 - e2.y * dv1) * inv,
+                               (e1.z * dv2 - e2.z * dv1) * inv};
+                const Vec3 bit{(e2.x * du1 - e1.x * du2) * inv, (e2.y * du1 - e1.y * du2) * inv,
+                               (e2.z * du1 - e1.z * du2) * inv};
+                for (std::uint32_t idx : {i0, i1, i2}) {
+                    tangent_sum[idx] += tan;
+                    bitangent_sum[idx] += bit;
+                }
+            }
+        }
+        // 手性：bitangent 相对 (normal × tangent) 的朝向。
+        const Vec3 fn = cross(positions[i1] - positions[i0], positions[i2] - positions[i0]);
+        for (std::uint32_t idx : {i0, i1, i2}) {
+            const Vec3 n = (normals.size() == vertex_count) ? normals[idx]
+                                                            : (fn.length() > 1e-12 ? fn : Vec3{0.0, 0.0, 1.0});
+            const Vec3 cross_nt = cross(n, tangent_sum[idx]);
+            handedness_sum[idx] += (cross_nt.dot(bitangent_sum[idx]) < 0.0) ? -1.0 : 1.0;
+        }
+    }
+
+    for (std::size_t v = 0; v < vertex_count; ++v) {
+        Vec3 n = (normals.size() == vertex_count) ? normals[v] : Vec3{};
+        const double n_len = n.length();
+        n = (n_len > 1e-12) ? Vec3{n.x / n_len, n.y / n_len, n.z / n_len} : Vec3{0.0, 0.0, 1.0};
+
+        Vec3 t = tangent_sum[v];
+        // Gram–Schmidt：t 减去它在 n 上的分量。
+        t = Vec3{t.x - n.x * t.dot(n), t.y - n.y * t.dot(n), t.z - n.z * t.dot(n)};
+        double t_len = t.length();
+        if (!(t_len > 1e-12)) {
+            // UV 退化：任取与 n 正交的方向（取 n 分量最小的坐标轴叉积）。
+            const Vec3 axis = (std::fabs(n.x) < 0.9) ? Vec3{1.0, 0.0, 0.0} : Vec3{0.0, 1.0, 0.0};
+            t = cross(n, axis);
+            t_len = t.length();
+            if (!(t_len > 1e-12)) t = Vec3{1.0, 0.0, 0.0};
+            else t = Vec3{t.x / t_len, t.y / t_len, t.z / t_len};
+        } else {
+            t = Vec3{t.x / t_len, t.y / t_len, t.z / t_len};
+        }
+
+        frames[v].normal = n;
+        frames[v].tangent = t;
+        frames[v].handedness = (handedness_sum[v] < 0.0) ? -1.0 : 1.0;
+        frames[v].bitangent = cross(n, t);
+        if (frames[v].handedness < 0.0) {
+            frames[v].bitangent = Vec3{-frames[v].bitangent.x, -frames[v].bitangent.y,
+                                       -frames[v].bitangent.z};
+        }
+    }
+    return frames;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial3d/voronoi3d.hpp =====
+// voronoi3d.hpp —— Voronoi 单元（Delaunay 的对偶，header-only）
+//
+// 严格来说 Voronoi 单元是"到本 site 比到任何其他 site 都近的点集"，是一个凸
+// 多面体。本实现只取它在 Delaunay 上的**对偶骨架**：site 的单元顶点 = 与该
+// site 相邻的四面体的外心。这足以支撑"Voronoi 中心点标注/邻接关系/最近邻
+// 可视化"，但**不是**裁剪好的凸多面体（那需要逐半空间裁剪，见文件末尾说明）。
+//
+// 取这个口径的理由很实在：终端图表里 Voronoi 的用法基本是"画格心 + 画相邻
+// 连线"，没人要真的看到凸多面体的每个面；裁成多面体多出来的代码量与运行时间
+// 换不到可见收益。真需要凸多面体时，用 hyperplane/site 平面集合自己做裁剪。
+
+
+
+namespace termchart::math::spatial3d {
+
+// 一个 site 的 Voronoi 骨架构件：相邻四面体下标 + 它们的外心。
+struct VoronoiCell {
+    std::uint32_t site = 0;
+    std::vector<std::uint32_t> tet_indices;
+    std::vector<Vec3> vertices;  // 外心序列（与 tet_indices 同序）
+
+    [[nodiscard]] Vec3 centroid() const noexcept {
+        Vec3 s{0.0, 0.0, 0.0};
+        for (const auto& p : vertices) s = s + p;
+        return vertices.empty() ? s : s * (1.0 / static_cast<double>(vertices.size()));
+    }
+};
+
+struct Voronoi3D {
+    std::vector<Vec3> sites;
+    std::vector<VoronoiCell> cells;  // 下标 = site 下标，空单元的 vertices 也是空
+};
+
+[[nodiscard]] inline Voronoi3D voronoi_from_delaunay(const Delaunay3D& delaunay) {
+    Voronoi3D out;
+    out.sites = delaunay.points;
+    out.cells.resize(delaunay.points.size());
+    for (std::uint32_t s = 0; s < out.cells.size(); ++s) out.cells[s].site = s;
+
+    for (std::uint32_t t = 0; t < delaunay.tets.size(); ++t) {
+        const Vec3& cc = delaunay.circumcenters[t];
+        for (std::uint32_t v : delaunay.tets[t]) {
+            if (v >= out.cells.size()) continue;  // 超四面体残留（正常应在 delaunay 里被过滤）
+            out.cells[v].tet_indices.push_back(t);
+            out.cells[v].vertices.push_back(cc);
+        }
+    }
+    return out;
+}
+
+// 两个 site 是否 Delaunay 相邻（即 Voronoi 单元共享一个面）。这比"共享四面体"
+// 弱一点：同一单元内的任意两点都会被判相邻，用于画邻接连线时这正是想要的。
+[[nodiscard]] inline std::vector<std::array<std::uint32_t, 2>> voronoi_edges(const Delaunay3D& delaunay) {
+    std::vector<std::array<std::uint32_t, 2>> edges;
+    // 一条 Delaunay 边 = 四面体的 6 条棱；去重靠"排序后的有序对"线性查重，
+    // 点数在几百量级时比哈希表更省事。
+    for (const auto& t : delaunay.tets) {
+        const int pairs[6][2] = {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}};
+        for (const auto& pr : pairs) {
+            std::uint32_t a = t[static_cast<std::size_t>(pr[0])];
+            std::uint32_t b = t[static_cast<std::size_t>(pr[1])];
+            if (a > b) { const std::uint32_t tmp = a; a = b; b = tmp; }
+            bool dup = false;
+            for (const auto& e : edges) {
+                if (e[0] == a && e[1] == b) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (!dup) edges.push_back({a, b});
+        }
+    }
+    return edges;
+}
+
+}  // namespace termchart::math::spatial3d
+
+// ===== include/termchart/math/spatial4d/hull4.hpp =====
+// hull4.hpp —— 4D 凸包（4-子集支撑超平面枚举），header-only
+
+//
+// 为什么不用"增量法"：4D 凸包的**面是三维多面体**（超立方体的面是立方体，8 个顶点），
+// 增量法要维护"面 = 顶点集合 + 支撑超平面"并能把新点并入已存在的面，还要处理
+// 共面并入导致的裂面，实现量与出错面都远大于三维版本。这里改成枚举：
+//
+//   任一 3 维面都由 4 个仿射无关点确定一张超平面；若该超平面**支撑**整个点集
+//   （所有点在同侧），它就是凸包的一个面（或其切分）。把所有通过的 4-子集
+//   按超平面归类，取平面上全部点做并集，就得到完整的、可能多于 4 个顶点的面。
+//
+// 代价是 C(n,4)·n，n 上限因此设成 max_points（默认 48，约 1e7 次内积）。
+// 文档里写的 O(n²) 增量法在当前实现上是 **不成立的**，这里据实登记：超过上限
+// 返回 ok=false 并提示减少点数，而不是假装能算。
+//
+// 退化处理：四点共面（法向退化）的 4-子集直接跳过；全部点共超平面（无 4D 体积）
+// 时返回 ok=false。
+
+
+
+namespace termchart::math::spatial4d {
+
+struct Hull4Facet {
+    std::vector<std::uint32_t> vertices;  // 该面（共超平面）上的所有顶点
+    Hyperplane4 plane;                     // normal 朝外：内部点 signed_distance < 0
+
+    /// 面的三维体积：把面投影到其自身平面内的 3D 坐标再用 3D 凸包三角化。
+    /// points 是顶点坐标表（面的 vertices 是其中的索引）——刻意由外部传入而非存指针，
+    /// 这样 ConvexHull4 被拷贝/移动后面片不会拿着悬垂指针。
+    [[nodiscard]] double volume(const std::vector<Vec4>& points) const {
+        if (vertices.size() < 4) return 0.0;
+        Vec4 basis[3]{};
+        if (hyperplane_basis(plane, basis) < 3) return 0.0;
+
+        // 取第一个顶点当局部原点，其余投影到三根正交基上
+        const Vec4 anchor = points[vertices.front()];
+        std::vector<spatial3d::Vec3> local;
+        local.reserve(vertices.size());
+        for (std::uint32_t index : vertices) {
+            const Vec4 d = points[index] - anchor;
+            local.push_back({basis[0].dot(d), basis[1].dot(d), basis[2].dot(d)});
+        }
+        const spatial3d::ConvexHull3 hull = spatial3d::convex_hull(local);
+        double sum = 0.0;
+        for (std::size_t f = 0; f + 2 < hull.faces.size(); f += 3) {
+            const spatial3d::Vec3& a = hull.points[hull.faces[f]];
+            const spatial3d::Vec3& b = hull.points[hull.faces[f + 1]];
+            const spatial3d::Vec3& c = hull.points[hull.faces[f + 2]];
+            const spatial3d::Vec3 ab = b - a;
+            const spatial3d::Vec3 ac = c - a;
+            const double nx = ab.y * ac.z - ab.z * ac.y;
+            const double ny = ab.z * ac.x - ab.x * ac.z;
+            const double nz = ab.x * ac.y - ab.y * ac.x;
+            sum += (a.x * nx + a.y * ny + a.z * nz) / 6.0;
+        }
+        return std::abs(sum);
+    }
+};
+
+struct ConvexHull4 {
+    std::vector<Vec4> points;  // 去重后的输入点（Hull4Facet::owner 指向它）
+    std::vector<Hull4Facet> facets;
+    bool ok = false;
+    const char* error = nullptr;  // 静态串，不做分配
+
+    [[nodiscard]] Vec4 interior() const noexcept {
+        Vec4 sum{};
+        for (const Vec4& p : points) sum += p;
+        return points.empty() ? sum : sum * (1.0 / static_cast<double>(points.size()));
+    }
+
+    /// 四维体积 = (1/4)·Σ_面 (面到内部点的距离 × 面的三维体积)
+    [[nodiscard]] double volume() const noexcept {
+        const Vec4 c = interior();
+        double total = 0.0;
+        for (const Hull4Facet& facet : facets) {
+            const double distance = -hyperplane_signed_distance(facet.plane, c);
+            if (!(distance > 0.0)) continue;
+            total += distance * facet.volume(points);
+        }
+        return total / 4.0;
+    }
+};
+
+namespace detail {
+
+[[nodiscard]] inline bool same_point4(const Vec4& a, const Vec4& b, double eps) noexcept {
+    for (std::size_t i = 0; i < 4; ++i) {
+        if (std::abs(a[i] - b[i]) > eps) return false;
+    }
+    return true;
+}
+
+}  // namespace detail
+
+/// 4D 凸包。点数超过 max_points 直接失败（枚举复杂度 C(n,4)·n）。
+[[nodiscard]] inline ConvexHull4 convex_hull4(const std::vector<Vec4>& input,
+                                              std::size_t max_points = 48,
+                                              double eps = 1e-9) {
+    ConvexHull4 hull;
+    for (const Vec4& p : input) {
+        bool duplicate = false;
+        for (const Vec4& q : hull.points) {
+            if (detail::same_point4(p, q, eps)) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) hull.points.push_back(p);
+    }
+    const std::size_t n = hull.points.size();
+    if (n < 5) {
+        hull.error = "hull4: 至少需要 5 个仿射无关点";
+        return hull;
+    }
+    if (n > max_points) {
+        hull.error = "hull4: 点数超过上限（4D 凸包按 4-子集枚举），请先降采样";
+        return hull;
+    }
+
+    // 面去重键：排好序的顶点索引
+    std::set<std::vector<std::uint32_t>> seen;
+    Vec4 interior{};
+    for (const Vec4& p : hull.points) interior += p;
+    interior = interior * (1.0 / static_cast<double>(n));
+
+    for (std::size_t a = 0; a + 3 < n; ++a) {
+        for (std::size_t b = a + 1; b + 2 < n; ++b) {
+            for (std::size_t c = b + 1; c + 1 < n; ++c) {
+                for (std::size_t d = c + 1; d < n; ++d) {
+                    Hyperplane4 plane;
+                    if (!hyperplane_from_points(hull.points[a], hull.points[b], hull.points[c],
+                                                hull.points[d], plane)) {
+                        continue;  // 四点共面/退化
+                    }
+                    bool has_positive = false;
+                    bool has_negative = false;
+                    double max_on_plane = 0.0;
+                    for (const Vec4& p : hull.points) {
+                        const double sd = hyperplane_signed_distance(plane, p);
+                        if (sd > eps) has_positive = true;
+                        else if (sd < -eps) has_negative = true;
+                        else max_on_plane = std::max(max_on_plane, std::abs(sd));
+                        if (has_positive && has_negative) break;
+                    }
+                    if (has_positive && has_negative) continue;  // 不是支撑面
+                    (void)max_on_plane;
+
+                    std::vector<std::uint32_t> on_plane;
+                    for (std::size_t k = 0; k < n; ++k) {
+                        if (std::abs(hyperplane_signed_distance(plane, hull.points[k])) <= eps) {
+                            on_plane.push_back(static_cast<std::uint32_t>(k));
+                        }
+                    }
+                    if (on_plane.size() < 4) continue;
+                    std::sort(on_plane.begin(), on_plane.end());
+                    if (!seen.insert(on_plane).second) continue;
+
+                    // 让法向朝外：内部点必须在负侧
+                    if (hyperplane_signed_distance(plane, interior) > 0.0) {
+                        plane.normal = plane.normal * -1.0;
+                        plane.offset = -plane.offset;
+                    }
+                    Hull4Facet facet;
+                    facet.vertices = std::move(on_plane);
+                    facet.plane = plane;
+                    hull.facets.push_back(std::move(facet));
+                }
+            }
+        }
+    }
+
+    if (hull.facets.size() < 5) {
+        hull.error = "hull4: 退化输入（点集没有四维体积）";
+        hull.facets.clear();
+        return hull;
+    }
+    hull.ok = true;
+    return hull;
+}
+
+}  // namespace termchart::math::spatial4d
 
 // ===== include/termchart/util/assert.hpp =====
 // assert.hpp —— 断言宏（header-only）
@@ -6328,7 +24641,6 @@ template <std::size_t Dim, class Scalar>
 // 失败时直接 abort 而非抛异常：不动 ODR/ABI，也不让调用方以为"能 catch 回来"。
 
 #include <cstdio>
-#include <cstdlib>
 
 namespace termchart::util {
 
@@ -6391,7 +24703,6 @@ inline void assertion_failed(const char* expr, const char* file, int line,
 //
 // 纯函数、无状态、无 I/O；列入 header-only 清单。
 
-#include <string>
 
 namespace termchart::util {
 
@@ -9766,7 +28077,6 @@ TERMCHART_API Status bar(const std::vector<double>& values,
 // 不做隐式转换（字符串 "1" 不会当 bool 用）。配置错误应当显式暴露，
 // 而不是被静默宽容掉。
 
-#include <map>
 #include <mutex>
 
 
@@ -11309,6 +29619,139 @@ private:
 };
 
 }  // namespace termchart::chart
+
+// ===== include/termchart/chart/spatial3d/common.hpp =====
+// common.hpp —— chart/spatial3d 共享的 3D 着色/取景辅助（header-only）
+//
+// scatter3d 与 surface3d 都用得到：深度→颜色着色（shade）与按包围盒自动取景
+// （make_camera）。抽到独立头，保证 scatter.hpp / surface.hpp 都能独立 include。
+
+
+
+namespace termchart::chart::spatial3d {
+
+using math::spatial3d::Camera;
+using math::vec::Vec3;
+
+// 深度 t（0=近，1=远）→ 颜色：近处暖亮、远处冷暗。
+inline Color shade(double t) noexcept {
+    const double k = util::clamp<double>(t, 0.0, 1.0);
+    const auto lerp_u8 = [](int a, int b, double kk) {
+        return static_cast<std::uint8_t>(a + (b - a) * kk);
+    };
+    return Color::rgb(lerp_u8(255, 40, k), lerp_u8(210, 70, k), lerp_u8(80, 150, k));
+}
+
+// 自动取景：按点云/曲面包围盒居中、按半径定距离与近/远裁剪面。
+inline Camera make_camera(double cols, double rows, double azimuth_deg, double elevation_deg,
+                          double fovy_deg, const Vec3& center, double radius) noexcept {
+    Camera cam;
+    cam.aspect = cols / rows;
+    cam.fovy_deg = fovy_deg;
+    const double fovy = fovy_deg * math::spatial3d::kDeg2Rad;
+    const double dist = radius / std::tan(fovy / 2.0) * 1.8;
+    cam.near = std::max(0.01, dist - radius * 1.5);
+    cam.far = dist + radius * 1.5;
+    cam.target = center;
+    cam.orbit(azimuth_deg, elevation_deg, dist);
+    return cam;
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/projector.hpp =====
+// projector.hpp —— chart/spatial3d 的投影缝：3D 世界坐标 → 画布坐标的多态接口
+//
+// 为什么抽接口：scatter3d / surface3d 原先直接持有 spatial3d::Camera（Mat4
+// 视图×投影），把"怎么看"焊死在"画什么"里。抽 IProjector 之后：
+//   * Projector3D：Camera 的薄封装（默认实现，行为逐字节不变）；
+//   * Projector4D：4D→3D 投影产出 Vec3 序列，再经本接口完成 3D→2D——
+//     两阶段各自可替换，scatter/surface 与 chart/spatial4d 都不用改；
+//   * 其他投影算法（正交 / 弱透视 / 自定义相机）同样只实现本接口即可注入。
+//
+// 注入方式：scatter3d / surface3d 的可选尾参数 `projector`，nullptr =
+// 按 opts 的 azimuth/elevation/fovy 现算 Projector3D（既有调用方零改动，
+// opts 里的视角参数在注入投影器时被忽略——视图归投影器所有）。
+
+
+namespace termchart::chart::spatial3d {
+
+using math::spatial3d::Projected;
+using math::vec::Vec3;
+
+class TERMCHART_API IProjector {
+public:
+    // 类内只声明、src/chart/spatial3d/projector.cpp 内定义（key function 惯用法）：
+    // vtable/typeinfo 只在这一个 TU 发强符号。
+    virtual ~IProjector();
+
+    // 世界坐标 → 画布坐标。vw/vh 为画布尺寸（格，左上原点、y 向下）。
+    // 返回值语义与 spatial3d::Camera::project 一致：depth 归一化（0=近、
+    // 1=远，供着色），visible 表示在视锥内且位于相机前方。
+    [[nodiscard]] virtual Projected project(const Vec3& world, double vw,
+                                            double vh) const noexcept = 0;
+};
+
+// 默认实现：把 spatial3d::Camera（轨道相机 + 透视投影 + 视锥裁剪）包一层。
+// 按值持有 Camera（拷贝便宜：三个 Vec3 + 5 个 double），投影原样转发。
+class TERMCHART_API Projector3D final : public IProjector {
+public:
+    explicit Projector3D(math::spatial3d::Camera camera) noexcept;
+
+    [[nodiscard]] Projected project(const Vec3& world, double vw,
+                                    double vh) const noexcept override;
+
+private:
+    math::spatial3d::Camera camera_;
+};
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial4d/projector.hpp =====
+// projector.hpp —— 4D 投影器：实现 chart::spatial3d::IProjector，串起两阶段 4D→2D
+//
+// 数据流（用户口径："Vec4 -> Projector4D -> Vec3 -> Projector3D -> Vec2"）：
+//   阶段一（math::spatial4d，本类持有）：Vec4 经 4D 旋转（6 平面组合）→ 透视除以 W → Vec3；
+//   阶段二（内层 IProjector，通常是 chart::spatial3d::Projector3D）：Vec3 → 画布 Projected。
+// 两个阶段各自可替换：换旋转/换 4D 相机只动阶段一；换 3D 视图（正交、弱透视、
+// 自定义轨道相机）只换内层 IProjector。
+//
+// 为什么继承 IProjector 却又多一个 Vec4 入口：IProjector::project 的入参是
+// Vec3（3D 缝），4D 点无法穿过它。故本类：
+//   * project(const Vec4&, ...) —— 真正的两阶段 4D 入口（线框/超立方体走这条）；
+//   * 覆写 project(const Vec3&, ...) —— 满足 IProjector：喂 3D 点时等价于内层
+//     投影器（4D 旋转/透视不参与），使本类也能直接插进 scatter3d/surface3d。
+
+
+
+namespace termchart::chart::spatial4d {
+
+using math::spatial3d::Projected;
+using math::vec::Vec3;
+using math::vec::Vec4;
+
+class TERMCHART_API Projector4D final : public spatial3d::IProjector {
+public:
+    Projector4D(math::spatial4d::Mat5 rotation, math::spatial4d::Camera4 camera,
+                std::shared_ptr<spatial3d::IProjector> inner) noexcept;
+
+    // 4D 入口——真正的两阶段流程：
+    //   Vec4 --(4D 旋转 rotation_)--> Vec4 --(透视除 W camera_)--> Vec3
+    //        --(内层 inner_->project)--> 画布 Projected。
+    // 内层为空或阶段一判定不可见（相机后方/近裁剪）→ 返回 visible=false。
+    [[nodiscard]] Projected project(const Vec4& world, double vw, double vh) const noexcept;
+
+    // 实现 IProjector：直接喂 3D 点时等价于内层投影器（4D 阶段不参与）。
+    [[nodiscard]] Projected project(const Vec3& world, double vw,
+                                    double vh) const noexcept override;
+
+private:
+    math::spatial4d::Mat5 rotation_;
+    math::spatial4d::Camera4 camera_;
+    std::shared_ptr<spatial3d::IProjector> inner_;
+};
+
+}  // namespace termchart::chart::spatial4d
 
 // ===== include/termchart/data/core/dtype.hpp =====
 // data/core/dtype.hpp —— 元素类型别名、标量码、通分与饱和转换。
@@ -16485,7 +34928,6 @@ template <class T, std::size_t Rank>
 //   §29.2  稳定性：argsort 用稳定排序，保证并列元素保持原相对顺序（图表去重依赖）
 //   §29.3  排序是 O(n log n)，不接受 NaN 以外的非法输入；NaN 排在末尾
 
-#include <numeric>
 
 
 namespace termchart::data {
@@ -21703,586 +40145,6 @@ TERMCHART_API void draw_title(canvas::Canvas& canvas, std::string_view title, co
                               HAlign align = HAlign::Center, const Style& style = Style{});
 
 }  // namespace termchart::layout
-
-// ===== include/termchart/math3d/vec3.hpp =====
-// vec3.hpp —— 三维向量（header-only）
-//
-// 仅放 3D 投影真正需要的那几个运算；依赖 <cmath>，不引入 eigen/glm。
-// 约定：行主序矩阵 × 列向量（见 mat4.hpp），本文件只负责向量代数。
-
-
-namespace termchart::math3d {
-
-struct Vec3 {
-    double x = 0.0;
-    double y = 0.0;
-    double z = 0.0;
-
-    constexpr Vec3() noexcept = default;
-    constexpr Vec3(double x_, double y_, double z_) noexcept : x(x_), y(y_), z(z_) {}
-
-    constexpr Vec3 operator+(const Vec3& o) const noexcept { return {x + o.x, y + o.y, z + o.z}; }
-    constexpr Vec3 operator-(const Vec3& o) const noexcept { return {x - o.x, y - o.y, z - o.z}; }
-    constexpr Vec3 operator-() const noexcept { return {-x, -y, -z}; }
-    constexpr Vec3 operator*(double s) const noexcept { return {x * s, y * s, z * s}; }
-    constexpr Vec3 operator/(double s) const noexcept { return {x / s, y / s, z / s}; }
-
-    constexpr double dot(const Vec3& o) const noexcept { return x * o.x + y * o.y + z * o.z; }
-    constexpr Vec3 cross(const Vec3& o) const noexcept {
-        return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x};
-    }
-    constexpr double length() const noexcept { return std::sqrt(x * x + y * y + z * z); }
-    constexpr Vec3 normalized() const noexcept {
-        const double l = length();
-        return l > 0.0 ? (*this) / l : Vec3{};
-    }
-    constexpr bool operator==(const Vec3& o) const noexcept {
-        return x == o.x && y == o.y && z == o.z;
-    }
-};
-
-}  // namespace termchart::math3d
-
-// ===== include/termchart/math3d/mat4.hpp =====
-// mat4.hpp —— 4×4 矩阵（header-only，行主序）
-//
-// 约定（与绝大多数图形教材一致）：矩阵 × 列向量。元素 m[r*4+c] 即第 r 行第 c 列。
-// `transform(p)` 计算 M·p（齐次 w=1）。投影链 = perspective · look_at，即
-// clip = perspective(look_at(p))。所有函数 constexpr，便于单测断言确定性结果。
-
-
-
-namespace termchart::math3d {
-
-struct Mat4 {
-    double m[16] = {};  // 行主序，初值全 0
-
-    constexpr Mat4() { identity(); }
-
-    constexpr void identity() noexcept {
-        for (int i = 0; i < 16; ++i) {
-            m[i] = (i % 5 == 0) ? 1.0 : 0.0;  // 对角线（index 0,5,10,15）
-        }
-    }
-
-    constexpr double& at(int r, int c) noexcept { return m[r * 4 + c]; }
-    constexpr double at(int r, int c) const noexcept { return m[r * 4 + c]; }
-
-    // M · (x,y,z,1)
-    constexpr Vec3 transform(const Vec3& p) const noexcept {
-        const double x = p.x, y = p.y, z = p.z, w = 1.0;
-        return {m[0] * x + m[1] * y + m[2] * z + m[3] * w,
-                m[4] * x + m[5] * y + m[6] * z + m[7] * w,
-                m[8] * x + m[9] * y + m[10] * z + m[11] * w};
-    }
-
-    // 透视除法后的齐次 w（投影矩阵填在 m[11]，clip.w = -(view.z)）。
-    constexpr double clip_w(const Vec3& p) const noexcept {
-        const double x = p.x, y = p.y, z = p.z, w = 1.0;
-        return m[12] * x + m[13] * y + m[14] * z + m[15] * w;
-    }
-};
-
-constexpr Mat4 operator*(const Mat4& a, const Mat4& b) noexcept {
-    Mat4 r;
-    for (int i = 0; i < 4; ++i) {
-        for (int j = 0; j < 4; ++j) {
-            double s = 0.0;
-            for (int k = 0; k < 4; ++k) {
-                s += a.at(i, k) * b.at(k, j);
-            }
-            r.at(i, j) = s;
-        }
-    }
-    return r;
-}
-
-constexpr Mat4 translate(double tx, double ty, double tz) noexcept {
-    Mat4 r;
-    r.at(0, 3) = tx;  // 平移量在最后一列（行主序下为 m[3]/m[7]/m[11]）
-    r.at(1, 3) = ty;
-    r.at(2, 3) = tz;
-    return r;
-}
-
-constexpr Mat4 scale(double sx, double sy, double sz) noexcept {
-    Mat4 r;
-    r.at(0, 0) = sx;
-    r.at(1, 1) = sy;
-    r.at(2, 2) = sz;
-    return r;
-}
-
-// 绕 X 轴旋转（右手系，正角逆时针看向 +X）。
-constexpr Mat4 rotate_x(double a) noexcept {
-    Mat4 r;
-    const double c = std::cos(a), s = std::sin(a);
-    r.at(1, 1) = c;
-    r.at(1, 2) = -s;
-    r.at(2, 1) = s;
-    r.at(2, 2) = c;
-    return r;
-}
-
-constexpr Mat4 rotate_y(double a) noexcept {
-    Mat4 r;
-    const double c = std::cos(a), s = std::sin(a);
-    r.at(0, 0) = c;
-    r.at(0, 2) = s;
-    r.at(2, 0) = -s;
-    r.at(2, 2) = c;
-    return r;
-}
-
-constexpr Mat4 rotate_z(double a) noexcept {
-    Mat4 r;
-    const double c = std::cos(a), s = std::sin(a);
-    r.at(0, 0) = c;
-    r.at(0, 1) = -s;
-    r.at(1, 0) = s;
-    r.at(1, 1) = c;
-    return r;
-}
-
-// 透视投影（右手系，相机看向 -Z）。fovy/near/far 单位为同一坐标空间。
-inline Mat4 perspective(double fovy_rad, double aspect, double near, double far) noexcept {
-    Mat4 r;  // 全 0
-    const double f = 1.0 / std::tan(fovy_rad / 2.0);
-    r.at(0, 0) = f / aspect;
-    r.at(1, 1) = f;
-    r.at(2, 2) = (far + near) / (near - far);
-    r.at(2, 3) = (2.0 * far * near) / (near - far);
-    r.at(3, 2) = -1.0;
-    return r;
-}
-
-// 视图矩阵：把世界坐标变换到以 eye 为原点、看向 center 的相机空间。
-// up 与视线近似平行时退化为 (0,0,1)，避免叉乘退化出零向量。
-inline Mat4 look_at(const Vec3& eye, const Vec3& center, const Vec3& up) noexcept {
-    const Vec3 z = (eye - center).normalized();
-    Vec3 up_used = up;
-    if (std::fabs(z.dot(up_used)) > 0.999) {
-        up_used = Vec3{0.0, 0.0, 1.0};
-    }
-    const Vec3 x = up_used.cross(z).normalized();
-    const Vec3 y = z.cross(x);
-    Mat4 r;
-    r.at(0, 0) = x.x;
-    r.at(0, 1) = x.y;
-    r.at(0, 2) = x.z;
-    r.at(0, 3) = -x.dot(eye);
-    r.at(1, 0) = y.x;
-    r.at(1, 1) = y.y;
-    r.at(1, 2) = y.z;
-    r.at(1, 3) = -y.dot(eye);
-    r.at(2, 0) = z.x;
-    r.at(2, 1) = z.y;
-    r.at(2, 2) = z.z;
-    r.at(2, 3) = -z.dot(eye);
-    r.at(3, 3) = 1.0;
-    return r;
-}
-
-}  // namespace termchart::math3d
-
-// ===== include/termchart/math3d/camera.hpp =====
-// camera.hpp —— 轨道相机 + 透视投影到画布坐标（header-only）
-//
-// 设计取舍：3D 渲染**不**自造 z-buffer/终端光栅器，而是把 3D 点投影到 2D 画布坐标
-// 后，作为 Scene 图元交给已有的 Scene→Canvas（braille/halfblock）管线。深度只用来
-// 决定着色（近亮远暗），得到可辨识的立体感而不重复造轮子。
-//
-// project() 返回的屏幕坐标即画布格坐标（左上为原点，y 向下），直接喂给 Scene 的
-// MoveTo/LineTo/RectOp 即可被 render_scene 消费。
-
-
-namespace termchart::math3d {
-
-constexpr double kDeg2Rad = 0.017453292519943295769;  // π/180
-
-struct Projected {
-    double x = 0.0;   // 画布列坐标
-    double y = 0.0;   // 画布行坐标
-    double depth = 0.0;  // 归一化深度：0=最近，1=最远，供着色
-    bool visible = false;  // 在视锥内且位于相机前方
-};
-
-struct Camera {
-    Vec3 eye{0.0, 0.0, 5.0};
-    Vec3 target{0.0, 0.0, 0.0};
-    Vec3 up{0.0, 1.0, 0.0};
-    double fovy_deg = 55.0;
-    double aspect = 1.0;  // vw / vh
-    double near = 0.1;
-    double far = 100.0;
-
-    // 以 target 为中心、按方位角/仰角/距离摆放 eye。
-    void orbit(double azimuth_deg, double elevation_deg, double distance) noexcept {
-        const double az = azimuth_deg * kDeg2Rad;
-        const double el = elevation_deg * kDeg2Rad;
-        const double ce = std::cos(el);
-        eye = target + Vec3{ce * std::sin(az), std::sin(el), ce * std::cos(az)} * distance;
-    }
-
-    // 世界坐标 → 画布坐标。vw/vh 为画布尺寸（格）。
-    Projected project(const Vec3& world, double vw, double vh) const noexcept {
-        const Mat4 view = look_at(eye, target, up);
-        const Mat4 proj = perspective(fovy_deg * kDeg2Rad, aspect, near, far);
-        const Mat4 vp = proj * view;
-
-        const Vec3 clip = vp.transform(world);
-        const double w = vp.clip_w(world);  // 透视矩阵的 clip.w = -z_view
-        if (w <= 0.0) {
-            return {};  // 相机后方
-        }
-        const double invw = 1.0 / w;
-        const double ndcx = clip.x * invw;
-        const double ndcy = clip.y * invw;
-        const double ndcz = clip.z * invw;
-        if (ndcz < -1.0 || ndcz > 1.0) {
-            return {};  // 超出近/远裁剪面
-        }
-
-        const double sx = (ndcx * 0.5 + 0.5) * vw;
-        const double sy = (1.0 - (ndcy * 0.5 + 0.5)) * vh;
-
-        const Vec3 viewp = view.transform(world);
-        const double span = far - near;
-        const double t = (span > 0.0) ? clamp_d(((-viewp.z) - near) / span, 0.0, 1.0) : 0.0;
-        return {sx, sy, t, true};
-    }
-
-private:
-    static constexpr double clamp_d(double v, double lo, double hi) noexcept {
-        return v < lo ? lo : (v > hi ? hi : v);
-    }
-};
-
-}  // namespace termchart::math3d
-
-// ===== include/termchart/chart3d/common.hpp =====
-// common.hpp —— chart3d 模块共享的 3D 着色/取景辅助（header-only）
-//
-// scatter3d 与 surface3d 都用得到：深度→颜色着色（shade）与按包围盒自动取景
-// （make_camera）。抽到独立头，保证 scatter.hpp / surface.hpp 都能独立 include。
-
-
-
-namespace termchart::chart3d {
-
-// 深度 t（0=近，1=远）→ 颜色：近处暖亮、远处冷暗。
-inline Color shade(double t) noexcept {
-    const double k = util::clamp<double>(t, 0.0, 1.0);
-    const auto lerp_u8 = [](int a, int b, double kk) {
-        return static_cast<std::uint8_t>(a + (b - a) * kk);
-    };
-    return Color::rgb(lerp_u8(255, 40, k), lerp_u8(210, 70, k), lerp_u8(80, 150, k));
-}
-
-// 自动取景：按点云/曲面包围盒居中、按半径定距离与近/远裁剪面。
-inline math3d::Camera make_camera(double cols, double rows, double azimuth_deg,
-                                  double elevation_deg, double fovy_deg,
-                                  const math3d::Vec3& center, double radius) noexcept {
-    math3d::Camera cam;
-    cam.aspect = cols / rows;
-    cam.fovy_deg = fovy_deg;
-    const double fovy = fovy_deg * math3d::kDeg2Rad;
-    const double dist = radius / std::tan(fovy / 2.0) * 1.8;
-    cam.near = std::max(0.01, dist - radius * 1.5);
-    cam.far = dist + radius * 1.5;
-    cam.target = center;
-    cam.orbit(azimuth_deg, elevation_deg, dist);
-    return cam;
-}
-
-}  // namespace termchart::chart3d
-
-// ===== include/termchart/chart3d/projector.hpp =====
-// projector.hpp —— chart3d 的投影缝：3D 世界坐标 → 画布坐标的多态接口
-//
-// 为什么抽接口：scatter3d / surface3d 原先直接持有 math3d::Camera（Mat4
-// 视图×投影），把"怎么看"焊死在"画什么"里。抽 IProjector 之后：
-//   * Projector3D：现有 Camera 的薄封装（默认实现，行为逐字节不变）；
-//   * 未来 Projector4D：4D→3D 投影产出 Vec3 序列，再经本接口完成
-//     3D→2D——两阶段各自可替换，scatter/surface 与 chart4d 都不用改；
-//   * 其他投影算法（正交 / 弱透视 / 自定义相机）同样只实现本接口即可注入。
-//
-// 注入方式：scatter3d / surface3d 的可选尾参数 `projector`，nullptr =
-// 按 opts 的 azimuth/elevation/fovy 现算 Projector3D（既有调用方零改动，
-// opts 里的视角参数在注入投影器时被忽略——视图归投影器所有）。
-
-
-namespace termchart::chart3d {
-
-class TERMCHART_API IProjector {
-public:
-    // 类内只声明、src/chart3d/projector.cpp 内定义（key function 惯用法）：
-    // vtable/typeinfo 只在这一个 TU 发强符号。
-    virtual ~IProjector();
-
-    // 世界坐标 → 画布坐标。vw/vh 为画布尺寸（格，左上原点、y 向下）。
-    // 返回值语义与 math3d::Camera::project 一致：depth 归一化（0=近、
-    // 1=远，供着色），visible 表示在视锥内且位于相机前方。
-    [[nodiscard]] virtual math3d::Projected project(const math3d::Vec3& world, double vw,
-                                                    double vh) const noexcept = 0;
-};
-
-// 默认实现：把 math3d::Camera（轨道相机 + 透视投影 + 视锥裁剪）包一层。
-// 按值持有 Camera（拷贝便宜：三个 Vec3 + 5 个 double），投影原样转发。
-class TERMCHART_API Projector3D final : public IProjector {
-public:
-    explicit Projector3D(math3d::Camera camera) noexcept;
-
-    [[nodiscard]] math3d::Projected project(const math3d::Vec3& world, double vw,
-                                            double vh) const noexcept override;
-
-private:
-    math3d::Camera camera_;
-};
-
-}  // namespace termchart::chart3d
-
-// ===== include/termchart/math4d/vec4.hpp =====
-// vec4.hpp —— 四维向量（header-only）
-//
-// math3d::Vec3 的 4D 对应物。仅放 4D 投影真正需要的运算；依赖 <cmath>，
-// 不引入 eigen/glm。约定与 vec3.hpp 一致：行主序矩阵 × 列向量（见 mat5.hpp），
-// 本文件只负责向量代数。4D 没有叉积的直推（那是 7D 才有），故不提供 cross。
-
-
-namespace termchart::math4d {
-
-struct Vec4 {
-    double x = 0.0;
-    double y = 0.0;
-    double z = 0.0;
-    double w = 0.0;
-
-    constexpr Vec4() noexcept = default;
-    constexpr Vec4(double x_, double y_, double z_, double w_) noexcept
-        : x(x_), y(y_), z(z_), w(w_) {}
-
-    constexpr Vec4 operator+(const Vec4& o) const noexcept {
-        return {x + o.x, y + o.y, z + o.z, w + o.w};
-    }
-    constexpr Vec4 operator-(const Vec4& o) const noexcept {
-        return {x - o.x, y - o.y, z - o.z, w - o.w};
-    }
-    constexpr Vec4 operator-() const noexcept { return {-x, -y, -z, -w}; }
-    constexpr Vec4 operator*(double s) const noexcept { return {x * s, y * s, z * s, w * s}; }
-    constexpr Vec4 operator/(double s) const noexcept { return {x / s, y / s, z / s, w / s}; }
-
-    constexpr double dot(const Vec4& o) const noexcept {
-        return x * o.x + y * o.y + z * o.z + w * o.w;
-    }
-    constexpr double length() const noexcept { return std::sqrt(x * x + y * y + z * z + w * w); }
-    constexpr Vec4 normalized() const noexcept {
-        const double l = length();
-        return l > 0.0 ? (*this) / l : Vec4{};
-    }
-    constexpr bool operator==(const Vec4& o) const noexcept {
-        return x == o.x && y == o.y && z == o.z && w == o.w;
-    }
-};
-
-}  // namespace termchart::math4d
-
-// ===== include/termchart/math4d/camera4.hpp =====
-// camera4.hpp —— 4D→3D 透视投影（header-only，"除以 W"的齐次除法）
-//
-// 这是 4D 管线第一阶段的世界→3D 相机：把 4D 相机架在第 4 轴（W）上、看向
-// 原点，对一个 Vec4 做透视除法，产出 math3d::Vec3（交给下游 chart3d 的 3D
-// 轨道相机做第二阶段 3D→2D）。与 math3d::Camera 的关系：后者吃 Vec3 出画布
-// 坐标，本结构吃 Vec4 出 Vec3——两者串起来就是完整的 4D→2D 链。
-//
-// 之所以返回 math3d::Vec3 而不是 math4d 自有类型：3D 向量的语义归 math3d，
-// 且下游（chart4d）本来就要把它喂给 math3d 的相机；math4d 与 math3d 同为 L3，
-// 该依赖方向被层号允许。
-
-
-
-namespace termchart::math4d {
-
-constexpr double kDeg2Rad = 0.017453292519943295769;  // π/180（与 math3d::kDeg2Rad 同值）
-
-// 4D→3D 投影结果。xyz 即投影到的 3D 点；w_view 是相机空间深度
-// （distance - w，越大越远），供着色/调试；visible 表示位于相机前方且
-// 不在近裁剪面之内。
-struct Projected4 {
-    math3d::Vec3 xyz{};
-    double w_view = 0.0;
-    bool visible = false;
-};
-
-struct Camera4 {
-    double distance = 3.0;  // 4D 相机置于 +W 轴、距原点 distance，看向 -W（朝原点）
-    double focal = 2.0;     // W 向焦距：投影缩放 = focal / w_view（越大视野越窄）
-    double near = 0.1;      // 近裁剪：w_view 的下界（含）以外的点不可见
-
-    // 透视除以 W：先把点移到相机前方深度 w_view = distance - p.w，再按
-    // focal / w_view 缩放 xyz。w_view <= near（相机处、后方或太近）→ 不可见，
-    // 避免除出巨大/负值坐标（与 math3d::Camera 的 w<=0 早退同思路）。
-    Projected4 project(const Vec4& p) const noexcept {
-        Projected4 r;
-        const double w_view = distance - p.w;
-        if (!(w_view > near)) {
-            return r;  // NaN 也走这里：!(NaN>near) 为真
-        }
-        const double k = focal / w_view;
-        r.xyz = math3d::Vec3{p.x * k, p.y * k, p.z * k};
-        r.w_view = w_view;
-        r.visible = true;
-        return r;
-    }
-};
-
-// 由 W 向垂直视场角推焦距：f = 1 / tan(fov/2)，与 math3d 透视的 f 同式。
-// fov_deg 越视野小、焦距越大（放大）；60° → ≈1.732。
-inline double focal_from_fov_deg(double fov_deg) noexcept {
-    return 1.0 / std::tan(fov_deg * kDeg2Rad / 2.0);
-}
-
-}  // namespace termchart::math4d
-
-// ===== include/termchart/math4d/mat5.hpp =====
-// mat5.hpp —— 5×5 矩阵（header-only，行主序，4D 齐次坐标）
-//
-// 约定与 mat4.hpp 一致：矩阵 × 列向量。用 5×5（而非 4×4）是为了容纳 4D
-// 齐次坐标 (x,y,z,w,1)：`transform(p)` 计算 M·(x,y,z,w,1) 并取前四个分量，
-// 于是平移也落进同一个矩阵（与 mat4 的 w=1 齐次平移同思路）。所有函数
-// constexpr，便于单测断言确定性结果。
-//
-// 4D 旋转与 3D 的本质区别：3D 只有 3 个坐标轴、旋转发生在**轴正交的平面**里
-// （XY/XZ/YZ）；4D 有 4 个轴，任取两轴张成一个旋转平面，共 C(4,2)=6 个：
-//   XY(0,1) XZ(0,2) XW(0,3) YZ(1,2) YW(1,3) ZW(2,3)。
-// 每个都是在对应二维子平面上嵌一个标准 2D 旋转、其余对角线为 1。
-
-
-
-namespace termchart::math4d {
-
-struct Mat5 {
-    double m[25] = {};  // 行主序，初值全 0
-
-    constexpr Mat5() { identity(); }
-
-    constexpr void identity() noexcept {
-        for (int i = 0; i < 25; ++i) {
-            m[i] = (i % 6 == 0) ? 1.0 : 0.0;  // 对角线（index 0,6,12,18,24）
-        }
-    }
-
-    constexpr double& at(int r, int c) noexcept { return m[r * 5 + c]; }
-    constexpr double at(int r, int c) const noexcept { return m[r * 5 + c]; }
-
-    // M · (x,y,z,w,1)，取前 4 行（第 5 行是齐次占位，恒为 (0,0,0,0,1)·= 1）。
-    constexpr Vec4 transform(const Vec4& p) const noexcept {
-        const double x = p.x, y = p.y, z = p.z, w = p.w, t = 1.0;
-        return {m[0] * x + m[1] * y + m[2] * z + m[3] * w + m[4] * t,
-                m[5] * x + m[6] * y + m[7] * z + m[8] * w + m[9] * t,
-                m[10] * x + m[11] * y + m[12] * z + m[13] * w + m[14] * t,
-                m[15] * x + m[16] * y + m[17] * z + m[18] * w + m[19] * t};
-    }
-};
-
-constexpr Mat5 operator*(const Mat5& a, const Mat5& b) noexcept {
-    Mat5 r;
-    for (int i = 0; i < 5; ++i) {
-        for (int j = 0; j < 5; ++j) {
-            double s = 0.0;
-            for (int k = 0; k < 5; ++k) {
-                s += a.at(i, k) * b.at(k, j);
-            }
-            r.at(i, j) = s;
-        }
-    }
-    return r;
-}
-
-// 4D 平移：平移量落在最后一列（行主序下为 m[4]/m[9]/m[14]/m[19]）。
-constexpr Mat5 translate(double tx, double ty, double tz, double tw) noexcept {
-    Mat5 r;
-    r.at(0, 4) = tx;
-    r.at(1, 4) = ty;
-    r.at(2, 4) = tz;
-    r.at(3, 4) = tw;
-    return r;
-}
-
-constexpr Mat5 scale(double sx, double sy, double sz, double sw) noexcept {
-    Mat5 r;
-    r.at(0, 0) = sx;
-    r.at(1, 1) = sy;
-    r.at(2, 2) = sz;
-    r.at(3, 3) = sw;
-    return r;
-}
-
-// 绕 (i,j) 坐标平面的旋转（i,j ∈ {0,1,2,3}，对应 x,y,z,w），符号约定与
-// mat4::rotate_x 一致（plane(1,2) 即 rotate_x）：at(i,i)=c at(i,j)=-s
-// at(j,i)=s at(j,j)=c。正角把第 i 轴转向第 j 轴。
-constexpr Mat5 rotate_plane(int i, int j, double a) noexcept {
-    Mat5 r;
-    const double c = std::cos(a), s = std::sin(a);
-    r.at(i, i) = c;
-    r.at(i, j) = -s;
-    r.at(j, i) = s;
-    r.at(j, j) = c;
-    return r;
-}
-
-// 4D 的 6 个旋转平面（见文件头注释）。rotate_xy(90°) 把 e_x 送到 e_y，余类推。
-constexpr Mat5 rotate_xy(double a) noexcept { return rotate_plane(0, 1, a); }
-constexpr Mat5 rotate_xz(double a) noexcept { return rotate_plane(0, 2, a); }
-constexpr Mat5 rotate_xw(double a) noexcept { return rotate_plane(0, 3, a); }
-constexpr Mat5 rotate_yz(double a) noexcept { return rotate_plane(1, 2, a); }
-constexpr Mat5 rotate_yw(double a) noexcept { return rotate_plane(1, 3, a); }
-constexpr Mat5 rotate_zw(double a) noexcept { return rotate_plane(2, 3, a); }
-
-}  // namespace termchart::math4d
-
-// ===== include/termchart/chart4d/projector4d.hpp =====
-// projector4d.hpp —— 4D 投影器：实现 chart3d::IProjector，串起两阶段 4D→2D
-//
-// 数据流（用户口径："Vec4 -> Projector4D -> Vec3 -> Projector3D -> Vec2"）：
-//   阶段一（math4d，本类持有）：Vec4 经 4D 旋转（6 平面组合）→ 透视除以 W → Vec3；
-//   阶段二（内层 IProjector，通常是 chart3d::Projector3D）：Vec3 → 画布 Projected。
-// 两个阶段各自可替换：换旋转/换 4D 相机只动阶段一；换 3D 视图（正交、弱透视、
-// 自定义轨道相机）只换内层 IProjector——这正是当初把 chart3d 抽成 IProjector 的目的。
-//
-// 为什么继承 IProjector 却又多一个 Vec4 入口：IProjector::project 的入参是
-// Vec3（3D 缝），4D 点无法穿过它。故本类：
-//   * 新增 project(const Vec4&, ...) —— 真正的两阶段 4D 入口（线框/超立方体走这条）；
-//   * 覆写 project(const Vec3&, ...) —— 满足 IProjector：喂 3D 点时等价于内层
-//     投影器（4D 旋转/透视不参与），使本类也能直接插进 scatter3d/surface3d。
-
-
-
-namespace termchart::chart4d {
-
-class TERMCHART_API Projector4D final : public chart3d::IProjector {
-public:
-    Projector4D(math4d::Mat5 rotation, math4d::Camera4 camera,
-                std::shared_ptr<chart3d::IProjector> inner) noexcept;
-
-    // 4D 入口——真正的两阶段流程：
-    //   Vec4 --(4D 旋转 rotation_)--> Vec4 --(透视除 W camera_)--> Vec3
-    //        --(内层 inner_->project)--> 画布 Projected。
-    // 内层为空或阶段一判定不可见（相机后方/近裁剪）→ 返回 visible=false。
-    [[nodiscard]] math3d::Projected project(const math4d::Vec4& world, double vw,
-                                            double vh) const noexcept;
-
-    // 实现 IProjector：直接喂 3D 点时等价于内层投影器（4D 阶段不参与）。
-    [[nodiscard]] math3d::Projected project(const math3d::Vec3& world, double vw,
-                                            double vh) const noexcept override;
-
-private:
-    math4d::Mat5 rotation_;
-    math4d::Camera4 camera_;
-    std::shared_ptr<chart3d::IProjector> inner_;
-};
-
-}  // namespace termchart::chart4d
 
 // ===== include/termchart/media/encoder/gpa/bit_ops.hpp =====
 // bit_ops.hpp —— 无状态、零格式依赖的基础整数原语。
@@ -30120,7 +47982,7 @@ TERMCHART_API void apply_animation(scene::Scene& scene,
 
 }  // namespace termchart::chart
 
-// ===== include/termchart/chart3d/scatter.hpp =====
+// ===== include/termchart/chart/spatial3d/scatter.hpp =====
 // scatter.hpp —— 3D 散点图：把三维点云投影成 Scene（header-only）
 //
 // 不做终端专属渲染：产出的是与 2D 图表同构的 scene::Scene，交给已有的
@@ -30129,20 +47991,20 @@ TERMCHART_API void apply_animation(scene::Scene& scene,
 
 
 
-namespace termchart::chart3d {
+namespace termchart::chart::spatial3d {
 
 struct Scatter3dOpts {
-    double cols = 72.0;        // 画布宽（格）
-    double rows = 28.0;        // 画布高（格）
+    double cols = 72.0;          // 画布宽（格）
+    double rows = 28.0;          // 画布高（格）
     double azimuth_deg = 35.0;   // 轨道方位角（projector=nullptr 时生效）
     double elevation_deg = 22.0; // 轨道仰角（projector=nullptr 时生效）
-    double fovy_deg = 55.0;       // 垂直视场角（projector=nullptr 时生效）
-    double point_size = 0.9;      // 每个点在画布上的边长（格）
-    bool axes = true;             // 是否画 X/Y/Z 轴
+    double fovy_deg = 55.0;      // 垂直视场角（projector=nullptr 时生效）
+    double point_size = 0.9;     // 每个点在画布上的边长（格）
+    bool axes = true;            // 是否画 X/Y/Z 轴
 };
 
-inline void bounding(const std::vector<math3d::Vec3>& pts, math3d::Vec3& minv,
-                     math3d::Vec3& maxv, math3d::Vec3& center, double& radius) noexcept {
+inline void bounding(const std::vector<Vec3>& pts, Vec3& minv, Vec3& maxv, Vec3& center,
+                     double& radius) noexcept {
     if (pts.empty()) {
         return;
     }
@@ -30164,15 +48026,15 @@ inline void bounding(const std::vector<math3d::Vec3>& pts, math3d::Vec3& minv,
 
 // projector 为 nullptr 时按 opts 的 azimuth/elevation/fovy 现算 Projector3D
 // （既有行为，逐字节不变）；非空则全权委托注入的投影器（opts 里的三个视角
-// 参数被忽略——视图归投影器所有），为 Projector4D 等留出注入缝。
-inline scene::Scene scatter3d(const std::vector<math3d::Vec3>& pts, const Scatter3dOpts& o = {},
+// 参数被忽略——视图归投影器所有）。
+inline scene::Scene scatter3d(const std::vector<Vec3>& pts, const Scatter3dOpts& o = {},
                               const IProjector* projector = nullptr) {
     scene::Scene s;
     if (pts.empty()) {
         return s;
     }
 
-    math3d::Vec3 minv, maxv, center;
+    Vec3 minv, maxv, center;
     double radius = 0.0;
     bounding(pts, minv, maxv, center, radius);
 
@@ -30182,9 +48044,8 @@ inline scene::Scene scatter3d(const std::vector<math3d::Vec3>& pts, const Scatte
 
     // 坐标轴：从包围盒最小角沿三轴方向各画一条，颜色固定 X红/Y绿/Z蓝。
     if (o.axes) {
-        const math3d::Vec3 axes[3] = {math3d::Vec3{maxv.x, minv.y, minv.z},
-                                      math3d::Vec3{minv.x, maxv.y, minv.z},
-                                      math3d::Vec3{minv.x, minv.y, maxv.z}};
+        const Vec3 axes[3] = {Vec3{maxv.x, minv.y, minv.z}, Vec3{minv.x, maxv.y, minv.z},
+                              Vec3{minv.x, minv.y, maxv.z}};
         const char* labels[3] = {"X", "Y", "Z"};
         const Color axis_color[3] = {Color::rgb(230, 80, 80), Color::rgb(90, 200, 110),
                                      Color::rgb(90, 140, 230)};
@@ -30214,9 +48075,9 @@ inline scene::Scene scatter3d(const std::vector<math3d::Vec3>& pts, const Scatte
     return s;
 }
 
-}  // namespace termchart::chart3d
+}  // namespace termchart::chart::spatial3d
 
-// ===== include/termchart/chart3d/surface.hpp =====
+// ===== include/termchart/chart/spatial3d/surface.hpp =====
 // surface.hpp —— 3D 曲面/网格图：把 z=f(x,y) 投影成 Scene 线框（header-only）
 //
 // 与 scatter 同构：只产出 scene::Scene，复用现有终端光栅管线。曲面以**线框**呈现
@@ -30225,22 +48086,21 @@ inline scene::Scene scatter3d(const std::vector<math3d::Vec3>& pts, const Scatte
 
 
 
-namespace termchart::chart3d {
+namespace termchart::chart::spatial3d {
 
 struct Surface3dOpts {
     double cols = 72.0;
     double rows = 28.0;
-    double azimuth_deg = 35.0;   // projector=nullptr 时生效
+    double azimuth_deg = 35.0;    // projector=nullptr 时生效
     double elevation_deg = 25.0;  // projector=nullptr 时生效
     double fovy_deg = 55.0;       // projector=nullptr 时生效
-    int res_x = 24;  // 网格列数
-    int res_y = 24;  // 网格行数
+    int res_x = 24;                // 网格列数
+    int res_y = 24;                // 网格行数
     bool axes = true;
 };
 
 // projector 为 nullptr 时按 opts 现算 Projector3D（既有行为，逐字节不变）；
-// 非空则全权委托注入的投影器（opts 里的视角参数被忽略），为 Projector4D
-// 等留出注入缝。
+// 非空则全权委托注入的投影器（opts 里的视角参数被忽略）。
 inline scene::Scene surface3d(const std::function<double(double, double)>& f, double x0, double x1,
                               double y0, double y1, const Surface3dOpts& o = {},
                               const IProjector* projector = nullptr) {
@@ -30249,18 +48109,16 @@ inline scene::Scene surface3d(const std::function<double(double, double)>& f, do
     const std::size_t ny = static_cast<std::size_t>(std::max(1, o.res_y));
 
     // 采样网格，记录包围盒以自动取景。
-    std::vector<std::vector<math3d::Vec3>> grid(ny + 1, std::vector<math3d::Vec3>(nx + 1));
-    math3d::Vec3 minv{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity(),
-                      std::numeric_limits<double>::infinity()};
-    math3d::Vec3 maxv{-std::numeric_limits<double>::infinity(),
-                      -std::numeric_limits<double>::infinity(),
-                      -std::numeric_limits<double>::infinity()};
+    std::vector<std::vector<Vec3>> grid(ny + 1, std::vector<Vec3>(nx + 1));
+    const double inf = std::numeric_limits<double>::infinity();
+    Vec3 minv{inf, inf, inf};
+    Vec3 maxv{-inf, -inf, -inf};
     for (std::size_t j = 0; j <= ny; ++j) {
         const double yy = util::lerp(y0, y1, static_cast<double>(j) / static_cast<double>(ny));
         for (std::size_t i = 0; i <= nx; ++i) {
             const double xx = util::lerp(x0, x1, static_cast<double>(i) / static_cast<double>(nx));
             const double zz = f(xx, yy);
-            const math3d::Vec3 p{xx, yy, zz};
+            const Vec3 p{xx, yy, zz};
             grid[j][i] = p;
             minv.x = std::min(minv.x, p.x);
             minv.y = std::min(minv.y, p.y);
@@ -30271,7 +48129,7 @@ inline scene::Scene surface3d(const std::function<double(double, double)>& f, do
         }
     }
 
-    const math3d::Vec3 center = (minv + maxv) * 0.5;
+    const Vec3 center = (minv + maxv) * 0.5;
     double radius = (maxv - minv).length() * 0.5;
     if (!(radius > 0.0)) {
         radius = 1.0;
@@ -30282,9 +48140,8 @@ inline scene::Scene surface3d(const std::function<double(double, double)>& f, do
     const IProjector& proj = (projector != nullptr) ? *projector : default_projector;
 
     if (o.axes) {
-        const math3d::Vec3 axes[3] = {math3d::Vec3{maxv.x, minv.y, minv.z},
-                                      math3d::Vec3{minv.x, maxv.y, minv.z},
-                                      math3d::Vec3{minv.x, minv.y, maxv.z}};
+        const Vec3 axes[3] = {Vec3{maxv.x, minv.y, minv.z}, Vec3{minv.x, maxv.y, minv.z},
+                              Vec3{minv.x, minv.y, maxv.z}};
         const char* labels[3] = {"X", "Y", "Z"};
         const Color axis_color[3] = {Color::rgb(230, 80, 80), Color::rgb(90, 200, 110),
                                      Color::rgb(90, 140, 230)};
@@ -30302,7 +48159,7 @@ inline scene::Scene surface3d(const std::function<double(double, double)>& f, do
     }
 
     // 线框：逐行、逐列相邻点连线，颜色按平均深度着色。
-    const auto seg = [&](const math3d::Vec3& a, const math3d::Vec3& b) {
+    const auto seg = [&](const Vec3& a, const Vec3& b) {
         const auto pa = proj.project(a, o.cols, o.rows);
         const auto pb = proj.project(b, o.cols, o.rows);
         if (!pa.visible || !pb.visible) {
@@ -30325,24 +48182,25 @@ inline scene::Scene surface3d(const std::function<double(double, double)>& f, do
     return s;
 }
 
-}  // namespace termchart::chart3d
+}  // namespace termchart::chart::spatial3d
 
-// ===== include/termchart/chart4d/wire.hpp =====
-// wire.hpp —— 4D 线框/点云 → scene::Scene（header-only，chart3d 的 4D 对应物）
+// ===== include/termchart/chart/spatial4d/wire.hpp =====
+// wire.hpp —— 4D 线框/点云 → scene::Scene（header-only，chart/spatial3d 的 4D 对应物）
 //
-// 与 chart3d/scatter.hpp 同构：发射器只管几何与图元，视图全权委托 Projector4D
-// （两阶段 4D→2D）。每条边的两端经投影器落到画布，两端均可见才画；顶点可选画
-// 成按深度着色的小方块。边按两端平均深度着色，给旋转中的 4D 形体以深度提示。
+// 与 chart/spatial3d/scatter.hpp 同构：发射器只管几何与图元，视图全权委托
+// Projector4D（两阶段 4D→2D）。每条边的两端经投影器落到画布，两端均可见才画；
+// 顶点可选画成按深度着色的小方块。边按两端平均深度着色，给旋转中的 4D 形体以
+// 深度提示。
 
 
 
-namespace termchart::chart4d {
+namespace termchart::chart::spatial4d {
 
 struct Wire4dOpts {
-    double cols = 72.0;       // 画布宽（格）
-    double rows = 28.0;       // 画布高（格）
-    double point_size = 0.9;  // 顶点方块边长（格）
-    double edge_width = 1.0;  // 边线宽（Scene 单位；终端 1.0 细线，GUI 像素画布可调粗）
+    double cols = 72.0;         // 画布宽（格）
+    double rows = 28.0;         // 画布高（格）
+    double point_size = 0.9;    // 顶点方块边长（格）
+    double edge_width = 1.0;    // 边线宽（Scene 单位；终端 1.0 细线，GUI 像素画布可调粗）
     bool draw_vertices = true;  // 是否在边之外叠加顶点标记
 };
 
@@ -30351,9 +48209,8 @@ using Edge = std::pair<std::uint32_t, std::uint32_t>;
 
 // 把 4D 顶点集 + 边表发射成 Scene。越界索引被跳过（不抛异常）；两端投影后
 // 任一不可见（4D 相机后方/近裁剪，或 3D 相机视锥外）的边被整段丢弃。
-inline scene::Scene wire4d(const std::vector<math4d::Vec4>& verts,
-                           const std::vector<Edge>& edges, const Wire4dOpts& o,
-                           const Projector4D& projector) {
+inline scene::Scene wire4d(const std::vector<Vec4>& verts, const std::vector<Edge>& edges,
+                           const Wire4dOpts& o, const Projector4D& projector) {
     scene::Scene s;
     const double h = o.point_size / 2.0;
 
@@ -30366,7 +48223,7 @@ inline scene::Scene wire4d(const std::vector<math4d::Vec4>& verts,
         if (!p0.visible || !p1.visible) {
             continue;
         }
-        s.push(scene::StrokeOp{chart3d::shade((p0.depth + p1.depth) * 0.5), o.edge_width});
+        s.push(scene::StrokeOp{spatial3d::shade((p0.depth + p1.depth) * 0.5), o.edge_width});
         s.push(scene::MoveTo{Point{p0.x, p0.y}});
         s.push(scene::LineTo{Point{p1.x, p1.y}});
     }
@@ -30377,14 +48234,14 @@ inline scene::Scene wire4d(const std::vector<math4d::Vec4>& verts,
             if (!p.visible) {
                 continue;
             }
-            s.push(scene::FillOp{chart3d::shade(p.depth)});
+            s.push(scene::FillOp{spatial3d::shade(p.depth)});
             s.push(scene::RectOp{Rect{p.x - h, p.y - h, o.point_size, o.point_size}});
         }
     }
     return s;
 }
 
-}  // namespace termchart::chart4d
+}  // namespace termchart::chart::spatial4d
 
 // ===== include/termchart/document/block.hpp =====
 // block.hpp —— Document 的内容块（语义单元）
@@ -32779,7 +50636,6 @@ private:
 // 与 chart/hierarchical::tree_view 的分工：那里做几何布局/命中，
 // 这里只做终端文本缩进渲染，不重复实现布局算法。
 
-#include <unordered_set>
 
 
 namespace termchart::widget {

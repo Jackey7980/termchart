@@ -30,7 +30,7 @@
 #include "termchart/math/matrix/linalg.hpp"
 #include "termchart/math/scalar/special.hpp"
 #include "termchart/math/stats/stats.hpp"
-#include "termchart/math3d/vec3.hpp"
+#include "termchart/math/vec/vec3.hpp"
 #include "termchart/util/random.hpp"
 
 namespace tc = termchart;
@@ -124,7 +124,7 @@ struct Panorama {
     double reg_intercept = 0.0;
     double rr_pearson = 0.0;
 
-    std::vector<tc::math3d::Vec3> lorenz;              // Lorenz 吸引子 3D 云
+    std::vector<tc::math::vec::Vec3> lorenz;              // Lorenz 吸引子 3D 云
 
     std::vector<Point> density_pop;                    // (波动, 收益) 混合分布点
     std::size_t kde_cells = 0;                         // KDE 场非空格数
@@ -374,7 +374,7 @@ inline Panorama build(std::uint32_t seed) {
             x += dx * dt;
             y += dy * dt;
             z += dz * dt;
-            p.lorenz.push_back(tc::math3d::Vec3{x, y, z - 25.0});  // z 居中
+            p.lorenz.push_back(tc::math::vec::Vec3{x, y, z - 25.0});  // z 居中
         }
     }
 

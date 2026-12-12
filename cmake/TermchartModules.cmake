@@ -25,8 +25,6 @@ set(TERMCHART_MODULE_LAYERS
     "io=2"
     "ingest=3"          # L02：只依赖 io(L2)/core/util；解析器已从 L01_io 迁入本层
     "scale=3"
-    "math3d=3"
-    "math4d=3"
     "scene=4"
     "data=4"
     "media=5"
@@ -40,8 +38,6 @@ set(TERMCHART_MODULE_LAYERS
     "canvas=10"
     "layout=11"
     "chart=12"
-    "chart3d=12"
-    "chart4d=12"
     "graph=13"
     "render=14"
     "interaction=15"

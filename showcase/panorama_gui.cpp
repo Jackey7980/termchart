@@ -2,11 +2,11 @@
 //
 // 与 panorama_tui 同一套复杂数据（showcase::build），但渲染走 GUI 平行栈的真实
 // 三段（示例内不重写任何光栅化）：
-//   chart4d::wire4d / chart3d::scatter3d 产 Scene
+//   chart::spatial4d::wire4d / chart::spatial3d::scatter3d 产 Scene
 //        ─► termchart::gui::SceneRenderer（超采样抗锯齿真彩）
 //        ─► termchart::media::image::Bitmap ─► TkCanvas::blit ─► Win32 窗口（GDI StretchDIBits 上屏）
-// 布局：上半 4D 超立方体（math4d + chart4d::Projector4D 两阶段投影），
-//       下半 Lorenz 吸引子 3D（chart3d）。交互：拖拽轨道 / 滚轮缩放 / 空格暂停 /
+// 布局：上半 4D 超立方体（math::spatial4d + chart::spatial4d::Projector4D 两阶段投影），
+//       下半 Lorenz 吸引子 3D（chart::spatial3d）。交互：拖拽轨道 / 滚轮缩放 / 空格暂停 /
 //       R 复位 / ESC 退出。--png 无头出图（CI 可验证，无需桌面）。
 //
 // 说明：仅在 TERMCHART_BUILD_GUI_WIN32=ON 且 Windows 下构建（见 showcase/CMakeLists.txt）。
@@ -24,23 +24,23 @@
 #include <utility>
 #include <vector>
 
-#include "termchart/chart3d/common.hpp"
-#include "termchart/chart3d/projector.hpp"
-#include "termchart/chart3d/scatter.hpp"
-#include "termchart/chart4d/projector4d.hpp"
-#include "termchart/chart4d/wire.hpp"
+#include "termchart/chart/spatial3d/common.hpp"
+#include "termchart/chart/spatial3d/projector.hpp"
+#include "termchart/chart/spatial3d/scatter.hpp"
+#include "termchart/chart/spatial4d/projector.hpp"
+#include "termchart/chart/spatial4d/wire.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/style.hpp"
 #include "termchart/gui/font.hpp"
 #include "termchart/gui/scene_renderer.hpp"
+#include "termchart/math/spatial4d/camera4.hpp"
+#include "termchart/math/spatial4d/mat5.hpp"
+#include "termchart/math/vec/vec3.hpp"
+#include "termchart/math/vec/vec4.hpp"
 #include "termchart/media/image/bitmap.hpp"
 #include "termchart/media/image/png_encode.hpp"
 #include "termchart/scene/builder.hpp"
-#include "termchart/math3d/vec3.hpp"
-#include "termchart/math4d/camera4.hpp"
-#include "termchart/math4d/mat5.hpp"
-#include "termchart/math4d/vec4.hpp"
 #include "termchart_gui/backend_tk/backend.hpp"
 #include "termchart_gui/native_loop/event.hpp"
 #include "termchart_gui/widget_tree/container.hpp"
@@ -89,17 +89,17 @@ struct HypercubeState {
     double zoom = 1.5;
 };
 
-std::vector<termchart::math4d::Vec4> hypercube_vertices() {
-    std::vector<termchart::math4d::Vec4> v;
+std::vector<termchart::math::vec::Vec4> hypercube_vertices() {
+    std::vector<termchart::math::vec::Vec4> v;
     v.reserve(16);
     for (int i = 0; i < 16; ++i) {
-        v.push_back(termchart::math4d::Vec4{(i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0,
+        v.push_back(termchart::math::vec::Vec4{(i & 1) ? 1.0 : -1.0, (i & 2) ? 1.0 : -1.0,
                                             (i & 4) ? 1.0 : -1.0, (i & 8) ? 1.0 : -1.0});
     }
     return v;
 }
-std::vector<termchart::chart4d::Edge> hypercube_edges() {
-    std::vector<termchart::chart4d::Edge> e;
+std::vector<termchart::chart::spatial4d::Edge> hypercube_edges() {
+    std::vector<termchart::chart::spatial4d::Edge> e;
     for (int i = 0; i < 16; ++i) {
         for (int b = 0; b < 4; ++b) {
             const int j = i ^ (1 << b);
@@ -112,21 +112,22 @@ std::vector<termchart::chart4d::Edge> hypercube_edges() {
 Bitmap render_hypercube_frame(double width, double height, const HypercubeState& st, int ss) {
     const auto verts = hypercube_vertices();
     const auto edges = hypercube_edges();
-    const auto cam = termchart::chart3d::make_camera(width, height, st.azimuth, st.elevation, 55.0,
-                                                     termchart::math3d::Vec3{0, 0, 0}, st.zoom);
-    const auto inner = std::make_shared<termchart::chart3d::Projector3D>(cam);
-    termchart::math4d::Camera4 cam4;
+    const auto cam = termchart::chart::spatial3d::make_camera(
+        width, height, st.azimuth, st.elevation, 55.0, termchart::math::vec::Vec3{0, 0, 0}, st.zoom);
+    const auto inner = std::make_shared<termchart::chart::spatial3d::Projector3D>(cam);
+    termchart::math::spatial4d::Camera4 cam4;
     cam4.distance = 3.0;
-    cam4.focal = termchart::math4d::focal_from_fov_deg(60.0);
-    const termchart::chart4d::Projector4D projector(
-        termchart::math4d::rotate_xw(st.a_xw) * termchart::math4d::rotate_yz(st.a_yz), cam4, inner);
-    termchart::chart4d::Wire4dOpts o;
+    cam4.focal = termchart::math::spatial4d::focal_from_fov_deg(60.0);
+    const termchart::chart::spatial4d::Projector4D projector(
+        termchart::math::spatial4d::rotate_xw(st.a_xw) * termchart::math::spatial4d::rotate_yz(st.a_yz),
+        cam4, inner);
+    termchart::chart::spatial4d::Wire4dOpts o;
     o.cols = width;
     o.rows = height;
     o.point_size = std::max(3.0, width / 180.0);
     o.edge_width = 2.0;
     o.draw_vertices = true;
-    auto scene = termchart::chart4d::wire4d(verts, edges, o, projector);
+    auto scene = termchart::chart::spatial4d::wire4d(verts, edges, o, projector);
     {
         termchart::scene::SceneBuilder b(scene);
         b.text(Point{14.0, 12.0}, "四维超立方体 · 两阶段投影", title_style());
@@ -143,11 +144,11 @@ struct LorenzState {
 };
 
 Bitmap render_lorenz_frame(double width, double height, const LorenzState& st, int ss) {
-    static const std::vector<termchart::math3d::Vec3> pts = showcase::build(20261022u).lorenz;
-    std::vector<termchart::math3d::Vec3> sub;
+    static const std::vector<termchart::math::vec::Vec3> pts = showcase::build(20261022u).lorenz;
+    std::vector<termchart::math::vec::Vec3> sub;
     sub.reserve(pts.size() / 2);
     for (std::size_t i = 0; i < pts.size(); i += 2) sub.push_back(pts[i]);
-    termchart::chart3d::Scatter3dOpts o;
+    termchart::chart::spatial3d::Scatter3dOpts o;
     o.cols = width;
     o.rows = height;
     o.azimuth_deg = st.azimuth;
@@ -155,13 +156,13 @@ Bitmap render_lorenz_frame(double width, double height, const LorenzState& st, i
     o.fovy_deg = 55.0;
     o.point_size = std::max(1.5, width / 320.0);
     o.axes = false;
-    const auto cam = termchart::chart3d::make_camera(width, height, st.azimuth, st.elevation, 55.0,
-                                                     termchart::math3d::Vec3{0, 0, 0}, st.zoom);
-    termchart::chart3d::Projector3D proj(cam);
-    auto scene = termchart::chart3d::scatter3d(sub, o, &proj);
+    const auto cam = termchart::chart::spatial3d::make_camera(
+        width, height, st.azimuth, st.elevation, 55.0, termchart::math::vec::Vec3{0, 0, 0}, st.zoom);
+    termchart::chart::spatial3d::Projector3D proj(cam);
+    auto scene = termchart::chart::spatial3d::scatter3d(sub, o, &proj);
     {
         termchart::scene::SceneBuilder b(scene);
-        b.text(Point{14.0, 12.0}, "Lorenz 吸引子 · chart3d", title_style());
+        b.text(Point{14.0, 12.0}, "Lorenz 吸引子 · chart/spatial3d", title_style());
         b.text(Point{14.0, height - 24.0}, "拖拽轨道 · 滚轮缩放 · 空格暂停 · R 复位 · ESC 退出",
                hint_style());
     }
