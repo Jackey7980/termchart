@@ -62,6 +62,7 @@ set(TERMCHART_NARROW_EDGES
 set(TERMCHART_FORBIDDEN_EDGES
     "backend>chart"       # backend 走 Document，不碰 chart 类型（层号 16 ≥ 12 管不住）
     "chart>render"        # chart 不碰渲染管线，保住 to_document()（层号已覆盖，显式记录）
+    "chart/cartesian>chart/spatial3d"  # 2D 直角坐标图种不得依赖 3D 图种（chart 层规格 5.4）
     "render>interaction"  # 故意反向：interaction 要能 include render（层号已覆盖，显式记录）
     "ingest>data"         # 摄取层只产出 RawTable，不碰 DataFrame/数值计算
     "ingest>math"         # 层号允许，但文档明确禁止：类型推断自有状态机，不借 math

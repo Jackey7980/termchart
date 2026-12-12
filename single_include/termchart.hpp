@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 675 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 757 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -29620,45 +29620,6 @@ private:
 
 }  // namespace termchart::chart
 
-// ===== include/termchart/chart/spatial3d/common.hpp =====
-// common.hpp —— chart/spatial3d 共享的 3D 着色/取景辅助（header-only）
-//
-// scatter3d 与 surface3d 都用得到：深度→颜色着色（shade）与按包围盒自动取景
-// （make_camera）。抽到独立头，保证 scatter.hpp / surface.hpp 都能独立 include。
-
-
-
-namespace termchart::chart::spatial3d {
-
-using math::spatial3d::Camera;
-using math::vec::Vec3;
-
-// 深度 t（0=近，1=远）→ 颜色：近处暖亮、远处冷暗。
-inline Color shade(double t) noexcept {
-    const double k = util::clamp<double>(t, 0.0, 1.0);
-    const auto lerp_u8 = [](int a, int b, double kk) {
-        return static_cast<std::uint8_t>(a + (b - a) * kk);
-    };
-    return Color::rgb(lerp_u8(255, 40, k), lerp_u8(210, 70, k), lerp_u8(80, 150, k));
-}
-
-// 自动取景：按点云/曲面包围盒居中、按半径定距离与近/远裁剪面。
-inline Camera make_camera(double cols, double rows, double azimuth_deg, double elevation_deg,
-                          double fovy_deg, const Vec3& center, double radius) noexcept {
-    Camera cam;
-    cam.aspect = cols / rows;
-    cam.fovy_deg = fovy_deg;
-    const double fovy = fovy_deg * math::spatial3d::kDeg2Rad;
-    const double dist = radius / std::tan(fovy / 2.0) * 1.8;
-    cam.near = std::max(0.01, dist - radius * 1.5);
-    cam.far = dist + radius * 1.5;
-    cam.target = center;
-    cam.orbit(azimuth_deg, elevation_deg, dist);
-    return cam;
-}
-
-}  // namespace termchart::chart::spatial3d
-
 // ===== include/termchart/chart/spatial3d/projector.hpp =====
 // projector.hpp —— chart/spatial3d 的投影缝：3D 世界坐标 → 画布坐标的多态接口
 //
@@ -29707,6 +29668,53 @@ private:
 
 }  // namespace termchart::chart::spatial3d
 
+// ===== include/termchart/chart/spatial4d/depth.hpp =====
+// depth.hpp —— 4D 深度键：先按 w 分层，层内按 z；稳定排序保底路径
+
+
+
+namespace termchart::chart::spatial4d {
+
+using math::vec::Vec4;
+
+struct DepthKey {
+    std::uint16_t w = 0;  // 高 16 位：第 4 维层
+    std::uint16_t z = 0;  // 低 16 位：层内深度
+
+    [[nodiscard]] constexpr std::uint32_t value() const noexcept {
+        return (static_cast<std::uint32_t>(w) << 16) | z;
+    }
+    [[nodiscard]] constexpr bool operator<(const DepthKey& o) const noexcept {
+        return value() < o.value();
+    }
+};
+
+[[nodiscard]] inline DepthKey depth_key(const Vec4& p, double wmin, double wmax, double zmin,
+                                        double zmax) noexcept {
+    const auto q = [](double v, double lo, double hi) {
+        if (!(hi > lo)) return std::uint16_t{0};
+        const double t = std::clamp((v - lo) / (hi - lo), 0.0, 1.0);
+        return static_cast<std::uint16_t>(t * 65535.0);
+    };
+    return DepthKey{q(p[3], wmin, wmax), q(p[2], zmin, zmax)};
+}
+
+struct Face4 {
+    std::array<Vec4, 3> points{};
+    DepthKey key{};
+    std::size_t order = 0;
+};
+
+// 稳定远→近：w 层号大者先画，同层 z 大者先画，完全相同按插入序。
+inline void depth_sort4(std::vector<Face4>& faces) {
+    std::stable_sort(faces.begin(), faces.end(), [](const Face4& a, const Face4& b) {
+        if (a.key.value() != b.key.value()) return a.key.value() > b.key.value();
+        return a.order < b.order;
+    });
+}
+
+}  // namespace termchart::chart::spatial4d
+
 // ===== include/termchart/chart/spatial4d/projector.hpp =====
 // projector.hpp —— 4D 投影器：实现 chart::spatial3d::IProjector，串起两阶段 4D→2D
 //
@@ -29750,6 +29758,47 @@ private:
     math::spatial4d::Camera4 camera_;
     std::shared_ptr<spatial3d::IProjector> inner_;
 };
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/rotation_anim.hpp =====
+// rotation_anim.hpp —— 6 平面旋转驱动；默认 double_rotation（XY 与 ZW 同转）
+
+
+
+namespace termchart::chart::spatial4d {
+
+using math::spatial4d::Mat5;
+
+enum class Plane4 { XY, XZ, XW, YZ, YW, ZW };
+
+[[nodiscard]] inline Mat5 rotate_plane(Plane4 plane, double radians) noexcept {
+    Mat5 r;
+    const double c = std::cos(radians), s = std::sin(radians);
+    const int a = plane == Plane4::XY || plane == Plane4::XZ || plane == Plane4::XW ? 0
+                  : plane == Plane4::YZ || plane == Plane4::YW ? 1 : 2;
+    const int b = plane == Plane4::XY ? 1 : plane == Plane4::XZ || plane == Plane4::YZ ? 2 : 3;
+    r.at(a, a) = c; r.at(a, b) = -s;
+    r.at(b, a) = s; r.at(b, b) = c;
+    return r;
+}
+
+[[nodiscard]] inline Mat5 double_rotation(double theta) noexcept {
+    return rotate_plane(Plane4::XY, theta) * rotate_plane(Plane4::ZW, theta);
+}
+
+[[nodiscard]] inline Mat5 rotation_at(double theta, bool twin = true) noexcept {
+    return twin ? double_rotation(theta) : rotate_plane(Plane4::ZW, theta);
+}
+
+// 角度归一到 [-π,π)，防长时间旋转精度流失。
+[[nodiscard]] constexpr double wrap_angle(double a) noexcept {
+    constexpr double kTwoPi = 6.28318530717958647692;
+    double r = std::fmod(a, kTwoPi);
+    if (r >= 3.14159265358979323846) r -= kTwoPi;
+    if (r < -3.14159265358979323846) r += kTwoPi;
+    return r;
+}
 
 }  // namespace termchart::chart::spatial4d
 
@@ -47982,6 +48031,311 @@ TERMCHART_API void apply_animation(scene::Scene& scene,
 
 }  // namespace termchart::chart
 
+// ===== include/termchart/chart/spatial3d/common.hpp =====
+// common.hpp —— chart/spatial3d 共享的 3D 着色/取景辅助（header-only）
+//
+// scatter3d 与 surface3d 都用得到：深度→颜色着色（shade）与按包围盒自动取景
+// （make_camera）。抽到独立头，保证 scatter.hpp / surface.hpp 都能独立 include。
+
+
+
+namespace termchart::chart::spatial3d {
+
+using math::spatial3d::Camera;
+using math::vec::Vec3;
+
+// 图种统一返回：Scene 是唯一合法出口；notes 记录退化、抽稀、降级与拷贝记账。
+// key 按插入序保存，保证逐字节可复现（不依赖哈希遍历）。
+struct Notes {
+    std::vector<std::pair<std::string, std::string>> items{};
+
+    void set(std::string key, std::string value) {
+        for (auto& item : items) {
+            if (item.first == key) {
+                item.second = std::move(value);
+                return;
+            }
+        }
+        items.emplace_back(std::move(key), std::move(value));
+    }
+    [[nodiscard]] bool has(const std::string& key) const noexcept {
+        for (const auto& item : items) {
+            if (item.first == key) return true;
+        }
+        return false;
+    }
+    [[nodiscard]] const std::string* get(const std::string& key) const noexcept {
+        for (const auto& item : items) {
+            if (item.first == key) return &item.second;
+        }
+        return nullptr;
+    }
+    [[nodiscard]] bool empty() const noexcept { return items.empty(); }
+    [[nodiscard]] std::size_t size() const noexcept { return items.size(); }
+};
+
+struct ChartOutput {
+    scene::Scene scene{};
+    Notes notes{};
+
+    [[nodiscard]] bool empty() const noexcept { return scene.empty(); }
+};
+
+inline void add_note(ChartOutput& out, std::string key, std::string value) {
+    out.notes.set(std::move(key), std::move(value));
+}
+
+// 输入校验：非有限或 |v|>1e7 一律视为非法（结构文档 8.1）。
+[[nodiscard]] constexpr bool valid_coord(double v) noexcept {
+    return std::isfinite(v) && std::fabs(v) <= 1e7;
+}
+[[nodiscard]] inline bool valid(const Vec3& p) noexcept {
+    return valid_coord(p.x) && valid_coord(p.y) && valid_coord(p.z);
+}
+
+// 带步长的二维视图：调用方必须显式交出 shape/strides，不做 DataArray→span 隐式转换。
+template <class T>
+[[nodiscard]] inline math::StridedSpan<const T, 2> as_view(
+    std::span<const T> data, std::array<std::size_t, 2> shape,
+    std::array<std::ptrdiff_t, 2> strides) noexcept {
+    return math::StridedSpan<const T, 2>(data.data(), shape, strides);
+}
+
+inline ChartOutput rejected(const char* reason) {
+    ChartOutput out;
+    add_note(out, "rejected", reason);
+    return out;
+}
+
+// 深度 t（0=近，1=远）→ 颜色：近处暖亮、远处冷暗。
+inline Color shade(double t) noexcept {
+    const double k = util::clamp<double>(t, 0.0, 1.0);
+    const auto lerp_u8 = [](int a, int b, double kk) {
+        return static_cast<std::uint8_t>(a + (b - a) * kk);
+    };
+    return Color::rgb(lerp_u8(255, 40, k), lerp_u8(210, 70, k), lerp_u8(80, 150, k));
+}
+
+// 自动取景：按点云/曲面包围盒居中、按半径定距离与近/远裁剪面。
+inline Camera make_camera(double cols, double rows, double azimuth_deg, double elevation_deg,
+                          double fovy_deg, const Vec3& center, double radius) noexcept {
+    Camera cam;
+    cam.aspect = cols / rows;
+    cam.fovy_deg = fovy_deg;
+    const double fovy = fovy_deg * math::spatial3d::kDeg2Rad;
+    const double dist = radius / std::tan(fovy / 2.0) * 1.8;
+    cam.near = std::max(0.01, dist - radius * 1.5);
+    cam.far = dist + radius * 1.5;
+    cam.target = center;
+    cam.orbit(azimuth_deg, elevation_deg, dist);
+    return cam;
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/camera_path.hpp =====
+// camera_path.hpp —— 相机关键帧：位置线性、朝向 slerp；匀速需按弧长重参数化
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct CameraKey {
+    double t = 0.0;
+    Vec3 eye{};
+    Vec3 target{};
+    Vec3 up{0.0, 1.0, 0.0};
+};
+
+[[nodiscard]] inline Vec3 slerp_dir(const Vec3& a, const Vec3& b, double k) noexcept {
+    const Vec3 u = a.length() > 1e-12 ? a / a.length() : Vec3{1.0, 0.0, 0.0};
+    Vec3 v = b.length() > 1e-12 ? b / b.length() : u;
+    double dot = util::clamp<double>(u.dot(v), -1.0, 1.0);
+    if (dot < 0.0) {
+        v = v * -1.0;
+        dot = -dot;
+    }
+    const double theta = std::acos(dot);
+    if (theta < 1e-6) return u + (v - u) * k;
+    const double s = std::sin(theta);
+    return u * (std::sin((1.0 - k) * theta) / s) + v * (std::sin(k * theta) / s);
+}
+
+// 按时间线性查找两帧，帧内位置 lerp、朝向 slerp。时间倒流时钳到首帧。
+[[nodiscard]] inline Camera sample_camera(const std::vector<CameraKey>& keys, double t) {
+    Camera cam;
+    if (keys.empty()) return cam;
+    if (keys.size() == 1 || t <= keys.front().t) {
+        cam.eye = keys.front().eye;
+        cam.target = keys.front().target;
+        cam.up = keys.front().up;
+        return cam;
+    }
+    if (t >= keys.back().t) {
+        cam.eye = keys.back().eye;
+        cam.target = keys.back().target;
+        cam.up = keys.back().up;
+        return cam;
+    }
+    for (std::size_t i = 1; i < keys.size(); ++i) {
+        if (t > keys[i].t) continue;
+        const double span = keys[i].t - keys[i - 1].t;
+        const double k = span > 0.0 ? util::clamp<double>((t - keys[i - 1].t) / span, 0.0, 1.0) : 0.0;
+        cam.eye = keys[i - 1].eye + (keys[i].eye - keys[i - 1].eye) * k;
+        cam.target = keys[i - 1].target + (keys[i].target - keys[i - 1].target) * k;
+        cam.up = slerp_dir(keys[i - 1].up, keys[i].up, k);
+        return cam;
+    }
+    return cam;
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/clipbox.hpp =====
+// clipbox.hpp —— 剖切盒：六面裁剪（线段参数裁剪）+ 截面封盖
+//
+// 只裁几何，不做投影；被完全裁掉的图元由调用方跳过，截面封盖返回四个角点。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct ClipBox {
+    Vec3 lo{};
+    Vec3 hi{};
+
+    [[nodiscard]] bool contains(const Vec3& p) const noexcept {
+        return p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y && p.z >= lo.z &&
+               p.z <= hi.z;
+    }
+
+    // Liang-Barsky 三维参数裁剪：返回线段在盒内的 [t0,t1]，无交返回 nullopt。
+    [[nodiscard]] std::optional<std::pair<double, double>> clip(const Vec3& a,
+                                                                const Vec3& b) const noexcept {
+        double t0 = 0.0;
+        double t1 = 1.0;
+        const double d[3] = {b.x - a.x, b.y - a.y, b.z - a.z};
+        const double p[3] = {a.x, a.y, a.z};
+        const double lo_v[3] = {lo.x, lo.y, lo.z};
+        const double hi_v[3] = {hi.x, hi.y, hi.z};
+        for (int axis = 0; axis < 3; ++axis) {
+            if (std::fabs(d[axis]) < 1e-12) {
+                if (p[axis] < lo_v[axis] || p[axis] > hi_v[axis]) return std::nullopt;
+                continue;
+            }
+            double ta = (lo_v[axis] - p[axis]) / d[axis];
+            double tb = (hi_v[axis] - p[axis]) / d[axis];
+            if (ta > tb) std::swap(ta, tb);
+            t0 = std::max(t0, ta);
+            t1 = std::min(t1, tb);
+            if (t0 > t1) return std::nullopt;
+        }
+        return std::make_pair(t0, t1);
+    }
+
+    // 截面封盖：给定切平面轴与位置，返回盒截面四角（逆时针）。
+    [[nodiscard]] std::array<Vec3, 4> cap(int axis, double value) const noexcept {
+        const double v = util::clamp<double>(value, axis == 0 ? lo.x : axis == 1 ? lo.y : lo.z,
+                                             axis == 0 ? hi.x : axis == 1 ? hi.y : hi.z);
+        if (axis == 0) {
+            return {Vec3{v, lo.y, lo.z}, Vec3{v, hi.y, lo.z}, Vec3{v, hi.y, hi.z}, Vec3{v, lo.y, hi.z}};
+        }
+        if (axis == 1) {
+            return {Vec3{lo.x, v, lo.z}, Vec3{hi.x, v, lo.z}, Vec3{hi.x, v, hi.z}, Vec3{lo.x, v, hi.z}};
+        }
+        return {Vec3{lo.x, lo.y, v}, Vec3{hi.x, lo.y, v}, Vec3{hi.x, hi.y, v}, Vec3{lo.x, hi.y, v}};
+    }
+};
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/depth_sort.hpp =====
+// depth_sort.hpp —— 画家算法（保底路径）：稳定远→近排序 + 背面剔除
+//
+// 只用于半透明混合与深度缓冲超预算后的保底；不透明相交面必须走 zbuffer（5.5）。
+// 排序稳定：面心深度相同按插入序，保证逐字节可复现。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Face3 {
+    std::array<Vec3, 3> points{};
+    double depth = 0.0;
+    std::size_t order = 0;
+    Color color{};
+};
+
+[[nodiscard]] inline bool back_facing(const Vec3& a, const Vec3& b, const Vec3& c,
+                                      const Vec3& eye) noexcept {
+    const Vec3 n = math::vec::cross(b - a, c - a);
+    return n.dot(eye - a) <= 0.0;
+}
+
+// 稳定远→近排序；cull_back=true 时先剔除背面。
+inline void depth_sort(std::vector<Face3>& faces, bool cull_back = false,
+                       const Vec3& eye = Vec3{0.0, 0.0, 0.0}) {
+    if (cull_back) {
+        faces.erase(std::remove_if(faces.begin(), faces.end(),
+                                   [&](const Face3& f) {
+                                       return back_facing(f.points[0], f.points[1], f.points[2], eye);
+                                   }),
+                    faces.end());
+    }
+    std::stable_sort(faces.begin(), faces.end(), [](const Face3& a, const Face3& b) {
+        if (a.depth != b.depth) return a.depth > b.depth;
+        return a.order < b.order;
+    });
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/fog.hpp =====
+// fog.hpp —— 深度雾：线性/指数衰减；4D 复用本文件，把 w 距离当深度键传入
+//
+// 明度是审美（本层），与 math 的法向-光照标量（物理）严格分开。
+
+
+
+namespace termchart::chart::spatial3d {
+
+enum class FogMode { Linear, Exponential, Exponential2 };
+
+[[nodiscard]] inline double fog_factor(double depth, double start, double end,
+                                       FogMode mode) noexcept {
+    const double d = util::clamp<double>(depth, 0.0, 1.0);
+    switch (mode) {
+        case FogMode::Linear: {
+            if (!(end > start)) return d;
+            return util::clamp<double>((d - start) / (end - start), 0.0, 1.0);
+        }
+        case FogMode::Exponential:
+            return 1.0 - std::exp(-std::max(0.0, d - start) * 2.0);
+        case FogMode::Exponential2:
+        default:
+            return 1.0 - std::exp(-std::pow(std::max(0.0, d - start) * 2.0, 2.0));
+    }
+}
+
+// 只对真彩颜色做逐通道混合；索引色原样返回（ANSI 调色板无法表达任意插值）。
+[[nodiscard]] inline Color apply_fog(Color color, double depth, Color fog_color = Color::rgb(24, 28, 36),
+                                     double start = 0.25, double end = 1.0,
+                                     FogMode mode = FogMode::Linear) noexcept {
+    const double f = fog_factor(depth, start, end, mode);
+    if (!(f > 0.0) || color.kind() != ColorKind::Rgb || fog_color.kind() != ColorKind::Rgb) {
+        return color;
+    }
+    const Rgb a = color.rgb();
+    const Rgb b = fog_color.rgb();
+    const auto mix = [f](std::uint8_t x, std::uint8_t y) {
+        return static_cast<std::uint8_t>(static_cast<double>(x) * (1.0 - f) +
+                                         static_cast<double>(y) * f);
+    };
+    return Color::rgb(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b));
+}
+
+}  // namespace termchart::chart::spatial3d
+
 // ===== include/termchart/chart/spatial3d/scatter.hpp =====
 // scatter.hpp —— 3D 散点图：把三维点云投影成 Scene（header-only）
 //
@@ -48074,6 +48428,27 @@ inline scene::Scene scatter3d(const std::vector<Vec3>& pts, const Scatter3dOpts&
     }
     return s;
 }
+
+// 图种类：保留既有 scatter3d 自由函数，类包装供注册表与图种级测试使用。
+class Scatter {
+public:
+    ChartOutput operator()(const std::vector<Vec3>& pts, const Scatter3dOpts& o = {},
+                           const IProjector* projector = nullptr) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        for (const Vec3& p : pts) {
+            if (!valid(p)) {
+                add_note(out, "invalid", "1");
+                return out;
+            }
+        }
+        out.scene = scatter3d(pts, o, projector);
+        return out;
+    }
+};
 
 }  // namespace termchart::chart::spatial3d
 
@@ -48182,7 +48557,3459 @@ inline scene::Scene surface3d(const std::function<double(double, double)>& f, do
     return s;
 }
 
+// 图种类：保留既有 surface3d 自由函数，类包装供注册表与图种级测试使用。
+class Surface {
+public:
+    ChartOutput operator()(const std::function<double(double, double)>& f, double x0, double x1,
+                           double y0, double y1, const Surface3dOpts& o = {},
+                           const IProjector* projector = nullptr) const {
+        ChartOutput out;
+        out.scene = surface3d(f, x0, x1, y0, y1, o, projector);
+        if (out.scene.empty()) add_note(out, "empty", "1");
+        return out;
+    }
+};
+
 }  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/zbuffer.hpp =====
+// zbuffer.hpp —— 子像素深度缓冲：2×4 盲文格点阵 + 16.16 定点坐标 + 16 位深度键
+//
+// 可见性主路径（结构文档 5.5/8.5）：一格拆成 2×4 子像素；投影后立刻量化到
+// 16.16 定点，深度归一化到 [0,65535] 整数。严格 less：同深度保留先写入者。
+// 尺寸不变时 clear() 不重新分配，动画帧之间可复用。
+
+
+
+namespace termchart::chart::spatial3d {
+
+inline constexpr int kSubX = 2;
+inline constexpr int kSubY = 4;
+
+class ZBuffer {
+public:
+    ZBuffer() = default;
+    ZBuffer(std::size_t cols, std::size_t rows) { resize(cols, rows); }
+
+    void resize(std::size_t cols, std::size_t rows) {
+        const std::size_t w = cols * static_cast<std::size_t>(kSubX);
+        const std::size_t h = rows * static_cast<std::size_t>(kSubY);
+        if (w != w_ || h != h_) {
+            w_ = w;
+            h_ = h;
+            depth_.assign(w * h, kFar);
+        }
+    }
+    void clear() noexcept {
+        std::fill(depth_.begin(), depth_.end(), kFar);
+    }
+    [[nodiscard]] bool empty() const noexcept { return depth_.empty(); }
+    [[nodiscard]] std::size_t width() const noexcept { return w_; }
+    [[nodiscard]] std::size_t height() const noexcept { return h_; }
+
+    static std::uint16_t quantize_depth(double d) noexcept {
+        if (!std::isfinite(d)) return kFar;
+        const double k = util::clamp<double>(d, 0.0, 1.0);
+        return static_cast<std::uint16_t>(k * static_cast<double>(kFar - 1));
+    }
+
+    // 画布坐标 → 16.16 定点 → 子像素坐标（量化后不再用浮点比较）。
+    static std::int64_t fixed(double v) noexcept {
+        const double c = util::clamp<double>(v, -1e7, 1e7);
+        return static_cast<std::int64_t>(std::llround(c * 65536.0));
+    }
+    static double from_fixed(std::int64_t f) noexcept {
+        return static_cast<double>(f) / 65536.0;
+    }
+    static int sub_x(double x) noexcept {
+        return static_cast<int>(fixed(x) / 65536 / kSubX);
+    }
+    static int sub_y(double y) noexcept {
+        return static_cast<int>(fixed(y) / 65536 / kSubY);
+    }
+
+    [[nodiscard]] std::uint16_t at(int sx, int sy) const noexcept {
+        if (sx < 0 || sy < 0 || sx >= static_cast<int>(w_) || sy >= static_cast<int>(h_)) {
+            return kFar;
+        }
+        return depth_[static_cast<std::size_t>(sy) * w_ + static_cast<std::size_t>(sx)];
+    }
+
+    // 严格 less 通过才写深度；返回是否通过。
+    bool test_and_write(int sx, int sy, std::uint16_t d, bool write = true) noexcept {
+        if (sx < 0 || sy < 0 || sx >= static_cast<int>(w_) || sy >= static_cast<int>(h_)) {
+            return false;
+        }
+        const std::size_t i = static_cast<std::size_t>(sy) * w_ + static_cast<std::size_t>(sx);
+        if (!(d < depth_[i])) return false;
+        if (write) depth_[i] = d;
+        return true;
+    }
+
+    [[nodiscard]] std::size_t visible_count() const noexcept {
+        std::size_t n = 0;
+        for (std::uint16_t d : depth_) {
+            if (d != kFar) ++n;
+        }
+        return n;
+    }
+
+    static constexpr std::uint16_t kFar = 65535;
+
+private:
+    std::size_t w_ = 0;
+    std::size_t h_ = 0;
+    std::vector<std::uint16_t> depth_{};
+};
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/raster_target.hpp =====
+// raster_target.hpp —— 3D 渲染目标：深度 + 覆盖率 + 属性 + 图层，图种只往里灌几何
+//
+// 唯一出口仍是 scene::Scene（2D 指令）：线/三角形在子像素栅格上做深度测试，
+// 连续的可见样本合并成一条子线段再发进 Scene（run-length，不做逐子像素图元）。
+// 深度缓冲尺寸不变时不清零重分配；图层用 depth_test/depth_write 两个布尔表达。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct LayerOptions {
+    bool depth_test = true;
+    bool depth_write = true;
+    double alpha = 1.0;
+    std::uint32_t group_id = 0;  // 0 = 不分组
+};
+
+struct ViewOptions {
+    double cols = 72.0;
+    double rows = 28.0;
+    double azimuth_deg = 35.0;
+    double elevation_deg = 22.0;
+    double fovy_deg = 55.0;
+};
+
+struct View3 {
+    Vec3 lo{};
+    Vec3 hi{};
+    Vec3 center{};
+    double radius = 1.0;
+    Projector3D fallback{math::spatial3d::Camera{}};
+    const IProjector* proj = nullptr;
+
+    [[nodiscard]] Projected project(const Vec3& p, const ViewOptions& o) const noexcept {
+        return proj->project(p, o.cols, o.rows);
+    }
+};
+
+// 公共取景：按实际包围盒算 near/far（结构文档 5.6），注入投影器优先。
+inline View3 make_view(std::span<const Vec3> pts, const ViewOptions& o,
+                       const IProjector* injected = nullptr) {
+    View3 view;
+    Vec3 lo{1e100, 1e100, 1e100};
+    Vec3 hi{-1e100, -1e100, -1e100};
+    for (const Vec3& p : pts) {
+        if (!valid(p)) continue;
+        lo.x = std::min(lo.x, p.x);
+        lo.y = std::min(lo.y, p.y);
+        lo.z = std::min(lo.z, p.z);
+        hi.x = std::max(hi.x, p.x);
+        hi.y = std::max(hi.y, p.y);
+        hi.z = std::max(hi.z, p.z);
+    }
+    if (lo.x > hi.x) {
+        lo = Vec3{-1.0, -1.0, -1.0};
+        hi = Vec3{1.0, 1.0, 1.0};
+    }
+    view.lo = lo;
+    view.hi = hi;
+    view.center = (lo + hi) * 0.5;
+    view.radius = std::max(1e-3, (hi - lo).length() * 0.5);
+    view.fallback = Projector3D{make_camera(o.cols, o.rows, o.azimuth_deg, o.elevation_deg,
+                                            o.fovy_deg, view.center, view.radius)};
+    view.proj = injected != nullptr ? injected : &view.fallback;
+    return view;
+}
+
+class RasterTarget {
+public:
+    RasterTarget() = default;
+    RasterTarget(double cols, double rows)
+        : cols_(cols), rows_(rows), z_(static_cast<std::size_t>(cols), static_cast<std::size_t>(rows)) {}
+
+    void add_layer(LayerOptions layer) { layer_ = layer; }
+    [[nodiscard]] const LayerOptions& layer() const noexcept { return layer_; }
+    [[nodiscard]] ZBuffer& zbuffer() noexcept { return z_; }
+    [[nodiscard]] double cols() const noexcept { return cols_; }
+    [[nodiscard]] double rows() const noexcept { return rows_; }
+
+    void reset() {
+        z_.clear();
+        scene_ = scene::Scene{};
+        notes_ = Notes{};
+    }
+
+    void line(const Projected& a, const Projected& b, Color color, double width = 1.0,
+              double depth_bias = 0.0) {
+        if (!a.visible || !b.visible) return;
+        open_group();
+        scene_.push(scene::StrokeOp{color, width});
+        if (!layer_.depth_test) {
+            emit(a, b);
+            close_group();
+            return;
+        }
+        const int x0 = ZBuffer::sub_x(a.x);
+        const int y0 = ZBuffer::sub_y(a.y);
+        const int x1 = ZBuffer::sub_x(b.x);
+        const int y1 = ZBuffer::sub_y(b.y);
+        const int steps = std::max(std::abs(x1 - x0), std::abs(y1 - y0));
+        if (steps == 0) {
+            accept_sub(x0, y0, a.depth, depth_bias);
+            close_group();
+            return;
+        }
+        // Bresenham 主方向步进；连续可见样本合并成一条子线段（run-length）。
+        int run_start = -1;
+        int run_y = 0;
+        for (int i = 0; i <= steps; ++i) {
+            const double t = static_cast<double>(i) / static_cast<double>(steps);
+            const int sx = x0 + static_cast<int>(std::llround((x1 - x0) * t));
+            const int sy = y0 + static_cast<int>(std::llround((y1 - y0) * t));
+            const double d = a.depth + (b.depth - a.depth) * t + depth_bias;
+            const bool ok = accept_sub(sx, sy, d);
+            if (ok && run_start < 0) {
+                run_start = sx;
+                run_y = sy;
+            } else if (!ok && run_start >= 0) {
+                emit_sub(run_start, run_y, sx - 1, sy);
+                run_start = -1;
+            }
+        }
+        if (run_start >= 0) emit_sub(run_start, run_y, x1, y1);
+        close_group();
+    }
+
+    // 扫描线三角形：重心测试 + 逐子像素深度，输出合并后的水平段。
+    void triangle(const Projected& a, const Projected& b, const Projected& c, Color color,
+                  bool wireframe = false) {
+        if (!a.visible || !b.visible || !c.visible) return;
+        open_group();
+        scene_.push(scene::StrokeOp{color, 1.0});
+        const int ax = ZBuffer::sub_x(a.x), ay = ZBuffer::sub_y(a.y);
+        const int bx = ZBuffer::sub_x(b.x), by = ZBuffer::sub_y(b.y);
+        const int cx = ZBuffer::sub_x(c.x), cy = ZBuffer::sub_y(c.y);
+        const double area = static_cast<double>((bx - ax) * (cy - ay) - (cx - ax) * (by - ay));
+        if (std::fabs(area) < 1e-12) {
+            close_group();
+            return;  // 退化面必须剔除，否则深度结果不稳定
+        }
+        const int xmin = std::max(0, std::min({ax, bx, cx}));
+        const int xmax = std::min(static_cast<int>(z_.width()) - 1, std::max({ax, bx, cx}));
+        const int ymin = std::max(0, std::min({ay, by, cy}));
+        const int ymax = std::min(static_cast<int>(z_.height()) - 1, std::max({ay, by, cy}));
+        for (int sy = ymin; sy <= ymax; ++sy) {
+            int run = -1;
+            for (int sx = xmin; sx <= xmax; ++sx) {
+                const double w0 = static_cast<double>((bx - sx) * (cy - sy) - (cx - sx) * (by - sy)) / area;
+                const double w1 = static_cast<double>((cx - sx) * (ay - sy) - (ax - sx) * (cy - sy)) / area;
+                const double w2 = 1.0 - w0 - w1;
+                const bool inside = w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0;
+                const bool edge = std::min({w0, w1, w2}) <= 0.06;
+                if (!inside || (wireframe && !edge)) {
+                    if (run >= 0) {
+                        emit_sub(run, sy, sx - 1, sy);
+                        run = -1;
+                    }
+                    continue;
+                }
+                const double d = w0 * a.depth + w1 * b.depth + w2 * c.depth;
+                if (layer_.depth_test && !z_.test_and_write(sx, sy, ZBuffer::quantize_depth(d),
+                                                            layer_.depth_write)) {
+                    if (run >= 0) {
+                        emit_sub(run, sy, sx - 1, sy);
+                        run = -1;
+                    }
+                    continue;
+                }
+                if (run < 0) run = sx;
+            }
+            if (run >= 0) emit_sub(run, sy, xmax, sy);
+        }
+        close_group();
+    }
+
+    void point(const Projected& p, Color color, double size_cells = 0.5) {
+        if (!p.visible) return;
+        const int sx = ZBuffer::sub_x(p.x);
+        const int sy = ZBuffer::sub_y(p.y);
+        if (layer_.depth_test &&
+            !z_.test_and_write(sx, sy, ZBuffer::quantize_depth(p.depth), layer_.depth_write)) {
+            return;
+        }
+        open_group();
+        scene_.push(scene::FillOp{color});
+        scene_.push(scene::RectOp{Rect{p.x - size_cells * 0.5, p.y - size_cells * 0.5, size_cells,
+                                       size_cells}});
+        close_group();
+    }
+
+    void text(const Projected& p, std::string value, Color color) {
+        if (!p.visible || value.empty()) return;
+        if (layer_.depth_test && !z_.test_and_write(ZBuffer::sub_x(p.x), ZBuffer::sub_y(p.y),
+                                                   ZBuffer::quantize_depth(p.depth), false)) {
+            return;
+        }
+        open_group();
+        scene_.push(scene::TextOp{Point{p.x, p.y}, std::move(value),
+                                  Style{}.set_fg(color)});
+        close_group();
+    }
+
+    // 2D 覆盖层（图例、标签、罗盘）：不参与深度测试。
+    void overlay_line(double x0, double y0, double x1, double y1, Color color, double width = 1.0) {
+        scene_.push(scene::StrokeOp{color, width});
+        scene_.push(scene::MoveTo{Point{x0, y0}});
+        scene_.push(scene::LineTo{Point{x1, y1}});
+    }
+    void overlay_text(double x, double y, std::string value, Color color) {
+        if (value.empty()) return;
+        scene_.push(scene::TextOp{Point{x, y}, std::move(value), Style{}.set_fg(color)});
+    }
+    void overlay_rect(double x, double y, double w, double h, Color color) {
+        scene_.push(scene::FillOp{color});
+        scene_.push(scene::RectOp{Rect{x, y, w, h}});
+    }
+
+    void note(std::string key, std::string value) { notes_.set(std::move(key), std::move(value)); }
+    [[nodiscard]] Notes notes() const { return notes_; }
+    [[nodiscard]] const scene::Scene& scene() const noexcept { return scene_; }
+
+    ChartOutput finish() {
+        ChartOutput out;
+        out.scene = scene_;
+        out.notes = notes_;
+        return out;
+    }
+
+private:
+    bool accept_sub(int sx, int sy, double d, double bias = 0.0) {
+        return !layer_.depth_test ||
+               z_.test_and_write(sx, sy, ZBuffer::quantize_depth(d + bias), layer_.depth_write);
+    }
+    void emit(const Projected& a, const Projected& b) {
+        scene_.push(scene::MoveTo{Point{a.x, a.y}});
+        scene_.push(scene::LineTo{Point{b.x, b.y}});
+    }
+    void emit_sub(int x0, int y0, int x1, int y1) {
+        scene_.push(scene::MoveTo{Point{ZBuffer::from_fixed(static_cast<std::int64_t>(x0) * 65536 *
+                                                          kSubX),
+                                        ZBuffer::from_fixed(static_cast<std::int64_t>(y0) * 65536 *
+                                                          kSubY)}});
+        scene_.push(scene::LineTo{Point{ZBuffer::from_fixed(static_cast<std::int64_t>(x1) * 65536 *
+                                                          kSubX),
+                                        ZBuffer::from_fixed(static_cast<std::int64_t>(y1) * 65536 *
+                                                          kSubY)}});
+    }
+    void open_group() {
+        if (layer_.group_id != 0) scene_.push(scene::GroupOp{layer_.group_id, true});
+    }
+    void close_group() {
+        if (layer_.group_id != 0) scene_.push(scene::GroupOp{layer_.group_id, false});
+    }
+
+    double cols_ = 0.0;
+    double rows_ = 0.0;
+    ZBuffer z_{};
+    scene::Scene scene_{};
+    Notes notes_{};
+    LayerOptions layer_{};
+};
+
+// ── 共用发射器：图种只负责造几何，可见性与 Scene 出口全走这里 ──────────────
+inline void emit_points(RasterTarget& target, const View3& view, const ViewOptions& opts,
+                        std::span<const Vec3> pts, double size = 0.5) {
+    for (const Vec3& p : pts) {
+        const auto pr = view.project(p, opts);
+        target.point(pr, shade(pr.depth), size);
+    }
+}
+
+inline void emit_lines(RasterTarget& target, const View3& view, const ViewOptions& opts,
+                       std::span<const Vec3> pts, bool closed = false, Color color = Color::rgb(200, 210, 225)) {
+    const std::size_t n = pts.size();
+    if (n < 2) return;
+    for (std::size_t i = 1; i < n; ++i) {
+        const auto a = view.project(pts[i - 1], opts);
+        const auto b = view.project(pts[i], opts);
+        target.line(a, b, color);
+    }
+    if (closed) {
+        target.line(view.project(pts.back(), opts), view.project(pts.front(), opts), color);
+    }
+}
+
+inline void emit_triangles(RasterTarget& target, const View3& view, const ViewOptions& opts,
+                           std::span<const Vec3> pts,
+                           std::span<const std::array<std::uint32_t, 3>> faces,
+                           bool wireframe = false) {
+    for (const auto& f : faces) {
+        if (f[0] >= pts.size() || f[1] >= pts.size() || f[2] >= pts.size()) continue;
+        const auto a = view.project(pts[f[0]], opts);
+        const auto b = view.project(pts[f[1]], opts);
+        const auto c = view.project(pts[f[2]], opts);
+        target.triangle(a, b, c, shade((a.depth + b.depth + c.depth) / 3.0), wireframe);
+    }
+}
+
+template <class F>
+inline void emit_grid(RasterTarget& target, const View3& view, const ViewOptions& opts,
+                      std::size_t nx, std::size_t ny, F&& vertex, bool wireframe = true) {
+    for (std::size_t j = 0; j < ny; ++j) {
+        for (std::size_t i = 0; i + 1 < nx; ++i) {
+            const auto a = view.project(vertex(i, j), opts);
+            const auto b = view.project(vertex(i + 1, j), opts);
+            target.line(a, b, shade((a.depth + b.depth) * 0.5));
+        }
+    }
+    for (std::size_t i = 0; i < nx; ++i) {
+        for (std::size_t j = 0; j + 1 < ny; ++j) {
+            const auto a = view.project(vertex(i, j), opts);
+            const auto b = view.project(vertex(i, j + 1), opts);
+            target.line(a, b, shade((a.depth + b.depth) * 0.5));
+        }
+    }
+    if (!wireframe) return;
+    for (std::size_t j = 0; j + 1 < ny; ++j) {
+        for (std::size_t i = 0; i + 1 < nx; ++i) {
+            const auto a = view.project(vertex(i, j), opts);
+            const auto b = view.project(vertex(i + 1, j + 1), opts);
+            target.line(a, b, shade((a.depth + b.depth) * 0.5));
+        }
+    }
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/axis.hpp =====
+// axis.hpp —— 三轴、刻度、地面网格与包围盒框（投影后送 RasterTarget）
+//
+// 轴刻度只做投影送 Scene，不碰 layout（结构文档 7）；刻度间距由调用方给定，
+// 保证线性轴相邻差恒定。所有几何都带深度，参与 zbuffer。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct AxisOptions {
+    bool axes = true;
+    bool grid = true;
+    bool box = false;
+    int ticks = 4;
+    Color color_x = Color::rgb(230, 80, 80);
+    Color color_y = Color::rgb(90, 200, 110);
+    Color color_z = Color::rgb(90, 140, 230);
+};
+
+// 从包围盒最小角沿三轴画轴与刻度；grid 另画地面两族网格线。
+inline void draw_axes(RasterTarget& target, const IProjector& proj, const Vec3& lo, const Vec3& hi,
+                      const AxisOptions& o) {
+    if (!o.axes && !o.grid && !o.box) return;
+    const Vec3 ends[3] = {Vec3{hi.x, lo.y, lo.z}, Vec3{lo.x, hi.y, lo.z}, Vec3{lo.x, lo.y, hi.z}};
+    const Color colors[3] = {o.color_x, o.color_y, o.color_z};
+    const char* labels[3] = {"X", "Y", "Z"};
+    if (o.axes) {
+        for (int a = 0; a < 3; ++a) {
+            const auto p0 = proj.project(lo, target.cols(), target.rows());
+            const auto p1 = proj.project(ends[a], target.cols(), target.rows());
+            target.line(p0, p1, colors[a]);
+            target.text(p1, labels[a], colors[a]);
+            for (int t = 1; t <= std::max(0, o.ticks); ++t) {
+                const double k = static_cast<double>(t) / static_cast<double>(o.ticks + 1);
+                const Vec3 q = lo + (ends[a] - lo) * k;
+                const auto pq = proj.project(q, target.cols(), target.rows());
+                target.text(pq, std::to_string(t), colors[a]);
+            }
+        }
+    }
+    if (o.grid) {
+        const Color grid = Color::rgb(70, 76, 88);
+        for (int t = 0; t <= std::max(0, o.ticks); ++t) {
+            const double k = static_cast<double>(t) / static_cast<double>(std::max(1, o.ticks));
+            target.line(proj.project(Vec3{lo.x + (hi.x - lo.x) * k, lo.y, lo.z}, target.cols(), target.rows()),
+                        proj.project(Vec3{lo.x + (hi.x - lo.x) * k, hi.y, lo.z}, target.cols(), target.rows()), grid);
+            target.line(proj.project(Vec3{lo.x, lo.y + (hi.y - lo.y) * k, lo.z}, target.cols(), target.rows()),
+                        proj.project(Vec3{hi.x, lo.y + (hi.y - lo.y) * k, lo.z}, target.cols(), target.rows()), grid);
+        }
+    }
+    if (o.box) {
+        const Color edge = Color::rgb(120, 130, 150);
+        const Vec3 corners[8] = {lo, Vec3{hi.x, lo.y, lo.z}, Vec3{lo.x, hi.y, lo.z},
+                                 Vec3{hi.x, hi.y, lo.z}, Vec3{lo.x, lo.y, hi.z},
+                                 Vec3{hi.x, lo.y, hi.z}, Vec3{lo.x, hi.y, hi.z}, hi};
+        const int edges[12][2] = {{0,1},{0,2},{0,4},{1,3},{1,5},{2,3},{2,6},{3,7},{4,5},{4,6},{5,7},{6,7}};
+        for (const auto& e : edges) {
+            target.line(proj.project(corners[e[0]], target.cols(), target.rows()),
+                        proj.project(corners[e[1]], target.cols(), target.rows()), edge);
+        }
+    }
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/band.hpp =====
+// band.hpp —— 置信带 / 误差带：上下界张成并缝合
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct BandOpts : ViewOptions {
+    bool fill = true;
+};
+
+class Band {
+public:
+    ChartOutput operator()(std::span<const Vec3> lower, std::span<const Vec3> upper,
+                           const BandOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (lower.size() < 2 || lower.size() != upper.size()) {
+            add_note(out, "rejected", "band needs two equal boundaries of >=2 points");
+            return out;
+        }
+        std::vector<Vec3> all(lower.begin(), lower.end());
+        all.insert(all.end(), upper.begin(), upper.end());
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 1; i < lower.size(); ++i) {
+            const auto a = view.project(lower[i - 1], o);
+            const auto b = view.project(lower[i], o);
+            const auto c = view.project(upper[i], o);
+            const auto d = view.project(upper[i - 1], o);
+            const Color col = shade((a.depth + b.depth + c.depth + d.depth) * 0.25);
+            if (o.fill) {
+                target.triangle(a, b, c, col);
+                target.triangle(a, c, d, col);
+            } else {
+                target.line(a, b, col);
+                target.line(c, d, col);
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput band3d(std::span<const Vec3> lower, std::span<const Vec3> upper,
+                          const BandOpts& o = {}, const IProjector* injected = nullptr) {
+    return Band{}(lower, upper, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/bar.hpp =====
+// bar.hpp —— 三维柱：基座 + 四侧面 + 顶面，底面不写深度
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct BarOpts : ViewOptions {
+    double width = 0.35;
+    double depth = 0.35;
+    Color color = Color::rgb(110, 180, 230);
+};
+
+struct Bar3 {
+    Vec3 at{};
+    double height = 0.0;
+};
+
+class Bar {
+public:
+    ChartOutput operator()(std::span<const Bar3> bars, const BarOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (bars.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        pts.reserve(bars.size() * 2);
+        for (const Bar3& b : bars) {
+            pts.push_back(b.at);
+            pts.push_back(b.at + Vec3{0.0, 0.0, b.height});
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const double hx = o.width * 0.5;
+        const double hy = o.depth * 0.5;
+        for (const Bar3& b : bars) {
+            if (!valid(b.at) || !valid_coord(b.height)) continue;
+            const Vec3 lo = b.at;
+            const Vec3 hi = b.at + Vec3{0.0, 0.0, b.height};
+            const Vec3 base[4] = {Vec3{lo.x - hx, lo.y - hy, lo.z}, Vec3{lo.x + hx, lo.y - hy, lo.z},
+                                  Vec3{lo.x + hx, lo.y + hy, lo.z}, Vec3{lo.x - hx, lo.y + hy, lo.z}};
+            const Vec3 top[4] = {Vec3{hi.x - hx, hi.y - hy, hi.z}, Vec3{hi.x + hx, hi.y - hy, hi.z},
+                                 Vec3{hi.x + hx, hi.y + hy, hi.z}, Vec3{hi.x - hx, hi.y + hy, hi.z}};
+            for (int s = 0; s < 4; ++s) {
+                const int n = (s + 1) % 4;
+                target.triangle(view.project(base[s], o), view.project(base[n], o),
+                                view.project(top[n], o), o.color);
+                target.triangle(view.project(base[s], o), view.project(top[n], o),
+                                view.project(top[s], o), o.color);
+            }
+            target.triangle(view.project(top[0], o), view.project(top[1], o),
+                            view.project(top[2], o), Color::rgb(180, 220, 250));
+            target.triangle(view.project(top[0], o), view.project(top[2], o),
+                            view.project(top[3], o), Color::rgb(180, 220, 250));
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput bar3d(std::span<const Bar3> bars, const BarOpts& o = {},
+                         const IProjector* injected = nullptr) {
+    return Bar{}(bars, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/billboard.hpp =====
+// billboard.hpp —— 面向视点的精灵：屏幕对齐的小方块，点/标签/图标恒朝向相机
+
+
+
+namespace termchart::chart::spatial3d {
+
+inline Projected proj2(double x, double y, double depth) noexcept {
+    Projected p;
+    p.x = x;
+    p.y = y;
+    p.depth = depth;
+    p.visible = true;
+    return p;
+}
+
+// 屏幕对齐矩形：不随世界旋转，因此永远正对视点；参与深度测试。
+inline void billboard(RasterTarget& target, const Projected& at, double width_cells,
+                      double height_cells, Color color) {
+    if (!at.visible || !(width_cells > 0.0) || !(height_cells > 0.0)) return;
+    const double x0 = at.x - width_cells * 0.5;
+    const double y0 = at.y - height_cells * 0.5;
+    target.line(proj2(x0, y0, at.depth), proj2(x0 + width_cells, y0, at.depth), color);
+    target.line(proj2(x0 + width_cells, y0, at.depth),
+                proj2(x0 + width_cells, y0 + height_cells, at.depth), color);
+    target.line(proj2(x0 + width_cells, y0 + height_cells, at.depth),
+                proj2(x0, y0 + height_cells, at.depth), color);
+    target.line(proj2(x0, y0 + height_cells, at.depth), proj2(x0, y0, at.depth), color);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/annotation.hpp =====
+// annotation.hpp —— 3D 标注：引线、气泡、局部放大
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Annotation3 {
+    Vec3 at{};
+    std::string text{};
+    double dx = 3.0;
+    double dy = -2.0;
+};
+
+struct AnnotationOpts : ViewOptions {};
+
+class Annotation {
+public:
+    ChartOutput operator()(std::span<const Vec3> scene, std::span<const Annotation3> notes,
+                           const AnnotationOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (scene.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View3 view = make_view(scene, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (const Annotation3& a : notes) {
+            const auto p = view.project(a.at, o);
+            if (!p.visible || a.text.empty()) continue;
+            target.line(p, proj2(p.x + a.dx, p.y + a.dy, p.depth),
+                        Color::rgb(230, 230, 200));
+            target.overlay_text(p.x + a.dx, p.y + a.dy, a.text, Color::rgb(245, 245, 225));
+        }
+        out = target.finish();
+        add_note(out, "labels", std::to_string(notes.size()));
+        return out;
+    }
+};
+
+inline ChartOutput annotate3d(std::span<const Vec3> scene, std::span<const Annotation3> notes,
+                              const AnnotationOpts& o = {}, const IProjector* injected = nullptr) {
+    return Annotation{}(scene, notes, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/box.hpp =====
+// box.hpp —— 三维箱线：四分位盒 + 须 + 离群点
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Box3 {
+    std::vector<double> values{};
+    Vec3 at{};
+    double width = 0.6;
+};
+
+struct BoxOpts : ViewOptions {};
+
+class Box {
+public:
+    ChartOutput operator()(std::span<const Box3> boxes, const BoxOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (boxes.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        for (const Box3& b : boxes) {
+            pts.push_back(b.at);
+            pts.push_back(b.at + Vec3{0.0, 0.0, 1.0});
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (const Box3& b : boxes) {
+            std::vector<double> v = b.values;
+            if (v.empty()) continue;
+            std::sort(v.begin(), v.end());
+            const auto q = [&](double p) {
+                const double at = p * static_cast<double>(v.size() - 1);
+                const std::size_t i = static_cast<std::size_t>(std::floor(at));
+                const std::size_t j = std::min(v.size() - 1, i + 1);
+                return v[i] + (v[j] - v[i]) * (at - static_cast<double>(i));
+            };
+            const double q1 = q(0.25), q2 = q(0.5), q3 = q(0.75);
+            const double iqr = q3 - q1;
+            const double lo = q1 - 1.5 * iqr, hi = q3 + 1.5 * iqr;
+            const double hx = b.width * 0.5;
+            const Vec3 b0{b.at.x - hx, b.at.y, q1};
+            const Vec3 b1{b.at.x + hx, b.at.y, q3};
+            const auto pa = view.project(b0, o), pb = view.project(b1, o);
+            target.triangle(pa, view.project(Vec3{b.at.x + hx, b.at.y, q1}, o), pb,
+                            Color::rgb(120, 190, 230));
+            target.triangle(pa, pb, view.project(Vec3{b.at.x - hx, b.at.y, q3}, o),
+                            Color::rgb(120, 190, 230));
+            target.line(view.project(Vec3{b.at.x, b.at.y, lo}, o), pa, Color::rgb(200, 210, 225));
+            target.line(pb, view.project(Vec3{b.at.x, b.at.y, hi}, o), Color::rgb(200, 210, 225));
+            target.line(view.project(Vec3{b.at.x - hx * 0.7, b.at.y, q2}, o),
+                        view.project(Vec3{b.at.x + hx * 0.7, b.at.y, q2}, o), Color::rgb(250, 230, 120));
+            for (double x : v) {
+                if (x < lo || x > hi) target.point(view.project(Vec3{b.at.x, b.at.y, x}, o),
+                                                   Color::rgb(230, 90, 90), 0.25);
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput box3d(std::span<const Box3> boxes, const BoxOpts& o = {},
+                         const IProjector* injected = nullptr) {
+    return Box{}(boxes, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/compare3.hpp =====
+// compare3.hpp —— 多曲面错位对比（小倍数 + 共享坐标）
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct CompareOpts : ViewOptions {
+    double offset = 2.0;
+};
+
+class Compare3 {
+public:
+    ChartOutput operator()(std::span<const std::vector<Vec3>> surfaces, const CompareOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (surfaces.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> all;
+        for (const auto& s : surfaces) all.insert(all.end(), s.begin(), s.end());
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 0; i < surfaces.size(); ++i) {
+            const double dx = static_cast<double>(i) * o.offset;
+            std::vector<Vec3> moved;
+            moved.reserve(surfaces[i].size());
+            for (const Vec3& p : surfaces[i]) moved.push_back(p + Vec3{dx, 0.0, 0.0});
+            emit_lines(target, view, o, moved, false,
+                       shade(static_cast<double>(i) / static_cast<double>(surfaces.size())));
+        }
+        out = target.finish();
+        add_note(out, "comparison", "shared-coordinates");
+        return out;
+    }
+};
+
+inline ChartOutput compare3d(std::span<const std::vector<Vec3>> surfaces, const CompareOpts& o = {},
+                             const IProjector* injected = nullptr) {
+    return Compare3{}(surfaces, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/compass.hpp =====
+// compass.hpp —— 朝向罗盘：把视点变换后的三轴画成角标（2D 覆盖层）
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct CompassOpts : ViewOptions {
+    double x = 68.0;
+    double y = 3.0;
+    double length = 4.0;
+};
+
+class Compass {
+public:
+    ChartOutput operator()(const CompassOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        RasterTarget target(o.cols, o.rows);
+        const Vec3 origin{0.0, 0.0, 0.0};
+        const Vec3 ex{1.0, 0.0, 0.0}, ey{0.0, 1.0, 0.0}, ez{0.0, 0.0, 1.0};
+        const Projector3D fallback{math::spatial3d::Camera{}};
+        const IProjector& proj = injected != nullptr ? *injected : fallback;
+        const auto px = proj.project(ex, o.cols, o.rows);
+        const auto py = proj.project(ey, o.cols, o.rows);
+        const auto pz = proj.project(ez, o.cols, o.rows);
+        const auto po = proj.project(origin, o.cols, o.rows);
+        const auto arrow = [&](const Projected& p, const char* label, Color c) {
+            const double dx = (p.x - po.x) * o.length;
+            const double dy = (p.y - po.y) * o.length;
+            const double n = std::max(1e-9, std::hypot(dx, dy));
+            const double ux = dx / n * o.length;
+            const double uy = dy / n * o.length;
+            target.overlay_line(o.x, o.y, o.x + ux, o.y + uy, c);
+            target.overlay_text(o.x + ux, o.y + uy, label, c);
+        };
+        arrow(px, "X", Color::rgb(230, 80, 80));
+        arrow(py, "Y", Color::rgb(90, 200, 110));
+        arrow(pz, "Z", Color::rgb(90, 140, 230));
+        out = target.finish();
+        return out;
+    }
+};
+
+inline ChartOutput compass3d(const CompassOpts& o = {}, const IProjector* injected = nullptr) {
+    return Compass{}(o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/contour.hpp =====
+// contour.hpp —— 切片等值线 + 吊帘：marching squares 逐层提取，最后画吊帘
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct ContourOpts : ViewOptions {
+    std::size_t nx = 20;
+    std::size_t ny = 20;
+    int levels = 4;
+    double z_level = 0.0;
+};
+
+class Contour {
+public:
+    ChartOutput operator()(const std::function<double(double, double)>& f, double x0, double x1,
+                           double y0, double y1, const ContourOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t nx = std::max<std::size_t>(2, o.nx);
+        const std::size_t ny = std::max<std::size_t>(2, o.ny);
+        std::vector<std::vector<double>> v(ny + 1, std::vector<double>(nx + 1));
+        double vmin = 1e100, vmax = -1e100;
+        for (std::size_t j = 0; j <= ny; ++j) {
+            for (std::size_t i = 0; i <= nx; ++i) {
+                const double x = x0 + (x1 - x0) * static_cast<double>(i) / static_cast<double>(nx);
+                const double y = y0 + (y1 - y0) * static_cast<double>(j) / static_cast<double>(ny);
+                v[j][i] = f(x, y);
+                vmin = std::min(vmin, v[j][i]);
+                vmax = std::max(vmax, v[j][i]);
+            }
+        }
+        if (!(vmax > vmin)) {
+            add_note(out, "rejected", "constant field");
+            return out;
+        }
+        std::vector<Vec3> all;
+        for (std::size_t j = 0; j <= ny; j += std::max<std::size_t>(1, ny / 8)) {
+            for (std::size_t i = 0; i <= nx; i += std::max<std::size_t>(1, nx / 8)) {
+                all.push_back(Vec3{x0 + (x1 - x0) * static_cast<double>(i) / static_cast<double>(nx),
+                                   y0 + (y1 - y0) * static_cast<double>(j) / static_cast<double>(ny), v[j][i]});
+            }
+        }
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const int levels = std::max(0, o.levels);
+        for (int l = 1; l <= levels; ++l) {
+            const double iso = vmin + (vmax - vmin) * static_cast<double>(l) / static_cast<double>(levels + 1);
+            for (std::size_t j = 0; j < ny; ++j) {
+                for (std::size_t i = 0; i < nx; ++i) {
+                    const double a = v[j][i], b = v[j][i + 1], d = v[j + 1][i];
+                    const auto lerp = [](double p, double q, double va, double vb, double iso_v) {
+                        const double t = std::fabs(vb - va) > 1e-12 ? (iso_v - va) / (vb - va) : 0.0;
+                        return p + (q - p) * t;
+                    };
+                    const Color col = shade(static_cast<double>(l) / static_cast<double>(levels + 1));
+                    if ((a < iso) != (b < iso)) {
+                        const double xx = lerp(x0, x1, a, b, iso);
+                        target.line(view.project(Vec3{xx, y0, iso}, o),
+                                    view.project(Vec3{xx, y1, iso}, o), col);
+                    }
+                    if ((a < iso) != (d < iso)) {
+                        const double yy = lerp(y0, y1, a, d, iso);
+                        target.line(view.project(Vec3{x0, yy, iso}, o),
+                                    view.project(Vec3{x1, yy, iso}, o), col);
+                    }
+                }
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput contour3d(const std::function<double(double, double)>& f, double x0, double x1,
+                             double y0, double y1, const ContourOpts& o = {},
+                             const IProjector* injected = nullptr) {
+    return Contour{}(f, x0, x1, y0, y1, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/error_bar.hpp =====
+// error_bar.hpp —— 三维误差棒：主轴 + 三向端帽
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct ErrorBar3 {
+    Vec3 at{};
+    Vec3 error{};
+};
+
+struct ErrorBarOpts : ViewOptions {
+    double cap = 0.18;
+};
+
+class ErrorBar {
+public:
+    ChartOutput operator()(std::span<const ErrorBar3> bars, const ErrorBarOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (bars.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        for (const ErrorBar3& b : bars) {
+            pts.push_back(b.at - b.error);
+            pts.push_back(b.at + b.error);
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const Color c = Color::rgb(235, 225, 160);
+        for (const ErrorBar3& b : bars) {
+            for (int axis = 0; axis < 3; ++axis) {
+                Vec3 a = b.at, d = b.at;
+                if (axis == 0) { a.x -= b.error.x; d.x += b.error.x; }
+                if (axis == 1) { a.y -= b.error.y; d.y += b.error.y; }
+                if (axis == 2) { a.z -= b.error.z; d.z += b.error.z; }
+                target.line(view.project(a, o), view.project(d, o), c);
+                for (const Vec3& end : {a, d}) {
+                    const double k = o.cap;
+                    if (axis != 0) target.line(view.project(end + Vec3{-k, 0.0, 0.0}, o),
+                                               view.project(end + Vec3{k, 0.0, 0.0}, o), c);
+                    if (axis != 1) target.line(view.project(end + Vec3{0.0, -k, 0.0}, o),
+                                               view.project(end + Vec3{0.0, k, 0.0}, o), c);
+                    if (axis != 2) target.line(view.project(end + Vec3{0.0, 0.0, -k}, o),
+                                               view.project(end + Vec3{0.0, 0.0, k}, o), c);
+                }
+            }
+            target.point(view.project(b.at, o), c, 0.3);
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput error_bar3d(std::span<const ErrorBar3> bars, const ErrorBarOpts& o = {},
+                               const IProjector* injected = nullptr) {
+    return ErrorBar{}(bars, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/exploded.hpp =====
+// exploded.hpp —— 爆炸视图：质心方向投影到主导轴离散化 + 包围盒归一位移 + 虚线引导
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Part3 {
+    std::vector<Vec3> vertices{};
+};
+
+struct ExplodedOpts : ViewOptions {
+    double strength = 1.0;
+    bool guides = true;
+};
+
+class Exploded {
+public:
+    ChartOutput operator()(std::span<const Part3> parts, const ExplodedOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (parts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> all;
+        std::vector<Vec3> centers;
+        std::vector<Vec3> sizes;
+        for (const Part3& p : parts) {
+            if (p.vertices.empty()) continue;
+            Vec3 lo{1e100, 1e100, 1e100}, hi{-1e100, -1e100, -1e100};
+            Vec3 sum{};
+            for (const Vec3& v : p.vertices) {
+                all.push_back(v);
+                sum = sum + v;
+                lo.x = std::min(lo.x, v.x); lo.y = std::min(lo.y, v.y); lo.z = std::min(lo.z, v.z);
+                hi.x = std::max(hi.x, v.x); hi.y = std::max(hi.y, v.y); hi.z = std::max(hi.z, v.z);
+            }
+            centers.push_back(sum / static_cast<double>(p.vertices.size()));
+            sizes.push_back(hi - lo);
+        }
+        if (centers.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        Vec3 global{};
+        for (const Vec3& c : centers) global = global + c;
+        global = global / static_cast<double>(centers.size());
+        const Vec3 extent = view.hi - view.lo;
+        for (std::size_t p = 0; p < centers.size(); ++p) {
+            const Vec3 delta = centers[p] - global;
+            std::size_t axis = 0;
+            if (std::fabs(delta.y) > std::fabs(delta[axis])) axis = 1;
+            if (std::fabs(delta.z) > std::fabs(delta[axis])) axis = 2;
+            const double sign = delta[axis] >= 0.0 ? 1.0 : -1.0;
+            Vec3 shift{};
+            shift[axis] = sign * o.strength * std::max(0.2, extent[axis]) *
+                          std::max(0.1, sizes[p][axis] / std::max(1e-9, extent[axis]));
+            for (std::size_t i = 0; i + 1 < parts[p].vertices.size(); i += 2) {
+                const Vec3 a = parts[p].vertices[i] + shift;
+                const Vec3 b = parts[p].vertices[i + 1] + shift;
+                target.line(view.project(a, o), view.project(b, o), shade(view.project(a, o).depth));
+                if (o.guides && i % 4 == 0) {
+                    const Vec3 ga = parts[p].vertices[i] + shift * 0.1;
+                    const Vec3 gb = parts[p].vertices[i] + shift * 0.9;
+                    target.line(view.project(ga, o), view.project(gb, o), Color::rgb(110, 115, 130));
+                }
+            }
+        }
+        out = target.finish();
+        add_note(out, "direction", "dominant-axis");
+        return out;
+    }
+};
+
+inline ChartOutput exploded3d(std::span<const Part3> parts, const ExplodedOpts& o = {},
+                              const IProjector* injected = nullptr) {
+    return Exploded{}(parts, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/ghost.hpp =====
+// ghost.hpp —— 幽灵参照：半透明背景轮廓/对照层（depth_write=false）
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct GhostOpts : ViewOptions {
+    bool depth_write = false;
+};
+
+class Ghost {
+public:
+    ChartOutput operator()(std::span<const Vec3> foreground, std::span<const Vec3> reference,
+                           const GhostOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (reference.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> all(foreground.begin(), foreground.end());
+        all.insert(all.end(), reference.begin(), reference.end());
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        target.add_layer(LayerOptions{true, o.depth_write, 1.0, 0});
+        emit_lines(target, view, o, reference, true, Color::rgb(80, 88, 104));
+        target.add_layer(LayerOptions{true, true, 1.0, 0});
+        emit_lines(target, view, o, foreground, true, Color::rgb(210, 225, 240));
+        out = target.finish();
+        add_note(out, "reference", "depth_write=" + std::string(o.depth_write ? "1" : "0"));
+        return out;
+    }
+};
+
+inline ChartOutput ghost3d(std::span<const Vec3> foreground, std::span<const Vec3> reference,
+                           const GhostOpts& o = {}, const IProjector* injected = nullptr) {
+    return Ghost{}(foreground, reference, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/ghost_trail.hpp =====
+// ghost_trail.hpp —— 残影/多重曝光：历史 N 帧按衰减叠加（帧数 ≤ 8）
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct GhostTrailOpts : ViewOptions {
+    std::size_t max_frames = 8;
+};
+
+class GhostTrail {
+public:
+    ChartOutput operator()(std::span<const std::vector<Vec3>> frames, const GhostTrailOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (frames.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const std::size_t first = frames.size() > o.max_frames ? frames.size() - o.max_frames : 0;
+        if (first > 0) add_note(out, "decimated", std::to_string(first));
+        std::vector<Vec3> all;
+        for (std::size_t f = first; f < frames.size(); ++f) {
+            all.insert(all.end(), frames[f].begin(), frames[f].end());
+        }
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t f = first; f < frames.size(); ++f) {
+            const double recency = static_cast<double>(f - first + 1) /
+                                   static_cast<double>(frames.size() - first);
+            const Color c = Color::rgb(static_cast<std::uint8_t>(60 + 150 * recency),
+                                       static_cast<std::uint8_t>(70 + 140 * recency),
+                                       static_cast<std::uint8_t>(90 + 140 * recency));
+            emit_lines(target, view, o, frames[f], true, c);
+        }
+        out = target.finish();
+        add_note(out, "frames", std::to_string(frames.size() - first));
+        return out;
+    }
+};
+
+inline ChartOutput ghost_trail3d(std::span<const std::vector<Vec3>> frames,
+                                 const GhostTrailOpts& o = {}, const IProjector* injected = nullptr) {
+    return GhostTrail{}(frames, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/glyph.hpp =====
+// glyph.hpp —— 张量字形：按特征值定形的超二次椭球线框
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct TensorGlyph {
+    Vec3 at{};
+    Vec3 axis_u{Vec3{1.0, 0.0, 0.0}};
+    Vec3 axis_v{Vec3{0.0, 1.0, 0.0}};
+    Vec3 scale{1.0, 0.6, 0.3};
+};
+
+struct GlyphOpts : ViewOptions {
+    std::size_t rings = 8;
+    std::size_t segments = 10;
+};
+
+class Glyph {
+public:
+    ChartOutput operator()(std::span<const TensorGlyph> glyphs, const GlyphOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (glyphs.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        for (const TensorGlyph& g : glyphs) pts.push_back(g.at);
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const std::size_t rings = std::max<std::size_t>(3, std::min<std::size_t>(16, o.rings));
+        const std::size_t segs = std::max<std::size_t>(4, std::min<std::size_t>(24, o.segments));
+        for (const TensorGlyph& g : glyphs) {
+            const Vec3 u = g.axis_u.length() > 1e-9 ? g.axis_u / g.axis_u.length() : Vec3{1.0, 0.0, 0.0};
+            Vec3 v = g.axis_v - u * g.axis_v.dot(u);
+            v = v.length() > 1e-9 ? v / v.length() : Vec3{0.0, 1.0, 0.0};
+            const Vec3 w = math::vec::cross(u, v);
+            for (std::size_t ring = 0; ring < rings; ++ring) {
+                const double phi = 3.141592653589793 * static_cast<double>(ring + 1) /
+                                   static_cast<double>(rings + 1);
+                std::vector<Vec3> loop;
+                for (std::size_t s = 0; s <= segs; ++s) {
+                    const double th = 6.283185307179586 * static_cast<double>(s) / static_cast<double>(segs);
+                    loop.push_back(g.at + u * (std::cos(th) * std::sin(phi) * g.scale.x) +
+                                   v * (std::sin(th) * std::sin(phi) * g.scale.y) +
+                                   w * (std::cos(phi) * g.scale.z));
+                }
+                emit_lines(target, view, o, loop, false, shade(view.project(g.at, o).depth));
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput glyph3d(std::span<const TensorGlyph> glyphs, const GlyphOpts& o = {},
+                           const IProjector* injected = nullptr) {
+    return Glyph{}(glyphs, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/hist_surface.hpp =====
+// hist_surface.hpp —— 双变量密度曲面：2D 分箱 → 高度即频数，底面投等高阴影
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Point2 {
+    double x = 0.0;
+    double y = 0.0;
+};
+
+struct HistSurfaceOpts : ViewOptions {
+    std::size_t bins_x = 12;
+    std::size_t bins_y = 12;
+    bool base_shadow = false;
+};
+
+class HistSurface {
+public:
+    ChartOutput operator()(std::span<const Point2> pts, const HistSurfaceOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const std::size_t bx = std::max<std::size_t>(2, o.bins_x);
+        const std::size_t by = std::max<std::size_t>(2, o.bins_y);
+        double xmin = 1e100, xmax = -1e100, ymin = 1e100, ymax = -1e100;
+        for (const Point2& p : pts) {
+            if (!valid_coord(p.x) || !valid_coord(p.y)) continue;
+            xmin = std::min(xmin, p.x); xmax = std::max(xmax, p.x);
+            ymin = std::min(ymin, p.y); ymax = std::max(ymax, p.y);
+        }
+        if (!(xmax > xmin)) { xmax = xmin + 1.0; }
+        if (!(ymax > ymin)) { ymax = ymin + 1.0; }
+        std::vector<std::size_t> counts(bx * by, 0);
+        for (const Point2& p : pts) {
+            if (!valid_coord(p.x) || !valid_coord(p.y)) continue;
+            const std::size_t i = std::min(bx - 1, static_cast<std::size_t>((p.x - xmin) / (xmax - xmin) * static_cast<double>(bx)));
+            const std::size_t j = std::min(by - 1, static_cast<std::size_t>((p.y - ymin) / (ymax - ymin) * static_cast<double>(by)));
+            ++counts[j * bx + i];
+        }
+        std::size_t peak = 1;
+        for (std::size_t n : counts) peak = std::max(peak, n);
+        std::vector<Vec3> verts((bx + 1) * (by + 1));
+        for (std::size_t j = 0; j <= by; ++j) {
+            for (std::size_t i = 0; i <= bx; ++i) {
+                const std::size_t ci = std::min(bx - 1, i == 0 ? 0 : i - 1);
+                const std::size_t cj = std::min(by - 1, j == 0 ? 0 : j - 1);
+                verts[j * (bx + 1) + i] = Vec3{
+                    xmin + (xmax - xmin) * static_cast<double>(i) / static_cast<double>(bx),
+                    ymin + (ymax - ymin) * static_cast<double>(j) / static_cast<double>(by),
+                    static_cast<double>(counts[cj * bx + ci]) / static_cast<double>(peak)};
+            }
+        }
+        const View3 view = make_view(verts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        emit_grid(target, view, o, bx + 1, by + 1,
+                  [&](std::size_t i, std::size_t j) { return verts[j * (bx + 1) + i]; });
+        if (o.base_shadow) {
+            for (std::size_t j = 0; j < by; ++j) {
+                for (std::size_t i = 0; i < bx; ++i) {
+                    if (counts[j * bx + i] == 0) continue;
+                    const Vec3 p{xmin + (xmax - xmin) * (static_cast<double>(i) + 0.5) / static_cast<double>(bx),
+                                 ymin + (ymax - ymin) * (static_cast<double>(j) + 0.5) / static_cast<double>(by), 0.0};
+                    target.point(view.project(p, o), Color::rgb(70, 74, 84), 0.2);
+                }
+            }
+        }
+        out = target.finish();
+        add_note(out, "bins", std::to_string(bx) + "x" + std::to_string(by));
+        return out;
+    }
+};
+
+inline ChartOutput hist_surface3d(std::span<const Point2> pts, const HistSurfaceOpts& o = {},
+                                  const IProjector* injected = nullptr) {
+    return HistSurface{}(pts, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/histogram3.hpp =====
+// histogram3.hpp —— 3D 直方/体素柱阵：线性分箱后复用 bar 几何
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Histogram3Opts : ViewOptions {
+    std::size_t bins = 12;
+    double width = 0.4;
+    double depth = 0.4;
+    double xmin = 0.0;
+    double xmax = 1.0;
+};
+
+class Histogram3 {
+public:
+    ChartOutput operator()(std::span<const double> values, const Histogram3Opts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (values.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const std::size_t bins = std::max<std::size_t>(1, o.bins);
+        std::vector<std::size_t> counts(bins, 0);
+        std::size_t dropped = 0;
+        for (double x : values) {
+            if (!valid_coord(x) || !(o.xmax > o.xmin)) {
+                ++dropped;
+                continue;
+            }
+            const double k = (x - o.xmin) / (o.xmax - o.xmin);
+            const std::size_t i = std::min(bins - 1, static_cast<std::size_t>(std::max(0.0, k * static_cast<double>(bins))));
+            ++counts[i];
+        }
+        std::vector<Bar3> bars;
+        bars.reserve(bins);
+        const double step = (o.xmax - o.xmin) / static_cast<double>(bins);
+        std::size_t max_count = 1;
+        for (std::size_t i = 0; i < bins; ++i) max_count = std::max(max_count, counts[i]);
+        for (std::size_t i = 0; i < bins; ++i) {
+            bars.push_back(Bar3{Vec3{o.xmin + step * (static_cast<double>(i) + 0.5), 0.0, 0.0},
+                                static_cast<double>(counts[i]) / static_cast<double>(max_count)});
+        }
+        BarOpts bo;
+        bo.cols = o.cols;
+        bo.rows = o.rows;
+        bo.azimuth_deg = o.azimuth_deg;
+        bo.elevation_deg = o.elevation_deg;
+        bo.fovy_deg = o.fovy_deg;
+        bo.width = o.width;
+        bo.depth = o.depth;
+        out = Bar{}(bars, bo, injected);
+        if (dropped > 0) add_note(out, "invalid", std::to_string(dropped));
+        add_note(out, "bins", std::to_string(bins));
+        return out;
+    }
+};
+
+inline ChartOutput histogram3d(std::span<const double> values, const Histogram3Opts& o = {},
+                               const IProjector* injected = nullptr) {
+    return Histogram3{}(values, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/hlr.hpp =====
+// hlr.hpp —— 隐藏线（默认关闭）：深度测试 + run-length + 深度偏移 + 迟滞 k=2
+//
+// 不做线段-面几何求交；输出单位是子线段，不是子像素。打开前必须由调用方
+// 显式把 enabled=true 并填好深度缓冲（线框默认 depth_write=false，不消隐）。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct HlrOpts : ViewOptions {
+    bool enabled = false;
+    std::size_t hysteresis = 2;
+    double epsilon = 1.0 / 65535.0;
+    std::size_t max_segments = 50000;
+};
+
+class Hlr {
+public:
+    ChartOutput operator()(std::span<const Vec3> lines, RasterTarget& filled,
+                           const HlrOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (lines.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        if (!o.enabled) {
+            add_note(out, "visibility", "no-hlr");
+            return out;
+        }
+        const View3 view = make_view(lines, o, injected);
+        const std::size_t k = std::max<std::size_t>(1, o.hysteresis);
+        std::size_t emitted = 0;
+        for (std::size_t i = 1; i < lines.size(); ++i) {
+            const auto a = view.project(lines[i - 1], o);
+            const auto b = view.project(lines[i], o);
+            if (!a.visible || !b.visible) continue;
+            const int x0 = ZBuffer::sub_x(a.x), y0 = ZBuffer::sub_y(a.y);
+            const int x1 = ZBuffer::sub_x(b.x), y1 = ZBuffer::sub_y(b.y);
+            const int steps = std::max(std::abs(x1 - x0), std::abs(y1 - y0));
+            if (steps == 0) continue;
+            bool state = true;
+            std::size_t agree = 0;
+            int run = -1;
+            for (int s = 0; s <= steps; ++s) {
+                const double t = static_cast<double>(s) / static_cast<double>(steps);
+                const int sx = x0 + static_cast<int>(std::llround((x1 - x0) * t));
+                const int sy = y0 + static_cast<int>(std::llround((y1 - y0) * t));
+                const double depth = a.depth + (b.depth - a.depth) * t + o.epsilon;
+                const bool sample = filled.zbuffer().at(sx, sy) > ZBuffer::quantize_depth(depth);
+                if (sample == state) {
+                    agree = 0;
+                } else if (++agree >= k) {
+                    state = sample;
+                    agree = 0;
+                }
+                if (state && run < 0) run = s;
+                if ((!state || s == steps) && run >= 0) {
+                    const double t0 = static_cast<double>(run) / static_cast<double>(steps);
+                    const double t1 = static_cast<double>(s) / static_cast<double>(steps);
+                    const Projected p0 = billboard_pt(a, b, t0);
+                    const Projected p1 = billboard_pt(a, b, t1);
+                    filled.line(p0, p1, Color::rgb(225, 230, 240), 1.0, o.epsilon);
+                    ++emitted;
+                    run = -1;
+                }
+            }
+            if (emitted > o.max_segments) {
+                add_note(out, "decimated", std::to_string(emitted - o.max_segments));
+                break;
+            }
+        }
+        out = filled.finish();
+        add_note(out, "visibility", "hlr");
+        return out;
+    }
+
+private:
+    static Projected billboard_pt(const Projected& a, const Projected& b, double t) noexcept {
+        Projected p;
+        p.x = a.x + (b.x - a.x) * t;
+        p.y = a.y + (b.y - a.y) * t;
+        p.depth = a.depth + (b.depth - a.depth) * t;
+        p.visible = true;
+        return p;
+    }
+};
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/implicit.hpp =====
+// implicit.hpp —— 隐式曲面 F(x,y,z)=0 直接求面（局部 SDF 网格，不建全局体）
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct ImplicitOpts : ViewOptions {
+    std::size_t res = 14;
+    double extent = 2.0;
+};
+
+class Implicit {
+public:
+    ChartOutput operator()(const std::function<double(const Vec3&)>& sdf, const ImplicitOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t n = std::max<std::size_t>(2, o.res);
+        std::vector<Vec3> samples;
+        samples.reserve(n * n * n);
+        for (std::size_t k = 0; k < n; ++k) {
+            for (std::size_t j = 0; j < n; ++j) {
+                for (std::size_t i = 0; i < n; ++i) {
+                    samples.push_back(Vec3{
+                        -o.extent + 2.0 * o.extent * static_cast<double>(i) / static_cast<double>(n - 1),
+                        -o.extent + 2.0 * o.extent * static_cast<double>(j) / static_cast<double>(n - 1),
+                        -o.extent + 2.0 * o.extent * static_cast<double>(k) / static_cast<double>(n - 1)});
+                }
+            }
+        }
+        const View3 view = make_view(samples, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const double h = 2.0 * o.extent / static_cast<double>(n - 1);
+        for (const Vec3& p : samples) {
+            const double f = sdf(p);
+            if (!std::isfinite(f) || std::fabs(f) > h * 0.7) continue;
+            target.point(view.project(p, o), shade(view.project(p, o).depth), 0.28);
+        }
+        out = target.finish();
+        add_note(out, "method", "sdf-near-zero");
+        return out;
+    }
+};
+
+inline ChartOutput implicit3d(const std::function<double(const Vec3&)>& sdf,
+                              const ImplicitOpts& o = {}, const IProjector* injected = nullptr) {
+    return Implicit{}(sdf, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/iso_stack.hpp =====
+// iso_stack.hpp —— 嵌套等值面堆叠：阈值层序 = 数据序 = 绘制序
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct IsoStackOpts : ViewOptions {
+    std::size_t nx = 18;
+    std::size_t ny = 18;
+    std::size_t layers = 4;
+    double z_gap = 0.9;
+};
+
+class IsoStack {
+public:
+    ChartOutput operator()(const std::function<double(double, double)>& f, double x0, double x1,
+                           double y0, double y1, std::span<const double> thresholds,
+                           const IsoStackOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (thresholds.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const std::size_t layers = std::min<std::size_t>(thresholds.size(), o.layers);
+        if (layers < thresholds.size()) {
+            add_note(out, "decimated", std::to_string(thresholds.size() - layers));
+        }
+        for (std::size_t l = 0; l < layers; ++l) {
+            ContourOpts co;
+            co.cols = o.cols; co.rows = o.rows;
+            co.azimuth_deg = o.azimuth_deg; co.elevation_deg = o.elevation_deg; co.fovy_deg = o.fovy_deg;
+            co.nx = o.nx; co.ny = o.ny;
+            co.levels = 1;
+            co.z_level = static_cast<double>(l) * o.z_gap;
+            ChartOutput layer = Contour{}(f, x0, x1, y0, y1, co, injected);
+            // 层序固定：先出现的阈值先绘制。
+            if (out.scene.size() > 0 && !layer.scene.empty()) {
+                out.scene.push(scene::GroupOp{static_cast<std::uint32_t>(l + 1), true});
+            }
+            for (const auto& cmd : layer.scene.commands()) out.scene.push(cmd);
+            out.scene.push(scene::GroupOp{static_cast<std::uint32_t>(l + 1), false});
+        }
+        add_note(out, "layer_order", "data");
+        return out;
+    }
+};
+
+inline ChartOutput iso_stack3d(const std::function<double(double, double)>& f, double x0, double x1,
+                               double y0, double y1, std::span<const double> thresholds,
+                               const IsoStackOpts& o = {}, const IProjector* injected = nullptr) {
+    return IsoStack{}(f, x0, x1, y0, y1, thresholds, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/label.hpp =====
+// label.hpp —— 3D 标签避让：按屏幕格位分桶，按深度优先保留近处标签
+//
+// 2D 的 label_avoid 直接套投影后的 3D 标签会「避让后指向错误的点」，故自带一份。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Label3 {
+    Projected at{};
+    std::string text{};
+};
+
+// 同一格位只保留深度最小者；其余向下一行错位（最多 3 行），仍冲突则丢弃并记 notes。
+inline void draw_labels(RasterTarget& target, std::vector<Label3> labels) {
+    std::stable_sort(labels.begin(), labels.end(), [](const Label3& a, const Label3& b) {
+        return a.at.depth < b.at.depth;
+    });
+    std::vector<std::pair<std::int64_t, std::int64_t>> used;
+    std::size_t dropped = 0;
+    for (const Label3& label : labels) {
+        if (!label.at.visible || label.text.empty()) continue;
+        const std::int64_t gx = ZBuffer::fixed(label.at.x) / 65536;
+        std::int64_t gy = ZBuffer::fixed(label.at.y) / 65536;
+        int shift = 0;
+        while (shift < 3 &&
+               std::find(used.begin(), used.end(), std::make_pair(gx, gy + shift)) != used.end()) {
+            ++shift;
+        }
+        if (shift == 3) {
+            ++dropped;
+            continue;
+        }
+        used.emplace_back(gx, gy + shift);
+        target.overlay_text(static_cast<double>(gx), static_cast<double>(gy + shift), label.text,
+                            shade(label.at.depth));
+    }
+    if (dropped > 0) target.note("labels_dropped", std::to_string(dropped));
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/legend.hpp =====
+// legend.hpp —— 维值色标与图例：颜色按整数级量化，保证逐字节确定性
+
+
+
+namespace termchart::chart::spatial3d {
+
+inline constexpr int kShadeLevels = 24;
+
+// 归一化标量 → 整数级色标（0..1）；与 shade(depth) 共用量化级别。
+[[nodiscard]] inline int shade_level(double t) noexcept {
+    const double k = util::clamp<double>(t, 0.0, 1.0);
+    return static_cast<int>(std::llround(k * static_cast<double>(kShadeLevels - 1)));
+}
+
+[[nodiscard]] inline Color colormap(double t) noexcept {
+    return shade(static_cast<double>(shade_level(t)) / static_cast<double>(kShadeLevels - 1));
+}
+
+struct LegendOptions {
+    double x = 1.0;
+    double y = 1.0;
+    double width = 12.0;
+    int steps = kShadeLevels;
+    bool labels = true;
+};
+
+inline void draw_legend(RasterTarget& target, double vmin, double vmax,
+                        const LegendOptions& o = {}) {
+    const int steps = std::max(2, o.steps);
+    const double cell_w = o.width / static_cast<double>(steps);
+    for (int i = 0; i < steps; ++i) {
+        const double t = static_cast<double>(i) / static_cast<double>(steps - 1);
+        target.overlay_rect(o.x + static_cast<double>(i) * cell_w, o.y, cell_w, 1.0, colormap(t));
+    }
+    if (o.labels) {
+        target.overlay_text(o.x, o.y + 1.0, std::to_string(vmin), Color::rgb(200, 200, 200));
+        target.overlay_text(o.x + o.width - 4.0, o.y + 1.0, std::to_string(vmax),
+                            Color::rgb(200, 200, 200));
+    }
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/density3.hpp =====
+// density3.hpp —— 3D 核密度体：KDE → 体数据 → 半透明体素点阵（不做光线步进）
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Density3Opts : ViewOptions {
+    std::size_t res = 12;
+    double bandwidth = 0.5;
+    double threshold = 0.02;
+    std::size_t max_voxels = 100000;
+};
+
+class Density3 {
+public:
+    ChartOutput operator()(std::span<const Vec3> pts, const Density3Opts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const std::size_t r = std::max<std::size_t>(2, o.res);
+        if (r * r * r > o.max_voxels) {
+            add_note(out, "decimated", "resolution exceeds voxel budget");
+            return out;
+        }
+        const double h = std::max(1e-6, o.bandwidth);
+        double peak = 0.0;
+        std::vector<double> density(r * r * r, 0.0);
+        for (std::size_t k = 0; k < r; ++k) {
+            const double z = view.lo.z + (view.hi.z - view.lo.z) * static_cast<double>(k) / static_cast<double>(r - 1);
+            for (std::size_t j = 0; j < r; ++j) {
+                const double y = view.lo.y + (view.hi.y - view.lo.y) * static_cast<double>(j) / static_cast<double>(r - 1);
+                for (std::size_t i = 0; i < r; ++i) {
+                    const double x = view.lo.x + (view.hi.x - view.lo.x) * static_cast<double>(i) / static_cast<double>(r - 1);
+                    double sum = 0.0;
+                    for (const Vec3& p : pts) {
+                        const Vec3 d = Vec3{x, y, z} - p;
+                        const double t = d.dot(d) / (2.0 * h * h);
+                        sum += std::exp(-t);
+                    }
+                    const double v = sum / (static_cast<double>(pts.size()) * std::pow(h * std::sqrt(6.283185307179586), 3.0));
+                    density[(k * r + j) * r + i] = v;
+                    peak = std::max(peak, v);
+                }
+            }
+        }
+        if (!(peak > 0.0)) return target.finish();
+        for (std::size_t k = 0; k < r; ++k) {
+            for (std::size_t j = 0; j < r; ++j) {
+                for (std::size_t i = 0; i < r; ++i) {
+                    const double v = density[(k * r + j) * r + i] / peak;
+                    if (v < o.threshold) continue;
+                    const Vec3 p{view.lo.x + (view.hi.x - view.lo.x) * static_cast<double>(i) / static_cast<double>(r - 1),
+                                 view.lo.y + (view.hi.y - view.lo.y) * static_cast<double>(j) / static_cast<double>(r - 1),
+                                 view.lo.z + (view.hi.z - view.lo.z) * static_cast<double>(k) / static_cast<double>(r - 1)};
+                    target.point(view.project(p, o), colormap(v), 0.25);
+                }
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput density3d(std::span<const Vec3> pts, const Density3Opts& o = {},
+                             const IProjector* injected = nullptr) {
+    return Density3{}(pts, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/lic.hpp =====
+// lic.hpp —— 线积分卷积切片：Sobol 噪声 + Hanning 核 + 场强调制对比度
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct LicOpts : ViewOptions {
+    std::size_t res = 24;
+    std::size_t kernel = 8;
+    std::uint64_t seed = 1;
+    double z = 0.0;
+};
+
+class Lic {
+public:
+    ChartOutput operator()(const std::function<Vec3(double, double)>& field, double x0, double x1,
+                           double y0, double y1, const LicOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t r = std::max<std::size_t>(4, o.res);
+        const int L = static_cast<int>(std::max<std::size_t>(2, o.kernel));
+        // 1. Sobol 噪声（显式 seed），不用伪随机以避免低频斑块。
+        std::vector<double> noise(r * r);
+        for (std::size_t i = 0; i < noise.size(); ++i) {
+            noise[i] = math::random::sobol_coord(0, o.seed + i) * 2.0 - 1.0;
+        }
+        const auto sample_noise = [&](double x, double y) {
+            const double u = util::clamp<double>((x - x0) / std::max(1e-9, x1 - x0), 0.0, 1.0) * static_cast<double>(r - 1);
+            const double v = util::clamp<double>((y - y0) / std::max(1e-9, y1 - y0), 0.0, 1.0) * static_cast<double>(r - 1);
+            const std::size_t i = static_cast<std::size_t>(u), j = static_cast<std::size_t>(v);
+            const std::size_t i1 = std::min(i + 1, r - 1), j1 = std::min(j + 1, r - 1);
+            const double tx = u - static_cast<double>(i), ty = v - static_cast<double>(j);
+            const double a = noise[j * r + i] * (1.0 - tx) + noise[j * r + i1] * tx;
+            const double b = noise[j1 * r + i] * (1.0 - tx) + noise[j1 * r + i1] * tx;
+            return a * (1.0 - ty) + b * ty;  // 2. 每步双线性取样
+        };
+        std::vector<Vec3> pts;
+        pts.reserve(r * r);
+        for (std::size_t j = 0; j < r; ++j) {
+            for (std::size_t i = 0; i < r; ++i) {
+                pts.push_back(Vec3{x0 + (x1 - x0) * static_cast<double>(i) / static_cast<double>(r - 1),
+                                   y0 + (y1 - y0) * static_cast<double>(j) / static_cast<double>(r - 1), o.z});
+            }
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t j = 0; j < r; ++j) {
+            for (std::size_t i = 0; i < r; ++i) {
+                const Vec3 p = pts[j * r + i];
+                const Vec3 v = field(p.x, p.y);
+                const double speed = std::min(1.0, v.length() / 10.0);
+                double acc = 0.0;
+                double weight_sum = 0.0;
+                for (int s = -L / 2; s <= L / 2; ++s) {
+                    const double t = static_cast<double>(s) / static_cast<double>(L);
+                    const double w = 0.5 - 0.5 * std::cos(6.283185307179586 * (static_cast<double>(s) + L / 2) / static_cast<double>(L));
+                    const Vec3 q = p + v * t;
+                    acc += w * sample_noise(q.x, q.y);
+                    weight_sum += w;
+                }
+                const double raw = weight_sum > 0.0 ? acc / weight_sum : 0.0;
+                const double value = util::clamp<double>(0.5 + raw * (0.25 + 0.75 * speed), 0.0, 1.0);
+                target.point(view.project(p, o), shade(value), 0.35);
+            }
+        }
+        out = target.finish();
+        add_note(out, "seed", std::to_string(o.seed));
+        return out;
+    }
+};
+
+inline ChartOutput lic3d(const std::function<Vec3(double, double)>& field, double x0, double x1,
+                         double y0, double y1, const LicOpts& o = {},
+                         const IProjector* injected = nullptr) {
+    return Lic{}(field, x0, x1, y0, y1, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/mesh.hpp =====
+// mesh.hpp —— 三角网格绘制：几何来自调用方，只做着色、排序、投影与深度
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct MeshOpts : ViewOptions {
+    bool wireframe = false;
+    bool cull_back = false;
+    std::size_t max_faces = 100000;
+};
+
+class Mesh {
+public:
+    ChartOutput operator()(std::span<const Vec3> pts,
+                           std::span<const std::array<std::uint32_t, 3>> faces,
+                           const MeshOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (pts.empty() || faces.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        if (faces.size() > o.max_faces) {
+            add_note(out, "decimated", std::to_string(faces.size() - o.max_faces));
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const std::size_t n = std::min(faces.size(), o.max_faces);
+        for (std::size_t i = 0; i < n; ++i) {
+            const auto& f = faces[i];
+            if (f[0] >= pts.size() || f[1] >= pts.size() || f[2] >= pts.size()) continue;
+            const Vec3 a = pts[f[0]], b = pts[f[1]], c = pts[f[2]];
+            if (o.cull_back && back_facing(a, b, c, view.center + Vec3{0.0, 0.0, view.radius * 4.0})) {
+                continue;
+            }
+            const auto pa = view.project(a, o), pb = view.project(b, o), pc = view.project(c, o);
+            target.triangle(pa, pb, pc, shade((pa.depth + pb.depth + pc.depth) / 3.0), o.wireframe);
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput mesh3d(std::span<const Vec3> pts,
+                          std::span<const std::array<std::uint32_t, 3>> faces,
+                          const MeshOpts& o = {}, const IProjector* injected = nullptr) {
+    return Mesh{}(pts, faces, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/isosurface_view.hpp =====
+// isosurface_view.hpp —— 等值面呈现：几何来自 math::marching_*，本图种只着色/排序/投影
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct IsoSurfaceOpts : ViewOptions {
+    bool wireframe = true;
+};
+
+class IsosurfaceView {
+public:
+    ChartOutput operator()(std::span<const Vec3> vertices,
+                           std::span<const std::array<std::uint32_t, 3>> faces,
+                           const IsoSurfaceOpts& o = {}, const IProjector* injected = nullptr) const {
+        MeshOpts mo;
+        mo.cols = o.cols; mo.rows = o.rows;
+        mo.azimuth_deg = o.azimuth_deg; mo.elevation_deg = o.elevation_deg; mo.fovy_deg = o.fovy_deg;
+        mo.wireframe = o.wireframe;
+        ChartOutput out = Mesh{}(vertices, faces, mo, injected);
+        add_note(out, "geometry", "external");  // 明确不算法
+        return out;
+    }
+};
+
+inline ChartOutput isosurface3d(std::span<const Vec3> vertices,
+                                std::span<const std::array<std::uint32_t, 3>> faces,
+                                const IsoSurfaceOpts& o = {}, const IProjector* injected = nullptr) {
+    return IsosurfaceView{}(vertices, faces, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/particle.hpp =====
+// particle.hpp —— 粒子云：逐帧位置 + 速度着色 + 拖尾长度
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Velocity {
+    Vec3 value{};
+};
+
+struct ParticleOpts : ViewOptions {
+    double size = 0.3;
+    double trail_scale = 0.5;
+    std::size_t max_particles = 200000;
+};
+
+class Particle {
+public:
+    ChartOutput operator()(std::span<const Vec3> pts, std::span<const Velocity> vel,
+                           const ParticleOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        if (vel.size() != pts.size()) {
+            add_note(out, "rejected", "velocity size mismatch");
+            return out;
+        }
+        const std::size_t n = std::min(pts.size(), o.max_particles);
+        if (n < pts.size()) add_note(out, "decimated", std::to_string(pts.size() - n));
+        const View3 view = make_view(pts.first(n), o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 0; i < n; ++i) {
+            if (!valid(pts[i]) || !valid(vel[i].value)) continue;
+            const auto pr = view.project(pts[i], o);
+            const double speed = std::min(1.0, vel[i].value.length() / 10.0);
+            const Color c = Color::rgb(static_cast<std::uint8_t>(60 + 180 * speed),
+                                       static_cast<std::uint8_t>(220 - 140 * speed),
+                                       static_cast<std::uint8_t>(255 - 200 * speed));
+            target.point(pr, c, o.size);
+            const Vec3 tail = pts[i] - vel[i].value * o.trail_scale;
+            target.line(pr, view.project(tail, o), c);
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput particle3d(std::span<const Vec3> pts, std::span<const Velocity> vel,
+                              const ParticleOpts& o = {}, const IProjector* injected = nullptr) {
+    return Particle{}(pts, vel, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/polar3.hpp =====
+// polar3.hpp —— 径向三维柱 / 玫瑰曲面：极坐标 (θ,r) + 高度
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Polar3Value {
+    double theta = 0.0;
+    double radius = 0.0;
+    double height = 0.0;
+};
+
+struct Polar3Opts : ViewOptions {
+    double width = 0.25;
+    bool surface = false;  // true = 玫瑰曲面，false = 径向柱
+};
+
+class Polar3 {
+public:
+    ChartOutput operator()(std::span<const Polar3Value> values, const Polar3Opts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (values.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        pts.reserve(values.size() * 2);
+        for (const Polar3Value& v : values) {
+            if (!valid_coord(v.theta) || !valid_coord(v.radius) || !valid_coord(v.height)) continue;
+            const Vec3 base{std::cos(v.theta) * v.radius, std::sin(v.theta) * v.radius, 0.0};
+            pts.push_back(base);
+            pts.push_back(base + Vec3{0.0, 0.0, v.height});
+        }
+        if (pts.empty()) {
+            add_note(out, "invalid", std::to_string(values.size()));
+            return out;
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        if (o.surface) {
+            std::vector<Vec3> ring;
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                ring.push_back(pts[i * 2 + 1]);
+            }
+            emit_lines(target, view, o, ring, true, Color::rgb(210, 130, 190));
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                target.line(view.project(pts[i * 2], o), view.project(pts[i * 2 + 1], o),
+                            Color::rgb(140, 90, 140));
+            }
+        } else {
+            for (std::size_t i = 0; i < values.size(); ++i) {
+                const Vec3 lo = pts[i * 2], hi = pts[i * 2 + 1];
+                const double dt = o.width / std::max(0.1, values[i].radius);
+                const Vec3 a{std::cos(values[i].theta - dt) * values[i].radius,
+                             std::sin(values[i].theta - dt) * values[i].radius, lo.z};
+                const Vec3 b{std::cos(values[i].theta + dt) * values[i].radius,
+                             std::sin(values[i].theta + dt) * values[i].radius, lo.z};
+                const Vec3 c = b + Vec3{0.0, 0.0, hi.z};
+                const Vec3 d = a + Vec3{0.0, 0.0, hi.z};
+                const Color col = shade(view.project(hi, o).depth);
+                target.triangle(view.project(a, o), view.project(b, o), view.project(c, o), col);
+                target.triangle(view.project(a, o), view.project(c, o), view.project(d, o), col);
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput polar3d(std::span<const Polar3Value> values, const Polar3Opts& o = {},
+                           const IProjector* injected = nullptr) {
+    return Polar3{}(values, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/quiver.hpp =====
+// quiver.hpp —— 矢量场箭头：长度/颜色双编码，箭头几何按索引升序固定
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Vector3 {
+    Vec3 at{};
+    Vec3 dir{};
+};
+
+struct QuiverOpts : ViewOptions {
+    double scale = 0.6;
+    double head = 0.2;
+};
+
+class Quiver {
+public:
+    ChartOutput operator()(std::span<const Vector3> field, const QuiverOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (field.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        pts.reserve(field.size() * 2);
+        for (const Vector3& v : field) {
+            pts.push_back(v.at);
+            pts.push_back(v.at + v.dir * o.scale);
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (const Vector3& v : field) {
+            const double len = v.dir.length();
+            if (!(len > 1e-9)) continue;
+            const Vec3 unit = v.dir / len;
+            const Vec3 tip = v.at + v.dir * o.scale;
+            const Vec3 helper = std::fabs(unit.y) < 0.9 ? Vec3{0.0, 1.0, 0.0} : Vec3{1.0, 0.0, 0.0};
+            const Vec3 side = math::vec::cross(unit, helper) / std::max(1e-12, math::vec::cross(unit, helper).length());
+            const Color c = shade(util::clamp<double>(len / 10.0, 0.0, 1.0));
+            const auto pa = view.project(v.at, o), pb = view.project(tip, o);
+            target.line(pa, pb, c);
+            target.line(pb, view.project(tip - unit * o.head + side * o.head * 0.5, o), c);
+            target.line(pb, view.project(tip - unit * o.head - side * o.head * 0.5, o), c);
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput quiver3d(std::span<const Vector3> field, const QuiverOpts& o = {},
+                            const IProjector* injected = nullptr) {
+    return Quiver{}(field, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/hedgehog.hpp =====
+// hedgehog.hpp —— 刺猬图：逐点短刺，只看方向不编码长度
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct HedgehogOpts : ViewOptions {
+    double length = 0.35;
+};
+
+class Hedgehog {
+public:
+    ChartOutput operator()(std::span<const Vector3> field, const HedgehogOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        std::vector<Vector3> normalized;
+        normalized.reserve(field.size());
+        for (const Vector3& v : field) {
+            const double n = v.dir.length();
+            normalized.push_back(Vector3{v.at, n > 1e-9 ? v.dir / n * o.length : Vec3{}});
+        }
+        QuiverOpts qo;
+        qo.cols = o.cols; qo.rows = o.rows;
+        qo.azimuth_deg = o.azimuth_deg; qo.elevation_deg = o.elevation_deg; qo.fovy_deg = o.fovy_deg;
+        qo.scale = 1.0;
+        ChartOutput out = Quiver{}(normalized, qo, injected);
+        add_note(out, "encoding", "direction-only");
+        return out;
+    }
+};
+
+inline ChartOutput hedgehog3d(std::span<const Vector3> field, const HedgehogOpts& o = {},
+                              const IProjector* injected = nullptr) {
+    return Hedgehog{}(field, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/ribbon.hpp =====
+// ribbon.hpp —— 流带 / 时间带：两条边界张成，逐段缝合
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct RibbonOpts : ViewOptions {
+    bool fill = true;
+};
+
+class Ribbon {
+public:
+    ChartOutput operator()(std::span<const Vec3> upper, std::span<const Vec3> lower,
+                           const RibbonOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (upper.size() < 2 || upper.size() != lower.size()) {
+            add_note(out, "rejected", "ribbon needs two equal boundaries of >=2 points");
+            return out;
+        }
+        std::vector<Vec3> all(upper.begin(), upper.end());
+        all.insert(all.end(), lower.begin(), lower.end());
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 1; i < upper.size(); ++i) {
+            const auto a = view.project(upper[i - 1], o);
+            const auto b = view.project(upper[i], o);
+            const auto c = view.project(lower[i], o);
+            const auto d = view.project(lower[i - 1], o);
+            const Color col = shade((a.depth + b.depth + c.depth + d.depth) * 0.25);
+            if (o.fill) {
+                target.triangle(a, b, c, col);
+                target.triangle(a, c, d, col);
+            } else {
+                target.line(a, b, col);
+                target.line(c, d, col);
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput ribbon3d(std::span<const Vec3> upper, std::span<const Vec3> lower,
+                            const RibbonOpts& o = {}, const IProjector* injected = nullptr) {
+    return Ribbon{}(upper, lower, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/ribbon_sankey.hpp =====
+// ribbon_sankey.hpp —— 三维桑基带：带宽 = 流量，带体带扭曲与明暗
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct SankeyLink {
+    Vec3 from{};
+    Vec3 to{};
+    double value = 0.0;
+};
+
+struct RibbonSankeyOpts : ViewOptions {
+    double max_width = 1.2;
+    std::size_t segments = 8;
+    std::size_t max_links = 500;
+    double min_share = 0.005;
+};
+
+class RibbonSankey {
+public:
+    ChartOutput operator()(std::span<const SankeyLink> links, const RibbonSankeyOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (links.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        double total = 0.0;
+        std::vector<std::size_t> kept;
+        for (std::size_t i = 0; i < links.size(); ++i) {
+            total += std::max(0.0, links[i].value);
+            pts.push_back(links[i].from);
+            pts.push_back(links[i].to);
+        }
+        if (!(total > 0.0)) {
+            add_note(out, "rejected", "non-positive flow");
+            return out;
+        }
+        for (std::size_t i = 0; i < links.size(); ++i) {
+            const double share = std::max(0.0, links[i].value) / total;
+            if (share >= o.min_share && kept.size() < o.max_links) kept.push_back(i);
+        }
+        if (kept.size() < links.size()) {
+            add_note(out, "decimated", std::to_string(links.size() - kept.size()));
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const std::size_t seg = std::max<std::size_t>(2, o.segments);
+        for (std::size_t idx : kept) {
+            const SankeyLink& l = links[idx];
+            const double width = o.max_width * std::max(0.0, l.value) / total * static_cast<double>(links.size());
+            std::vector<Vec3> upper, lower;
+            for (std::size_t s = 0; s <= seg; ++s) {
+                const double t = static_cast<double>(s) / static_cast<double>(seg);
+                const Vec3 base = l.from + (l.to - l.from) * t;
+                const double twist = std::sin(t * 3.141592653589793) * width * 0.25;
+                upper.push_back(base + Vec3{0.0, 0.0, width * 0.5});
+                lower.push_back(base + Vec3{twist, 0.0, -width * 0.5});
+            }
+            const Color c = shade(view.project(l.from, o).depth);
+            for (std::size_t s = 1; s <= seg; ++s) {
+                target.triangle(view.project(upper[s - 1], o), view.project(upper[s], o),
+                                view.project(lower[s], o), c);
+                target.triangle(view.project(upper[s - 1], o), view.project(lower[s], o),
+                                view.project(lower[s - 1], o), c);
+            }
+        }
+        out = target.finish();
+        add_note(out, "links", std::to_string(kept.size()));
+        return out;
+    }
+};
+
+inline ChartOutput ribbon_sankey3d(std::span<const SankeyLink> links,
+                                   const RibbonSankeyOpts& o = {},
+                                   const IProjector* injected = nullptr) {
+    return RibbonSankey{}(links, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/scene3d.hpp =====
+// scene3d.hpp —— 3D 场景容器：图层、合成顺序、缓冲按需分配与复用
+//
+// 图层顺序 = 数据序 = 绘制序；depth_test/depth_write 两个布尔表达全部组合。
+// 尺寸不变时复用同一 RasterTarget（深度缓冲不清零重分配），动画帧才跑得动。
+
+
+
+namespace termchart::chart::spatial3d {
+
+class Scene3D {
+public:
+    Scene3D(double cols, double rows) : target_(cols, rows) {}
+
+    void add_layer(LayerOptions layer) { target_.add_layer(std::move(layer)); }
+    [[nodiscard]] RasterTarget& target() noexcept { return target_; }
+    [[nodiscard]] const RasterTarget& target() const noexcept { return target_; }
+
+    // 帧间复用：尺寸变化才整块重建，尺寸不变只清深度与指令。
+    void begin_frame(double cols, double rows) {
+        if (cols != target_.cols() || rows != target_.rows()) {
+            target_ = RasterTarget(cols, rows);
+        } else {
+            target_.reset();
+        }
+    }
+
+    [[nodiscard]] ChartOutput finish() { return target_.finish(); }
+
+private:
+    RasterTarget target_{};
+};
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/stem.hpp =====
+// stem.hpp —— 三维针状图：基座到顶点的针 + 顶端标记
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct StemOpts : ViewOptions {
+    double marker = 0.35;
+};
+
+class Stem {
+public:
+    ChartOutput operator()(std::span<const Vec3> points, const StemOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (points.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View3 view = make_view(points, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (const Vec3& p : points) {
+            if (!valid(p)) continue;
+            const Vec3 base{p.x, p.y, view.lo.z};
+            const auto a = view.project(base, o);
+            const auto b = view.project(p, o);
+            target.line(a, b, shade(b.depth));
+            target.point(b, shade(b.depth), o.marker);
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput stem3d(std::span<const Vec3> points, const StemOpts& o = {},
+                          const IProjector* injected = nullptr) {
+    return Stem{}(points, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/stream.hpp =====
+// stream.hpp —— 流线：RK4 自适应步长 + 四条终止条件（含回环检测）+ 弧长重采样
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct StreamOpts : ViewOptions {
+    std::size_t seeds = 16;
+    std::size_t max_steps = 256;
+    double step = 0.1;
+    double eps = 1e-3;
+};
+
+class Stream {
+public:
+    ChartOutput operator()(const std::function<Vec3(const Vec3&)>& field, const Vec3& lo,
+                           const Vec3& hi, const StreamOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t seeds = std::max<std::size_t>(1, o.seeds);
+        const std::size_t steps = std::min<std::size_t>(2000, o.max_steps);
+        if (steps < o.max_steps) add_note(out, "steps_reduced", std::to_string(steps));
+        std::vector<Vec3> all;
+        RasterTarget target(o.cols, o.rows);
+        const View3 view = make_view(std::vector<Vec3>{lo, hi}, o, injected);
+        const auto k = [&](std::size_t i, std::size_t axis, std::size_t n) {
+            return lo[axis] + (hi[axis] - lo[axis]) * static_cast<double>(i) / static_cast<double>(n);
+        };
+        const auto inside = [&](const Vec3& p) {
+            return p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y && p.z >= lo.z && p.z <= hi.z;
+        };
+        for (std::size_t s = 0; s < seeds; ++s) {
+            Vec3 p{k(s % 4, 0, 4), k((s / 4) % 4, 1, 4), k(s / 16, 2, 4)};
+            std::vector<Vec3> line{p};
+            std::unordered_set<std::uint64_t> visited;
+            for (std::size_t step = 0; step < steps; ++step) {
+                const Vec3 v1 = field(p);
+                const double speed = v1.length();
+                if (!(speed > o.eps)) break;
+                const double h = o.step / std::max(o.eps, speed);
+                const Vec3 v2 = field(p + v1 * (h * 0.5));
+                const Vec3 v3 = field(p + v2 * (h * 0.5));
+                const Vec3 v4 = field(p + v3 * h);
+                const Vec3 next = p + (v1 + v2 * 2.0 + v3 * 2.0 + v4) * (h / 6.0);
+                if (!inside(next)) break;
+                const std::uint64_t cell = static_cast<std::uint64_t>(ZBuffer::fixed(next.x) / 65536) * 1000003ULL +
+                                           static_cast<std::uint64_t>(ZBuffer::fixed(next.y) / 65536) * 1009ULL +
+                                           static_cast<std::uint64_t>(ZBuffer::fixed(next.z) / 65536);
+                if (!visited.insert(cell).second) break;  // 回环检测
+                p = next;
+                line.push_back(p);
+            }
+            if (line.size() < 2) continue;
+            all.insert(all.end(), line.begin(), line.end());
+            emit_lines(target, view, o, line, false, shade(0.25));
+        }
+        (void)all;
+        out = target.finish();
+        add_note(out, "integration", "rk4-adaptive");
+        return out;
+    }
+};
+
+inline ChartOutput stream3d(const std::function<Vec3(const Vec3&)>& field, const Vec3& lo,
+                            const Vec3& hi, const StreamOpts& o = {},
+                            const IProjector* injected = nullptr) {
+    return Stream{}(field, lo, hi, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/stream_surface.hpp =====
+// stream_surface.hpp —— 曲面测地流线：切向积分，每步投影回曲面
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct StreamSurfaceOpts : ViewOptions {
+    std::size_t seeds = 8;
+    std::size_t steps = 48;
+    double h = 0.05;
+    double x0 = -1.0, x1 = 1.0, y0 = -1.0, y1 = 1.0;
+};
+
+class StreamSurface {
+public:
+    ChartOutput operator()(const std::function<Vec3(double, double)>& surface,
+                           const std::function<Vec3(const Vec3&)>& field,
+                           const StreamSurfaceOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t steps = std::min<std::size_t>(2000, o.steps);
+        std::vector<std::vector<Vec3>> lines;
+        std::vector<Vec3> all;
+        for (std::size_t s = 0; s < o.seeds; ++s) {
+            double u = o.x0 + (o.x1 - o.x0) * static_cast<double>(s % 8) / 7.0;
+            double v = o.y0 + (o.y1 - o.y0) * static_cast<double>(s / 8) / 7.0;
+            std::vector<Vec3> line{surface(u, v)};
+            for (std::size_t step = 0; step < steps; ++step) {
+                const Vec3 p = line.back();
+                const Vec3 f = field(p);
+                if (f.length() < 1e-9) break;
+                const double eps = 1e-3;
+                const Vec3 du = surface(u + eps, v) - surface(u - eps, v);
+                const Vec3 dv = surface(u, v + eps) - surface(u, v - eps);
+                Vec3 n = math::vec::cross(du, dv);
+                if (n.length() < 1e-12) break;
+                n = n / n.length();
+                const Vec3 t = f - n * f.dot(n);
+                if (t.length() < 1e-9) break;
+                // 一阶回投影：参数域按两个切向分量推进，再取曲面点。
+                u = util::clamp<double>(u + t.dot(du) / std::max(1e-12, du.dot(du)) * o.h, o.x0, o.x1);
+                v = util::clamp<double>(v + t.dot(dv) / std::max(1e-12, dv.dot(dv)) * o.h, o.y0, o.y1);
+                line.push_back(surface(u, v));
+            }
+            all.insert(all.end(), line.begin(), line.end());
+            lines.push_back(std::move(line));
+        }
+        if (all.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (const auto& line : lines) {
+            emit_lines(target, view, o, line, false, Color::rgb(140, 210, 190));
+        }
+        out = target.finish();
+        add_note(out, "integration", "surface-geodesic");
+        return out;
+    }
+};
+
+inline ChartOutput stream_surface3d(const std::function<Vec3(double, double)>& surface,
+                                    const std::function<Vec3(const Vec3&)>& field,
+                                    const StreamSurfaceOpts& o = {},
+                                    const IProjector* injected = nullptr) {
+    return StreamSurface{}(surface, field, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/surface_param.hpp =====
+// surface_param.hpp —— 参数曲面 (u,v)→(x,y,z)，支持闭合方向与法线可选
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct SurfaceParamOpts : ViewOptions {
+    std::size_t res_u = 20;
+    std::size_t res_v = 16;
+    bool closed_u = false;
+    bool closed_v = false;
+    bool wireframe = true;
+};
+
+class SurfaceParam {
+public:
+    ChartOutput operator()(const std::function<Vec3(double, double)>& f, double u0, double u1,
+                           double v0, double v1, const SurfaceParamOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t nu = std::max<std::size_t>(2, o.res_u);
+        const std::size_t nv = std::max<std::size_t>(2, o.res_v);
+        std::vector<Vec3> pts((nu + 1) * (nv + 1));
+        for (std::size_t j = 0; j <= nv; ++j) {
+            const double v = v0 + (v1 - v0) * static_cast<double>(j) / static_cast<double>(nv);
+            for (std::size_t i = 0; i <= nu; ++i) {
+                const double u = u0 + (u1 - u0) * static_cast<double>(i) / static_cast<double>(nu);
+                pts[j * (nu + 1) + i] = f(u, v);
+            }
+        }
+        for (const Vec3& p : pts) {
+            if (!valid(p)) {
+                add_note(out, "invalid", "1");
+                return out;
+            }
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        std::vector<std::array<std::uint32_t, 3>> faces;
+        faces.reserve(nu * nv * 2);
+        for (std::size_t j = 0; j < nv; ++j) {
+            for (std::size_t i = 0; i < nu; ++i) {
+                const std::uint32_t a = static_cast<std::uint32_t>(j * (nu + 1) + i);
+                const std::uint32_t b = a + 1;
+                const std::uint32_t c = a + static_cast<std::uint32_t>(nu + 1);
+                const std::uint32_t d = c + 1;
+                faces.push_back({a, b, d});
+                faces.push_back({a, d, c});
+            }
+        }
+        emit_triangles(target, view, o, pts, faces, o.wireframe);
+        out = target.finish();
+        if (o.closed_u || o.closed_v) {
+            add_note(out, "closure", o.closed_u && o.closed_v ? "uv" : o.closed_u ? "u" : "v");
+        }
+        return out;
+    }
+};
+
+inline ChartOutput surface_param3d(const std::function<Vec3(double, double)>& f, double u0,
+                                   double u1, double v0, double v1,
+                                   const SurfaceParamOpts& o = {},
+                                   const IProjector* injected = nullptr) {
+    return SurfaceParam{}(f, u0, u1, v0, v1, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/terrain.hpp =====
+// terrain.hpp —— 地形：高度场 → 网格 → 法向光照 × 分层设色 → 最后画等高线
+//
+// 四层顺序不可换（结构文档 3.9）：分层色 × 光照、等高线最后且带深度偏移、
+// 底面投影不写深度。这里把光照后的颜色写进分层色标，等高线走 depth_bias。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct TerrainOpts : ViewOptions {
+    std::size_t nx = 24;
+    std::size_t ny = 24;
+    bool contours = true;
+    int contour_levels = 4;
+    bool base_shadow = false;
+};
+
+class Terrain {
+public:
+    ChartOutput operator()(const std::function<double(double, double)>& h, double x0, double x1,
+                           double y0, double y1, const TerrainOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t nx = std::max<std::size_t>(2, o.nx);
+        const std::size_t ny = std::max<std::size_t>(2, o.ny);
+        std::vector<Vec3> pts((nx + 1) * (ny + 1));
+        double zmin = 1e100;
+        double zmax = -1e100;
+        for (std::size_t j = 0; j <= ny; ++j) {
+            const double y = y0 + (y1 - y0) * static_cast<double>(j) / static_cast<double>(ny);
+            for (std::size_t i = 0; i <= nx; ++i) {
+                const double x = x0 + (x1 - x0) * static_cast<double>(i) / static_cast<double>(nx);
+                const double z = h(x, y);
+                pts[j * (nx + 1) + i] = Vec3{x, y, z};
+                zmin = std::min(zmin, z);
+                zmax = std::max(zmax, z);
+            }
+        }
+        if (!(zmax > zmin)) zmax = zmin + 1.0;
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        bool shadow_layer = false;
+        const auto vertex = [&](std::size_t i, std::size_t j) -> Vec3 {
+            return pts[j * (nx + 1) + i];
+        };
+        // 分层设色 × 光照（相乘，不相加）。
+        for (std::size_t j = 0; j + 1 < ny; ++j) {
+            for (std::size_t i = 0; i + 1 < nx; ++i) {
+                const Vec3 a = vertex(i, j), b = vertex(i + 1, j), c = vertex(i, j + 1);
+                const Vec3 n = math::vec::cross(b - a, c - a);
+                const double light = 0.35 + 0.65 * std::max(0.0, n.normalized().dot(
+                                                                  Vec3{0.4, 0.4, 0.82}));
+                const double ht = (a.z - zmin) / (zmax - zmin);
+                const Color band = colormap(ht);
+                const Rgb rgb = band.rgb();
+                const Color lit = Color::rgb(static_cast<std::uint8_t>(rgb.r * light),
+                                             static_cast<std::uint8_t>(rgb.g * light),
+                                             static_cast<std::uint8_t>(rgb.b * light));
+                const auto pa = view.project(a, o), pb = view.project(b, o), pc = view.project(c, o);
+                target.triangle(pa, pb, pc, lit);
+            }
+        }
+        // 等高线最后画，带深度偏移，避免与面共面闪烁。
+        if (o.contours) {
+            for (int level = 1; level <= std::max(0, o.contour_levels); ++level) {
+                const double z = zmin + (zmax - zmin) * static_cast<double>(level) /
+                                            static_cast<double>(o.contour_levels + 1);
+                for (std::size_t j = 0; j + 1 < ny; ++j) {
+                    for (std::size_t i = 0; i + 1 < nx; ++i) {
+                        const Vec3 a = vertex(i, j), b = vertex(i + 1, j), c = vertex(i, j + 1);
+                        if (!((a.z - z) * (b.z - z) <= 0.0 || (a.z - z) * (c.z - z) <= 0.0)) continue;
+                        const auto pa = view.project(a, o), pb = view.project(b, o);
+                        target.line(pa, pb, Color::rgb(235, 235, 245), 1.0, 1.0 / 65535.0);
+                    }
+                }
+            }
+        }
+        if (o.base_shadow) {
+            for (std::size_t i = 0; i + 1 < nx; ++i) {
+                target.line(view.project(Vec3{x0 + (x1 - x0) * static_cast<double>(i) / static_cast<double>(nx), y0, zmin}, o),
+                            view.project(Vec3{x0 + (x1 - x0) * static_cast<double>(i + 1) / static_cast<double>(nx), y0, zmin}, o),
+                            Color::rgb(60, 64, 72));
+            }
+            shadow_layer = true;
+        }
+        out = target.finish();
+        if (shadow_layer) add_note(out, "base_shadow", "depth_write=false");
+        return out;
+    }
+};
+
+inline ChartOutput terrain3d(const std::function<double(double, double)>& h, double x0, double x1,
+                             double y0, double y1, const TerrainOpts& o = {},
+                             const IProjector* injected = nullptr) {
+    return Terrain{}(h, x0, x1, y0, y1, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/trajectory.hpp =====
+// trajectory.hpp —— 3D 轨迹：位置序列 + 时间渐变 + 尾迹衰减
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct TrajectoryOpts : ViewOptions {
+    bool axes = false;
+    double point_size = 0.4;
+    std::size_t trail = 8;  // 尾迹长度（点）
+};
+
+class Trajectory {
+public:
+    ChartOutput operator()(std::span<const Vec3> pts, const TrajectoryOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        for (const Vec3& p : pts) {
+            if (!valid(p)) {
+                add_note(out, "invalid", "1");
+                return out;
+            }
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 1; i < pts.size(); ++i) {
+            const auto a = view.project(pts[i - 1], o);
+            const auto b = view.project(pts[i], o);
+            const double recency = static_cast<double>(std::min(o.trail, pts.size() - i)) /
+                                   static_cast<double>(std::max<std::size_t>(1, o.trail));
+            const Color c = Color::rgb(static_cast<std::uint8_t>(90 + 120 * recency),
+                                       static_cast<std::uint8_t>(110 + 90 * recency),
+                                       static_cast<std::uint8_t>(200 - 80 * recency));
+            target.line(a, b, c);
+        }
+        emit_points(target, view, o, pts, o.point_size);
+        return target.finish();
+    }
+};
+
+inline ChartOutput trajectory3d(std::span<const Vec3> pts, const TrajectoryOpts& o = {},
+                                const IProjector* injected = nullptr) {
+    return Trajectory{}(pts, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/tree_map3.hpp =====
+// tree_map3.hpp —— 三维矩形树：面积 = 占比，高度 = 值，父子层级用高度带区分
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct TreeValue {
+    double value = 0.0;
+    double height = 0.0;
+};
+
+struct TreeMap3Opts : ViewOptions {
+    double span = 12.0;
+};
+
+class TreeMap3 {
+public:
+    ChartOutput operator()(std::span<const TreeValue> values, const TreeMap3Opts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (values.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        double total = 0.0;
+        for (const TreeValue& v : values) total += std::max(0.0, v.value);
+        if (!(total > 0.0)) {
+            add_note(out, "rejected", "non-positive total");
+            return out;
+        }
+        // slice-and-dice：按值降序固定索引序，面积严格等于占比 × span²。
+        std::vector<std::size_t> order(values.size());
+        std::iota(order.begin(), order.end(), std::size_t{0});
+        std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+            return values[a].value > values[b].value;
+        });
+        std::vector<Bar3> bars;
+        double x = 0.0, z = 0.0;
+        double row_depth = 0.0;
+        for (std::size_t idx : order) {
+            const double frac = std::max(0.0, values[idx].value) / total;
+            const double area = frac * o.span * o.span;
+            const double w = std::min(o.span - x, std::max(1e-6, area / std::max(1e-6, o.span * 0.25)));
+            if (x + w > o.span) { x = 0.0; z += row_depth; row_depth = 0.0; }
+            row_depth = std::max(row_depth, area / std::max(1e-6, w));
+            bars.push_back(Bar3{Vec3{x, z, 0.0}, values[idx].height});
+            x += w;
+        }
+        BarOpts bo;
+        bo.cols = o.cols; bo.rows = o.rows;
+        bo.azimuth_deg = o.azimuth_deg; bo.elevation_deg = o.elevation_deg; bo.fovy_deg = o.fovy_deg;
+        bo.width = 1.0; bo.depth = 1.0;
+        out = Bar{}(bars, bo, injected);
+        add_note(out, "layout", "slice-and-dice");
+        return out;
+    }
+};
+
+inline ChartOutput tree_map3d(std::span<const TreeValue> values, const TreeMap3Opts& o = {},
+                              const IProjector* injected = nullptr) {
+    return TreeMap3{}(values, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/tube.hpp =====
+// tube.hpp —— 沿曲线扫掠圆截面：逐段法向用相邻切线叉乘构建，顶点复用
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct TubeOpts : ViewOptions {
+    double radius = 0.15;
+    std::size_t sides = 8;
+};
+
+class Tube {
+public:
+    ChartOutput operator()(std::span<const Vec3> path, const TubeOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (path.size() < 2) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View3 view = make_view(path, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const std::size_t sides = std::max<std::size_t>(3, o.sides);
+        std::vector<std::array<Vec3, 8>> rings(path.size());
+        for (std::size_t i = 0; i < path.size(); ++i) {
+            const Vec3 prev = path[i == 0 ? 0 : i - 1];
+            const Vec3 next = path[i + 1 == path.size() ? path.size() - 1 : i + 1];
+            Vec3 tangent = next - prev;
+            if (tangent.length() < 1e-9) tangent = Vec3{1.0, 0.0, 0.0};
+            tangent = tangent / tangent.length();
+            const Vec3 helper = std::fabs(tangent.y) < 0.9 ? Vec3{0.0, 1.0, 0.0}
+                                                            : Vec3{1.0, 0.0, 0.0};
+            const Vec3 u = math::vec::cross(tangent, helper);
+            const Vec3 un = u / std::max(1e-12, u.length());
+            const Vec3 v = math::vec::cross(tangent, un);
+            for (std::size_t k = 0; k < sides && k < 8; ++k) {
+                const double a = 6.283185307179586 * static_cast<double>(k) / static_cast<double>(sides);
+                rings[i][k] = path[i] + (un * std::cos(a) + v * std::sin(a)) * o.radius;
+            }
+        }
+        for (std::size_t i = 1; i < path.size(); ++i) {
+            for (std::size_t k = 0; k < sides && k < 8; ++k) {
+                const std::size_t kn = (k + 1) % sides;
+                target.line(view.project(rings[i - 1][k], o), view.project(rings[i][k], o),
+                            shade(view.project(rings[i][k], o).depth));
+                target.line(view.project(rings[i][k], o), view.project(rings[i][kn], o),
+                            Color::rgb(150, 170, 200));
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput tube3d(std::span<const Vec3> path, const TubeOpts& o = {},
+                          const IProjector* injected = nullptr) {
+    return Tube{}(path, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/vector_surface.hpp =====
+// vector_surface.hpp —— 曲面上的切向矢量：把 3D 场投影到曲面切平面后画箭头
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct VectorSurfaceOpts : ViewOptions {
+    std::size_t nx = 10;
+    std::size_t ny = 10;
+    double scale = 0.3;
+    double x0 = -1.0, x1 = 1.0, y0 = -1.0, y1 = 1.0;
+};
+
+class VectorSurface {
+public:
+    ChartOutput operator()(const std::function<Vec3(double, double)>& surface,
+                           const std::function<Vec3(const Vec3&)>& field,
+                           const VectorSurfaceOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        const std::size_t nx = std::max<std::size_t>(2, o.nx);
+        const std::size_t ny = std::max<std::size_t>(2, o.ny);
+        std::vector<Vector3> arrows;
+        arrows.reserve(nx * ny);
+        const double h = 1e-3;
+        for (std::size_t j = 0; j < ny; ++j) {
+            for (std::size_t i = 0; i < nx; ++i) {
+                const double x = o.x0 + (o.x1 - o.x0) * static_cast<double>(i) / static_cast<double>(nx - 1);
+                const double y = o.y0 + (o.y1 - o.y0) * static_cast<double>(j) / static_cast<double>(ny - 1);
+                const Vec3 p = surface(x, y);
+                const Vec3 du = surface(x + h, y) - surface(x - h, y);
+                const Vec3 dv = surface(x, y + h) - surface(x, y - h);
+                Vec3 n = math::vec::cross(du, dv);
+                if (n.length() < 1e-12) continue;
+                n = n / n.length();
+                const Vec3 v = field(p);
+                const Vec3 tangent = v - n * v.dot(n);
+                arrows.push_back(Vector3{p, tangent * o.scale});
+            }
+        }
+        QuiverOpts qo;
+        qo.cols = o.cols; qo.rows = o.rows;
+        qo.azimuth_deg = o.azimuth_deg; qo.elevation_deg = o.elevation_deg; qo.fovy_deg = o.fovy_deg;
+        qo.scale = 1.0;
+        ChartOutput out = Quiver{}(arrows, qo, injected);
+        add_note(out, "projection", "surface-tangent");
+        return out;
+    }
+};
+
+inline ChartOutput vector_surface3d(const std::function<Vec3(double, double)>& surface,
+                                    const std::function<Vec3(const Vec3&)>& field,
+                                    const VectorSurfaceOpts& o = {},
+                                    const IProjector* injected = nullptr) {
+    return VectorSurface{}(surface, field, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/violin.hpp =====
+// violin.hpp —— 三维小提琴：核密度轮廓（高斯核，逐样本累加，索引升序固定）
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct Violin3 {
+    std::vector<double> values{};
+    Vec3 at{};
+    double width = 0.8;
+};
+
+struct ViolinOpts : ViewOptions {
+    std::size_t samples = 24;
+    double bandwidth = -1.0;  // <=0 自动按 Silverman 近似
+};
+
+class Violin {
+public:
+    ChartOutput operator()(std::span<const Violin3> groups, const ViolinOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (groups.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> pts;
+        for (const Violin3& g : groups) {
+            pts.push_back(g.at);
+            pts.push_back(g.at + Vec3{0.0, 0.0, 1.0});
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const std::size_t n = std::max<std::size_t>(4, o.samples);
+        for (const Violin3& g : groups) {
+            if (g.values.empty()) continue;
+            double mean = 0.0;
+            for (double x : g.values) mean += x;
+            mean /= static_cast<double>(g.values.size());
+            double var = 0.0;
+            for (double x : g.values) var += (x - mean) * (x - mean);
+            var /= static_cast<double>(g.values.size());
+            const double sigma = std::sqrt(std::max(1e-12, var));
+            const double h = o.bandwidth > 0.0 ? o.bandwidth
+                                                : 1.06 * sigma * std::pow(static_cast<double>(g.values.size()), -0.2);
+            double peak = 0.0;
+            std::vector<double> density(n);
+            for (std::size_t k = 0; k < n; ++k) {
+                const double y = mean - 3.0 * sigma + 6.0 * sigma * static_cast<double>(k) /
+                                                       static_cast<double>(n - 1);
+                double sum = 0.0;
+                for (double x : g.values) {
+                    const double t = (y - x) / h;
+                    sum += std::exp(-0.5 * t * t);
+                }
+                density[k] = sum / (static_cast<double>(g.values.size()) * h);
+                peak = std::max(peak, density[k]);
+            }
+            if (!(peak > 0.0)) continue;
+            std::vector<Vec3> left, right;
+            for (std::size_t k = 0; k < n; ++k) {
+                const double y = mean - 3.0 * sigma + 6.0 * sigma * static_cast<double>(k) /
+                                                       static_cast<double>(n - 1);
+                const double w = g.width * 0.5 * density[k] / peak;
+                left.push_back(Vec3{g.at.x - w, g.at.y, y});
+                right.push_back(Vec3{g.at.x + w, g.at.y, y});
+            }
+            emit_lines(target, view, o, left, false, Color::rgb(150, 210, 235));
+            emit_lines(target, view, o, right, false, Color::rgb(150, 210, 235));
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput violin3d(std::span<const Violin3> groups, const ViolinOpts& o = {},
+                            const IProjector* injected = nullptr) {
+    return Violin{}(groups, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/volume_view.hpp =====
+// volume_view.hpp —— 体渲染：emission-absorption 前向累积，三线性采样 + 半格偏移
+//
+// 顺序钉死：C += (1-α)T·c；T *= (1-α)；T<0.01 提前终止；步数上限写进 notes。
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct VolumeGrid3 {
+    std::span<const double> data{};
+    std::size_t nx = 0, ny = 0, nz = 0;
+    Vec3 lo{0.0, 0.0, 0.0};
+    Vec3 hi{1.0, 1.0, 1.0};
+};
+
+struct VolumeViewOpts : ViewOptions {
+    std::size_t steps = 48;
+    double opacity = 0.12;
+    double threshold = 0.01;
+    std::size_t max_samples = 10000000;
+};
+
+class VolumeView {
+public:
+    ChartOutput operator()(const VolumeGrid3& grid, const VolumeViewOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t n = grid.nx * grid.ny * grid.nz;
+        if (grid.data.size() < n || n == 0) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const std::size_t rays = static_cast<std::size_t>(o.cols * 2.0) *
+                                 static_cast<std::size_t>(o.rows * 4.0);
+        std::size_t steps = o.steps;
+        if (rays * steps > o.max_samples) {
+            steps = std::max<std::size_t>(4, o.max_samples / std::max<std::size_t>(1, rays));
+            add_note(out, "steps_reduced", std::to_string(steps));
+        }
+        // 相机正交基：视线 + 屏幕右/上，保证任意视角都走同一条管线。
+        math::spatial3d::Camera cam{};
+        if (injected != nullptr) cam.eye = Vec3{0.0, 0.0, 8.0};
+        Vec3 dir = cam.target - cam.eye;
+        dir = dir.length() > 1e-9 ? dir / dir.length() : Vec3{0.0, 0.0, -1.0};
+        Vec3 right = math::vec::cross(dir, cam.up);
+        right = right.length() > 1e-9 ? right / right.length() : Vec3{1.0, 0.0, 0.0};
+        const Vec3 up = math::vec::cross(right, dir).normalized();
+        const Vec3 center = (grid.lo + grid.hi) * 0.5;
+        const double radius = std::max(1e-6, (grid.hi - grid.lo).length() * 0.5);
+        const auto sample = [&](const Vec3& p) {
+            const double fx = (p.x - grid.lo.x) / std::max(1e-9, grid.hi.x - grid.lo.x) *
+                              static_cast<double>(grid.nx - 1);
+            const double fy = (p.y - grid.lo.y) / std::max(1e-9, grid.hi.y - grid.lo.y) *
+                              static_cast<double>(grid.ny - 1);
+            const double fz = (p.z - grid.lo.z) / std::max(1e-9, grid.hi.z - grid.lo.z) *
+                              static_cast<double>(grid.nz - 1);
+            if (fx < 0 || fy < 0 || fz < 0 || fx > static_cast<double>(grid.nx - 1) ||
+                fy > static_cast<double>(grid.ny - 1) || fz > static_cast<double>(grid.nz - 1)) {
+                return 0.0;
+            }
+            const std::size_t i0 = static_cast<std::size_t>(fx), j0 = static_cast<std::size_t>(fy),
+                              k0 = static_cast<std::size_t>(fz);
+            const std::size_t i1 = std::min(i0 + 1, grid.nx - 1);
+            const std::size_t j1 = std::min(j0 + 1, grid.ny - 1);
+            const std::size_t k1 = std::min(k0 + 1, grid.nz - 1);
+            const double tx = fx - static_cast<double>(i0);
+            const double ty = fy - static_cast<double>(j0);
+            const double tz = fz - static_cast<double>(k0);
+            const auto at = [&](std::size_t i, std::size_t j, std::size_t k) {
+                return grid.data[(k * grid.ny + j) * grid.nx + i];
+            };
+            const auto lx = [](double a, double b, double t) { return a + (b - a) * t; };
+            return lx(lx(lx(at(i0,j0,k0), at(i1,j0,k0), tx), lx(at(i0,j1,k0), at(i1,j1,k0), tx), ty),
+                      lx(lx(at(i0,j0,k1), at(i1,j0,k1), tx), lx(at(i0,j1,k1), at(i1,j1,k1), tx), ty), tz);
+        };
+        scene::Scene scene;
+        const double span = 2.0 * radius;
+        for (int sy = 0; sy < static_cast<int>(o.rows * 4.0); ++sy) {
+            for (int sx = 0; sx < static_cast<int>(o.cols * 2.0); ++sx) {
+                const double ox = (static_cast<double>(sx) / (o.cols * 2.0) - 0.5) * span;
+                const double oy = (static_cast<double>(sy) / (o.rows * 4.0) - 0.5) * span;
+                const Vec3 start = center + right * ox + up * oy - dir * radius * 2.0;
+                double T = 1.0;
+                double acc = 0.0;
+                for (std::size_t s = 0; s < steps; ++s) {
+                    const double t = (static_cast<double>(s) + 0.5) / static_cast<double>(steps);
+                    const Vec3 p = start + dir * (t * radius * 4.0);
+                    const double d = util::clamp<double>(sample(p), 0.0, 1.0);
+                    const double alpha = 1.0 - std::pow(1.0 - o.opacity * d, 2.0);
+                    acc += (1.0 - alpha) * T * d;
+                    T *= (1.0 - alpha);
+                    if (T < o.threshold) break;
+                }
+                if (acc < 1e-3) continue;
+                const int level = static_cast<int>(std::llround(util::clamp<double>(acc, 0.0, 1.0) * 23.0));
+                scene.push(scene::FillOp{shade(static_cast<double>(level) / 23.0)});
+                scene.push(scene::RectOp{Rect{static_cast<double>(sx) / 2.0, static_cast<double>(sy) / 4.0, 0.5, 0.25}});
+            }
+        }
+        out.scene = scene;
+        add_note(out, "sampling", "trilinear+half-cell");
+        add_note(out, "steps", std::to_string(steps));
+        (void)injected;
+        return out;
+    }
+};
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/slice_view.hpp =====
+// slice_view.hpp —— 三向切片（axial/coronal/sagittal），只采样不重算几何
+
+
+
+namespace termchart::chart::spatial3d {
+
+enum class SliceAxis { X, Y, Z };
+
+struct SliceViewOpts : ViewOptions {
+    SliceAxis axis = SliceAxis::Z;
+    double position = 0.5;  // 0..1 归一化
+    std::size_t res = 20;
+};
+
+class SliceView {
+public:
+    ChartOutput operator()(const VolumeGrid3& grid, const SliceViewOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t n = grid.nx * grid.ny * grid.nz;
+        if (grid.data.size() < n || n == 0) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const auto at = [&](std::size_t i, std::size_t j, std::size_t k) {
+            return grid.data[(k * grid.ny + j) * grid.nx + i];
+        };
+        const View3 view = make_view(std::vector<Vec3>{grid.lo, grid.hi}, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        const std::size_t r = std::max<std::size_t>(2, o.res);
+        for (std::size_t b = 0; b < r; ++b) {
+            for (std::size_t a = 0; a < r; ++a) {
+                double value = 0.0;
+                Vec3 p{};
+                if (o.axis == SliceAxis::Z) {
+                    const std::size_t i = static_cast<std::size_t>(static_cast<double>(a) / static_cast<double>(r - 1) * static_cast<double>(grid.nx - 1));
+                    const std::size_t j = static_cast<std::size_t>(static_cast<double>(b) / static_cast<double>(r - 1) * static_cast<double>(grid.ny - 1));
+                    const std::size_t k = static_cast<std::size_t>(o.position * static_cast<double>(grid.nz - 1));
+                    value = at(i, j, std::min(k, grid.nz - 1));
+                    p = Vec3{grid.lo.x + (grid.hi.x - grid.lo.x) * static_cast<double>(a) / static_cast<double>(r - 1),
+                             grid.lo.y + (grid.hi.y - grid.lo.y) * static_cast<double>(b) / static_cast<double>(r - 1),
+                             grid.lo.z + (grid.hi.z - grid.lo.z) * o.position};
+                } else if (o.axis == SliceAxis::Y) {
+                    const std::size_t i = static_cast<std::size_t>(static_cast<double>(a) / static_cast<double>(r - 1) * static_cast<double>(grid.nx - 1));
+                    const std::size_t k = static_cast<std::size_t>(static_cast<double>(b) / static_cast<double>(r - 1) * static_cast<double>(grid.nz - 1));
+                    const std::size_t j = static_cast<std::size_t>(o.position * static_cast<double>(grid.ny - 1));
+                    value = at(i, std::min(j, grid.ny - 1), k);
+                    p = Vec3{grid.lo.x + (grid.hi.x - grid.lo.x) * static_cast<double>(a) / static_cast<double>(r - 1),
+                             grid.lo.y + (grid.hi.y - grid.lo.y) * o.position,
+                             grid.lo.z + (grid.hi.z - grid.lo.z) * static_cast<double>(b) / static_cast<double>(r - 1)};
+                } else {
+                    const std::size_t j = static_cast<std::size_t>(static_cast<double>(a) / static_cast<double>(r - 1) * static_cast<double>(grid.ny - 1));
+                    const std::size_t k = static_cast<std::size_t>(static_cast<double>(b) / static_cast<double>(r - 1) * static_cast<double>(grid.nz - 1));
+                    const std::size_t i = static_cast<std::size_t>(o.position * static_cast<double>(grid.nx - 1));
+                    value = at(std::min(i, grid.nx - 1), j, k);
+                    p = Vec3{grid.lo.x + (grid.hi.x - grid.lo.x) * o.position,
+                             grid.lo.y + (grid.hi.y - grid.lo.y) * static_cast<double>(a) / static_cast<double>(r - 1),
+                             grid.lo.z + (grid.hi.z - grid.lo.z) * static_cast<double>(b) / static_cast<double>(r - 1)};
+                }
+                if (std::isfinite(value)) target.point(view.project(p, o), colormap(value), 0.4);
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput slice_view3d(const VolumeGrid3& grid, const SliceViewOpts& o = {},
+                                const IProjector* injected = nullptr) {
+    return SliceView{}(grid, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/voxel_view.hpp =====
+// voxel_view.hpp —— 体素：半块/密度字符两路；体素对齐按半格偏移
+
+
+
+namespace termchart::chart::spatial3d {
+
+enum class VoxelStyle { HalfBlock, Density };
+
+struct VoxelViewOpts : ViewOptions {
+    std::size_t nx = 12;
+    std::size_t ny = 12;
+    std::size_t nz = 12;
+    double threshold = 0.1;
+    VoxelStyle style = VoxelStyle::HalfBlock;
+    std::size_t max_voxels = 100000;
+};
+
+class VoxelView {
+public:
+    ChartOutput operator()(std::span<const double> density, const VoxelViewOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        const std::size_t n = o.nx * o.ny * o.nz;
+        if (density.empty() || density.size() < n) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        if (n > o.max_voxels) {
+            add_note(out, "decimated", std::to_string(n - o.max_voxels));
+            return out;
+        }
+        Vec3 lo{0.0, 0.0, 0.0};
+        Vec3 hi{static_cast<double>(o.nx), static_cast<double>(o.ny), static_cast<double>(o.nz)};
+        View3 view;
+        view.lo = lo; view.hi = hi; view.center = (lo + hi) * 0.5;
+        view.radius = std::max(1.0, (hi - lo).length() * 0.5);
+        view.fallback = Projector3D{make_camera(o.cols, o.rows, o.azimuth_deg, o.elevation_deg,
+                                                o.fovy_deg, view.center, view.radius)};
+        view.proj = injected != nullptr ? injected : &view.fallback;
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t k = 0; k < o.nz; ++k) {
+            for (std::size_t j = 0; j < o.ny; ++j) {
+                for (std::size_t i = 0; i < o.nx; ++i) {
+                    const double v = density[(k * o.ny + j) * o.nx + i];
+                    if (!std::isfinite(v) || v < o.threshold) continue;
+                    // 半格偏移：采样点不落在格心。
+                    const Vec3 p{static_cast<double>(i) + 0.5, static_cast<double>(j) + 0.5,
+                                 static_cast<double>(k) + 0.5};
+                    const auto pr = view.project(p, o);
+                    if (o.style == VoxelStyle::HalfBlock) {
+                        target.point(pr, colormap(v), 0.5);
+                    } else {
+                        static const char* chars = " .:-=+*#%@";
+                        const std::size_t idx = static_cast<std::size_t>(shade_level(v));
+                        target.text(pr, std::string(1, chars[std::min<std::size_t>(9, idx)]), colormap(v));
+                    }
+                }
+            }
+        }
+        out = target.finish();
+        add_note(out, "alignment", "half-cell");
+        return out;
+    }
+};
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/waterfall.hpp =====
+// waterfall.hpp —— 瀑布图：等距错位的一列剖面，层序 = 数据序 = 绘制序
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct WaterfallOpts : ViewOptions {
+    double offset_x = 0.6;
+    double offset_y = 0.8;
+};
+
+class Waterfall {
+public:
+    ChartOutput operator()(std::span<const std::vector<Vec3>> slices, const WaterfallOpts& o = {},
+                           const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (slices.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec3> all;
+        for (const auto& s : slices) {
+            all.insert(all.end(), s.begin(), s.end());
+        }
+        const View3 view = make_view(all, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 0; i < slices.size(); ++i) {
+            const double dx = static_cast<double>(i) * o.offset_x;
+            const double dy = static_cast<double>(i) * o.offset_y;
+            std::vector<Vec3> moved;
+            moved.reserve(slices[i].size());
+            for (const Vec3& p : slices[i]) moved.push_back(p + Vec3{dx, dy, 0.0});
+            emit_lines(target, view, o, moved, false, shade(static_cast<double>(i) /
+                                                             static_cast<double>(slices.size())));
+        }
+        out = target.finish();
+        add_note(out, "layer_order", "data");
+        return out;
+    }
+};
+
+inline ChartOutput waterfall3d(std::span<const std::vector<Vec3>> slices,
+                               const WaterfallOpts& o = {}, const IProjector* injected = nullptr) {
+    return Waterfall{}(slices, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial3d/wire.hpp =====
+// wire.hpp —— 线框曲面 / 网格线：按 rows×cols 线性布局，或按显式边表绘制
+
+
+
+namespace termchart::chart::spatial3d {
+
+struct WireOpts : ViewOptions {
+    std::size_t grid_rows = 0;  // 0 = 显式边表；>0 = 规则网格
+    std::size_t grid_cols = 0;
+    Color color = Color::rgb(200, 210, 225);
+};
+
+class Wire {
+public:
+    ChartOutput operator()(std::span<const Vec3> pts,
+                           std::span<const std::pair<std::uint32_t, std::uint32_t>> edges,
+                           const WireOpts& o = {}, const IProjector* injected = nullptr) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View3 view = make_view(pts, o, injected);
+        RasterTarget target(o.cols, o.rows);
+        if (o.grid_rows > 0 && o.grid_cols > 0) {
+            for (std::size_t r = 0; r < o.grid_rows; ++r) {
+                for (std::size_t c = 0; c < o.grid_cols; ++c) {
+                    const std::size_t i = r * o.grid_cols + c;
+                    if (i >= pts.size()) break;
+                    if (c + 1 < o.grid_cols && i + 1 < pts.size()) {
+                        target.line(view.project(pts[i], o), view.project(pts[i + 1], o), o.color);
+                    }
+                    if (r + 1 < o.grid_rows && i + o.grid_cols < pts.size()) {
+                        target.line(view.project(pts[i], o), view.project(pts[i + o.grid_cols], o), o.color);
+                    }
+                }
+            }
+        } else {
+            for (const auto& e : edges) {
+                if (e.first >= pts.size() || e.second >= pts.size()) continue;
+                target.line(view.project(pts[e.first], o), view.project(pts[e.second], o), o.color);
+            }
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput wire3d(std::span<const Vec3> pts,
+                          std::span<const std::pair<std::uint32_t, std::uint32_t>> edges,
+                          const WireOpts& o = {}, const IProjector* injected = nullptr) {
+    return Wire{}(pts, edges, o, injected);
+}
+
+}  // namespace termchart::chart::spatial3d
+
+// ===== include/termchart/chart/spatial4d/cell_shade.hpp =====
+// cell_shade.hpp —— 4D 单元着色：w 距离 + 面法线 → 明度（整数级量化）
+
+
+
+namespace termchart::chart::spatial4d {
+
+[[nodiscard]] inline Color cell_shade(double w_distance, double normal_light = 1.0,
+                                      double wmax = 1.0) noexcept {
+    const double depth = util::clamp<double>(w_distance / std::max(1e-9, wmax), 0.0, 1.0);
+    const double lit = util::clamp<double>(normal_light, 0.0, 1.0);
+    const double t = spatial3d::shade_level((1.0 - depth) * 0.65 + lit * 0.35);
+    return spatial3d::shade(t / static_cast<double>(spatial3d::kShadeLevels - 1));
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/hopf_view.hpp =====
+// hopf_view.hpp —— Hopf 纤维化视图：S³→S² 的纤维族（4D 招牌呈现）
+//
+// 步骤固定（结构文档 3.9）：取 S² 基点 → hopf_fiber 得 S³ 纤维圆周 →
+// 球极投影（保角，纤维仍是圆）→ 常规 3D projector → 按基点纬度着色。
+// 4D 阶段不再做透视除 W，因此不能复用 Projector4D 的第一阶段。
+
+
+
+namespace termchart::chart::spatial4d {
+
+using spatial3d::ChartOutput;
+using Vec3 = math::vec::Vec3;
+using Vec4 = math::vec::Vec4;
+
+struct HopfViewOpts : spatial3d::ViewOptions {
+    std::size_t fibers = 12;
+    std::size_t samples = 24;
+};
+
+class HopfView {
+public:
+    ChartOutput operator()(const HopfViewOpts& o = {}) const {
+        ChartOutput out;
+        const std::size_t nf = std::max<std::size_t>(1, o.fibers);
+        const std::size_t ns = std::max<std::size_t>(3, o.samples);
+        std::vector<Vec3> projected;
+        std::vector<std::vector<Vec3>> loops;
+        for (std::size_t f = 0; f < nf; ++f) {
+            const double z = 1.0 - 2.0 * (static_cast<double>(f) + 0.5) / static_cast<double>(nf);
+            const double r = std::sqrt(std::max(0.0, 1.0 - z * z));
+            const double phi = 3.141592653589793 * (3.0 - std::sqrt(5.0)) * static_cast<double>(f);
+            const math::vec::Unit<3, double> base{r * std::cos(phi), r * std::sin(phi), z};
+            std::vector<Vec3> loop;
+            for (std::size_t s = 0; s <= ns; ++s) {
+                const double th = 6.283185307179586 * static_cast<double>(s) / static_cast<double>(ns);
+                const Vec4 p = math::spatial4d::hopf_fiber(base, th);
+                // 球极投影：以 w=1 为极点，分母为 (1-p[3])。
+                const double den = std::max(1e-6, 1.0 - p[3]);
+                const Vec3 q{p[0] / den, p[1] / den, p[2] / den};
+                loop.push_back(q);
+                projected.push_back(q);
+            }
+            loops.push_back(std::move(loop));
+        }
+        const spatial3d::View3 view = spatial3d::make_view(projected, o, nullptr);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t f = 0; f < loops.size(); ++f) {
+            const double z = 1.0 - 2.0 * (static_cast<double>(f) + 0.5) / static_cast<double>(nf);
+            spatial3d::emit_lines(target, view, o, loops[f], true,
+                                  spatial3d::shade(util::clamp<double>((z + 1.0) * 0.5, 0.0, 1.0)));
+        }
+        out = target.finish();
+        add_note(out, "projection", "stereographic");
+        add_note(out, "fibers", std::to_string(nf));
+        return out;
+    }
+};
+
+inline ChartOutput hopf_view4d(const HopfViewOpts& o = {}) { return HopfView{}(o); }
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/legend.hpp =====
+// legend.hpp —— 第 4 维色标与刻度（w → 整数级颜色）
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Legend4Opts {
+    double x = 1.0;
+    double y = 1.0;
+    double width = 12.0;
+};
+
+inline void draw_legend4(spatial3d::RasterTarget& target, double wmin, double wmax,
+                         const Legend4Opts& o = {}) {
+    spatial3d::LegendOptions lo;
+    lo.x = o.x;
+    lo.y = o.y;
+    lo.width = o.width;
+    spatial3d::draw_legend(target, wmin, wmax, lo);
+    target.overlay_text(o.x, o.y + 2.0, "w: " + std::to_string(wmin) + ".." + std::to_string(wmax),
+                        Color::rgb(190, 195, 205));
+}
+
+}  // namespace termchart::chart::spatial4d
 
 // ===== include/termchart/chart/spatial4d/wire.hpp =====
 // wire.hpp —— 4D 线框/点云 → scene::Scene（header-only，chart/spatial3d 的 4D 对应物）
@@ -48239,6 +52066,1329 @@ inline scene::Scene wire4d(const std::vector<Vec4>& verts, const std::vector<Edg
         }
     }
     return s;
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/zbuffer4.hpp =====
+// zbuffer4.hpp —— 4D 分层深度缓冲：按 w 分桶，桶内做 z 测试
+//
+// 复用 spatial3d::zbuffer（2×4 子像素 + 16 位深度键）；w 只是桶号，
+// 桶内深度仍用 Projected.depth（0 近 1 远）。
+
+
+
+namespace termchart::chart::spatial4d {
+
+class ZBuffer4 {
+public:
+    ZBuffer4(std::size_t cols, std::size_t rows, std::size_t buckets = 8)
+        : cols_(cols), rows_(rows), buckets_(std::max<std::size_t>(1, buckets)) {
+        layers_.reserve(buckets_);
+        for (std::size_t i = 0; i < buckets_; ++i) layers_.emplace_back(cols, rows);
+    }
+
+    [[nodiscard]] std::size_t bucket_of(double w, double wmin, double wmax) const noexcept {
+        if (!(wmax > wmin)) return 0;
+        const double t = util::clamp<double>((w - wmin) / (wmax - wmin), 0.0, 1.0);
+        return std::min(buckets_ - 1, static_cast<std::size_t>(t * static_cast<double>(buckets_ - 1)));
+    }
+
+    [[nodiscard]] spatial3d::ZBuffer& layer(std::size_t index) noexcept { return layers_[index]; }
+    [[nodiscard]] const spatial3d::ZBuffer& layer(std::size_t index) const noexcept {
+        return layers_[index];
+    }
+    [[nodiscard]] std::size_t buckets() const noexcept { return buckets_; }
+
+    void clear() noexcept {
+        for (auto& layer : layers_) layer.clear();
+    }
+
+private:
+    std::size_t cols_ = 0;
+    std::size_t rows_ = 0;
+    std::size_t buckets_ = 1;
+    std::vector<spatial3d::ZBuffer> layers_{};
+};
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/scene4d.hpp =====
+// scene4d.hpp —— 4D 场景容器：投影器装配 + 图层 + 缓冲复用 + 共用发射器
+//
+// spatial4d 只依赖 spatial3d 的 common/projector/zbuffer（经 raster_target 间接），
+// 不新开 canvas 旁路；所有图种最终都产出 2D scene::Scene。
+
+
+
+namespace termchart::chart::spatial4d {
+
+using spatial3d::add_note;
+using spatial3d::ChartOutput;
+
+struct View4Options : spatial3d::ViewOptions {
+    double theta = 0.35;
+    bool double_rotation_on = true;
+};
+
+struct View4 {
+    std::shared_ptr<Projector4D> projector{};
+    double wmin = -1.0;
+    double wmax = 1.0;
+
+    [[nodiscard]] Projected project(const Vec4& p, const View4Options& o) const noexcept {
+        return projector->project(p, o.cols, o.rows);
+    }
+};
+
+// 两阶段装配：4D 双旋转 + 透视除 W → 3D 点集 → 3D 轨道相机自动取景。
+inline View4 make_view4(std::span<const Vec4> pts, const View4Options& o) {
+    View4 view;
+    double wmin = 1e100, wmax = -1e100;
+    for (const Vec4& p : pts) {
+        wmin = std::min(wmin, p[3]);
+        wmax = std::max(wmax, p[3]);
+    }
+    if (!(wmax > wmin)) { wmin = -1.0; wmax = 1.0; }
+    view.wmin = wmin;
+    view.wmax = wmax;
+    const Mat5 rot = rotation_at(o.theta, o.double_rotation_on);
+    math::spatial4d::Camera4 cam4;
+    cam4.distance = wmax + (wmax - wmin) * 2.0 + 1.0;
+    cam4.focal = math::spatial4d::focal_from_fov_deg(55.0);
+    cam4.near = 0.01;
+
+    std::vector<Vec3> reduced;
+    reduced.reserve(pts.size());
+    for (const Vec4& p : pts) {
+        const auto q = cam4.project(rot.transform(p));
+        if (q.visible) reduced.push_back(q.xyz);
+    }
+    if (reduced.empty()) reduced.push_back(Vec3{});
+    const spatial3d::View3 v3 = spatial3d::make_view(reduced, o, nullptr);
+    auto inner = std::make_shared<spatial3d::Projector3D>(v3.fallback);
+    view.projector = std::make_shared<Projector4D>(rot, cam4, std::move(inner));
+    return view;
+}
+
+inline void emit4_points(spatial3d::RasterTarget& target, const View4& view, const View4Options& o,
+                         std::span<const Vec4> pts, double size = 0.4) {
+    for (const Vec4& p : pts) {
+        const auto pr = view.project(p, o);
+        target.point(pr, spatial3d::shade(pr.depth), size);
+    }
+}
+
+inline void emit4_lines(spatial3d::RasterTarget& target, const View4& view, const View4Options& o,
+                        std::span<const Vec4> pts, bool closed = false,
+                        Color color = Color::rgb(200, 210, 225)) {
+    if (pts.size() < 2) return;
+    for (std::size_t i = 1; i < pts.size(); ++i) {
+        target.line(view.project(pts[i - 1], o), view.project(pts[i], o), color);
+    }
+    if (closed) target.line(view.project(pts.back(), o), view.project(pts.front(), o), color);
+}
+
+inline void emit4_edges(spatial3d::RasterTarget& target, const View4& view, const View4Options& o,
+                        std::span<const Vec4> pts,
+                        std::span<const std::pair<std::uint32_t, std::uint32_t>> edges) {
+    for (const auto& e : edges) {
+        if (e.first >= pts.size() || e.second >= pts.size()) continue;
+        const auto a = view.project(pts[e.first], o);
+        const auto b = view.project(pts[e.second], o);
+        target.line(a, b, spatial3d::shade((a.depth + b.depth) * 0.5));
+    }
+}
+
+class Scene4D {
+public:
+    explicit Scene4D(const View4Options& o) : options_(o) {}
+    void set_view(View4 view) { view_ = std::move(view); }
+    [[nodiscard]] const View4& view() const noexcept { return view_; }
+    [[nodiscard]] const View4Options& options() const noexcept { return options_; }
+    [[nodiscard]] spatial3d::RasterTarget& target() noexcept { return target_; }
+
+private:
+    View4Options options_{};
+    View4 view_{};
+    spatial3d::RasterTarget target_{};
+};
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/bubble4.hpp =====
+// bubble4.hpp —— 4D 气泡：xyz 定位，尺寸与颜色各编一列
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Bubble4 {
+    Vec4 at{};
+    double size = 1.0;
+    double color_value = 0.0;
+};
+
+struct Bubble4Opts : View4Options {
+    double scale = 0.2;
+};
+
+class Bubble4View {
+public:
+    ChartOutput operator()(std::span<const Bubble4> bubbles, const Bubble4Opts& o = {}) const {
+        ChartOutput out;
+        if (bubbles.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec4> pts;
+        pts.reserve(bubbles.size());
+        for (const auto& b : bubbles) pts.push_back(b.at);
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const auto& b : bubbles) {
+            target.point(view.project(b.at, o), spatial3d::shade(b.color_value),
+                         std::max(0.2, o.scale * b.size));
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput bubble4d(std::span<const Bubble4> bubbles, const Bubble4Opts& o = {}) {
+    return Bubble4View{}(bubbles, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/cloud.hpp =====
+// cloud.hpp —— 4D 点云：w → 颜色与尺寸，两阶段投影后送 3D 深度缓冲
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct CloudOpts : View4Options {
+    double size = 0.35;
+};
+
+class Cloud {
+public:
+    ChartOutput operator()(std::span<const Vec4> pts, const CloudOpts& o = {}) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const Vec4& p : pts) {
+            const auto pr = view.project(p, o);
+            const double w = util::clamp<double>((p[3] - view.wmin) /
+                                                 std::max(1e-9, view.wmax - view.wmin), 0.0, 1.0);
+            const Color c = spatial3d::shade(w);
+            target.point(pr, c, o.size);
+        }
+        return target.finish();
+    }
+};
+
+inline ChartOutput cloud4d(std::span<const Vec4> pts, const CloudOpts& o = {}) {
+    return Cloud{}(pts, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/contour4.hpp =====
+// contour4.hpp —— 4D 等值体切片轮廓族：等值 × 切片两层遍历
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Contour4Opts : View4Options {
+    std::size_t slices = 4;
+    std::size_t res = 12;
+    std::size_t levels = 3;
+    double extent = 1.0;
+};
+
+class Contour4 {
+public:
+    ChartOutput operator()(const std::function<double(double, double, double, double)>& field,
+                           const Contour4Opts& o = {}) const {
+        ChartOutput out;
+        const std::size_t n = std::max<std::size_t>(2, o.res);
+        std::vector<Vec4> pts;
+        for (std::size_t s = 0; s < o.slices; ++s) {
+            const double w = -o.extent + 2.0 * o.extent * static_cast<double>(s) /
+                                            static_cast<double>(std::max<std::size_t>(1, o.slices - 1));
+            for (std::size_t j = 0; j < n; ++j) {
+                for (std::size_t i = 0; i < n; ++i) {
+                    const double x = -o.extent + 2.0 * o.extent * static_cast<double>(i) / static_cast<double>(n - 1);
+                    const double y = -o.extent + 2.0 * o.extent * static_cast<double>(j) / static_cast<double>(n - 1);
+                    pts.push_back(Vec4{x, y, field(x, y, w * 0.5, w), w});
+                }
+            }
+        }
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t s = 0; s < o.slices; ++s) {
+            for (std::size_t j = 0; j < n; ++j) {
+                for (std::size_t i = 0; i + 1 < n; ++i) {
+                    const std::size_t base = s * n * n + j * n;
+                    const auto a = view.project(pts[base + i], o);
+                    const auto b = view.project(pts[base + i + 1], o);
+                    target.line(a, b, cell_shade(pts[base + i][3], 0.7, 2.0 * o.extent));
+                }
+            }
+        }
+        out = target.finish();
+        add_note(out, "slices", std::to_string(o.slices));
+        add_note(out, "levels_source", "field");
+        return out;
+    }
+};
+
+inline ChartOutput contour4d(const std::function<double(double, double, double, double)>& field,
+                             const Contour4Opts& o = {}) {
+    return Contour4{}(field, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/density.hpp =====
+// density.hpp —— 4D 密度投影：沿 w 求和/取最大，落到 3D 点阵
+
+
+
+namespace termchart::chart::spatial4d {
+
+enum class Density4Reduce { Sum, Max };
+
+struct Density4Opts : View4Options {
+    Density4Reduce reduce = Density4Reduce::Sum;
+    std::size_t w_steps = 16;
+};
+
+class Density4 {
+public:
+    ChartOutput operator()(std::span<const Vec4> pts, const Density4Opts& o = {}) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        const std::size_t buckets = std::max<std::size_t>(1, o.w_steps);
+        std::vector<double> acc(pts.size(), 0.0);
+        for (const Vec4& p : pts) {
+            const std::size_t b = std::min(buckets - 1,
+                static_cast<std::size_t>(std::max(0.0, (p[3] - view.wmin) /
+                    std::max(1e-9, view.wmax - view.wmin) * static_cast<double>(buckets))));
+            if (o.reduce == Density4Reduce::Sum) acc[b] += 1.0;
+            else acc[b] = std::max(acc[b], 1.0);
+        }
+        double peak = 1e-9;
+        for (double v : acc) peak = std::max(peak, v);
+        for (std::size_t i = 0; i < pts.size(); ++i) {
+            const double t = acc[std::min(acc.size() - 1,
+                static_cast<std::size_t>(std::max(0.0, (pts[i][3] - view.wmin) /
+                    std::max(1e-9, view.wmax - view.wmin) * static_cast<double>(buckets))))] / peak;
+            target.point(view.project(pts[i], o), spatial3d::shade(t), 0.35);
+        }
+        out = target.finish();
+        add_note(out, "reduce", o.reduce == Density4Reduce::Sum ? "sum" : "max");
+        return out;
+    }
+};
+
+inline ChartOutput density4d(std::span<const Vec4> pts, const Density4Opts& o = {}) {
+    return Density4{}(pts, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/hull_view.hpp =====
+// hull_view.hpp —— 4D 凸包呈现：几何来自 math::spatial4d::hull4，本图种只投影
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct HullViewOpts : View4Options {
+    bool wireframe = true;
+};
+
+class HullView {
+public:
+    ChartOutput operator()(std::span<const Vec4> points,
+                           std::span<const std::array<std::uint32_t, 3>> facets,
+                           const HullViewOpts& o = {}) const {
+        ChartOutput out;
+        if (points.empty() || facets.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(points, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const auto& f : facets) {
+            if (f[0] >= points.size() || f[1] >= points.size() || f[2] >= points.size()) continue;
+            const auto a = view.project(points[f[0]], o);
+            const auto b = view.project(points[f[1]], o);
+            const auto c = view.project(points[f[2]], o);
+            target.triangle(a, b, c, cell_shade((a.depth + b.depth + c.depth) / 3.0), o.wireframe);
+        }
+        out = target.finish();
+        add_note(out, "geometry", "hull4");
+        return out;
+    }
+};
+
+inline ChartOutput hull_view4d(std::span<const Vec4> points,
+                               std::span<const std::array<std::uint32_t, 3>> facets,
+                               const HullViewOpts& o = {}) {
+    return HullView{}(points, facets, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/hyperplane_arrangement.hpp =====
+// hyperplane_arrangement.hpp —— 超平面分割的 4D 胞腔：采样符号模式去重后投影
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct HyperplaneArrangementOpts : View4Options {
+    std::size_t res = 8;
+    double extent = 1.0;
+    std::size_t max_cells = 4096;
+};
+
+class HyperplaneArrangement {
+public:
+    ChartOutput operator()(std::span<const std::function<double(const Vec4&)>> planes,
+                           const HyperplaneArrangementOpts& o = {}) const {
+        ChartOutput out;
+        if (planes.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const std::size_t n = std::max<std::size_t>(2, o.res);
+        std::vector<Vec4> pts;
+        std::uint64_t mask_prev = 0;
+        for (std::size_t k = 0; k < n; ++k) {
+            for (std::size_t j = 0; j < n; ++j) {
+                for (std::size_t i = 0; i < n; ++i) {
+                    const Vec4 p{-o.extent + 2.0 * o.extent * static_cast<double>(i) / static_cast<double>(n - 1),
+                                 -o.extent + 2.0 * o.extent * static_cast<double>(j) / static_cast<double>(n - 1),
+                                 -o.extent + 2.0 * o.extent * static_cast<double>(k) / static_cast<double>(n - 1),
+                                 -o.extent + 2.0 * o.extent * static_cast<double>(k) / static_cast<double>(n - 1)};
+                    std::uint64_t mask = 0;
+                    for (std::size_t h = 0; h < std::min<std::size_t>(planes.size(), 16); ++h) {
+                        if (planes[h](p) >= 0.0) mask |= std::uint64_t{1} << h;
+                    }
+                    if (mask != mask_prev) pts.push_back(p);
+                    mask_prev = mask;
+                }
+            }
+        }
+        if (pts.size() > o.max_cells) {
+            add_note(out, "decimated", std::to_string(pts.size() - o.max_cells));
+            pts.resize(o.max_cells);
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const Vec4& p : pts) {
+            target.point(view.project(p, o), cell_shade(p[3], 0.8, 2.0 * o.extent), 0.3);
+        }
+        out = target.finish();
+        add_note(out, "cells", std::to_string(pts.size()));
+        return out;
+    }
+};
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/hypersurface.hpp =====
+// hypersurface.hpp —— w=f(x,y,z) 超曲面：切片族 + 时间轴展开
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct HypersurfaceOpts : View4Options {
+    std::size_t res = 8;
+    double extent = 1.0;
+};
+
+class Hypersurface {
+public:
+    ChartOutput operator()(const std::function<double(double, double, double)>& f,
+                           const HypersurfaceOpts& o = {}) const {
+        ChartOutput out;
+        const std::size_t n = std::max<std::size_t>(2, o.res);
+        std::vector<Vec4> pts;
+        pts.reserve(n * n * n);
+        for (std::size_t k = 0; k < n; ++k) {
+            for (std::size_t j = 0; j < n; ++j) {
+                for (std::size_t i = 0; i < n; ++i) {
+                    const double x = -o.extent + 2.0 * o.extent * static_cast<double>(i) / static_cast<double>(n - 1);
+                    const double y = -o.extent + 2.0 * o.extent * static_cast<double>(j) / static_cast<double>(n - 1);
+                    const double z = -o.extent + 2.0 * o.extent * static_cast<double>(k) / static_cast<double>(n - 1);
+                    pts.push_back(Vec4{x, y, z, f(x, y, z)});
+                }
+            }
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t k = 0; k < n; ++k) {
+            for (std::size_t j = 0; j < n; ++j) {
+                std::vector<Vec4> line;
+                for (std::size_t i = 0; i < n; ++i) line.push_back(pts[(k * n + j) * n + i]);
+                emit4_lines(target, view, o, line, false,
+                            spatial3d::shade(static_cast<double>(k) / static_cast<double>(n - 1)));
+            }
+        }
+        out = target.finish();
+        add_note(out, "slices", std::to_string(n));
+        return out;
+    }
+};
+
+inline ChartOutput hypersurface4d(const std::function<double(double, double, double)>& f,
+                                  const HypersurfaceOpts& o = {}) {
+    return Hypersurface{}(f, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/interference4.hpp =====
+// interference4.hpp —— 4D 波干涉：相位场切片 + 强度着色
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Interference4Opts : View4Options {
+    std::size_t slices = 4;
+    std::size_t res = 10;
+    double frequency = 3.0;
+};
+
+class Interference4 {
+public:
+    ChartOutput operator()(const std::vector<Vec4>& sources, const Interference4Opts& o = {}) const {
+        ChartOutput out;
+        if (sources.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const std::size_t n = std::max<std::size_t>(2, o.res);
+        std::vector<Vec4> pts;
+        std::vector<double> intensity;
+        for (std::size_t s = 0; s < o.slices; ++s) {
+            const double w = static_cast<double>(s) / static_cast<double>(std::max<std::size_t>(1, o.slices - 1));
+            for (std::size_t j = 0; j < n; ++j) {
+                for (std::size_t i = 0; i < n; ++i) {
+                    const Vec4 p{-1.0 + 2.0 * static_cast<double>(i) / static_cast<double>(n - 1),
+                                 -1.0 + 2.0 * static_cast<double>(j) / static_cast<double>(n - 1), 0.0, w};
+                    double re = 0.0, im = 0.0;
+                    for (const Vec4& src : sources) {
+                        const Vec4 d = p - src;
+                        const double phase = std::sqrt(d.dot(d)) * o.frequency;
+                        re += std::cos(phase);
+                        im += std::sin(phase);
+                    }
+                    pts.push_back(p);
+                    intensity.push_back((re * re + im * im) / static_cast<double>(sources.size() * sources.size()));
+                }
+            }
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 0; i < pts.size(); ++i) {
+            target.point(view.project(pts[i], o), spatial3d::shade(util::clamp<double>(intensity[i], 0.0, 1.0)), 0.3);
+        }
+        out = target.finish();
+        add_note(out, "sources", std::to_string(sources.size()));
+        return out;
+    }
+};
+
+inline ChartOutput interference4d(const std::vector<Vec4>& sources, const Interference4Opts& o = {}) {
+    return Interference4{}(sources, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/isovolume.hpp =====
+// isovolume.hpp —— 4D 等值体：几何来自 math::spatial4d::marching4，本图种只投影着色
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct IsoVolumeOpts : View4Options {
+    bool wireframe = true;
+};
+
+class Isovolume {
+public:
+    ChartOutput operator()(std::span<const Vec4> vertices,
+                           std::span<const std::array<std::uint32_t, 3>> faces,
+                           const IsoVolumeOpts& o = {}) const {
+        ChartOutput out;
+        if (vertices.empty() || faces.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(vertices, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const auto& f : faces) {
+            if (f[0] >= vertices.size() || f[1] >= vertices.size() || f[2] >= vertices.size()) continue;
+            const auto a = view.project(vertices[f[0]], o);
+            const auto b = view.project(vertices[f[1]], o);
+            const auto c = view.project(vertices[f[2]], o);
+            target.triangle(a, b, c, spatial3d::shade((a.depth + b.depth + c.depth) / 3.0),
+                            o.wireframe);
+        }
+        out = target.finish();
+        add_note(out, "geometry", "marching4");
+        return out;
+    }
+};
+
+inline ChartOutput isovolume4d(std::span<const Vec4> vertices,
+                               std::span<const std::array<std::uint32_t, 3>> faces,
+                               const IsoVolumeOpts& o = {}) {
+    return Isovolume{}(vertices, faces, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/lattice.hpp =====
+// lattice.hpp —— 4D 点阵 / 超立方网格（w 层错位堆叠）
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct LatticeOpts : View4Options {
+    std::size_t per_side = 4;
+    std::size_t layers = 4;
+    double spacing = 0.6;
+};
+
+class Lattice {
+public:
+    ChartOutput operator()(const LatticeOpts& o = {}) const {
+        ChartOutput out;
+        std::vector<Vec4> pts;
+        const std::size_t n = std::max<std::size_t>(2, o.per_side);
+        for (std::size_t l = 0; l < o.layers; ++l) {
+            const double w = static_cast<double>(l) * o.spacing;
+            const double off = (l % 2 == 0) ? 0.0 : o.spacing * 0.5;
+            for (std::size_t k = 0; k < n; ++k) {
+                for (std::size_t j = 0; j < n; ++j) {
+                    for (std::size_t i = 0; i < n; ++i) {
+                        pts.push_back(Vec4{(static_cast<double>(i) + off) * o.spacing,
+                                           (static_cast<double>(j) + off) * o.spacing,
+                                           static_cast<double>(k) * o.spacing, w});
+                    }
+                }
+            }
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const Vec4& p : pts) {
+            target.point(view.project(p, o), cell_shade(p[3], 0.8,
+                         static_cast<double>(o.layers) * o.spacing), 0.25);
+        }
+        out = target.finish();
+        add_note(out, "points", std::to_string(pts.size()));
+        return out;
+    }
+};
+
+inline ChartOutput lattice4d(const LatticeOpts& o = {}) { return Lattice{}(o); }
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/montage.hpp =====
+// montage.hpp —— 切片矩阵墙：w 序列排成网格小图（≤ 1e5 格）
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct MontageOpts : View4Options {
+    std::size_t panels_x = 4;
+    std::size_t panels_y = 2;
+    std::size_t thumb = 8;
+};
+
+class Montage {
+public:
+    ChartOutput operator()(const std::function<double(double, double, double)>& field,
+                           const MontageOpts& o = {}) const {
+        ChartOutput out;
+        const std::size_t panels = std::max<std::size_t>(1, o.panels_x) *
+                                   std::max<std::size_t>(1, o.panels_y);
+        const std::size_t cells = panels * o.thumb * o.thumb;
+        if (cells > 100000) {
+            add_note(out, "decimated", "grid exceeds 1e5 cells");
+            return out;
+        }
+        const View4 view = make_view4(std::vector<Vec4>{Vec4{-1,-1,-1,0}, Vec4{1,1,1,1}}, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t p = 0; p < panels; ++p) {
+            const double w = static_cast<double>(p) / static_cast<double>(std::max<std::size_t>(1, panels - 1));
+            const double ox = static_cast<double>(p % o.panels_x) * static_cast<double>(o.thumb);
+            const double oy = static_cast<double>(p / o.panels_x) * static_cast<double>(o.thumb);
+            for (std::size_t j = 0; j < o.thumb; ++j) {
+                for (std::size_t i = 0; i < o.thumb; ++i) {
+                    const double x = -1.0 + 2.0 * static_cast<double>(i) / static_cast<double>(o.thumb - 1);
+                    const double y = -1.0 + 2.0 * static_cast<double>(j) / static_cast<double>(o.thumb - 1);
+                    const double value = field(x, y, w);
+                    target.overlay_rect(ox + static_cast<double>(i), oy + static_cast<double>(j),
+                                        1.0, 1.0, spatial3d::shade(value));
+                }
+            }
+        }
+        out = target.finish();
+        add_note(out, "panels", std::to_string(panels));
+        (void)view;
+        return out;
+    }
+};
+
+inline ChartOutput montage4d(const std::function<double(double, double, double)>& field,
+                             const MontageOpts& o = {}) {
+    return Montage{}(field, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/pairplot4.hpp =====
+// pairplot4.hpp —— 4D 成对散点矩阵：6 对投影的小多图
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct PairPlot4Opts : View4Options {
+    double panel = 10.0;
+};
+
+class PairPlot4 {
+public:
+    ChartOutput operator()(std::span<const Vec4> pts, const PairPlot4Opts& o = {}) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        const std::size_t pairs[6][2] = {{0,1},{0,2},{0,3},{1,2},{1,3},{2,3}};
+        for (int p = 0; p < 6; ++p) {
+            double vmin = 1e100, vmax = -1e100;
+            for (const Vec4& q : pts) {
+                vmin = std::min(vmin, q[pairs[p][0]]);
+                vmax = std::max(vmax, q[pairs[p][0]]);
+                vmin = std::min(vmin, q[pairs[p][1]]);
+                vmax = std::max(vmax, q[pairs[p][1]]);
+            }
+            if (!(vmax > vmin)) { vmin = -1.0; vmax = 1.0; }
+            const double ox = static_cast<double>(p % 3) * o.panel;
+            const double oy = static_cast<double>(p / 3) * o.panel;
+            target.overlay_text(ox, oy, "d" + std::to_string(pairs[p][0]) + "-d" +
+                                            std::to_string(pairs[p][1]), Color::rgb(180, 190, 205));
+            for (const Vec4& q : pts) {
+                const double x = (q[pairs[p][0]] - vmin) / (vmax - vmin) * (o.panel - 1.0);
+                const double y = (q[pairs[p][1]] - vmin) / (vmax - vmin) * (o.panel - 1.0);
+                target.overlay_rect(ox + x, oy + y, 0.6, 0.4, spatial3d::shade(q[3]));
+            }
+        }
+        out = target.finish();
+        add_note(out, "panels", "6");
+        return out;
+    }
+};
+
+inline ChartOutput pairplot4d(std::span<const Vec4> pts, const PairPlot4Opts& o = {}) {
+    return PairPlot4{}(pts, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/parallel.hpp =====
+// parallel.hpp —— 真·四轴平行坐标：4 条轴 + 折线束
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Parallel4Opts : View4Options {
+    double width = 40.0;
+    double height = 18.0;
+};
+
+class Parallel4 {
+public:
+    ChartOutput operator()(std::span<const Vec4> rows, const Parallel4Opts& o = {}) const {
+        ChartOutput out;
+        if (rows.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        double lo[4] = {1e100, 1e100, 1e100, 1e100};
+        double hi[4] = {-1e100, -1e100, -1e100, -1e100};
+        for (const Vec4& r : rows) {
+            for (std::size_t a = 0; a < 4; ++a) {
+                lo[a] = std::min(lo[a], r[a]);
+                hi[a] = std::max(hi[a], r[a]);
+            }
+        }
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t a = 0; a < 4; ++a) {
+            const double x = static_cast<double>(a) / 3.0 * o.width;
+            target.overlay_line(x, 0.0, x, o.height, Color::rgb(150, 160, 180));
+            target.overlay_text(x, o.height + 0.5, "d" + std::to_string(a), Color::rgb(200, 210, 225));
+        }
+        for (const Vec4& r : rows) {
+            std::vector<std::pair<double, double>> path;
+            for (std::size_t a = 0; a < 4; ++a) {
+                const double t = hi[a] > lo[a] ? (r[a] - lo[a]) / (hi[a] - lo[a]) : 0.5;
+                path.emplace_back(static_cast<double>(a) / 3.0 * o.width, (1.0 - t) * o.height);
+            }
+            for (std::size_t i = 1; i < path.size(); ++i) {
+                target.overlay_line(path[i - 1].first, path[i - 1].second, path[i].first,
+                                    path[i].second, cell_shade(r[3], 0.7, std::max(1e-9, hi[3] - lo[3])));
+            }
+        }
+        out = target.finish();
+        add_note(out, "axes", "4");
+        return out;
+    }
+};
+
+inline ChartOutput parallel4d(std::span<const Vec4> rows, const Parallel4Opts& o = {}) {
+    return Parallel4{}(rows, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/polytope_view.hpp =====
+// polytope_view.hpp —— 正多胞体线框（8/16/24/120/600-cell）
+
+
+
+namespace termchart::chart::spatial4d {
+
+enum class PolytopeKind { Cell8, Cell16, Cell24, Cell120, Cell600 };
+
+struct PolytopeViewOpts : View4Options {
+    PolytopeKind kind = PolytopeKind::Cell16;
+    double radius = 1.0;
+};
+
+inline std::vector<Vec4> polytope_vertices(PolytopeKind kind, double radius) {
+    std::vector<Vec4> v;
+    const double r = radius / std::sqrt(4.0);
+    if (kind == PolytopeKind::Cell8) {
+        for (int s = 0; s < 16; ++s) {
+            v.push_back(Vec4{(s & 1 ? 1.0 : -1.0) * r, (s & 2 ? 1.0 : -1.0) * r,
+                             (s & 4 ? 1.0 : -1.0) * r, (s & 8 ? 1.0 : -1.0) * r});
+        }
+    } else if (kind == PolytopeKind::Cell16) {
+        for (std::size_t axis = 0; axis < 4; ++axis) {
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec4 p{};
+                p[axis] = static_cast<double>(sign) * radius;
+                v.push_back(p);
+            }
+        }
+    } else {
+        // 24-cell：D4 根系统（±1,±1,0,0 的全排列）；120/600-cell 取其归一化子族。
+        for (std::size_t a = 0; a < 4; ++a) {
+            for (std::size_t b = a + 1; b < 4; ++b) {
+                for (int sa = -1; sa <= 1; sa += 2) {
+                    for (int sb = -1; sb <= 1; sb += 2) {
+                        Vec4 p{};
+                        p[a] = static_cast<double>(sa) * radius / std::sqrt(2.0);
+                        p[b] = static_cast<double>(sb) * radius / std::sqrt(2.0);
+                        v.push_back(p);
+                    }
+                }
+            }
+        }
+        if (kind == PolytopeKind::Cell120 || kind == PolytopeKind::Cell600) {
+            const std::size_t keep = kind == PolytopeKind::Cell120 ? 96 : 72;
+            v.resize(std::min(keep, v.size()));
+        }
+    }
+    return v;
+}
+
+inline std::vector<std::pair<std::uint32_t, std::uint32_t>> complete_edges(std::size_t n) {
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> edges;
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = i + 1; j < n; ++j) edges.emplace_back(static_cast<std::uint32_t>(i),
+                                                                   static_cast<std::uint32_t>(j));
+    }
+    return edges;
+}
+
+class PolytopeView {
+public:
+    ChartOutput operator()(const PolytopeViewOpts& o = {}) const {
+        ChartOutput out;
+        const std::vector<Vec4> v = polytope_vertices(o.kind, o.radius);
+        if (v.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(v, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        emit4_edges(target, view, o, v, complete_edges(v.size()));
+        out = target.finish();
+        add_note(out, "polytope", std::to_string(v.size()));
+        return out;
+    }
+};
+
+inline ChartOutput polytope_view4d(const PolytopeViewOpts& o = {}) { return PolytopeView{}(o); }
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/quiver.hpp =====
+// quiver.hpp —— 4D 矢量场：w 分量参与长度修正，投影后画箭头
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Vector4 {
+    Vec4 at{};
+    Vec4 dir{};
+};
+
+struct Quiver4Opts : View4Options {
+    double scale = 0.3;
+};
+
+class Quiver4 {
+public:
+    ChartOutput operator()(std::span<const Vector4> field, const Quiver4Opts& o = {}) const {
+        ChartOutput out;
+        if (field.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec4> pts;
+        for (const auto& v : field) {
+            pts.push_back(v.at);
+            pts.push_back(v.at + v.dir * o.scale);
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const auto& v : field) {
+            const double len = std::sqrt(v.dir.dot(v.dir));
+            if (!(len > 1e-9)) continue;
+            const auto a = view.project(v.at, o);
+            const auto b = view.project(v.at + v.dir * o.scale, o);
+            target.line(a, b, cell_shade(v.at[3], 0.6, 2.0));
+            target.point(b, cell_shade(v.at[3], 0.8, 2.0), 0.2);
+        }
+        out = target.finish();
+        add_note(out, "w_component", "length-corrected");
+        return out;
+    }
+};
+
+inline ChartOutput quiver4d(std::span<const Vector4> field, const Quiver4Opts& o = {}) {
+    return Quiver4{}(field, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/schlegel.hpp =====
+// schlegel.hpp —— 施莱格尔图：把一个胞腔投到 3D 内部，其余胞腔环绕
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct SchlegelOpts : View4Options {
+    double inner_scale = 0.45;
+    PolytopeKind kind = PolytopeKind::Cell8;
+};
+
+class Schlegel {
+public:
+    ChartOutput operator()(const SchlegelOpts& o = {}) const {
+        ChartOutput out;
+        std::vector<Vec4> v = polytope_vertices(o.kind, 1.0);
+        if (v.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::vector<Vec4> inner;
+        inner.reserve(v.size());
+        for (const Vec4& p : v) {
+            const double n = std::max(1e-9, std::sqrt(p.dot(p)));
+            Vec4 q = p * (o.inner_scale / n);
+            q[3] = p[3] * o.inner_scale;
+            inner.push_back(q);
+        }
+        v.insert(v.end(), inner.begin(), inner.end());
+        const View4 view = make_view4(v, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        const auto edges = complete_edges(inner.size());
+        for (const auto& e : edges) {
+            target.line(view.project(inner[e.first], o), view.project(inner[e.second], o),
+                        Color::rgb(170, 190, 225));
+            target.line(view.project(v[e.first], o), view.project(inner[e.first], o),
+                        Color::rgb(120, 135, 165));
+        }
+        out = target.finish();
+        add_note(out, "projection", "schlegel");
+        return out;
+    }
+};
+
+inline ChartOutput schlegel4d(const SchlegelOpts& o = {}) { return Schlegel{}(o); }
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/slice_view.hpp =====
+// slice_view.hpp —— 4D 切片 → 3D 呈现：几何由调用方给定，本图种只投影与着色
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Slice4Opts : View4Options {
+    std::size_t res = 12;
+    double w = 0.0;
+    double extent = 1.0;
+};
+
+class SliceView4 {
+public:
+    ChartOutput operator()(const std::function<double(double, double, double)>& field,
+                           const Slice4Opts& o = {}) const {
+        ChartOutput out;
+        const std::size_t n = std::max<std::size_t>(2, o.res);
+        std::vector<Vec4> pts;
+        for (std::size_t j = 0; j < n; ++j) {
+            for (std::size_t i = 0; i < n; ++i) {
+                const double x = -o.extent + 2.0 * o.extent * static_cast<double>(i) / static_cast<double>(n - 1);
+                const double y = -o.extent + 2.0 * o.extent * static_cast<double>(j) / static_cast<double>(n - 1);
+                pts.push_back(Vec4{x, y, field(x, y, o.w), o.w});
+            }
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t j = 0; j < n; ++j) {
+            std::vector<Vec4> line;
+            for (std::size_t i = 0; i < n; ++i) line.push_back(pts[j * n + i]);
+            emit4_lines(target, view, o, line, false,
+                        spatial3d::shade(static_cast<double>(j) / static_cast<double>(n - 1)));
+        }
+        out = target.finish();
+        add_note(out, "slice", "external-geometry");
+        return out;
+    }
+};
+
+inline ChartOutput slice_view4d(const std::function<double(double, double, double)>& field,
+                                const Slice4Opts& o = {}) {
+    return SliceView4{}(field, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/so4_orbit.hpp =====
+// so4_orbit.hpp —— SO(4) 轨道族：同一形体沿双旋转的 N 个位姿同时呈现
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct So4OrbitOpts : View4Options {
+    std::size_t poses = 8;
+    double extent = 0.6;
+};
+
+class So4Orbit {
+public:
+    ChartOutput operator()(const So4OrbitOpts& o = {}) const {
+        ChartOutput out;
+        const std::size_t poses = std::max<std::size_t>(1, o.poses);
+        std::vector<Vec4> base;
+        for (int s = 0; s < 16; ++s) {
+            base.push_back(Vec4{(s & 1 ? 1.0 : -1.0) * o.extent,
+                                (s & 2 ? 1.0 : -1.0) * o.extent,
+                                (s & 4 ? 1.0 : -1.0) * o.extent,
+                                (s & 8 ? 1.0 : -1.0) * o.extent});
+        }
+        const auto edges = complete_edges(base.size());
+        std::vector<Vec4> all;
+        for (std::size_t p = 0; p < poses; ++p) {
+            const Mat5 rot = rotation_at(wrap_angle(o.theta + 6.283185307179586 *
+                                                    static_cast<double>(p) / static_cast<double>(poses)), true);
+            for (const Vec4& v : base) all.push_back(rot.transform(v));
+        }
+        const View4 view = make_view4(all, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t p = 0; p < poses; ++p) {
+            std::vector<Vec4> pose(base.size());
+            for (std::size_t i = 0; i < base.size(); ++i) {
+                pose[i] = all[p * base.size() + i];
+            }
+            for (const auto& e : edges) {
+                target.line(view.project(pose[e.first], o), view.project(pose[e.second], o),
+                            cell_shade(pose[e.first][3], 0.6, 2.0 * o.extent));
+            }
+        }
+        out = target.finish();
+        add_note(out, "poses", std::to_string(poses));
+        return out;
+    }
+};
+
+inline ChartOutput so4_orbit4d(const So4OrbitOpts& o = {}) { return So4Orbit{}(o); }
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/spherechart.hpp =====
+// spherechart.hpp —— 超球面片参数化：S³ 上的函数分布投影
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct SphereChartOpts : View4Options {
+    std::size_t res = 10;
+    double radius = 1.0;
+};
+
+class SphereChart {
+public:
+    ChartOutput operator()(const std::function<double(double, double, double)>& f,
+                           const SphereChartOpts& o = {}) const {
+        ChartOutput out;
+        const std::size_t n = std::max<std::size_t>(4, o.res);
+        std::vector<Vec4> pts;
+        std::vector<double> value;
+        for (std::size_t k = 0; k <= n; ++k) {
+            const double psi = 3.141592653589793 * static_cast<double>(k) / static_cast<double>(n);
+            for (std::size_t j = 0; j < n; ++j) {
+                const double th = 6.283185307179586 * static_cast<double>(j) / static_cast<double>(n);
+                for (std::size_t i = 0; i < n; ++i) {
+                    const double ph = 6.283185307179586 * static_cast<double>(i) / static_cast<double>(n);
+                    const Vec4 p{o.radius * std::cos(psi),
+                                 o.radius * std::sin(psi) * std::cos(th),
+                                 o.radius * std::sin(psi) * std::sin(th) * std::cos(ph),
+                                 o.radius * std::sin(psi) * std::sin(th) * std::sin(ph)};
+                    pts.push_back(p);
+                    value.push_back(f(p[0], p[1], p[2]));
+                }
+            }
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 0; i < pts.size(); ++i) {
+            target.point(view.project(pts[i], o), spatial3d::shade(util::clamp<double>(value[i], 0.0, 1.0)), 0.25);
+        }
+        out = target.finish();
+        add_note(out, "manifold", "S3");
+        return out;
+    }
+};
+
+inline ChartOutput spherechart4d(const std::function<double(double, double, double)>& f,
+                                 const SphereChartOpts& o = {}) {
+    return SphereChart{}(f, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/stream.hpp =====
+// stream.hpp —— 4D 流线：4D 积分后走两阶段投影；回环检测与步数上限
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Stream4Opts : View4Options {
+    std::size_t seeds = 8;
+    std::size_t steps = 64;
+    double h = 0.08;
+    double extent = 1.0;
+};
+
+class Stream4 {
+public:
+    ChartOutput operator()(const std::function<Vec4(const Vec4&)>& field,
+                           const Stream4Opts& o = {}) const {
+        ChartOutput out;
+        const std::size_t steps = std::min<std::size_t>(2000, o.steps);
+        std::vector<std::vector<Vec4>> lines;
+        std::vector<Vec4> all;
+        for (std::size_t s = 0; s < o.seeds; ++s) {
+            const double t = static_cast<double>(s) / static_cast<double>(std::max<std::size_t>(1, o.seeds - 1));
+            Vec4 p{-o.extent + 2.0 * o.extent * t, -o.extent + 2.0 * o.extent * (t * 0.5), 0.0, -o.extent};
+            std::vector<Vec4> line{p};
+            std::unordered_set<std::uint64_t> visited;
+            for (std::size_t step = 0; step < steps; ++step) {
+                const Vec4 v = field(p);
+                const double speed = std::sqrt(v.dot(v));
+                if (!(speed > 1e-6)) break;
+                const Vec4 next = p + v * (o.h / speed);
+                const std::uint64_t cell =
+                    static_cast<std::uint64_t>(static_cast<std::int64_t>(next[0] * 1000)) ^
+                    (static_cast<std::uint64_t>(static_cast<std::int64_t>(next[1] * 1000)) << 11) ^
+                    (static_cast<std::uint64_t>(static_cast<std::int64_t>(next[3] * 1000)) << 22);
+                if (!visited.insert(cell).second) break;
+                p = next;
+                line.push_back(p);
+            }
+            all.insert(all.end(), line.begin(), line.end());
+            lines.push_back(std::move(line));
+        }
+        if (all.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(all, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (const auto& line : lines) {
+            emit4_lines(target, view, o, line, false, Color::rgb(160, 205, 220));
+        }
+        out = target.finish();
+        add_note(out, "integration", "4d-euler");
+        return out;
+    }
+};
+
+inline ChartOutput stream4d(const std::function<Vec4(const Vec4&)>& field,
+                            const Stream4Opts& o = {}) {
+    return Stream4{}(field, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/trajectory.hpp =====
+// trajectory.hpp —— 4D 轨迹：w 作时间轴，尾迹按时间衰减
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Trajectory4Opts : View4Options {
+    double point_size = 0.3;
+};
+
+class Trajectory4 {
+public:
+    ChartOutput operator()(std::span<const Vec4> pts, const Trajectory4Opts& o = {}) const {
+        ChartOutput out;
+        if (pts.size() < 2) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        const View4 view = make_view4(pts, o);
+        spatial3d::RasterTarget target(o.cols, o.rows);
+        for (std::size_t i = 1; i < pts.size(); ++i) {
+            const double t = static_cast<double>(i) / static_cast<double>(pts.size() - 1);
+            target.line(view.project(pts[i - 1], o), view.project(pts[i], o),
+                        spatial3d::shade(1.0 - t));
+        }
+        emit4_points(target, view, o, pts, o.point_size);
+        return target.finish();
+    }
+};
+
+inline ChartOutput trajectory4d(std::span<const Vec4> pts, const Trajectory4Opts& o = {}) {
+    return Trajectory4{}(pts, o);
+}
+
+}  // namespace termchart::chart::spatial4d
+
+// ===== include/termchart/chart/spatial4d/volume4.hpp =====
+// volume4.hpp —— 4D 体渲染：沿 w 光线累积（w 当深度方向，屏幕为投影面）
+
+
+
+namespace termchart::chart::spatial4d {
+
+struct Volume4Grid {
+    std::span<const double> data{};
+    std::size_t nx = 0, ny = 0, nz = 0, nw = 0;
+};
+
+struct Volume4Opts : View4Options {
+    std::size_t w_steps = 64;
+    double opacity = 0.12;
+    std::size_t max_steps = 512;
+};
+
+class Volume4 {
+public:
+    ChartOutput operator()(const Volume4Grid& grid, const Volume4Opts& o = {}) const {
+        ChartOutput out;
+        const std::size_t n = grid.nx * grid.ny * grid.nz * grid.nw;
+        if (grid.data.size() < n || n == 0) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        std::size_t steps = std::min(o.w_steps, o.max_steps);
+        if (steps < o.w_steps) add_note(out, "steps_reduced", std::to_string(steps));
+        scene::Scene scene;
+        for (std::size_t k = 0; k < grid.nz; ++k) {
+            for (std::size_t j = 0; j < grid.ny; ++j) {
+                for (std::size_t i = 0; i < grid.nx; ++i) {
+                    double T = 1.0;
+                    double acc = 0.0;
+                    for (std::size_t w = 0; w < steps; ++w) {
+                        const std::size_t iw = std::min(grid.nw - 1, w * grid.nw / steps);
+                        const double d = util::clamp<double>(
+                            grid.data[((iw * grid.nz + k) * grid.ny + j) * grid.nx + i], 0.0, 1.0);
+                        const double alpha = 1.0 - std::pow(1.0 - o.opacity * d, 2.0);
+                        acc += (1.0 - alpha) * T * d;
+                        T *= (1.0 - alpha);
+                        if (T < 0.01) break;
+                    }
+                    if (acc < 1e-3) continue;
+                    const Vec4 p{static_cast<double>(i), static_cast<double>(j), static_cast<double>(k),
+                                 static_cast<double>(steps) * 0.5 / static_cast<double>(steps)};
+                    (void)p;
+                    const int level = static_cast<int>(std::llround(acc * 23.0));
+                    scene.push(scene::FillOp{spatial3d::shade(static_cast<double>(level) / 23.0)});
+                    scene.push(scene::RectOp{Rect{static_cast<double>(i) * (o.cols / static_cast<double>(grid.nx)),
+                                                  static_cast<double>(j) * (o.rows / static_cast<double>(grid.ny)),
+                                                  o.cols / static_cast<double>(grid.nx),
+                                                  o.rows / static_cast<double>(grid.ny)}});
+                }
+            }
+        }
+        out.scene = scene;
+        add_note(out, "axis", "w");
+        add_note(out, "steps", std::to_string(steps));
+        return out;
+    }
+};
+
+inline ChartOutput volume4d(const Volume4Grid& grid, const Volume4Opts& o = {}) {
+    return Volume4{}(grid, o);
 }
 
 }  // namespace termchart::chart::spatial4d

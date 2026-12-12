@@ -102,6 +102,27 @@ inline scene::Scene scatter3d(const std::vector<Vec3>& pts, const Scatter3dOpts&
     return s;
 }
 
+// 图种类：保留既有 scatter3d 自由函数，类包装供注册表与图种级测试使用。
+class Scatter {
+public:
+    ChartOutput operator()(const std::vector<Vec3>& pts, const Scatter3dOpts& o = {},
+                           const IProjector* projector = nullptr) const {
+        ChartOutput out;
+        if (pts.empty()) {
+            add_note(out, "empty", "1");
+            return out;
+        }
+        for (const Vec3& p : pts) {
+            if (!valid(p)) {
+                add_note(out, "invalid", "1");
+                return out;
+            }
+        }
+        out.scene = scatter3d(pts, o, projector);
+        return out;
+    }
+};
+
 }  // namespace termchart::chart::spatial3d
 
 #endif  // TERMCHART_CHART_SPATIAL3D_SCATTER_HPP
