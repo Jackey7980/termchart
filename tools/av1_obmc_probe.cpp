@@ -56,18 +56,27 @@ int main(int argc, char** argv) {
 
     BlockMode8x8 mode_b;  // 默认 SMOOTH_PRED，给出非平坦的下半帧纹理
 
+    // error_resilient=0 的 INTER 帧用 primary_ref_frame=0 继承参考帧的 CDF 状态；
+    // 写端必须沿用同一张影子表，否则符号区间与解码端分歧，第二帧整帧解不出。
+    // error_resilient=1（OBMC）时解码端把 CDF 复位为默认表，写端也必须保持默认，
+    // 不能共享这帧的影子状态；只有 warp 走的 error_resilient=0 + primary_ref_frame=0
+    // 才需要跨帧继承。
+    CdfShadowStore cdf_state;
+    CdfShadowStore* adapt = warp ? &cdf_state : nullptr;
+
     std::string stream = make_temporal_delimiter();
     stream += make_obu(ObuType::SequenceHeader, write_sequence_header_inter(seq));
     stream += make_temporal_delimiter();
     stream += make_obu(ObuType::FrameHeader, write_frame_header_inter(key));
-    stream += make_obu(ObuType::TileGroup, write_tile_group_8x16(r, mode_b));
+    stream += make_obu(ObuType::TileGroup, write_tile_group_8x16(r, mode_b, true, adapt));
 
     std::string second = make_temporal_delimiter();
     second += make_obu(ObuType::FrameHeader, write_frame_header_inter(inter));
     second += make_obu(ObuType::TileGroup,
-                       warp ? write_tile_group_warp_8x16(mv_a_x, mv_a_y)
+                       warp ? write_tile_group_warp_8x16(mv_a_x, mv_a_y, adapt)
                             : write_tile_group_obmc_8x16(mv_a_x, mv_a_y, mv_b_x,
-                                                         mv_b_y, obmc_enabled));
+                                                         mv_b_y, obmc_enabled,
+                                                         adapt));
 
     std::string ivf = write_ivf_header(8, 16, 30, 2);
     ivf += write_ivf_frame(stream, 0);

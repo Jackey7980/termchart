@@ -31,7 +31,18 @@ from dataclasses import dataclass, field
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "build" / "nightly"
-AV1_PROBE = ROOT / "build" / "av1_oracle" / "probe_stage8.exe"
+# AV1 对拍探针优先用 CMake 目标产物（tests/CMakeLists.txt 的 av1_stage8_probe，
+# 全量构建时自动产出），回退到历史上手工编译的 build/av1_oracle/probe_stage8.exe。
+AV1_PROBE = next(
+    (p for p in (
+        ROOT / "build" / "ninja" / "tests" / "av1_stage8_probe.exe",
+        ROOT / "build" / "ninja" / "tests" / "av1_stage8_probe",
+        ROOT / "build" / "ninja" / "av1_stage8_probe.exe",
+        ROOT / "build" / "ninja" / "av1_stage8_probe",
+        ROOT / "build" / "av1_oracle" / "probe_stage8.exe",
+    ) if p.is_file()),
+    ROOT / "build" / "ninja" / "tests" / "av1_stage8_probe.exe",
+)
 
 PIL_CHECK = """
 from PIL import Image
@@ -135,6 +146,16 @@ def build_checks(out_dir: pathlib.Path) -> list[Check]:
                "--probe", str(AV1_PROBE),
                "--dav1d", os.environ.get("DAV1D_BIN", "dav1d")], 1800,
               note="14 组 dx/dy × filter × q，KEY+INTER 两帧逐字节一致"),
+        Check("AV1 工业级对拍", "系数 CDF qcat 全档扫描",
+              [py, "tools/verify_av1_qidx.py",
+               "--probe", str(AV1_PROBE), "--decoder", "ffmpeg",
+               "--suite", "qidx", "--require-tools"], 1800,
+              note="14 档覆盖 20/21、60/61、120/121 三条分档边界，KEY+INTER 逐字节一致"),
+        Check("AV1 工业级对拍", "运动 × qidx 交叉矩阵",
+              [py, "tools/verify_av1_qidx.py",
+               "--probe", str(AV1_PROBE), "--decoder", "ffmpeg",
+               "--suite", "motion", "--require-tools"], 1800,
+              note="10 组 dx/dy/filter × 4 档 q，ME 候选打分与残差编码同时受检"),
         Check("AV1 工业级对拍", "AOM 官方测试向量一致性",
               [py, "tools/verify_av1_conformance.py",
                "--cache-dir", str(out_dir / "av1_conformance")], 3600,
