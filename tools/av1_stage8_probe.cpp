@@ -43,16 +43,17 @@ PlaneFrame420 synth_key() {
             if (((bx * 7 + by * 13 + (bx ^ by)) % 3) == 0) {
                 v = static_cast<int>(next());
             }
-            f.y[static_cast<std::size_t>(y) * kSize + x] =
-                static_cast<std::uint8_t>(v);
+            f.y[static_cast<std::size_t>(y) * kSize +
+                static_cast<std::size_t>(x)] = static_cast<std::uint8_t>(v);
         }
     }
     for (int cy = 0; cy < kSize / 2; ++cy) {
         for (int cx = 0; cx < kSize / 2; ++cx) {
             const int v = 96 + ((cx * 5 + cy * 3) % 64);
-            f.u[static_cast<std::size_t>(cy) * (kSize / 2) + cx] =
-                static_cast<std::uint8_t>(v);
-            f.v[static_cast<std::size_t>(cy) * (kSize / 2) + cx] =
+            f.u[static_cast<std::size_t>(cy) * (kSize / 2) +
+                static_cast<std::size_t>(cx)] = static_cast<std::uint8_t>(v);
+            f.v[static_cast<std::size_t>(cy) * (kSize / 2) +
+                static_cast<std::size_t>(cx)] =
                 static_cast<std::uint8_t>(224 - ((cx * 3 + cy * 5) % 64));
         }
     }
@@ -73,18 +74,25 @@ PlaneFrame420 shift_frame(const PlaneFrame420& key, int dx, int dy,
     const int cw = key.chroma_width(), ch = key.chroma_height();
     for (int by = 0; by < h; by += 8) {
         for (int bx = 0; bx < w; bx += 8) {
-            inter_predict_block(key.y.data(), w, w, h,
-                                f.y.data() + static_cast<std::size_t>(by) * w + bx,
-                                w, 8, 8, dx, dy, filter);
+            inter_predict_block(
+                key.y.data(), w, w, h,
+                f.y.data() + static_cast<std::size_t>(by) *
+                        static_cast<std::size_t>(w) +
+                    static_cast<std::size_t>(bx),
+                w, 8, 8, dx, dy, filter);
         }
     }
     for (int by = 0; by < ch; by += 4) {
         for (int bx = 0; bx < cw; bx += 4) {
             inter_predict_chroma(
                 key.u.data(), key.v.data(), cw, cw, ch,
-                f.u.data() + static_cast<std::size_t>(by) * cw + bx,
-                f.v.data() + static_cast<std::size_t>(by) * cw + bx, cw, 4, 4,
-                dx, dy, filter);
+                f.u.data() + static_cast<std::size_t>(by) *
+                        static_cast<std::size_t>(cw) +
+                    static_cast<std::size_t>(bx),
+                f.v.data() + static_cast<std::size_t>(by) *
+                        static_cast<std::size_t>(cw) +
+                    static_cast<std::size_t>(bx),
+                cw, 4, 4, dx, dy, filter);
         }
     }
     return f;
@@ -112,7 +120,8 @@ int main(int argc, char** argv) {
     const PlaneFrame420 key_src = synth_key();
     IntraEncodeOptions key_opts;
     key_opts.base_q_idx = base_q_idx;
-    key_opts.prediction_only = true;
+    // 第 9 个参数：1=只写预测（默认，历史逐像素基线），0=带残差。
+    key_opts.prediction_only = argc > 8 ? std::atoi(argv[8]) != 0 : true;
     const IntraEncodeResult key = encode_intra_frame(key_src, key_opts);
     if (key.tile_data.empty()) return 1;
 

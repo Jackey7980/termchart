@@ -121,13 +121,18 @@ int main(int argc, char** argv) {
         inter.warp_motion = true;
     }
 
+    // split_inter 的 INTER 帧 error_resilient=0 + primary_ref_frame=0 继承参考帧
+    // CDF；写端必须让 KEY 与 INTER 两个 tile 共用同一张影子表。
+    CdfShadowStore cdf_state;
+    CdfShadowStore* adapt = split_inter ? &cdf_state : nullptr;
+
     std::string first = make_temporal_delimiter();
     first += make_obu(ObuType::SequenceHeader, write_sequence_header_inter(seq));
     first += make_temporal_delimiter();
     first += make_obu(ObuType::FrameHeader, write_frame_header_inter(key));
     first += make_obu(ObuType::TileGroup,
                       mode == 2 || split_inter
-                          ? write_tile_group_intra_16x16_split(split)
+                          ? write_tile_group_intra_16x16_split(split, adapt)
                           : write_tile_group_intra_16x16(block));
 
     std::string second;
@@ -136,7 +141,7 @@ int main(int argc, char** argv) {
         second += make_obu(ObuType::FrameHeader, write_frame_header_inter(inter));
         second += make_obu(ObuType::TileGroup,
                            split_inter
-                               ? write_tile_group_warp_split_16x16(warp_mvs)
+                               ? write_tile_group_warp_split_16x16(warp_mvs, adapt)
                                : write_tile_group_inter_16x16(mv_x, mv_y));
     }
 
