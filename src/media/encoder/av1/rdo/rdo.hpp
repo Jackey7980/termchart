@@ -14,7 +14,8 @@ namespace termchart::media::encoder::av1 {
 double av1_rdo_symbol_bits(const std::uint16_t* cdf, int n_symbols, int symbol);
 
 // 残差系数的粗略码率：按非零个数 + 幅值 log2 计，量化后调用。
-double av1_rdo_residual_bits(const std::int16_t* coeff, int n);
+double av1_rdo_residual_bits(const std::int16_t* coeff, int n,
+                             int base_q_idx = 100);
 
 // 8-bit 平面 SSD（以平方和计，不做归一化）。
 std::uint64_t av1_rdo_sse(const std::uint8_t* a, const std::uint8_t* b, int n);

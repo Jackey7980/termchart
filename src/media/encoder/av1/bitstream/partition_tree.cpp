@@ -21,6 +21,29 @@ inline void ptrace(int mi_row, int mi_col, int size_log2, int kind, int sym,
     }
 }
 
+// 解码侧打点：与 dav1d PREAD 同口径（c = dif>>48 是读符号**之前**的码点）。
+inline void pdectrace(int mi_row, int mi_col, int size_log2, int idx, int sym,
+                      unsigned c, unsigned rng) {
+    if (std::getenv("TERMCHART_AV1_TRACE")) {
+        std::fprintf(stderr, "PDEC r=%d c=%d sz=%d idx=%d sym=%d c_=%u rng=%u\n",
+                     mi_row, mi_col, size_log2, idx, sym, c, rng);
+    }
+}
+
+// 带 range 的变体：用于与解码端逐符号对齐（解码端打印 msac->rng）。
+inline void ptrange(RangeEncoder& enc, int mi_row, int mi_col, int size_log2,
+                    int kind, int sym, int ctx, int c0 = -1, int cnt = -1) {
+    if (std::getenv("TERMCHART_AV1_TRACE")) {
+        std::fprintf(stderr,
+                     "PTREE[%s] r=%d c=%d sz=%d kind=%d sym=%d ctx=%d rng=%u "
+                     "low=%llu cnt=%d c0=%d count=%d\n",
+                     enc.trace_tag(), mi_row, mi_col, size_log2, kind, sym, ctx,
+                     enc.range(),
+                     static_cast<unsigned long long>(enc.trace_low()),
+                     enc.trace_cnt(), c0, cnt);
+    }
+}
+
 constexpr int kTop = 32768;
 
 int lookup_above(int w_log2, int h_log2) {
@@ -92,6 +115,10 @@ std::array<std::uint16_t, 2> gather_vert_alike(const std::uint16_t* cdf,
 }
 
 int symbol_length(int size_log2) {
+    // dav1d 的 dav1d_partition_type_count[bl] 存的是"界数"，符号数比它多 1：
+    //   BL_128X128 -> N_PARTITIONS-3 = 7 -> 8 个符号（128 块没有 HORZ_4/VERT_4）
+    //   BL_64/32/16 -> N_PARTITIONS-1 = 9 -> 10 个符号
+    //   BL_8X8     -> N_SUB8X8_PARTITIONS-1 = 3 -> 4 个符号
     if (size_log2 <= 3) return 4;
     if (size_log2 == 7) return 8;
     return 10;
@@ -191,8 +218,11 @@ void PartitionContext::update(int mi_row, int mi_col, int w_log2, int h_log2) {
     if (above.size() < static_cast<std::size_t>(frame_mi_cols) ||
         left.size() < static_cast<std::size_t>(frame_mi_rows))
         reset();
-    const int wmi = 1 << (w_log2 - 3);
-    const int hmi = 1 << (h_log2 - 3);
+    // above/left 以 4x4 为单位（与 mi_row/mi_col 一致），而块本身是 2^w_log2 像素
+    // 见方，因此元素个数是 2^(w_log2-2) 而不是 2^(w_log2-3)——后者按 8x8 计，
+    // 会让 128 块只填 64 像素宽、8x8 块只填 1 个 4x4，邻居 ctx 从此读脏值。
+    const int wmi = 1 << (w_log2 - 2);
+    const int hmi = 1 << (h_log2 - 2);
     const int a = lookup_above(w_log2, h_log2);
     const int l = lookup_left(w_log2, h_log2);
     for (int i = 0; i < wmi && mi_col + i < frame_mi_cols; ++i)
@@ -213,8 +243,11 @@ PartitionNode write_partition_tree(RangeEncoder& enc, PartitionCdf cdf,
         // 8x8 层：dav1d 总会读一次 4 符号 partition（NONE/H/V/SPLIT）。
         if (cdf) {
             const int idx = ctx.index(mi_row, mi_col, 3);
+            const auto& sh8 = enc.cdf_shadow(cdf[4][idx & 3], 4);
+            const int c0 = sh8[0];
+            const int cnt = sh8[3];
             write_symbol_adaptive(enc, cdf[4][idx & 3], 4, 0);
-            ptrace(mi_row, mi_col, size_log2, 0, 0, idx & 3);
+            ptrange(enc, mi_row, mi_col, size_log2, 0, 0, idx & 3, c0, cnt);
         }
         ctx.update(mi_row, mi_col, size_log2, size_log2);
         if (leaf_writer) leaf_writer(node);
@@ -234,7 +267,7 @@ PartitionNode write_partition_tree(RangeEncoder& enc, PartitionCdf cdf,
     if (!has_rows && !has_cols) {
         // 块越过帧的两个方向：dav1d 不读符号，且只在同一个原点递归一层
         // （不是生成四个子块）。16x16 帧的 64/32 层就走这里。
-        ptrace(mi_row, mi_col, size_log2, 3, 1, idx);
+        ptrange(enc, mi_row, mi_col, size_log2, 3, 1, idx);
         const PartitionNode child =
             write_partition_tree(enc, cdf, ctx, mi_row, mi_col,
                                  size_log2 - 1, chooser, leaf_writer);
@@ -247,17 +280,22 @@ PartitionNode write_partition_tree(RangeEncoder& enc, PartitionCdf cdf,
         const auto c = gather_vert_alike(sh.data(), size_log2);
         const int sym = node.type == PartitionType::Horizontal ? 0 : 1;
         write_symbol(enc, c.data(), 2, sym);
-        ptrace(mi_row, mi_col, size_log2, 1, sym, idx);
+        ptrange(enc, mi_row, mi_col, size_log2, 1, sym, idx);
     } else if (!has_cols) {
         const auto& sh = enc.cdf_shadow(row, symbol_length(size_log2));
         const auto c = gather_horz_alike(sh.data(), size_log2);
         const int sym = node.type == PartitionType::Vertical ? 0 : 1;
         write_symbol(enc, c.data(), 2, sym);
-        ptrace(mi_row, mi_col, size_log2, 2, sym, idx);
+        ptrange(enc, mi_row, mi_col, size_log2, 2, sym, idx);
     } else {
+        const int n = symbol_length(size_log2);
+        const auto& shn = enc.cdf_shadow(row, n);
+        const int c0 = shn[0];
+        const int cnt = shn[static_cast<std::size_t>(n) - 1];
         write_symbol_adaptive(enc, row, symbol_length(size_log2),
                               static_cast<int>(node.type));
-        ptrace(mi_row, mi_col, size_log2, 0, static_cast<int>(node.type), idx);
+        ptrange(enc, mi_row, mi_col, size_log2, 0,
+                static_cast<int>(node.type), idx, c0, cnt);
     }
 
     auto children = make_children(node);
@@ -287,8 +325,12 @@ PartitionNode read_partition_tree(RangeDecoder& dec, PartitionCdf cdf,
     if (size_log2 <= 3) {
         if (cdf) {
             const int idx = ctx.index(mi_row, mi_col, 3);
+            const unsigned tc = dec.trace_c();
+            const unsigned tr = dec.trace_range();
             node.type = static_cast<PartitionType>(
-                read_symbol(dec, cdf[4][idx & 3], 4));
+                read_symbol_adaptive(dec, cdf[4][idx & 3], 4));
+            pdectrace(mi_row, mi_col, size_log2, idx, static_cast<int>(node.type),
+                      tc, tr);
         }
         ctx.update(mi_row, mi_col, size_log2, size_log2);
         return node;
@@ -308,17 +350,29 @@ PartitionNode read_partition_tree(RangeDecoder& dec, PartitionCdf cdf,
         return node;
     } else if (!has_rows) {
         const auto c = gather_vert_alike(row, size_log2);
-        node.type = read_symbol(dec, c.data(), 2) == 0
+        const unsigned tc = dec.trace_c();
+        const unsigned tr = dec.trace_range();
+        node.type = read_symbol_adaptive(dec, c.data(), 2) == 0
                         ? PartitionType::Horizontal
                         : PartitionType::Split;
+        pdectrace(mi_row, mi_col, size_log2, idx, static_cast<int>(node.type), tc,
+                  tr);
     } else if (!has_cols) {
         const auto c = gather_horz_alike(row, size_log2);
-        node.type = read_symbol(dec, c.data(), 2) == 0
+        const unsigned tc = dec.trace_c();
+        const unsigned tr = dec.trace_range();
+        node.type = read_symbol_adaptive(dec, c.data(), 2) == 0
                         ? PartitionType::Vertical
                         : PartitionType::Split;
+        pdectrace(mi_row, mi_col, size_log2, idx, static_cast<int>(node.type), tc,
+                  tr);
     } else {
+        const unsigned tc = dec.trace_c();
+        const unsigned tr = dec.trace_range();
         node.type = static_cast<PartitionType>(
-            read_symbol(dec, row, symbol_length(size_log2)));
+            read_symbol_adaptive(dec, row, symbol_length(size_log2)));
+        pdectrace(mi_row, mi_col, size_log2, idx, static_cast<int>(node.type), tc,
+                  tr);
     }
 
     if (node.children.empty() && node.type == PartitionType::None &&

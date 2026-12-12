@@ -20,15 +20,16 @@ double av1_rdo_symbol_bits(const std::uint16_t* cdf, int n_symbols, int symbol) 
     return -std::log2(static_cast<double>(count) / 32768.0);
 }
 
-double av1_rdo_residual_bits(const std::int16_t* coeff, int n) {
+double av1_rdo_residual_bits(const std::int16_t* coeff, int n, int base_q_idx) {
     if (!coeff || n <= 0) return 0.0;
+    const CoefCdfSet cc = coef_cdf_set(base_q_idx);
     // eob 位置 + txb_skip；码率用规范 CDF 的自信息而非幅值 log2 近似。
-    double bits = av1_rdo_symbol_bits(kEobBin64Luma, 7, 2) + 1.0;
+    double bits = av1_rdo_symbol_bits(cc.eob_bin, 7, 2) + 1.0;
     for (int i = 0; i < n; ++i) {
         const int v = coeff[i] < 0 ? -coeff[i] : coeff[i];
         if (!v) continue;
         const int token = std::min(v, 3);
-        bits += av1_rdo_symbol_bits(kBaseTokLuma[0], 4, token) + 1.0;  // +符号
+        bits += av1_rdo_symbol_bits(cc.base_tok[0], 4, token) + 1.0;  // +符号
         if (v > 3) bits += static_cast<double>(std::bit_width(static_cast<unsigned>(v - 3)));
     }
     return bits;
@@ -97,10 +98,13 @@ Av1MeResult av1_me_search_8x8(const std::uint8_t* cur, int cur_stride,
             for (int y = 0; y < 8; ++y) {
                 const std::uint8_t* c =
                     cur + static_cast<std::size_t>(y) * static_cast<std::size_t>(cur_stride);
-                // 上面的边界检查保证 y + my >= 0、mx >= 0，转无符号不会回绕。
+                // 边界检查保证 ref_top + my + y >= 0、ref_left + mx >= 0，转无符号不回绕。
+                // 必须带 y * ref_stride：SAD 是逐行对齐比较，漏掉这一项会退化成
+                // 「每行都拿参考块首行去比」，所有候选的 SAD 一起失真。
                 const std::uint8_t* r =
-                    ref + static_cast<std::size_t>(y + my) * static_cast<std::size_t>(ref_stride)
-                        + static_cast<std::size_t>(mx);
+                    ref + static_cast<std::size_t>(ref_top + my + y) *
+                              static_cast<std::size_t>(ref_stride) +
+                    static_cast<std::size_t>(ref_left + mx);
                 for (int x = 0; x < 8; ++x)
                     sad += static_cast<unsigned>(std::abs(static_cast<int>(c[x]) -
                                                           static_cast<int>(r[x])));

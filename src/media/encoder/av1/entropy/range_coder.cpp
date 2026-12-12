@@ -48,6 +48,22 @@ void RangeEncoder::normalize(std::uint64_t low, unsigned rng) {
     cnt_ = s;
 }
 
+std::vector<std::uint16_t>& RangeDecoder::cdf_shadow(const std::uint16_t* cdf, int n) {
+    CdfShadowStore& store = shadow_store();
+    auto it = store.find(cdf);
+    if (it == store.end())
+        it = store.emplace(cdf, std::vector<std::uint16_t>(cdf, cdf + n)).first;
+    return it->second;
+}
+
+std::vector<std::uint16_t>& RangeDecoder::cdf_shadow_bool(const std::uint16_t* cdf) {
+    CdfShadowStore& store = shadow_store();
+    auto it = store.find(cdf);
+    if (it == store.end())
+        it = store.emplace(cdf, std::vector<std::uint16_t>(cdf, cdf + 2)).first;
+    return it->second;
+}
+
 std::vector<std::uint16_t>& RangeEncoder::cdf_shadow(const std::uint16_t* cdf, int n) {
     CdfShadowStore& store = shadow_store();
     auto it = store.find(cdf);
@@ -77,12 +93,13 @@ void RangeEncoder::write_cdf(const std::uint16_t* cdf, int n, int symbol) {
     const unsigned N = static_cast<unsigned>(n - 1);
     const unsigned s = static_cast<unsigned>(symbol);  // 上面已把 symbol 夹到 [0, n)
     const unsigned r8 = r >> 8;
-    // 与 dav1d 的解码循环完全对齐：第 i 档上界 u、下界 v，
+    // 与 libaom od_ec_encode_q15 / dav1d 解码循环完全对齐：第 i 档上界 u、下界 v，
     // v = range_split(r, cdf[i], N - i)，首符号上界就是 r，末符号下界为 0。
+    // 注意 low 必须加上 (r - u) 而不是 v：dav1d 的 msac 以 0xFF 取反填充，
+    // 其 dif 是"反码点"，符号 0 落在高位；编码端因此要用镜像位置对齐。
     const unsigned u =
         s == 0 ? r : range_split(r8, cdf[s - 1], N - s + 1);
-    const unsigned v =
-        s + 1 < N + 1 ? range_split(r8, cdf[s], N - s) : 0u;
+    const unsigned v = s < N ? range_split(r8, cdf[s], N - s) : 0u;
     normalize(low_ + (r - u), u - v);
 }
 
