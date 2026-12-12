@@ -46,23 +46,14 @@ jobs:
           build/dav1d-build/tools/dav1d --version
           echo "DAV1D_BIN=$PWD/build/dav1d-build/tools/dav1d" >> "$GITHUB_ENV"
 
-      - name: 配置 + 构建（单测与 AV1 探针依赖 libtermchart.a）
+      - name: 配置 + 构建（含 AV1 对拍探针 av1_stage8_probe）
         run: |
           cmake --preset ninja
           # 全量构建：ctest 里还有 88 个示例 / bench，只编 termchart_tests
           # 会让 90 项因"Unable to find executable"假失败。
+          # AV1 对拍探针由 tests/CMakeLists.txt 的 av1_stage8_probe 目标产出，
+          # 不再手工拼源文件列表（脚本与 nightly 用同一个产物）。
           cmake --build build/ninja -j 4
-
-      - name: 编译 AV1 阶段八探针（与 verify_av1_minimal.py 同源）
-        run: |
-          mkdir -p build/av1_oracle
-          g++ -std=c++20 -O0 -DTERMCHART_STATIC -Iinclude -Isrc \
-              -o build/av1_oracle/probe_stage8.exe \
-              tools/av1_stage8_probe.cpp \
-              src/media/image/av1_encode.cpp \
-              $(find src/media/encoder/av1 -name '*.cpp' | sort) \
-              src/media/encoder/bitstream/ep_nal.cpp \
-              build/ninja/libtermchart.a
 
       - name: 构建语言桥（CAPI 含生成面 + JNI，三桥共用同一共享库）
         run: |

@@ -346,6 +346,31 @@ add_test(NAME tests_render COMMAND termchart_tests --test-case=*render*)
 add_test(NAME tests_core COMMAND termchart_tests --test-case=*core*)
 add_test(NAME tests_util COMMAND termchart_tests --test-case=*util*)
 
+# ── AV1 端到端对拍探针 ────────────────────────────────────────────────
+# 把编码器包成"给一组运动参数就写 IVF + 重建 YUV"的最小驱动，供
+# tools/verify_av1_qidx.py（qidx 全档 / 运动×qidx 交叉）与
+# tools/verify_av1_stage8.py（阶段八矩阵）用**外部解码器**逐字节比对，
+# 不用自家解码器自证。nightly 也用这个产物，脚本里不再手工拼源文件列表。
+add_executable(av1_stage8_probe ${CMAKE_CURRENT_SOURCE_DIR}/../tools/av1_stage8_probe.cpp)
+target_link_libraries(av1_stage8_probe PRIVATE termchart)
+target_include_directories(av1_stage8_probe PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+)
+termchart_set_warnings(av1_stage8_probe)
+
+# 缺 ffmpeg 时脚本自己打印 SKIP 并返回 0（dav1d / ffmpeg 只在测试期引入），
+# 所以这项可以进默认 ctest 而不会在无外部解码器的机器上假红。
+# 这里自己 find_package：顶层 include(TermchartGenerate) 在本子目录之后才执行。
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME av1_qidx_oracle
+             COMMAND ${Python3_EXECUTABLE}
+                     ${CMAKE_CURRENT_SOURCE_DIR}/../tools/verify_av1_qidx.py
+                     --probe $<TARGET_FILE:av1_stage8_probe> --quick)
+    set_tests_properties(av1_qidx_oracle PROPERTIES LABELS "av1;oracle")
+endif()
+
 # fuzz 目标：默认不构建（TERMCHART_ENABLE_FUZZING=OFF）。放在 tests/ 之下是因为
 # 规格把 fuzz/ 归在 tests/ 里；开关判断与目标清单在 tests/fuzz/CMakeLists.txt 里。
 if(TERMCHART_ENABLE_FUZZING)
