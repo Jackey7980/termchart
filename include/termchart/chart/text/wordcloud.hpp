@@ -34,12 +34,12 @@ public:
     // 最近一次 draw 实际放置的词数（画布太小时 < 词数）。
     [[nodiscard]] std::size_t placed_count() const noexcept { return placed_; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：螺线布局的标签，按 (col,row)+字符+颜色复刻 draw()
     // （字号在矢量 Scene 里以加粗+配色表达，碰撞网格与 draw() 同口径）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     struct Word {
@@ -48,7 +48,7 @@ private:
     };
     std::vector<Word> words_;
     WordcloudOptions options_;
-    std::size_t placed_ = 0;
+    mutable std::size_t placed_ = 0;
 };
 
 }  // namespace termchart::chart

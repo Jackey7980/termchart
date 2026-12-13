@@ -346,92 +346,8 @@ std::vector<std::string> GeoMap::feature_names() const {
     return names;
 }
 
-void GeoMap::draw(DrawContext ctx) {
-    if (!impl_->loaded || impl_->entries.empty()) return;
-
-    // 1) bbox
-    const auto bbox = util::geo::compute_bounds(impl_->fc);
-
-    // 2) 值域
-    double vmin = 0, vmax = 0; bool have = false;
-    for (const auto& e : impl_->entries) {
-        if (!e.has_value) continue;
-        if (!have) { vmin = vmax = e.value; have = true; }
-        else { vmin = std::min(vmin, e.value); vmax = std::max(vmax, e.value); }
-    }
-
-    // 3) 投影 + 映射到画布
-    const std::uint32_t W = ctx.canvas.width();
-    const std::uint32_t H = ctx.canvas.height();
-    if (W == 0 || H == 0) return;
-
-    // 等距矩形用 (lat, lon) 直接作 (y, x)；其他投影需 bbox → 单位方块映射。
-    // Y 轴：地理 lat 北正南负，画布 y 顶 0 底 H-1 → 翻转。
-    auto project_to_canvas = [&](double lat, double lon) -> Point {
-        const Point p = project(options_.projection, lat, lon, options_);
-        if (options_.projection == GeoProjection::Equirectangular) {
-            // 1:1 线性映射。v 用 (1 - frac) 让 lat=max（北）落到 y=0（顶），
-            // lat=min（南）落到 y=H-1（底）—— 否则南显示在画面顶部（致命提醒 1）。
-            const double u = (lon - bbox.min_lon) / std::max(1e-9, bbox.max_lon - bbox.min_lon);
-            const double v = 1.0 - (lat - bbox.min_lat) / std::max(1e-9, bbox.max_lat - bbox.min_lat);
-            return {u * (W - 1), v * (H - 1)};
-        }
-        // 其他投影：直接返回投影坐标（caller 自行理解；后续可加投影后 bbox 自适应）
-        return p;
-    };
-
-    // 4) 描外环 + 中心标记 + name
-    const int bins = std::min(8, std::max(1, static_cast<int>(options_.bins)));
-
-    for (const auto& e : impl_->entries) {
-        // 选色：先按 bins 量化成"级"，再取色带颜色（否则 options_.bins 形同虚设）
-        Color256 rgb;
-        if (e.has_value && have && vmax > vmin) {
-            const double frac = (e.value - vmin) / (vmax - vmin);
-            rgb = ramp_color(geo_bin_center(frac, bins));
-        } else {
-            rgb = kNoData;
-        }
-        Style st = Style{}.set_fg(Color::rgb(rgb.r, rgb.g, rgb.b));
-
-        // 每条 ring → 描边：用 Canvas::draw_line 走 Bresenham，字符按主方向选。
-        // 主方向横（|dx|>|dy|）：─  ；竖：│ ；对角：▪  。
-        for (const auto& ring : e.rings) {
-            for (std::size_t i = 1; i < ring.size(); ++i) {
-                const Point a = project_to_canvas(ring[i - 1].y, ring[i - 1].x);
-                const Point b = project_to_canvas(ring[i].y,     ring[i].x);
-                const double dx = std::abs(b.x - a.x);
-                const double dy = std::abs(b.y - a.y);
-                char32_t cp;
-                if (dx > dy * 2.0)      cp = U'\u2500';  // ─ 横
-                else if (dy > dx * 2.0) cp = U'\u2502';  // │ 竖
-                else                    cp = U'\u2022';  // • 对角/短
-                ctx.canvas.draw_line(a, b, cp, st);
-            }
-        }
-        // 中心点（实心方块，让小国家也可视）
-        if (!e.rings.empty() && !e.rings[0].empty()) {
-            Point c{0, 0};
-            for (const auto& p : e.rings[0]) { c.x += p.x; c.y += p.y; }
-            c.x /= static_cast<double>(e.rings[0].size());
-            c.y /= static_cast<double>(e.rings[0].size());
-            const Point cc = project_to_canvas(c.y, c.x);
-            std::uint32_t cx, cy;
-            if (round_cell(cc.x, W, cx) && round_cell(cc.y, H, cy)) {
-                ctx.canvas.put(cx, cy, U'\u25A0', st);  // ■
-            }
-        }
-    }
-
-    // 5) 标题
-    if (!title().empty()) {
-        layout::draw_title(ctx.canvas, title(),
-                           Rect{0, 0, static_cast<double>(W), static_cast<double>(H)});
-    }
-}
-
 bool GeoMap::to_scene(scene::Scene& out, std::uint32_t width,
-                      std::uint32_t height) const {
+                      std::uint32_t height, const SceneOptions& opts) const {
     if (!impl_->loaded || impl_->entries.empty()) return true;
 
     // 1) bbox
@@ -465,7 +381,7 @@ bool GeoMap::to_scene(scene::Scene& out, std::uint32_t width,
     // 3) 描外环 + 中心标记 + name
     const int bins = std::min(8, std::max(1, static_cast<int>(options_.bins)));
 
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     scene::SceneBuilder& b = sink.builder();
     b.begin_group(0);
 
@@ -703,7 +619,7 @@ CellBuffer GeoMap::rasterize(std::uint32_t cols, std::uint32_t rows,
 
 // 在 (x0..x1, y0..y1) 矩形内画一条纵向分级色标：顶部 = 高值 bin，底部 = 低值 bin。
 // 与 legend_bins() 共用同一套 bins/色带，保证字符格图例与位图色标一致。
-static void draw_geo_colorbar(termchart::media::image::Bitmap& bmp, double x0, double x1, double y0, double y1,
+static void draw_geo_colorbar(termchart::core::Bitmap& bmp, double x0, double x1, double y0, double y1,
                              int bins, color::ColormapKind kind) {
     const int W = static_cast<int>(bmp.width());
     const int H = static_cast<int>(bmp.height());
@@ -730,9 +646,9 @@ static void draw_geo_colorbar(termchart::media::image::Bitmap& bmp, double x0, d
     }
 }
 
-termchart::media::image::Bitmap GeoMap::render_bitmap(std::uint32_t width, std::uint32_t height,
+termchart::core::Bitmap GeoMap::render_bitmap(std::uint32_t width, std::uint32_t height,
                                     const GeoBitmapOptions& opts) const {
-    termchart::media::image::Bitmap bmp(width, height, 4);
+    termchart::core::Bitmap bmp(width, height, 4);
     if (width == 0 || height == 0) return bmp;
 
     // 背景铺满（含 alpha=255）。

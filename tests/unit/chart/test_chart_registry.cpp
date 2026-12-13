@@ -8,14 +8,21 @@
 
 #include "termchart/chart/chart.hpp"
 #include "termchart/chart/registry.hpp"
+#include "termchart/scene/scene.hpp"
 
 namespace {
 
+using namespace termchart;
 using namespace termchart::chart;
 
 class DummyChart : public Chart {
 public:
-    void draw(DrawContext) override {}
+    // 只测注册表，不画东西：明确回报"画不出来"，draw 会保持画布原样。
+    [[nodiscard]] bool to_scene(scene::Scene& /*out*/, std::uint32_t /*width*/,
+                                std::uint32_t /*height*/,
+                                const SceneOptions& /*opts*/) const override {
+        return false;
+    }
 };
 
 }  // namespace

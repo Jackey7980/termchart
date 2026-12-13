@@ -13,24 +13,6 @@
 namespace termchart::chart {
 namespace {
 
-// |r| → 字符档位：'·'/'░'/'▒'/'▓'/'█'，阈值 0.15/0.40/0.65/0.85。
-char32_t level_char(double r) noexcept {
-    const double a = r < 0.0 ? -r : r;
-    if (a < 0.15) {
-        return U'\u00B7';  // ·
-    }
-    if (a < 0.40) {
-        return U'\u2591';  // ░
-    }
-    if (a < 0.65) {
-        return U'\u2592';  // ▒
-    }
-    if (a < 0.85) {
-        return U'\u2593';  // ▓
-    }
-    return U'\u2588';  // █
-}
-
 // 符号色：近零暗灰（档位字符已足够弱），正青、负红。
 Color sign_color(double r) noexcept {
     const double a = r < 0.0 ? -r : r;
@@ -104,56 +86,8 @@ void CorrMatrixChart::set_matrix(std::vector<std::string> names,
     }
 }
 
-void CorrMatrixChart::draw(DrawContext ctx) {
-    const std::size_t n = r_.size();
-    if (n == 0) {
-        return;
-    }
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    const Rect inner{
-        m.left, m.top,
-        static_cast<double>(ctx.canvas.width()) - m.left - m.right,
-        static_cast<double>(ctx.canvas.height()) - m.top - m.bottom};
-    if (inner.w < 1.0 || inner.h < 1.0) {
-        return;
-    }
-    const double nw = inner.w / static_cast<double>(n);
-    const double nh = inner.h / static_cast<double>(n);
-    const double cw = (nw >= options_.cell_w) ? options_.cell_w : (nw >= 1.0 ? nw : 1.0);
-    const double ch = (nh >= options_.cell_h) ? options_.cell_h : (nh >= 1.0 ? nh : 1.0);
-
-    for (std::size_t i = 0; i < n; ++i) {
-        for (std::size_t j = 0; j < n; ++j) {
-            const double r = r_[i][j];
-            ctx.canvas.fill_rect(Rect{inner.x + static_cast<double>(j) * cw,
-                                      inner.y + static_cast<double>(i) * ch, cw, ch},
-                                 level_char(r), Style{}.set_fg(sign_color(r)));
-        }
-    }
-
-    // 行名写在左侧留白区（截到 margin_left - 1 格，至少留 1 格间隔）。
-    if (!names_.empty()) {
-        const std::size_t max_chars =
-            static_cast<std::size_t>(m.left >= 1.0 ? static_cast<std::size_t>(m.left) - 1 : 0);
-        if (max_chars > 0) {
-            for (std::size_t i = 0; i < n && i < names_.size(); ++i) {
-                if (names_[i].empty()) {
-                    continue;
-                }
-                ctx.canvas.draw_text(
-                    Point{0.0, inner.y + static_cast<double>(i) * ch},
-                    clip_utf8(names_[i], max_chars), Style{}.set_fg(default_color(DefaultColor::Series)));
-            }
-        }
-    }
-
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
-    }
-}
-
 bool CorrMatrixChart::to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const {
+                                std::uint32_t height, const SceneOptions& opts) const {
     const std::size_t n = r_.size();
     if (n == 0) {
         return true;
@@ -171,7 +105,7 @@ bool CorrMatrixChart::to_scene(scene::Scene& out, std::uint32_t width,
     const double cw = (nw >= options_.cell_w) ? options_.cell_w : (nw >= 1.0 ? nw : 1.0);
     const double ch = (nh >= options_.cell_h) ? options_.cell_h : (nh >= 1.0 ? nh : 1.0);
 
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     scene::SceneBuilder& b = sink.builder();
     b.begin_group(0);
     for (std::size_t i = 0; i < n; ++i) {

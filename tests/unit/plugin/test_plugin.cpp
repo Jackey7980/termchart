@@ -41,7 +41,11 @@ private:
 
 class DummyChart : public termchart::chart::Chart {
 public:
-    void draw(termchart::chart::DrawContext) override {}
+    [[nodiscard]] bool to_scene(termchart::scene::Scene& /*out*/, std::uint32_t /*width*/,
+                                std::uint32_t /*height*/,
+                                const termchart::chart::SceneOptions& /*opts*/) const override {
+        return false;
+    }
 };
 
 }  // namespace

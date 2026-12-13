@@ -10,6 +10,7 @@ namespace termchart::layout {
 
 void draw_title(Sink& sink, std::string_view title, const Rect& rect, HAlign align,
                 const Style& style) {
+    const ChannelScope channel(sink, SinkChannel::Title);
     if (title.empty()) {
         return;
     }

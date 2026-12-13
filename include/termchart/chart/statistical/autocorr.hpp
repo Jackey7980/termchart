@@ -30,10 +30,10 @@ public:
 
     void set_options(AutocorrOptions options) { options_ = options; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // r[k] 为滞后 k 的自相关（k = 0..实际最大滞后；r[0] = 1；未算成为空）。
     [[nodiscard]] const std::vector<double>& acf() const noexcept { return acf_; }

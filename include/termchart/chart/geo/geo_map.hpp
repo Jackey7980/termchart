@@ -9,12 +9,12 @@
 //     映射（默认按 properties.name 匹配）；feature_id 与 name 都不匹配时该多边形灰显。
 //   * 投影：等距矩形（默认）/ Mercator / 正射 / 兰勃特 —— enum 切换。
 //   * 输出有三条，分辨率从低到高（共用同一份投影几何，不重复实现投影）：
-//     1. draw(DrawContext)     —— 字符格 Bresenham 描边，兼容旧调用方（最低清）
+//     1. to_scene(...)         —— 矢量描边（StrokeOp），经 scene_renderer 落成字符图（最低清）
 //     2. rasterize(cols, rows) —— 子像素栅格化：盲文 2×4 / 象限 2×2 / 半块 1×2，
 //                                 逐格保留分级色（一次出图即有 8× 分辨率与颜色）
 //     3. render_bitmap(w, h)   —— 真彩色位图任意像素尺寸（GUI / PNG / sixel 的数据源）
-//     仍不直接 emit Scene：Scene 走 0..1 归一化坐标，而地图是"经纬度 ↔ 目标网格"的
-//     强契约，塞进归一化坐标就丢掉了栅格化时的子像素归属。
+//     高分辨率仍走 rasterize / render_bitmap：地图是"经纬度 ↔ 目标网格"的强契约，
+//     归一化坐标会丢掉栅格化时的子像素归属。
 #ifndef TERMCHART_CHART_GEO_GEO_MAP_HPP
 #define TERMCHART_CHART_GEO_GEO_MAP_HPP
 
@@ -30,7 +30,7 @@
 #include "termchart/core/point.hpp"
 #include "termchart/core/rgb.hpp"
 #include "termchart/export.hpp"
-#include "termchart/media/image/bitmap.hpp"
+#include "termchart/core/bitmap.hpp"
 #include "termchart/util/geo/geojson.hpp"
 #include "termchart/layout/legend.hpp"
 
@@ -126,9 +126,9 @@ public:
     // 否则那个区域会静默留在"无值灰底"——这是这个 getter 存在的唯一理由。
     [[nodiscard]] TERMCHART_API std::vector<std::string> feature_names() const;
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // ── 高清出口 2：子像素栅格化（盲文/象限/半块）────────────────────────────
     // 输出 CellBuffer 的字符尺寸是 cols × rows；每格内部再按 style 切 2×4 等子像素。
@@ -140,7 +140,7 @@ public:
 
     // ── 高清出口 3：真彩色位图 ────────────────────────────────────────────────
     // 任意像素尺寸，扫描线填充 + 区域描边 + 可选超采样抗锯齿。GUI / PNG / sixel 的数据源。
-    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_bitmap(std::uint32_t width,
+    [[nodiscard]] TERMCHART_API termchart::core::Bitmap render_bitmap(std::uint32_t width,
                                                            std::uint32_t height,
                                                            const GeoBitmapOptions& opts = {}) const;
 

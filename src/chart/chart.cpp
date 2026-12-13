@@ -3,22 +3,73 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <limits>
+#include <string>
+#include <vector>
 
+#include "termchart/canvas/primitives.hpp"
+#include "termchart/canvas/scene_renderer.hpp"
+#include "termchart/chart/scene_animation.hpp"
 #include "termchart/layout/canvas_sink.hpp"
 #include "termchart/layout/legend.hpp"
 #include "termchart/layout/sink.hpp"
 #include "termchart/layout/title.hpp"
 #include "termchart/scale/auto_domain.hpp"
+#include "termchart/scene/scene.hpp"
 #include "termchart/util/math.hpp"
+#include "termchart/util/utf8.hpp"
 
 namespace termchart::chart {
 
 Chart::~Chart() = default;
 
-bool Chart::to_scene(scene::Scene& /*out*/, std::uint32_t /*width*/,
-                     std::uint32_t /*height*/) const {
-    return false;  // 默认：尚未迁移，调用方回退到 draw(Canvas)
+void plot_line(layout::Sink& sink, Point a, Point b, char32_t cp, const Style& style) {
+    // 与 Canvas::draw_line 用同一个格点原语（canvas::line_points）：终端字符与
+    // Scene 文本逐格一致，不会出现"终端是斜线、导出是直线"。
+    for (const Point& p : canvas::line_points(a, b)) {
+        sink.put(p, cp, style);
+    }
+}
+
+void plot_fill(layout::Sink& sink, const Rect& rect, char32_t cp, const Style& style) {
+    if (!(rect.w > 0.0) || !(rect.h > 0.0)) {
+        return;
+    }
+    const auto col_begin = static_cast<std::int64_t>(std::floor(rect.x));
+    const auto col_end = static_cast<std::int64_t>(std::floor(rect.right()));
+    const auto row_begin = static_cast<std::int64_t>(std::floor(rect.y));
+    const auto row_end = static_cast<std::int64_t>(std::floor(rect.bottom()));
+    if (col_end <= col_begin || row_end <= row_begin) {
+        return;
+    }
+    // 行内连续同字形合并成一次 text：一列一列铺会生成成百上千个 TextOp。
+    const std::string unit = util::to_utf8(cp);
+    std::string row;
+    row.reserve(unit.size() * static_cast<std::size_t>(col_end - col_begin));
+    for (std::int64_t col = col_begin; col < col_end; ++col) {
+        row += unit;
+    }
+    for (std::int64_t r = row_begin; r < row_end; ++r) {
+        sink.text(Point{static_cast<double>(col_begin), static_cast<double>(r)}, row, style);
+    }
+}
+
+void Chart::draw(DrawContext ctx) {
+    // 唯一绘制通路：Scene 是几何的真源，Canvas 只是它的一种光栅化结果。
+    // 图种不再持有第二份"直接往字符格落笔"的几何——那一份会和 Scene 慢慢漂移，
+    // 于是终端看着对、导出却错位。开关（网格/轴/图例/标题、样式覆盖）由
+    // SceneSink 按通道消费，这里只负责把 Scene 交给光栅器。
+    scene::Scene scene;
+    if (!to_scene(scene, ctx.canvas.width(), ctx.canvas.height(), ctx)) {
+        return;  // 图种明确说"这次画不出来"就保持画布原样，不要半成品
+    }
+    // 动画是 Scene 的**后处理**：按组进度截断已经生成好的几何。
+    // 图种只声明"哪些组可以动"，不参与截断，这样每个图种都不必各写一遍进度逻辑。
+    std::vector<GroupProgress> groups;
+    animation_groups(groups);
+    apply_animation(scene, groups);
+    canvas::render_scene(scene, ctx.canvas);
 }
 
 void Chart::add_animation(std::string name, AnimationTrack track) {

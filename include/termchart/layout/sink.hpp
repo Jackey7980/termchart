@@ -45,6 +45,12 @@ inline constexpr char32_t kAxisTickDown = U'\u2534';     // ┴
 inline constexpr char32_t kAxisTickRight = U'\u2524';    // ┤
 inline constexpr char32_t kAxisTickLeft = U'\u251c';     // ├
 
+// 落笔通道：绘制器用它标出"这一段属于网格/轴/图例/标题"，让 sink 能按
+// 调用方的开关**整段**丢弃或整段换样式。存在的理由：否则每个图种都要在
+// 自己的绘制实现里写 `if (opts.draw_grid)`，71 个图种就有 71 份同样的 if，
+// 而"要不要画网格"其实是一次调用级的选择，不是图种的知识。
+enum class SinkChannel : std::uint8_t { Content, Grid, Axis, Legend, Title };
+
 class Sink {
 public:
     virtual ~Sink();
@@ -55,6 +61,27 @@ public:
     virtual void text(Point at, std::string_view value, const Style& style) = 0;
     // 两端都是格坐标，含端点。
     virtual void line(Point a, Point b, LineStyle kind, const Style& style) = 0;
+
+    // 通道标记（成对调用）。默认实现是空操作：Canvas 落笔没有"整段丢弃"
+    // 的需求——调用方本来就能选择不调 draw_xxx。
+    virtual void enter_channel(SinkChannel /*channel*/) {}
+    virtual void leave_channel() {}
+};
+
+// RAII 版通道标记：异常/提前 return 都能正确复位通道。
+class ChannelScope final {
+public:
+    ChannelScope(Sink& sink, SinkChannel channel) noexcept : sink_(sink) {
+        sink_.enter_channel(channel);
+    }
+    ~ChannelScope() { sink_.leave_channel(); }
+    ChannelScope(const ChannelScope&) = delete;
+    ChannelScope& operator=(const ChannelScope&) = delete;
+    ChannelScope(ChannelScope&&) = delete;
+    ChannelScope& operator=(ChannelScope&&) = delete;
+
+private:
+    Sink& sink_;
 };
 
 }  // namespace termchart::layout

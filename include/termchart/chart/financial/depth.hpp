@@ -22,10 +22,10 @@ public:
     void set_book(std::vector<double> bid_price, std::vector<double> bid_qty,
                   std::vector<double> ask_price, std::vector<double> ask_qty);
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     DepthOptions options;
 

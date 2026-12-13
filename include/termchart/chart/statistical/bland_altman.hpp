@@ -34,10 +34,10 @@ public:
     void set_options(BlandAltmanOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] bool valid() const noexcept { return valid_; }
     [[nodiscard]] double mean_diff() const noexcept { return mean_; }

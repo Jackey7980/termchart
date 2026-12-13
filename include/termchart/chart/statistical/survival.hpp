@@ -34,10 +34,10 @@ public:
     void set_options(SurvivalOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // KM 曲线（(时间, S) 数据坐标；无有效样本时为空）。
     [[nodiscard]] const std::vector<Point>& curve() const noexcept { return curve_; }

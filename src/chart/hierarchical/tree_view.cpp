@@ -66,24 +66,8 @@ void TreeView::set_root(hier::HierNode root) {
     hier::assign_colors(root_);
 }
 
-void TreeView::draw(DrawContext ctx) {
-    if (!has_root_) {
-        return;
-    }
-    canvas::Canvas& canvas = ctx.canvas;
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    const Rect inner{m.left, m.top,
-                     static_cast<double>(canvas.width()) - m.left - m.right,
-                     static_cast<double>(canvas.height()) - m.top - m.bottom};
-    std::size_t row = 0;
-    emit(root_, "", true, row, canvas, inner.x, inner.y, options);
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(canvas, title_, inner);
-    }
-}
-
 bool TreeView::to_scene(scene::Scene& out, std::uint32_t width,
-                        std::uint32_t height) const {
+                        std::uint32_t height, const SceneOptions& opts) const {
     if (!has_root_) {
         return true;
     }
@@ -91,7 +75,7 @@ bool TreeView::to_scene(scene::Scene& out, std::uint32_t width,
     const Rect inner{m.left, m.top,
                      static_cast<double>(width) - m.left - m.right,
                      static_cast<double>(height) - m.top - m.bottom};
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     scene::SceneBuilder& b = sink.builder();
     b.begin_group(0);
     std::size_t row = 0;

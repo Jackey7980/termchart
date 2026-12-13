@@ -52,65 +52,7 @@ void ScatterChart::add_bubble_series(Series series, std::vector<double> weights)
     weights_.push_back(std::move(weights));
 }
 
-void ScatterChart::draw(DrawContext ctx) {
-    double xmin = 0.0;
-    double xmax = 0.0;
-    double ymin = 0.0;
-    double ymax = 0.0;
-    data_bounds(series_, xmin, xmax, ymin, ymax);
-    if (!std::isfinite(xmin)) {
-        xmin = 0.0;
-        xmax = 1.0;
-        ymin = 0.0;
-        ymax = 1.0;
-    }
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, xmin, xmax, ymin, ymax, auto_domain_, include_zero_);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-
-    const Style axis_style = ctx.axis_style;
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "x", axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "y", axis_style);
-    }
-
-    for (std::size_t s = 0; s < series_.size(); ++s) {
-        const Series& series = series_[s];
-        const Style style = Style{}.set_fg(series.color);
-        const std::vector<double>* weights =
-            s < weights_.size() && !weights_[s].empty() ? &weights_[s] : nullptr;
-        double max_weight = 0.0;
-        if (weights != nullptr) {
-            for (const double w : *weights) {
-                max_weight = std::max(max_weight, w);
-            }
-        }
-        for (std::size_t i = 0; i < series.points.size(); ++i) {
-            const Point cell = area_.cell_of(series.points[i].x, series.points[i].y);
-            if (weights == nullptr) {
-                ctx.canvas.put(cell, kMarkerChar, style);
-                continue;
-            }
-            const double weight = i < weights->size() ? (*weights)[i] : 0.0;
-            ctx.canvas.put(cell, bubble_marker(weight, max_weight), style);
-        }
-    }
-
-    draw_legend_for(ctx.canvas, series_, area_, show_legend_ && ctx.draw_legend);
-    if (ctx.draw_title && !title_.empty()) {
-        draw_title_for(ctx.canvas, title_, area_);
-    }
-}
-
-bool ScatterChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height) const {
+bool ScatterChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height, const SceneOptions& opts) const {
     double xmin = std::numeric_limits<double>::quiet_NaN();
     double xmax = std::numeric_limits<double>::quiet_NaN();
     double ymin = std::numeric_limits<double>::quiet_NaN();
@@ -132,7 +74,7 @@ bool ScatterChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
 
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "x", Style{});

@@ -15,10 +15,10 @@
 
 namespace termchart::chart {
 
-struct DrawContext {
-    canvas::Canvas& canvas;
-
-    // 画什么（默认全开）。
+// 一次绘制"画什么、用什么样式"的开关。刻意与 Canvas 解耦：
+// `Chart::draw` 把它交给 to_scene 的 SceneSink，由 sink 按通道整段丢弃/换样式，
+// 图种自己不需要写 `if (opts.draw_grid)`。
+struct SceneOptions {
     bool draw_title = true;
     bool draw_axes = true;
     bool draw_grid = true;
@@ -27,6 +27,14 @@ struct DrawContext {
     // 样式覆盖：`fg()` 为 None 时图表用各自的默认配色（网格是暗灰、轴是默认前景）。
     Style grid_style{};
     Style axis_style{};
+};
+
+struct DrawContext : SceneOptions {
+    canvas::Canvas& canvas;
+
+    // 非 explicit：`chart.draw({canvas})` 与 `DrawContext ctx{canvas}` 都要能写。
+    // 继承之后不再是聚合类型，聚合初始化 `{canvas}` 会去匹配这个构造函数。
+    DrawContext(canvas::Canvas& target) noexcept : canvas(target) {}
 };
 
 }  // namespace termchart::chart

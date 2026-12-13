@@ -28,10 +28,10 @@ public:
     void set_values(std::vector<double> values, std::vector<std::string> labels = {});
     void set_options(const PieOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<double> values_;

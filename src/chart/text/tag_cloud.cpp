@@ -16,19 +16,6 @@
 namespace termchart::chart {
 namespace {
 
-Rect content_area(const DrawContext& ctx, const Chart& chart) {
-    const double w = static_cast<double>(ctx.canvas.width());
-    const double h = static_cast<double>(ctx.canvas.height());
-    Rect area{chart.margin_left(), chart.margin_top(),
-              std::max(0.0, w - chart.margin_left() - chart.margin_right()),
-              std::max(0.0, h - chart.margin_top() - chart.margin_bottom())};
-    if (ctx.draw_title && !chart.title().empty() && area.h >= 2.0) {
-        layout::draw_title(ctx.canvas, chart.title(), area);
-        area = Rect{area.x, area.y + 1.0, area.w, area.h - 1.0};
-    }
-    return area;
-}
-
 Color color_for_rank(std::size_t rank) noexcept {
     static const Color kPalette[] = {
         default_color(DefaultColor::Cyan), default_color(DefaultColor::Accent), default_color(DefaultColor::Amber),
@@ -39,59 +26,9 @@ Color color_for_rank(std::size_t rank) noexcept {
 
 }  // namespace
 
-void TagCloud::draw(DrawContext ctx) {
-    placed_ = 0;
-
-    std::vector<Tag> tags;
-    tags.reserve(tags_.size());
-    for (const Tag& t : tags_) {
-        if (!t.text.empty() && t.weight > 0.0 && std::isfinite(t.weight)) {
-            tags.push_back(t);
-        }
-    }
-    std::sort(tags.begin(), tags.end(),
-              [](const Tag& a, const Tag& b) { return a.weight > b.weight; });
-    if (tags.empty()) {
-        return;
-    }
-
-    const Rect area = content_area(ctx, *this);
-    if (area.w < 1.0 || area.h < 1.0) {
-        return;
-    }
-
-    double row = area.y;
-    double col = area.x;
-    for (std::size_t rank = 0; rank < tags.size(); ++rank) {
-        const Tag& t = tags[rank];
-        const int tag_w = util::display_width(t.text);
-        if (tag_w <= 0) {
-            continue;
-        }
-        if (static_cast<double>(tag_w) > area.w) {
-            continue;  // 单标签独占不了整行：放弃，不截断
-        }
-        // 放不下 → 换行；行数用尽 → 收工。
-        if (col + static_cast<double>(tag_w) - 1.0 > area.right()) {
-            col = area.x;
-            row += 1.0;
-            if (row >= area.bottom()) {
-                return;
-            }
-        }
-
-        Style style = Style{}.set_fg(color_for_rank(rank));
-        if (rank < options_.bold_top) {
-            style.set_attr(Attr::Bold);
-        }
-        ctx.canvas.draw_text(Point{col, row}, t.text, style);
-        ++placed_;
-        col += static_cast<double>(tag_w) + static_cast<double>(options_.gap);
-    }
-}
-
 bool TagCloud::to_scene(scene::Scene& out, std::uint32_t width,
-                        std::uint32_t height) const {
+                        std::uint32_t height, const SceneOptions& opts) const {
+    placed_ = 0;
     std::vector<Tag> tags;
     tags.reserve(tags_.size());
     for (const Tag& t : tags_) {
@@ -105,7 +42,7 @@ bool TagCloud::to_scene(scene::Scene& out, std::uint32_t width,
         return true;
     }
 
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     const double W = static_cast<double>(width);
     const double H = static_cast<double>(height);
     Rect area{margin_left(), margin_top(),
@@ -147,6 +84,7 @@ bool TagCloud::to_scene(scene::Scene& out, std::uint32_t width,
             style.set_attr(Attr::Bold);
         }
         sink.text(Point{col, row}, t.text, style);
+        ++placed_;
         col += static_cast<double>(tag_w) + static_cast<double>(options_.gap);
     }
 

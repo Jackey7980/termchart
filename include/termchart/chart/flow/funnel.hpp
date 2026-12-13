@@ -33,12 +33,12 @@ public:
     void set_options(const FunnelOptions& options) { options_ = options; }
     [[nodiscard]] const FunnelOptions& options() const noexcept { return options_; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：手算 inner 矩形（无坐标轴），居中横条走 RectOp + FillOp，
     // 阶段名称/数值走 TextOp。与 draw() 同源。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<FunnelStage> stages_;

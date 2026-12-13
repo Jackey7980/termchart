@@ -63,82 +63,8 @@ void SurvivalChart::set_data(std::vector<double> times, std::vector<int> events,
     }
 }
 
-void SurvivalChart::draw(DrawContext ctx) {
-    if (curve_.empty()) {
-        return;
-    }
-    // x 域覆盖到最后一个删失时刻：删失可以发生在末次事件之后。
-    double tmax = curve_.back().x;
-    if (!censored_.empty()) {
-        tmax = std::max(tmax, censored_.back());
-    }
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, 0.0, tmax > 0.0 ? tmax : 1.0, 0.0, 1.0,
-                      false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "time", ctx.axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "S(t)", ctx.axis_style);
-    }
-
-    const Style st = Style{}.set_fg(options_.color);
-    const Rect inner = area_.inner_rect();
-    // 起点：S = 1 从 t = 0 起水平延伸到首个事件时刻。
-    double prev_x = inner.x;
-    double prev_y = area_.y_scale().forward(1.0);
-    std::size_t cens = 0;  // 删失时刻与曲线同升序，双指针归并
-    for (const Point& step : curve_) {
-        const double x = area_.x_scale().forward(step.x);
-        const double y = area_.y_scale().forward(step.y);
-        if (x > prev_x) {
-            ctx.canvas.draw_line(Point{prev_x, prev_y}, Point{x, prev_y},
-                                 U'\u2500', st);
-            ctx.canvas.draw_line(Point{x, prev_y}, Point{x, y}, U'\u2502', st);
-        }
-        while (cens < censored_.size() && censored_[cens] <= step.x) {
-            if (options_.show_censored) {
-                const double cx = area_.x_scale().forward(censored_[cens]);
-                ctx.canvas.put(Point{cx, prev_y}, U'+', st);
-            }
-            ++cens;
-        }
-        prev_x = x;
-        prev_y = y;
-    }
-    // 末次事件之后仍存在的删失刻度补画（此刻 S 即当前水平）。
-    while (cens < censored_.size()) {
-        if (options_.show_censored) {
-            const double cx = area_.x_scale().forward(censored_[cens]);
-            ctx.canvas.put(Point{cx, prev_y}, U'+', st);
-        }
-        ++cens;
-    }
-    if (prev_x < inner.right()) {
-        ctx.canvas.draw_line(Point{prev_x, prev_y}, Point{inner.right(), prev_y},
-                             U'\u2500', st);
-    }
-
-    if (show_legend_ && ctx.draw_legend && !name_.empty()) {
-        const std::vector<layout::LegendEntry> entries{
-            layout::LegendEntry{name_, options_.color}};
-        const Rect legend_rect{inner.x, 0.0, inner.w, 1.0};
-        layout::draw_legend(ctx.canvas, entries, legend_rect, layout::HAlign::Left);
-    }
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
-    }
-}
-
 bool SurvivalChart::to_scene(scene::Scene& out, std::uint32_t width,
-                              std::uint32_t height) const {
+                              std::uint32_t height, const SceneOptions& opts) const {
     if (curve_.empty()) {
         return true;
     }
@@ -152,7 +78,7 @@ bool SurvivalChart::to_scene(scene::Scene& out, std::uint32_t width,
 
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "time", Style{});

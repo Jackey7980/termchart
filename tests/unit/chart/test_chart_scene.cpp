@@ -206,22 +206,32 @@ TEST_CASE("chart/scene: api 层把真实 Scene 一路导到 SVG") {
     CHECK(text.find("<text") != std::string::npos);  // 轴标签仍是文本
 }
 
-TEST_CASE("chart/scene: 未迁移的图种在 api 层显式报 Unsupported") {
-    struct Unmigrated final : chart::Chart {
-        void draw(chart::DrawContext) override {}
+TEST_CASE("chart/scene: to_scene 回报画不出来时 api 层显式报 Unsupported") {
+    struct Unsupported final : chart::Chart {
+        [[nodiscard]] bool to_scene(scene::Scene& /*out*/, std::uint32_t /*width*/,
+                                    std::uint32_t /*height*/,
+                                    const chart::SceneOptions& /*opts*/) const override {
+            return false;
+        }
     };
-    Unmigrated chart;
+    Unsupported chart;
     CHECK(api::chart_to_scene(chart, 40, 12).error() == ErrorCode::Unsupported);
     CHECK(api::chart_to_svg(chart, 40, 12).error() == ErrorCode::Unsupported);
 }
 
-TEST_CASE("chart/scene: 未迁移的图种默认返回 false，调用方可回退") {
-    // 直接用 Chart 基类：默认 to_scene 返回 false，且不往 out 里写任何东西。
-    struct Unmigrated final : chart::Chart {
-        void draw(chart::DrawContext) override {}
+TEST_CASE("chart/scene: to_scene 返回 false 时 draw 不碰画布") {
+    // "画不出来"就保持画布原样，不留半成品（旧实现里这是 draw 的隐式约定）。
+    struct Unsupported final : chart::Chart {
+        [[nodiscard]] bool to_scene(scene::Scene& /*out*/, std::uint32_t /*width*/,
+                                    std::uint32_t /*height*/,
+                                    const chart::SceneOptions& /*opts*/) const override {
+            return false;
+        }
     };
-    Unmigrated chart;
-    scene::Scene s;
-    CHECK_FALSE(chart.to_scene(s, 40, 12));
-    CHECK(s.commands().empty());
+    Unsupported chart;
+    canvas::Canvas c(12, 4);
+    c.put(2, 1, U'x', Style{});
+    chart.draw({c});
+    CHECK(c.at(0, 0).cp == U' ');
+    CHECK(c.at(2, 1).cp == U'x');
 }

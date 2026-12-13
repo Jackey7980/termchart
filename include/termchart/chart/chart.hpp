@@ -75,6 +75,16 @@ void draw_title_for(canvas::Canvas& canvas, std::string_view title,
 void draw_title_for(layout::Sink& sink, std::string_view title,
                     const layout::PlotArea& area);
 
+// ── 字符级落笔辅助（字符艺术图种专用）────────────────────────────────
+// 有些图种的**字符本身就是语义**：面积图的填充字形（fill_char）、阶梯/哑铃/QQ
+// 的连线、bullet 的明暗带（░▒▓）、violin 的密度条（█）、contour 的等值点（·）。
+// 这些若交给 Scene 的矢量填充，终端会变成半块/盲文，既与既有外观不符，也把用户
+// 配置的字符丢掉。这两个辅助把字符直接写成 TextOp——canvas 与 SVG 拿到同一串
+// 字符，单一真源仍然成立（文本本来就是 Scene 的一等公民）。
+void plot_line(layout::Sink& sink, Point a, Point b, char32_t cp, const Style& style);
+// 矩形内逐行铺同一字符（行内连续，合并成一次 text）。
+void plot_fill(layout::Sink& sink, const Rect& rect, char32_t cp, const Style& style);
+
 // "哪一组数据画到几成"：Scene 里的组 id ↔ 进度。
 // 它是 Chart 与 `apply_animation`（见 chart/scene_animation.hpp）之间的桥：
 // Chart 知道"组 0 是收入线"，Scene 只知道"组 0"，中间这张表补上语义。
@@ -86,7 +96,13 @@ struct GroupProgress {
 class Chart {
 public:
     virtual ~Chart();
-    virtual void draw(DrawContext ctx) = 0;
+
+    // ── 唯一绘制入口 ────────────────────────────────────────────────
+    // 先把图表描述成 Scene（矢量 IR），再交给 canvas::render_scene 光栅化成
+    // 字符格。**不再有第二套"直接往字符格落笔"的实现**：以前每个图种都有
+    // draw(Canvas) + to_scene 两份几何，改一次轴要改两遍，两边慢慢漂移，
+    // 于是终端能画、导出却错位。现在只剩 to_scene 一份，draw 只是它的消费者。
+    void draw(DrawContext ctx);
 
     // ── 真实 Scene 输出 ──────────────────────────────────────────────
     // 把图表描述成矢量指令（MoveTo/LineTo/StrokeOp/TextOp/GroupOp），而不是
@@ -94,13 +110,23 @@ public:
     // 对同一份 Scene 的不同解释——不再是"先画完字符再转录"。
     //
     // width/height 是**栅格化目标**的尺寸：Scene 本身没有尺寸，但"第几列
-    // 是刻度"这件事依赖目标宽高，所以必须显式给。两处传同一个值即可保证
-    // 与 draw() 的布局完全一致。
+    // 是刻度"这件事依赖目标宽高，所以必须显式给。
     //
-    // 返回 false = 该图种尚未迁移，调用方应回退到 draw(Canvas)。
-    // 默认实现返回 false，因此老图种零改动、行为不变。
+    // opts 是调用级开关（画不画网格/轴/图例/标题、样式覆盖）。它由 SceneSink
+    // 按落笔通道消费，图种自己不写 if。返回 false = 这次画不出来（例如域退化）。
+    //
+    // 选字形还是矢量：块状几何走 fill/rect（FillOp/RectOp，导出即真矩形）；
+    // **字形本身承载语义或可配**的（面积图 fill_char、bullet 的 ░▒▓、热力图
+    // 灰度档、K 线 █│─、QQ 参考线）必须走 TextOp，否则终端里级别信息被抹平。
     [[nodiscard]] virtual bool to_scene(scene::Scene& out, std::uint32_t width,
-                                        std::uint32_t height) const;
+                                        std::uint32_t height,
+                                        const SceneOptions& opts) const = 0;
+
+    // 便捷版：默认开关（四个都画、无样式覆盖）。
+    [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
+                                std::uint32_t height) const {
+        return to_scene(out, width, height, SceneOptions{});
+    }
 
     void set_title(std::string title) { title_ = std::move(title); }
     [[nodiscard]] const std::string& title() const noexcept { return title_; }

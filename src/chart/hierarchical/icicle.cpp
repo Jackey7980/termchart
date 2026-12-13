@@ -43,24 +43,6 @@ void Icicle::set_root(hier::HierNode root) {
     hier::assign_colors(root_);
 }
 
-void Icicle::draw(DrawContext ctx) {
-    if (!has_root_ || root_.value <= 0.0) {
-        return;
-    }
-    canvas::Canvas& canvas = ctx.canvas;
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    const Rect inner{m.left, m.top,
-                     static_cast<double>(canvas.width()) - m.left - m.right,
-                     static_cast<double>(canvas.height()) - m.top - m.bottom};
-    if (inner.w < 2.0 || inner.h < 1.0) {
-        return;
-    }
-    layout_row(root_, inner.x, inner.right(), 0, inner.y, canvas, options);
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(canvas, title_, inner);
-    }
-}
-
 void layout_row_scene(const hier::HierNode& node, double x0, double x1,
                       std::size_t depth, double top, SceneSink& sink,
                       const IcicleOptions& opt) {
@@ -92,7 +74,7 @@ void layout_row_scene(const hier::HierNode& node, double x0, double x1,
 }
 
 bool Icicle::to_scene(scene::Scene& out, std::uint32_t width,
-                      std::uint32_t height) const {
+                      std::uint32_t height, const SceneOptions& opts) const {
     if (!has_root_ || root_.value <= 0.0) {
         return true;
     }
@@ -103,7 +85,7 @@ bool Icicle::to_scene(scene::Scene& out, std::uint32_t width,
     if (inner.w < 2.0 || inner.h < 1.0) {
         return true;
     }
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     scene::SceneBuilder& b = sink.builder();
     b.begin_group(0);
     layout_row_scene(root_, inner.x, inner.right(), 0, inner.y, sink, options);

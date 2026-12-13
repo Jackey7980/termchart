@@ -57,62 +57,8 @@ void AutocorrChart::set_values(std::vector<double> values, Color color) {
     conf_ = 1.96 / std::sqrt(static_cast<double>(n));
 }
 
-void AutocorrChart::draw(DrawContext ctx) {
-    if (acf_.size() < 2) {
-        return;  // 只有 r[0]（或空）：没有可画的滞后
-    }
-    double lo = -conf_;
-    double hi = conf_;
-    for (std::size_t k = 1; k < acf_.size(); ++k) {
-        lo = std::min(lo, acf_[k]);
-        hi = std::max(hi, acf_[k]);
-    }
-    if (!(hi > lo)) {
-        lo -= 0.5;
-        hi += 0.5;
-    }
-    const double xmax = static_cast<double>(acf_.size() - 1) + 0.5;
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, 0.5, xmax, lo, hi, false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "lag", ctx.axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "r", ctx.axis_style);
-    }
-
-    const Style st = Style{}.set_fg(color_);
-    const Rect inner = area_.inner_rect();
-    const double y0 = area_.y_scale().forward(0.0);
-    if (options_.show_band && conf_ > 0.0) {
-        const Style band = Style{}.set_fg(default_color(DefaultColor::Muted));
-        for (double level : {-conf_, conf_}) {
-            const double y = area_.y_scale().forward(level);
-            ctx.canvas.draw_line(Point{inner.x, y}, Point{inner.right(), y},
-                                 U'\u00B7', band);
-        }
-    }
-    for (std::size_t k = 1; k < acf_.size(); ++k) {
-        const double x = area_.x_scale().forward(static_cast<double>(k));
-        const double y = area_.y_scale().forward(acf_[k]);
-        ctx.canvas.draw_line(Point{x, y0}, Point{x, y}, U'\u2502', st);
-        ctx.canvas.put(Point{x, y}, kMarkerChar, st);
-    }
-
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
-    }
-}
-
 bool AutocorrChart::to_scene(scene::Scene& out, std::uint32_t width,
-                             std::uint32_t height) const {
+                             std::uint32_t height, const SceneOptions& opts) const {
     if (acf_.size() < 2) {
         return true;  // 只有 r[0]（或空）：没有可画的滞后
     }
@@ -132,7 +78,7 @@ bool AutocorrChart::to_scene(scene::Scene& out, std::uint32_t width,
 
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "lag", Style{});
