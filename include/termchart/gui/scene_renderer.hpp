@@ -101,9 +101,9 @@ private:
     double view_tx_ = 0.0;
     double view_ty_ = 0.0;
     int ss_ = 3;
-    std::uint32_t sw_ = 0;  // 超采样缓冲宽
-    std::uint32_t sh_ = 0;  // 超采样缓冲高
-    std::vector<std::uint8_t> buffer_;  // RGBA8，sw_ × sh_ × 4
+    // 超采样缓冲本体就是一张 RGBA8 位图：直接用 core::Bitmap（resize/fill/
+    // fill_rect/set 都是下层原语），不再自建 vector + 宽高 + (y*w+x)*4 索引。
+    media::image::Bitmap buffer_{};
     Rgb stroke_rgb_{};
     double stroke_radius_ = 1.0;  // 半线宽（超采样像素）
     std::vector<PendingText> texts_;

@@ -10,9 +10,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <vector>
 
 #include "termchart/chart/spatial3d/common.hpp"
+#include "termchart/data/core/data_array.hpp"
 #include "termchart/math/spatial3d/camera.hpp"
 
 namespace termchart::chart::spatial3d {
@@ -28,18 +28,21 @@ public:
     void resize(std::size_t cols, std::size_t rows) {
         const std::size_t w = cols * static_cast<std::size_t>(kSubX);
         const std::size_t h = rows * static_cast<std::size_t>(kSubY);
-        if (w != w_ || h != h_) {
-            w_ = w;
-            h_ = h;
-            depth_.assign(w * h, kFar);
+        if (w != width() || h != height()) {
+            depth_ = data::DataArray<std::uint16_t, 2>::create(data::Shape<2>{h, w});
         }
+        clear();
     }
     void clear() noexcept {
-        std::fill(depth_.begin(), depth_.end(), kFar);
+        if (depth_.empty()) {
+            return;
+        }
+        std::uint16_t* cells = depth_.mutable_data();
+        std::fill(cells, cells + depth_.size(), kFar);
     }
     [[nodiscard]] bool empty() const noexcept { return depth_.empty(); }
-    [[nodiscard]] std::size_t width() const noexcept { return w_; }
-    [[nodiscard]] std::size_t height() const noexcept { return h_; }
+    [[nodiscard]] std::size_t width() const noexcept { return depth_.shape()[1]; }
+    [[nodiscard]] std::size_t height() const noexcept { return depth_.shape()[0]; }
 
     static std::uint16_t quantize_depth(double d) noexcept {
         if (!std::isfinite(d)) return kFar;
@@ -63,27 +66,27 @@ public:
     }
 
     [[nodiscard]] std::uint16_t at(int sx, int sy) const noexcept {
-        if (sx < 0 || sy < 0 || sx >= static_cast<int>(w_) || sy >= static_cast<int>(h_)) {
+        if (sx < 0 || sy < 0 || sx >= static_cast<int>(width()) || sy >= static_cast<int>(height())) {
             return kFar;
         }
-        return depth_[static_cast<std::size_t>(sy) * w_ + static_cast<std::size_t>(sx)];
+        return depth_.data()[offset_of(sx, sy)];
     }
 
     // 严格 less 通过才写深度；返回是否通过。
     bool test_and_write(int sx, int sy, std::uint16_t d, bool write = true) noexcept {
-        if (sx < 0 || sy < 0 || sx >= static_cast<int>(w_) || sy >= static_cast<int>(h_)) {
+        if (sx < 0 || sy < 0 || sx >= static_cast<int>(width()) || sy >= static_cast<int>(height())) {
             return false;
         }
-        const std::size_t i = static_cast<std::size_t>(sy) * w_ + static_cast<std::size_t>(sx);
-        if (!(d < depth_[i])) return false;
-        if (write) depth_[i] = d;
+        const std::size_t i = offset_of(sx, sy);
+        if (!(d < depth_.data()[i])) return false;
+        if (write) depth_.mutable_data()[i] = d;
         return true;
     }
 
     [[nodiscard]] std::size_t visible_count() const noexcept {
         std::size_t n = 0;
-        for (std::uint16_t d : depth_) {
-            if (d != kFar) ++n;
+        for (std::size_t i = 0; i < depth_.size(); ++i) {
+            if (depth_.data()[i] != kFar) ++n;
         }
         return n;
     }
@@ -91,9 +94,12 @@ public:
     static constexpr std::uint16_t kFar = 65535;
 
 private:
-    std::size_t w_ = 0;
-    std::size_t h_ = 0;
-    std::vector<std::uint16_t> depth_{};
+    [[nodiscard]] std::size_t offset_of(int sx, int sy) const noexcept {
+        return static_cast<std::size_t>(sy) * static_cast<std::size_t>(depth_.stride()[0]) +
+               static_cast<std::size_t>(sx);
+    }
+
+    data::DataArray<std::uint16_t, 2> depth_{};
 };
 
 }  // namespace termchart::chart::spatial3d

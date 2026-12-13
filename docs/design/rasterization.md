@@ -22,6 +22,12 @@
 `raster::rasterize(field, kind, opts)` 与自动选择 `raster/auto_select.hpp`
 （`RasterCaps` + `RasterRegistry`）。
 
+`FloatField` 只是"越界读 0、越界写忽略"这层光栅器语义的**薄门面**，存储本身是
+下层的二维数组 `data::DataArray<float, 2>`（行主序 + COW）。同样的规矩适用于所有
+需要二维/三维数组的上层类型：`chart::ZBuffer`（深度缓冲）、`graph::WireGrid`
+（连线占位栅格）、`gui::SceneRenderer` 的超采样缓冲（直接用 `core::Bitmap`）
+都复用下层容器，不再自建 `vector + 宽高 + (y*w+x)` 的那套东西。
+
 ## Scene → Canvas 的收口
 
 `canvas/scene_renderer.cpp` 把 `Scene` 指令画进 `Canvas` 时：

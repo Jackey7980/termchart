@@ -66,15 +66,23 @@ public:
                 static_cast<std::size_t>(x) * channels_ + channel] = value;
     }
 
+    // 整图填充。走裸指针而不是逐格 set()：上层（GUI 超采样缓冲、拼版底色）
+    // 一次就是数百万像素，逐格调用会把边界检查与乘法索引放大百万倍。
     void fill(std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a = 255) noexcept {
-        for (std::uint32_t y = 0; y < h_; ++y) {
-            for (std::uint32_t x = 0; x < w_; ++x) {
-                set(x, y, 0, r);
-                set(x, y, 1, g);
-                set(x, y, 2, b);
-                if (channels_ == 4) {
-                    set(x, y, 3, a);
-                }
+        std::uint8_t* p = pixels_.data();
+        const std::size_t n = pixels_.size();
+        if (channels_ == 4) {
+            for (std::size_t i = 0; i + 3 < n; i += 4) {
+                p[i + 0] = r;
+                p[i + 1] = g;
+                p[i + 2] = b;
+                p[i + 3] = a;
+            }
+        } else {
+            for (std::size_t i = 0; i + 2 < n; i += 3) {
+                p[i + 0] = r;
+                p[i + 1] = g;
+                p[i + 2] = b;
             }
         }
     }
@@ -85,18 +93,27 @@ public:
 
     // ---- GUI / 合成侧常用的原语（终端侧也用得上：sixel 缩略、PNG 截图拼版）----
 
-    // 局部填充，越界部分裁剪。
+    // 局部填充，越界部分裁剪。同样逐行裸写（矩形填充是柱状图/背景板的热路径）。
     void fill_rect(std::uint32_t x, std::uint32_t y, std::uint32_t w, std::uint32_t h,
                    std::uint8_t r, std::uint8_t g, std::uint8_t b,
                    std::uint8_t a = 255) noexcept {
-        for (std::uint32_t row = y; row < y + h && row < h_; ++row) {
-            for (std::uint32_t col = x; col < x + w && col < w_; ++col) {
-                set(col, row, 0, r);
-                set(col, row, 1, g);
-                set(col, row, 2, b);
+        if (x >= w_ || y >= h_ || empty()) {
+            return;
+        }
+        // 先钳到图内，避免 x + w 在 uint32 上回绕。
+        const std::uint32_t x_end = (w >= w_ - x) ? w_ : x + w;
+        const std::uint32_t y_end = (h >= h_ - y) ? h_ : y + h;
+        for (std::uint32_t row = y; row < y_end; ++row) {
+            std::uint8_t* p = pixels_.data() + static_cast<std::size_t>(row) * row_bytes() +
+                              static_cast<std::size_t>(x) * channels_;
+            for (std::uint32_t col = x; col < x_end; ++col) {
+                p[0] = r;
+                p[1] = g;
+                p[2] = b;
                 if (channels_ == 4) {
-                    set(col, row, 3, a);
+                    p[3] = a;
                 }
+                p += channels_;
             }
         }
     }

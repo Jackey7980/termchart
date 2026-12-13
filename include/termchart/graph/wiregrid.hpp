@@ -8,8 +8,8 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <vector>
 
+#include "termchart/data/core/data_array.hpp"
 #include "termchart/export.hpp"
 
 namespace termchart::graph {
@@ -21,8 +21,12 @@ public:
 
     void resize(std::uint32_t width, std::uint32_t height);
 
-    [[nodiscard]] std::uint32_t width() const noexcept { return width_; }
-    [[nodiscard]] std::uint32_t height() const noexcept { return height_; }
+    [[nodiscard]] std::uint32_t width() const noexcept {
+        return static_cast<std::uint32_t>(cells_.shape()[1]);
+    }
+    [[nodiscard]] std::uint32_t height() const noexcept {
+        return static_cast<std::uint32_t>(cells_.shape()[0]);
+    }
     [[nodiscard]] std::size_t occupied_count() const noexcept { return occupied_; }
     [[nodiscard]] bool empty() const noexcept { return occupied_ == 0; }
 
@@ -49,16 +53,14 @@ public:
 
 private:
     [[nodiscard]] bool in_range(std::uint32_t x, std::uint32_t y) const noexcept {
-        return x < width_ && y < height_;
+        return x < width() && y < height();
     }
     [[nodiscard]] std::size_t index_of(std::uint32_t x, std::uint32_t y) const noexcept {
-        return static_cast<std::size_t>(y) * width_ + x;
+        return static_cast<std::size_t>(y) * static_cast<std::size_t>(cells_.stride()[0]) + x;
     }
 
-    std::uint32_t width_ = 0;
-    std::uint32_t height_ = 0;
     std::size_t occupied_ = 0;
-    std::vector<std::uint8_t> cells_;
+    data::DataArray<std::uint8_t, 2> cells_{};
 };
 
 }  // namespace termchart::graph

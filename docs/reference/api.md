@@ -4844,9 +4844,12 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > field.hpp —— 光栅器消费的标量强度场（FloatField）
 >
 > raster/ 的所有光栅器都把"连续标量场"当成输入：场里每格是一个 0..1 的强度
-> （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 media/image/bitmap.hpp
+> （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 core/bitmap.hpp
 > 的彩色像素缓冲），因此单独成文件，避免一个 bitmap.hpp 既当像素又当标量。
-> 纯值类型（无虚函数、无堆外状态），列入 header_only。
+>
+> 存储直接复用下层的二维数组 `data::DataArray<float, 2>`（行主序 + COW），
+> 本类只保留光栅器要的那层语义（越界读 0、越界写忽略），不再自建
+> vector + 宽高 + 索引算式。纯值类型（无虚函数、无堆外状态），列入 header_only。
 
 - `class FloatField`
 

@@ -292,6 +292,7 @@
 - [x] **`ingest → data` 唯一桥（2026-12-13）**：`data/frame/dataframe_ingest.hpp`（桥放 data 侧，L02 不得反向依赖 L04）提供 `cell_from_text` / `dataframe_from_raw_table` / `read_csv`。类型推断收敛到单一 `cell_from_text`，CSV 严格轨（ingest lexer）与 JSON 轨/宽容轨（`parse_dataframe`）不再各写一份；`tests/unit/data/test_dataframe_ingest.cpp` 用例锁住"两条轨产出的 Cell 逐格一致"。
 - [x] **`api::print_image` 终端图像出口（2026-12-13）**：`api/print_image.hpp` 把"探测能力 → 挑协议 → 编码 → 落流"收成一处（`render_image` 返回字节、`print_image` 写流，空位图 `InvalidArgument` / 无可用协议 `Unsupported`），`examples/38_image_sixel.cpp` 从手写 detect+switch 简化为一次调用。
 - [x] **CSV 词法尾空字段 bug（2026-12-13）**：`csv_lexer` 在行尾紧跟分隔符（`1,`）与 EOF 以分隔符结尾时不交末尾空字段，导致列数与表头不符 → 整流 `InvalidArgument`；按 RFC 4180 补交空字段，`"a,b\n1,\n"` 现在正常出两列表。
+- [x] **上层容器统一（2026-12-13）**：`media::image::FloatField`、`chart::ZBuffer`、`graph::WireGrid` 的存储改 `data::DataArray`（不再各自维护 `vector + 宽高 + (y*w+x)`）；`gui::SceneRenderer` 的超采样缓冲直接是 `core::Bitmap`，矩形填充复用 `Bitmap::fill_rect`；配套把 `Bitmap::fill`/`fill_rect` 由逐格 `set` 改为逐行裸指针写。
 
 - [x] **HEVC 多参考帧**（2026-11-16）：`hevc_multi_ref` 默认 false，L0=[POC-1, POC-2]，RPS 两负参考 + `ref_idx_l0` + DPB 两帧滚动 + merge/AMVP 带 ref_idx；`verify_hevc_multiref.py` 12/12 `neq=0`、ref=1 选中率 85.7%、cycle2 码率 −71.4%，接 CI。
 - [x] **HEVC 双向预测（B 片）**（2026-11-17）：GOP=3 重排（I0 P2 B1 P4 B3…），L0/L1 各 1 帧，SPS/VPS `max_num_reorder_pics=1` 保证解码端按 POC 输出；slice header 的 l1 计数 / `mvd_l1_zero_flag`、B CU 的 `inter_pred_idc` 与双向 bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全绿。
