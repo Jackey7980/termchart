@@ -388,13 +388,17 @@ def page_html(title: str, body: str, toc: list[tuple[int, str, str]], page: str,
         nxt = ordered[index + 1]
         pager.append(f'<a class="pager-link next" href="{html.escape(posixpath.relpath(nxt, posixpath.dirname(page) or "."), quote=True)}">{html.escape(pages[nxt])} →</a>')
     pager_html = f'<nav class="pager">{"".join(pager)}</nav>' if pager else ""
+    # 设计决策文档属内部资料：不进导航（见 side_nav）、不进 sitemap、
+    # 并让搜索引擎不要收录——页面仍生成，是为了不打断正文里的既有内链。
+    robots = ('<meta name="robots" content="noindex, nofollow">\n'
+              if page.startswith("design/") else "")
     return f'''<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="termchart 文档：{html.escape(title, quote=True)}">
-<title>{html.escape(title)} · termchart 文档</title>
+{robots}<title>{html.escape(title)} · termchart 文档</title>
 {base_tag}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Cpath d='M5 24 L12 13 L18 19 L27 7' stroke='%234ee5a6' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{prefix}assets/style.css">
@@ -741,7 +745,8 @@ def build(src: Path, out: Path, wasm_lib: Path = DEFAULT_WASM_LIB,
     emit_playground(out, checker, wasm_lib, require_sdk)
 
     sitemap = "".join(
-        f"<url><loc>https://jackey7980.github.io/termchart/{p}</loc></url>" for p in sorted(pages)
+        f"<url><loc>https://jackey7980.github.io/termchart/{p}</loc></url>"
+        for p in sorted(pages) if not p.startswith("design/")
     )
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
