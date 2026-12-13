@@ -62,7 +62,7 @@ public:
     [[nodiscard]] bool dirty() const noexcept { return dirty_; }
 
 protected:
-    std::vector<Widget*> children_;
+    std::vector<Widget*> children_;  // @allow-raw-pointer: 兼容 API 的调用方持有视图；S4.7 委托 core 后改 NodeHandle
     bool dirty_ = true;
 };
 

@@ -122,17 +122,24 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 ## S3 所有权与生命周期
 
-- ☐ **S3.1** ★ arena：固定 chunk、块不搬迁　｜前置：S0.2、S2.99｜依据：1.19.3
-- ☐ **S3.2** ★ NodeHandle 的 version 段与退役规则接入 arena　｜前置：S3.1｜依据：1.19.2 / 1.19.3
-- ☐ **S3.3** ★ NodeRecord：owner / parent / version / alive　｜前置：S3.2｜依据：1.19.4 / 1.19.0
-- ☐ **S3.4** ★ 销毁请求入队，帧末执行（三种例外可即刻）　｜前置：S3.3｜依据：1.19.3
-- ☐ **S3.5** ★ 销毁七步顺序（旧 box 在摘除前取）　｜前置：S3.4｜依据：1.19.5
-- ☐ **S3.6** ★ deref / deref_as（catalog type id，不用 dynamic_cast）　｜前置：S3.3｜依据：1.19.7
-- ☐ **S3.7** 复用 ≠ 重建：只改数据，version 不变　｜前置：S3.5｜依据：1.19.6
-- ☐ **S3.8** 线程边界：arena 归 UI 线程独占　｜前置：S3.1｜依据：1.19.8
-- ☐ **S3.9** check_no_raw_pointer_member 门禁　｜前置：S3.6｜依据：6.41 / 1.19.9
+- ☑ **S3.1** ★ arena：固定 chunk、块不搬迁　｜前置：S0.2、S2.99｜依据：1.19.3
+- ☑ **S3.2** ★ NodeHandle 的 version 段与退役规则接入 arena　｜前置：S3.1｜依据：1.19.2 / 1.19.3
+- ☑ **S3.3** ★ NodeRecord：owner / parent / version / alive　｜前置：S3.2｜依据：1.19.4 / 1.19.0
+- ☑ **S3.4** ★ 销毁请求入队，帧末执行（三种例外可即刻）　｜前置：S3.3｜依据：1.19.3
+- ☑ **S3.5** ★ 销毁七步顺序（旧 box 在摘除前取）　｜前置：S3.4｜依据：1.19.5
+- ☑ **S3.6** ★ deref / deref_as（catalog type id，不用 dynamic_cast）　｜前置：S3.3｜依据：1.19.7
+- ☑ **S3.7** 复用 ≠ 重建：只改数据，version 不变　｜前置：S3.5｜依据：1.19.6
+- ☑ **S3.8** 线程边界：arena 归 UI 线程独占　｜前置：S3.1｜依据：1.19.8
+- ☑ **S3.9** check_no_raw_pointer_member 门禁　｜前置：S3.6｜依据：6.41 / 1.19.9
 
-> ☐ **S3.99**　**阶段闸门 S3 · 所有权与生命周期**　｜前置：S3.1–S3.9
+> ☑ **S3.99**　**阶段闸门 S3 · 所有权与生命周期**　｜前置：S3.1–S3.9
+> 出口证据（2026-12-14）：`ctest --preset ninja` 97/97；doctest 1845 例 / 456975 断言（新增
+> `widget/test_node_arena` 10 例 / 1275 断言）；`check_all` 九项全绿（新增裸指针成员门禁，
+> 809 头独立编译），全库 `-Werror` 无新增警告。落地物：`widget/node_arena.hpp`——固定 64 槽
+> chunk 不搬迁、64 位代际槽、NodeRecord(owner/parent/version/alive/child_index)、帧末销毁队列
+> 与 owner 闭包同帧关闭、销毁七步（observer 注入 damage/焦点/intrinsic/a11y/摘除）、复用保持句柄、
+> `deref_as` 走 type id 不用 RTTI、UI 线程独占断言；`tools/check_no_raw_pointer_member.py`
+> 接入 CI 与 `check_all`，历史兼容点用带理由的 `@allow-raw-pointer` 显式豁免。
 
 ## S4 布局内核
 

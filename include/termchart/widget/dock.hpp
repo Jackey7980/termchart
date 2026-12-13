@@ -36,7 +36,7 @@ public:
     void layout() override;
 
 private:
-    std::vector<std::pair<DockRegion, Widget*>> docked_;
+    std::vector<std::pair<DockRegion, Widget*>> docked_;  // @allow-raw-pointer: 历史容器 API；S4.7 委托 core 后改 NodeHandle
 };
 
 }  // namespace termchart::widget

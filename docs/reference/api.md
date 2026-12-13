@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **771 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **772 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -36,7 +36,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | scene | ? | 6 |
 | term | ? | 15 |
 | text_shaping | ? | 10 |
-| widget | ? | 34 |
+| widget | ? | 35 |
 | core | L0 | 17 |
 | math | L1 | 161 |
 | util | L1 | 18 |
@@ -6328,6 +6328,28 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class MarkdownLineKind : std::uint8_t`
 - `struct MarkdownLine`
 - `TERMCHART_API void markdown(canvas::Canvas& canvas, Rect rect, std::string_view source, const ThemePalette& theme, std::size_t scroll = 0) noexcept`
+
+### `widget/node_arena.hpp`
+
+> @concept C-02 C-03 C-05
+> node_arena.hpp —— 组件树所有权与生命周期（规格 1.19.2–1.19.9，header-only）
+>
+> 三条纪律一起才成立，缺任何一条都会有悬空：
+> 1. **块不搬迁**：固定 64 槽 chunk，记录数组一次分配永不 realloc —— Widget*
+> 在一次调用栈内地址稳定，既有指针 API 零改动；
+> 2. **销毁延迟到帧末**：请求入队，flush_destroy() 统一执行 —— 事件回调里删自己
+> 不会让回调返回后的兄弟遍历踩到已释放对象；
+> 3. **跨帧只许 NodeHandle**：长期持有句柄，deref 失败返回 nullptr 而不是 UB。
+>
+> 单一所有权：owner / parent 都是句柄，没有 unique_ptr 的第二套所有权，也没有
+> 引用计数。浮层 owner 指向 overlay root（而不是触发按钮），触发按钮回收不会陪葬。
+>
+> 线程边界：**UI 线程独占**，不承诺线程安全。后台任务只许持"数据 id + 版本号"，
+> 回主线程后再解析；本类不提供锁，构造线程之外的调用属于契约违反。
+
+- `struct NodeRecord`
+- `class DestroyObserver`
+- `class NodeArena`
 
 ### `widget/panel.hpp`
 
