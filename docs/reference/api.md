@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **792 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **795 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -36,7 +36,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | scene | ? | 6 |
 | term | ? | 15 |
 | text_shaping | ? | 10 |
-| widget | ? | 35 |
+| widget | ? | 38 |
 | core | L0 | 17 |
 | math | L1 | 161 |
 | util | L1 | 18 |
@@ -6475,6 +6475,27 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct ControlState`
 
+### `widget/intent.hpp`
+
+> @concept C-07
+> intent.hpp —— 意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
+>
+> Intent 是一条**数据**，不是地址：没有 std::function、没有裸指针、没有 Node*。
+> 因此能存盘、能重放、能断言。store 只存"是什么"，这里只表达"请求做什么"。
+
+- `enum class IntentKind : std::uint8_t`
+- `enum class IntentScope : std::uint8_t`
+- `enum class IntentDirection : std::uint8_t`
+- `enum class IntentResult : std::uint8_t`
+- `struct IntentPayload`
+- `struct Intent`
+- `struct IntentRegistration`
+- `class IntentCodec`
+- `class IntentCodecRegistry`
+- `struct IntentHandler`
+- `class IntentTree`
+- `class IntentDispatcher`
+
 ### `widget/invalidation.hpp`
 
 > @concept C-02
@@ -6637,6 +6658,29 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 数据为空或几何退化时只留空白，不报错。
 
 - `void sparkline(canvas::Canvas& canvas, Rect rect, std::span<const double> values, const ThemePalette& theme) noexcept`
+
+### `widget/state_slot.hpp`
+
+> @concept C-02 C-07
+> state_slot.hpp —— 状态所有权挂在槽上，组件只有一套逻辑（规格 1.20.2–1.20.8，header-only）
+>
+> 受控/非受控不是组件的两种模式，而是槽的一个字段：组件永远只调 propose/get，
+> 不知道自己是哪一种。External 的"待确认提议"是公开可观察的（a11y/golden/导出），
+> 不是偷偷藏的第二份真值。
+
+- `enum class Authority : std::uint8_t`
+- `enum class PropState : std::uint8_t`
+
+### `widget/store.hpp`
+
+> @concept C-02 C-07
+> store.hpp —— 路径寻址的状态仓库与三级作用域（规格 1.21.0–1.21.5，header-only）
+>
+> store 只存"是什么"（值 / 真值 / 订阅 / 失效），不存"请求做什么"。
+> 请求走 Intent，两者唯一联系是 StorePath。一个路径只有一个 owner（writer），
+> 读者任意多——多写者必然要仲裁，仲裁必然有一方"以为写成功"。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/style_sheet.hpp`
 
