@@ -114,7 +114,7 @@ template <class U, class Mode = void, class T, std::size_t Rank>
     }
 }
 
-/// 对象版标签：astype<U>(a, Checked{})。
+/// 对象版标签：astype&lt;U&gt;(a, Checked{})。
 template <class U, class T, std::size_t Rank>
 [[nodiscard]] Result<DataArray<U, Rank>> astype(const DataArray<T, Rank>& a, Checked) {
     return detail::astype_impl<U, /*Strict=*/true>(a);
