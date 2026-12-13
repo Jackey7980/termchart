@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 795 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 798 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -58161,6 +58161,401 @@ enum class LabelSource : std::uint8_t {
 [[nodiscard]] constexpr bool is_decorative(Role r, LabelSource s) noexcept {
     return r != Role::None && s == LabelSource::None;
 }
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/node_desc.hpp =====
+// @concept C-11 C-12
+// node_desc.hpp —— 结构描述语言：14 元语 + 16 条编译期不变式（规格 1.22.5–1.22.9，header-only）
+//
+// 结构只用 constexpr NodeDesc 一种格式：没有 .tcc/.ui/JSON 描述树，没有 codegen。
+// NodeDesc 是纯数据（无成员函数、无构造函数外的行为），类型形状本身就是分档依据。
+// 指纹只看结构，样式与几何不进——结构不变就不必 relock golden / 重算样式匹配。
+
+#include <ostream>
+#include <source_location>
+
+
+namespace termchart::widget {
+
+using Extent = termchart::layout::core::Extent;
+using SlotId = std::uint32_t;
+using DataPath = std::string_view;
+
+enum class NodeType : std::uint8_t {
+    // 布局类 8
+    Row, Column, Stack, Grid, Wrap, Scroll, Clip, Slot,
+    // 内容类 6
+    Text, Glyph, Raster, Path, Spacer, Overlay,
+};
+inline constexpr std::uint8_t kPrimitiveCount = 14;
+
+enum class Align : std::uint8_t { Start, Center, End, Stretch, Baseline };
+enum class Axis : std::uint8_t { None, Vertical, Horizontal, Both };
+
+inline constexpr std::uint16_t kFlagVisible = 1u << 0;
+inline constexpr std::uint16_t kFlagEnabled = 1u << 1;
+inline constexpr std::uint16_t kFlagFocusable = 1u << 2;
+inline constexpr std::uint16_t kFlagPointerEvents = 1u << 3;
+inline constexpr std::uint16_t kFlagClipChildren = 1u << 4;
+inline constexpr std::uint16_t kFlagEllipsis = 1u << 5;
+inline constexpr std::uint16_t kFlagNoWrap = 1u << 6;
+inline constexpr std::uint16_t kFlagMonospace = 1u << 7;
+inline constexpr std::uint16_t kFlagBaseline = 1u << 8;
+inline constexpr std::uint16_t kFlagScrollbar = 1u << 9;
+inline constexpr std::uint16_t kFlagSticky = 1u << 10;
+
+struct Insets {
+    Extent top{};
+    Extent right{};
+    Extent bottom{};
+    Extent left{};
+};
+
+struct SizeIntent {
+    Extent min{};
+    Extent max = termchart::layout::core::infinite_extent();
+    Extent preferred{};
+};
+
+struct A11yTraits {
+    Role role = Role::None;
+    LabelSource label_source = LabelSource::None;
+    std::string_view label_text;
+};
+
+// 纯数据：无构造函数、无方法、无虚表。辅助能力一律是自由函数。
+struct NodeDesc {
+    NodeType type = NodeType::Row;
+    std::uint16_t flags = kFlagVisible | kFlagEnabled | kFlagPointerEvents;
+    std::uint16_t _pad = 0;
+    std::string_view key;
+    std::string_view cls;
+    std::string_view test_id;
+
+    Insets padding{};
+    Insets margin{};
+    Extent gap{};
+    SizeIntent width{};
+    SizeIntent height{};
+    Align align_self = Align::Stretch;
+    Align align_items = Align::Stretch;
+    Align justify = Align::Start;
+    std::uint8_t grid_columns = 1;
+    std::uint8_t grid_row_span = 1;
+    std::uint8_t grid_col_span = 1;
+    std::uint16_t z = 0;
+
+    Axis scroll_axis = Axis::None;
+    SlotId bind = 0;
+    DataPath data;
+    std::uint16_t max_lines = 0;
+    std::int16_t tab_order = 0;
+
+    std::span<const NodeDesc> children{};
+
+    A11yTraits a11y{};
+
+    std::source_location where = std::source_location::current();
+};
+
+[[nodiscard]] constexpr bool has_flag(const NodeDesc& d, std::uint16_t flag) noexcept {
+    return (d.flags & flag) != 0;
+}
+
+[[nodiscard]] constexpr bool is_layout(NodeType t) noexcept {
+    return static_cast<std::uint8_t>(t) <= static_cast<std::uint8_t>(NodeType::Slot);
+}
+[[nodiscard]] constexpr bool is_content(NodeType t) noexcept {
+    return static_cast<std::uint8_t>(t) >= static_cast<std::uint8_t>(NodeType::Text);
+}
+
+// 不变式 #7：相邻子节点的 margin 只取 max，不求和（否则间距翻倍）。
+[[nodiscard]] constexpr Extent effective_gap(Extent gap, Extent right_margin,
+                                             Extent left_margin) noexcept {
+    // 三者取 max，不是 gap + max(...)——后者会让间距翻倍。
+    return right_margin > gap ? (left_margin > right_margin ? left_margin : right_margin)
+                              : (left_margin > gap ? left_margin : gap);
+}
+
+// 16 条不变式里可由纯 desc 静态判定的 14 条。#10（handler）与 #16（Custom 注册表）
+// 在门禁层查——desc 里没有 handler 字段，也没有 Custom 类型。
+[[nodiscard]] constexpr bool valid_desc(const NodeDesc& d) noexcept {
+    // #1 Slot 必须有 key
+    if (d.type == NodeType::Slot && d.key.empty()) return false;
+    // #2 Scroll 恰好一个孩子
+    if (d.type == NodeType::Scroll && d.children.size() != 1) return false;
+    // #3 Stack 的 gap 必须为 0
+    if (d.type == NodeType::Stack && d.gap != Extent{}) return false;
+    // #4 Grid 列数与跨度
+    if (d.grid_columns == 0 || d.grid_col_span == 0 || d.grid_row_span == 0 ||
+        d.grid_col_span > d.grid_columns) return false;
+    // #5 内容节点不得有 children
+    if (is_content(d.type) && !d.children.empty()) return false;
+    // #6 容器必须有 children（Clip 至少一个）
+    if (is_layout(d.type) && d.type != NodeType::Slot) {
+        if (d.children.empty() || (d.type == NodeType::Clip && d.children.size() < 1)) return false;
+    }
+    // #8 min <= max
+    if (d.width.min > d.width.max || d.height.min > d.height.max) return false;
+    // #9 Ellipsis/NoWrap/max_lines 只在 Text 上有效
+    if (d.type != NodeType::Text &&
+        (has_flag(d, kFlagEllipsis) || has_flag(d, kFlagNoWrap) || d.max_lines != 0)) return false;
+    // #11 可聚焦必须有语义角色
+    if (has_flag(d, kFlagFocusable) && d.a11y.role == Role::None) return false;
+    // #12 Overlay 只能在根级或 Slot 内（根级由 valid_tree 的 parent 参数判）
+    // #13 bind 与 data 互斥
+    if (d.bind != 0 && !d.data.empty()) return false;
+    // #14 同一 children 作用域内 key 不重复（不同分支同名合法）
+    for (std::size_t i = 0; i < d.children.size(); ++i) {
+        if (d.children[i].key.empty()) continue;
+        for (std::size_t j = i + 1; j < d.children.size(); ++j) {
+            if (d.children[i].key == d.children[j].key) return false;
+        }
+        // 递归检查子树（每一级各自的作用域）
+        if (!valid_desc(d.children[i])) return false;
+    }
+    // #15 显式 tab_order 必须可聚焦
+    if (d.tab_order != 0 && !has_flag(d, kFlagFocusable)) return false;
+    return true;
+}
+
+// #12 需父上下文：Overlay 只能是根，或 Slot 的直接孩子。
+[[nodiscard]] constexpr bool valid_tree(const NodeDesc& d, bool is_root) noexcept {
+    if (d.type == NodeType::Overlay && !is_root) {
+        return false;  // 调用方遇到 Slot 孩子时用 is_root=true 递归
+    }
+    for (const NodeDesc& child : d.children) {
+        const bool allowed = d.type == NodeType::Slot;
+        if (!valid_tree(child, allowed)) return false;
+    }
+    return valid_desc(d);
+}
+
+// 结构指纹：type / flags / children 形状与顺序 / key / grid_* / bind / data / max_lines。
+// 刻意排除 cls / test_id / where / padding / margin / gap / Align / SizeIntent。
+[[nodiscard]] constexpr std::uint64_t fingerprint(const NodeDesc& d) noexcept {
+    std::uint64_t h = 1469598103934665603ull;  // FNV-1a
+    const auto mix = [&h](std::uint64_t v) noexcept {
+        for (int i = 0; i < 8; ++i) {
+            h ^= (v >> (i * 8)) & 0xffu;
+            h *= 1099511628211ull;
+        }
+    };
+    mix(static_cast<std::uint64_t>(d.type));
+    mix(d.flags);
+    for (char c : d.key) mix(static_cast<unsigned char>(c));
+    mix(d.grid_columns);
+    mix(d.grid_row_span);
+    mix(d.grid_col_span);
+    mix(d.bind);
+    for (char c : d.data) mix(static_cast<unsigned char>(c));
+    mix(d.max_lines);
+    mix(d.children.size());
+    for (const NodeDesc& child : d.children) {
+        mix(fingerprint(child));  // 形状与顺序都进指纹
+    }
+    return h;
+}
+
+// debug 诊断：缩进树 + where 定位。release 不调用即可零开销。
+inline void dump(std::ostream& os, const NodeDesc& d, int depth = 0) {
+    for (int i = 0; i < depth; ++i) os << "  ";
+    os << static_cast<int>(d.type) << " key=" << d.key << " cls=" << d.cls
+       << " flags=0x" << std::hex << d.flags << std::dec
+       << " children=" << d.children.size() << "\n";
+    for (const NodeDesc& child : d.children) {
+        dump(os, child, depth + 1);
+    }
+}
+
+// consteval 工厂：参数化组合靠编译期函数，不给数据加语法。
+template <std::size_t N>
+[[nodiscard]] consteval NodeDesc make_row(const NodeDesc (&children)[N],
+                                          std::string_view key = {}) noexcept {
+    NodeDesc d{};
+    d.type = NodeType::Row;
+    d.key = key;
+    d.children = std::span<const NodeDesc>(children, N);
+    // source_location::current() 在 consteval 上下文不是常量表达式，诊断字段用空值。
+    d.where = std::source_location{};
+    return d;
+}
+template <std::size_t N>
+[[nodiscard]] consteval NodeDesc make_column(const NodeDesc (&children)[N],
+                                             std::string_view key = {}) noexcept {
+    NodeDesc d{};
+    d.type = NodeType::Column;
+    d.key = key;
+    d.children = std::span<const NodeDesc>(children, N);
+    d.where = std::source_location{};
+    return d;
+}
+
+// 契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
+struct WidgetContract {
+    char tier = 'A';                    // A 纯组合 / B 定制测量 / C 叶子渲染
+    std::string_view primitives;
+    bool has_measure = false;
+    bool has_hit = false;
+    std::string_view capabilities;
+    std::string_view states;
+    std::uint8_t keys = 0;
+    std::string_view golden;
+    std::uint32_t budget = 0;
+    std::string_view containment;
+    bool overflow_visible = false;
+    Role role = Role::None;
+    LabelSource label_source = LabelSource::None;
+    std::string_view container;
+};
+
+[[nodiscard]] constexpr bool valid_contract(const WidgetContract& c) noexcept {
+    if (c.tier != 'A' && c.tier != 'B' && c.tier != 'C') return false;
+    if (c.tier == 'B' && (!c.has_measure || !c.has_hit)) return false;
+    if (c.tier == 'C' && c.budget == 0) return false;
+    // 叶子必须 contain:size；容器必须 contain:layout + paint。
+    if (c.tier == 'C' && c.containment.find("size") == std::string_view::npos) return false;
+    if (c.tier == 'A' &&
+        (c.containment.find("layout") == std::string_view::npos ||
+         c.containment.find("paint") == std::string_view::npos)) return false;
+    // 有 role 必填可读名来源。
+    if (c.role != Role::None && c.label_source == LabelSource::None) return false;
+    return true;
+}
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/element.hpp =====
+// @concept C-11 C-12
+// element.hpp —— 唯一基类 Element（继承深度固定 1）与组件 IR Node（规格 3.0.10–3.0.12 / 6.32）
+//
+// build(ctx, node) 拿不到 surface / 字体 / 像素密度 / 颜色深度——想在 build 里画东西
+// 编译期就做不到。它只消费 arrange 给好的 box，不产出布局结果。
+
+
+
+namespace termchart::widget {
+
+// Node.state 全局 7 位，不允许每组件自定义状态枚举（跨端语义必须一致）。
+inline constexpr std::uint8_t kStateDisabled = 1u << 0;
+inline constexpr std::uint8_t kStateFocusWithin = 1u << 1;
+inline constexpr std::uint8_t kStateHover = 1u << 2;
+inline constexpr std::uint8_t kStatePressed = 1u << 3;
+inline constexpr std::uint8_t kStateSelected = 1u << 4;
+inline constexpr std::uint8_t kStateDirty = 1u << 5;
+inline constexpr std::uint8_t kStateExpanded = 1u << 6;
+[[nodiscard]] constexpr bool propagates_down(std::uint8_t flag) noexcept {
+    return flag == kStateDisabled || flag == kStateFocusWithin;
+}
+
+// 六种可画内容，封闭集合；能用 Frame 属性表达就不许加第七种。
+enum class ContentKind : std::uint8_t {
+    None, Text, Fill, Line, Glyph, Bitmap, Children,
+};
+inline constexpr std::uint8_t kContentKindCount = 7;
+
+// 组件 IR：可快照、可导出、可复位。不持有任何设备资源。
+struct Node {
+    SubRect box{};
+    std::uint8_t state = 0;
+    ContentKind content = ContentKind::None;
+    std::string_view text;
+    Role role = Role::None;
+    LabelSource label_source = LabelSource::None;
+    std::uint32_t content_version = 0;
+    std::vector<Node> children;
+};
+
+[[nodiscard]] inline std::string_view state_name(std::uint8_t flag) noexcept {
+    switch (flag) {
+        case kStateDisabled: return "disabled";
+        case kStateFocusWithin: return "focus-within";
+        case kStateHover: return "hover";
+        case kStatePressed: return "pressed";
+        case kStateSelected: return "selected";
+        case kStateDirty: return "dirty";
+        case kStateExpanded: return "expanded";
+        default: return "none";
+    }
+}
+
+inline void dump_node(std::ostream& os, const Node& node, int depth = 0) {
+    for (int i = 0; i < depth; ++i) os << "  ";
+    os << "content=" << static_cast<int>(node.content)
+       << " box=" << node.box.x << "," << node.box.y << ","
+       << node.box.w << "," << node.box.h
+       << " state=" << static_cast<int>(node.state)
+       << " version=" << node.content_version << "\n";
+    for (const Node& child : node.children) {
+        dump_node(os, child, depth + 1);
+    }
+}
+
+// build 的上下文只含主题/状态等语义，不含设备参数（6.25 的硬约束）。
+struct BuildContext {
+    std::uint64_t theme_generation = 0;
+    std::uint8_t inherited_state = 0;
+};
+
+// 唯一基类：只能被继承，不能被直接实例化；继承深度固定 1。
+class Element {
+public:
+    virtual ~Element() = default;
+    virtual void build(const BuildContext& ctx, Node& out) = 0;
+    // 默认 measure 是纯函数：不读 Node、不调 build。
+    [[nodiscard]] virtual termchart::layout::core::Size measure(
+        const termchart::layout::core::Constraints& c) const {
+        return termchart::layout::core::Size{c.min_w, c.min_h};
+    }
+    // 默认命中：局部坐标按盒矩形；hover/pressed 不向下传播。
+    [[nodiscard]] virtual Element* hit(termchart::Point /*local*/) noexcept { return this; }
+    // 瞬态必须可复位，否则回放测试做不了（3.0.9）。
+    virtual void reset_transient() noexcept {}
+
+protected:
+    Element() = default;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/composite_widget.hpp =====
+// @concept C-11 C-12
+// composite_widget.hpp —— 唯一驱动 NodeDesc 的类（规格 1.22.8 / 3.0.11，继承深度 1）
+//
+// 手写类由 check_widget_contract 静态检查；本类由 valid_tree + valid_contract 在运行期
+// （编译期常量 desc 可 static_assert）校验。两条路共用同一张契约卡，不许各自演化。
+
+
+
+namespace termchart::widget {
+
+class CompositeWidget final : public Element {
+public:
+    CompositeWidget(NodeHandle handle, std::span<const NodeDesc> desc,
+                    WidgetContract contract) noexcept;
+
+    void build(const BuildContext& ctx, Node& out) override;
+    [[nodiscard]] termchart::layout::core::Size measure(
+        const termchart::layout::core::Constraints& c) const override;
+    [[nodiscard]] Element* hit(termchart::Point local) noexcept override;
+    void reset_transient() noexcept override;
+
+    [[nodiscard]] bool validate() const noexcept;
+    [[nodiscard]] const NodeDesc& desc() const noexcept { return desc_.front(); }
+    [[nodiscard]] const WidgetContract& contract() const noexcept { return contract_; }
+    [[nodiscard]] NodeHandle handle() const noexcept { return handle_; }
+    [[nodiscard]] std::uint8_t transient_state() const noexcept { return transient_state_; }
+
+private:
+    NodeHandle handle_;
+    std::span<const NodeDesc> desc_;
+    WidgetContract contract_;
+    std::uint8_t transient_state_ = 0;  // 可快照、可复位，禁止隐藏可变成员影响渲染
+};
+
+// 描述树 → Node 的纯转换：build 只消费 arrange 给好的 box，不产出布局结果。
+void build_node(const NodeDesc& desc, const BuildContext& ctx, Node& out);
 
 }  // namespace termchart::widget
 

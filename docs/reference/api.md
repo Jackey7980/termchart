@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **795 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **798 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -36,7 +36,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | scene | ? | 6 |
 | term | ? | 15 |
 | text_shaping | ? | 10 |
-| widget | ? | 38 |
+| widget | ? | 41 |
 | core | L0 | 17 |
 | math | L1 | 161 |
 | util | L1 | 18 |
@@ -6349,6 +6349,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class BorderStyle`
 
+### `widget/composite_widget.hpp`
+
+> @concept C-11 C-12
+> composite_widget.hpp —— 唯一驱动 NodeDesc 的类（规格 1.22.8 / 3.0.11，继承深度 1）
+>
+> 手写类由 check_widget_contract 静态检查；本类由 valid_tree + valid_contract 在运行期
+> （编译期常量 desc 可 static_assert）校验。两条路共用同一张契约卡，不许各自演化。
+
+- `class CompositeWidget final : public Element`
+- `void build_node(const NodeDesc& desc, const BuildContext& ctx, Node& out)`
+
 ### `widget/container.hpp`
 
 > @concept C-05 C-03
@@ -6408,6 +6419,19 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class DockRegion`
 - `class Dock : public Container`
+
+### `widget/element.hpp`
+
+> @concept C-11 C-12
+> element.hpp —— 唯一基类 Element（继承深度固定 1）与组件 IR Node（规格 3.0.10–3.0.12 / 6.32）
+>
+> build(ctx, node) 拿不到 surface / 字体 / 像素密度 / 颜色深度——想在 build 里画东西
+> 编译期就做不到。它只消费 arrange 给好的 box，不产出布局结果。
+
+- `enum class ContentKind : std::uint8_t`
+- `struct Node`
+- `struct BuildContext`
+- `class Element`
 
 ### `widget/focus_order.hpp`
 
@@ -6555,6 +6579,24 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct NodeRecord`
 - `class DestroyObserver`
 - `class NodeArena`
+
+### `widget/node_desc.hpp`
+
+> @concept C-11 C-12
+> node_desc.hpp —— 结构描述语言：14 元语 + 16 条编译期不变式（规格 1.22.5–1.22.9，header-only）
+>
+> 结构只用 constexpr NodeDesc 一种格式：没有 .tcc/.ui/JSON 描述树，没有 codegen。
+> NodeDesc 是纯数据（无成员函数、无构造函数外的行为），类型形状本身就是分档依据。
+> 指纹只看结构，样式与几何不进——结构不变就不必 relock golden / 重算样式匹配。
+
+- `enum class NodeType : std::uint8_t`
+- `enum class Align : std::uint8_t`
+- `enum class Axis : std::uint8_t`
+- `struct Insets`
+- `struct SizeIntent`
+- `struct A11yTraits`
+- `struct NodeDesc`
+- `struct WidgetContract`
 
 ### `widget/panel.hpp`
 

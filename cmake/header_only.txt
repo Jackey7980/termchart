@@ -96,6 +96,8 @@ widget/theme
 widget/focus_visual.hpp
 widget/node_arena.hpp
 widget/state_slot.hpp
+widget/node_desc.hpp
+widget/element.hpp
 widget/intent.hpp
 widget/store.hpp
 widget/containment.hpp

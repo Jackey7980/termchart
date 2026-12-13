@@ -106,6 +106,13 @@ if(Python3_Interpreter_FOUND)
         COMMENT "状态通道纪律门禁"
         VERBATIM)
 
+    # 结构描述与契约卡（规格 1.22.9 / 6.32）：唯一格式、纯数据 NodeDesc、契约卡闭合。
+    add_custom_target(check_widget_contract
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_widget_contract.py" --verify-style
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "结构描述与组件契约卡门禁"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -132,9 +139,10 @@ if(Python3_Interpreter_FOUND)
         VERBATIM)
 
     add_custom_target(check_all
-        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 所有权 + 状态通道")
+        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 所有权 + 状态通道 + 组件契约")
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
-                     check_unit_literal check_concepts check_no_raw_pointer check_state_channel)
+                     check_unit_literal check_concepts check_no_raw_pointer check_state_channel
+                     check_widget_contract)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────
