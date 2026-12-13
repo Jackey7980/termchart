@@ -67,17 +67,11 @@ termchart::media::image::Bitmap SceneRenderer::render(const scene::Scene& scene)
         }
     }
 
-    sw_ = opts_.width * static_cast<std::uint32_t>(ss_);
-    sh_ = opts_.height * static_cast<std::uint32_t>(ss_);
-    buffer_.assign(static_cast<std::size_t>(sw_) * sh_ * 4, 0);
-    if (!opts_.transparent) {  // 背景：整块填（含 alpha 255）
-        for (std::size_t i = 0; i < buffer_.size(); i += 4) {
-            buffer_[i + 0] = opts_.background.r;
-            buffer_[i + 1] = opts_.background.g;
-            buffer_[i + 2] = opts_.background.b;
-            buffer_[i + 3] = 255;
-        }
-    }
+    buffer_.resize(opts_.width * static_cast<std::uint32_t>(ss_),
+                   opts_.height * static_cast<std::uint32_t>(ss_), 4);
+    // 背景：整块填（不透明填 alpha 255，透明模式填 0）
+    buffer_.fill(opts_.background.r, opts_.background.g, opts_.background.b,
+                 opts_.transparent ? std::uint8_t{0} : std::uint8_t{255});
 
     texts_.clear();
 
@@ -89,9 +83,9 @@ termchart::media::image::Bitmap SceneRenderer::render(const scene::Scene& scene)
     termchart::media::image::Bitmap out(opts_.width, opts_.height, 4);
     std::uint8_t* dst = out.data();
     if (ss_ == 1) {
-        std::copy(buffer_.begin(), buffer_.end(), dst);
+        std::copy(buffer_.data(), buffer_.data() + buffer_.size(), dst);
     } else {
-        const std::size_t stride = static_cast<std::size_t>(sw_) * 4;
+        const std::size_t stride = buffer_.row_bytes();
         const double inv = 1.0 / static_cast<double>(ss_ * ss_);
         for (std::uint32_t py = 0; py < opts_.height; ++py) {
             const std::uint8_t* srow =
@@ -130,8 +124,7 @@ termchart::media::image::Bitmap SceneRenderer::render(const scene::Scene& scene)
         static_cast<void>(draw_text(out, t.text, Point{t.x, t.y}, t.color, t.cell_w, t.cell_h));
     }
 
-    buffer_.clear();
-    buffer_.shrink_to_fit();
+    buffer_ = termchart::media::image::Bitmap{};
     return out;
 }
 
@@ -239,22 +232,20 @@ void SceneRenderer::stamp(double cx, double cy, double radius, const Rgb& rgb) {
     const int y0 = static_cast<int>(std::floor(cy - radius));
     const int y1 = static_cast<int>(std::ceil(cy + radius));
     for (int y = y0; y <= y1; ++y) {
-        if (y < 0 || y >= static_cast<int>(sh_)) {
+        if (y < 0 || y >= static_cast<int>(buffer_.height())) {
             continue;
         }
         const double dy = static_cast<double>(y) + 0.5 - cy;
         for (int x = x0; x <= x1; ++x) {
-            if (x < 0 || x >= static_cast<int>(sw_)) {
+            if (x < 0 || x >= static_cast<int>(buffer_.width())) {
                 continue;
             }
             const double dx = static_cast<double>(x) + 0.5 - cx;
             if (dx * dx + dy * dy <= r2) {
-                const std::size_t idx =
-                    (static_cast<std::size_t>(y) * sw_ + static_cast<std::size_t>(x)) * 4;
-                buffer_[idx + 0] = rgb.r;
-                buffer_[idx + 1] = rgb.g;
-                buffer_[idx + 2] = rgb.b;
-                buffer_[idx + 3] = 255;
+                buffer_.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 0, rgb.r);
+                buffer_.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 1, rgb.g);
+                buffer_.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 2, rgb.b);
+                buffer_.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 3, 255);
             }
         }
     }
@@ -282,19 +273,16 @@ void SceneRenderer::fill_rect_ss(double x, double y, double w, double h, const R
     const double py0 = to_px_y(y);
     const double py1 = to_px_y(y + h);
     const int ix0 = std::max(0, static_cast<int>(std::floor(px0)));
-    const int ix1 = std::min(static_cast<int>(sw_), static_cast<int>(std::ceil(px1)));
+    const int ix1 = std::min(static_cast<int>(buffer_.width()), static_cast<int>(std::ceil(px1)));
     const int iy0 = std::max(0, static_cast<int>(std::floor(py0)));
-    const int iy1 = std::min(static_cast<int>(sh_), static_cast<int>(std::ceil(py1)));
-    for (int iy = iy0; iy < iy1; ++iy) {
-        const std::size_t row = static_cast<std::size_t>(iy) * sw_ * 4;
-        for (int ix = ix0; ix < ix1; ++ix) {
-            const std::size_t idx = row + static_cast<std::size_t>(ix) * 4;
-            buffer_[idx + 0] = rgb.r;
-            buffer_[idx + 1] = rgb.g;
-            buffer_[idx + 2] = rgb.b;
-            buffer_[idx + 3] = 255;
-        }
+    const int iy1 = std::min(static_cast<int>(buffer_.height()), static_cast<int>(std::ceil(py1)));
+    if (ix1 <= ix0 || iy1 <= iy0) {
+        return;
     }
+    // 矩形填充复用下层原语（逐行裸写），不再自己维护 (y*w+x)*4 索引。
+    buffer_.fill_rect(static_cast<std::uint32_t>(ix0), static_cast<std::uint32_t>(iy0),
+                      static_cast<std::uint32_t>(ix1 - ix0), static_cast<std::uint32_t>(iy1 - iy0),
+                      rgb.r, rgb.g, rgb.b, 255);
 }
 
 void SceneRenderer::stroke_rect_ss(const Rect& rect, double width, const Rgb& rgb) {

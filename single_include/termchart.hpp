@@ -2468,15 +2468,23 @@ public:
                 static_cast<std::size_t>(x) * channels_ + channel] = value;
     }
 
+    // 整图填充。走裸指针而不是逐格 set()：上层（GUI 超采样缓冲、拼版底色）
+    // 一次就是数百万像素，逐格调用会把边界检查与乘法索引放大百万倍。
     void fill(std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a = 255) noexcept {
-        for (std::uint32_t y = 0; y < h_; ++y) {
-            for (std::uint32_t x = 0; x < w_; ++x) {
-                set(x, y, 0, r);
-                set(x, y, 1, g);
-                set(x, y, 2, b);
-                if (channels_ == 4) {
-                    set(x, y, 3, a);
-                }
+        std::uint8_t* p = pixels_.data();
+        const std::size_t n = pixels_.size();
+        if (channels_ == 4) {
+            for (std::size_t i = 0; i + 3 < n; i += 4) {
+                p[i + 0] = r;
+                p[i + 1] = g;
+                p[i + 2] = b;
+                p[i + 3] = a;
+            }
+        } else {
+            for (std::size_t i = 0; i + 2 < n; i += 3) {
+                p[i + 0] = r;
+                p[i + 1] = g;
+                p[i + 2] = b;
             }
         }
     }
@@ -2487,18 +2495,27 @@ public:
 
     // ---- GUI / 合成侧常用的原语（终端侧也用得上：sixel 缩略、PNG 截图拼版）----
 
-    // 局部填充，越界部分裁剪。
+    // 局部填充，越界部分裁剪。同样逐行裸写（矩形填充是柱状图/背景板的热路径）。
     void fill_rect(std::uint32_t x, std::uint32_t y, std::uint32_t w, std::uint32_t h,
                    std::uint8_t r, std::uint8_t g, std::uint8_t b,
                    std::uint8_t a = 255) noexcept {
-        for (std::uint32_t row = y; row < y + h && row < h_; ++row) {
-            for (std::uint32_t col = x; col < x + w && col < w_; ++col) {
-                set(col, row, 0, r);
-                set(col, row, 1, g);
-                set(col, row, 2, b);
+        if (x >= w_ || y >= h_ || empty()) {
+            return;
+        }
+        // 先钳到图内，避免 x + w 在 uint32 上回绕。
+        const std::uint32_t x_end = (w >= w_ - x) ? w_ : x + w;
+        const std::uint32_t y_end = (h >= h_ - y) ? h_ : y + h;
+        for (std::uint32_t row = y; row < y_end; ++row) {
+            std::uint8_t* p = pixels_.data() + static_cast<std::size_t>(row) * row_bytes() +
+                              static_cast<std::size_t>(x) * channels_;
+            for (std::uint32_t col = x; col < x_end; ++col) {
+                p[0] = r;
+                p[1] = g;
+                p[2] = b;
                 if (channels_ == 4) {
-                    set(col, row, 3, a);
+                    p[3] = a;
                 }
+                p += channels_;
             }
         }
     }
@@ -38207,8 +38224,12 @@ public:
 
     void resize(std::uint32_t width, std::uint32_t height);
 
-    [[nodiscard]] std::uint32_t width() const noexcept { return width_; }
-    [[nodiscard]] std::uint32_t height() const noexcept { return height_; }
+    [[nodiscard]] std::uint32_t width() const noexcept {
+        return static_cast<std::uint32_t>(cells_.shape()[1]);
+    }
+    [[nodiscard]] std::uint32_t height() const noexcept {
+        return static_cast<std::uint32_t>(cells_.shape()[0]);
+    }
     [[nodiscard]] std::size_t occupied_count() const noexcept { return occupied_; }
     [[nodiscard]] bool empty() const noexcept { return occupied_ == 0; }
 
@@ -38235,16 +38256,14 @@ public:
 
 private:
     [[nodiscard]] bool in_range(std::uint32_t x, std::uint32_t y) const noexcept {
-        return x < width_ && y < height_;
+        return x < width() && y < height();
     }
     [[nodiscard]] std::size_t index_of(std::uint32_t x, std::uint32_t y) const noexcept {
-        return static_cast<std::size_t>(y) * width_ + x;
+        return static_cast<std::size_t>(y) * static_cast<std::size_t>(cells_.stride()[0]) + x;
     }
 
-    std::uint32_t width_ = 0;
-    std::uint32_t height_ = 0;
     std::size_t occupied_ = 0;
-    std::vector<std::uint8_t> cells_;
+    data::DataArray<std::uint8_t, 2> cells_{};
 };
 
 }  // namespace termchart::graph
@@ -41299,9 +41318,13 @@ private:
 // field.hpp —— 光栅器消费的标量强度场（FloatField）
 //
 // raster/ 的所有光栅器都把"连续标量场"当成输入：场里每格是一个 0..1 的强度
-// （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 media/image/bitmap.hpp
+// （密度 / 高度 / 命中次数归一化后的值）。它不属于"位图"（那是 core/bitmap.hpp
 // 的彩色像素缓冲），因此单独成文件，避免一个 bitmap.hpp 既当像素又当标量。
-// 纯值类型（无虚函数、无堆外状态），列入 header_only。
+//
+// 存储直接复用下层的二维数组 `data::DataArray<float, 2>`（行主序 + COW），
+// 本类只保留光栅器要的那层语义（越界读 0、越界写忽略），不再自建
+// vector + 宽高 + 索引算式。纯值类型（无虚函数、无堆外状态），列入 header_only。
+
 
 
 namespace termchart::media::image {
@@ -41316,42 +41339,56 @@ public:
     }
 
     void resize(std::uint32_t width, std::uint32_t height, float value = 0.0f) {
-        w_ = width;
-        h_ = height;
-        data_.assign(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), value);
+        if (width != this->width() || height != this->height()) {
+            buf_ = data::DataArray<float, 2>::create(data::Shape<2>{height, width});
+        }
+        fill(value);
     }
 
-    [[nodiscard]] constexpr std::uint32_t width() const noexcept { return w_; }
-    [[nodiscard]] constexpr std::uint32_t height() const noexcept { return h_; }
-    [[nodiscard]] constexpr bool empty() const noexcept { return data_.empty(); }
+    [[nodiscard]] std::uint32_t width() const noexcept {
+        return static_cast<std::uint32_t>(buf_.shape()[1]);
+    }
+    [[nodiscard]] std::uint32_t height() const noexcept {
+        return static_cast<std::uint32_t>(buf_.shape()[0]);
+    }
+    [[nodiscard]] bool empty() const noexcept { return buf_.empty(); }
 
     // 越界返回 0.0f（const 只读路径，光栅器依赖此行为）。
     [[nodiscard]] float at(std::uint32_t x, std::uint32_t y) const noexcept {
-        if (x >= w_ || y >= h_) {
+        if (x >= width() || y >= height()) {
             return 0.0f;
         }
-        return data_[static_cast<std::size_t>(y) * w_ + x];
+        return buf_.data()[offset_of(x, y)];
     }
 
     // 写路径：调用方须保证在界内。
     [[nodiscard]] float& at(std::uint32_t x, std::uint32_t y) noexcept {
-        return data_[static_cast<std::size_t>(y) * w_ + x];
+        return buf_.mutable_data()[offset_of(x, y)];
     }
 
     void set(std::uint32_t x, std::uint32_t y, float value) noexcept {
-        if (x < w_ && y < h_) {
-            data_[static_cast<std::size_t>(y) * w_ + x] = value;
+        if (x < width() && y < height()) {
+            at(x, y) = value;
         }
     }
 
-    void fill(float value) noexcept { data_.assign(data_.size(), value); }
+    void fill(float value) noexcept {
+        if (buf_.empty()) {
+            return;
+        }
+        float* cells = buf_.mutable_data();
+        std::fill(cells, cells + buf_.size(), value);
+    }
 
-    [[nodiscard]] const float* data() const noexcept { return data_.data(); }
+    [[nodiscard]] const float* data() const noexcept { return buf_.data(); }
 
 private:
-    std::uint32_t w_ = 0;
-    std::uint32_t h_ = 0;
-    std::vector<float> data_;
+    [[nodiscard]] std::size_t offset_of(std::uint32_t x, std::uint32_t y) const noexcept {
+        return static_cast<std::size_t>(y) * static_cast<std::size_t>(buf_.stride()[0]) +
+               static_cast<std::size_t>(x);
+    }
+
+    data::DataArray<float, 2> buf_{};
 };
 
 }  // namespace termchart::media::image
@@ -48745,18 +48782,21 @@ public:
     void resize(std::size_t cols, std::size_t rows) {
         const std::size_t w = cols * static_cast<std::size_t>(kSubX);
         const std::size_t h = rows * static_cast<std::size_t>(kSubY);
-        if (w != w_ || h != h_) {
-            w_ = w;
-            h_ = h;
-            depth_.assign(w * h, kFar);
+        if (w != width() || h != height()) {
+            depth_ = data::DataArray<std::uint16_t, 2>::create(data::Shape<2>{h, w});
         }
+        clear();
     }
     void clear() noexcept {
-        std::fill(depth_.begin(), depth_.end(), kFar);
+        if (depth_.empty()) {
+            return;
+        }
+        std::uint16_t* cells = depth_.mutable_data();
+        std::fill(cells, cells + depth_.size(), kFar);
     }
     [[nodiscard]] bool empty() const noexcept { return depth_.empty(); }
-    [[nodiscard]] std::size_t width() const noexcept { return w_; }
-    [[nodiscard]] std::size_t height() const noexcept { return h_; }
+    [[nodiscard]] std::size_t width() const noexcept { return depth_.shape()[1]; }
+    [[nodiscard]] std::size_t height() const noexcept { return depth_.shape()[0]; }
 
     static std::uint16_t quantize_depth(double d) noexcept {
         if (!std::isfinite(d)) return kFar;
@@ -48780,27 +48820,27 @@ public:
     }
 
     [[nodiscard]] std::uint16_t at(int sx, int sy) const noexcept {
-        if (sx < 0 || sy < 0 || sx >= static_cast<int>(w_) || sy >= static_cast<int>(h_)) {
+        if (sx < 0 || sy < 0 || sx >= static_cast<int>(width()) || sy >= static_cast<int>(height())) {
             return kFar;
         }
-        return depth_[static_cast<std::size_t>(sy) * w_ + static_cast<std::size_t>(sx)];
+        return depth_.data()[offset_of(sx, sy)];
     }
 
     // 严格 less 通过才写深度；返回是否通过。
     bool test_and_write(int sx, int sy, std::uint16_t d, bool write = true) noexcept {
-        if (sx < 0 || sy < 0 || sx >= static_cast<int>(w_) || sy >= static_cast<int>(h_)) {
+        if (sx < 0 || sy < 0 || sx >= static_cast<int>(width()) || sy >= static_cast<int>(height())) {
             return false;
         }
-        const std::size_t i = static_cast<std::size_t>(sy) * w_ + static_cast<std::size_t>(sx);
-        if (!(d < depth_[i])) return false;
-        if (write) depth_[i] = d;
+        const std::size_t i = offset_of(sx, sy);
+        if (!(d < depth_.data()[i])) return false;
+        if (write) depth_.mutable_data()[i] = d;
         return true;
     }
 
     [[nodiscard]] std::size_t visible_count() const noexcept {
         std::size_t n = 0;
-        for (std::uint16_t d : depth_) {
-            if (d != kFar) ++n;
+        for (std::size_t i = 0; i < depth_.size(); ++i) {
+            if (depth_.data()[i] != kFar) ++n;
         }
         return n;
     }
@@ -48808,9 +48848,12 @@ public:
     static constexpr std::uint16_t kFar = 65535;
 
 private:
-    std::size_t w_ = 0;
-    std::size_t h_ = 0;
-    std::vector<std::uint16_t> depth_{};
+    [[nodiscard]] std::size_t offset_of(int sx, int sy) const noexcept {
+        return static_cast<std::size_t>(sy) * static_cast<std::size_t>(depth_.stride()[0]) +
+               static_cast<std::size_t>(sx);
+    }
+
+    data::DataArray<std::uint16_t, 2> depth_{};
 };
 
 }  // namespace termchart::chart::spatial3d
@@ -54108,9 +54151,9 @@ private:
     double view_tx_ = 0.0;
     double view_ty_ = 0.0;
     int ss_ = 3;
-    std::uint32_t sw_ = 0;  // 超采样缓冲宽
-    std::uint32_t sh_ = 0;  // 超采样缓冲高
-    std::vector<std::uint8_t> buffer_;  // RGBA8，sw_ × sh_ × 4
+    // 超采样缓冲本体就是一张 RGBA8 位图：直接用 core::Bitmap（resize/fill/
+    // fill_rect/set 都是下层原语），不再自建 vector + 宽高 + (y*w+x)*4 索引。
+    media::image::Bitmap buffer_{};
     Rgb stroke_rgb_{};
     double stroke_radius_ = 1.0;  // 半线宽（超采样像素）
     std::vector<PendingText> texts_;

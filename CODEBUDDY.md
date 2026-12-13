@@ -63,6 +63,22 @@ termchart 是零强制依赖的 C++20 终端图表库。`结构.md` 定义 22 �
 
 `render/sgr.hpp` 是**唯一 SGR 序列生成点**：实时路径与 snapshot 后端都用它。它同时提供 `append_style`（完整）与 `append_style_delta`（只发变化的那部分），后者决定每帧输出量。任何地方都不许再拼一套 SGR。
 
+### 容器只有一份：位图与多维数组都从下层取
+
+新增上层功能时**不要自带容器**，按数据形态取下层已有的那一个：
+
+| 数据形态 | 唯一真身 | 上层怎么用 |
+| --- | --- | --- |
+| RGBA 像素缓冲 | `core::Bitmap`（L0；`media/image/bitmap.hpp` 是转发头 + 别名） | GUI 超采样缓冲、拼版底色、缩放合成 |
+| 任意维数组（2D/3D/4D） | `data::DataArray<T, Rank>`（L4，header-only，行主序 + COW） | `media::image::FloatField`、`chart::ZBuffer`、`graph::WireGrid` 的存储 |
+| 字符格网格 | `core::CellBuffer`（L0，见上节） | 终端渲染、snapshot 导出 |
+
+`Bitmap::fill` / `fill_rect` 是**逐行裸指针写**（不是逐格 `set`），`DataArray` 的
+`data()` / `stride()` 也能直接拿到底层指针做零开销扫描——所以"怕慢"不是自己再写
+一套 `vector + 宽高 + (y*w+x)` 的理由。唯一例外是 L0/L1 的 `math`：那里的
+`math::Matrix` 是栈上定长小矩阵、3D/4D 算法接口是扁平 span，属于"值/参数"而非
+容器，别硬塞堆容器进去（`math` 也在 `data` 之下，本来就依赖不到它）。
+
 ### 错误处理与符号边界
 
 不抛异常、`std::expected` 是 C++23 设施，因此 `core/expected.hpp` 自带 `Expected<T,E>`（基于 variant，语义对齐 `std::expected`），并派生 `Result<T> = Expected<T, ErrorCode>` 与 `Status = ErrorCode`。约定：只回报成败的函数返回 `Status`，需要携带值的才用 `Result<T>`；无值访问 `value()` 是调用方 bug，抛异常（实现在 `src/core/expected.cpp`，避免头文件膨胀）。
