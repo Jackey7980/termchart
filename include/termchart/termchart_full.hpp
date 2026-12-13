@@ -424,7 +424,7 @@
 #include "termchart/media/encoder/gpa/bit_ops.hpp"
 #include "termchart/media/encoder/gpa/metrics.hpp"
 #include "termchart/media/encoder/i_encoder.hpp"
-#include "termchart/media/image/bitmap.hpp"
+#include "termchart/core/bitmap.hpp"
 #include "termchart/media/image/bmp.hpp"
 #include "termchart/media/image/convert.hpp"
 #include "termchart/media/image/decoder.hpp"

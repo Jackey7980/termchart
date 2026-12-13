@@ -43,7 +43,7 @@ std::string rle_compress(const std::string& data) {
 
 }  // namespace
 
-std::string SixelProtocol::encode(const termchart::media::image::Bitmap& bitmap,
+std::string SixelProtocol::encode(const termchart::core::Bitmap& bitmap,
                                   const ProtocolOptions& opts) const {
     const std::uint32_t w = bitmap.width();
     const std::uint32_t h = bitmap.height();

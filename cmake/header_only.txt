@@ -13,6 +13,7 @@ core/attr.hpp
 core/color_depth.hpp
 core/rgb.hpp
 core/span_utils.hpp
+core/bitmap.hpp
 util/bits.hpp
 util/math.hpp
 util/random.hpp
