@@ -44,6 +44,17 @@
 ## 图表与 Scene 的关系
 
 `chart` 现已统一经 `to_scene` 产出矢量 `scene::Scene`（与 `canvas/scene_renderer` 收口成盲文/半块
-字符图、与 `backend/vector` 收口成 SVG/PDF/TikZ 同源）；`draw(DrawContext)` 仍作为 Canvas 直绘回退保留。
+字符图、与 `backend/vector` 收口成 SVG/PDF/TikZ 同源）；`draw(DrawContext)` 已收敛为
+「建 Scene → `to_scene` → 动画后处理 → `render_scene` 落格」的薄封装，不再有第二套实现。
 `graph/diagrams` 的端到端图（`render_xxx(Graph&, Canvas&, Options) → Rect`）仍直接吃 `canvas::Canvas`——
 图的字符化本质就是落格，不经 Scene。
+
+两条取字符的规则值得记住：
+
+- **填充按整格对齐**：`RectOp` 的边界先 floor 到格，再进 halfblock 场，所以柱体/箱体的
+  宽度与 `Canvas::fill_rect` 的取整一致，不会出现 `▄▀` 混边；不足一格仍落一格，
+  渐变条这类 <1 格宽的图元不会整级消失。
+- **字形承载语义的图元走 TextOp**（`chart::plot_fill` / `plot_line`）：热力图 `░▒▓█`
+  五档、面积图 `fill_char`、K 线 `█│─`、QQ 参考线 `•`。而**参与动画的图元必须是
+  `RectOp`/`StrokeOp`**——`apply_animation` 靠改几何实现折线揭开与柱体生长，逐格字符
+  没法被"截断"。折线因此在终端呈盲文子像素，这是动画能力的代价。

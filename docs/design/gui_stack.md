@@ -25,7 +25,7 @@ GUI（窗口/位图渲染）与终端（字符格渲染）是**平行栈**，共
 | --- | --- | --- |
 | 语义场景 | `scene/command.hpp` | GUI 直接消费同一 Scene 指令集 |
 | 颜色解析 | `color/resolve.hpp` | 按 GUI 目标深度量化 |
-| 位图 | `media/image/bitmap.hpp` | GUI 的输出就是 Bitmap |
+| 位图 | `core/bitmap.hpp`（L0；`media/image/bitmap.hpp` 是转发头 + 别名） | GUI 的输出就是 Bitmap |
 | 标量场 | `media/image/field.hpp` | 热力/密度类可视化共用 |
 | 数据 | `chart/dataset.hpp` | Dataset 不认识画布，GUI 可复用 |
 

@@ -83,6 +83,22 @@ const auto table = termchart::ingest::read_csv(text);   // 一行出表
 无限流用 `read_csv_windows(stream, N)` 按窗口迭代，绝不把整流塞进一张表。
 详细结构点见 `docs/design/ingest_layer.md`。
 
+### 直接拿到 `DataFrame`（`data/frame/dataframe_ingest.hpp`）
+
+`RawTable` 与 `DataFrame` 之间的桥**只能在 data 侧**（`ingest` 是 L02，不许反向依赖 L04）：
+
+```cpp
+#include "termchart/data/frame/dataframe_ingest.hpp"
+
+auto df = termchart::data::read_csv(text);        // ingest 严格轨：列数不对/引号未闭合 → ParseError
+auto df2 = termchart::data::dataframe_from_raw_table(table);  // 已有 RawTable 时零重解析
+auto c = termchart::data::cell_from_text("15%");  // 单格类型推断（两轨共用同一口径）
+```
+
+`read_csv` 走 `ingest` 的严格词法器（错误显式 `ParseError`），而 `dataframe.cpp` 里的
+`parse_dataframe` 是无依赖的宽容读取器；两者产出的 `Cell` 语义由
+`tests/unit/data/test_dataframe_ingest.cpp` 逐格锁死，差别只在错误处理。
+
 ## data：数据加工
 
 ### 缺失值（`data/fill_missing.hpp`）

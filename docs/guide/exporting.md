@@ -40,7 +40,7 @@ snapshot / structured 同构：`render_snapshot(backend, buffer)`、
 - 图表 → 导出：chart 经 `to_scene` 产出 `Scene` IR，统一两条下游——
   `canvas/scene_renderer` 收口进 `Canvas` → `to_buffer()` → snapshot 后端（ansi/text/html_pre/json）；
   或 `Scene` 直接喂 `backend/vector`（svg / pdf / tikz）；
-- `draw(DrawContext)` 仍作为 Canvas 直绘回退，但 `to_scene` 是首选入口；
+- `draw(DrawContext)` 是这条链路的薄封装（建 Scene → `to_scene` → 动画 → 落格），图种只需实现 `to_scene`；
 - 文档 → 导出：`Document`（段落/表格/图表块）→ structured 后端；
 - 契约保证：后端只消费 IR，不认识图表类型（`backend > chart` 禁止边）——
   新图表类型零改动导出。
