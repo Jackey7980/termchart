@@ -146,7 +146,10 @@ Status CsvLexer::feed(std::string_view chunk, const FieldCallback& on_field) {
                     ++i;
                     field_start = i;
                 } else if (c == '\n' || c == '\r') {
-                    const bool has_field = (state_ == State::Unquoted) || pending_active_;
+                    // row_fields_ > 0 表示已交过本行之前的字段（行尾紧跟分隔符，如 "1,"）：
+                    // 按 RFC 4180 这里仍有一个空字段，必须交出去，否则列数与表头不符。
+                    const bool has_field =
+                        (state_ == State::Unquoted) || pending_active_ || row_fields_ > 0;
                     if (has_field) {
                         const Status st = emit_field(chunk.substr(field_start, i - field_start),
                                                      false, on_field);
@@ -195,7 +198,9 @@ Status CsvLexer::finish(const FieldCallback& on_field) {
     }
     // QuoteInQuoted：输入在闭合引号之后立刻结束（"abc" 这种）→ 视为已闭合。
     const bool quoted = (state_ == State::AfterQuoted) || (state_ == State::QuoteInQuoted);
-    if (quoted || state_ == State::Unquoted || pending_active_) {
+    // row_fields_ > 0 && state_ == Begin：输入以分隔符结尾（"a,b" 后的 "1,"）→ 末尾还有一个空字段。
+    const bool trailing_empty = (state_ == State::Begin) && row_fields_ > 0;
+    if (quoted || state_ == State::Unquoted || pending_active_ || trailing_empty) {
         if (const Status st = emit_field({}, quoted, on_field); st != ErrorCode::Ok) {
             return st;
         }
