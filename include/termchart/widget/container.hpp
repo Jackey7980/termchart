@@ -42,6 +42,14 @@ public:
     // 递归命中测试：任一可见子控件命中即命中；否则回退到自身 bounds。
     [[nodiscard]] bool hit_test(Point p) const noexcept override;
 
+    // 三段式路由：在子树里找 target，返回 根→目标 的节点链。
+    // 基类 Widget 的默认实现只认自己，容器覆写为递归下钻——这样 interaction
+    // 层拿到的路径永远由 widget 层生成，不必自己遍历树（不破 L15/L18 分层）。
+    [[nodiscard]] std::vector<Widget*> path_to_nodes(NodeHandle target) const override;
+
+    // Tab 候选：先自己，再按树序递归子件。
+    void collect_tab_stops(std::vector<TabStop>& out) const override;
+
     // layout 契约（纯虚）：依据自身 bounds() 重排子控件几何。基类 Widget 不定义
     // layout（那是容器的事），所以这里声明一个新的纯虚函数，子类用 override 覆写。
     virtual void layout() = 0;

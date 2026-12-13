@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 760 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 767 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -2850,6 +2850,64 @@ private:
 
 }  // namespace termchart
 
+// ===== include/termchart/core/node_handle.hpp =====
+// node_handle.hpp —— 组件树的 64 位代际句柄（header-only）
+//
+// 为什么不是 32 位（20 位槽 + 12 位代）：虚拟化列表每秒几百次槽复用，
+// 12 位代际 4096 次就耗尽，"槽退役"会从理论路径变成常见路径，池必漏。
+// 32+32 的复用在每秒 1000 次下也要 136 年才耗尽，退役退回理论路径。
+//
+// 约定：
+//   * `index == 0` 是**空句柄**（kNullNode），因此槽 0 不分配给真实节点，
+//     分配器从 1 起。这样 `if (!h)` 就是唯一的有效性判断，不需要额外标志位。
+//   * 句柄 8 字节、按值传、constexpr 可比较可哈希——可以直接当 map/键用。
+//   * **跨帧只许持句柄**：`Widget*` 只在一次调用栈内有效（销毁延迟到帧末，
+//     见分块 arena 的三条纪律）；后台线程连句柄都不许持，只持"数据 id + 版本号"。
+
+#include <functional>
+
+namespace termchart {
+
+struct NodeHandle {
+    std::uint32_t index = 0;    // 槽下标；0 = 空
+    std::uint32_t version = 0;  // 槽代际；槽每次回收 +1
+
+    constexpr NodeHandle() noexcept = default;
+    constexpr NodeHandle(std::uint32_t index_, std::uint32_t version_) noexcept
+        : index(index_), version(version_) {}
+
+    // 有效性只看 index：空句柄的 version 恒为 0。
+    [[nodiscard]] constexpr bool valid() const noexcept { return index != 0; }
+    [[nodiscard]] constexpr explicit operator bool() const noexcept { return valid(); }
+
+    constexpr bool operator==(const NodeHandle&) const noexcept = default;
+    constexpr bool operator!=(const NodeHandle&) const noexcept = default;
+
+    // 打包成 64 位整数：便于日志、序列化、以及"用 64 位键做 unordered_map"。
+    [[nodiscard]] constexpr std::uint64_t raw() const noexcept {
+        return (static_cast<std::uint64_t>(index) << 32) |
+               static_cast<std::uint64_t>(version);
+    }
+    [[nodiscard]] static constexpr NodeHandle from_raw(std::uint64_t v) noexcept {
+        return NodeHandle{static_cast<std::uint32_t>(v >> 32),
+                          static_cast<std::uint32_t>(v & 0xFFFFFFFFu)};
+    }
+};
+
+// 空句柄。所有"没有 / 由树根拥有"的语义都用它，不用 nullptr 也不用 0。
+inline constexpr NodeHandle kNullNode{};
+
+}  // namespace termchart
+
+template <>
+struct std::hash<termchart::NodeHandle> {
+    [[nodiscard]] std::size_t operator()(const termchart::NodeHandle& h) const noexcept {
+        // 混合高低 32 位：直接用 raw() 会让"同 index 不同 version"的桶过近。
+        const std::uint64_t v = h.raw();
+        return static_cast<std::size_t>(v ^ (v >> 32));
+    }
+};
+
 // ===== include/termchart/core/point.hpp =====
 // point.hpp —— 浮点坐标点（header-only）
 //
@@ -3119,7 +3177,6 @@ constexpr bool ensures_at_least(ColorDepth have, ColorDepth want) noexcept { ret
 // CellBuffer 对外暴露 std::span<Cell>；所有"取子区间"必须走这里，
 // 让越界行为在一处定义：**钳位而非抛异常**（渲染热路径不允许异常）。
 
-#include <functional>
 #include <optional>
 #include <span>
 
@@ -3400,6 +3457,232 @@ private:
     std::unordered_map<std::size_t, SideBearingList> sides_;
     std::uint32_t width_ = 0;
     std::uint32_t height_ = 0;
+};
+
+}  // namespace termchart
+
+// ===== include/termchart/core/sub_rect.hpp =====
+// sub_rect.hpp —— 亚格定点矩形（header-only）
+//
+// 为什么要第二套矩形，而不是直接把 `core::Rect` 改成定点：
+//   `core::Rect` 是 double 浮点，被图表面板、SVG、命中测试等几十处当"值"用，
+//   改它会引发全库连锁。而**布局与命中**真正需要的只是"零误差累加"这一条性质，
+//   定点整数能给，double 给不了（3 个 1/3 格的子件累加会漂）。
+//   于是分两层：`SubRect` 是布局/命中/脏区的**权威表示**，`Rect` 退化为
+//   "跨模块传递的浮点投影"。转换只在这一个头里发生，别的文件不许手写 ×64。
+//
+// 约定（与 core::Rect 对齐，便于互相投影）：
+//   * 单位：1 格 = 64 亚格（2^6，三条精度档都是 2 的幂，换档无损）。
+//   * x/y 是左上角，w/h 非负；关系谓词一律闭-开区间（right/bottom 不含在内）。
+//   * 右/下边界向下取整用于**绘制包围盒**（`cells()` 向上取整，保证覆盖），
+//     两者都只在该头里实现一次。
+//
+// 三条纪律（1.13.5 / 1.14.7）：
+//   1. 布局全程用 SubRect 累加，只在最终 arrange 时 snap 一次；
+//   2. **绘制 snap、命中不 snap**：命中测试用亚格原值，否则框边半格会穿透；
+//   3. 落笔按内容类型分级 snap：文本→整格、边框→1/4 格、位图→最近邻。
+
+
+
+namespace termchart {
+
+// 1 格 = 64 亚格。选 2^6：小档 1/4、中档 1/2、大档 1 格全是它的整数因子，
+// 换档（1/4 → 1/2 → 1）永远是整数乘除，零误差。
+inline constexpr std::int32_t kSubPerCell = 64;
+inline constexpr std::int32_t kSubPerQuarter = kSubPerCell / 4;
+inline constexpr std::int32_t kSubPerHalf = kSubPerCell / 2;
+
+namespace detail {
+
+// 格（double）→ 亚格（int32），四舍五入到最近亚格，越界饱和。
+// 不用 std::lround：它不是 constexpr，而这里的调用点全是编译期尺寸常量。
+[[nodiscard]] constexpr std::int32_t sub_from_cells(double v) noexcept {
+    const double scaled = v * static_cast<double>(kSubPerCell);
+    const double rounded = scaled >= 0.0 ? scaled + 0.5 : scaled - 0.5;
+    if (!(rounded > -2147483648.0)) {
+        return -2147483647 - 1;
+    }
+    if (!(rounded < 2147483647.0)) {
+        return 2147483647;
+    }
+    return static_cast<std::int32_t>(rounded);
+}
+
+// 格（double）→ 亚格（int32），**向下取整**：用于"点落在哪一亚格"。
+// 命中测试必须用它而不是四舍五入——四舍五入会把框右边界外的 0.999 格
+// 抬进框内，也会把框内 2.999 抬到 3.0 格边界外，两边都错半格。
+[[nodiscard]] constexpr std::int32_t floor_sub_from_cells(double v) noexcept {
+    const double scaled = v * static_cast<double>(kSubPerCell);
+    if (!(scaled > -2147483648.0)) {
+        return -2147483647 - 1;
+    }
+    if (!(scaled < 2147483647.0)) {
+        return 2147483647;
+    }
+    // 先向零截断，再对负数补一格（C++ 的转换不做向下取整）。
+    const std::int64_t truncated = static_cast<std::int64_t>(scaled);
+    const bool need_floor = scaled < 0.0 && static_cast<double>(truncated) != scaled;
+    return static_cast<std::int32_t>(need_floor ? truncated - 1 : truncated);
+}
+
+// 向下取整除法（负数也要向下，不能用 C++ 的向零截断）。
+[[nodiscard]] constexpr std::int64_t floor_div(std::int64_t a, std::int64_t b) noexcept {
+    return a >= 0 ? a / b : -(((-a) + b - 1) / b);
+}
+// 向上取整除法。
+[[nodiscard]] constexpr std::int64_t ceil_div(std::int64_t a, std::int64_t b) noexcept {
+    return a >= 0 ? (a + b - 1) / b : -((-a) / b);
+}
+
+}  // namespace detail
+
+// 绘制端的吸附档：只在 adapter 落笔那一瞬用，绝不进布局累加。
+enum class SnapMode : std::uint8_t {
+    None,      // 不吸附（位图 / 抗锯齿端自己处理）
+    Quarter,   // 吸附到 1/4 格（边框、盲文点）
+    Half,      // 吸附到 1/2 格（半块字符）
+    Cell,      // 吸附到整格（文本）
+};
+
+// 亚格矩形。与 core::Rect 同构（闭-开区间、退化即空集），只是坐标是 1/64 格整数。
+struct SubRect {
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    std::int32_t w = 0;
+    std::int32_t h = 0;
+
+    constexpr SubRect() noexcept = default;
+    constexpr SubRect(std::int32_t px, std::int32_t py, std::int32_t pw,
+                      std::int32_t ph) noexcept
+        : x(px), y(py), w(pw), h(ph) {}
+
+    // 构造函数只收亚格整数，**不提供 double 隐式入口**——想从格坐标进来必须显式
+    // 走 from_cells()/from_rect()，这样"哪一步做了换算"在代码里看得见。
+    [[nodiscard]] static constexpr SubRect from_cells(double px, double py, double pw,
+                                                      double ph) noexcept {
+        return SubRect{detail::sub_from_cells(px), detail::sub_from_cells(py),
+                       detail::sub_from_cells(pw), detail::sub_from_cells(ph)};
+    }
+    [[nodiscard]] static constexpr SubRect from_rect(const Rect& r) noexcept {
+        return from_cells(r.x, r.y, r.w, r.h);
+    }
+    // 从"整格 + 余数"构造：布局里最常用（第 c 列，再加 12 亚格偏移）。
+    [[nodiscard]] static constexpr SubRect from_cell_units(std::int32_t cx, std::int32_t cy,
+                                                           std::int32_t cw,
+                                                           std::int32_t ch) noexcept {
+        return SubRect{cx * kSubPerCell, cy * kSubPerCell, cw * kSubPerCell,
+                       ch * kSubPerCell};
+    }
+
+    constexpr bool operator==(const SubRect&) const noexcept = default;
+    constexpr bool operator!=(const SubRect&) const noexcept = default;
+
+    [[nodiscard]] constexpr std::int32_t right() const noexcept { return x + w; }
+    [[nodiscard]] constexpr std::int32_t bottom() const noexcept { return y + h; }
+    [[nodiscard]] constexpr bool empty() const noexcept { return w <= 0 || h <= 0; }
+    [[nodiscard]] constexpr std::int64_t area() const noexcept {
+        return static_cast<std::int64_t>(w) * static_cast<std::int64_t>(h);
+    }
+
+    // 亚格精度投影：保持 1/64 格分辨率（落笔 / 亚格滚动 / 脏区用这个）。
+    [[nodiscard]] constexpr Rect to_rect() const noexcept {
+        constexpr double kInv = 1.0 / static_cast<double>(kSubPerCell);
+        return Rect{static_cast<double>(x) * kInv, static_cast<double>(y) * kInv,
+                    static_cast<double>(w) * kInv, static_cast<double>(h) * kInv};
+    }
+
+    // 整格包围盒投影：左上向下取整、右下向上取整，保证**覆盖**整个亚格矩形。
+    // 布局与"这一块占了哪几格"的判断用它；四舍五入会造成半格漏画。
+    //
+    // 注意**逐轴独立**：w==0 的形态（"宽度待定、高度已定"）是布局的正常中间态，
+    // 不能因为 `empty()` 就把另一个轴也清零——那样 `set_bounds({0,0,0,3})` 会
+    // 变成 `{0,0,0,0}`，父布局随后读到 0 高度，整列塌成 0。
+    [[nodiscard]] constexpr Rect cells() const noexcept {
+        double cx = static_cast<double>(detail::floor_div(x, kSubPerCell));
+        double cy = static_cast<double>(detail::floor_div(y, kSubPerCell));
+        double cw = 0.0;
+        double ch = 0.0;
+        if (w > 0) {
+            const std::int64_t x1 =
+                detail::ceil_div(static_cast<std::int64_t>(x) + w, kSubPerCell);
+            cw = static_cast<double>(x1) - cx;
+        }
+        if (h > 0) {
+            const std::int64_t y1 =
+                detail::ceil_div(static_cast<std::int64_t>(y) + h, kSubPerCell);
+            ch = static_cast<double>(y1) - cy;
+        }
+        return Rect{cx, cy, cw, ch};
+    }
+
+    // 命中测试：p 是格坐标（double），**不做 snap**，只转成亚格后比较。
+    // 点用向下取整定位到"它所在的那一亚格"：这样闭-开区间语义在亚格层面
+    // 与在 double 层面完全一致（x=2.999 在 [1,3) 内，x=0.999 不在）。
+    [[nodiscard]] constexpr bool contains(double px, double py) const noexcept {
+        return contains_sub(detail::floor_sub_from_cells(px), detail::floor_sub_from_cells(py));
+    }
+    [[nodiscard]] constexpr bool contains(const Point& p) const noexcept {
+        return contains(p.x, p.y);
+    }
+    [[nodiscard]] constexpr bool contains_sub(std::int32_t sx, std::int32_t sy) const noexcept {
+        return !empty() && sx >= x && sx < right() && sy >= y && sy < bottom();
+    }
+
+    [[nodiscard]] constexpr bool intersects(const SubRect& o) const noexcept {
+        return !empty() && !o.empty() && x < o.right() && o.x < right() && y < o.bottom() &&
+               o.y < bottom();
+    }
+
+    [[nodiscard]] constexpr SubRect intersection(const SubRect& o) const noexcept {
+        if (!intersects(o)) {
+            return SubRect{};
+        }
+        const std::int32_t nx = x > o.x ? x : o.x;
+        const std::int32_t ny = y > o.y ? y : o.y;
+        return SubRect{nx, ny, (right() < o.right() ? right() : o.right()) - nx,
+                       (bottom() < o.bottom() ? bottom() : o.bottom()) - ny};
+    }
+
+    [[nodiscard]] constexpr SubRect union_with(const SubRect& o) const noexcept {
+        if (empty()) {
+            return o;
+        }
+        if (o.empty()) {
+            return *this;
+        }
+        const std::int32_t nx = x < o.x ? x : o.x;
+        const std::int32_t ny = y < o.y ? y : o.y;
+        return SubRect{nx, ny, (right() > o.right() ? right() : o.right()) - nx,
+                       (bottom() > o.bottom() ? bottom() : o.bottom()) - ny};
+    }
+
+    // 平移到以 (dx,dy) 亚格为单位的位置（滚动偏移、布局游标）。
+    [[nodiscard]] constexpr SubRect translated(std::int32_t dx, std::int32_t dy) const noexcept {
+        return SubRect{x + dx, y + dy, w, h};
+    }
+
+    // 按档吸附（**绘制端专用**）。余数用四舍五入，调用方要保证总量守恒时
+    // 走布局侧的最大余数分配，不要指望这里。
+    [[nodiscard]] constexpr SubRect snapped(SnapMode mode) const noexcept {
+        if (mode == SnapMode::None) {
+            return *this;
+        }
+        const std::int32_t step = mode == SnapMode::Quarter  ? kSubPerQuarter
+                                 : mode == SnapMode::Half    ? kSubPerHalf
+                                                             : kSubPerCell;
+        return SubRect{snap_value(x, step), snap_value(y, step), snap_value(w, step),
+                       snap_value(h, step)};
+    }
+
+private:
+    [[nodiscard]] static constexpr std::int32_t snap_value(std::int32_t v,
+                                                           std::int32_t step) noexcept {
+        const std::int32_t half = step / 2;
+        if (v >= 0) {
+            return ((v + half) / step) * step;
+        }
+        return -((((-v) + half) / step) * step);
+    }
 };
 
 }  // namespace termchart
@@ -39267,6 +39550,13 @@ inline bool restore_cells(canvas::Canvas& canvas, std::vector<Patch>& patches,
 
 // ===== include/termchart/interaction/focus.hpp =====
 // focus.hpp —— 焦点管理（在给定的可聚焦顺序上前后移动）
+//
+// S0 改动：焦点身份从 `uint32_t` 改为 64 位代际句柄 `core::NodeHandle`。
+// 理由是焦点链**跨帧持有身份**——32 位槽位在虚拟化列表里每秒被复用数百次，
+// 焦点会"悄悄跳到另一个节点上"。句柄带代际，槽回收后旧句柄自然失配。
+//
+// 本文件仍不遍历控件树：谁来给顺序由调用方决定（widget 层收 `TabStop` 后
+// 用 widget/focus_order.hpp 排序，再交给这里）。
 
 
 
@@ -39274,18 +39564,20 @@ namespace termchart::interaction {
 
 class FocusChain {
 public:
-    // id == 0 表示"无焦点"。
-    TERMCHART_API void set(std::uint32_t id) noexcept;
-    [[nodiscard]] TERMCHART_API std::uint32_t current() const noexcept;
-    [[nodiscard]] TERMCHART_API bool is_focused(std::uint32_t id) const noexcept;
+    // kNullNode 表示"无焦点"。空句柄与"槽 0"同一编码，所以槽 0 不分配。
+    TERMCHART_API void set(NodeHandle id) noexcept;
+    [[nodiscard]] TERMCHART_API NodeHandle current() const noexcept;
+    [[nodiscard]] TERMCHART_API bool is_focused(NodeHandle id) const noexcept;
     TERMCHART_API void clear() noexcept;
+    // 该句柄是否仍被持有（槽被回收后返回 false，用于"焦点已消失"的清理）。
+    [[nodiscard]] TERMCHART_API bool empty() const noexcept;
 
     // 在 order 内移动；当前不在 order 中时落到首/末项。order 为空则不变。
-    TERMCHART_API void next(const std::vector<std::uint32_t>& order) noexcept;
-    TERMCHART_API void prev(const std::vector<std::uint32_t>& order) noexcept;
+    TERMCHART_API void next(const std::vector<NodeHandle>& order) noexcept;
+    TERMCHART_API void prev(const std::vector<NodeHandle>& order) noexcept;
 
 private:
-    std::uint32_t current_ = 0;
+    NodeHandle current_{};
 };
 
 }  // namespace termchart::interaction
@@ -55623,6 +55915,62 @@ struct ShaperPluginInfo {
 
 }  // namespace termchart::plugin
 
+// ===== include/termchart/widget/containment.hpp =====
+// containment.hpp —— 三档 containment 位（header-only）
+//
+// 它为什么存在：296 个组件、每页上千个节点，`measure` 若每次都下钻到叶子，
+// 改一个 padding 就是全树重算。containment 告诉引擎"这棵子树与外界在某个
+// 维度上无关"，于是父 measure 可以直接跳过。
+//
+// 做成位掩码而不是三个 bool：三档本来就可以叠加（一个虚拟化列表既 size
+// 又 paint 独立）；位掩码让"至少要 size 才敢跳过"这类判断写成一次与运算，
+// 不会出现 `contain_size && !contain_layout` 的组合爆炸分支。
+
+
+namespace termchart::widget {
+
+enum class Contain : std::uint8_t {
+    None = 0,
+    Size = 1 << 0,    // 尺寸只由自身约束决定 → 父 measure 可完全跳过该子树
+    Layout = 1 << 1,  // 内部布局与外界无关 → 父 arrange 可跳过重排
+    Paint = 1 << 2,   // 绘制不溢出自身盒 → 脏区不必向上扩张
+    Strict = Size | Layout | Paint,
+};
+
+[[nodiscard]] constexpr Contain operator|(Contain a, Contain b) noexcept {
+    return static_cast<Contain>(static_cast<std::uint8_t>(a) | static_cast<std::uint8_t>(b));
+}
+[[nodiscard]] constexpr Contain operator&(Contain a, Contain b) noexcept {
+    return static_cast<Contain>(static_cast<std::uint8_t>(a) & static_cast<std::uint8_t>(b));
+}
+constexpr Contain& operator|=(Contain& a, Contain b) noexcept {
+    a = a | b;
+    return a;
+}
+
+[[nodiscard]] constexpr bool has_contain(Contain set, Contain bit) noexcept {
+    return (set & bit) == bit;
+}
+
+[[nodiscard]] constexpr const char* contain_name(Contain c) noexcept {
+    switch (c) {
+        case Contain::None:
+            return "none";
+        case Contain::Size:
+            return "size";
+        case Contain::Layout:
+            return "layout";
+        case Contain::Paint:
+            return "paint";
+        case Contain::Strict:
+            return "strict";
+        default:
+            return "mixed";
+    }
+}
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/data_table.hpp =====
 // data_table.hpp —— 无状态即时表格控件
 //
@@ -55642,6 +55990,219 @@ void data_table(canvas::Canvas& canvas, Rect rect, const document::TableModel& m
 [[nodiscard]] inline std::size_t data_table_height(const document::TableModel& model) noexcept {
     return model.row_count() + 2;
 }
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/focus_order.hpp =====
+// focus_order.hpp —— Tab 顺序算法（header-only，纯数据，不遍历树）
+//
+// 为什么单独成头：这段算法同时属于三处（`screen` 的 Tab 键、`tree/data_table`
+// 的 roving tabindex、门禁脚本的"连按 Tab 走一圈"），塞进哪一处都会让另两处
+// include 一个不该依赖的头。这里只认 `TabStop` 值数组，谁收集谁负责。
+//
+// 顺序规则（与 HTML tabindex 一致，写死在这一处）：
+//   1. `tabindex > 0` 的排最前，按 tabindex 升序；相同则保持传入的树序；
+//   2. `tabindex == 0` 的按树序排在后面；
+//   3. `tabindex < 0` **不进** Tab 顺序（仍可被鼠标/程序聚焦）；
+//   4. 不可见、禁用、`focusable == false` 的节点直接剔除。
+// 第 4 条是 S0 把 `focusable` 默认改成 false 之后的关键保险：即便某个容器
+// 忘了声明，它也不会把 Tab 顺序撑爆——它压根进不来。
+
+
+
+namespace termchart::widget {
+
+struct TabStop {
+    NodeHandle handle{};
+    std::int32_t tabindex = 0;  // 0 = 按树序；>0 = 前置且升序；<0 = 不参与
+    bool focusable = false;
+    bool visible = true;
+    bool enabled = true;
+};
+
+// 能否进 Tab 顺序。单独暴露，便于门禁脚本直接断言"这个组件不该被 Tab 到"。
+[[nodiscard]] constexpr bool participates_in_tab_order(const TabStop& s) noexcept {
+    return s.focusable && s.visible && s.enabled && s.tabindex >= 0 && s.handle.valid();
+}
+
+// 排序。稳定性是契约的一部分：同 tabindex 的先后必须等于树序，
+// 否则每次重排 Tab 顺序都会"偶尔跳一下"。
+[[nodiscard]] inline std::vector<TabStop> order_tab_stops(const std::vector<TabStop>& stops) {
+    std::vector<TabStop> ordered;
+    ordered.reserve(stops.size());
+    for (const TabStop& s : stops) {
+        if (participates_in_tab_order(s)) {
+            ordered.push_back(s);
+        }
+    }
+    std::stable_sort(ordered.begin(), ordered.end(), [](const TabStop& a, const TabStop& b) {
+        // tabindex 0 视作"按树序"，因此排在所有 tabindex > 0 之后。
+        const bool a_positive = a.tabindex > 0;
+        const bool b_positive = b.tabindex > 0;
+        if (a_positive != b_positive) {
+            return a_positive;
+        }
+        if (a_positive && a.tabindex != b.tabindex) {
+            return a.tabindex < b.tabindex;
+        }
+        return false;  // 保持 tree order（stable_sort）
+    });
+    return ordered;
+}
+
+// 下一个/上一个可聚焦节点的下标（环形）。表为空返回 npos。
+inline constexpr std::size_t kNoTabStop = static_cast<std::size_t>(-1);
+
+[[nodiscard]] inline std::size_t next_tab_index(const std::vector<TabStop>& ordered,
+                                               NodeHandle current) noexcept {
+    if (ordered.empty()) {
+        return kNoTabStop;
+    }
+    for (std::size_t i = 0; i < ordered.size(); ++i) {
+        if (ordered[i].handle == current) {
+            return (i + 1) % ordered.size();
+        }
+    }
+    return 0;  // 当前不在表里（被删/被禁用）：落到首项，与"Tab 从无处开始"一致
+}
+
+[[nodiscard]] inline std::size_t prev_tab_index(const std::vector<TabStop>& ordered,
+                                               NodeHandle current) noexcept {
+    if (ordered.empty()) {
+        return kNoTabStop;
+    }
+    for (std::size_t i = 0; i < ordered.size(); ++i) {
+        if (ordered[i].handle == current) {
+            return (i + ordered.size() - 1) % ordered.size();
+        }
+    }
+    return ordered.size() - 1;
+}
+
+[[nodiscard]] inline NodeHandle next_tab_stop(const std::vector<TabStop>& ordered,
+                                             NodeHandle current) noexcept {
+    const std::size_t i = next_tab_index(ordered, current);
+    return i == kNoTabStop ? kNullNode : ordered[i].handle;
+}
+
+[[nodiscard]] inline NodeHandle prev_tab_stop(const std::vector<TabStop>& ordered,
+                                             NodeHandle current) noexcept {
+    const std::size_t i = prev_tab_index(ordered, current);
+    return i == kNoTabStop ? kNullNode : ordered[i].handle;
+}
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/focus_visual.hpp =====
+// focus_visual.hpp —— 焦点态与焦点视觉（header-only）
+//
+// 为什么是两组三态而不是两个 bool：
+//   * **FocusState**（结构态）回答"这个节点和焦点是什么关系"，映射 CSS 的
+//     `:focus` / `:focus-within`：容器在子件被聚焦时要能画出"组内活动"的边框，
+//     而它自己并没有被聚焦。父禁用/父聚焦的向下传播也只看这一层。
+//   * **FocusVisual**（视觉态）回答"焦点环画不画、为什么画"，映射 `:focus-visible`：
+//     鼠标点按钮不该画环，键盘 Tab 过来才该画。它是**输入方式的函数**，
+//     与结构态正交（一个 Self 的节点既可以是 Programmatic 也可以是 Visible）。
+// 合成一个枚举会立刻丢掉一个维度，所以拆两个。
+
+
+namespace termchart::widget {
+
+enum class FocusState : std::uint8_t {
+    None = 0,   // 自己没焦点，子树也没有
+    Self = 1,   // 自己持有焦点
+    Within = 2, // 子树持有焦点（容器画"组内活动"用）
+};
+
+enum class FocusVisual : std::uint8_t {
+    None = 0,         // 不画环
+    Programmatic = 1, // 由 set_focus() / 鼠标点击触发：可画"弱环"或不画
+    Visible = 2,      // 键盘 / 辅助技术触发：必须画环
+};
+
+[[nodiscard]] constexpr bool has_focus(FocusState s) noexcept {
+    return s != FocusState::None;
+}
+[[nodiscard]] constexpr bool focus_within(FocusState s) noexcept {
+    return s == FocusState::Self || s == FocusState::Within;
+}
+
+// 输入方式 → 视觉档。这是**唯一**的裁决点：组件不许自己判断"该不该画环"。
+//   keyboard=true  → Visible（键盘导航 / 读屏）
+//   keyboard=false → Programmatic（鼠标落点，环可有可无）
+[[nodiscard]] constexpr FocusVisual focus_visual_for(FocusState state,
+                                                     bool keyboard) noexcept {
+    if (state == FocusState::None) {
+        return FocusVisual::None;
+    }
+    return keyboard ? FocusVisual::Visible : FocusVisual::Programmatic;
+}
+
+// 样式伪类名。样式表按这个名字取规则，避免各处散写字面量。
+[[nodiscard]] constexpr const char* focus_pseudo_class(FocusState s) noexcept {
+    switch (s) {
+        case FocusState::Self:
+            return "focus";
+        case FocusState::Within:
+            return "focus-within";
+        case FocusState::None:
+        default:
+            return "";
+    }
+}
+
+[[nodiscard]] constexpr const char* focus_visible_pseudo_class(FocusVisual v) noexcept {
+    return v == FocusVisual::Visible ? "focus-visible" : "";
+}
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/invalidation.hpp =====
+// invalidation.hpp —— 三段失效版本号（header-only）
+//
+// 为什么不是"一个 dirty bool"：三种失效的触发代价与传播范围完全不同。
+//   * paint      —— 只是重画，最常见的那个（hover、光标闪烁），必须免 measure；
+//   * measure    —— 尺寸可能变了，要重跑测量，但结构没变（改字号、文本变长）；
+//   * structure  —— 子件增删/顺序变了，命中表、焦点链、a11y 树都要重建。
+// 一个 bool 会逼所有路径走最贵的那一段（正是"改一处变多处"的成本来源）。
+//
+// 不变式：bump 更贵的段，必须连带 bump 更便宜的两段——
+//   structure → structure/measure/paint；measure → measure/paint；paint 只动 paint。
+// 这条在构造函数里固定为 1 起步（1 表示"还没算过"），所以首帧天然全失效。
+
+
+namespace termchart::widget {
+
+struct Invalidation {
+    // 从 1 起：0 用来表示"从未失效"，避免"首帧恰好等于初值"的漏算。
+    std::uint32_t structure = 1;
+    std::uint32_t measure = 1;
+    std::uint32_t paint = 1;
+
+    constexpr void bump_paint() noexcept { ++paint; }
+    constexpr void bump_measure() noexcept {
+        ++measure;
+        ++paint;
+    }
+    constexpr void bump_structure() noexcept {
+        ++structure;
+        ++measure;
+        ++paint;
+    }
+
+    // 与上一帧快照比对：按段判断是否要重算，而不是"有变化就全算"。
+    [[nodiscard]] constexpr bool structure_changed(std::uint32_t seen) const noexcept {
+        return structure != seen;
+    }
+    [[nodiscard]] constexpr bool measure_changed(std::uint32_t seen) const noexcept {
+        return measure != seen;
+    }
+    [[nodiscard]] constexpr bool paint_changed(std::uint32_t seen) const noexcept {
+        return paint != seen;
+    }
+
+    constexpr bool operator==(const Invalidation&) const noexcept = default;
+};
 
 }  // namespace termchart::widget
 
@@ -55920,6 +56481,112 @@ template <typename T>
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/role.hpp =====
+// role.hpp —— 无障碍角色与标签来源（header-only）
+//
+// Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
+// 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
+// 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
+// "忘了填" 与 "刻意填了泛型"。
+//
+// LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
+//   Text         —— 取控件自己的文本（按钮标题、输入框值）
+//   Value        —— 取当前值（滑块 42%）
+//   ChildrenText —— 拼接子件文本（容器/列表项）
+//   None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
+
+
+namespace termchart::widget {
+
+enum class Role : std::uint8_t {
+    None = 0,  // 未声明（catalog 门禁会红）
+    Generic,
+    Group,
+    Button,
+    ToggleButton,
+    Checkbox,
+    Radio,
+    Switch,
+    TextBox,
+    SearchBox,
+    List,
+    ListItem,
+    Tree,
+    TreeItem,
+    Grid,
+    GridCell,
+    Menu,
+    MenuItem,
+    MenuBar,
+    Tab,
+    TabPanel,
+    Dialog,
+    Alert,
+    ProgressBar,
+    Separator,
+    ScrollBar,
+    Image,
+    Link,
+};
+
+enum class LabelSource : std::uint8_t {
+    None = 0,      // 无名字（必须 hit=none）
+    Text,          // 控件自身文本
+    Value,         // 当前值
+    ChildrenText,  // 子件文本拼接
+};
+
+[[nodiscard]] constexpr const char* role_name(Role r) noexcept {
+    switch (r) {
+        case Role::None: return "none";
+        case Role::Generic: return "generic";
+        case Role::Group: return "group";
+        case Role::Button: return "button";
+        case Role::ToggleButton: return "toggle-button";
+        case Role::Checkbox: return "checkbox";
+        case Role::Radio: return "radio";
+        case Role::Switch: return "switch";
+        case Role::TextBox: return "text-box";
+        case Role::SearchBox: return "search-box";
+        case Role::List: return "list";
+        case Role::ListItem: return "list-item";
+        case Role::Tree: return "tree";
+        case Role::TreeItem: return "tree-item";
+        case Role::Grid: return "grid";
+        case Role::GridCell: return "grid-cell";
+        case Role::Menu: return "menu";
+        case Role::MenuItem: return "menu-item";
+        case Role::MenuBar: return "menu-bar";
+        case Role::Tab: return "tab";
+        case Role::TabPanel: return "tab-panel";
+        case Role::Dialog: return "dialog";
+        case Role::Alert: return "alert";
+        case Role::ProgressBar: return "progress-bar";
+        case Role::Separator: return "separator";
+        case Role::ScrollBar: return "scroll-bar";
+        case Role::Image: return "image";
+        case Role::Link: return "link";
+        default: return "unknown";
+    }
+}
+
+[[nodiscard]] constexpr const char* label_source_name(LabelSource s) noexcept {
+    switch (s) {
+        case LabelSource::Text: return "text";
+        case LabelSource::Value: return "value";
+        case LabelSource::ChildrenText: return "children-text";
+        case LabelSource::None:
+        default: return "none";
+    }
+}
+
+// 装饰性内容（分隔线、背景、图标）必须同时满足：role 无名字 + hit=none。
+[[nodiscard]] constexpr bool is_decorative(Role r, LabelSource s) noexcept {
+    return r != Role::None && s == LabelSource::None;
+}
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/sparkline.hpp =====
 // sparkline.hpp —— 无状态即时迷你折线
 //
@@ -56049,14 +56716,24 @@ void tree(canvas::Canvas& canvas, Rect rect, const TreeNode& root,
 // widget.hpp —— widget 模块主头：保留式控件基类 + 主题色板值类型
 //
 // 模块定位（结构.md 二十二，层号 L18 见 TermchartModules.cmake）：
-//   * Widget 是控件树的最小基类：身份（id）+ 几何（bounds，格坐标，半开区间）
-//     + 状态旗标（可见/可用/可聚焦/已聚焦）+ 可覆写的命中测试。
+//   * Widget 是控件树的最小基类：身份（id / node handle）+ 几何（**亚格** bounds）
+//     + 焦点（结构态 + 视觉态两组三态）+ 契约字段（tabindex / containment /
+//     overflow_visible / role）+ 可覆写的命中测试与三段式路径。
 //     它**不定义事件系统**——事件路由归 interaction/，无状态组件见
 //     immediate_widget.hpp（即时模式），响应式值见 reactive.hpp。
 //   * ThemePalette 是值语义色板：定义在 **color/（L2）**，因为它要同时驱动
 //     控件（widget=L18）与图表（chart=L12）——留在 widget/ 里 chart 引用不到
 //     （层号规则：只能 include 层号 ≤ 自己的文件），"全局主题"就分裂成两套。
 //     这里保留 `termchart::widget::ThemePalette` 别名，既有写法一字不改。
+//
+// S0 的六项破坏性改动（一次做完，见 ROADMAP 修订记录）：
+//   1. `focusable_` 默认 **false**——只有交互控件显式开；
+//   2. `focused_`（bool）→ `FocusState` + `FocusVisual` 两组三态；
+//   3. `bounds_`（格）→ `SubRect`（1/64 格定点），对外两个投影：
+//      `bounds_cells()`（整格包围盒，布局/命中显示用）与 `bounds_sub()`（亚格）；
+//   4. 新增 `path_to()`——三段式事件路由的路径来源，仍由 widget 层生成；
+//   5. 新增 `tabindex_` / `containment_` / `overflow_visible_` 三个契约字段；
+//   6. `on_event` 保持虚 + 默认 `return false`，`on_bubble` 保持 `void`。
 
 
 
@@ -56083,7 +56760,7 @@ using termchart::color::ThemePalette;
 // 本层不做"格坐标 → 数据坐标"换算，鼠标格坐标原样进入 hit_test。
 class Widget : public interaction::RouteNode {
 public:
-    explicit Widget(std::string id);
+    explicit Widget(std::string id, Role role = Role::None);
     virtual ~Widget();
 
     Widget(const Widget&) = delete;
@@ -56093,24 +56770,100 @@ public:
 
     [[nodiscard]] const std::string& id() const noexcept;
 
-    // bounds 为格坐标矩形（core::Rect 半开区间）；负坐标与空矩形都合法，
-    // 命中测试自然会拒绝它们。
-    [[nodiscard]] const Rect& bounds() const noexcept;
+    // 节点句柄（64 位代际）。控件树/焦点链/命中表/路由路径**只持句柄**，
+    // 不持裸指针；句柄由控件树分配（arena），叶子自己不解码 index。
+    [[nodiscard]] NodeHandle handle() const noexcept;
+    // 由容器在挂载时写入（index 从 1 起，0 表示尚未挂载）。
+    void set_handle(NodeHandle handle) noexcept;
+
+    // ---- 几何：亚格是权威表示 -------------------------------------------
+    // `bounds_sub()` 返回 1/64 格定点矩形，是布局/命中/脏区的真值。
+    // `bounds_cells()` 是"整格包围盒"投影（左上向下、右下向上取整），
+    // 命中测试与"这块占哪几格"的判断都该用它，二者在整数格上完全一致。
+    // `bounds()` 是 `bounds_cells()` 的兼容别名，既有代码不用改。
+    [[nodiscard]] SubRect bounds_sub() const noexcept;
+    [[nodiscard]] Rect bounds_cells() const noexcept;
+    [[nodiscard]] Rect bounds() const noexcept;
+
+    // 设置几何：浮点格入口（既有调用方）与亚格入口（布局内部）。
+    // 亚格级移动**不触发** on_resize（整格投影没变就不必重排布局），
+    // 只 bump paint；整格投影变化才回调 on_resize。
     void set_bounds(Rect bounds) noexcept;
+    void set_bounds_sub(SubRect bounds) noexcept;
 
     [[nodiscard]] bool visible() const noexcept;
     void set_visible(bool on) noexcept;
     [[nodiscard]] bool enabled() const noexcept;
     void set_enabled(bool on) noexcept;
 
-    // set_focus 只在 focusable 时生效：对不可聚焦控件调 set_focus(true) 是
-    // no-op 而不是错误（调用方不必先查询）。
+    // ---- 焦点 -----------------------------------------------------------
+    // **默认不可聚焦**：容器、面板、装饰件不该各占一个 Tab 站。
+    // 交互控件（button / text_area / select / tree / data_table …）在构造里
+    // 显式 `set_focusable(true)`，并必须在 catalog 契约卡写明"为何可聚焦"。
     [[nodiscard]] bool focusable() const noexcept;
     void set_focusable(bool on) noexcept;
-    [[nodiscard]] bool focused() const noexcept;
-    void set_focus(bool on) noexcept;
 
-    // 命中测试：默认 = visible && enabled && bounds.contains。
+    // 结构态：自己/子树/无。容器在子件聚焦时应显示 `Within`（:focus-within）。
+    [[nodiscard]] FocusState focus_state() const noexcept;
+    void set_focus_state(FocusState state) noexcept;
+
+    // 视觉态：画不画环、为什么画。由输入方式决定，组件不许自己判断。
+    [[nodiscard]] FocusVisual focus_visual() const noexcept;
+    void set_focus_visual(FocusVisual visual) noexcept;
+
+    // 便捷：是否处于"自己持有焦点"。等价于 focus_state() == Self。
+    [[nodiscard]] bool focused() const noexcept;
+    // 便捷：`set_focus(true)` = Self + Programmatic（鼠标/程序聚焦，默认不画环）。
+    // 键盘导航路径应改用 `focus_by_keyboard()`，它给 Visible。
+    void set_focus(bool on) noexcept;
+    void focus_by_keyboard(bool on) noexcept;
+    // 子树是否含焦点（容器用；叶子恒等于 focused()）。
+    [[nodiscard]] bool focus_within() const noexcept;
+
+    // ---- Tab 顺序 --------------------------------------------------------
+    // 收集本子树的可聚焦候选（深度优先、树序）。Widget 默认只收自己；
+    // Container 覆写为"自己 + 递归子件"。真正的排序在 focus_order.hpp 里做，
+    // 收集与排序分开，才能让 tree/data_table 的 roving tabindex 复用同一算法。
+    virtual void collect_tab_stops(std::vector<TabStop>& out) const;
+    [[nodiscard]] std::vector<TabStop> tab_stops() const;
+
+    // ---- 契约字段 -------------------------------------------------------
+    // Tab 顺序：0 = 按树序；>0 = 前置且升序；<0 = 不进 Tab 顺序（仍可程序聚焦）。
+    [[nodiscard]] std::int32_t tabindex() const noexcept;
+    void set_tabindex(std::int32_t index) noexcept;
+
+    // containment 三档位掩码：告诉父级"这棵子树在哪些维度可跳过"。
+    [[nodiscard]] Contain containment() const noexcept;
+    void set_containment(Contain contain) noexcept;
+
+    // 绘制是否允许溢出自身盒（白名单，默认 false）。
+    [[nodiscard]] bool overflow_visible() const noexcept;
+    void set_overflow_visible(bool on) noexcept;
+
+    [[nodiscard]] Role role() const noexcept;
+    void set_role(Role role) noexcept;
+    [[nodiscard]] LabelSource label_source() const noexcept;
+    void set_label_source(LabelSource source) noexcept;
+
+    // ---- 三段式路由路径 --------------------------------------------------
+    // 返回 根 → target 的节点链（根在前、目标在后）；找不到返回空。
+    // 由 widget 层生成，interaction 层不遍历树（守住 L15 不依赖 L18）。
+    // 基类默认：target 就是自己时返回 {this}；否则空。容器覆写为真正下钻。
+    //
+    // 两个入口分工：`path_to_nodes` 是类型安全的实现点（虚函数，容器覆写它），
+    // `path_to` 只是喂给 `interaction::dispatch_two_phase` 的转换壳——
+    // 这样连焦点编排都不必 dynamic_cast（-fno-rtti 构建也能过）。
+    [[nodiscard]] virtual std::vector<Widget*> path_to_nodes(NodeHandle target) const;
+    [[nodiscard]] std::vector<interaction::RouteNode*> path_to(NodeHandle target) const;
+
+    // ---- 失效版本号 -----------------------------------------------------
+    [[nodiscard]] const Invalidation& invalidation() const noexcept;
+    void touch_paint() noexcept;
+    void touch_measure() noexcept;
+    void touch_structure() noexcept;
+
+    // 命中测试：默认 = visible && enabled && bounds_sub.contains(p)。
+    // **命中不 snap**：框边那半格必须归自己，否则会穿透到隔壁。
     // 子类可覆写（圆形按钮、镂空区、整树代理转发等）；覆写者自行决定
     // 是否沿用旗标判定。
     [[nodiscard]] virtual bool hit_test(Point p) const noexcept;
@@ -56121,7 +56874,7 @@ public:
     virtual void relayout() noexcept {}
 
     // 生命周期钩子（Textual on_mount/on_unmount/on_resize 的 C++ 翻译）。
-    // 默认空实现；set_bounds 在几何实际变化时调用 on_resize。
+    // 默认空实现；set_bounds 在**整格投影**实际变化时调用 on_resize。
     virtual void on_mount() noexcept {}
     virtual void on_unmount() noexcept {}
     virtual void on_resize(Rect old_bounds, Rect new_bounds) noexcept {
@@ -56134,11 +56887,20 @@ public:
 
 private:
     std::string id_;
-    Rect bounds_{};
+    NodeHandle handle_{};
+    SubRect bounds_{};  // 1/64 格定点：布局/命中的权威表示
+    std::uint32_t version_ = 1;
     bool visible_ = true;
     bool enabled_ = true;
-    bool focusable_ = true;
-    bool focused_ = false;
+    bool focusable_ = false;  // S0.3：默认不可聚焦
+    bool overflow_visible_ = false;
+    FocusState focus_state_ = FocusState::None;
+    FocusVisual focus_visual_ = FocusVisual::None;
+    std::int32_t tabindex_ = 0;
+    Contain containment_ = Contain::None;
+    Role role_ = Role::None;
+    LabelSource label_source_ = LabelSource::None;
+    Invalidation invalidation_{};
 };
 
 }  // namespace termchart::widget
@@ -56242,6 +57004,14 @@ public:
 
     // 递归命中测试：任一可见子控件命中即命中；否则回退到自身 bounds。
     [[nodiscard]] bool hit_test(Point p) const noexcept override;
+
+    // 三段式路由：在子树里找 target，返回 根→目标 的节点链。
+    // 基类 Widget 的默认实现只认自己，容器覆写为递归下钻——这样 interaction
+    // 层拿到的路径永远由 widget 层生成，不必自己遍历树（不破 L15/L18 分层）。
+    [[nodiscard]] std::vector<Widget*> path_to_nodes(NodeHandle target) const override;
+
+    // Tab 候选：先自己，再按树序递归子件。
+    void collect_tab_stops(std::vector<TabStop>& out) const override;
 
     // layout 契约（纯虚）：依据自身 bounds() 重排子控件几何。基类 Widget 不定义
     // layout（那是容器的事），所以这里声明一个新的纯虚函数，子类用 override 覆写。
@@ -56588,7 +57358,9 @@ namespace termchart::widget {
 
 using termchart::color::ThemePalette;
 
-class Screen : public Widget {
+// Screen 是**页面根**：它必须能装控件树，所以派生 Container 而不是裸 Widget
+// （否则 `tab_stops()` 只收到自己一格，Tab 键永远在原地打转）。
+class Screen : public Container {
 public:
     explicit Screen(std::string id);
     ~Screen() override;
@@ -56608,8 +57380,25 @@ public:
     // 返回 true 表示已消费，停止向更下层传播。
     virtual bool handle_event(const interaction::Event& event) noexcept;
 
+    // 页面根不参与自己的排布：内容由挂进来的子容器各自 layout()。
+    // （Container::layout 是纯虚，这里给空实现，Screen 子类不必再写。）
+    void layout() override {}
+
+    // ---- 焦点编排（S0.4 三态的唯一落点）---------------------------------
+    // 焦点态是**结构信息**，必须由持有整棵树的一方维护：只有它能算出
+    // 根→目标的祖先链。叶子控件不许自己改 focus_state_（会被这里的
+    // path 重算覆盖）。三态的规则：
+    //   目标 → Self；链上其余祖先 → Within；旧链上不再相关的 → None。
+    // `keyboard` 决定视觉档（可见环与否），与结构态正交。
+    void focus_node(NodeHandle target, bool keyboard = false) noexcept;
+    [[nodiscard]] NodeHandle focused_node() const noexcept;
+    // 按 Tab 顺序走一格（环形）；表为空返回 false。
+    bool focus_next() noexcept;
+    bool focus_prev() noexcept;
+
 private:
     bool modal_ = false;
+    interaction::FocusChain focus_{};
 };
 
 class ScreenStack {

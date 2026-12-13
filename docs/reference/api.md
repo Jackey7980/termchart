@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **760 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **767 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -36,8 +36,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | scene | ? | 6 |
 | term | ? | 14 |
 | text_shaping | ? | 9 |
-| widget | ? | 29 |
-| core | L0 | 14 |
+| widget | ? | 34 |
+| core | L0 | 16 |
 | math | L1 | 161 |
 | util | L1 | 18 |
 | color | L2 | 12 |
@@ -4285,6 +4285,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `interaction/focus.hpp`
 
 > focus.hpp —— 焦点管理（在给定的可聚焦顺序上前后移动）
+>
+> S0 改动：焦点身份从 `uint32_t` 改为 64 位代际句柄 `core::NodeHandle`。
+> 理由是焦点链**跨帧持有身份**——32 位槽位在虚拟化列表里每秒被复用数百次，
+> 焦点会"悄悄跳到另一个节点上"。句柄带代际，槽回收后旧句柄自然失配。
+>
+> 本文件仍不遍历控件树：谁来给顺序由调用方决定（widget 层收 `TabStop` 后
+> 用 widget/focus_order.hpp 排序，再交给这里）。
 
 - `class FocusChain`
 
@@ -6090,6 +6097,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class Alignment`
 - `class Container : public Widget`
 
+### `widget/containment.hpp`
+
+> containment.hpp —— 三档 containment 位（header-only）
+>
+> 它为什么存在：296 个组件、每页上千个节点，`measure` 若每次都下钻到叶子，
+> 改一个 padding 就是全树重算。containment 告诉引擎"这棵子树与外界在某个
+> 维度上无关"，于是父 measure 可以直接跳过。
+>
+> 做成位掩码而不是三个 bool：三档本来就可以叠加（一个虚拟化列表既 size
+> 又 paint 独立）；位掩码让"至少要 size 才敢跳过"这类判断写成一次与运算，
+> 不会出现 `contain_size && !contain_layout` 的组合爆炸分支。
+
+- `enum class Contain : std::uint8_t`
+
 ### `widget/controls.hpp`
 
 > controls.hpp —— 无状态即时组件：下拉框 / 单行文本框 / 单选组
@@ -6124,6 +6145,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class DockRegion`
 - `class Dock : public Container`
 
+### `widget/focus_order.hpp`
+
+> focus_order.hpp —— Tab 顺序算法（header-only，纯数据，不遍历树）
+>
+> 为什么单独成头：这段算法同时属于三处（`screen` 的 Tab 键、`tree/data_table`
+> 的 roving tabindex、门禁脚本的"连按 Tab 走一圈"），塞进哪一处都会让另两处
+> include 一个不该依赖的头。这里只认 `TabStop` 值数组，谁收集谁负责。
+>
+> 顺序规则（与 HTML tabindex 一致，写死在这一处）：
+> 1. `tabindex > 0` 的排最前，按 tabindex 升序；相同则保持传入的树序；
+> 2. `tabindex == 0` 的按树序排在后面；
+> 3. `tabindex < 0` **不进** Tab 顺序（仍可被鼠标/程序聚焦）；
+> 4. 不可见、禁用、`focusable == false` 的节点直接剔除。
+> 第 4 条是 S0 把 `focusable` 默认改成 false 之后的关键保险：即便某个容器
+> 忘了声明，它也不会把 Tab 顺序撑爆——它压根进不来。
+
+- `struct TabStop`
+
+### `widget/focus_visual.hpp`
+
+> focus_visual.hpp —— 焦点态与焦点视觉（header-only）
+>
+> 为什么是两组三态而不是两个 bool：
+> * **FocusState**（结构态）回答"这个节点和焦点是什么关系"，映射 CSS 的
+> `:focus` / `:focus-within`：容器在子件被聚焦时要能画出"组内活动"的边框，
+> 而它自己并没有被聚焦。父禁用/父聚焦的向下传播也只看这一层。
+> * **FocusVisual**（视觉态）回答"焦点环画不画、为什么画"，映射 `:focus-visible`：
+> 鼠标点按钮不该画环，键盘 Tab 过来才该画。它是**输入方式的函数**，
+> 与结构态正交（一个 Self 的节点既可以是 Programmatic 也可以是 Visible）。
+> 合成一个枚举会立刻丢掉一个维度，所以拆两个。
+
+- `enum class FocusState : std::uint8_t`
+- `enum class FocusVisual : std::uint8_t`
+
 ### `widget/grid_layout.hpp`
 
 > grid_layout.hpp —— 网格布局（子控件按行列均分单元格）
@@ -6154,6 +6209,22 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > East Asian 宽度时调用方应自行截断后再传入）。
 
 - `struct ControlState`
+
+### `widget/invalidation.hpp`
+
+> invalidation.hpp —— 三段失效版本号（header-only）
+>
+> 为什么不是"一个 dirty bool"：三种失效的触发代价与传播范围完全不同。
+> * paint      —— 只是重画，最常见的那个（hover、光标闪烁），必须免 measure；
+> * measure    —— 尺寸可能变了，要重跑测量，但结构没变（改字号、文本变长）；
+> * structure  —— 子件增删/顺序变了，命中表、焦点链、a11y 树都要重建。
+> 一个 bool 会逼所有路径走最贵的那一段（正是"改一处变多处"的成本来源）。
+>
+> 不变式：bump 更贵的段，必须连带 bump 更便宜的两段——
+> structure → structure/measure/paint；measure → measure/paint；paint 只动 paint。
+> 这条在构造函数里固定为 1 起步（1 表示"还没算过"），所以首帧天然全失效。
+
+- `struct Invalidation`
 
 ### `widget/log_view.hpp`
 
@@ -6217,6 +6288,24 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Subscription`
 - `class ListenerBook`
 
+### `widget/role.hpp`
+
+> role.hpp —— 无障碍角色与标签来源（header-only）
+>
+> Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
+> 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
+> 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
+> "忘了填" 与 "刻意填了泛型"。
+>
+> LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
+> Text         —— 取控件自己的文本（按钮标题、输入框值）
+> Value        —— 取当前值（滑块 42%）
+> ChildrenText —— 拼接子件文本（容器/列表项）
+> None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
+
+- `enum class Role : std::uint8_t`
+- `enum class LabelSource : std::uint8_t`
+
 ### `widget/screen.hpp`
 
 > screen.hpp —— 屏幕栈与模态（Textual Screen/ModalScreen 的 C++ 翻译）
@@ -6225,7 +6314,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > App，显式持有 ScreenStack。栈内从底到顶依次绘制，模态屏阻断向下事件分发。
 > 控件树复用 widget::Widget 的几何/旗标，事件类型复用 interaction::Event。
 
-- `class Screen : public Widget`
+- `class Screen : public Container`
 - `class ScreenStack`
 
 ### `widget/scroll.hpp`
@@ -6367,14 +6456,24 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > widget.hpp —— widget 模块主头：保留式控件基类 + 主题色板值类型
 >
 > 模块定位（结构.md 二十二，层号 L18 见 TermchartModules.cmake）：
-> * Widget 是控件树的最小基类：身份（id）+ 几何（bounds，格坐标，半开区间）
-> + 状态旗标（可见/可用/可聚焦/已聚焦）+ 可覆写的命中测试。
+> * Widget 是控件树的最小基类：身份（id / node handle）+ 几何（**亚格** bounds）
+> + 焦点（结构态 + 视觉态两组三态）+ 契约字段（tabindex / containment /
+> overflow_visible / role）+ 可覆写的命中测试与三段式路径。
 > 它**不定义事件系统**——事件路由归 interaction/，无状态组件见
 > immediate_widget.hpp（即时模式），响应式值见 reactive.hpp。
 > * ThemePalette 是值语义色板：定义在 **color/（L2）**，因为它要同时驱动
 > 控件（widget=L18）与图表（chart=L12）——留在 widget/ 里 chart 引用不到
 > （层号规则：只能 include 层号 ≤ 自己的文件），"全局主题"就分裂成两套。
 > 这里保留 `termchart::widget::ThemePalette` 别名，既有写法一字不改。
+>
+> S0 的六项破坏性改动（一次做完，见 ROADMAP 修订记录）：
+> 1. `focusable_` 默认 **false**——只有交互控件显式开；
+> 2. `focused_`（bool）→ `FocusState` + `FocusVisual` 两组三态；
+> 3. `bounds_`（格）→ `SubRect`（1/64 格定点），对外两个投影：
+> `bounds_cells()`（整格包围盒，布局/命中显示用）与 `bounds_sub()`（亚格）；
+> 4. 新增 `path_to()`——三段式事件路由的路径来源，仍由 widget 层生成；
+> 5. 新增 `tabindex_` / `containment_` / `overflow_visible_` 三个契约字段；
+> 6. `on_event` 保持虚 + 默认 `return false`，`on_bubble` 保持 `void`。
 
 - `class Widget : public interaction::RouteNode`
 
@@ -6500,6 +6599,23 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class GraphemeCluster`
 
+### `core/node_handle.hpp`
+
+> node_handle.hpp —— 组件树的 64 位代际句柄（header-only）
+>
+> 为什么不是 32 位（20 位槽 + 12 位代）：虚拟化列表每秒几百次槽复用，
+> 12 位代际 4096 次就耗尽，"槽退役"会从理论路径变成常见路径，池必漏。
+> 32+32 的复用在每秒 1000 次下也要 136 年才耗尽，退役退回理论路径。
+>
+> 约定：
+> * `index == 0` 是**空句柄**（kNullNode），因此槽 0 不分配给真实节点，
+> 分配器从 1 起。这样 `if (!h)` 就是唯一的有效性判断，不需要额外标志位。
+> * 句柄 8 字节、按值传、constexpr 可比较可哈希——可以直接当 map/键用。
+> * **跨帧只许持句柄**：`Widget*` 只在一次调用栈内有效（销毁延迟到帧末，
+> 见分块 arena 的三条纪律）；后台线程连句柄都不许持，只持"数据 id + 版本号"。
+
+- `struct NodeHandle`
+
 ### `core/point.hpp`
 
 > point.hpp —— 浮点坐标点（header-only）
@@ -6548,6 +6664,31 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class ColorKind : std::uint8_t`
 - `class Color`
 - `class Style`
+
+### `core/sub_rect.hpp`
+
+> sub_rect.hpp —— 亚格定点矩形（header-only）
+>
+> 为什么要第二套矩形，而不是直接把 `core::Rect` 改成定点：
+> `core::Rect` 是 double 浮点，被图表面板、SVG、命中测试等几十处当"值"用，
+> 改它会引发全库连锁。而**布局与命中**真正需要的只是"零误差累加"这一条性质，
+> 定点整数能给，double 给不了（3 个 1/3 格的子件累加会漂）。
+> 于是分两层：`SubRect` 是布局/命中/脏区的**权威表示**，`Rect` 退化为
+> "跨模块传递的浮点投影"。转换只在这一个头里发生，别的文件不许手写 ×64。
+>
+> 约定（与 core::Rect 对齐，便于互相投影）：
+> * 单位：1 格 = 64 亚格（2^6，三条精度档都是 2 的幂，换档无损）。
+> * x/y 是左上角，w/h 非负；关系谓词一律闭-开区间（right/bottom 不含在内）。
+> * 右/下边界向下取整用于**绘制包围盒**（`cells()` 向上取整，保证覆盖），
+> 两者都只在该头里实现一次。
+>
+> 三条纪律（1.13.5 / 1.14.7）：
+> 1. 布局全程用 SubRect 累加，只在最终 arrange 时 snap 一次；
+> 2. **绘制 snap、命中不 snap**：命中测试用亚格原值，否则框边半格会穿透；
+> 3. 落笔按内容类型分级 snap：文本→整格、边框→1/4 格、位图→最近邻。
+
+- `enum class SnapMode : std::uint8_t`
+- `struct SubRect`
 
 ## math（L1）
 

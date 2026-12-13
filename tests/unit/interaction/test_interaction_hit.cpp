@@ -55,26 +55,34 @@ TEST_CASE("interaction/hit: topmost 取最后登记，payloads 汇总全部命�
     CHECK(ids[1] == 20);
 }
 
-TEST_CASE("interaction/focus: 前后移动、环绕与清空") {
+TEST_CASE("interaction/focus: 前后移动、环绕与清空（64 位代际句柄）") {
     FocusChain focus;
-    CHECK(focus.current() == 0);
-    CHECK_FALSE(focus.is_focused(0));
+    CHECK_FALSE(focus.current().valid());
+    CHECK(focus.empty());
+    CHECK_FALSE(focus.is_focused(kNullNode));
 
-    const std::vector<std::uint32_t> order{1, 2, 3};
+    const NodeHandle a{1, 1};
+    const NodeHandle b{2, 1};
+    const NodeHandle c{3, 1};
+    const std::vector<NodeHandle> order{a, b, c};
     focus.next(order);
-    CHECK(focus.current() == 1);  // 无焦点 → 落到首项
+    CHECK(focus.current() == a);  // 无焦点 → 落到首项
     focus.next(order);
-    CHECK(focus.current() == 2);
+    CHECK(focus.current() == b);
     focus.next(order);
-    CHECK(focus.current() == 3);
+    CHECK(focus.current() == c);
     focus.next(order);
-    CHECK(focus.current() == 1);  // 环绕
+    CHECK(focus.current() == a);  // 环绕
 
     focus.prev(order);
-    CHECK(focus.current() == 3);
-    CHECK(focus.is_focused(3));
-    CHECK_FALSE(focus.is_focused(1));
+    CHECK(focus.current() == c);
+    CHECK(focus.is_focused(c));
+    CHECK_FALSE(focus.is_focused(a));
+
+    // 同一槽位换代际后，旧焦点必须判为"不再是我"——这是 32 位 id 做不到的。
+    const NodeHandle c2{3, 2};
+    CHECK_FALSE(focus.is_focused(c2));
 
     focus.clear();
-    CHECK(focus.current() == 0);
+    CHECK_FALSE(focus.current().valid());
 }

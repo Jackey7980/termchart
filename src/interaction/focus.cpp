@@ -2,22 +2,23 @@
 #include "termchart/interaction/focus.hpp"
 
 #include <cstddef>
-#include <cstdint>
 #include <vector>
 
 namespace termchart::interaction {
 
-void FocusChain::set(std::uint32_t id) noexcept { current_ = id; }
+void FocusChain::set(NodeHandle id) noexcept { current_ = id; }
 
-std::uint32_t FocusChain::current() const noexcept { return current_; }
+NodeHandle FocusChain::current() const noexcept { return current_; }
 
-bool FocusChain::is_focused(std::uint32_t id) const noexcept {
-    return id != 0 && current_ == id;
+bool FocusChain::is_focused(NodeHandle id) const noexcept {
+    return id.valid() && current_ == id;
 }
 
-void FocusChain::clear() noexcept { current_ = 0; }
+void FocusChain::clear() noexcept { current_ = kNullNode; }
 
-void FocusChain::next(const std::vector<std::uint32_t>& order) noexcept {
+bool FocusChain::empty() const noexcept { return !current_.valid(); }
+
+void FocusChain::next(const std::vector<NodeHandle>& order) noexcept {
     if (order.empty()) {
         return;
     }
@@ -30,7 +31,7 @@ void FocusChain::next(const std::vector<std::uint32_t>& order) noexcept {
     current_ = order.front();
 }
 
-void FocusChain::prev(const std::vector<std::uint32_t>& order) noexcept {
+void FocusChain::prev(const std::vector<NodeHandle>& order) noexcept {
     if (order.empty()) {
         return;
     }
