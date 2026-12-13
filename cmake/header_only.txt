@@ -74,6 +74,7 @@ widget/styles
 widget/style_sheet
 widget/theme
 widget/focus_visual.hpp
+widget/node_arena.hpp
 widget/containment.hpp
 widget/invalidation.hpp
 widget/role.hpp

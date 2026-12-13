@@ -92,6 +92,13 @@ if(Python3_Interpreter_FOUND)
         COMMENT "概念版本与 golden 指纹一致性（只读）"
         VERBATIM)
 
+    # 组件所有权纪律（规格 6.41）：组件成员只许 NodeHandle，裸指针只活在一次调用栈内。
+    add_custom_target(check_no_raw_pointer
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_no_raw_pointer_member.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "组件裸指针成员门禁"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -118,9 +125,9 @@ if(Python3_Interpreter_FOUND)
         VERBATIM)
 
     add_custom_target(check_all
-        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹")
+        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 所有权")
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
-                     check_unit_literal check_concepts)
+                     check_unit_literal check_concepts check_no_raw_pointer)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────
