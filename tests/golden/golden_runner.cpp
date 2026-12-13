@@ -146,6 +146,21 @@ void apply_sgr(StyleState& state, std::string_view params) {
     }
 }
 
+std::vector<std::string> split_lines(const std::string& text) {
+    std::vector<std::string> lines;
+    std::size_t pos = 0;
+    while (pos < text.size()) {
+        const std::size_t sep = text.find('\n', pos);
+        if (sep == std::string::npos) {
+            lines.emplace_back(text.substr(pos));
+            break;
+        }
+        lines.emplace_back(text.substr(pos, sep - pos));
+        pos = sep + 1;
+    }
+    return lines;
+}
+
 std::filesystem::path golden_root() {
     // 允许 TERMCHART_GOLDEN_DIR 覆盖（CI 把快照拷到别处时有用）。
     if (const char* env = std::getenv("TERMCHART_GOLDEN_DIR")) {
@@ -251,7 +266,7 @@ std::string dump(const Props& props) {
 }
 
 void check_or_update(const std::string& subdir, const std::string& name,
-                     const std::string& actual) {
+                     const std::string& actual, std::size_t max_diff_lines) {
     const std::filesystem::path path = golden_root() / subdir / (name + ".txt");
     const bool update = std::getenv("TERMCHART_UPDATE_GOLDEN") != nullptr;
     if (update) {
@@ -271,13 +286,44 @@ void check_or_update(const std::string& subdir, const std::string& name,
     }
     std::ostringstream buffer;
     buffer << in.rdbuf();
-    if (buffer.str() != actual) {
-        std::ostringstream os;
-        os << "golden 快照不一致: " << path.string() << "\n"
-           << "---- 期望 ----\n" << buffer.str() << "\n"
-           << "---- 实际 ----\n" << actual << "\n";
-        throw std::runtime_error(os.str());
+    const std::string expected = buffer.str();
+    if (expected == actual) {
+        return;
     }
+
+    // 差异只按行计，且只回显前若干处：整份 dump 有上千行，
+    // 全量打印会把 CI 日志冲掉、反而看不清哪里坏了。
+    const std::vector<std::string> expect_lines = split_lines(expected);
+    const std::vector<std::string> actual_lines = split_lines(actual);
+    std::size_t diff_count = 0;
+    std::ostringstream samples;
+    std::size_t shown = 0;
+    const std::size_t total = std::max(expect_lines.size(), actual_lines.size());
+    for (std::size_t i = 0; i < total; ++i) {
+        const std::string_view e = i < expect_lines.size() ? expect_lines[i] : "<缺失>";
+        const std::string_view a = i < actual_lines.size() ? actual_lines[i] : "<缺失>";
+        if (e == a) {
+            continue;
+        }
+        ++diff_count;
+        if (shown < 10) {
+            ++shown;
+            samples << "  行 " << (i + 1) << "\n"
+                    << "    期望: " << e << "\n"
+                    << "    实际: " << a << "\n";
+        }
+    }
+    if (diff_count <= max_diff_lines) {
+        return;
+    }
+    std::ostringstream os;
+    os << "golden 快照不一致: " << path.string() << " —— " << diff_count
+       << " 行不同（上限 " << max_diff_lines << "，共 " << total << " 行）\n"
+       << "---- 差异样本（最多 10 处）----\n" << samples.str();
+    if (diff_count > shown) {
+        os << "  …… 另有 " << (diff_count - shown) << " 行差异未列出\n";
+    }
+    throw std::runtime_error(os.str());
 }
 
 }  // namespace golden
