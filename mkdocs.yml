@@ -40,7 +40,6 @@ nav:
   - 语言桥与 FFI:
       - C ABI 与 Python 桥: guide/c_api.md
       - Python（pybind11）: guide/python_bridge.md
-      - FFI / 桥方案: design/ffi_plan.md
   - 参考:
       - 能力矩阵: reference/capability_matrix.md
       - 模块矩阵: reference/module_matrix.md

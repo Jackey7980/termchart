@@ -1,80 +1,172 @@
+<div align="center">
+
 # termchart
 
-在终端里画**真正的图**的 C++20 库：折线 / 柱状 / 散点 / 迷你趋势、流程图 / 状态机 /
-思维导图 / 组织架构图 / 力导向图、热力图 / 分形 / 图像预览。输出走**盲文（2×4）与
-半块（1×2）子像素**，不是拿字符凑形状。
+**把漂亮的图表画进终端里。**
 
-（英文版与完整细节见 [`README.md`](README.md)；本文是中文速览，两者事实一致。）
+折线、柱状、散点、热力图、等高线、流程图、状态机、思维导图、地铁图——用盲文与半块
+子像素真正画出来，而不是拿字符拼形状。需要文件时，同一张图还能导出 PNG 或 SVG。
 
-## 30 秒示例
+[English](README.md) · [简体中文](README_zh.md)
+
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
+[![header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](single_include/termchart.hpp)
+[![零依赖](https://img.shields.io/badge/dependencies-none-success)](CMakeLists.txt)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+</div>
+
+<p align="center">
+  <img src="docs/images/term_dashboard.png" width="49%" alt="终端仪表盘：折线 + 柱状 + 热力">
+  <img src="docs/images/term_contour.png" width="49%" alt="终端里的等高线图">
+</p>
+<p align="center">
+  <img src="docs/images/term_showcase.png" width="49%" alt="盲文与半块双栅格">
+  <img src="docs/images/term_metro_map.png" width="49%" alt="终端里的城市轨道交通图">
+</p>
+<p align="center">
+  <img src="docs/images/sugiyama_dense.png" width="72%" alt="分层布局：70 节点 / 98 边">
+</p>
+
+<p align="center"><sub>以上全部是本库的真实输出，没有一张是示意图。</sub></p>
+
+## 为什么你会喜欢它
+
+- **一行就出第一张图。** 不用选后端、不用找字体、不用自己接渲染器。`plot(x, y)`
+  一行，图就在屏幕上。
+- **好看。** 盲文给每个字符格 2×4 个子像素，曲线又细又密，不是一格一格的方块。
+- **零依赖。** 不需要 zlib、FreeType、Cairo。PNG 编码、SVG 输出、整套渲染管线都在
+  库里面。
+- **哪都能跑。** 终端支持真彩就用真彩，只有 256 色或 16 色就自动降级，重定向到文件
+  就输出纯文本——你不需要自己写兼容代码。
+- **同一份数据，三种出口。** 终端里实时画、导出矢量（SVG / HTML / Mermaid）、或者
+  写成位图（PNG / GIF / WebP / JPEG）。
+- **不只是图表。** 贴一段 Mermaid 或 Graphviz 定义，直接得到流程图、状态机、思维导图、
+  组织架构图或依赖图。
+- **C++、Python、Rust、Java 都能用。** 底层共用一套 C 接口，各语言绑定不会掉队。
+
+## 快速开始
 
 ```cpp
+#include <vector>
 #include "termchart/api/quick.hpp"
 
-termchart::api::init_core();
-termchart::api::hello();  // 终端上色 + 正常恢复，一条最短链路
+int main() {
+    std::vector<double> x{0, 1, 2, 3, 4, 5};
+    std::vector<double> y{1, 4, 2, 8, 5, 9};
+
+    termchart::api::plot(x, y, {.title = "我的第一张图"});
+}
 ```
 
-带坐标轴的折线图（显式用法，渲染与写 stdout 分离，CI / headless 可跑）：
+就这样。`plot` 会自己读终端尺寸、自己选色深和字符集。`scatter`、`bar` 用法一模一样。
+
+想要文件而不是屏幕？把同一帧终端画面转成位图：
 
 ```cpp
-#include "termchart/canvas/canvas.hpp"
-#include "termchart/chart/cartesian/line_chart.hpp"
-#include "termchart/render/renderer.hpp"
+#include <fstream>
+#include "termchart/media/image/png_encode.hpp"
+#include "termchart/gui/cells.hpp"            // render_cells_to_bitmap
 
-termchart::canvas::Canvas canvas(80, 24);
-termchart::chart::LineChart chart;
-chart.set_title("sine wave");
-termchart::chart::Series series;
-series.name = "sin(x)";
-series.color = termchart::Color::ansi16(2);
-for (int i = 0; i <= 80; ++i) {
-    const double x = static_cast<double>(i) / 8.0;
-    series.points.push_back(termchart::Point{x, std::sin(x)});
-}
-chart.add_series(std::move(series));
-chart.draw({canvas});
-
-termchart::render::Renderer renderer;          // 只产字节流
-termchart::api::write_stdout(renderer.render_full(canvas.to_buffer()));
-termchart::api::flush_stdout();
+auto bmp = termchart::gui::render_cells_to_bitmap(
+    canvas.to_buffer(), {.cell_w = 6.0, .cell_h = 10.0});
+std::ofstream("chart.png", std::ios::binary)
+    << termchart::media::image::encode_png(bmp);
 ```
 
-## 特性表
+SVG 走矢量后端，写法见
+[`examples/34_export_svg.cpp`](examples/34_export_svg.cpp)。
 
-| 特性 | 说明 |
-| --- | --- |
-| 零强制依赖 | 库本体不链接任何第三方包；PNG 编解码自带 inflate，不依赖 zlib |
-| 子像素渲染 | 盲文 2×4（线）+ 半块 1×2（面），可叠加多份 Scene |
-| 按能力降级 | 真彩 / 256 / 16 色；sixel / kitty / iTerm2 / 半块，逐级回退 |
-| 三条出口 | 终端实时渲染；矢量导出（SVG / HTML / Mermaid / JSON / PDF / EPS）；位图（PNG / JPEG / WebP / GIF / MP4） |
-| 可扩展 | 光栅器 / 图表类型 / 比例尺注册表，核心零改动接入 |
-| 图可视化 | Graph → 布局（分层 / 力导向 / 网格 / metro）→ 路由 → 图种（流程图 / 状态机 / 思维导图等 21 种） |
-| GUI 与统一 Scene | 并列 header-only 库 `termchart_gui`（原生 Win32 / Tk / Qt 后端 + 部件树）；图表统一经 `to_scene` 产出 `Scene` IR |
-| 护栏齐全 | 分层规则、头文件自洽、生成物一致、每头独立编译、golden、fuzz、性能基线，全部机器强制 |
+### Python
 
-## 构建三步
+```python
+import termchart as tc
+
+print(tc.plot([0, 1, 2, 3], [1, 4, 2, 8]))          # 直接显示在终端
+tc.save_png([0, 1, 2, 3], [1, 4, 2, 8], "out.png")  # 或者写成文件
+```
+
+### 用文本画图
+
+```cpp
+#include "termchart/dsl/mermaid.hpp"
+#include "termchart/graph/diagrams/flowchart.hpp"
+
+// 文本 → 语法树 → 图 → 终端，布局算法不用自己写。
+auto ast   = termchart::dsl::parse_mermaid(R"(
+flowchart LR
+    A[开始] --> B{准备好了吗}
+    B -->|是| C[发布]
+    B -->|否| A
+)");
+auto graph = termchart::dsl::to_graph(*ast);
+termchart::graph::render_flowchart(*graph, canvas, {});
+```
+
+完整程序见 [`examples/33_mermaid_flowchart.cpp`](examples/33_mermaid_flowchart.cpp)。
+
+## 安装
+
+### 单头文件（最快）
+
+把 [`single_include/termchart.hpp`](single_include/termchart.hpp) 拷进你的工程，
+`#include` 即可，不用装任何东西。
+
+### CMake
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(termchart
+  GIT_REPOSITORY https://github.com/Jackey7980/termchart.git
+  GIT_TAG master)
+FetchContent_MakeAvailable(termchart)
+
+target_link_libraries(my_app PRIVATE termchart::termchart)
+```
+
+或者从源码构建：
 
 ```bash
-cmake --preset ninja              # 1. 配置
-cmake --build --preset ninja -j   # 2. 构建：库 + 测试 + 示例 + bench
-ctest --preset ninja              # 3. 全部测试与冒烟
+cmake --preset ninja
+cmake --build --preset ninja
+ctest --preset ninja
 ```
 
-当前状态（诚实口径，权威口径见 [`ROADMAP.md`](ROADMAP.md)）：阶段 0–9 出口条件已闭合，
-阶段 10（终端 UI 运行时）推进中；`ctest 97/97`、doctest `1691 用例 / 439736 断言` 全绿；
-`check_all`（600 头独立编译、31 个模块目录）通过。能力矩阵与示例画廊见
-`docs/reference/capability_matrix.md` 与 `docs/gallery.md`。
+### Python
 
-## 许可
+```bash
+pip install ./bindings/python
+```
 
-**MIT License**（全文见 [`LICENSE`](LICENSE) 与 [`LICENSES/MIT.txt`](LICENSES/MIT.txt)）。
-第三方资产：Turbo 色表：Anton Mikhailov / Google LLC（Apache-2.0，全文见
-[`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)）；doctest：MIT（vendored，仅测试使用）；
-stb_image / stb_image_write：public domain（vendored 于 `third_party/stb/`）。
+## 更多示例
 
-**Qt 6（可选 GUI 后端，`plugins/gui_qt/`）**：The Qt Company Ltd. 及贡献者，
-**LGPLv3 / GPLv3 / 商业** 三重授权。本项目**不分发**任何 Qt 二进制，
-`TERMCHART_BUILD_GUI_QT=ON` 时由使用者 `find_package` 自备，且**只允许动态链接**
-（CMake 遇静态 Qt 直接报错）。据此本项目本体许可不被 Qt 传染；但你若分发含该后端的
-可执行文件，须随附 LGPLv3 全文与 Qt 源码获取途径，并保证终端用户能替换 Qt 库本身。
+`examples/` 就是一个能跑的示例画廊，每个文件都是独立程序：
+
+| 你想… | 从这里看 |
+| --- | --- |
+| 画折线 / 柱状 / 散点 | `examples/03`、[`examples/59`](examples/59_quick_plot.cpp) |
+| 画流程图 / 思维导图 / 组织架构图 | `examples/14`、`examples/16` |
+| 画热力图、等高线、分形 | `examples/` 画廊 |
+| 在终端里显示图片（sixel / kitty / 半块） | `examples/38` |
+| 导出 PNG / SVG / HTML / Markdown / JSON | `examples/34`–`examples/36` |
+| 做交互式仪表盘 | `examples/30`、`examples/33` |
+| 从 Python / Rust / Java 调用 | `bindings/` |
+
+构建完成后随便跑一个：
+
+```bash
+./build/ninja/examples/59_quick_plot
+```
+
+## 文档
+
+- **[30 秒上手](docs/guide/quickstart_30s.md)**
+- [怎么选图](docs/guide/choosing_chart.md)
+- [主题与配色](docs/guide/theming.md)
+- [导出到文件](docs/guide/exporting.md)
+- [完整文档站](https://jackey7980.github.io/termchart/)
+- [API 参考](https://jackey7980.github.io/termchart/reference/api.html)
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。
