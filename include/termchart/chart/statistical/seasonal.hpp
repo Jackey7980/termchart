@@ -29,10 +29,10 @@ public:
 
     void set_options(SeasonalOptions options) { options_ = options; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 三个分量与输入等长（未定义处为 NaN；未分解时为空）。
     [[nodiscard]] const std::vector<double>& trend() const noexcept { return trend_; }

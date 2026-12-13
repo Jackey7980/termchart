@@ -100,58 +100,8 @@ void DistributionChart::evaluate() {
     }
 }
 
-void DistributionChart::draw(DrawContext ctx) {
-    if (xs_.empty() || xs_.size() != ys_.size()) {
-        return;
-    }
-    double ymax = 0.0;
-    for (double y : ys_) {
-        ymax = std::max(ymax, y);
-    }
-    if (!(ymax > 0.0)) {
-        return;
-    }
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, xs_.front(), xs_.back(), 0.0, ymax, false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "x", ctx.axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "density", ctx.axis_style);
-    }
-
-    const Style st = Style{}.set_fg(color_);
-    const Rect inner = area_.inner_rect();
-    for (std::size_t i = 0; i < xs_.size(); ++i) {
-        const Point p = area_.cell_of(xs_[i], ys_[i]);
-        if (options_.fill_under) {
-            // 曲线下方铺浅色：从曲线格到绘图区底边（列粒度）。
-            ctx.canvas.fill_rect(Rect{p.x, p.y, 1.0, inner.bottom() - p.y},
-                                 U'\u2592', st);
-        }
-        ctx.canvas.put(p, kLineChar, st);
-    }
-
-    if (show_legend_ && ctx.draw_legend && !name_.empty()) {
-        const std::vector<layout::LegendEntry> entries{
-            layout::LegendEntry{name_, color_}};
-        const Rect legend_rect{inner.x, 0.0, inner.w, 1.0};
-        layout::draw_legend(ctx.canvas, entries, legend_rect, layout::HAlign::Left);
-    }
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
-    }
-}
-
 bool DistributionChart::to_scene(scene::Scene& out, std::uint32_t width,
-                                  std::uint32_t height) const {
+                                  std::uint32_t height, const SceneOptions& opts) const {
     if (xs_.empty() || xs_.size() != ys_.size()) {
         return true;
     }
@@ -167,7 +117,7 @@ bool DistributionChart::to_scene(scene::Scene& out, std::uint32_t width,
 
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "x", Style{});

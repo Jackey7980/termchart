@@ -85,61 +85,7 @@ void HistChart::rebin() {
     }
 }
 
-void HistChart::draw(DrawContext ctx) {
-    if (counts_.empty()) {
-        return;  // 无有效样本：不绘制，也避免按箱划分时除零
-    }
-
-    std::size_t max_count = 0;
-    for (std::size_t c : counts_) {
-        max_count = std::max(max_count, c);
-    }
-
-    // 定义域精确取 [箱首, 箱尾] × [0, 最大频数]：不套 nice_domain 的 5% 留白，
-    // 这样最高柱恰好触顶、箱边界与 x 轴严格对齐；"含零"由 ymin=0 直接保证。
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, edges_.front(), edges_.back(), 0.0,
-                      static_cast<double>(max_count), false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-
-    // 上下文开关照既有图种落地：默认全开，导出/GUI 侧可以只要数据不要轴。
-    const Style axis_style = ctx.axis_style;
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "value", axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "count", axis_style);
-    }
-
-    const Style st = Style{}.set_fg(color_);
-    const Rect inner = area_.inner_rect();
-    const double y0 = area_.y_scale().forward(0.0);
-    for (std::size_t i = 0; i < counts_.size(); ++i) {
-        const double x0 = area_.x_scale().forward(edges_[i]);
-        const double x1 = area_.x_scale().forward(edges_[i + 1]);
-        const double y1 = area_.y_scale().forward(static_cast<double>(counts_[i]));
-        // 直方图的柱按箱相邻排列（无间隙）——箱本身就是相邻区间。
-        ctx.canvas.fill_rect(Rect{x0, std::min(y0, y1), x1 - x0, std::fabs(y1 - y0)},
-                             kBarChar, st);
-    }
-
-    if (show_legend_ && ctx.draw_legend) {
-        const std::vector<layout::LegendEntry> entries{layout::LegendEntry{name_, color_}};
-        layout::draw_legend(ctx.canvas, entries, Rect{inner.x, 0.0, inner.w, 1.0},
-                            layout::HAlign::Left);
-    }
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
-    }
-}
-
-bool HistChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height) const {
+bool HistChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height, const SceneOptions& opts) const {
     if (counts_.empty()) {
         return true;
     }
@@ -154,7 +100,7 @@ bool HistChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t h
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
 
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "value", Style{});

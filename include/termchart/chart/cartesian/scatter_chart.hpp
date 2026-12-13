@@ -31,11 +31,11 @@ public:
     }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：点标记走 TextOp（字符字形，气泡档位与 draw 一致）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 

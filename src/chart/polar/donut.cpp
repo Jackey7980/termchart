@@ -61,76 +61,8 @@ void DonutChart::set_values(std::vector<double> values, std::vector<std::string>
     labels_ = std::move(labels);
 }
 
-void DonutChart::draw(DrawContext ctx) {
-    std::vector<double> vals;
-    std::vector<std::string> names;
-    double total = 0.0;
-    for (std::size_t i = 0; i < values_.size(); ++i) {
-        const double v = values_[i];
-        if (!(v > 0.0) || !std::isfinite(v)) {
-            continue;
-        }
-        vals.push_back(v);
-        names.push_back(i < labels_.size() ? labels_[i] : std::string{});
-        total += v;
-    }
-    if (vals.empty() || !(total > 0.0)) {
-        return;
-    }
-
-    const double hole = std::clamp(options_.hole_ratio, 0.0, 0.9);
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    const Rect inner{m.left, m.top,
-                     static_cast<double>(ctx.canvas.width()) - m.left - m.right,
-                     static_cast<double>(ctx.canvas.height()) - m.top - m.bottom};
-    if (inner.w < 3.0 || inner.h < 3.0) {
-        return;
-    }
-    const PolarFrame f = make_frame(inner);
-    const double start_rad = util::deg_to_rad(options_.start_angle);
-
-    // 环带填充：hole ≤ rnorm ≤ 1 才落笔；内孔留空（中心格必为空）。
-    for (std::uint32_t y = 0; y < ctx.canvas.height(); ++y) {
-        for (std::uint32_t x = 0; x < ctx.canvas.width(); ++x) {
-            const Point p{static_cast<double>(x), static_cast<double>(y)};
-            const double r = norm_radius(f, p);
-            if (r > 1.0 || r < hole) {
-                continue;
-            }
-            const double a = chart_angle(f, p, start_rad, options_.clockwise);
-            std::size_t idx = vals.size() - 1;
-            double acc = 0.0;
-            for (std::size_t i = 0; i < vals.size(); ++i) {
-                acc += kTwoPi * vals[i] / total;
-                if (a < acc) {
-                    idx = i;
-                    break;
-                }
-            }
-            const Rgb rgb = color::series_color(color::PaletteKind::Default, idx);
-            ctx.canvas.put(p, kSectorChars[idx % kSectorChars.size()],
-                           Style{}.set_fg(Color::rgb(rgb.r, rgb.g, rgb.b)));
-        }
-    }
-
-    if (options_.show_legend && ctx.draw_legend) {
-        std::vector<layout::LegendEntry> entries;
-        entries.reserve(names.size());
-        for (std::size_t i = 0; i < names.size(); ++i) {
-            const Rgb rgb = color::series_color(color::PaletteKind::Default, i);
-            entries.push_back(
-                layout::LegendEntry{names[i], Color::rgb(rgb.r, rgb.g, rgb.b)});
-        }
-        const Rect legend_rect{inner.x, 0.0, inner.w, 1.0};
-        layout::draw_legend(ctx.canvas, entries, legend_rect, layout::HAlign::Left);
-    }
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
-    }
-}
-
 bool DonutChart::to_scene(scene::Scene& out, std::uint32_t width,
-                           std::uint32_t height) const {
+                           std::uint32_t height, const SceneOptions& opts) const {
     // 与 draw() 同源：剔除非有限/非正值扇区。
     std::vector<double> vals;
     std::vector<std::string> names;
@@ -159,7 +91,7 @@ bool DonutChart::to_scene(scene::Scene& out, std::uint32_t width,
     const PolarFrame f = make_frame(inner);
     const double start_rad = util::deg_to_rad(options_.start_angle);
 
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     scene::SceneBuilder& b = sink.builder();
     b.begin_group(0);
 

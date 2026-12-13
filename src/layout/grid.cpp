@@ -10,6 +10,7 @@ namespace termchart::layout {
 
 void draw_grid(Sink& sink, const PlotArea& area, const std::vector<double>& x_ticks,
                const std::vector<double>& y_ticks, const Style& style) {
+    const ChannelScope channel(sink, SinkChannel::Grid);
     const Rect inner = area.inner_rect();
     for (double t : y_ticks) {
         const double y = area.y_scale().forward(t);

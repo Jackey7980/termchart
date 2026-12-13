@@ -22,6 +22,8 @@
 #include "termchart/plugin/manifest.hpp"
 #include "termchart/plugin/plugin.hpp"
 #include "termchart/render/renderer.hpp"
+#include "termchart/scene/builder.hpp"
+#include "termchart/scene/scene.hpp"
 
 namespace {
 
@@ -38,21 +40,26 @@ public:
         }
     }
 
-    void draw(chart::DrawContext ctx) override {
-        canvas::Canvas& c = ctx.canvas;
-        const double w = static_cast<double>(c.width());
-        const double h = static_cast<double>(c.height());
-        c.draw_text(Point{0.0, 0.0}, title(), Style{}.set_fg(Color::ansi16(7)));
+    [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height,
+                                const chart::SceneOptions& /*opts*/) const override {
+        if (values_.empty()) {
+            return false;
+        }
+        const double w = static_cast<double>(width);
+        const double h = static_cast<double>(height);
+        scene::SceneBuilder builder(out);
+        builder.text(Point{0.0, 0.0}, title(), Style{}.set_fg(Color::ansi16(7)));
         const double bar_w = (w - 2.0) / static_cast<double>(values_.size());
-        const Style bar = Style{}.set_fg(Color::ansi16(6));
+        builder.fill(Color::ansi16(6));
         for (std::size_t i = 0; i < values_.size(); ++i) {
             const double bh = values_[i] * (h - 4.0);
             if (bh < 1.0) {
                 continue;
             }
-            c.fill_rect(Rect{1.0 + static_cast<double>(i) * bar_w, h - 2.0 - bh, bar_w - 1.0, bh},
-                        U'\u2588', bar);
+            builder.rect(Rect{1.0 + static_cast<double>(i) * bar_w, h - 2.0 - bh,
+                              bar_w - 1.0, bh});
         }
+        return true;
     }
 
 private:

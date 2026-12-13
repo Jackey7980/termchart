@@ -29,12 +29,12 @@ public:
     void set_y_domain(double lo, double hi) { y_domain_ = scale::Domain{lo, hi}; }
     [[nodiscard]] bool has_y_domain() const noexcept { return y_domain_.has_value(); }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 通路：柱是**实心矩形**（FillOp + RectOp），终端侧由 render_scene
     // 光栅成半块实心格，导出侧就是 <rect fill>——不是逐格 █ 的转录。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 整组柱子是组 0：柱子从基线长高交给 `apply_animation` 按组进度做。
     void animation_groups(std::vector<GroupProgress>& out) const override;

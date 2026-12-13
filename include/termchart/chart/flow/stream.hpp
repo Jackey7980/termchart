@@ -23,12 +23,12 @@ public:
     // 各系列点数必须一致（按 y 值逐列堆叠，x 仅作对齐索引）。
     void set_series(std::vector<Series> series);
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：手算 inner 矩形（无坐标轴），逐列占比堆叠走 RectOp +
     // FillOp，图例/标题走 TextOp。与 draw() 同源。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     StreamOptions options;
 

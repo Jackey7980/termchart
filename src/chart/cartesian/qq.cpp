@@ -53,81 +53,7 @@ double normal_inv(double p) noexcept {
 
 void QQChart::set_sample(std::vector<double> sample) { sample_ = std::move(sample); }
 
-void QQChart::draw(DrawContext ctx) {
-    std::vector<double> s;
-    s.reserve(sample_.size());
-    for (const double v : sample_) {
-        if (std::isfinite(v)) {
-            s.push_back(v);
-        }
-    }
-    if (s.empty()) {
-        return;
-    }
-    std::sort(s.begin(), s.end());
-
-    // 理论分位数与样本分位数逐点配对：(normal_inv(p_i), s_i)。
-    const auto n = static_cast<double>(s.size());
-    std::vector<double> theo(s.size(), 0.0);
-    double mean = 0.0;
-    for (std::size_t i = 0; i < s.size(); ++i) {
-        const double p = (static_cast<double>(i) + 0.5) / n;
-        theo[i] = normal_inv(p);
-        mean += s[i];
-    }
-    mean /= n;
-    double var = 0.0;
-    for (const double v : s) {
-        var += (v - mean) * (v - mean);
-    }
-    const double sd = std::sqrt(var / n);
-
-    double x0 = theo.front();
-    double x1 = theo.back();
-    if (!(x1 > x0)) {
-        x0 = -1.0;  // 单点样本：给对称的定义域
-        x1 = 1.0;
-    }
-    double ymin = s.front();
-    double ymax = s.back();
-    if (!(ymax > ymin)) {
-        ymin -= 0.5;
-        ymax += 0.5;
-    }
-
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, x0, x1, ymin, ymax, false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "theoretical", ctx.axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "sample", ctx.axis_style);
-    }
-
-    if (options_.show_line) {
-        // 参考线 y = μ + σ·x：先画，点盖在线上。
-        const Style st = Style{}.set_fg(default_color(DefaultColor::Muted));
-        ctx.canvas.draw_line(area_.cell_of(x0, mean + sd * x0),
-                             area_.cell_of(x1, mean + sd * x1), kLineChar, st);
-    }
-    const Style pt = Style{}.set_fg(options_.point_color);
-    for (std::size_t i = 0; i < s.size(); ++i) {
-        ctx.canvas.put(area_.cell_of(theo[i], s[i]), kMarkerChar, pt);
-    }
-
-    if (ctx.draw_title && !title_.empty()) {
-        draw_title_for(ctx.canvas, title_, area_);
-    }
-}
-
-bool QQChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height) const {
+bool QQChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height, const SceneOptions& opts) const {
     std::vector<double> s;
     for (double v : sample_) {
         if (std::isfinite(v)) s.push_back(v);
@@ -164,7 +90,7 @@ bool QQChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t hei
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
 
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "theoretical", Style{});
@@ -174,9 +100,8 @@ bool QQChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t hei
     b.begin_group(0);
     if (options_.show_line) {
         const Style st = Style{}.set_fg(default_color(DefaultColor::Muted));
-        b.stroke(st.fg());
-        b.move_to(area_.cell_of(x0, mean + sd * x0));
-        b.line_to(area_.cell_of(x1, mean + sd * x1));
+        plot_line(sink, area_.cell_of(x0, mean + sd * x0),
+                  area_.cell_of(x1, mean + sd * x1), kLineChar, st);
     }
     const Style pt = Style{}.set_fg(options_.point_color);
     for (std::size_t i = 0; i < n; ++i) {

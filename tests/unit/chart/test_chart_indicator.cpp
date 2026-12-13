@@ -12,6 +12,7 @@
 #include "termchart/chart/indicator/star_rating.hpp"
 #include "termchart/chart/indicator/status_light.hpp"
 #include "termchart/chart/indicator/thermometer.hpp"
+#include "termchart/core/cell.hpp"
 #include "termchart/core/point.hpp"
 
 namespace {
@@ -19,11 +20,15 @@ namespace {
 using namespace termchart;
 using namespace termchart::chart;
 
+// 只数"有形"的格：空格与宽字符右半边的续接格（kContinuationCp）都不算。
+// 走 Scene→render_scene 之后，宽字形（● 在 CJK 宽度下是 2 格）会带一个续接格，
+// 它是同一个字形的右半边，不是第二个可见单元。
 std::size_t count_nonblank(const canvas::Canvas& c) {
     std::size_t n = 0;
     for (std::uint32_t y = 0; y < c.height(); ++y) {
         for (std::uint32_t x = 0; x < c.width(); ++x) {
-            if (c.at(x, y).cp != U'\u0020') {
+            const char32_t cp = c.at(x, y).cp;
+            if (cp != U'\u0020' && cp != kContinuationCp) {
                 ++n;
             }
         }

@@ -26,6 +26,7 @@ double neg_band_bottom(const scale::Scale& s) noexcept { return s.forward(s.doma
 
 void draw_zero_line_y(Sink& sink, const Rect& inner, const scale::Scale& y_scale,
                       const Style& style) {
+    const ChannelScope channel(sink, SinkChannel::Axis);
     if (!zero_in_domain(y_scale)) {
         return;
     }

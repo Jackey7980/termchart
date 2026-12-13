@@ -32,12 +32,12 @@ public:
     // 最近一次 draw 实际画出的标签数（画布装不下时 < 标签数）。
     [[nodiscard]] std::size_t placed_count() const noexcept { return placed_; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：流式标签，按 (col,row)+字符+颜色复刻 draw()
     // （字号在矢量 Scene 里以加粗+配色表达，几何整体归入 group 0）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     struct Tag {
@@ -46,7 +46,7 @@ private:
     };
     std::vector<Tag> tags_;
     TagCloudOptions options_;
-    std::size_t placed_ = 0;
+    mutable std::size_t placed_ = 0;
 };
 
 }  // namespace termchart::chart

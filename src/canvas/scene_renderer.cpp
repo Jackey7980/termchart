@@ -288,6 +288,22 @@ private:
         if (!(rect.w > 0.0) || !(rect.h > 0.0)) {
             return;
         }
+        // 填充按**整格**对齐：终端字符是格粒度的，RectOp 边界落在半格上时 halfblock
+        // 光栅会给出 ▄▀ 混边（一列柱体变成上下半块两种字形），既与 Canvas::fill_rect
+        // 的 floor 取整不一致，也让"终端"与"导出"看出两个宽度。块状几何统一铺满整格。
+        const double cx0 = std::floor(rect.x);
+        const double cy0 = std::floor(rect.y);
+        double cx1 = std::floor(rect.right());
+        double cy1 = std::floor(rect.bottom());
+        // 不足一格的填充仍落一格：渐变条、细柱这类图元的宽度本就 <1 格，
+        // 直接 floor 会整级消失（3D 图例的 10 档渐变会掉到 7 档）。
+        if (cx1 <= cx0) {
+            cx1 = cx0 + 1.0;
+        }
+        if (cy1 <= cy0) {
+            cy1 = cy0 + 1.0;
+        }
+        rect = Rect{cx0, cy0, cx1 - cx0, cy1 - cy0};
         const double x0 = std::max(0.0, rect.x);
         const double x1 = rect.right();
         const double y0 = std::max(0.0, rect.y * static_cast<double>(kFillSubY));

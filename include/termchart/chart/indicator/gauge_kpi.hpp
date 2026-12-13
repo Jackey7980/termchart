@@ -27,11 +27,11 @@ public:
     }
     void set_options(const GaugeKpiOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：边框 + 标签/主值/变化量均以 TextOp 落笔，整体包在组 0。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::string label_;

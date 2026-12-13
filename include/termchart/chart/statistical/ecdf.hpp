@@ -29,10 +29,10 @@ public:
     void set_options(EcdfOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
     // 升序有限样本；无有效样本时为空。

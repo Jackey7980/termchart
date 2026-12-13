@@ -97,67 +97,8 @@ void RocChart::set_scores(std::vector<double> scores, std::vector<int> labels,
     auc_pr_ = trapezoid(pr_);
 }
 
-void RocChart::draw(DrawContext ctx) {
-    const std::vector<Point>& curve =
-        (options_.mode == RocMode::Pr) ? pr_ : roc_;
-    if (curve.empty()) {
-        return;
-    }
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, 0.0, 1.0, 0.0, 1.0, false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        const bool pr = options_.mode == RocMode::Pr;
-        layout::draw_axis_x(ctx.canvas, area_, xticks, pr ? "recall" : "fpr",
-                            ctx.axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks,
-                            pr ? "precision" : "tpr", ctx.axis_style);
-    }
-
-    const Style st = Style{}.set_fg(default_color(DefaultColor::Neutral));
-    const Rect inner = area_.inner_rect();
-    if (options_.mode == RocMode::Roc && options_.show_diagonal) {
-        // 随机分类器基线：(0,0) → (1,1)。
-        ctx.canvas.draw_line(Point{inner.x, inner.bottom()},
-                             Point{inner.right(), inner.y}, U'\u00B7',
-                             Style{}.set_fg(default_color(DefaultColor::Muted)));
-    }
-    for (std::size_t i = 0; i < curve.size(); ++i) {
-        const Point cell = area_.cell_of(curve[i].x, curve[i].y);
-        if (i > 0) {
-            const Point prev = area_.cell_of(curve[i - 1].x, curve[i - 1].y);
-            ctx.canvas.draw_line(prev, cell, U'\u2022', st);
-        }
-        ctx.canvas.put(cell, kMarkerChar, st);
-    }
-
-    if (show_legend_ && ctx.draw_legend && !name_.empty()) {
-        std::vector<layout::LegendEntry> entries;
-        if (options_.mode == RocMode::Roc) {
-            entries.push_back(layout::LegendEntry{
-                name_ + " (AUC=" + layout::format_tick(auc_roc_) + ")", default_color(DefaultColor::Neutral)});
-        } else {
-            entries.push_back(layout::LegendEntry{
-                name_ + " (AUC=" + layout::format_tick(auc_pr_) + ")", default_color(DefaultColor::Neutral)});
-        }
-        const Rect legend_rect{inner.x, 0.0, inner.w, 1.0};
-        layout::draw_legend(ctx.canvas, entries, legend_rect, layout::HAlign::Left);
-    }
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{inner.x, 0.0, inner.w, 1.0});
-    }
-}
-
 bool RocChart::to_scene(scene::Scene& out, std::uint32_t width,
-                        std::uint32_t height) const {
+                        std::uint32_t height, const SceneOptions& opts) const {
     const std::vector<Point>& curve =
         (options_.mode == RocMode::Pr) ? pr_ : roc_;
     if (curve.empty()) {
@@ -168,7 +109,7 @@ bool RocChart::to_scene(scene::Scene& out, std::uint32_t width,
 
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     const bool pr = options_.mode == RocMode::Pr;

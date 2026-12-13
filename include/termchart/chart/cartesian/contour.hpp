@@ -28,12 +28,12 @@ public:
     // rows[j][i]：第 j 行第 i 列的场值，j=0 为最上（对应 ymax）。
     void set_field(std::vector<std::vector<double>> rows) { rows_ = std::move(rows); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：marching squares 逐级提取的等值线段用矢量 StrokeOp 复刻，
     // 网格/轴/标题走 TextOp（与 AreaChart::to_scene 同构）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 

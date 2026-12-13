@@ -31,12 +31,12 @@ public:
     void set_options(Options opts) { opts_ = std::move(opts); }
     void set_data(std::vector<Task> tasks) { tasks_ = std::move(tasks); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：时间条用矢量 RectOp+FillOp 复刻，行标签走 TextOp；
     // 仅画时间网格 + x 轴（任务行是分类，无 y 轴），与 draw() 一致。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 

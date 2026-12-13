@@ -42,7 +42,7 @@
 
 三条出口共用同一份投影几何，不重复实现投影：
 
-1. `draw(DrawContext)`：字符格 Bresenham 描边，最低清；
+1. `to_scene(...)` → `canvas/scene_renderer`：字符格描边，最低清（与全库图表同一个入口）；
 2. `rasterize(cols, rows)`：子像素栅格化，`GeoRasterStyle{Braille 2×4, Quadrant 2×2,
    HalfBlock 1×2}`，逐格取"覆盖面积最大的区域"的颜色；
 3. `render_bitmap(w, h)`：真彩色位图（横向精确重叠 + 纵向超采样），GUI / PNG / sixel 的数据源。

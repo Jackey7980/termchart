@@ -49,20 +49,6 @@ void Treemap::set_root(hier::HierNode root) {
     hier::assign_colors(root_);
 }
 
-void Treemap::draw(DrawContext ctx) {
-    if (!has_root_ || root_.value <= 0.0) {
-        return;
-    }
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    const Rect area{m.left, m.top,
-                    static_cast<double>(ctx.canvas.width()) - m.left - m.right,
-                    static_cast<double>(ctx.canvas.height()) - m.top - m.bottom};
-    slice(root_, area, ctx.canvas, options);
-    if (ctx.draw_title && !title_.empty()) {
-        layout::draw_title(ctx.canvas, title_, Rect{area.x, 0.0, area.w, 1.0});
-    }
-}
-
 void slice_scene(const hier::HierNode& node, const Rect& rect, SceneSink& sink,
                  const TreemapOptions& opt) {
     if (rect.w <= 0.0 || rect.h <= 0.0) {
@@ -99,7 +85,7 @@ void slice_scene(const hier::HierNode& node, const Rect& rect, SceneSink& sink,
 }
 
 bool Treemap::to_scene(scene::Scene& out, std::uint32_t width,
-                       std::uint32_t height) const {
+                       std::uint32_t height, const SceneOptions& opts) const {
     if (!has_root_ || root_.value <= 0.0) {
         return true;
     }
@@ -107,7 +93,7 @@ bool Treemap::to_scene(scene::Scene& out, std::uint32_t width,
     const Rect area{m.left, m.top,
                     static_cast<double>(width) - m.left - m.right,
                     static_cast<double>(height) - m.top - m.bottom};
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     scene::SceneBuilder& b = sink.builder();
     b.begin_group(0);
     slice_scene(root_, area, sink, options);

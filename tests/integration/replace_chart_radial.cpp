@@ -15,6 +15,8 @@
 #include "termchart/chart/registry.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/core/style.hpp"
+#include "termchart/scene/builder.hpp"
+#include "termchart/scene/scene.hpp"
 
 namespace {
 
@@ -25,24 +27,26 @@ class RadialChart final : public chart::Chart {
 public:
     void set_values(std::vector<double> values) { values_ = std::move(values); }
 
-    void draw(chart::DrawContext ctx) override {
-        const double cx = static_cast<double>(ctx.canvas.width()) / 2.0;
-        const double cy = static_cast<double>(ctx.canvas.height()) / 2.0;
+    // 只实现 to_scene——这是 Chart 的唯一几何真源，draw() 由基类转成画布。
+    [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t height,
+                                const chart::SceneOptions& /*opts*/) const override {
+        const double cx = static_cast<double>(width) / 2.0;
+        const double cy = static_cast<double>(height) / 2.0;
         const double rmax = std::min(cx, cy) - 1.0;
         const std::size_t n = values_.size();
         if (n == 0) {
-            return;
+            return false;
         }
         constexpr double kTwoPi = 6.28318530717958647692;
-        const Style style = Style{}.set_fg(Color::ansi16(5));
+        scene::SceneBuilder builder(out);
+        builder.stroke(Color::ansi16(5), 1.0);
         for (std::size_t i = 0; i < n; ++i) {
             const double angle = kTwoPi * static_cast<double>(i) / static_cast<double>(n);
             const double len = values_[i] * rmax;
-            ctx.canvas.draw_line(Point{cx, cy},
-                                 Point{cx + len * std::cos(angle),
-                                       cy + len * std::sin(angle)},
-                                 U'*', style);
+            builder.move_to(Point{cx, cy})
+                .line_to(Point{cx + len * std::cos(angle), cy + len * std::sin(angle)});
         }
+        return true;
     }
 
 private:

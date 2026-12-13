@@ -166,57 +166,8 @@ void PcaChart::fit() {
     }
 }
 
-void PcaChart::draw(DrawContext ctx) {
-    if (projected_.empty()) {
-        return;
-    }
-    double xmin = projected_.front().x;
-    double xmax = xmin;
-    double ymin = projected_.front().y;
-    double ymax = ymin;
-    for (const Point& p : projected_) {
-        xmin = std::min(xmin, p.x);
-        xmax = std::max(xmax, p.x);
-        ymin = std::min(ymin, p.y);
-        ymax = std::max(ymax, p.y);
-    }
-    // 投影退化（单点/共线）给单位跨度，保证比例尺非零宽。
-    if (!(xmax - xmin > 1e-12)) {
-        xmin -= 1.0;
-        xmax += 1.0;
-    }
-    if (!(ymax - ymin > 1e-12)) {
-        ymin -= 1.0;
-        ymax += 1.0;
-    }
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, xmin, xmax, ymin, ymax, false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "PC1", ctx.axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "PC2", ctx.axis_style);
-    }
-
-    const Style st = Style{}.set_fg(color_);
-    for (const Point& p : projected_) {
-        ctx.canvas.put(area_.cell_of(p.x, p.y), kMarkerChar, st);
-    }
-
-    if (ctx.draw_title && !title_.empty()) {
-        draw_title_for(ctx.canvas, title_, area_);
-    }
-}
-
 bool PcaChart::to_scene(scene::Scene& out, std::uint32_t width,
-                         std::uint32_t height) const {
+                         std::uint32_t height, const SceneOptions& opts) const {
     if (projected_.empty()) {
         return true;
     }
@@ -243,7 +194,7 @@ bool PcaChart::to_scene(scene::Scene& out, std::uint32_t width,
 
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "PC1", Style{});

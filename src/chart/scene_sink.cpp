@@ -24,17 +24,58 @@ std::string repeat_utf8(char32_t cp, std::size_t count) {
 
 }  // namespace
 
-SceneSink::SceneSink(scene::Scene& scene) noexcept : builder_(scene) {}
+SceneSink::SceneSink(scene::Scene& scene, const SceneOptions& opts) noexcept
+    : builder_(scene), opts_(opts) {}
+
+bool SceneSink::allowed() const noexcept {
+    switch (channel_) {
+        case layout::SinkChannel::Grid:
+            return opts_.draw_grid;
+        case layout::SinkChannel::Axis:
+            return opts_.draw_axes;
+        case layout::SinkChannel::Legend:
+            return opts_.draw_legend;
+        case layout::SinkChannel::Title:
+            return opts_.draw_title;
+        case layout::SinkChannel::Content:
+            break;
+    }
+    return true;
+}
+
+const Style& SceneSink::paint(const Style& style) const noexcept {
+    if (channel_ == layout::SinkChannel::Grid && !opts_.grid_style.fg().is_none()) {
+        return opts_.grid_style;
+    }
+    if (channel_ == layout::SinkChannel::Axis && !opts_.axis_style.fg().is_none()) {
+        return opts_.axis_style;
+    }
+    return style;
+}
+
+void SceneSink::enter_channel(layout::SinkChannel channel) { channel_ = channel; }
+
+void SceneSink::leave_channel() { channel_ = layout::SinkChannel::Content; }
 
 void SceneSink::put(Point at, char32_t cp, const Style& style) {
-    builder_.text(at, util::to_utf8(cp), style);
+    if (!allowed()) {
+        return;
+    }
+    builder_.text(at, util::to_utf8(cp), paint(style));
 }
 
 void SceneSink::text(Point at, std::string_view value, const Style& style) {
-    builder_.text(at, value, style);
+    if (!allowed()) {
+        return;
+    }
+    builder_.text(at, value, paint(style));
 }
 
 void SceneSink::line(Point a, Point b, layout::LineStyle kind, const Style& style) {
+    if (!allowed()) {
+        return;
+    }
+    const Style& stroke = paint(style);
     const double ax = std::floor(a.x);
     const double ay = std::floor(a.y);
     const double bx = std::floor(b.x);
@@ -53,7 +94,7 @@ void SceneSink::line(Point a, Point b, layout::LineStyle kind, const Style& styl
                       repeat_utf8(kind == layout::LineStyle::Solid ? layout::kSolidH
                                                                    : layout::kDashedH,
                                   static_cast<std::size_t>(n)),
-                      style);
+                      stroke);
         return;
     }
     if (axis_v) {
@@ -63,13 +104,13 @@ void SceneSink::line(Point a, Point b, layout::LineStyle kind, const Style& styl
         const double y0 = std::min(ay, by);
         const double y1 = std::max(ay, by);
         for (double y = y0; y <= y1; y += 1.0) {
-            builder_.text(Point{ax, y}, unit, style);
+            builder_.text(Point{ax, y}, unit, stroke);
         }
         return;
     }
 
     // 斜向：矢量描边。StrokeOp 只有颜色与宽度，下划线属性不参与描边。
-    builder_.stroke(style.fg(), 1.0).move_to(a).line_to(b);
+    builder_.stroke(stroke.fg(), 1.0).move_to(a).line_to(b);
 }
 
 }  // namespace termchart::chart

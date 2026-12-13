@@ -37,6 +37,7 @@ void draw_legend_row(Sink& sink, std::span<const LegendEntry> entries,
 
 void draw_legend(Sink& sink, std::span<const LegendEntry> entries, const Rect& rect, HAlign halign,
                  const Style& base) {
+    const ChannelScope channel(sink, SinkChannel::Legend);
     if (entries.empty()) {
         return;
     }
@@ -92,6 +93,7 @@ std::vector<std::vector<std::size_t>> legend_rows(std::span<const LegendEntry> e
 
 void draw_legend(Sink& sink, std::span<const LegendEntry> entries, const Rect& rect,
                  const LegendOptions& opts, const Style& base) {
+    const ChannelScope channel(sink, SinkChannel::Legend);
     if (entries.empty()) {
         return;
     }

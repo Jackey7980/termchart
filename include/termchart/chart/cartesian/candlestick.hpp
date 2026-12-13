@@ -32,11 +32,11 @@ public:
     void set_options(Options opts) { opts_ = std::move(opts); }
     void set_data(std::vector<Ohlc> candles) { candles_ = std::move(candles); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：影线走 LineOp、实体/十字星走 RectOp + FillOp（矢量）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 

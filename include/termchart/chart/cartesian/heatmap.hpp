@@ -32,12 +32,12 @@ public:
     void set_cell_size(double size) { cell_size_ = size; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：色块走 RectOp + FillOp（矢量，按色表取色），网格/轴/标题/色标
     // 走 TextOp（它们本来就是字符艺术）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 暴露最后使用的绘图区，供测试断言几何（含定义域端点有限性）。
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }

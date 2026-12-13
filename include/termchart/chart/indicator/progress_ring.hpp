@@ -24,11 +24,11 @@ public:
     void set_color(Color color) { color_ = color; }
     void set_options(const ProgressRingOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：椭圆采样的环点（●/·）与中心百分比均以 TextOp 落笔。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     double fraction_ = 0.0;

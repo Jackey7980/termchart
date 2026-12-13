@@ -33,12 +33,12 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：背景带/度量条走 RectOp+FillOp（实心色块），目标竖线走
     // MoveTo/LineTo+StrokeOp，行标签走 TextOp。无独立图例（draw 也未画）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     TERMCHART_API [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 

@@ -22,11 +22,11 @@ public:
     void set_rating(double rating) { rating_ = rating; }
     void set_options(const StarRatingOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：★/◐/☆ 逐格以 TextOp 落笔，整体包在组 0。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     double rating_ = 0.0;

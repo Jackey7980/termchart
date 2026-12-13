@@ -66,54 +66,8 @@ void PointFigureChart::set_prices(std::vector<double> prices) {
     columns_.push_back(col);
 }
 
-void PointFigureChart::draw(DrawContext ctx) {
-    if (columns_.empty()) {
-        return;
-    }
-    int lv_min = columns_.front().bottom;
-    int lv_max = columns_.front().top;
-    for (const PfColumn& c : columns_) {
-        lv_min = std::min(lv_min, c.bottom);
-        lv_max = std::max(lv_max, c.top);
-    }
-
-    const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(ctx.canvas, m, -0.5, static_cast<double>(columns_.size()) - 0.5,
-                      static_cast<double>(lv_min), static_cast<double>(lv_max + 1),
-                      false, false);
-
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    if (ctx.draw_grid) {
-        const Style grid_style = ctx.grid_style.fg().is_none()
-                                     ? Style{}.set_fg(default_color(DefaultColor::Muted))
-                                     : ctx.grid_style;
-        layout::draw_grid(ctx.canvas, area_, xticks, yticks, grid_style);
-    }
-    if (ctx.draw_axes) {
-        layout::draw_axis_x(ctx.canvas, area_, xticks, "column", ctx.axis_style);
-        layout::draw_axis_y(ctx.canvas, area_, yticks, "box", ctx.axis_style);
-    }
-
-    for (std::size_t i = 0; i < columns_.size(); ++i) {
-        const PfColumn& c = columns_[i];
-        const Style st = Style{}.set_fg(c.up ? options.up : options.down);
-        const double x = area_.x_scale().forward(static_cast<double>(i));
-        for (int lv = c.bottom; lv <= c.top; ++lv) {
-            // 格档中心落字符：y 轴反转，档 lv 的中心在 lv + 0.5。
-            ctx.canvas.put(
-                Point{x, area_.y_scale().forward(static_cast<double>(lv) + 0.5)},
-                c.up ? U'X' : U'O', st);
-        }
-    }
-
-    if (ctx.draw_title && !title_.empty()) {
-        draw_title_for(ctx.canvas, title_, area_);
-    }
-}
-
 bool PointFigureChart::to_scene(scene::Scene& out, std::uint32_t width,
-                                 std::uint32_t height) const {
+                                 std::uint32_t height, const SceneOptions& opts) const {
     if (columns_.empty()) {
         return true;
     }
@@ -132,7 +86,7 @@ bool PointFigureChart::to_scene(scene::Scene& out, std::uint32_t width,
 
     const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
     const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
-    SceneSink sink(out);
+    SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
                       Style{}.set_fg(default_color(DefaultColor::Muted)));
     layout::draw_axis_x(sink, area_, xticks, "column", Style{});

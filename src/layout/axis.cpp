@@ -17,8 +17,9 @@ namespace {
 void draw_x_impl(Sink& sink, const PlotArea& area, const std::vector<double>& ticks,
                  const std::vector<std::string>* labels, std::string_view label,
                  const Style& style) {
-    const Rect inner = area.inner_rect();
-    const double y = inner.bottom();
+                 const ChannelScope channel(sink, SinkChannel::Axis);
+                 const Rect inner = area.inner_rect();
+                 const double y = inner.bottom();
     sink.line(Point{inner.x, y}, Point{inner.right(), y}, LineStyle::Solid, style);
     sink.put(Point{inner.x, y}, kCorner, style);
 
@@ -66,6 +67,7 @@ void draw_axis_x(Sink& sink, const PlotArea& area, const std::vector<double>& ti
 
 void draw_axis_y(Sink& sink, const PlotArea& area, const std::vector<double>& ticks,
                  std::string_view label, const Style& style) {
+    const ChannelScope channel(sink, SinkChannel::Axis);
     const Rect inner = area.inner_rect();
     const double x = inner.x;
     sink.line(Point{x, inner.y}, Point{x, inner.bottom()}, LineStyle::Solid, style);
