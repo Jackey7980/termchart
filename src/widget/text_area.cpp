@@ -5,31 +5,18 @@
 #include <utility>
 
 #include "termchart/core/point.hpp"
+#include "termchart/util/utf8.hpp"
 #include "termchart/widget/widget.hpp"
 
 namespace termchart::widget {
 namespace {
 
 std::size_t prev_codepoint(const std::string& text, std::size_t pos) noexcept {
-    if (pos == 0) {
-        return 0;
-    }
-    std::size_t p = pos - 1;
-    while (p > 0 && (static_cast<unsigned char>(text[p]) & 0xC0u) == 0x80u) {
-        --p;
-    }
-    return p;
+    return util::prev_codepoint(text, pos);
 }
 
 std::size_t next_codepoint(const std::string& text, std::size_t pos) noexcept {
-    if (pos >= text.size()) {
-        return text.size();
-    }
-    std::size_t p = pos + 1;
-    while (p < text.size() && (static_cast<unsigned char>(text[p]) & 0xC0u) == 0x80u) {
-        ++p;
-    }
-    return p;
+    return util::next_codepoint(text, pos);
 }
 
 }  // namespace

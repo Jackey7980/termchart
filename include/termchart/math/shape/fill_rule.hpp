@@ -98,6 +98,23 @@ inline void append_ring_set_edges(RingSet rings, std::vector<ScanEdge>& edges) {
     return fill_spans(rings, rule, bounds.min_y, bounds.max_y);
 }
 
+// 单条采样线 y 上的半开区间（行号取 floor(y)，仅作标记）。不做行网格对齐，
+// 供调用方自定采样行（子行超采样、非整数行）；行网格版见 fill_spans()。
+// 两个入口共用同一份 collect_crossings / for_each_span，半开规则不会分叉。
+[[nodiscard]] inline std::vector<FillSpan> fill_spans_on(RingSet rings, FillRule rule, double y) {
+    std::vector<FillSpan> spans;
+    std::vector<detail::ScanEdge> edges;
+    detail::append_ring_set_edges(rings, edges);
+    if (edges.empty()) return spans;
+
+    std::vector<detail::Crossing> crossings;
+    detail::collect_crossings(edges, y, crossings);
+    const int row = static_cast<int>(std::floor(y));
+    detail::for_each_span(crossings, rule == FillRule::nonzero,
+                          [&](double x0, double x1) { spans.push_back(FillSpan{row, x0, x1}); });
+    return spans;
+}
+
 // 点是否在填充区域内（射线向 +x）。
 [[nodiscard]] inline bool filled_contains(RingSet rings, const Vec2& point, FillRule rule) {
     std::vector<detail::ScanEdge> edges;

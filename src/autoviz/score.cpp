@@ -7,11 +7,10 @@
 
 #include "termchart/canvas/canvas.hpp"
 #include "termchart/chart/context.hpp"
+#include "termchart/util/math.hpp"
 
 namespace termchart::autoviz {
 namespace {
-
-double clamp01(double v) noexcept { return std::max(0.0, std::min(1.0, v)); }
 
 // 覆盖率满意区间：太稀 = 空图（信息不足），太满 = 糊（不可读）。
 // 行使用率**只保下限**（塌成一条线 = 没画出来）。上界必须是 1.0：
@@ -24,10 +23,10 @@ constexpr double kRowUsageHi = 1.0;
 
 double ramp(double value, double lo, double hi) noexcept {
     if (value < lo) {
-        return lo > 0.0 ? clamp01(value / lo) : 1.0;
+        return lo > 0.0 ? util::clamp(value / lo, 0.0, 1.0) : 1.0;
     }
     if (value > hi) {
-        return hi < 1.0 ? clamp01((1.0 - value) / (1.0 - hi)) : 1.0;
+        return hi < 1.0 ? util::clamp((1.0 - value) / (1.0 - hi), 0.0, 1.0) : 1.0;
     }
     return 1.0;
 }
@@ -77,7 +76,7 @@ double analytic_score(const ChartCandidate& c) noexcept {
     if (c.series_count > 1) {
         s += 0.1;  // 多系列信息量大
     }
-    return clamp01(s);
+    return util::clamp(s, 0.0, 1.0);
 }
 
 RasterStats raster_stats(const ChartCandidate& c, std::uint32_t width, std::uint32_t height) {
@@ -133,7 +132,7 @@ double raster_confirm(const ChartCandidate& c, std::uint32_t width, std::uint32_
     }
     const double coverage_score = ramp(stats.coverage, kCoverageLo, kCoverageHi);
     const double row_score = ramp(stats.row_usage, kRowUsageLo, kRowUsageHi);
-    return clamp01(0.5 * coverage_score + 0.5 * row_score);
+    return util::clamp(0.5 * coverage_score + 0.5 * row_score, 0.0, 1.0);
 }
 
 }  // namespace termchart::autoviz

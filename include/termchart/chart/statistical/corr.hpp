@@ -39,10 +39,6 @@ public:
     }
 
 private:
-    // Pearson 积差相关；长度取两者较短者，零方差返回 0。
-    static double pearson(const std::vector<double>& a,
-                          const std::vector<double>& b) noexcept;
-
     std::vector<std::string> names_;
     std::vector<std::vector<double>> columns_;
     std::vector<std::vector<double>> r_;

@@ -9,6 +9,8 @@
 #include "termchart/chart/scene_sink.hpp"
 
 #include "termchart/layout/title.hpp"
+#include "termchart/math/stats/stats.hpp"
+#include "termchart/util/utf8.hpp"
 
 namespace termchart::chart {
 namespace {
@@ -22,56 +24,22 @@ Color sign_color(double r) noexcept {
     return r > 0.0 ? default_color(DefaultColor::Cyan) : default_color(DefaultColor::Warn);
 }
 
-// 按码点截断（UTF-8）；残缺序列直接丢弃，避免画出非法字节。
+// 按码点截断（UTF-8）；残缺/非法序列直接丢弃，避免画出非法字节。
 std::string_view clip_utf8(std::string_view s, std::size_t max_chars) noexcept {
     std::size_t chars = 0;
-    std::size_t i = 0;
-    while (i < s.size() && chars < max_chars) {
-        const unsigned char c = static_cast<unsigned char>(s[i]);
-        std::size_t len = 1;
-        if (c >= 0x80) {
-            len = (c >> 5) == 0x6 ? 2 : (c >> 4) == 0xE ? 3 : 4;
-        }
-        if (i + len > s.size()) {
+    std::size_t pos = 0;
+    while (pos < s.size() && chars < max_chars) {
+        const util::Utf8Decode d = util::decode(s, pos);
+        if (d.consumed == 0 || !d.ok) {
             break;
         }
-        i += len;
+        pos += static_cast<std::size_t>(d.consumed);
         ++chars;
     }
-    return s.substr(0, i);
+    return s.substr(0, pos);
 }
 
 }  // namespace
-
-double CorrMatrixChart::pearson(const std::vector<double>& a,
-                                const std::vector<double>& b) noexcept {
-    const std::size_t n = std::min(a.size(), b.size());
-    if (n == 0) {
-        return 0.0;
-    }
-    double sum_a = 0.0;
-    double sum_b = 0.0;
-    for (std::size_t i = 0; i < n; ++i) {
-        sum_a += a[i];
-        sum_b += b[i];
-    }
-    const double mean_a = sum_a / static_cast<double>(n);
-    const double mean_b = sum_b / static_cast<double>(n);
-    double cov = 0.0;
-    double var_a = 0.0;
-    double var_b = 0.0;
-    for (std::size_t i = 0; i < n; ++i) {
-        const double da = a[i] - mean_a;
-        const double db = b[i] - mean_b;
-        cov += da * db;
-        var_a += da * da;
-        var_b += db * db;
-    }
-    if (var_a <= 0.0 || var_b <= 0.0) {
-        return 0.0;  // 常数列无相关
-    }
-    return cov / std::sqrt(var_a * var_b);
-}
 
 void CorrMatrixChart::set_matrix(std::vector<std::string> names,
                                  std::vector<std::vector<double>> columns) {
@@ -81,7 +49,13 @@ void CorrMatrixChart::set_matrix(std::vector<std::string> names,
     r_.assign(n, std::vector<double>(n, 0.0));
     for (std::size_t i = 0; i < n; ++i) {
         for (std::size_t j = 0; j < n; ++j) {
-            r_[i][j] = (i == j) ? 1.0 : pearson(columns_[i], columns_[j]);
+            if (i == j) {
+                r_[i][j] = 1.0;
+                continue;
+            }
+            // math::pearson 对常数列报 NaN（无定义），图表口径按"无相关"落 0。
+            const double r = math::pearson(columns_[i], columns_[j]);
+            r_[i][j] = std::isnan(r) ? 0.0 : r;
         }
     }
 }

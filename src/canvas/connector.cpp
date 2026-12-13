@@ -6,16 +6,11 @@
 #include <cstdlib>
 
 #include "termchart/detail/box_chars.hpp"
+#include "termchart/detail/braille_table.hpp"
 
 namespace termchart::canvas {
 
 namespace {
-
-// 盲文点位：table[列][行] -> 位掩码（列 0/1，行 0..3）。
-constexpr std::uint8_t kBrailleBits[2][4] = {
-    {0x01, 0x02, 0x04, 0x40},
-    {0x08, 0x10, 0x20, 0x80},
-};
 
 constexpr std::uint8_t kHalfTop = 0x01;
 constexpr std::uint8_t kHalfBottom = 0x02;
@@ -56,18 +51,19 @@ char32_t glyph_for(ConnectorStyle style, std::uint8_t bits) noexcept {
         }
         return bits == kHalfTop ? U'\u2580' : U'\u2584';  // ▀ / ▄
     }
-    return static_cast<char32_t>(0x2800 + bits);  // 盲文空白是 U+2800
+    return detail::kBrailleChars[bits];  // 盲文空白是 U+2800，约定只在 detail 表里
 }
 
 }  // namespace
 
 ConnectorLayer::ConnectorLayer(Canvas& canvas, ConnectorStyle style)
-    : canvas_(&canvas),
-      style_(style),
-      width_(canvas.width()),
-      height_(canvas.height()) {
-    if (style_ != ConnectorStyle::Glyph && width_ > 0 && height_ > 0) {
-        cells_.assign(static_cast<std::size_t>(width_) * height_, MaskCell{});
+    : canvas_(&canvas), style_(style) {
+    if (style_ != ConnectorStyle::Glyph && canvas.width() > 0 && canvas.height() > 0) {
+        cells_ = data::DataArray<MaskCell, 2>::create(
+            data::Shape<2>{static_cast<std::size_t>(canvas.height()),
+                           static_cast<std::size_t>(canvas.width())});
+        // create() 给的是未初始化内存；掩码必须从全零开始（否则残值会被当成点画出）。
+        std::fill(cells_.mutable_data(), cells_.mutable_data() + cells_.size(), MaskCell{});
     }
 }
 
@@ -128,6 +124,10 @@ void ConnectorLayer::mark(Point a, Point b, const Style& style) {
     if (cells_.empty()) {
         return;
     }
+    const std::size_t rows = cells_.shape()[0];
+    const std::size_t cols = cells_.shape()[1];
+    const std::size_t stride = cells_.stride()[0];
+    MaskCell* const base = cells_.mutable_data();
     // Bresenham 走在子像素栅格上：相邻两次落点必然共边，不会出现断点。
     int x0 = static_cast<int>(std::lround(a.x * res.cols));
     int y0 = static_cast<int>(std::lround(a.y * res.rows));
@@ -140,18 +140,18 @@ void ConnectorLayer::mark(Point a, Point b, const Style& style) {
     int err = dx - dy;
     for (;;) {
         if (x0 >= 0 && y0 >= 0) {
-            const auto cy = static_cast<std::uint32_t>(y0) / static_cast<std::uint32_t>(res.rows);
-            const auto cx = static_cast<std::uint32_t>(x0) / static_cast<std::uint32_t>(res.cols);
-            if (cx < width_ && cy < height_) {
+            const auto cy = static_cast<std::size_t>(y0) / static_cast<std::size_t>(res.rows);
+            const auto cx = static_cast<std::size_t>(x0) / static_cast<std::size_t>(res.cols);
+            if (cx < cols && cy < rows) {
                 const int sub_col = x0 - static_cast<int>(cx) * res.cols;
                 const int sub_row = y0 - static_cast<int>(cy) * res.rows;
                 std::uint8_t bit = 0;
                 if (style_ == ConnectorStyle::HalfBlock) {
                     bit = sub_row == 0 ? kHalfTop : kHalfBottom;
                 } else {
-                    bit = kBrailleBits[sub_col][sub_row];
+                    bit = detail::braille_dots_for_cell(sub_col, sub_row);
                 }
-                MaskCell& cell = cells_[static_cast<std::size_t>(cy) * width_ + cx];
+                MaskCell& cell = base[cy * stride + cx];
                 if (cell.bits == 0) {
                     cell.style = style;
                 }
@@ -177,9 +177,13 @@ void ConnectorLayer::flush() {
     if (canvas_ == nullptr || cells_.empty()) {
         return;
     }
-    for (std::uint32_t y = 0; y < height_; ++y) {
-        for (std::uint32_t x = 0; x < width_; ++x) {
-            const MaskCell& cell = cells_[static_cast<std::size_t>(y) * width_ + x];
+    const std::size_t rows = cells_.shape()[0];
+    const std::size_t cols = cells_.shape()[1];
+    const std::size_t stride = cells_.stride()[0];
+    const MaskCell* const base = cells_.data();
+    for (std::size_t y = 0; y < rows; ++y) {
+        for (std::size_t x = 0; x < cols; ++x) {
+            const MaskCell& cell = base[y * stride + x];
             if (cell.bits == 0) {
                 continue;
             }
@@ -187,7 +191,7 @@ void ConnectorLayer::flush() {
                          glyph_for(style_, cell.bits), cell.style);
         }
     }
-    cells_.clear();
+    cells_ = data::DataArray<MaskCell, 2>{};
 }
 
 }  // namespace termchart::canvas

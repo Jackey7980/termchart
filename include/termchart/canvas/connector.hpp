@@ -20,6 +20,7 @@
 #include "termchart/canvas/canvas.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/core/style.hpp"
+#include "termchart/data/core/data_array.hpp"
 #include "termchart/export.hpp"
 
 namespace termchart::canvas {
@@ -60,9 +61,8 @@ private:
 
     Canvas* canvas_ = nullptr;
     ConnectorStyle style_ = ConnectorStyle::Glyph;
-    std::uint32_t width_ = 0;
-    std::uint32_t height_ = 0;
-    std::vector<MaskCell> cells_;
+    // 一格一个掩码：形状 (rows, cols)，行主序，取 data::DataArray 而不是自建 vector。
+    data::DataArray<MaskCell, 2> cells_;
 };
 
 }  // namespace termchart::canvas

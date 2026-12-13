@@ -7,6 +7,8 @@
 
 #include "termchart/chart/scene_sink.hpp"
 
+#include "termchart/math/stats/stats.hpp"
+
 #include "termchart/layout/axis.hpp"
 #include "termchart/layout/grid.hpp"
 #include "termchart/layout/legend.hpp"
@@ -17,15 +19,6 @@ namespace termchart::chart {
 namespace {
 
 constexpr double kInvSqrtTwoPi = 0.39894228040143267794;
-
-// 线性插值分位数（v 升序，q ∈ [0,1]）。
-double quantile(const std::vector<double>& v, double q) noexcept {
-    const double pos = q * static_cast<double>(v.size() - 1);
-    const auto lo = static_cast<std::size_t>(pos);
-    const auto hi = lo + 1 < v.size() ? lo + 1 : lo;
-    const double frac = pos - static_cast<double>(lo);
-    return v[lo] * (1.0 - frac) + v[hi] * frac;
-}
 
 }  // namespace
 
@@ -53,23 +46,14 @@ void DistributionChart::evaluate() {
     std::sort(v.begin(), v.end());
     const std::size_t n = v.size();
 
-    double mean = 0.0;
-    for (double x : v) {
-        mean += x;
-    }
-    mean /= static_cast<double>(n);
-    double var = 0.0;
-    for (double x : v) {
-        const double d = x - mean;
-        var += d * d;
-    }
-    var /= static_cast<double>(n);
+    const double mean = math::mean(v);
+    const double var = math::variance(v);
 
     double h = options_.bandwidth;
     if (!(h > 0.0)) {
         // Silverman：h = 0.9·min(σ, IQR/1.34)·n^(-1/5)，尺度退化取单位带宽。
         const double sd = std::sqrt(var > 0.0 ? var : 0.0);
-        const double iqr = quantile(v, 0.75) - quantile(v, 0.25);
+        const double iqr = math::quantile(v, 0.75) - math::quantile(v, 0.25);
         double s = std::min(sd, iqr > 0.0 ? iqr / 1.34 : sd);
         if (!(s > 0.0)) {
             s = 1.0;

@@ -10,11 +10,12 @@
 #include "termchart/core/cell.hpp"
 #include "termchart/detail/braille_table.hpp"
 #include "termchart/gui/font.hpp"
+#include "termchart/util/utf8.hpp"
 
 namespace termchart::gui {
 namespace {
 
-// 矩形填充（带 alpha：透明背景时写 0，供再合成）。
+// 矩形填充（带 alpha：透明背景时写 0，供再合成）。像素循环在 core::Bitmap 里。
 void fill_rect(termchart::media::image::Bitmap& bmp, double x, double y, double w, double h, const Rgb& rgb,
                std::uint8_t alpha) {
     const double fw = static_cast<double>(bmp.width());
@@ -25,29 +26,16 @@ void fill_rect(termchart::media::image::Bitmap& bmp, double x, double y, double 
         static_cast<std::uint32_t>(std::min(fw, std::ceil(x + std::max(0.0, w))));
     const std::uint32_t y1 =
         static_cast<std::uint32_t>(std::min(fh, std::ceil(y + std::max(0.0, h))));
-    for (std::uint32_t py = y0; py < y1; ++py) {
-        for (std::uint32_t px = x0; px < x1; ++px) {
-            bmp.set(px, py, 0, rgb.r);
-            bmp.set(px, py, 1, rgb.g);
-            bmp.set(px, py, 2, rgb.b);
-            bmp.set(px, py, 3, alpha);
-        }
+    if (x1 <= x0 || y1 <= y0) {
+        return;
     }
+    bmp.fill_rect(x0, y0, x1 - x0, y1 - y0, rgb.r, rgb.g, rgb.b, alpha);
 }
 
-// 单码点 → UTF-8。
+// 单码点 → UTF-8（编码器在 util）。
 std::string utf8_of(char32_t cp) {
     std::string out;
-    if (cp < 0x80U) {
-        out.push_back(static_cast<char>(cp));
-    } else if (cp < 0x800U) {
-        out.push_back(static_cast<char>(0xC0U | (cp >> 6U)));
-        out.push_back(static_cast<char>(0x80U | (cp & 0x3FU)));
-    } else {
-        out.push_back(static_cast<char>(0xE0U | (cp >> 12U)));
-        out.push_back(static_cast<char>(0x80U | ((cp >> 6U) & 0x3FU)));
-        out.push_back(static_cast<char>(0x80U | (cp & 0x3FU)));
-    }
+    util::append(out, cp);
     return out;
 }
 

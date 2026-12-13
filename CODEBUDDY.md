@@ -79,6 +79,8 @@ termchart 是零强制依赖的 C++20 终端图表库。`结构.md` 定义 22 �
 `math::Matrix` 是栈上定长小矩阵、3D/4D 算法接口是扁平 span，属于"值/参数"而非
 容器，别硬塞堆容器进去（`math` 也在 `data` 之下，本来就依赖不到它）。
 
+除容器外，**同一算法同样只许有一处真身**：盲文点位表在 `detail/braille_table.hpp`（`kBrailleChars` / `braille_dots_for_cell`）、多边形扫描线填充在 `math::shape::fill_spans` / `fill_spans_on`、码点级 UTF-8 边界在 `util/utf8`（`decode` / `next_codepoint` / `prev_codepoint` / `prefix_bytes` / `append`；簇级用 `util/grapheme`）、矩形像素填充在 `core::Bitmap::fill_rect`、nice 刻度步长在 `termchart_gui::IChartRenderer::nice_step`、直方图分箱/相关/PCA 等在 `math/stats` 与 `math/numeric`、SGR 序列在 `render/sgr.hpp`。上层再写一份即属越层重复实现，应删本地副本改调下层（2026-12-13 已按此清理 8 处并修 2 个真 bug）。
+
 ### 错误处理与符号边界
 
 不抛异常、`std::expected` 是 C++23 设施，因此 `core/expected.hpp` 自带 `Expected<T,E>`（基于 variant，语义对齐 `std::expected`），并派生 `Result<T> = Expected<T, ErrorCode>` 与 `Status = ErrorCode`。约定：只回报成败的函数返回 `Status`，需要携带值的才用 `Result<T>`；无值访问 `value()` 是调用方 bug，抛异常（实现在 `src/core/expected.cpp`，避免头文件膨胀）。
