@@ -178,6 +178,7 @@ add_executable(termchart_tests
     unit/layout/test_layout_extras.cpp
     unit/layout/test_reference.cpp
     unit/layout/test_metrics.cpp
+    unit/layout/test_layout_core.cpp
 
     # ── chart ──
     unit/chart/test_chart_registry.cpp

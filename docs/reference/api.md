@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **772 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **792 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -25,7 +25,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | graph | ? | 46 |
 | gui | ? | 4 |
 | interaction | ? | 22 |
-| layout | ? | 15 |
+| layout | ? | 35 |
 | media | ? | 23 |
 | network | ? | 5 |
 | plugin | ? | 5 |
@@ -4616,6 +4616,190 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class CanvasSink final : public Sink`
 
+### `layout/chart/annotation.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/auto_margin.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/axis.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/box.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/canvas_sink.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/facet.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/grid.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/label.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/label_avoid.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/layout.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/legend.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/reference.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/sink.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/chart/title.hpp`
+
+> @concept C-11
+> chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `layout/core/box_model.hpp`
+
+> @concept C-09
+> box_model.hpp —— content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
+>
+> 盒模型是**唯一**做 padding/border/margin 减法的地方：容器不再各写一套，
+> 10 个容器 10 处算错 1 格的问题从这里根除。全程 1/64 格定点，直到 arrange 末尾才 snap。
+
+- `struct Edges`
+- `struct BoxModel`
+
+### `layout/core/constraints.hpp`
+
+> @concept C-09
+> constraints.hpp —— 向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
+>
+> `Extent` 直接复用 core::CellLength（1/64 格定点 int32），不新造第二套定点定义。
+> 四值约束是 A 模型的骨架：min > max 时按 CSS 归一化到 min 并记 note，**不报错**。
+
+- `enum class LayoutNote`
+- `struct Constraints`
+
+### `layout/core/core_axis.hpp`
+
+> @concept C-09
+> core_axis.hpp —— 主轴/交叉轴与书写模式（规格 1.18.2，header-only）
+>
+> 刻意叫 core_axis 而不是 axis：`layout/axis.hpp` 已被图表坐标轴占用（L11 既有 API）。
+> RTL 在这里**收口**：组件一律用 inline_start / inline_end，不各自判断方向。
+
+- `enum class Axis`
+- `enum class WritingMode`
+
+### `layout/core/intrinsic.hpp`
+
+> @concept C-09 C-10
+> intrinsic.hpp —— 固有尺寸协议与 content_version（规格 1.17.2 / 1.17.10 / 1.17.4，header-only）
+>
+> 这套布局能"单遍、不迭代"的地基只有一句话：intrinsic 与约束无关，所以可以
+> 在第 0 趟自下而上算好、缓存，第 1 趟只读它。颜色/主题/hover 不进缓存键；
+> 约束也不进（它只进 measure 的键）。
+
+- `struct Intrinsic`
+- `struct Size`
+
+### `layout/core/overflow.hpp`
+
+> @concept C-09
+> overflow.hpp —— 溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
+>
+> 每个容器**显式声明**，没有"默认继承父"——继承会让"某个浮层莫名被裁"变成考古题。
+
+- `enum class OverflowMode`
+- `enum class ContainPrune`
+- `enum class ContainBit : std::uint8_t`
+
+### `layout/core/solver.hpp`
+
+> @concept C-09
+> solver.hpp —— 四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
+>
+> 依赖图只有三条正向边：内容 → intrinsic → 尺寸 → 子件 box。没有反向边，所以
+> 不需要"限轮数"，也不存在"偶尔要跑两次"。`measure` 只读自身 intrinsic 与约束，
+> **不读子件**——一旦允许递归，整棵树就退化成 N 轮二次测量。
+>
+> 全程 1/64 格定点；余数向下传不丢；snap 只在 arrange 末尾发生一次。
+
+- `struct LayoutNode`
+- `struct PlacedBox`
+- `struct LayoutFrameResult`
+- `class LayoutCache`
+
 ### `layout/facet.hpp`
 
 > facet.hpp —— 纯几何的矩形划分（facet 布局）
@@ -4698,7 +4882,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 全部来自这里。于是换一台 9×18 的终端只是换一份 `Metrics`，不需要重编。
 >
 > 三条硬规则：
-> 1. 同族换档用 `core::len_cast`（编译期、零误差）；**跨族只能过本头**。
+> 1. 同族换档用 `termchart::core::len_cast`（编译期、零误差）；**跨族只能过本头**。
 > 2. 跨族换算的进制是**运行期数据**，结果可能不精确：返回 `Converted`，
 > 用 `exact` 显式告诉调用方"这次换算有没有丢精度"，不许静默取整。
 > 3. 度量缺失（`cell_px_* == 0` / `font_px == 0`）时**不塞默认值假装知道**，
