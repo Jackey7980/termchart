@@ -39,6 +39,16 @@ TERMCHART_API std::string to_utf8(char32_t cp);
 // 码点数（非法序列按一个 U+FFFD 计）。
 TERMCHART_API std::size_t codepoint_count(std::string_view text) noexcept;
 
+// 下一个码点边界（码点级，不是字形簇）：pos 落在续字节上时跳过续字节；越界返回 size。
+// 簇级移动请用 util/grapheme.hpp 的 next_boundary()。
+TERMCHART_API std::size_t next_codepoint(std::string_view text, std::size_t pos) noexcept;
+
+// 上一个码点边界：从 pos 往前跳过续字节；pos == 0 返回 0。
+TERMCHART_API std::size_t prev_codepoint(std::string_view text, std::size_t pos) noexcept;
+
+// 前 max_cp 个完整码点占用的字节数（按码点截断显示用）。非法/截断序列在此停止。
+TERMCHART_API std::size_t prefix_bytes(std::string_view text, std::size_t max_cp) noexcept;
+
 // 严格校验：整个串是否为合法 UTF-8（解析 CSV 头、DSL 输入时先过一遍）。
 TERMCHART_API bool is_valid(std::string_view text) noexcept;
 

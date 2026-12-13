@@ -11,23 +11,13 @@
 #include "termchart/layout/legend.hpp"
 #include "termchart/chart/scene_sink.hpp"
 #include "termchart/layout/title.hpp"
+#include "termchart/math/stats/stats_histogram.hpp"
 #include "termchart/scale/ticks.hpp"
 
 namespace termchart::chart {
 namespace {
 
-// Sturges 规则：k = ceil(log2(n)) + 1。样本量每翻倍多加一箱，只依赖样本数、
-// 不依赖分布形态，因而**确定**（同一输入永远得到同一分箱），是自动分箱里最稳妥
-// 的默认，也是主流统计软件的选项之一。
-int sturges_bins(std::size_t n) noexcept {
-    if (n <= 1) {
-        return 1;
-    }
-    return static_cast<int>(std::ceil(std::log2(static_cast<double>(n)))) + 1;
-}
-
-constexpr int kMinBins = 1;
-constexpr int kMaxBins = 64;  // 上限：再多只会画出 1 格宽的柱，没有信息增量
+constexpr std::size_t kMaxBins = 64;  // 上限：再多只会画出 1 格宽的柱，没有信息增量
 
 }  // namespace
 
@@ -65,23 +55,18 @@ void HistChart::rebin() {
         hi = lo + 1.0;  // 全部同值：给单位宽度，避免零宽除零
     }
 
-    const int bins =
-        std::clamp(bins_ > 0 ? bins_ : sturges_bins(samples.size()), kMinBins, kMaxBins);
-    const auto bin_count = static_cast<std::size_t>(bins);
-    const double width = (hi - lo) / static_cast<double>(bins);
+    // 分箱/落箱统一走 math::stats（Sturges 公式、右端归并到末箱的口径都在那里）。
+    const std::size_t wanted =
+        bins_ > 0 ? static_cast<std::size_t>(bins_) : math::stats::sturges_bins(samples.size());
+    const std::size_t bin_count = std::clamp<std::size_t>(wanted, 1, kMaxBins);
 
+    const math::stats::Histogram hist = math::stats::histogram(samples, bin_count, lo, hi);
+    counts_ = hist.counts;
+
+    const double width = (hi - lo) / static_cast<double>(bin_count);
     edges_.resize(bin_count + 1);
     for (std::size_t i = 0; i <= bin_count; ++i) {
         edges_[i] = lo + width * static_cast<double>(i);
-    }
-
-    counts_.assign(bin_count, 0);
-    for (double v : samples) {
-        // 用 floor 落箱；最大值恰好等于 hi 时会落到 bin_count，钳回末箱，
-        // 使区间按右闭 (lo, hi] 处理——每个样本都必有一箱。
-        const int idx =
-            std::clamp(static_cast<int>(std::floor((v - lo) / width)), 0, bins - 1);
-        ++counts_[static_cast<std::size_t>(idx)];
     }
 }
 

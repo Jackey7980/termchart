@@ -3,32 +3,10 @@
 
 #include <cstddef>
 
+#include "termchart/util/utf8.hpp"
+
 namespace termchart::widget {
 namespace {
-
-// 返回 s 的前 max_cp 个完整 UTF-8 码点占用的字节数。
-// 非法首字节按 1 字节吞掉保证前进；截断的字节序列停在边界前。
-std::size_t utf8_take(std::string_view s, std::size_t max_cp) noexcept {
-    std::size_t cp = 0;
-    std::size_t i = 0;
-    while (i < s.size() && cp < max_cp) {
-        const auto lead = static_cast<unsigned char>(s[i]);
-        std::size_t len = 1;
-        if ((lead & 0xE0u) == 0xC0u) {
-            len = 2;
-        } else if ((lead & 0xF0u) == 0xE0u) {
-            len = 3;
-        } else if ((lead & 0xF8u) == 0xF0u) {
-            len = 4;
-        }
-        if (i + len > s.size()) {
-            break;  // 末尾被截断的序列：不越界取
-        }
-        i += len;
-        ++cp;
-    }
-    return i;
-}
 
 // 统一报告规则：意图只由输入旗标决定（见 immediate_widget.hpp 头注）。
 bool intent_of(const ControlState& state) noexcept {
@@ -63,16 +41,8 @@ bool button_clicked(canvas::Canvas& canvas, Rect rect, std::string_view label,
     const double avail_w = rect.w - 2.0 * inset;
     if (avail_w >= 1.0) {
         const auto max_cp = static_cast<std::size_t>(avail_w);
-        const std::string_view shown = label.substr(0, utf8_take(label, max_cp));
-        std::size_t cp = 0;
-        for (std::size_t i = 0; i < shown.size();) {
-            const auto lead = static_cast<unsigned char>(shown[i]);
-            i += ((lead & 0xE0u) == 0xC0u)   ? 2
-                 : ((lead & 0xF0u) == 0xE0u) ? 3
-                 : ((lead & 0xF8u) == 0xF0u) ? 4
-                                             : 1;
-            ++cp;
-        }
+        const std::string_view shown = label.substr(0, util::prefix_bytes(label, max_cp));
+        const std::size_t cp = util::codepoint_count(shown);
         const double x0 = rect.x + inset + (avail_w - static_cast<double>(cp)) / 2.0;
         const double y0 = rect.y + (rect.h - 1.0) / 2.0;
         canvas.draw_text(Point{x0, y0}, shown, style);
@@ -107,7 +77,7 @@ bool checkbox_toggled(canvas::Canvas& canvas, Rect rect, std::string_view label,
     const double avail_w = rect.x + rect.w - label_x;
     if (avail_w >= 1.0) {
         const auto max_cp = static_cast<std::size_t>(avail_w);
-        canvas.draw_text(Point{label_x, y0}, label.substr(0, utf8_take(label, max_cp)),
+        canvas.draw_text(Point{label_x, y0}, label.substr(0, util::prefix_bytes(label, max_cp)),
                          text_style);
     }
     return toggled;

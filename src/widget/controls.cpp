@@ -7,62 +7,22 @@
 #include <algorithm>
 #include <cstddef>
 
+#include "termchart/util/utf8.hpp"
+
 namespace termchart::widget {
 namespace {
 
-// s 的前 max_cp 个完整 UTF-8 码点占用的字节数（与 immediate_widget.cpp 同口径）。
+// 按码点移动光标的三个原语全部由 util::utf8 提供，此处只留薄别名。
 std::size_t utf8_take(std::string_view s, std::size_t max_cp) noexcept {
-    std::size_t cp = 0;
-    std::size_t i = 0;
-    while (i < s.size() && cp < max_cp) {
-        const auto lead = static_cast<unsigned char>(s[i]);
-        std::size_t len = 1;
-        if ((lead & 0xE0u) == 0xC0u) {
-            len = 2;
-        } else if ((lead & 0xF0u) == 0xE0u) {
-            len = 3;
-        } else if ((lead & 0xF8u) == 0xF0u) {
-            len = 4;
-        }
-        if (i + len > s.size()) {
-            break;
-        }
-        i += len;
-        ++cp;
-    }
-    return i;
+    return util::prefix_bytes(s, max_cp);
 }
 
-// 从字节偏移 i 起跳一个码点，返回新偏移；i 不在码点边界时向前找边界。
 std::size_t utf8_next(std::string_view s, std::size_t i) noexcept {
-    if (i >= s.size()) {
-        return s.size();
-    }
-    const auto lead = static_cast<unsigned char>(s[i]);
-    std::size_t len = 1;
-    if ((lead & 0xE0u) == 0xC0u) {
-        len = 2;
-    } else if ((lead & 0xF0u) == 0xE0u) {
-        len = 3;
-    } else if ((lead & 0xF8u) == 0xF0u) {
-        len = 4;
-    }
-    if ((lead & 0xC0u) == 0x80u) {
-        len = 1;  // 续字节落点：按单字节前进兜底
-    }
-    return std::min(i + len, s.size());
+    return util::next_codepoint(s, i);
 }
 
-// 从字节偏移 i 起退一个码点（跳过续字节），返回新偏移。
 std::size_t utf8_prev(std::string_view s, std::size_t i) noexcept {
-    if (i == 0) {
-        return 0;
-    }
-    std::size_t j = i - 1;
-    while (j > 0 && (static_cast<unsigned char>(s[j]) & 0xC0u) == 0x80u) {
-        --j;
-    }
-    return j;
+    return util::prev_codepoint(s, i);
 }
 
 std::size_t codepoints_before(std::string_view s, std::size_t byte_offset) noexcept {

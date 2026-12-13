@@ -2408,11 +2408,11 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/statistical/pca.hpp`
 
-> pca.hpp —— 主成分投影（协方差矩阵 + 幂迭代）
+> pca.hpp —— 主成分投影（协方差与特征分解在 math::numeric::pca）
 >
-> 字符化策略：样本经 top-2 主成分投影后以 '●' 落格，轴即 PC1/PC2；统计
-> 口径：列中心化后取协方差矩阵（除以 n），幂迭代求 PC1、对 C - λ1·v1·v1ᵀ
-> 降幂求 PC2，解释方差比 = 特征值 / 总方差（迹）。投影退化（单点）时给
+> 字符化策略：样本经 top-2 主成分投影后以 '●' 落格，轴即 PC1/PC2。统计口径
+> 由 math/numeric/pca.hpp 统一给出（协方差 + 对称特征分解 + 符号规范化），
+> 本图只做"展平样本 → 取前两个主方向 → 投影落格"。投影退化（单点）时给
 > 单位跨度；有效样本 <2 或维度 0 时不绘制。
 
 - `struct PcaOptions`
@@ -8662,6 +8662,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `TERMCHART_API void append(std::string& out, char32_t cp)`
 - `TERMCHART_API std::string to_utf8(char32_t cp)`
 - `TERMCHART_API std::size_t codepoint_count(std::string_view text) noexcept`
+- `TERMCHART_API std::size_t next_codepoint(std::string_view text, std::size_t pos) noexcept`
+- `TERMCHART_API std::size_t prev_codepoint(std::string_view text, std::size_t pos) noexcept`
+- `TERMCHART_API std::size_t prefix_bytes(std::string_view text, std::size_t max_cp) noexcept`
 - `TERMCHART_API bool is_valid(std::string_view text) noexcept`
 - `TERMCHART_API Result<std::string> sanitize(std::string_view text) noexcept`
 

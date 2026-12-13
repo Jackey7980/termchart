@@ -176,6 +176,45 @@ std::size_t codepoint_count(std::string_view text) noexcept {
     return count;
 }
 
+std::size_t next_codepoint(std::string_view text, std::size_t pos) noexcept {
+    if (pos >= text.size()) {
+        return text.size();
+    }
+    // 与 prev_codepoint 对称的纯字节推进：right after pos，再跳过续字节。
+    // 在码点边界上等价于"前进一个码点"；pos 落在续字节上时也保证严格前进。
+    std::size_t p = pos + 1;
+    while (p < text.size() && (static_cast<unsigned char>(text[p]) & 0xC0u) == 0x80u) {
+        ++p;
+    }
+    return p;
+}
+
+std::size_t prev_codepoint(std::string_view text, std::size_t pos) noexcept {
+    std::size_t j = pos < text.size() ? pos : text.size();
+    if (j == 0) {
+        return 0;
+    }
+    --j;
+    while (j > 0 && (static_cast<unsigned char>(text[j]) & 0xC0u) == 0x80u) {
+        --j;
+    }
+    return j;
+}
+
+std::size_t prefix_bytes(std::string_view text, std::size_t max_cp) noexcept {
+    std::size_t pos = 0;
+    std::size_t count = 0;
+    while (pos < text.size() && count < max_cp) {
+        const Utf8Decode d = decode(text, pos);
+        if (d.consumed <= 0 || !d.ok) {
+            break;
+        }
+        pos += static_cast<std::size_t>(d.consumed);
+        ++count;
+    }
+    return pos;
+}
+
 bool is_valid(std::string_view text) noexcept {
     std::size_t pos = 0;
     while (pos < text.size()) {

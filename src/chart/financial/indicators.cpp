@@ -35,7 +35,9 @@ std::vector<double> ema(std::span<const double> values, std::size_t window) {
     for (std::size_t i = 1; i < values.size(); ++i) {
         const double x = values[i];
         if (std::isnan(x)) {
-            out[i] = prev;  // 非有限输入：保持已有 EMA 状态（与 data/rolling 口径一致）
+            // 非有限输入：指标线沿用前一值不断开（K 线停牌日口径）。
+            // 注意 data::ema 走的是 NaN 传播，两者策略不同，不要互换。
+            out[i] = prev;
         } else {
             prev = alpha * x + (1.0 - alpha) * prev;
             out[i] = prev;

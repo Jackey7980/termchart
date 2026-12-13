@@ -8074,6 +8074,7 @@ struct Histogram {
 };
 
 // 等宽分箱；非有限值与 [lo,hi] 外的值忽略。bins=0 或 hi<=lo 返回空直方图。
+// 区间按右闭处理：x == hi 归入末箱，保证 [lo,hi] 内每个样本都被计入（频数守恒）。
 [[nodiscard]] inline Histogram histogram(std::span<const double> xs, std::size_t bins,
                                          double lo, double hi) noexcept {
     Histogram result;
@@ -8083,11 +8084,18 @@ struct Histogram {
     result.counts.assign(bins, 0);
     const double span = hi - lo;
     for (const double x : xs) {
-        if (!std::isfinite(x) || x < lo || x >= hi) continue;
+        if (!std::isfinite(x) || x < lo || x > hi) continue;
         const std::size_t index = static_cast<std::size_t>((x - lo) / span * static_cast<double>(bins));
         result.counts[std::min(index, bins - 1)]++;
     }
     return result;
+}
+
+// Sturges 规则：k = ceil(log2(n)) + 1（n <= 1 时为 1）。只依赖样本数、不依赖分布
+// 形态，同一输入永远得到同一分箱——自动分箱的确定性默认。
+[[nodiscard]] inline std::size_t sturges_bins(std::size_t n) noexcept {
+    if (n <= 1) return 1;
+    return static_cast<std::size_t>(std::ceil(std::log2(static_cast<double>(n)))) + 1;
 }
 
 // 自动分箱：Sturges 公式，范围取 [min,max]（相等时右端 +1）。
@@ -8101,9 +8109,7 @@ struct Histogram {
     }
     if (!std::isfinite(lo)) return {};
     if (hi == lo) hi = lo + 1.0;
-    std::size_t bins = static_cast<std::size_t>(std::ceil(std::log2(static_cast<double>(xs.size())))) + 1;
-    bins = std::max<std::size_t>(1, bins);
-    return histogram(xs, bins, lo, hi);
+    return histogram(xs, sturges_bins(xs.size()), lo, hi);
 }
 
 }  // namespace termchart::math::stats
@@ -11333,6 +11339,23 @@ inline void append_ring_set_edges(RingSet rings, std::vector<ScanEdge>& edges) {
     const detail::RingBounds bounds = detail::ring_set_bounds(rings);
     if (!bounds.valid) return {};
     return fill_spans(rings, rule, bounds.min_y, bounds.max_y);
+}
+
+// 单条采样线 y 上的半开区间（行号取 floor(y)，仅作标记）。不做行网格对齐，
+// 供调用方自定采样行（子行超采样、非整数行）；行网格版见 fill_spans()。
+// 两个入口共用同一份 collect_crossings / for_each_span，半开规则不会分叉。
+[[nodiscard]] inline std::vector<FillSpan> fill_spans_on(RingSet rings, FillRule rule, double y) {
+    std::vector<FillSpan> spans;
+    std::vector<detail::ScanEdge> edges;
+    detail::append_ring_set_edges(rings, edges);
+    if (edges.empty()) return spans;
+
+    std::vector<detail::Crossing> crossings;
+    detail::collect_crossings(edges, y, crossings);
+    const int row = static_cast<int>(std::floor(y));
+    detail::for_each_span(crossings, rule == FillRule::nonzero,
+                          [&](double x0, double x1) { spans.push_back(FillSpan{row, x0, x1}); });
+    return spans;
 }
 
 // 点是否在填充区域内（射线向 +x）。
@@ -25702,6 +25725,16 @@ TERMCHART_API std::string to_utf8(char32_t cp);
 // 码点数（非法序列按一个 U+FFFD 计）。
 TERMCHART_API std::size_t codepoint_count(std::string_view text) noexcept;
 
+// 下一个码点边界（码点级，不是字形簇）：pos 落在续字节上时跳过续字节；越界返回 size。
+// 簇级移动请用 util/grapheme.hpp 的 next_boundary()。
+TERMCHART_API std::size_t next_codepoint(std::string_view text, std::size_t pos) noexcept;
+
+// 上一个码点边界：从 pos 往前跳过续字节；pos == 0 返回 0。
+TERMCHART_API std::size_t prev_codepoint(std::string_view text, std::size_t pos) noexcept;
+
+// 前 max_cp 个完整码点占用的字节数（按码点截断显示用）。非法/截断序列在此停止。
+TERMCHART_API std::size_t prefix_bytes(std::string_view text, std::size_t max_cp) noexcept;
+
 // 严格校验：整个串是否为合法 UTF-8（解析 CSV 头、DSL 输入时先过一遍）。
 TERMCHART_API bool is_valid(std::string_view text) noexcept;
 
@@ -29157,67 +29190,6 @@ private:
 
 }  // namespace termchart::canvas
 
-// ===== include/termchart/canvas/connector.hpp =====
-// connector.hpp —— 折线在字符网格上的三种落笔方式
-//
-// 字符网格的斜线只能靠 `╱` / `╲` 逐格拼，45° 附近还能看，稍有偏差就成了
-// 一长串台阶（状态机的 "reset" 边、地铁图的斜向线路都是这样）。这里把"一条
-// 折线怎么变成像素"从各个图里抽出来，统一提供三种分辨率：
-//
-//   Glyph      —— 一个字符一格（`─ │ ╱ ╲`），最省空间，拐角能合成 `┌┐└┘`
-//   Braille    —— 2×4 盲文子像素，斜率任意都平滑，线看起来最细最直
-//   HalfBlock  —— 1×2 半块（`▀ ▄ █`），纵向分辨率翻倍，笔画比方块更粗
-//
-// 三种模式下**轴对齐段一律仍用字符**（`─` / `│` 合成拐角），只有真正的斜段
-// 才进子像素层——否则一条横线会被画成一排盲文点，反而比原来更难看。
-
-
-
-namespace termchart::canvas {
-
-enum class ConnectorStyle {
-    Glyph = 0,   // 逐格字符（默认，历史行为）
-    Braille,     // 2×4 盲文子像素
-    HalfBlock,   // 1×2 半块
-};
-
-// 折线绘制层：先把所有斜段攒进子像素掩码，最后一次 flush 写回画布。
-// 逐段 put 会让后画的边覆盖先画的边在同一格里的点，攒起来按位或才是对的。
-class TERMCHART_API ConnectorLayer {
-public:
-    ConnectorLayer(Canvas& canvas, ConnectorStyle style);
-    ~ConnectorLayer();
-
-    ConnectorLayer(const ConnectorLayer&) = delete;
-    ConnectorLayer& operator=(const ConnectorLayer&) = delete;
-
-    // 一条折线：轴对齐段合成拐角字符，斜段进子像素层（Glyph 模式则逐格画斜线）。
-    void polyline(std::span<const Point> points, const Style& style);
-
-    // 单段。调用方已自行分段时用；不做拐角合成。
-    void segment(Point a, Point b, const Style& style);
-
-    // 把子像素层写回画布。析构时自动调用（幂等）。
-    void flush();
-
-private:
-    struct MaskCell {
-        std::uint8_t bits = 0;
-        Style style{};
-    };
-
-    void mark(Point a, Point b, const Style& style);
-    void draw_axis_run(std::span<const Point> points, const Style& style);
-
-    Canvas* canvas_ = nullptr;
-    ConnectorStyle style_ = ConnectorStyle::Glyph;
-    std::uint32_t width_ = 0;
-    std::uint32_t height_ = 0;
-    std::vector<MaskCell> cells_;
-};
-
-}  // namespace termchart::canvas
-
 // ===== include/termchart/canvas/fill.hpp =====
 // fill.hpp —— 多边形扫描线填充（含纵向超采样）
 //
@@ -31131,6 +31103,66 @@ private:
 };
 
 }  // namespace termchart::data
+
+// ===== include/termchart/canvas/connector.hpp =====
+// connector.hpp —— 折线在字符网格上的三种落笔方式
+//
+// 字符网格的斜线只能靠 `╱` / `╲` 逐格拼，45° 附近还能看，稍有偏差就成了
+// 一长串台阶（状态机的 "reset" 边、地铁图的斜向线路都是这样）。这里把"一条
+// 折线怎么变成像素"从各个图里抽出来，统一提供三种分辨率：
+//
+//   Glyph      —— 一个字符一格（`─ │ ╱ ╲`），最省空间，拐角能合成 `┌┐└┘`
+//   Braille    —— 2×4 盲文子像素，斜率任意都平滑，线看起来最细最直
+//   HalfBlock  —— 1×2 半块（`▀ ▄ █`），纵向分辨率翻倍，笔画比方块更粗
+//
+// 三种模式下**轴对齐段一律仍用字符**（`─` / `│` 合成拐角），只有真正的斜段
+// 才进子像素层——否则一条横线会被画成一排盲文点，反而比原来更难看。
+
+
+
+namespace termchart::canvas {
+
+enum class ConnectorStyle {
+    Glyph = 0,   // 逐格字符（默认，历史行为）
+    Braille,     // 2×4 盲文子像素
+    HalfBlock,   // 1×2 半块
+};
+
+// 折线绘制层：先把所有斜段攒进子像素掩码，最后一次 flush 写回画布。
+// 逐段 put 会让后画的边覆盖先画的边在同一格里的点，攒起来按位或才是对的。
+class TERMCHART_API ConnectorLayer {
+public:
+    ConnectorLayer(Canvas& canvas, ConnectorStyle style);
+    ~ConnectorLayer();
+
+    ConnectorLayer(const ConnectorLayer&) = delete;
+    ConnectorLayer& operator=(const ConnectorLayer&) = delete;
+
+    // 一条折线：轴对齐段合成拐角字符，斜段进子像素层（Glyph 模式则逐格画斜线）。
+    void polyline(std::span<const Point> points, const Style& style);
+
+    // 单段。调用方已自行分段时用；不做拐角合成。
+    void segment(Point a, Point b, const Style& style);
+
+    // 把子像素层写回画布。析构时自动调用（幂等）。
+    void flush();
+
+private:
+    struct MaskCell {
+        std::uint8_t bits = 0;
+        Style style{};
+    };
+
+    void mark(Point a, Point b, const Style& style);
+    void draw_axis_run(std::span<const Point> points, const Style& style);
+
+    Canvas* canvas_ = nullptr;
+    ConnectorStyle style_ = ConnectorStyle::Glyph;
+    // 一格一个掩码：形状 (rows, cols)，行主序，取 data::DataArray 而不是自建 vector。
+    data::DataArray<MaskCell, 2> cells_;
+};
+
+}  // namespace termchart::canvas
 
 // ===== include/termchart/data/core/array_iterator.hpp =====
 // data/core/array_iterator.hpp —— 适配任意步长的多维只读迭代器。
@@ -46517,10 +46549,6 @@ public:
     }
 
 private:
-    // Pearson 积差相关；长度取两者较短者，零方差返回 0。
-    static double pearson(const std::vector<double>& a,
-                          const std::vector<double>& b) noexcept;
-
     std::vector<std::string> names_;
     std::vector<std::vector<double>> columns_;
     std::vector<std::vector<double>> r_;
@@ -46680,20 +46708,22 @@ private:
 }  // namespace termchart::chart
 
 // ===== include/termchart/chart/statistical/pca.hpp =====
-// pca.hpp —— 主成分投影（协方差矩阵 + 幂迭代）
+// pca.hpp —— 主成分投影（协方差与特征分解在 math::numeric::pca）
 //
-// 字符化策略：样本经 top-2 主成分投影后以 '●' 落格，轴即 PC1/PC2；统计
-// 口径：列中心化后取协方差矩阵（除以 n），幂迭代求 PC1、对 C - λ1·v1·v1ᵀ
-// 降幂求 PC2，解释方差比 = 特征值 / 总方差（迹）。投影退化（单点）时给
+// 字符化策略：样本经 top-2 主成分投影后以 '●' 落格，轴即 PC1/PC2。统计口径
+// 由 math/numeric/pca.hpp 统一给出（协方差 + 对称特征分解 + 符号规范化），
+// 本图只做"展平样本 → 取前两个主方向 → 投影落格"。投影退化（单点）时给
 // 单位跨度；有效样本 <2 或维度 0 时不绘制。
 
 
 
 namespace termchart::chart {
 
+// 特征分解已由 math::numeric::pca 的 Jacobi 对称算法完成，不再有迭代旋钮；
+// 结构体保留以维持既有调用方的源码兼容。
 struct PcaOptions {
-    int max_iter = 100;  // 幂迭代上限
-    double tol = 1e-12;  // 收敛阈值（分量最大变化 / 归一化范数下限）
+    int max_iter = 100;  // 保留字段：当前实现不读取
+    double tol = 1e-12;  // 保留字段：当前实现不读取
 };
 
 class PcaChart final : public Chart {

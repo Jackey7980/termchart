@@ -25,6 +25,7 @@
 #include "termchart_gui/backend_tk/backend.hpp"
 #include "termchart_gui/backend_tk/tk_canvas.hpp"
 #include "termchart_gui/fwd.hpp"
+#include "termchart_gui/widget_tree/i_chart_renderer.hpp"
 #include "termchart_gui/widget_tree/widget.hpp"
 
 namespace termchart_gui {
@@ -114,20 +115,6 @@ private:
         char buf[48];
         std::snprintf(buf, sizeof(buf), "%+.2f%%", v);
         return std::string(buf);
-    }
-    // 取"好看"的刻度步长：1/2/2.5/5/10 ×10^k（圆整价格轴）。
-    [[nodiscard]] static double nice_step(double rough) {
-        if (!(rough > 0.0)) {
-            return 1.0;
-        }
-        const double mag = std::pow(10.0, std::floor(std::log10(rough)));
-        const double n = rough / mag;
-        double m = 10.0;
-        if (n <= 1.0) m = 1.0;
-        else if (n <= 2.0) m = 2.0;
-        else if (n <= 2.5) m = 2.5;
-        else if (n <= 5.0) m = 5.0;
-        return m * mag;
     }
     [[nodiscard]] static std::string fmt_int(double v) {
         return std::to_string(static_cast<int>(std::lround(v)));

@@ -10,64 +10,10 @@
 #include "termchart/layout/axis.hpp"
 #include "termchart/layout/grid.hpp"
 #include "termchart/layout/title.hpp"
+#include "termchart/math/numeric/pca.hpp"
 #include "termchart/scale/ticks.hpp"
 
 namespace termchart::chart {
-namespace {
-
-// 幂迭代：返回单位主特征向量（确定性初值全 1 / √d）。矩阵奇异时提前停。
-std::vector<double> power_iteration(const std::vector<std::vector<double>>& m,
-                                    int max_iter, double tol) {
-    const std::size_t d = m.size();
-    std::vector<double> v(d, 1.0 / std::sqrt(static_cast<double>(d)));
-    if (d == 0) {
-        return v;
-    }
-    for (int iter = 0; iter < max_iter; ++iter) {
-        std::vector<double> w(d, 0.0);
-        for (std::size_t i = 0; i < d; ++i) {
-            double acc = 0.0;
-            for (std::size_t j = 0; j < d; ++j) {
-                acc += m[i][j] * v[j];
-            }
-            w[i] = acc;
-        }
-        double norm = 0.0;
-        for (double x : w) {
-            norm += x * x;
-        }
-        norm = std::sqrt(norm);
-        if (!(norm > 1e-300)) {
-            break;  // 奇异/零矩阵：保持初值
-        }
-        double delta = 0.0;
-        for (std::size_t i = 0; i < d; ++i) {
-            const double nv = w[i] / norm;
-            delta = std::max(delta, std::fabs(nv - v[i]));
-            v[i] = nv;
-        }
-        if (delta < tol) {
-            break;
-        }
-    }
-    return v;
-}
-
-double quadratic_form(const std::vector<std::vector<double>>& m,
-                      const std::vector<double>& v) noexcept {
-    const std::size_t d = v.size();
-    double acc = 0.0;
-    for (std::size_t i = 0; i < d; ++i) {
-        double row = 0.0;
-        for (std::size_t j = 0; j < d; ++j) {
-            row += m[i][j] * v[j];
-        }
-        acc += row * v[i];
-    }
-    return acc;
-}
-
-}  // namespace
 
 void PcaChart::set_data(std::vector<std::vector<double>> rows) {
     rows_ = std::move(rows);
@@ -102,67 +48,43 @@ void PcaChart::fit() {
         return;
     }
 
-    // 列中心化（就地）。
-    std::vector<double> mean(d, 0.0);
+    // 展平成行主序样本表，协方差与特征分解交给 math（L1 唯一真身）。
+    std::vector<double> samples;
+    samples.reserve(n * d);
     for (const auto& r : rows) {
-        for (std::size_t j = 0; j < d; ++j) {
-            mean[j] += r[j];
-        }
+        samples.insert(samples.end(), r.begin(), r.end());
     }
-    for (std::size_t j = 0; j < d; ++j) {
-        mean[j] /= static_cast<double>(n);
+    const math::numeric::PcaResult model = math::numeric::pca(samples, n, d, 2);
+    if (!model.ok) {
+        return;
     }
-    for (auto& r : rows) {
-        for (std::size_t j = 0; j < d; ++j) {
-            r[j] -= mean[j];
-        }
-    }
+    const std::size_t k = model.eigenvalues.size();
 
-    // 协方差矩阵（除以 n）。
-    std::vector<std::vector<double>> cov(d, std::vector<double>(d, 0.0));
-    for (const auto& r : rows) {
-        for (std::size_t i = 0; i < d; ++i) {
-            for (std::size_t j = 0; j < d; ++j) {
-                cov[i][j] += r[i] * r[j];
-            }
-        }
-    }
-    for (auto& row : cov) {
-        for (double& x : row) {
-            x /= static_cast<double>(n);
-        }
-    }
-
-    const std::vector<double> v1 = power_iteration(cov, options_.max_iter, options_.tol);
-    const double lambda1 = quadratic_form(cov, v1);
-    for (std::size_t i = 0; i < d; ++i) {
+    // 第二主方向：维度为 1 时不存在，退化为 e0（与原"降幂后零矩阵保持初值"一致）。
+    std::vector<double> v2(d, 0.0);
+    if (k >= 2) {
         for (std::size_t j = 0; j < d; ++j) {
-            cov[i][j] -= lambda1 * v1[i] * v1[j];  // 降幂
+            v2[j] = model.components[d + j];
         }
+    } else if (d > 0) {
+        v2[0] = 1.0;
     }
-    const std::vector<double> v2 = power_iteration(cov, options_.max_iter, options_.tol);
-    const double lambda2 = quadratic_form(cov, v2);
 
     projected_.reserve(n);
-    for (const auto& r : rows) {
+    for (std::size_t i = 0; i < n; ++i) {
         double p1 = 0.0;
         double p2 = 0.0;
         for (std::size_t j = 0; j < d; ++j) {
-            p1 += r[j] * v1[j];
-            p2 += r[j] * v2[j];
+            const double centered = samples[i * d + j] - model.mean[j];
+            p1 += centered * model.components[j];
+            p2 += centered * v2[j];
         }
         projected_.push_back(Point{p1, p2});
     }
 
-    double trace = 0.0;
-    for (std::size_t i = 0; i < d; ++i) {
-        trace += cov[i][i] + lambda1 * v1[i] * v1[i];  // 还原降幂前的对角
-    }
-    if (trace > 0.0) {
-        ratio_.push_back(std::max(lambda1, 0.0) / trace);
-        ratio_.push_back(std::max(lambda2, 0.0) / trace);
-    } else {
-        ratio_.assign(2, 0.0);  // 全体样本重合：解释方差无意义
+    ratio_.assign(2, 0.0);
+    for (std::size_t c = 0; c < k && c < 2; ++c) {
+        ratio_[c] = model.explained_variance_ratio[c];
     }
 }
 

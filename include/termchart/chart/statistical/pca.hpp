@@ -1,8 +1,8 @@
-// pca.hpp —— 主成分投影（协方差矩阵 + 幂迭代）
+// pca.hpp —— 主成分投影（协方差与特征分解在 math::numeric::pca）
 //
-// 字符化策略：样本经 top-2 主成分投影后以 '●' 落格，轴即 PC1/PC2；统计
-// 口径：列中心化后取协方差矩阵（除以 n），幂迭代求 PC1、对 C - λ1·v1·v1ᵀ
-// 降幂求 PC2，解释方差比 = 特征值 / 总方差（迹）。投影退化（单点）时给
+// 字符化策略：样本经 top-2 主成分投影后以 '●' 落格，轴即 PC1/PC2。统计口径
+// 由 math/numeric/pca.hpp 统一给出（协方差 + 对称特征分解 + 符号规范化），
+// 本图只做"展平样本 → 取前两个主方向 → 投影落格"。投影退化（单点）时给
 // 单位跨度；有效样本 <2 或维度 0 时不绘制。
 #ifndef TERMCHART_CHART_STATISTICAL_PCA_HPP
 #define TERMCHART_CHART_STATISTICAL_PCA_HPP
@@ -17,9 +17,11 @@
 
 namespace termchart::chart {
 
+// 特征分解已由 math::numeric::pca 的 Jacobi 对称算法完成，不再有迭代旋钮；
+// 结构体保留以维持既有调用方的源码兼容。
 struct PcaOptions {
-    int max_iter = 100;  // 幂迭代上限
-    double tol = 1e-12;  // 收敛阈值（分量最大变化 / 归一化范数下限）
+    int max_iter = 100;  // 保留字段：当前实现不读取
+    double tol = 1e-12;  // 保留字段：当前实现不读取
 };
 
 class PcaChart final : public Chart {
