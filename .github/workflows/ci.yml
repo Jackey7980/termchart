@@ -39,6 +39,8 @@ jobs:
           python tools/tests/test_golden_relock.py
       - name: 组件所有权（禁止裸指针成员）
         run: python tools/check_no_raw_pointer_member.py
+      - name: 状态通道纪律（authority 隔离 / Intent 可序列化）
+        run: python tools/check_state_channel.py
       - name: 生成物与生成器一致
         run: |
           python tools/gen_unicode_tables.py --check

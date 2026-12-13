@@ -292,6 +292,7 @@ add_executable(termchart_tests
     unit/widget/test_ui_runtime.cpp
     unit/widget/test_widget_s0.cpp
     unit/widget/test_node_arena.cpp
+    unit/widget/test_state_channel.cpp
 
     # ── plugin / app ──
     unit/plugin/test_plugin.cpp

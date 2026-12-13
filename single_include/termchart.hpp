@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 792 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 795 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -57476,6 +57476,262 @@ enum class FocusVisual : std::uint8_t {
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/intent.hpp =====
+// @concept C-07
+// intent.hpp —— 意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
+//
+// Intent 是一条**数据**，不是地址：没有 std::function、没有裸指针、没有 Node*。
+// 因此能存盘、能重放、能断言。store 只存"是什么"，这里只表达"请求做什么"。
+
+
+
+namespace termchart::widget {
+
+using ScopeId = std::uint32_t;
+using StorePath = std::string;
+
+enum class IntentKind : std::uint8_t {
+    Dismiss = 0,        // 关浮层（Broadcast，z 序顶往下）
+    FocusRequest = 1,   // 焦点跳转（Up/Down）
+    CommitRequest = 2,  // 表单提交（Form scope）
+    Invalidate = 3,     // 失效通知
+    Custom = 4,         // 业务自定义：必须带已注册 codec
+};
+inline constexpr std::uint8_t kIntentKindCount = 5;
+
+enum class IntentScope : std::uint8_t { Any, Form, Subtree, Overlay };
+enum class IntentDirection : std::uint8_t { Up, Down, Broadcast };
+enum class IntentResult : std::uint8_t { Ignored, Handled, Stop };
+
+struct IntentPayload {
+    using Value = std::variant<std::monostate, std::int64_t, NodeHandle, termchart::Rect,
+                               std::vector<std::uint8_t>>;
+    Value value;
+    [[nodiscard]] bool operator==(const IntentPayload&) const noexcept = default;
+};
+
+struct Intent {
+    IntentKind kind = IntentKind::Dismiss;
+    IntentDirection direction = IntentDirection::Broadcast;
+    ScopeId scope = 0;
+    NodeHandle origin{};
+    std::vector<StorePath> targets;  // 提示，不是命令：接收者可以完全无视
+    std::uint32_t seq = 0;
+    IntentPayload payload;
+
+    [[nodiscard]] bool operator==(const Intent&) const noexcept = default;
+};
+
+// 编译期常量注册表，零运行期开销。只有五个顶层 kind；业务一律走 Custom + codec。
+struct IntentRegistration {
+    IntentKind kind;
+    const char* name;
+    IntentScope scope;
+    bool payload_codec_required;
+};
+inline constexpr std::array<IntentRegistration, kIntentKindCount> kIntentRegistry{{
+    {IntentKind::Dismiss, "Dismiss", IntentScope::Overlay, false},
+    {IntentKind::FocusRequest, "FocusRequest", IntentScope::Any, false},
+    {IntentKind::CommitRequest, "CommitRequest", IntentScope::Form, false},
+    {IntentKind::Invalidate, "Invalidate", IntentScope::Any, false},
+    {IntentKind::Custom, "Custom", IntentScope::Any, true},
+}};
+
+[[nodiscard]] constexpr bool is_registered(IntentKind kind) noexcept {
+    return static_cast<std::uint8_t>(kind) < kIntentKindCount;
+}
+[[nodiscard]] constexpr const char* intent_name(IntentKind kind) noexcept {
+    const auto i = static_cast<std::size_t>(kind);
+    return i < kIntentRegistry.size() ? kIntentRegistry[i].name : "<unregistered>";
+}
+
+// 业务自定义 Intent 的载荷编解码：只挂在注册表上，**不是 Intent 成员**
+// （Intent 里不许有 std::function / 裸指针）。前 4 字节是 codec id。
+class IntentCodec {
+public:
+    virtual ~IntentCodec() = default;
+    [[nodiscard]] virtual std::uint32_t id() const noexcept = 0;
+    [[nodiscard]] virtual std::vector<std::uint8_t> encode(const Intent&) const noexcept = 0;
+    [[nodiscard]] virtual Intent decode(std::span<const std::uint8_t>) const noexcept = 0;
+};
+
+class IntentCodecRegistry {
+public:
+    static IntentCodecRegistry& instance() noexcept {
+        static IntentCodecRegistry registry;
+        return registry;
+    }
+    void add(const IntentCodec* codec) noexcept {
+        if (codec) {
+            codecs_[codec->id()] = codec;
+        }
+    }
+    [[nodiscard]] const IntentCodec* find(std::uint32_t id) const noexcept {
+        const auto it = codecs_.find(id);
+        return it == codecs_.end() ? nullptr : it->second;
+    }
+    void clear() noexcept { codecs_.clear(); }
+
+private:
+    std::unordered_map<std::uint32_t, const IntentCodec*> codecs_;
+};
+
+[[nodiscard]] inline std::uint32_t custom_codec_id(const Intent& intent) noexcept {
+    if (!std::holds_alternative<std::vector<std::uint8_t>>(intent.payload.value)) {
+        return 0;
+    }
+    const auto& bytes = std::get<std::vector<std::uint8_t>>(intent.payload.value);
+    if (bytes.size() < 4) {
+        return 0;
+    }
+    return static_cast<std::uint32_t>(bytes[0]) |
+           (static_cast<std::uint32_t>(bytes[1]) << 8) |
+           (static_cast<std::uint32_t>(bytes[2]) << 16) |
+           (static_cast<std::uint32_t>(bytes[3]) << 24);
+}
+
+// 只读探测：测试用它验证"未注册 codec 不许派发"，不触发 debug 断言。
+[[nodiscard]] inline bool can_dispatch(const Intent& intent) noexcept {
+    if (!is_registered(intent.kind)) {
+        return false;
+    }
+    if (intent.kind == IntentKind::Custom &&
+        IntentCodecRegistry::instance().find(custom_codec_id(intent)) == nullptr) {
+        return false;
+    }
+    return true;
+}
+
+// 处理者接口：没有直接句柄引用时才走这里；父子有引用就直接函数调用（1.21.6）。
+struct IntentHandler {
+    virtual ~IntentHandler() = default;
+    [[nodiscard]] virtual IntentResult on_intent(const Intent&) noexcept = 0;
+};
+
+// 树适配器：dispatcher 不持有树，只从外部拿 parent/children/overlay z 序。
+// 这样 interaction 层不必认识 widget 类型，也没有 RTTI。
+class IntentTree {
+public:
+    virtual ~IntentTree() = default;
+    [[nodiscard]] virtual NodeHandle parent(NodeHandle) const noexcept = 0;
+    [[nodiscard]] virtual std::vector<NodeHandle> children(NodeHandle) const noexcept = 0;
+    [[nodiscard]] virtual NodeHandle scope_root(ScopeId) const noexcept = 0;
+    // 按 z 序**从顶往下**给出浮层；数组顺序即消费顺序。
+    [[nodiscard]] virtual std::vector<NodeHandle> overlays(ScopeId) const noexcept = 0;
+    [[nodiscard]] virtual IntentHandler* handler(NodeHandle) const noexcept = 0;
+};
+
+class IntentDispatcher {
+public:
+    // 返回是否完整派发；未注册 kind 在 debug 断言、release 返回 false。
+    bool dispatch(const Intent& intent, const IntentTree& tree) noexcept {
+        assert(is_registered(intent.kind) &&
+               "未注册 Intent kind 必须断言，不允许静默丢弃");
+        if (!is_registered(intent.kind)) {
+            return false;
+        }
+        if (intent.kind == IntentKind::Custom && !can_dispatch(intent)) {
+            assert(false && "Custom Intent 缺已注册 codec 载荷");
+            return false;
+        }
+        ++depth_;
+        struct Guard {
+            std::uint8_t& d;
+            ~Guard() { --d; }
+        } guard{depth_};
+        if (depth_ > 8) {
+            assert(false && "Intent 处理链深度 > 8：A↔B 死循环会在 UI 线程卡死");
+            return false;
+        }
+
+        switch (intent.direction) {
+            case IntentDirection::Up:
+                return dispatch_up(intent, tree);
+            case IntentDirection::Down:
+                return dispatch_down(intent, tree);
+            case IntentDirection::Broadcast:
+                return dispatch_broadcast(intent, tree);
+        }
+        return false;
+    }
+
+    [[nodiscard]] std::uint8_t depth() const noexcept { return depth_; }
+
+private:
+    std::uint8_t depth_ = 0;
+
+    static IntentResult deliver(const IntentTree& tree, NodeHandle h,
+                                const Intent& intent) noexcept {
+        IntentHandler* handler = tree.handler(h);
+        return handler ? handler->on_intent(intent) : IntentResult::Ignored;
+    }
+
+    bool dispatch_up(const Intent& intent, const IntentTree& tree) noexcept {
+        std::vector<NodeHandle> chain;
+        NodeHandle cur = intent.origin;
+        const NodeHandle root = tree.scope_root(intent.scope);
+        while (cur && chain.size() <= 8) {
+            chain.push_back(cur);
+            if (cur == root) {
+                break;
+            }
+            const NodeHandle next = tree.parent(cur);
+            if (!next || next == cur) {
+                break;
+            }
+            cur = next;
+        }
+        // 捕获：从根降到 origin，全部经过，谁也不许停。
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+            (void)deliver(tree, *it, intent);
+        }
+        // 目标：origin 第一个 Handled 即停。
+        if (!chain.empty() && deliver(tree, chain.front(), intent) == IntentResult::Handled) {
+            return true;
+        }
+        // 冒泡：默认继续，Stop 才停。
+        for (std::size_t i = 1; i < chain.size(); ++i) {
+            if (deliver(tree, chain[i], intent) == IntentResult::Stop) {
+                break;
+            }
+        }
+        return true;
+    }
+
+    bool dispatch_down(const Intent& intent, const IntentTree& tree) noexcept {
+        std::vector<NodeHandle> queue{tree.scope_root(intent.scope)};
+        for (std::size_t i = 0; i < queue.size(); ++i) {
+            for (NodeHandle child : tree.children(queue[i])) {
+                queue.push_back(child);
+            }
+        }
+        for (NodeHandle h : queue) {
+            if (h == intent.origin) {
+                continue;  // origin 跳过自己，不需要处理者自己判
+            }
+            if (deliver(tree, h, intent) == IntentResult::Handled) {
+                break;
+            }
+        }
+        return true;
+    }
+
+    bool dispatch_broadcast(const Intent& intent, const IntentTree& tree) noexcept {
+        // z 序顶往下：最上层先处理，返回 Handled 后下面的收不到 → 只关最上面一层。
+        for (NodeHandle h : tree.overlays(intent.scope)) {
+            if (h == intent.origin) {
+                continue;
+            }
+            if (deliver(tree, h, intent) == IntentResult::Handled) {
+                break;
+            }
+        }
+        return true;
+    }
+};
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/invalidation.hpp =====
 // @concept C-02
 // invalidation.hpp —— 三段失效版本号（header-only）
@@ -57922,6 +58178,313 @@ using termchart::color::ThemePalette;
 
 void sparkline(canvas::Canvas& canvas, Rect rect, std::span<const double> values,
                const ThemePalette& theme) noexcept;
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/state_slot.hpp =====
+// @concept C-02 C-07
+// state_slot.hpp —— 状态所有权挂在槽上，组件只有一套逻辑（规格 1.20.2–1.20.8，header-only）
+//
+// 受控/非受控不是组件的两种模式，而是槽的一个字段：组件永远只调 propose/get，
+// 不知道自己是哪一种。External 的"待确认提议"是公开可观察的（a11y/golden/导出），
+// 不是偷偷藏的第二份真值。
+
+
+namespace termchart::widget {
+
+enum class Authority : std::uint8_t { Local, External };
+enum class PropState : std::uint8_t { None, Pending, Rejected };
+
+template <class T>
+struct StateSlot {
+    T value{};                 // 唯一真值：只有 owner（或 Local 的 propose）能写
+    Authority authority = Authority::Local;
+    std::uint32_t version = 0;      // value 每次落值 +1
+    std::uint32_t propose_seq = 0;  // propose 每次 +1，拒绝按序号对号
+    PropState prop = PropState::None;
+    T prop_value{};                 // prop != None 时有效
+
+    bool mounted = false;   // authority 只在挂载前可写
+    bool sealed = false;    // set_value 回写期间禁止重入 propose
+    std::uint32_t reentry_rejects = 0;  // debug 可观察的重入计数
+
+    using Writer = std::function<void(const T&)>;
+    Writer writer;  // External 槽的唯一 owner 回写口
+
+    void set_authority(Authority a) noexcept {
+        assert(!mounted && "Authority 运行期切换会让输入内容在某一帧突然清空");
+        if (!mounted) {
+            authority = a;
+        }
+    }
+    void mount() noexcept { mounted = true; }
+
+    [[nodiscard]] const T& get() const noexcept {
+        return prop == PropState::None ? value : prop_value;
+    }
+    [[nodiscard]] const T& committed() const noexcept { return value; }
+
+    // 不触发 debug 断言的探测版：供测试与 release 路径观察"重入被拒"。
+    [[nodiscard]] bool propose_checked(const T& v) noexcept {
+        if (sealed) {
+            ++reentry_rejects;
+            return false;
+        }
+        propose(v);
+        return true;
+    }
+
+    // 组件侧唯一入口：Local 同帧生效；External 记提议并同步回调 owner。
+    void propose(const T& v) {
+        if (sealed) {
+            ++reentry_rejects;
+            assert(false && "owner 回写期间 propose 是重入：请下一帧再发");
+            return;
+        }
+        if (authority == Authority::Local) {
+            value = v;
+            ++version;
+            prop = PropState::None;
+            return;
+        }
+        prop_value = v;
+        prop = PropState::Pending;
+        ++propose_seq;
+        if (writer) {
+            writer(prop_value);
+        }
+    }
+
+    // owner 回写：sealed 期间任何 propose 被拒。缺 seq 时视为强制提交（初始化用）。
+    void set_value(const T& v, std::uint32_t seq = 0) {
+        if (seq != 0 && seq != propose_seq) {
+            return;  // 旧回写不得覆盖新提议
+        }
+        sealed = true;
+        struct Unseal {
+            bool& flag;
+            ~Unseal() { flag = false; }
+        } unseal{sealed};
+        value = v;
+        ++version;
+        prop = PropState::None;
+        prop_value = T{};
+    }
+
+    // 拒绝：只有最新的一次 propose 可以被拒绝；画面继续显示 prop_value（不回弹）。
+    void reject(std::uint32_t seq) noexcept {
+        if (seq != propose_seq || prop == PropState::None) {
+            return;  // 乱序到达的旧拒绝必须忽略
+        }
+        prop = PropState::Rejected;
+        // value 不动；prop_value 保留给用户，组件据此显示错误态。
+    }
+    void reset() noexcept {
+        prop = PropState::None;
+        prop_value = T{};
+    }
+
+    // 虚拟化复用：清提议但不碰 version（它跟着节点走）。
+    void clear_for_reuse() noexcept {
+        prop = PropState::None;
+        prop_value = T{};
+    }
+
+    [[nodiscard]] bool pending_commit() const noexcept { return prop != PropState::None; }
+    [[nodiscard]] bool invalid() const noexcept { return prop == PropState::Rejected; }
+};
+
+// 派生态不许存槽：这里只提供计算，调用方每帧现算。
+template <class T>
+[[nodiscard]] constexpr bool computed_interactive(bool disabled, bool readonly,
+                                                  const StateSlot<T>&) noexcept {
+    return !disabled && !readonly;
+}
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/store.hpp =====
+// @concept C-02 C-07
+// store.hpp —— 路径寻址的状态仓库与三级作用域（规格 1.21.0–1.21.5，header-only）
+//
+// store 只存"是什么"（值 / 真值 / 订阅 / 失效），不存"请求做什么"。
+// 请求走 Intent，两者唯一联系是 StorePath。一个路径只有一个 owner（writer），
+// 读者任意多——多写者必然要仲裁，仲裁必然有一方"以为写成功"。
+
+
+
+namespace termchart::widget {
+
+// 三级作用域：CellSlot（组件私有，不进 store）/ Store（全局路径）/ Scope（路径前缀）。
+// StateSlot 本身就是 CellSlot 级；本类覆盖后两级。
+template <class T>
+class Store {
+public:
+    struct ChangeHook {
+        IntentKind kind = IntentKind::Invalidate;
+        IntentDirection direction = IntentDirection::Broadcast;
+        ScopeId scope = 0;
+        std::vector<StorePath> targets;
+    };
+
+    StateSlot<T>& slot(const StorePath& path, Authority authority = Authority::Local) {
+        auto it = entries_.find(path);
+        if (it == entries_.end()) {
+            Entry entry;
+            entry.slot.set_authority(authority);
+            entry.slot.mount();
+            it = entries_.emplace(path, std::move(entry)).first;
+        }
+        return it->second.slot;
+    }
+    [[nodiscard]] const StateSlot<T>* find(const StorePath& path) const noexcept {
+        const auto it = entries_.find(path);
+        return it == entries_.end() ? nullptr : &it->second.slot;
+    }
+
+    // 组件侧写入：Local 同帧生效，External 只提提议。钩子只在真值 version 变化时触发。
+    void propose(const StorePath& path, const T& value) {
+        StateSlot<T>& s = slot(path);
+        const std::uint32_t before = s.version;
+        const PropState prop_before = s.prop;
+        s.propose(value);
+        note_change(path, before, s, prop_before);
+    }
+
+    // owner 侧回写（唯一写者）；seq 用于拒绝路径对号。
+    void set_value(const StorePath& path, const T& value, std::uint32_t seq = 0) {
+        StateSlot<T>& s = slot(path);
+        const std::uint32_t before = s.version;
+        const PropState prop_before = s.prop;
+        s.set_value(value, seq);
+        if (s.version != before) {
+            note_change(path, before, s, prop_before);
+        }
+    }
+
+    void reject(const StorePath& path, std::uint32_t seq) {
+        StateSlot<T>& s = slot(path);
+        const PropState before = s.prop;
+        s.reject(seq);
+        if (s.prop != before) {
+            bump_content_version(path);  // prop 状态变化同样影响显示尺寸/错误态
+        }
+    }
+
+    [[nodiscard]] T get(const StorePath& path) const noexcept {
+        const StateSlot<T>* s = find(path);
+        return s ? s->get() : T{};
+    }
+    [[nodiscard]] T committed(const StorePath& path) const noexcept {
+        const StateSlot<T>* s = find(path);
+        return s ? s->committed() : T{};
+    }
+
+    // 槽变 → content_version++（治"文字变了宽度没变"）。
+    [[nodiscard]] std::uint32_t content_version(const StorePath& path) const noexcept {
+        const auto it = content_versions_.find(path);
+        return it == content_versions_.end() ? 0u : it->second;
+    }
+
+    // 订阅用于读：版本真的变化才通知，propose 未确认不触发。
+    void subscribe(const StorePath& path, std::function<void(const T&, std::uint32_t)> fn) {
+        (void)slot(path);
+        entries_[path].subs.push_back(std::move(fn));
+    }
+    // Scope 级订阅：前缀匹配，任意子路径变化都通知。
+    void subscribe_scope(const StorePath& prefix,
+                         std::function<void(const StorePath&, const T&, std::uint32_t)> fn) {
+        scope_subs_.push_back(ScopeSub{prefix, std::move(fn)});
+    }
+
+    // 声明式钩子必须写在 store 定义处，不许散落在组件里。
+    void on_change(const StorePath& path, ChangeHook hook) {
+        hooks_[path].push_back(std::move(hook));
+    }
+
+    // 复用池：清提议但不碰 version（S5.6，滚动 + 异步受控的串行 bug）。
+    void clear_proposals_for_reuse(const StorePath& path) noexcept {
+        if (StateSlot<T>* s = const_cast<StateSlot<T>*>(find(path))) {
+            const PropState before = s->prop;
+            s->clear_for_reuse();
+            if (before != PropState::None) {
+                bump_content_version(path);
+            }
+        }
+    }
+
+    // 帧末队列：钩子产出的 Intent 不同步发送，避免"改值 → 发 Intent → 又改值"重入。
+    [[nodiscard]] std::size_t pending_intents() const noexcept { return frame_queue_.size(); }
+    void flush_intents(IntentDispatcher& dispatcher, const IntentTree& tree) noexcept {
+        auto pending = std::move(frame_queue_);
+        frame_queue_.clear();
+        for (const Intent& intent : pending) {
+            (void)dispatcher.dispatch(intent, tree);
+        }
+    }
+    void clear_intents() noexcept { frame_queue_.clear(); }
+
+private:
+    struct Entry {
+        StateSlot<T> slot;
+        std::vector<std::function<void(const T&, std::uint32_t)>> subs;
+    };
+    struct ScopeSub {
+        StorePath prefix;
+        std::function<void(const StorePath&, const T&, std::uint32_t)> fn;
+    };
+
+    std::unordered_map<StorePath, Entry> entries_;
+    std::unordered_map<StorePath, std::uint32_t> content_versions_;
+    std::unordered_map<StorePath, std::vector<ChangeHook>> hooks_;
+    std::vector<ScopeSub> scope_subs_;
+    std::vector<Intent> frame_queue_;
+    std::uint32_t intent_seq_ = 0;
+
+    void bump_content_version(const StorePath& path) noexcept {
+        ++content_versions_[path];
+    }
+
+    void note_change(const StorePath& path, std::uint32_t version_before,
+                     const StateSlot<T>& slot, PropState prop_before) noexcept {
+        if (slot.version != version_before || slot.prop != prop_before) {
+            bump_content_version(path);
+        }
+        // 只有真值落值才触发钩子；未确认提议不触发（21.4）。
+        if (slot.version == version_before) {
+            return;
+        }
+        for (auto& sub : entries_[path].subs) {
+            sub(slot.value, slot.version);
+        }
+        for (const ScopeSub& sub : scope_subs_) {
+            if (path.rfind(sub.prefix, 0) == 0) {
+                sub.fn(path, slot.value, slot.version);
+            }
+        }
+        const auto hook_it = hooks_.find(path);
+        if (hook_it == hooks_.end()) {
+            return;
+        }
+        for (const ChangeHook& hook : hook_it->second) {
+            Intent intent;
+            intent.kind = hook.kind;
+            intent.direction = hook.direction;
+            intent.scope = hook.scope;
+            intent.origin = NodeHandle{};
+            intent.targets = hook.targets;
+            intent.seq = ++intent_seq_;
+            frame_queue_.push_back(std::move(intent));
+        }
+    }
+};
+
+// Bind 的声明入口：钩子写在 store 定义处，产出走帧末队列（1.21.5）。
+template <class T>
+inline void bind_on_change(Store<T>& store, const StorePath& path,
+                           typename Store<T>::ChangeHook hook) {
+    store.on_change(path, std::move(hook));
+}
 
 }  // namespace termchart::widget
 

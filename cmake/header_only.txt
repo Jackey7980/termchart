@@ -95,6 +95,9 @@ widget/style_sheet
 widget/theme
 widget/focus_visual.hpp
 widget/node_arena.hpp
+widget/state_slot.hpp
+widget/intent.hpp
+widget/store.hpp
 widget/containment.hpp
 widget/invalidation.hpp
 widget/role.hpp

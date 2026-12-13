@@ -99,6 +99,13 @@ if(Python3_Interpreter_FOUND)
         COMMENT "组件裸指针成员门禁"
         VERBATIM)
 
+    # 状态与通信纪律（规格 1.20.7 / 1.21.9）：组件不许知道 authority，Intent 必须可序列化。
+    add_custom_target(check_state_channel
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_state_channel.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "状态通道纪律门禁"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -125,9 +132,9 @@ if(Python3_Interpreter_FOUND)
         VERBATIM)
 
     add_custom_target(check_all
-        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 所有权")
+        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 所有权 + 状态通道")
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
-                     check_unit_literal check_concepts check_no_raw_pointer)
+                     check_unit_literal check_concepts check_no_raw_pointer check_state_channel)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────

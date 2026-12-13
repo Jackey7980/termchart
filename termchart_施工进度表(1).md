@@ -166,20 +166,29 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 ## S5 状态与通信
 
-- ☐ **S5.1** ★ StateSlot：value / authority / version / propose_seq / prop　｜前置：S3.1、S4.99｜依据：1.20.2
-- ☐ **S5.2** ★ get / committed 单点合成　｜前置：S5.1｜依据：1.20.3 / 1.20.3.5 / 1.20.4
-- ☐ **S5.3** 拒绝路径：prop=Rejected 不退字、标红保留　｜前置：S5.2｜依据：1.20.3.1
-- ☐ **S5.4** set_value 期间 sealed，禁重入 propose　｜前置：S5.3｜依据：1.20.3.2
-- ☐ **S5.5** ★ 槽变 → content_version++（治「文字变了宽度没变」）　｜前置：S5.2｜依据：1.20.3.3 / 1.20.5 / 1.20.6
-- ☐ **S5.6** 复用池清 prop（治滚动串行）　｜前置：S5.5｜依据：1.20.3.4 / 1.20.7 / 1.20.8
-- ☐ **S5.7** store + 路径订阅，三级作用域 CellSlot / Store / Scope　｜前置：S5.1｜依据：1.21.0
-- ☐ **S5.8** Intent 类型（不可变、可序列化、不改值）　｜前置：S5.7｜依据：1.21.2
-- ☐ **S5.9** Intent 注册表（内置 4 kind + Custom 编解码）　｜前置：S5.8｜依据：1.21.4
-- ☐ **S5.10** 传播复用 route 三段式 + overlay 树，按 z 序从顶往下　｜前置：S5.9｜依据：1.21.3
-- ☐ **S5.11** Bind：on_change 声明式产出，帧末队列　｜前置：S5.10｜依据：1.21.5
-- ☐ **S5.12** 深度上限 8 + origin 跳过自己　｜前置：S5.10｜依据：1.21.7 / 1.21.8 / 1.21.9
+- ☑ **S5.1** ★ StateSlot：value / authority / version / propose_seq / prop　｜前置：S3.1、S4.99｜依据：1.20.2
+- ☑ **S5.2** ★ get / committed 单点合成　｜前置：S5.1｜依据：1.20.3 / 1.20.3.5 / 1.20.4
+- ☑ **S5.3** 拒绝路径：prop=Rejected 不退字、标红保留　｜前置：S5.2｜依据：1.20.3.1
+- ☑ **S5.4** set_value 期间 sealed，禁重入 propose　｜前置：S5.3｜依据：1.20.3.2
+- ☑ **S5.5** ★ 槽变 → content_version++（治「文字变了宽度没变」）　｜前置：S5.2｜依据：1.20.3.3 / 1.20.5 / 1.20.6
+- ☑ **S5.6** 复用池清 prop（治滚动串行）　｜前置：S5.5｜依据：1.20.3.4 / 1.20.7 / 1.20.8
+- ☑ **S5.7** store + 路径订阅，三级作用域 CellSlot / Store / Scope　｜前置：S5.1｜依据：1.21.0
+- ☑ **S5.8** Intent 类型（不可变、可序列化、不改值）　｜前置：S5.7｜依据：1.21.2
+- ☑ **S5.9** Intent 注册表（内置 4 kind + Custom 编解码）　｜前置：S5.8｜依据：1.21.4
+- ☑ **S5.10** 传播复用 route 三段式 + overlay 树，按 z 序从顶往下　｜前置：S5.9｜依据：1.21.3
+- ☑ **S5.11** Bind：on_change 声明式产出，帧末队列　｜前置：S5.10｜依据：1.21.5
+- ☑ **S5.12** 深度上限 8 + origin 跳过自己　｜前置：S5.10｜依据：1.21.7 / 1.21.8 / 1.21.9
 
-> ☐ **S5.99**　**阶段闸门 S5 · 状态与通信**　｜前置：S5.1–S5.12
+> ☑ **S5.99**　**阶段闸门 S5 · 状态与通信**　｜前置：S5.1–S5.12
+> 出口证据（2026-12-14）：`ctest --preset ninja` 97/97；doctest 1869 例 / 457103 断言（新增
+> `widget/test_state_channel` 13 例 / 63 断言）；`check_all` 十项全绿（新增状态通道门禁，
+> 832 头独立编译），全库 `-Werror` 无新增警告。落地物：`widget/state_slot.hpp`（Local/External
+> 同组件一套逻辑、待确认提议公开可观察、拒绝按 propose_seq 对号不回弹、sealed 重入计数、
+> 复用清 prop 保 version）、`widget/store.hpp`（路径订阅 + Scope 前缀 + 槽变推进
+> content_version + on_change 帧末队列）、`widget/intent.hpp`（无 function/裸指针的可序列化
+> 数据、5 个编译期注册 kind + Custom codec、Up/Down/Broadcast 三段式、z 序顶往下、
+> 深度上限 8、origin 跳过自己）、`tools/check_state_channel.py`（20.1/21.1/21.3/21.5 四条
+> 纪律，接入 CI 与 `check_all`）。
 
 ## S6 结构描述与组件构成模型
 
