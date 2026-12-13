@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 798 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 801 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -58882,6 +58882,341 @@ inline void bind_on_change(Store<T>& store, const StorePath& path,
 }
 
 }  // namespace termchart::widget
+
+// ===== include/termchart/widget/style_registry.hpp =====
+// @concept C-06
+// style_registry.hpp —— 核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
+//
+// 核心表编译期固定、拼错即报错、可生成文档；扩展表 ext 运行期开放、查不到给默认值。
+// 本表同时是 `check_widget_contract.py --verify-style` 的唯一真源：NodeDesc.cls
+// 引用的样式锚点必须在这里登记，否则 dev 报错 / release 警告。
+
+
+namespace termchart::widget::style {
+
+// 核心 Palette 字段（编译期固定，跨端保证）。
+inline constexpr std::array<std::string_view, 11> kCoreColors{
+    "fg", "bg", "muted", "accent", "accent-fg", "danger", "warning",
+    "success", "info", "selection-bg", "focus-ring",
+};
+
+// 核心 Metrics 字段（改它必须重测布局）。
+inline constexpr std::array<std::string_view, 6> kCoreMetrics{
+    "font-size", "line-height", "pad-x", "pad-y", "border-width", "icon-size",
+};
+
+// 派生 token 是一等公民：显式设置优先于自动计算，resolve 末尾按 DAG 求值。
+inline constexpr std::array<std::string_view, 4> kDerivedTokens{
+    "on-accent", "hover-bg", "border-soft", "selection-alpha",
+};
+
+// 样式锚点（NodeDesc.cls 的合法取值）。
+inline constexpr std::array<std::string_view, 8> kStyleClasses{
+    "label", "button", "input", "list", "list-item", "menu", "overlay", "table",
+};
+
+[[nodiscard]] constexpr bool is_core_token(std::string_view name) noexcept {
+    for (std::string_view token : kCoreColors) if (token == name) return true;
+    for (std::string_view token : kCoreMetrics) if (token == name) return true;
+    for (std::string_view token : kDerivedTokens) if (token == name) return true;
+    return false;
+}
+
+[[nodiscard]] constexpr bool is_registered_class(std::string_view name) noexcept {
+    for (std::string_view cls : kStyleClasses) if (cls == name) return true;
+    return false;
+}
+
+}  // namespace termchart::widget::style
+
+// ===== include/termchart/widget/style/token.hpp =====
+// @concept C-06
+// token.hpp —— Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
+//
+// 名字编译期固定（字段名就是 token 名），值运行期绑定。Color 带 alpha：终端不能显示
+// 半透明，但在库内合成出最终 RGB，所以 alpha 是直映，不是"忽略"。
+
+
+
+namespace termchart::widget::style {
+
+struct Palette {
+    color::Rgba fg{200, 200, 200};
+    color::Rgba bg{16, 16, 16};
+    color::Rgba muted{110, 110, 110};
+    color::Rgba accent{80, 160, 255};
+    color::Rgba accent_fg{16, 16, 16};
+    color::Rgba danger{230, 80, 80};
+    color::Rgba warning{230, 180, 60};
+    color::Rgba success{80, 200, 120};
+    color::Rgba info{100, 180, 220};
+    color::Rgba selection_bg{60, 80, 110};
+    color::Rgba focus_ring{255, 255, 255};
+
+    [[nodiscard]] bool operator==(const Palette&) const noexcept = default;
+    [[nodiscard]] const color::Rgba& get(std::string_view name) const noexcept {
+        if (name == "fg") return fg;
+        if (name == "bg") return bg;
+        if (name == "muted") return muted;
+        if (name == "accent") return accent;
+        if (name == "accent-fg") return accent_fg;
+        if (name == "danger") return danger;
+        if (name == "warning") return warning;
+        if (name == "success") return success;
+        if (name == "info") return info;
+        if (name == "selection-bg") return selection_bg;
+        return focus_ring;
+    }
+};
+
+// 影响布局的度量与颜色分开：前者编译器就拦住"把颜色塞进 Metrics"。
+struct Metrics {
+    std::int32_t font_size = 12;
+    std::int32_t line_height = 1;
+    std::int32_t pad_x = 1;
+    std::int32_t pad_y = 1;
+    std::int32_t border_width = 0;
+    std::int32_t icon_size = 1;
+    [[nodiscard]] bool operator==(const Metrics&) const noexcept = default;
+};
+
+struct ExtValue {
+    using Value = std::variant<color::Rgba, std::int64_t, std::string_view>;
+    Value value = std::int64_t{0};
+    [[nodiscard]] bool operator==(const ExtValue&) const noexcept = default;
+};
+
+// 扩展表：键名随便写，查不到给默认值，类型不符也给默认值 + note，不抛不崩。
+class ExtMap {
+public:
+    void set(std::string_view key, ExtValue value) { values_[std::string(key)] = value; }
+    [[nodiscard]] std::optional<ExtValue> find(std::string_view key) const noexcept {
+        const auto it = values_.find(std::string(key));
+        return it == values_.end() ? std::nullopt : std::optional<ExtValue>(it->second);
+    }
+    template <class T>
+    [[nodiscard]] T get_or(std::string_view key, T fallback, bool& type_mismatch) const noexcept {
+        type_mismatch = false;
+        const auto found = find(key);
+        if (!found || !std::holds_alternative<T>(found->value)) {
+            type_mismatch = found.has_value();
+            return fallback;
+        }
+        return std::get<T>(found->value);
+    }
+    [[nodiscard]] std::size_t size() const noexcept { return values_.size(); }
+    [[nodiscard]] const std::unordered_map<std::string, ExtValue>& snapshot() const noexcept {
+        return values_;
+    }
+
+private:
+    std::unordered_map<std::string, ExtValue> values_;
+};
+
+// 三档落点：没有"可忽略"这一档——忽略之后语义还在不在才是判据。
+enum class FallbackTier : std::uint8_t {
+    Direct,              // 端直接支持该 token
+    Adapt,               // 端不支持但能换表达：终端用粗体 / 反显保住层级
+    StructuralFallback,  // 语义必须保留，换结构表达（baseline 两端不同构）
+};
+
+[[nodiscard]] constexpr FallbackTier fallback_tier(std::string_view token) noexcept {
+    // 字重在不支持字号的终端上用粗体，焦点环用反显——不是忽略。
+    if (token == "font-size" || token == "focus-ring" || token == "accent") {
+        return FallbackTier::Adapt;
+    }
+    if (token == "baseline") {
+        return FallbackTier::StructuralFallback;
+    }
+    return FallbackTier::Direct;
+}
+
+// density 是乘数，不是档位：终端不承诺三档视觉，只承诺间距按比例。
+enum class Density : std::uint8_t { Compact, Normal, Comfortable };
+[[nodiscard]] constexpr std::int32_t density_scale(Density d) noexcept {
+    switch (d) {
+        case Density::Compact: return 0;
+        case Density::Normal: return 1;
+        case Density::Comfortable: return 2;
+    }
+    return 1;
+}
+
+// alpha 合成的三条边界之一：库内压平用 color::blend（唯一真源），不新增第二套混合。
+[[nodiscard]] constexpr termchart::Rgb flatten(const color::Rgba& src, termchart::Rgb background) noexcept {
+    return color::blend(src, background);
+}
+
+// 相对亮度：对比度审计只用它，避免各处各算一套。
+[[nodiscard]] constexpr double luminance(termchart::Rgb c) noexcept {
+    const auto channel = [](std::uint8_t v) noexcept {
+        const double s = static_cast<double>(v) / 255.0;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) * ((s + 0.055) / 1.055);
+    };
+    return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+}
+[[nodiscard]] constexpr double contrast_ratio(termchart::Rgb a, termchart::Rgb b) noexcept {
+    const double l1 = luminance(a), l2 = luminance(b);
+    return (l1 > l2 ? l1 + 0.05 : l2 + 0.05) / (l1 > l2 ? l2 + 0.05 : l1 + 0.05);
+}
+
+}  // namespace termchart::widget::style
+
+// ===== include/termchart/widget/style/scope.hpp =====
+// @concept C-06 C-09
+// scope.hpp —— 词法作用域、闭包捕获、层叠与主题切换（规格 1.11.3 / 1.11.4 五个补丁 / 1.11.7，header-only）
+//
+// Scope 由树的位置决定，与调用顺序无关；portal 捕获 ThemeScope 句柄而非解析后的值，
+// 所以切主题后浮层跟着变。generation 帧开始捕获一次，整帧所有 resolve 用同一个值。
+
+
+
+namespace termchart::widget::style {
+
+// mask 位：C++ 结构体没有"未设置"，必须位图区分。字段上限 64。
+enum class TokenField : std::uint8_t {
+    Fg = 0, Bg, Muted, Accent, AccentFg, Danger, Warning, Success, Info,
+    SelectionBg, FocusRing, FontSize, LineHeight, IconSize, Count,
+};
+[[nodiscard]] constexpr std::uint64_t token_bit(TokenField f) noexcept {
+    return std::uint64_t{1} << static_cast<unsigned>(f);
+}
+
+struct ThemeScope {
+    termchart::NodeHandle id{};
+    termchart::NodeHandle parent{};
+    Palette delta_p;
+    Metrics delta_m;
+    ExtMap delta_ext;
+    std::uint64_t mask = 0;  // 哪些字段真被设置了
+};
+
+struct ResolvedTheme {
+    Palette p;
+    Metrics m;
+    ExtMap e;
+    // 派生 token：显式设置优先，这里算的是未显式设置的那些。
+    color::Rgba on_accent{};
+    color::Rgba hover_bg{};
+    color::Rgba border_soft{};
+    std::uint64_t generation = 0;
+    [[nodiscard]] bool operator==(const ResolvedTheme&) const noexcept = default;
+};
+
+// 就近覆盖：内层没定义就找最近的定义。布局属性不进 Scope（pad/border 只走 node.override）。
+[[nodiscard]] inline ResolvedTheme resolve(const ThemeScope* leaf, std::uint64_t generation,
+                                           const std::vector<ThemeScope>& all) noexcept {
+    std::vector<const ThemeScope*> chain;
+    for (const ThemeScope* cur = leaf; cur != nullptr;) {
+        chain.push_back(cur);
+        const ThemeScope* next = nullptr;
+        for (const ThemeScope& s : all) {
+            if (s.id == cur->parent) {
+                next = &s;
+                break;
+            }
+        }
+        cur = next;
+    }
+    ResolvedTheme out;
+    out.generation = generation;
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+        const ThemeScope& s = **it;
+        if (s.mask & token_bit(TokenField::Fg)) out.p.fg = s.delta_p.fg;
+        if (s.mask & token_bit(TokenField::Bg)) out.p.bg = s.delta_p.bg;
+        if (s.mask & token_bit(TokenField::Muted)) out.p.muted = s.delta_p.muted;
+        if (s.mask & token_bit(TokenField::Accent)) out.p.accent = s.delta_p.accent;
+        if (s.mask & token_bit(TokenField::AccentFg)) out.p.accent_fg = s.delta_p.accent_fg;
+        if (s.mask & token_bit(TokenField::FocusRing)) out.p.focus_ring = s.delta_p.focus_ring;
+        if (s.mask & token_bit(TokenField::FontSize)) out.m.font_size = s.delta_m.font_size;
+        if (s.mask & token_bit(TokenField::LineHeight)) out.m.line_height = s.delta_m.line_height;
+        if (s.mask & token_bit(TokenField::IconSize)) out.m.icon_size = s.delta_m.icon_size;
+        // #5 ext 类型不许改：由 ExtMap::get_or 兜默认值，这里只覆盖同类型键。
+        for (const auto& [key, value] : s.delta_ext.snapshot()) {
+            out.e.set(key, value);
+        }
+    }
+    // 补丁①派生 token 按 DAG 在 resolve 末尾求值，不存储。
+    const termchart::Rgb accent = flatten(out.p.accent, out.p.bg.to_rgb());
+    const termchart::Rgb on = flatten(out.p.accent_fg, accent);
+    out.on_accent = color::Rgba{on.r, on.g, on.b};
+    const termchart::Rgb hover = flatten(color::Rgba{out.p.accent.r, out.p.accent.g,
+                                                out.p.accent.b, 26}, out.p.bg.to_rgb());
+    out.hover_bg = color::Rgba{hover.r, hover.g, hover.b};
+    const termchart::Rgb soft = flatten(color::Rgba{out.p.bg.r, out.p.bg.g, out.p.bg.b, 128},
+                                   out.p.accent.to_rgb());
+    out.border_soft = color::Rgba{soft.r, soft.g, soft.b};
+    return out;
+}
+
+// 补丁②对比度审计：正文 ≥4.5、大字 ≥3.0、禁用态 ≥3.0。
+enum class AuditLevel : std::uint8_t { Body, Large, Disabled };
+[[nodiscard]] constexpr double required_contrast(AuditLevel level) noexcept {
+    return level == AuditLevel::Body ? 4.5 : 3.0;
+}
+[[nodiscard]] inline bool audit_pair(termchart::Rgb fg, termchart::Rgb bg, AuditLevel level) noexcept {
+    return contrast_ratio(fg, bg) >= required_contrast(level);
+}
+
+// 补丁③生命周期：Scope 放 ThemeArena，按 generation 批量回收，不逐个 delete。
+// 补丁④切换整帧原子：帧开始捕获 generation，下一帧整体生效。
+class ThemeArena {
+public:
+    termchart::NodeHandle create_scope(termchart::NodeHandle parent, ThemeScope delta) noexcept {
+        delta.id = termchart::NodeHandle{next_id_, static_cast<std::uint32_t>(generation_)};
+        ++next_id_;
+        delta.parent = parent;
+        scopes_.push_back(delta);
+        return delta.id;
+    }
+    [[nodiscard]] ResolvedTheme resolve_at(termchart::NodeHandle scope,
+                                           std::uint64_t frame_generation) const noexcept {
+        for (const ThemeScope& s : scopes_) {
+            if (s.id == scope) {
+                const ResolvedTheme value = style::resolve(&s, frame_generation, scopes_);
+                return value;
+            }
+        }
+        return ResolvedTheme{};
+    }
+    void next_generation() noexcept { ++generation_; }
+    [[nodiscard]] std::uint64_t generation() const noexcept { return generation_; }
+    void collect(std::uint64_t oldest_generation) noexcept {
+        // 按代批量回收：句柄带 generation，过期自然失效，不做逐个 delete。
+        std::erase_if(scopes_, [oldest_generation](const ThemeScope& s) {
+            return s.id.version < oldest_generation;
+        });
+    }
+    [[nodiscard]] std::size_t scope_count() const noexcept { return scopes_.size(); }
+
+private:
+    std::vector<ThemeScope> scopes_;
+    std::uint32_t next_id_ = 1;
+    std::uint64_t generation_ = 1;
+};
+
+// 层叠层序先于"特异性"：本库没有 !important 这个字段，层序是唯一的优先级来源。
+enum class CascadeLayer : std::uint8_t { Theme = 0, Scope = 1, Node = 2, State = 3 };
+[[nodiscard]] constexpr std::uint8_t layer_rank(CascadeLayer layer) noexcept {
+    return static_cast<std::uint8_t>(layer);
+}
+
+// container query：组件问自己的 inline 尺寸，不问视口。
+struct ContainerQuery {
+    std::string_view name;
+    std::int32_t min_inline = 0;
+    std::int32_t max_inline = INT32_MAX;
+};
+[[nodiscard]] constexpr bool matches(const ContainerQuery& q, std::string_view own_name,
+                                     std::int32_t own_inline_cells) noexcept {
+    return q.name == own_name && own_inline_cells >= q.min_inline &&
+           own_inline_cells <= q.max_inline;
+}
+
+// 三条切换路径，代价不同，别混：全局切 generation / 子树改 Scope delta / 单点 node.override。
+enum class ThemeSwitchPath : std::uint8_t { GlobalGeneration, ScopeDelta, NodeOverride };
+
+}  // namespace termchart::widget::style
 
 // ===== include/termchart/widget/theme_dark.hpp =====
 // theme_dark.hpp —— 深色主题（转发到 color/，既有 include 路径继续可用）

@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **798 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **801 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -36,7 +36,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | scene | ? | 6 |
 | term | ? | 15 |
 | text_shaping | ? | 10 |
-| widget | ? | 41 |
+| widget | ? | 44 |
 | core | L0 | 17 |
 | math | L1 | 161 |
 | util | L1 | 18 |
@@ -6721,6 +6721,49 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > store 只存"是什么"（值 / 真值 / 订阅 / 失效），不存"请求做什么"。
 > 请求走 Intent，两者唯一联系是 StorePath。一个路径只有一个 owner（writer），
 > 读者任意多——多写者必然要仲裁，仲裁必然有一方"以为写成功"。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/style/scope.hpp`
+
+> @concept C-06 C-09
+> scope.hpp —— 词法作用域、闭包捕获、层叠与主题切换（规格 1.11.3 / 1.11.4 五个补丁 / 1.11.7，header-only）
+>
+> Scope 由树的位置决定，与调用顺序无关；portal 捕获 ThemeScope 句柄而非解析后的值，
+> 所以切主题后浮层跟着变。generation 帧开始捕获一次，整帧所有 resolve 用同一个值。
+
+- `enum class TokenField : std::uint8_t`
+- `struct ThemeScope`
+- `struct ResolvedTheme`
+- `enum class AuditLevel : std::uint8_t`
+- `class ThemeArena`
+- `enum class CascadeLayer : std::uint8_t`
+- `struct ContainerQuery`
+- `enum class ThemeSwitchPath : std::uint8_t`
+
+### `widget/style/token.hpp`
+
+> @concept C-06
+> token.hpp —— Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
+>
+> 名字编译期固定（字段名就是 token 名），值运行期绑定。Color 带 alpha：终端不能显示
+> 半透明，但在库内合成出最终 RGB，所以 alpha 是直映，不是"忽略"。
+
+- `struct Palette`
+- `struct Metrics`
+- `struct ExtValue`
+- `class ExtMap`
+- `enum class FallbackTier : std::uint8_t`
+- `enum class Density : std::uint8_t`
+
+### `widget/style_registry.hpp`
+
+> @concept C-06
+> style_registry.hpp —— 核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
+>
+> 核心表编译期固定、拼错即报错、可生成文档；扩展表 ext 运行期开放、查不到给默认值。
+> 本表同时是 `check_widget_contract.py --verify-style` 的唯一真源：NodeDesc.cls
+> 引用的样式锚点必须在这里登记，否则 dev 报错 / release 警告。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
