@@ -9,7 +9,7 @@
 
 namespace termchart::protocol {
 
-std::string Iterm2Inline::encode(const termchart::media::image::Bitmap& bitmap,
+std::string Iterm2Inline::encode(const termchart::core::Bitmap& bitmap,
                                  const ProtocolOptions& opts) const {
     (void)opts;  // iTerm2 的 width/height 直接用像素尺寸，不需要按格换算
     if (bitmap.empty()) {
