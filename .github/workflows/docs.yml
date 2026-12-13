@@ -39,12 +39,24 @@ jobs:
           cmake --preset wasm
           cmake --build build/wasm --target termchart -j 2 -- -k 0
           test -s build/wasm/libtermchart.a
+      - name: 安装 Doxygen（与本地同一版本，保证输出一致）
+        run: |
+          curl -fsSL -o /tmp/doxygen.tar.gz \
+            https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0.linux.bin.tar.gz
+          tar -xzf /tmp/doxygen.tar.gz -C /tmp
+          echo "/tmp/doxygen-1.18.0/bin" >> "$GITHUB_PATH"
+      - name: 生成头文件 API 参考（零告警门禁）
+        run: |
+          mkdir -p build/doxygen
+          doxygen --version
+          doxygen Doxyfile
+          test ! -s build/doxygen/warnings.log
       - name: 重生成模块图与 API 文档
         run: |
           python tools/gen_module_graph.py
           python tools/gen_api_docs.py
-      - name: 渲染静态站点（含内部链接校验）
-        run: python tools/gen_docs_site.py --check --require-sdk
+      - name: 渲染静态站点（含内部链接校验，附带 Doxygen API 到 /api/）
+        run: python tools/gen_docs_site.py --check --require-sdk --doxygen build/doxygen/html
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v3
         with:

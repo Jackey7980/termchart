@@ -173,6 +173,7 @@ Run any of them right after building:
 - [Exporting to files](docs/guide/exporting.md)
 - [Full documentation site](https://jackey7980.github.io/termchart/)
 - [API reference](https://jackey7980.github.io/termchart/reference/api.html)
+- [Header API reference (Doxygen)](https://jackey7980.github.io/termchart/api/index.html)
 
 ## License
 
