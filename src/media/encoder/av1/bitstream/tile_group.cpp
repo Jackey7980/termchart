@@ -62,6 +62,9 @@ struct CoefficientEncoder {
         return static_cast<std::size_t>((y + 2) * 12 + (x + 2));
     }
     std::uint8_t level(int x, int y) const { return levels[at(x, y)]; }
+    // 上下文求和用：uint8_t 相加先提升成 int，赋给 unsigned 就是 -Wsign-conversion
+    // 的合法抱怨，这里显式提一次型。
+    unsigned level_u(int x, int y) const { return static_cast<unsigned>(level(x, y)); }
     void set_level(int rc, int magnitude) {
         levels[at(rc >> 3, rc & 7)] = pack_level(magnitude);
     }
@@ -77,9 +80,9 @@ struct CoefficientEncoder {
         // 归一为 offset + (mag > 512 ? 4 : (mag + 64) >> 7)；DC 固定 ctx 0。
         if (rc == 0) return 0u;
         const int x = rc >> 3, y = rc & 7;
-        const unsigned mag = level(x, y + 1) + level(x + 1, y) +
-                             level(x + 1, y + 1) + level(x, y + 2) +
-                             level(x + 2, y);
+        const unsigned mag = level_u(x, y + 1) + level_u(x + 1, y) +
+                             level_u(x + 1, y + 1) + level_u(x, y + 2) +
+                             level_u(x + 2, y);
         const unsigned ctx = mag > 512 ? 4u : ((mag + 64) >> 7);
         return kLoCtxOffsetSquare[std::min(y, 4)][std::min(x, 4)] + ctx;
     }
@@ -89,7 +92,7 @@ struct CoefficientEncoder {
         // 高位 token 上下文取三个邻居的字节和，再整体取低 6 位（dav1d 是
         // `mag = L1+L2+L3; mag &= 63`，不是逐项先 &63 再求和）。
         const unsigned mag =
-            (level(x + 1, y) + level(x, y + 1) + level(x + 1, y + 1)) & 63u;
+            (level_u(x + 1, y) + level_u(x, y + 1) + level_u(x + 1, y + 1)) & 63u;
         const unsigned ctx = mag > 12 ? 6u : ((mag + 1) >> 1);
         if (rc == 0) return ctx;
         return ctx + (((x | y) < 2) ? 7u : 14u);
@@ -130,7 +133,7 @@ struct CoefficientEncoder {
                rc, token + 1, enc.range(),
                enc.cdf_shadow(coef.eob_base_tok[ctx], 3)[0],
                enc.cdf_shadow(coef.eob_base_tok[ctx], 3)[2],
-               (const void*)coef.eob_base_tok[ctx]);
+               static_cast<const void*>(coef.eob_base_tok[ctx]));
         if (token == 2) {
             write_high(eob_high_ctx(rc), magnitude);
             set_level(rc, magnitude);

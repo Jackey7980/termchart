@@ -176,7 +176,7 @@ void av1_cdef_plane_blocks(std::uint8_t* plane, int stride, int w, int h,
                            const std::uint8_t* coded, const std::uint8_t* set_idx) {
     if (sets == nullptr || n_sets <= 0 || w < 8 || h < 8) return;
     // 滤波必须读「滤波前」的整面数据（同块内邻点也必须来自快照）。
-    std::vector<std::uint8_t> src(static_cast<std::size_t>(w) * h);
+    std::vector<std::uint8_t> src(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
     for (int y = 0; y < h; ++y)
         std::memcpy(src.data() + y * w, plane + y * stride, static_cast<std::size_t>(w));
 
