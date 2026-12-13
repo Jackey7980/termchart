@@ -20,6 +20,7 @@ add_executable(termchart_tests
     unit/core/test_buffer.cpp
     unit/core/test_sub_rect.cpp
     unit/core/test_node_handle.cpp
+    unit/core/test_unit.cpp
 
     # ── math ──
     unit/math/test_math.cpp
@@ -111,6 +112,7 @@ add_executable(termchart_tests
     unit/text_shaping/test_script_analyzer.cpp
     unit/text_shaping/test_shaping.cpp
     unit/text_shaping/test_shape_pipeline.cpp
+    unit/text_shaping/test_cluster_width.cpp
 
     # ── image ──
     unit/image/test_field.cpp
@@ -175,6 +177,7 @@ add_executable(termchart_tests
     unit/layout/test_layout_axis.cpp
     unit/layout/test_layout_extras.cpp
     unit/layout/test_reference.cpp
+    unit/layout/test_metrics.cpp
 
     # ── chart ──
     unit/chart/test_chart_registry.cpp
@@ -216,6 +219,7 @@ add_executable(termchart_tests
 
     # ── term ──
     unit/term/test_term_sequences.cpp
+    unit/term/test_capability_probe.cpp
 
     # ── interaction ──
     unit/interaction/test_interaction_input.cpp

@@ -73,6 +73,14 @@ if(Python3_Interpreter_FOUND)
         COMMENT "termchart-cli 回归（doctor/init/add/vendor）"
         VERBATIM)
 
+    # 单位字面量棘轮（规格 6.30）：布局/控件/图表层不许新增"裸数字当几何"。
+    # 基线在 tools/unit_literal_baseline.txt，只许变小。
+    add_custom_target(check_unit_literal
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_unit_literal.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "单位字面量门禁（新增裸数字几何即失败）"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -99,8 +107,9 @@ if(Python3_Interpreter_FOUND)
         VERBATIM)
 
     add_custom_target(check_all
-        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含")
-    add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli)
+        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量")
+    add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
+                     check_unit_literal)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────

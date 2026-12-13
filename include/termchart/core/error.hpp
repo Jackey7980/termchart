@@ -23,6 +23,10 @@ enum class ErrorCode : std::int32_t {
     Unsupported = 102,
     NotImplemented = 103,
     NotInitialized = 104,
+    // 当前环境/配置缺少某项能力（不是数据错误，也不是没实现）。
+    // 例：Metrics::cell_px_* == 0 时 px → 格 无法换算（规格 1.5.3），
+    // 或终端探测不到某项能力（规格 6.29）。调用方应降级而不是当失败处理。
+    CapabilityMissing = 105,
 
     // 解析 / 编码
     MalformedUtf8 = 200,
@@ -54,6 +58,7 @@ constexpr std::string_view category_of(ErrorCode code) noexcept {
             return "logic";
         case ErrorCode::Unsupported:
         case ErrorCode::NotImplemented:
+        case ErrorCode::CapabilityMissing:
             return "domain";
         case ErrorCode::MalformedUtf8:
         case ErrorCode::ParseError:

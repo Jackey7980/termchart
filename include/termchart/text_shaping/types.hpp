@@ -114,14 +114,38 @@ struct ShapeInput {
 inline constexpr std::uint32_t kFeatureKerning = 1u << 0;
 inline constexpr std::uint32_t kFeatureLigatures = 1u << 1;
 
-// 整形输出。glyphs 由传入的 memory_resource 分配。
+// 簇属性位（1.5.6）。
+inline constexpr std::uint8_t kClusterCanBreak = 1u << 0;  // 该簇之后是候选断点
+inline constexpr std::uint8_t kClusterWide = 1u << 1;      // 占 2 格
+inline constexpr std::uint8_t kClusterEmoji = 1u << 2;     // 含 emoji 序列（ZWJ/VS16/肤色/旗标）
+
+// 一个字形簇的**终端**度量：格宽是权威，advance_x 只是字体侧参考。
+//
+// 为什么格宽必须在这里算、而不是让下游按 advance_x 反推：
+// 终端的"格"与字体的 advance 不是线性关系（emoji 序列、CJK 宽字、缺字回退都
+// 会破坏它），唯一可信来源是规格 1.5.7 的规则表 + 运行期探测（1.5.8）。
+struct ClusterInfo {
+    std::uint32_t first_glyph = 0;  // 首字形在 glyphs 中的下标
+    std::uint32_t glyph_count = 0;  // 该簇占用多少个字形
+    std::uint32_t codepoint = 0;    // 簇首码点在输入 run 中的下标（逻辑顺序）
+    std::int32_t advance_x = 0;     // 簇内字形 advance_x 之和（UPEM）
+    std::uint8_t cell_width = 0;    // 终端格宽：0 / 1 / 2（探测后可能更大）
+    std::uint8_t flags = 0;         // kCluster*
+};
+
+// 整形输出。glyphs / clusters 由传入的 memory_resource 分配。
+//
+// `clusters` 恒按**逻辑顺序**排列（与输入文本同序），而 `first_glyph` 指向
+// `glyphs` 里的实际位置——RTL run 的 glyphs 是视觉顺序，所以 RTL 时
+// first_glyph 是递减的。需要视觉顺序请按 glyphs 遍历。
 struct ShapeOutput {
     std::pmr::vector<GlyphInfo> glyphs;
+    std::pmr::vector<ClusterInfo> clusters;
     Direction direction = Direction::LeftToRight;
     bool missing_glyphs = false;
 
     explicit ShapeOutput(std::pmr::memory_resource* resource = std::pmr::get_default_resource())
-        : glyphs(resource) {}
+        : glyphs(resource), clusters(resource) {}
 };
 
 }  // namespace termchart::text_shaping

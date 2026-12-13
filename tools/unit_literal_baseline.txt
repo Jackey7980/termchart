@@ -1,0 +1,3 @@
+# check_unit_literal 基线：每个文件当前残留的裸数字几何处数。
+# 只许变小；清理完一处就重跑 --update 把它降下来。
+src/chart/geo/geo_map.cpp 1

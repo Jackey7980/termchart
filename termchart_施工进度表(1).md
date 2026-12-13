@@ -81,17 +81,27 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 ## S1 单位与度量
 
-- ☐ **S1.1** ★ core/unit.hpp：三精度档 + 进制 2 换档　｜前置：S0.1、S0.99｜依据：1.5.2
-- ☐ **S1.2** ★ 单位字面量后缀（1_cell / 8_px / 1_em）　｜前置：S1.1｜依据：1.5.3 / 1.14.5
-- ☐ **S1.3** ★ 跨单位算术运算符不可见（1_cell + 8_px 必须编译失败）　｜前置：S1.2｜依据：1.5.3 / 6.30
-- ☐ **S1.4** ★ len_cast 显式换档 + is_exact / fits / fits_all　｜前置：S1.1｜依据：1.5.2
-- ☐ **S1.5** ★ Metrics 承载度量数值（8×16 不再散落字面量）　｜前置：S1.4｜依据：1.5.1
-- ☐ **S1.6** ★ text_shaping 补两个字段（当前缺口）　｜前置：S1.1｜依据：1.5.6
-- ☐ **S1.7** ★ 簇宽度真值：wcwidth + 多码点单簇按簇算　｜前置：S1.6｜依据：1.5.5 / 1.5.7
-- ☐ **S1.8** capability_probe：side-probe 实测优先于规范表　｜前置：S1.7｜依据：1.5.4
-- ☐ **S1.9** check_unit_literal 门禁接入 CI　｜前置：S1.5｜依据：6.30
+- ☑ **S1.1** ★ core/unit.hpp：三精度档 + 进制 2 换档　｜前置：S0.1、S0.99｜依据：1.5.2
+- ☑ **S1.2** ★ 单位字面量后缀（1_cell / 8_px / 1_em）　｜前置：S1.1｜依据：1.5.3 / 1.14.5
+- ☑ **S1.3** ★ 跨单位算术运算符不可见（1_cell + 8_px 必须编译失败）　｜前置：S1.2｜依据：1.5.3 / 6.30
+- ☑ **S1.4** ★ len_cast 显式换档 + is_exact / fits / fits_all　｜前置：S1.1｜依据：1.5.2
+- ☑ **S1.5** ★ Metrics 承载度量数值（8×16 不再散落字面量）　｜前置：S1.4｜依据：1.5.1
+- ☑ **S1.6** ★ text_shaping 补两个字段（当前缺口）　｜前置：S1.1｜依据：1.5.6
+- ☑ **S1.7** ★ 簇宽度真值：wcwidth + 多码点单簇按簇算　｜前置：S1.6｜依据：1.5.5 / 1.5.7
+- ☑ **S1.8** capability_probe：side-probe 实测优先于规范表　｜前置：S1.7｜依据：1.5.4
+- ☑ **S1.9** check_unit_literal 门禁接入 CI　｜前置：S1.5｜依据：6.30
 
-> ☐ **S1.99**　**阶段闸门 S1 · 单位与度量**　｜前置：S1.1–S1.9
+> ☑ **S1.99**　**阶段闸门 S1 · 单位与度量**　｜前置：S1.1–S1.9
+> 出口证据（2026-12-13）：`ctest --preset ninja` 97/97；doctest 1837 例 / 455724 断言（S1 新增
+> `core/unit`、`layout/metrics`、`text_shaping/cluster_width`、`term/capability_probe` 共 4 文件）；
+> `check_all` 六项全绿（分层 / 自洽 / 生成物 / 808 头独立编译 / CLI / 单位字面量），全库 `-Werror` 无新增警告。
+> 落地物：`core/unit.hpp`（三档 + 三族 + `len_cast`/`fits` + 字面量后缀，跨族无运算符）、
+> `layout/metrics.hpp`（`cell_px_*=0` 报 `CapabilityMissing` 而非猜 8×16）、
+> `text_shaping/cluster_width.hpp`（1.5.7 七条规则，缺字 1 格、ZWJ 家族 2 格、probe 覆盖优先）、
+> `text_shaping/types.hpp` 的 `ClusterInfo` + `ShapeOutput::clusters`（含 RTL 的 `first_glyph` 重映射）、
+> `term/capability_probe.hpp` + 三平台 IO（`probe_sequences` / CPS 解析 / 列差 / 实测缓存）、
+> `tools/check_unit_literal.py` + 基线（棘轮门禁，只许变少）、`core::ErrorCode::CapabilityMissing`。
+> 顺带修好 S0 遗留：CAPI 生成器对 `NodeHandle` 参数与 `handle()` 名字冲突的映射（重新生成四语言绑定）。
 
 ## S2 概念治理
 

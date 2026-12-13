@@ -16,6 +16,8 @@ const char* to_string(ErrorCode code) noexcept {
             return "NotImplemented";
         case ErrorCode::NotInitialized:
             return "NotInitialized";
+        case ErrorCode::CapabilityMissing:
+            return "CapabilityMissing";
         case ErrorCode::MalformedUtf8:
             return "MalformedUtf8";
         case ErrorCode::ParseError:
@@ -44,6 +46,8 @@ const char* describe(ErrorCode code) noexcept {
             return "operation is not implemented yet";
         case ErrorCode::NotInitialized:
             return "subsystem is not initialized (call quick::init_core first)";
+        case ErrorCode::CapabilityMissing:
+            return "current environment lacks a capability this operation needs";
         case ErrorCode::MalformedUtf8:
             return "input contains a malformed UTF-8 sequence";
         case ErrorCode::ParseError:

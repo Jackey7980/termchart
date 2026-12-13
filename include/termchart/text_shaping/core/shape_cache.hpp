@@ -24,9 +24,12 @@
 
 namespace termchart::text_shaping {
 
-// 缓存值：字形序列 + 方向 + 缺字标记。
+// 缓存值：字形序列 + 簇度量 + 方向 + 缺字标记。
+// 簇度量必须一起缓存：它由"字形是否缺字"决定（规则 6），只缓存字形不缓存簇，
+// 命中时就得重新算一遍宽度，等于把缓存的意义抹掉一半。
 struct CachedShape {
     std::vector<GlyphInfo> glyphs;
+    std::vector<ClusterInfo> clusters;
     Direction direction = Direction::LeftToRight;
     bool missing_glyphs = false;
 };

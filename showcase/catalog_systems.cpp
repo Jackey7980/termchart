@@ -239,10 +239,10 @@ void register_systems_impl(std::vector<Demo>& d) {
     });
     sys("交互", "焦点链", "FocusChain", [](CellBuffer& o) {
         tc::interaction::FocusChain f;
-        const std::vector<std::uint32_t> order{1, 2, 3};
-        f.set(1);
+        const std::vector<tc::NodeHandle> order{{1, 1}, {2, 1}, {3, 1}};
+        f.set(tc::NodeHandle{1, 1});
         f.next(order);
-        put_lines(o, {"current=" + std::to_string(f.current())});
+        put_lines(o, {"current=" + std::to_string(f.current().index)});
     });
     sys("交互", "视口缩放", "Viewport", [](CellBuffer& o) {
         tc::interaction::Viewport vp(tc::interaction::ViewportOptions{tc::Rect{0, 0, 100, 100}, 1e-9, false});
