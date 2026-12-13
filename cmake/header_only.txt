@@ -100,6 +100,9 @@ widget/node_desc.hpp
 widget/element.hpp
 widget/intent.hpp
 widget/store.hpp
+widget/style_registry.hpp
+widget/style/token.hpp
+widget/style/scope.hpp
 widget/containment.hpp
 widget/invalidation.hpp
 widget/role.hpp

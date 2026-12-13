@@ -294,6 +294,7 @@ add_executable(termchart_tests
     unit/widget/test_node_arena.cpp
     unit/widget/test_state_channel.cpp
     unit/widget/test_node_desc.cpp
+    unit/widget/test_style.cpp
 
     # ── plugin / app ──
     unit/plugin/test_plugin.cpp
