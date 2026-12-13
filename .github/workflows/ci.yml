@@ -32,6 +32,11 @@ jobs:
         run: python tools/check_header_only.py
       - name: 单位字面量（新增裸数字几何即失败）
         run: python tools/check_unit_literal.py
+      - name: 概念版本与 golden 指纹（只读，禁止在 CI relock）
+        run: |
+          python tools/gen_golden_meta.py --check
+          python tools/golden_relock.py --check
+          python tools/tests/test_golden_relock.py
       - name: 生成物与生成器一致
         run: |
           python tools/gen_unicode_tables.py --check

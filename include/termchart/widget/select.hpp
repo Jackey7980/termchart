@@ -1,3 +1,4 @@
+// @concept C-01 C-04 C-12
 // select.hpp —— 无状态即时单选框（标签 + 折叠值 + 弹出列表）
 //
 // 刻意不新造弹出列表：折叠/展开、导航、提交全部复用 controls.hpp 的 dropdown，

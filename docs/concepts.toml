@@ -1,0 +1,105 @@
+# docs/concepts.toml —— 跨组件共享概念的**唯一事实来源**（规格 1.6.2 / 1.6.3）
+#
+# 只收跨组件共享的概念；组件私有状态不进清单。每条一行 id + 版本 + 值集 + breaks。
+# 只有 `breaks = true` 才要求 docs/migrations/<id>_v<ver>.md；语义加宽（false）
+# 走 tools/golden_relock 批量重锁，不写迁移说明。
+#
+# 能编译报的变化（类型/值集变）不进这里——交给编译器，提交成本 0。
+# 这里记的是编译器看不到的语义版本：golden 指纹与 @concept 代码标记都引用这些版本号。
+# 改版本必须同步跑 golden_relock（本机写操作），CI 只跑 --check 只读校验。
+
+[C-01]
+name      = "selected"
+version   = 1
+semantics = "当前选中项集合；单选/多选的差异由值集表达，组件只消费集合"
+values    = ["none", "one", "many"]
+breaks    = false
+since     = "v3.3"
+
+[C-02]
+name      = "dirty"
+version   = 1
+semantics = "内容或元数据已修改，需要保存提示"
+values    = ["clean", "content", "meta", "both"]
+breaks    = false
+since     = "v3.3"
+
+[C-03]
+name      = "focus"
+version   = 1
+semantics = "结构焦点状态（self/within）与视觉焦点档位（visible/programmatic）正交"
+values    = ["none", "self", "within"]
+breaks    = false
+since     = "v3.3"
+
+[C-04]
+name      = "disabled"
+version   = 1
+semantics = "不可交互；与不可见正交，禁用态仍参与命中与无障碍树"
+values    = ["false", "true"]
+breaks    = false
+since     = "v3.3"
+
+[C-05]
+name      = "expanded"
+version   = 1
+semantics = "可折叠容器的展开态；叶节点恒为 false"
+values    = ["collapsed", "expanded", "partial"]
+breaks    = false
+since     = "v3.3"
+
+[C-06]
+name      = "theme-token"
+version   = 1
+semantics = "语义色/字体 token；渲染前压平成 core::Rgb，不把高阶语义塞进底层"
+values    = ["fg", "bg", "accent", "border", "muted"]
+breaks    = false
+since     = "v3.3"
+
+[C-07]
+name      = "command"
+version   = 1
+semantics = "用户动作的稳定标识；命令与快捷键映射分离"
+values    = ["activate", "cancel", "move", "resize", "custom"]
+breaks    = false
+since     = "v3.3"
+
+[C-08]
+name      = "capability"
+version   = 1
+semantics = "环境能力位；缺失时显式报 CapabilityMissing，不静默降级"
+values    = ["color", "sixel", "kitty", "iterm2", "mouse", "cpr"]
+breaks    = false
+since     = "v3.3"
+
+[C-09]
+name      = "unit"
+version   = 1
+semantics = "长度单位族与 1/64 定点精度；跨族换算只能走 Metrics"
+values    = ["cell", "px", "em", "pt", "mm"]
+breaks    = false
+since     = "v3.3"
+
+[C-10]
+name      = "cluster-index"
+version   = 1
+semantics = "字形簇下标；逻辑顺序恒按输入文本，RTL 只影响 first_glyph"
+values    = ["glyph", "codepoint", "cluster"]
+breaks    = false
+since     = "v3.3"
+
+[C-11]
+name      = "content"
+version   = 1
+semantics = "框里装的内容描述（六种原语之一）；框本身不含渲染细节"
+values    = ["text", "image", "scene", "chart", "graph", "table"]
+breaks    = false
+since     = "v3.3"
+
+[C-12]
+name      = "semantics"
+version   = 1
+semantics = "无障碍语义角色与标签来源；与视觉表现正交"
+values    = ["button", "checkbox", "listbox", "tab", "tree", "generic"]
+breaks    = false
+since     = "v3.3"

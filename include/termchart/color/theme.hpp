@@ -1,3 +1,4 @@
+// @concept C-06
 // theme.hpp —— 主题聚合 + 按名取用（header-only）
 //
 // Theme 把名字与 ThemePalette 绑在一起，theme_by_name() 提供按名取用的薄入口

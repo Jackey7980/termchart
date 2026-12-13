@@ -1,3 +1,4 @@
+// @concept C-03 C-04 C-09 C-12
 // widget.hpp —— widget 模块主头：保留式控件基类 + 主题色板值类型
 //
 // 模块定位（结构.md 二十二，层号 L18 见 TermchartModules.cmake）：

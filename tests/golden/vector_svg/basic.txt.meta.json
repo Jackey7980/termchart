@@ -1,0 +1,19 @@
+{
+  "concepts": {
+    "C-09": 1,
+    "C-11": 1,
+    "C-12": 1
+  },
+  "case": {
+    "fixture": "vector_svg/basic",
+    "input": "tests/golden/test_golden_exports.cpp",
+    "size": [
+      40,
+      12
+    ],
+    "capabilities": {
+      "color": "truecolor",
+      "vector": "svg"
+    }
+  }
+}

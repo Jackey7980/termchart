@@ -1,3 +1,4 @@
+// @concept C-11 C-10
 // grapheme.hpp —— 组合序列（grapheme cluster）的**数据结构**
 //
 // 分层约定（见 ROADMAP 阶段 1"一旦定错后续全错"）：

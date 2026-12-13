@@ -4690,6 +4690,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/metrics.hpp`
 
+> @concept C-09 C-08
 > metrics.hpp —— 度量表与跨单位族换算（规格 1.5.1 / 1.5.3）
 >
 > 这一层存在的唯一理由：**单位层零常数**。
@@ -5624,6 +5625,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `scene/command.hpp`
 
+> @concept C-07
 > command.hpp —— Scene 的指令集（header-only）
 >
 > Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI
@@ -5798,6 +5800,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `term/caps.hpp`
 
+> @concept C-08
 > caps.hpp —— 终端能力探测
 >
 > 优先级规则见 docs/reference/terminal_capabilities.md：
@@ -6120,6 +6123,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `text_shaping/types.hpp`
 
+> @concept C-10 C-11
 > types.hpp —— L08 字符整形的公共数据类型
 >
 > 设计要点（与"照抄文档"的区别）：
@@ -6163,6 +6167,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/container.hpp`
 
+> @concept C-05 C-03
 > container.hpp —— 容器基类：控件树中枢（保留模式几何 + 命中测试）
 >
 > 与 widget.hpp 的设计一致：Widget 只管身份/几何/命中测试，绘制走 immediate_widget
@@ -6240,6 +6245,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/focus_visual.hpp`
 
+> @concept C-03
 > focus_visual.hpp —— 焦点态与焦点视觉（header-only）
 >
 > 为什么是两组三态而不是两个 bool：
@@ -6287,6 +6293,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/invalidation.hpp`
 
+> @concept C-02
 > invalidation.hpp —— 三段失效版本号（header-only）
 >
 > 为什么不是"一个 dirty bool"：三种失效的触发代价与传播范围完全不同。
@@ -6365,6 +6372,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/role.hpp`
 
+> @concept C-12
 > role.hpp —— 无障碍角色与标签来源（header-only）
 >
 > Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
@@ -6406,6 +6414,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/select.hpp`
 
+> @concept C-01 C-04 C-12
 > select.hpp —— 无状态即时单选框（标签 + 折叠值 + 弹出列表）
 >
 > 刻意不新造弹出列表：折叠/展开、导航、提交全部复用 controls.hpp 的 dropdown，
@@ -6528,6 +6537,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/widget.hpp`
 
+> @concept C-03 C-04 C-09 C-12
 > widget.hpp —— widget 模块主头：保留式控件基类 + 主题色板值类型
 >
 > 模块定位（结构.md 二十二，层号 L18 见 TermchartModules.cmake）：
@@ -6661,6 +6671,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `core/grapheme.hpp`
 
+> @concept C-11 C-10
 > grapheme.hpp —— 组合序列（grapheme cluster）的**数据结构**
 >
 > 分层约定（见 ROADMAP 阶段 1"一旦定错后续全错"）：
@@ -6767,6 +6778,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `core/unit.hpp`
 
+> @concept C-09
 > unit.hpp —— 长度单位（1/64 定点 + 三精度档 + 单位族标签）
 >
 > 设计依据 `widget_app层_工业级扩充(3)(1).md` 1.5 节：
@@ -9033,6 +9045,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `color/theme.hpp`
 
+> @concept C-06
 > theme.hpp —— 主题聚合 + 按名取用（header-only）
 >
 > Theme 把名字与 ThemePalette 绑在一起，theme_by_name() 提供按名取用的薄入口

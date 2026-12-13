@@ -81,6 +81,17 @@ if(Python3_Interpreter_FOUND)
         COMMENT "单位字面量门禁（新增裸数字几何即失败）"
         VERBATIM)
 
+    # 概念治理（规格 6.31）：CI 只读，绝不跑会写文件的 relock。
+    # 三项依次查：元数据是否齐全、指纹版本是否与 concepts.toml 一致、
+    # 八条退出码与原子写约束是否仍成立（离线回归，不碰仓库 golden）。
+    add_custom_target(check_concepts
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_golden_meta.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/golden_relock.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/tests/test_golden_relock.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "概念版本与 golden 指纹一致性（只读）"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -107,9 +118,9 @@ if(Python3_Interpreter_FOUND)
         VERBATIM)
 
     add_custom_target(check_all
-        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量")
+        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹")
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
-                     check_unit_literal)
+                     check_unit_literal check_concepts)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────

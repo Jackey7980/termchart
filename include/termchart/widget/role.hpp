@@ -1,3 +1,4 @@
+// @concept C-12
 // role.hpp —— 无障碍角色与标签来源（header-only）
 //
 // Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，

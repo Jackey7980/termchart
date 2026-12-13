@@ -1,0 +1,20 @@
+{
+  "concepts": {
+    "C-09": 1,
+    "C-11": 1,
+    "C-12": 1
+  },
+  "case": {
+    "fixture": "spatial3d/iso_stack",
+    "input": "tests/golden/test_golden_chart_spatial.cpp",
+    "size": [
+      48,
+      20
+    ],
+    "capabilities": {
+      "color": "truecolor",
+      "raster": "braille-halfblock"
+    },
+    "tolerance_lines": 16
+  }
+}
