@@ -107,7 +107,8 @@ TEST_CASE("term/capability_probe: CPR 解析容忍噪声、拒绝畸形") {
 
     // 畸形：缺 ESC、缺 '['、缺分号、缺 R、行列号为 0 —— 一律跳过而不是产出假坐标。
     CHECK(parse_position_reports("12;5R").empty());
-    CHECK(parse_position_reports("\x1b12;5R").empty());
+    // 相邻字面量断开十六进制转义：直接写 "\x1b12..." 会把 1b1 当成一个转义，clang 报错。
+    CHECK(parse_position_reports("\x1b" "12;5R").empty());
     CHECK(parse_position_reports("\x1b[12R").empty());
     CHECK(parse_position_reports("\x1b[12;5").empty());
     CHECK(parse_position_reports("\x1b[0;5R").empty());
