@@ -342,6 +342,10 @@ def nav_html(pages: dict[str, str], current: str, prefix: str) -> str:
     parts = ['<nav class="side-nav" aria-label="文档导航">',
              '<label class="nav-search"><span>筛选文档</span><input id="nav-filter" type="search" placeholder="输入关键词…" autocomplete="off"></label>']
     for folder in sorted(groups, key=order):
+        # 设计决策文档只留作内部资料：页面照常生成（内链不断），
+        # 但不出现在侧边导航里。
+        if folder == "design":
+            continue
         items = groups[folder]
         if not folder:
             items.sort(key=lambda p: (HOME_ORDER.index(posixpath.basename(p)[:-5])
