@@ -5,6 +5,8 @@
 // 行列不齐通过 Ragged 空位表达。详见 data/dataframe.hpp 头注释。
 #include "termchart/data/frame/dataframe.hpp"
 
+#include "termchart/data/frame/dataframe_ingest.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <string>
@@ -124,8 +126,19 @@ bool parse_row(std::string_view source, std::size_t& pos, char delim,
 
 // 映射函数已移到 cell_flags_internal.hpp：JSON 轨必须用同一份，否则两边口径漂移。
 
+Cell ragged_empty() noexcept {
+    Cell cell;
+    cell.type = CellType::Empty;
+    cell.flags = CellFlag::Missing | CellFlag::Ragged;
+    return cell;
+}
+
+}  // namespace
+
 // 字段 → Cell：清洗成数值并记 flag；文本/缺失保留原文/标记，绝不报错。
-Cell make_cell(std::string_view field) {
+// 公开为 cell_from_text 后，ingest 桥（dataframe_ingest.cpp）与 JSON 轨共用同一套
+// 类型推断，不再各写一份。
+Cell cell_from_text(std::string_view field) {
     Cell cell;
     std::string_view trimmed = field;
     trim_inplace(trimmed);
@@ -152,15 +165,6 @@ Cell make_cell(std::string_view field) {
     }
     return cell;
 }
-
-Cell ragged_empty() noexcept {
-    Cell cell;
-    cell.type = CellType::Empty;
-    cell.flags = CellFlag::Missing | CellFlag::Ragged;
-    return cell;
-}
-
-}  // namespace
 
 DataFrame parse_dataframe(std::string_view source, const DataFrameOptions& options) {
     DataFrame frame;
@@ -219,7 +223,7 @@ DataFrame parse_dataframe(std::string_view source, const DataFrameOptions& optio
             while (frame.columns[c].size() < r) {
                 frame.columns[c].push_back(ragged_empty());
             }
-            frame.columns[c].push_back(make_cell(fields[c]));
+            frame.columns[c].push_back(cell_from_text(fields[c]));
         }
         // 本行字段不足：尾部已有列补 Ragged 空位。
         for (std::size_t c = fields.size(); c < frame.columns.size(); ++c) {

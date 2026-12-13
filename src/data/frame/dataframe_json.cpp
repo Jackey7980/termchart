@@ -12,7 +12,7 @@
 
 #include "src/data/cell_flags_internal.hpp"
 #include "termchart/data/parse/scalar_parse.hpp"
-#include "termchart/ingest/parsers/json.hpp"
+#include "termchart/ingest/ingest.hpp"
 
 namespace termchart::data {
 namespace {
