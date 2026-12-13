@@ -129,7 +129,10 @@ TEST_CASE("shape: 填充区间、命中测试与孔洞") {
 }
 
 TEST_CASE("shape: 阴影线角度与覆盖") {
-    const std::vector<Ring> rings{Ring{unit_square()}};
+    // 必须先把顶点存成具名 vector：Ring 是 span，绑定到 unit_square() 的临时量
+    // 会在整句结束时悬空（clang+ASAN 报 heap-use-after-free，Apple 上直接读到空环）。
+    const std::vector<Vec2> square = unit_square();
+    const std::vector<Ring> rings{Ring{square}};
     const std::vector<termchart::math::geom::Segment2> lines = hatch_polygon(rings, 0.0, 0.25);
     CHECK(!lines.empty());
     for (const termchart::math::geom::Segment2& segment : lines) {
