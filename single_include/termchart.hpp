@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 757 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 760 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -2404,6 +2404,221 @@ inline constexpr AttrMask kNoAttrs = 0;
 
 }  // namespace termchart
 
+// ===== include/termchart/core/bitmap.hpp =====
+// bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
+//
+// 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）、media/image 的编解码器、
+// chart 的高分辨率输出（render_bitmap）都面向它。通道数为 3（RGB）或 4（RGBA）；
+// 行按通道紧致对齐，row_bytes() 即步长。
+//
+// 为什么放在 core 而不是 media：它是**值类型**，和 CellBuffer 同一性质——谁都能拿它当
+// 数据容器，不该因为"图片"两个字被锁在媒体层后面。放在 core(L0) 后，chart(L12)、
+// protocol(L9)、media(L5)、gui(L22) 都能直接引用，且 media 改动编解码器不会再牵动
+// chart 的重编。media/image/bitmap.hpp 保留为转发头 + 旧名别名，既有调用方不用改。
+//
+// 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
+// 纯值类型，列入 header_only。
+
+#include <algorithm>
+
+namespace termchart::core {
+
+class Bitmap {
+public:
+    Bitmap() = default;
+    Bitmap(std::uint32_t width, std::uint32_t height, std::uint8_t channels = 4) {
+        resize(width, height, channels);
+    }
+
+    void resize(std::uint32_t width, std::uint32_t height, std::uint8_t channels = 4) {
+        w_ = width;
+        h_ = height;
+        channels_ = (channels == 3 || channels == 4) ? channels : 4;
+        pixels_.assign(static_cast<std::size_t>(row_bytes()) * static_cast<std::size_t>(h_), 0);
+    }
+
+    [[nodiscard]] constexpr std::uint32_t width() const noexcept { return w_; }
+    [[nodiscard]] constexpr std::uint32_t height() const noexcept { return h_; }
+    [[nodiscard]] constexpr std::uint8_t channels() const noexcept { return channels_; }
+    // 行步长（字节）：行对齐后的每行字节数。
+    [[nodiscard]] constexpr std::uint32_t row_bytes() const noexcept {
+        return w_ * static_cast<std::uint32_t>(channels_);
+    }
+    [[nodiscard]] constexpr std::size_t size() const noexcept { return pixels_.size(); }
+    [[nodiscard]] constexpr bool empty() const noexcept { return pixels_.empty(); }
+
+    [[nodiscard]] std::uint8_t* data() noexcept { return pixels_.data(); }
+    [[nodiscard]] const std::uint8_t* data() const noexcept { return pixels_.data(); }
+
+    // 越界返回 0；写越界静默忽略。
+    [[nodiscard]] std::uint8_t at(std::uint32_t x, std::uint32_t y,
+                                  std::uint8_t channel = 0) const noexcept {
+        if (x >= w_ || y >= h_ || channel >= channels_) {
+            return 0;
+        }
+        return pixels_[static_cast<std::size_t>(y) * row_bytes() +
+                       static_cast<std::size_t>(x) * channels_ + channel];
+    }
+
+    void set(std::uint32_t x, std::uint32_t y, std::uint8_t channel, std::uint8_t value) noexcept {
+        if (x >= w_ || y >= h_ || channel >= channels_) {
+            return;
+        }
+        pixels_[static_cast<std::size_t>(y) * row_bytes() +
+                static_cast<std::size_t>(x) * channels_ + channel] = value;
+    }
+
+    void fill(std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a = 255) noexcept {
+        for (std::uint32_t y = 0; y < h_; ++y) {
+            for (std::uint32_t x = 0; x < w_; ++x) {
+                set(x, y, 0, r);
+                set(x, y, 1, g);
+                set(x, y, 2, b);
+                if (channels_ == 4) {
+                    set(x, y, 3, a);
+                }
+            }
+        }
+    }
+
+    [[nodiscard]] bool contains(std::uint32_t x, std::uint32_t y) const noexcept {
+        return x < w_ && y < h_;
+    }
+
+    // ---- GUI / 合成侧常用的原语（终端侧也用得上：sixel 缩略、PNG 截图拼版）----
+
+    // 局部填充，越界部分裁剪。
+    void fill_rect(std::uint32_t x, std::uint32_t y, std::uint32_t w, std::uint32_t h,
+                   std::uint8_t r, std::uint8_t g, std::uint8_t b,
+                   std::uint8_t a = 255) noexcept {
+        for (std::uint32_t row = y; row < y + h && row < h_; ++row) {
+            for (std::uint32_t col = x; col < x + w && col < w_; ++col) {
+                set(col, row, 0, r);
+                set(col, row, 1, g);
+                set(col, row, 2, b);
+                if (channels_ == 4) {
+                    set(col, row, 3, a);
+                }
+            }
+        }
+    }
+
+    // 把 src 以左上角 (dx, dy) 叠加到本图，源 alpha 做 source-over 混合。
+    // 偏移用**带符号**类型：GUI 里"有一部分在窗口外"是常态，越界裁剪即可。
+    void blit_over(const Bitmap& src, int dx, int dy) noexcept {
+        if (src.empty() || empty() || src.channels() < 4) {
+            return;  // 无 alpha 的源无法混合，请先 with_alpha()
+        }
+        for (std::uint32_t sy = 0; sy < src.height(); ++sy) {
+            const int ty = dy + static_cast<int>(sy);
+            if (ty < 0 || ty >= static_cast<int>(h_)) {
+                continue;
+            }
+            for (std::uint32_t sx = 0; sx < src.width(); ++sx) {
+                const int tx = dx + static_cast<int>(sx);
+                if (tx < 0 || tx >= static_cast<int>(w_)) {
+                    continue;
+                }
+                const double sa = src.at(sx, sy, 3) / 255.0;
+                if (sa <= 0.0) {
+                    continue;
+                }
+                const double da = channels_ == 4 ? at(static_cast<std::uint32_t>(tx),
+                                                     static_cast<std::uint32_t>(ty), 3) /
+                                                      255.0
+                                                : 1.0;
+                const double out_a = sa + da * (1.0 - sa);
+                for (std::uint32_t ch = 0; ch < 3; ++ch) {
+                    const double sc = src.at(sx, sy, static_cast<std::uint8_t>(ch)) / 255.0;
+                    const double dc = at(static_cast<std::uint32_t>(tx),
+                                         static_cast<std::uint32_t>(ty),
+                                         static_cast<std::uint8_t>(ch)) /
+                                      255.0;
+                    const double blended =
+                        out_a > 0.0 ? (sc * sa + dc * da * (1.0 - sa)) / out_a : 0.0;
+                    set(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty),
+                        static_cast<std::uint8_t>(ch),
+                        static_cast<std::uint8_t>(blended * 255.0 + 0.5));
+                }
+                if (channels_ == 4) {
+                    set(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty), 3,
+                        static_cast<std::uint8_t>(out_a * 255.0 + 0.5));
+                }
+            }
+        }
+    }
+
+    // 最近邻缩放：**不做插值**，避免引入原图没有的颜色（调色板/像素画场景需要）。
+    [[nodiscard]] Bitmap scaled_to(std::uint32_t width, std::uint32_t height) const {
+        Bitmap out(width, height, channels_);
+        if (out.empty() || empty() || w_ == 0 || h_ == 0) {
+            return out;
+        }
+        for (std::uint32_t y = 0; y < height; ++y) {
+            const std::uint32_t sy =
+                std::min(h_ - 1, static_cast<std::uint32_t>(static_cast<std::uint64_t>(y) * h_ /
+                                                             height));
+            for (std::uint32_t x = 0; x < width; ++x) {
+                const std::uint32_t sx =
+                    std::min(w_ - 1, static_cast<std::uint32_t>(static_cast<std::uint64_t>(x) * w_ /
+                                                                 width));
+                for (std::uint8_t ch = 0; ch < channels_; ++ch) {
+                    out.set(x, y, ch, at(sx, sy, ch));
+                }
+            }
+        }
+        return out;
+    }
+
+    // 通道转换：3 → 4（补 alpha），4 → 3（丢 alpha）。已是目标通道数时原样返回。
+    [[nodiscard]] Bitmap with_alpha(std::uint8_t alpha = 255) const {
+        if (channels_ == 4) {
+            return *this;
+        }
+        Bitmap out(w_, h_, 4);
+        for (std::uint32_t y = 0; y < h_; ++y) {
+            for (std::uint32_t x = 0; x < w_; ++x) {
+                out.set(x, y, 0, at(x, y, 0));
+                out.set(x, y, 1, at(x, y, 1));
+                out.set(x, y, 2, at(x, y, 2));
+                out.set(x, y, 3, alpha);
+            }
+        }
+        return out;
+    }
+
+    [[nodiscard]] Bitmap without_alpha() const {
+        if (channels_ == 3) {
+            return *this;
+        }
+        Bitmap out(w_, h_, 3);
+        for (std::uint32_t y = 0; y < h_; ++y) {
+            for (std::uint32_t x = 0; x < w_; ++x) {
+                out.set(x, y, 0, at(x, y, 0));
+                out.set(x, y, 1, at(x, y, 1));
+                out.set(x, y, 2, at(x, y, 2));
+            }
+        }
+        return out;
+    }
+
+    [[nodiscard]] bool operator==(const Bitmap& other) const noexcept {
+        return w_ == other.w_ && h_ == other.h_ && channels_ == other.channels_ &&
+               pixels_ == other.pixels_;
+    }
+    [[nodiscard]] bool operator!=(const Bitmap& other) const noexcept {
+        return !(*this == other);
+    }
+
+private:
+    std::uint32_t w_ = 0;
+    std::uint32_t h_ = 0;
+    std::uint8_t channels_ = 4;
+    std::vector<std::uint8_t> pixels_;
+};
+
+}  // namespace termchart::core
+
 // ===== include/termchart/core/error.hpp =====
 // error.hpp —— 错误枚举与类别
 //
@@ -3177,7 +3392,6 @@ private:
 //
 // 网格按行主序：grid[y * cols + x]；越界钳位，不外推。
 
-#include <algorithm>
 #include <cmath>
 
 namespace termchart::math::interpolate2d {
@@ -29322,10 +29536,10 @@ private:
 
 namespace termchart::chart {
 
-struct DrawContext {
-    canvas::Canvas& canvas;
-
-    // 画什么（默认全开）。
+// 一次绘制"画什么、用什么样式"的开关。刻意与 Canvas 解耦：
+// `Chart::draw` 把它交给 to_scene 的 SceneSink，由 sink 按通道整段丢弃/换样式，
+// 图种自己不需要写 `if (opts.draw_grid)`。
+struct SceneOptions {
     bool draw_title = true;
     bool draw_axes = true;
     bool draw_grid = true;
@@ -29334,6 +29548,14 @@ struct DrawContext {
     // 样式覆盖：`fg()` 为 None 时图表用各自的默认配色（网格是暗灰、轴是默认前景）。
     Style grid_style{};
     Style axis_style{};
+};
+
+struct DrawContext : SceneOptions {
+    canvas::Canvas& canvas;
+
+    // 非 explicit：`chart.draw({canvas})` 与 `DrawContext ctx{canvas}` 都要能写。
+    // 继承之后不再是聚合类型，聚合初始化 `{canvas}` 会去匹配这个构造函数。
+    DrawContext(canvas::Canvas& target) noexcept : canvas(target) {}
 };
 
 }  // namespace termchart::chart
@@ -32206,6 +32428,41 @@ struct DatasetFeatures {
 [[nodiscard]] TERMCHART_API bool is_longitude_name(std::string_view name) noexcept;
 
 }  // namespace termchart::autoviz
+
+// ===== include/termchart/data/frame/dataframe_ingest.hpp =====
+// dataframe_ingest.hpp —— ingest（L02）与 data（L04）之间的唯一桥
+//
+// 链路：字节流 → ingest 的 lexer/adapter/type_infer → RawTable（字符串列 + 粗粒度
+// dtype）→ **本文件** → DataFrame（Cell 列 + 数值/单位/脏值标记）。
+//
+// 为什么桥在 data 侧：ingest 不许反向依赖 data（L02 < L04，禁止边），所以转换函数
+// 只能长在这里。CSV 与 JSON 两条摄入路径都应该落到这里，否则"类型推断规则"会各写
+// 一套（dataframe.cpp 的 make_cell 已经和 JSON 轨用了同一份 flag 映射，本文件把它
+// 变成公开可复用的那一个入口）。
+//
+// 与 dataframe.hpp 的 parse_dataframe 的分工：
+//   * parse_dataframe：**无依赖的宽容读取器**，自带 CSV 切分，任何脏输入都出表；
+//   * read_csv（本文件）：走 ingest 的正式 lexer（引号/跨块/大字段上限），失败时报错。
+// 两者产出的 Cell 语义一致（都经 cell_from_text）。
+
+
+
+namespace termchart::data {
+
+// 单个原始字段 → Cell：去前后空白后做数值/单位推断，认不出记 Text+Unparsed，
+// 空串记 Empty+Missing。绝不抛、绝不丢原文。
+[[nodiscard]] TERMCHART_API Cell cell_from_text(std::string_view text);
+
+// RawTable → DataFrame 的**唯一**转换点：列名原样成为 headers（重名由 RawTable
+// 保证过唯一性），每个 token 经 cell_from_text。行数取 columns[0].size()。
+[[nodiscard]] TERMCHART_API DataFrame dataframe_from_raw_table(const ingest::RawTable& table);
+
+// CSV 文本 → DataFrame：ingest::csv_to_table（严格 lexer）→ dataframe_from_raw_table。
+// 格式错误返回 ParseError；空输入返回空表（0 行 0 列）。
+[[nodiscard]] TERMCHART_API Result<DataFrame> read_csv(
+    std::string_view source, const ingest::CsvAdapterOptions& options = {});
+
+}  // namespace termchart::data
 
 // ===== include/termchart/data/frame/dataframe_json.hpp =====
 // data/dataframe_json.hpp —— JSON/JSONL → DataFrame（保 Key 入口，L4）
@@ -40135,6 +40392,12 @@ inline constexpr char32_t kAxisTickDown = U'\u2534';     // ┴
 inline constexpr char32_t kAxisTickRight = U'\u2524';    // ┤
 inline constexpr char32_t kAxisTickLeft = U'\u251c';     // ├
 
+// 落笔通道：绘制器用它标出"这一段属于网格/轴/图例/标题"，让 sink 能按
+// 调用方的开关**整段**丢弃或整段换样式。存在的理由：否则每个图种都要在
+// 自己的绘制实现里写 `if (opts.draw_grid)`，71 个图种就有 71 份同样的 if，
+// 而"要不要画网格"其实是一次调用级的选择，不是图种的知识。
+enum class SinkChannel : std::uint8_t { Content, Grid, Axis, Legend, Title };
+
 class Sink {
 public:
     virtual ~Sink();
@@ -40145,6 +40408,27 @@ public:
     virtual void text(Point at, std::string_view value, const Style& style) = 0;
     // 两端都是格坐标，含端点。
     virtual void line(Point a, Point b, LineStyle kind, const Style& style) = 0;
+
+    // 通道标记（成对调用）。默认实现是空操作：Canvas 落笔没有"整段丢弃"
+    // 的需求——调用方本来就能选择不调 draw_xxx。
+    virtual void enter_channel(SinkChannel /*channel*/) {}
+    virtual void leave_channel() {}
+};
+
+// RAII 版通道标记：异常/提前 return 都能正确复位通道。
+class ChannelScope final {
+public:
+    ChannelScope(Sink& sink, SinkChannel channel) noexcept : sink_(sink) {
+        sink_.enter_channel(channel);
+    }
+    ~ChannelScope() { sink_.leave_channel(); }
+    ChannelScope(const ChannelScope&) = delete;
+    ChannelScope& operator=(const ChannelScope&) = delete;
+    ChannelScope(ChannelScope&&) = delete;
+    ChannelScope& operator=(ChannelScope&&) = delete;
+
+private:
+    Sink& sink_;
 };
 
 }  // namespace termchart::layout
@@ -40297,209 +40581,16 @@ template <typename AccumType>
 }  // namespace termchart::media::encoder::gpa
 
 // ===== include/termchart/media/image/bitmap.hpp =====
-// bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
+// bitmap.hpp —— 转发头：Bitmap 的真身已下沉到 core/bitmap.hpp（值类型，见那里的注释）。
 //
-// 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 media/image/png 都
-// 面向它。通道数为 3（RGB）或 4（RGBA）；行按通道紧致对齐，row_bytes() 即步长。
-// 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
-// 纯值类型，列入 header_only。
+// 旧名 media::image::Bitmap 保留为别名（同一类型，签名兼容），既有调用方无需改动；
+// 新代码建议直接 include "termchart/core/bitmap.hpp" 并用 core::Bitmap —— 这样引用链
+// 不会因为 media 层改动而重编。
 
 
 namespace termchart::media::image {
 
-class Bitmap {
-public:
-    Bitmap() = default;
-    Bitmap(std::uint32_t width, std::uint32_t height, std::uint8_t channels = 4) {
-        resize(width, height, channels);
-    }
-
-    void resize(std::uint32_t width, std::uint32_t height, std::uint8_t channels = 4) {
-        w_ = width;
-        h_ = height;
-        channels_ = (channels == 3 || channels == 4) ? channels : 4;
-        pixels_.assign(static_cast<std::size_t>(row_bytes()) * static_cast<std::size_t>(h_), 0);
-    }
-
-    [[nodiscard]] constexpr std::uint32_t width() const noexcept { return w_; }
-    [[nodiscard]] constexpr std::uint32_t height() const noexcept { return h_; }
-    [[nodiscard]] constexpr std::uint8_t channels() const noexcept { return channels_; }
-    // 行步长（字节）：行对齐后的每行字节数。
-    [[nodiscard]] constexpr std::uint32_t row_bytes() const noexcept {
-        return w_ * static_cast<std::uint32_t>(channels_);
-    }
-    [[nodiscard]] constexpr std::size_t size() const noexcept { return pixels_.size(); }
-    [[nodiscard]] constexpr bool empty() const noexcept { return pixels_.empty(); }
-
-    [[nodiscard]] std::uint8_t* data() noexcept { return pixels_.data(); }
-    [[nodiscard]] const std::uint8_t* data() const noexcept { return pixels_.data(); }
-
-    // 越界返回 0；写越界静默忽略。
-    [[nodiscard]] std::uint8_t at(std::uint32_t x, std::uint32_t y,
-                                  std::uint8_t channel = 0) const noexcept {
-        if (x >= w_ || y >= h_ || channel >= channels_) {
-            return 0;
-        }
-        return pixels_[static_cast<std::size_t>(y) * row_bytes() +
-                       static_cast<std::size_t>(x) * channels_ + channel];
-    }
-
-    void set(std::uint32_t x, std::uint32_t y, std::uint8_t channel, std::uint8_t value) noexcept {
-        if (x >= w_ || y >= h_ || channel >= channels_) {
-            return;
-        }
-        pixels_[static_cast<std::size_t>(y) * row_bytes() +
-                static_cast<std::size_t>(x) * channels_ + channel] = value;
-    }
-
-    void fill(std::uint8_t r, std::uint8_t g, std::uint8_t b, std::uint8_t a = 255) noexcept {
-        for (std::uint32_t y = 0; y < h_; ++y) {
-            for (std::uint32_t x = 0; x < w_; ++x) {
-                set(x, y, 0, r);
-                set(x, y, 1, g);
-                set(x, y, 2, b);
-                if (channels_ == 4) {
-                    set(x, y, 3, a);
-                }
-            }
-        }
-    }
-
-    [[nodiscard]] bool contains(std::uint32_t x, std::uint32_t y) const noexcept {
-        return x < w_ && y < h_;
-    }
-
-    // ---- GUI / 合成侧常用的原语（终端侧也用得上：sixel 缩略、PNG 截图拼版）----
-
-    // 局部填充，越界部分裁剪。
-    void fill_rect(std::uint32_t x, std::uint32_t y, std::uint32_t w, std::uint32_t h,
-                   std::uint8_t r, std::uint8_t g, std::uint8_t b,
-                   std::uint8_t a = 255) noexcept {
-        for (std::uint32_t row = y; row < y + h && row < h_; ++row) {
-            for (std::uint32_t col = x; col < x + w && col < w_; ++col) {
-                set(col, row, 0, r);
-                set(col, row, 1, g);
-                set(col, row, 2, b);
-                if (channels_ == 4) {
-                    set(col, row, 3, a);
-                }
-            }
-        }
-    }
-
-    // 把 src 以左上角 (dx, dy) 叠加到本图，源 alpha 做 source-over 混合。
-    // 偏移用**带符号**类型：GUI 里"有一部分在窗口外"是常态，越界裁剪即可。
-    void blit_over(const Bitmap& src, int dx, int dy) noexcept {
-        if (src.empty() || empty() || src.channels() < 4) {
-            return;  // 无 alpha 的源无法混合，请先 with_alpha()
-        }
-        for (std::uint32_t sy = 0; sy < src.height(); ++sy) {
-            const int ty = dy + static_cast<int>(sy);
-            if (ty < 0 || ty >= static_cast<int>(h_)) {
-                continue;
-            }
-            for (std::uint32_t sx = 0; sx < src.width(); ++sx) {
-                const int tx = dx + static_cast<int>(sx);
-                if (tx < 0 || tx >= static_cast<int>(w_)) {
-                    continue;
-                }
-                const double sa = src.at(sx, sy, 3) / 255.0;
-                if (sa <= 0.0) {
-                    continue;
-                }
-                const double da = channels_ == 4 ? at(static_cast<std::uint32_t>(tx),
-                                                     static_cast<std::uint32_t>(ty), 3) /
-                                                      255.0
-                                                 : 1.0;
-                const double out_a = sa + da * (1.0 - sa);
-                for (std::uint32_t ch = 0; ch < 3; ++ch) {
-                    const double sc = src.at(sx, sy, static_cast<std::uint8_t>(ch)) / 255.0;
-                    const double dc = at(static_cast<std::uint32_t>(tx),
-                                         static_cast<std::uint32_t>(ty),
-                                         static_cast<std::uint8_t>(ch)) /
-                                      255.0;
-                    const double blended =
-                        out_a > 0.0 ? (sc * sa + dc * da * (1.0 - sa)) / out_a : 0.0;
-                    set(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty),
-                        static_cast<std::uint8_t>(ch),
-                        static_cast<std::uint8_t>(blended * 255.0 + 0.5));
-                }
-                if (channels_ == 4) {
-                    set(static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty), 3,
-                        static_cast<std::uint8_t>(out_a * 255.0 + 0.5));
-                }
-            }
-        }
-    }
-
-    // 最近邻缩放：**不做插值**，避免引入原图没有的颜色（调色板/像素画场景需要）。
-    [[nodiscard]] Bitmap scaled_to(std::uint32_t width, std::uint32_t height) const {
-        Bitmap out(width, height, channels_);
-        if (out.empty() || empty() || w_ == 0 || h_ == 0) {
-            return out;
-        }
-        for (std::uint32_t y = 0; y < height; ++y) {
-            const std::uint32_t sy =
-                std::min(h_ - 1, static_cast<std::uint32_t>(static_cast<std::uint64_t>(y) * h_ /
-                                                             height));
-            for (std::uint32_t x = 0; x < width; ++x) {
-                const std::uint32_t sx =
-                    std::min(w_ - 1, static_cast<std::uint32_t>(static_cast<std::uint64_t>(x) * w_ /
-                                                                 width));
-                for (std::uint8_t ch = 0; ch < channels_; ++ch) {
-                    out.set(x, y, ch, at(sx, sy, ch));
-                }
-            }
-        }
-        return out;
-    }
-
-    // 通道转换：3 → 4（补 alpha），4 → 3（丢 alpha）。已是目标通道数时原样返回。
-    [[nodiscard]] Bitmap with_alpha(std::uint8_t alpha = 255) const {
-        if (channels_ == 4) {
-            return *this;
-        }
-        Bitmap out(w_, h_, 4);
-        for (std::uint32_t y = 0; y < h_; ++y) {
-            for (std::uint32_t x = 0; x < w_; ++x) {
-                out.set(x, y, 0, at(x, y, 0));
-                out.set(x, y, 1, at(x, y, 1));
-                out.set(x, y, 2, at(x, y, 2));
-                out.set(x, y, 3, alpha);
-            }
-        }
-        return out;
-    }
-
-    [[nodiscard]] Bitmap without_alpha() const {
-        if (channels_ == 3) {
-            return *this;
-        }
-        Bitmap out(w_, h_, 3);
-        for (std::uint32_t y = 0; y < h_; ++y) {
-            for (std::uint32_t x = 0; x < w_; ++x) {
-                out.set(x, y, 0, at(x, y, 0));
-                out.set(x, y, 1, at(x, y, 1));
-                out.set(x, y, 2, at(x, y, 2));
-            }
-        }
-        return out;
-    }
-
-    [[nodiscard]] bool operator==(const Bitmap& other) const noexcept {
-        return w_ == other.w_ && h_ == other.h_ && channels_ == other.channels_ &&
-               pixels_ == other.pixels_;
-    }
-    [[nodiscard]] bool operator!=(const Bitmap& other) const noexcept {
-        return !(*this == other);
-    }
-
-private:
-    std::uint32_t w_ = 0;
-    std::uint32_t h_ = 0;
-    std::uint8_t channels_ = 4;
-    std::vector<std::uint8_t> pixels_;
-};
+using termchart::core::Bitmap;
 
 }  // namespace termchart::media::image
 
@@ -41124,13 +41215,13 @@ namespace termchart::api {
 //   Ok            成功写盘；
 //   InvalidArgument  位图为空或对应格式未实现（encode 返回空串）；
 //   IoError       文件打不开或写失败。
-TERMCHART_API Status save_image(const termchart::media::image::Bitmap& bitmap, std::string_view path,
+TERMCHART_API Status save_image(const termchart::core::Bitmap& bitmap, std::string_view path,
                                termchart::media::image::ImageFormat format,
                                const termchart::media::image::EncodeOptions& opts = {});
 
 // 多帧重载（动画 GIF / 视频 MP4 / AVIF）：把一串 Bitmap 编码并写入 path。
 // 单帧调用等价于把 frames 设为 1 张；视频容器经 opts.video_codec 选 H264/H265。
-TERMCHART_API Status save_image(std::span<const termchart::media::image::Bitmap> frames, std::string_view path,
+TERMCHART_API Status save_image(std::span<const termchart::core::Bitmap> frames, std::string_view path,
                                termchart::media::image::ImageFormat format,
                                const termchart::media::image::EncodeOptions& opts = {});
 
@@ -42241,7 +42332,7 @@ private:
 // ===== include/termchart/protocol/protocol.hpp =====
 // protocol.hpp —— 终端图形协议抽象基类
 //
-// protocol/ 只负责一件事：把 termchart::media::image::Bitmap **编码成可写入终端的字节流**。
+// protocol/ 只负责一件事：把 termchart::core::Bitmap **编码成可写入终端的字节流**。
 // 它不做布局、不移动光标、不写 stdout——定位由调用方决定。于是同一张位图可以
 // 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 //
@@ -42274,13 +42365,47 @@ public:
     [[nodiscard]] virtual const char* name() const noexcept = 0;
 
     // 编码为字节流（不含光标定位）。空位图返回空串。
-    [[nodiscard]] virtual std::string encode(const termchart::media::image::Bitmap& bitmap,
+    [[nodiscard]] virtual std::string encode(const termchart::core::Bitmap& bitmap,
                                             const ProtocolOptions& opts = {}) const = 0;
 };
 
 TERMCHART_API const char* protocol_name(ProtocolKind kind) noexcept;
 
 }  // namespace termchart::protocol
+
+// ===== include/termchart/api/print_image.hpp =====
+// print_image.hpp —— 把位图输出到终端的统一出口
+//
+// 协议层（sixel / kitty / iterm2 / halfblock）本身只负责"编码"，不知道往哪写。
+// 这里是唯一的出口：自动探测终端能力 → 挑最保真的协议 → 编码 → 落流。
+// 上层（示例、GUI 缩略、截图命令）不用再自己 detect + 逐个 encode 后判断空串。
+//
+// 与 image 导出（png/webp/mp4）的分工：那些是"存成文件"，这里是"画到终端上"。
+
+
+
+namespace termchart::api {
+
+struct ImageDisplayOptions {
+    // 空 = 自动：按 TERM / TERM_PROGRAM / COLORTERM / KITTY_WINDOW_ID 探测后择最保真者。
+    // 显式填 = 强制该协议（测试与"想看半块效果"时用）。
+    std::optional<protocol::ProtocolKind> protocol{};
+    // 编码参数：格尺寸（sixel/kitty 换算像素宽度）、RLE 开关等，沿用协议层的默认值。
+    protocol::ProtocolOptions encode{};
+};
+
+// 只编码不写流：返回可直接写终端的字节串（已带结尾换行，避免和 shell 提示符粘连）。
+// 位图为空或终端无任何图像能力时返回空串。
+[[nodiscard]] TERMCHART_API std::string render_image(const core::Bitmap& bitmap,
+                                                    const ImageDisplayOptions& opts = {});
+
+// 编码并写入 stream（nullptr = stdout）。
+// 位图为空 → InvalidArgument；探测不到任何图像协议 → Unsupported；写失败 → IoError。
+TERMCHART_API Status print_image(const core::Bitmap& bitmap,
+                                 const ImageDisplayOptions& opts = {},
+                                 std::FILE* stream = nullptr);
+
+}  // namespace termchart::api
 
 // ===== include/termchart/protocol/fallback.hpp =====
 // fallback.hpp —— 图像协议降级：能力 → ProtocolKind
@@ -42328,7 +42453,7 @@ class HalfBlockProtocol final : public Protocol {
 public:
     [[nodiscard]] ProtocolKind kind() const noexcept override { return ProtocolKind::HalfBlock; }
     [[nodiscard]] const char* name() const noexcept override { return "halfblock"; }
-    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::core::Bitmap& bitmap,
                                     const ProtocolOptions& opts = {}) const override;
 };
 
@@ -42357,7 +42482,7 @@ public:
     [[nodiscard]] const char* name() const noexcept override { return "iterm2"; }
 
     // 空位图返回空串；ProtocolOptions 的格尺寸对本协议无意义（宽高就是像素尺寸）。
-    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::core::Bitmap& bitmap,
                                      const ProtocolOptions& opts = {}) const override;
 };
 
@@ -42373,7 +42498,7 @@ class KittyProtocol final : public Protocol {
 public:
     [[nodiscard]] ProtocolKind kind() const noexcept override { return ProtocolKind::Kitty; }
     [[nodiscard]] const char* name() const noexcept override { return "kitty"; }
-    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::core::Bitmap& bitmap,
                                     const ProtocolOptions& opts = {}) const override;
 };
 
@@ -42389,7 +42514,7 @@ class SixelProtocol final : public Protocol {
 public:
     [[nodiscard]] ProtocolKind kind() const noexcept override { return ProtocolKind::Sixel; }
     [[nodiscard]] const char* name() const noexcept override { return "sixel"; }
-    [[nodiscard]] std::string encode(const termchart::media::image::Bitmap& bitmap,
+    [[nodiscard]] std::string encode(const termchart::core::Bitmap& bitmap,
                                     const ProtocolOptions& opts = {}) const override;
 };
 
@@ -43377,6 +43502,16 @@ void draw_title_for(canvas::Canvas& canvas, std::string_view title,
 void draw_title_for(layout::Sink& sink, std::string_view title,
                     const layout::PlotArea& area);
 
+// ── 字符级落笔辅助（字符艺术图种专用）────────────────────────────────
+// 有些图种的**字符本身就是语义**：面积图的填充字形（fill_char）、阶梯/哑铃/QQ
+// 的连线、bullet 的明暗带（░▒▓）、violin 的密度条（█）、contour 的等值点（·）。
+// 这些若交给 Scene 的矢量填充，终端会变成半块/盲文，既与既有外观不符，也把用户
+// 配置的字符丢掉。这两个辅助把字符直接写成 TextOp——canvas 与 SVG 拿到同一串
+// 字符，单一真源仍然成立（文本本来就是 Scene 的一等公民）。
+void plot_line(layout::Sink& sink, Point a, Point b, char32_t cp, const Style& style);
+// 矩形内逐行铺同一字符（行内连续，合并成一次 text）。
+void plot_fill(layout::Sink& sink, const Rect& rect, char32_t cp, const Style& style);
+
 // "哪一组数据画到几成"：Scene 里的组 id ↔ 进度。
 // 它是 Chart 与 `apply_animation`（见 chart/scene_animation.hpp）之间的桥：
 // Chart 知道"组 0 是收入线"，Scene 只知道"组 0"，中间这张表补上语义。
@@ -43388,7 +43523,13 @@ struct GroupProgress {
 class Chart {
 public:
     virtual ~Chart();
-    virtual void draw(DrawContext ctx) = 0;
+
+    // ── 唯一绘制入口 ────────────────────────────────────────────────
+    // 先把图表描述成 Scene（矢量 IR），再交给 canvas::render_scene 光栅化成
+    // 字符格。**不再有第二套"直接往字符格落笔"的实现**：以前每个图种都有
+    // draw(Canvas) + to_scene 两份几何，改一次轴要改两遍，两边慢慢漂移，
+    // 于是终端能画、导出却错位。现在只剩 to_scene 一份，draw 只是它的消费者。
+    void draw(DrawContext ctx);
 
     // ── 真实 Scene 输出 ──────────────────────────────────────────────
     // 把图表描述成矢量指令（MoveTo/LineTo/StrokeOp/TextOp/GroupOp），而不是
@@ -43396,13 +43537,23 @@ public:
     // 对同一份 Scene 的不同解释——不再是"先画完字符再转录"。
     //
     // width/height 是**栅格化目标**的尺寸：Scene 本身没有尺寸，但"第几列
-    // 是刻度"这件事依赖目标宽高，所以必须显式给。两处传同一个值即可保证
-    // 与 draw() 的布局完全一致。
+    // 是刻度"这件事依赖目标宽高，所以必须显式给。
     //
-    // 返回 false = 该图种尚未迁移，调用方应回退到 draw(Canvas)。
-    // 默认实现返回 false，因此老图种零改动、行为不变。
+    // opts 是调用级开关（画不画网格/轴/图例/标题、样式覆盖）。它由 SceneSink
+    // 按落笔通道消费，图种自己不写 if。返回 false = 这次画不出来（例如域退化）。
+    //
+    // 选字形还是矢量：块状几何走 fill/rect（FillOp/RectOp，导出即真矩形）；
+    // **字形本身承载语义或可配**的（面积图 fill_char、bullet 的 ░▒▓、热力图
+    // 灰度档、K 线 █│─、QQ 参考线）必须走 TextOp，否则终端里级别信息被抹平。
     [[nodiscard]] virtual bool to_scene(scene::Scene& out, std::uint32_t width,
-                                        std::uint32_t height) const;
+                                        std::uint32_t height,
+                                        const SceneOptions& opts) const = 0;
+
+    // 便捷版：默认开关（四个都画、无样式覆盖）。
+    [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
+                                std::uint32_t height) const {
+        return to_scene(out, width, height, SceneOptions{});
+    }
 
     void set_title(std::string title) { title_ = std::move(title); }
     [[nodiscard]] const std::string& title() const noexcept { return title_; }
@@ -43713,12 +43864,12 @@ public:
     void set_fill_char(char32_t cp) { fill_char_ = cp; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出（参考 LineChart/BarChart）：轴/网格/图例/标题走 TextOp，
     // 折线走 MoveTo/LineTo + StrokeOp（矢量），逐列填充走 RectOp + FillOp。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 暴露最后使用的绘图区，供测试断言几何。
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
@@ -43758,12 +43909,12 @@ public:
     void set_y_domain(double lo, double hi) { y_domain_ = scale::Domain{lo, hi}; }
     [[nodiscard]] bool has_y_domain() const noexcept { return y_domain_.has_value(); }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 通路：柱是**实心矩形**（FillOp + RectOp），终端侧由 render_scene
     // 光栅成半块实心格，导出侧就是 <rect fill>——不是逐格 █ 的转录。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 整组柱子是组 0：柱子从基线长高交给 `apply_animation` 按组进度做。
     void animation_groups(std::vector<GroupProgress>& out) const override;
@@ -43818,12 +43969,12 @@ public:
     void set_labels(std::vector<std::string> labels) { labels_ = std::move(labels); }
     [[nodiscard]] const std::vector<std::string>& labels() const noexcept { return labels_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：须/箱体/中位/端帽走 LineOp/RectOp + FillOp（矢量），
     // 离群点走 TextOp，组标签走 TextOp。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -43862,12 +44013,12 @@ public:
     void set_options(Options opts) { opts_ = std::move(opts); }
     void set_data(std::vector<Bubble> bubbles) { bubbles_ = std::move(bubbles); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：点标记走 TextOp（半径阶梯仍用字符大小档 glyph_for），
     // 轴/网格走 layout，无图例系列（单系列，opts_.name/opts_.color）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     TERMCHART_API [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 暴露最后使用的绘图区，供测试断言几何。
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
@@ -43909,12 +44060,12 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：背景带/度量条走 RectOp+FillOp（实心色块），目标竖线走
     // MoveTo/LineTo+StrokeOp，行标签走 TextOp。无独立图例（draw 也未画）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     TERMCHART_API [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -43954,11 +44105,11 @@ public:
     void set_options(Options opts) { opts_ = std::move(opts); }
     void set_data(std::vector<Ohlc> candles) { candles_ = std::move(candles); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：影线走 LineOp、实体/十字星走 RectOp + FillOp（矢量）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -43994,12 +44145,12 @@ public:
     // rows[j][i]：第 j 行第 i 列的场值，j=0 为最上（对应 ymax）。
     void set_field(std::vector<std::vector<double>> rows) { rows_ = std::move(rows); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：marching squares 逐级提取的等值线段用矢量 StrokeOp 复刻，
     // 网格/轴/标题走 TextOp（与 AreaChart::to_scene 同构）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44038,12 +44189,12 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：行内连线走 MoveTo/LineTo+StrokeOp，两端点（●）走 TextOp，
     // 行标签走 TextOp。无图例（单系列）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     TERMCHART_API [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44083,12 +44234,12 @@ public:
     void set_options(Options opts) { opts_ = std::move(opts); }
     void set_data(std::vector<ErrorPoint> points) { points_ = std::move(points); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：中心点与误差区间走 MoveTo/LineTo+StrokeOp，端帽走
     // RectOp+FillOp，数据点（●）走 TextOp。无图例。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     TERMCHART_API [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44127,12 +44278,12 @@ public:
     void set_options(Options opts) { opts_ = std::move(opts); }
     void set_data(std::vector<Task> tasks) { tasks_ = std::move(tasks); }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：时间条用矢量 RectOp+FillOp 复刻，行标签走 TextOp；
     // 仅画时间网格 + x 轴（任务行是分类，无 y 轴），与 draw() 一致。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44170,12 +44321,12 @@ public:
     void set_cell_size(double size) { cell_size_ = size; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：色块走 RectOp + FillOp（矢量，按色表取色），网格/轴/标题/色标
     // 走 TextOp（它们本来就是字符艺术）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 暴露最后使用的绘图区，供测试断言几何（含定义域端点有限性）。
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
@@ -44217,11 +44368,11 @@ public:
     }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：直方图柱走 RectOp + FillOp（矢量）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 暴露最后使用的绘图区，供测试断言几何（含定义域端点有限性）。
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
@@ -44306,13 +44457,13 @@ public:
     // 不必渲染后从画布上反推文本。
     [[nodiscard]] const std::vector<double>& x_ticks() const noexcept { return x_ticks_; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：轴/刻度/图例/标题走 TextOp（它们本来就是字符艺术），
     // 折线走 MoveTo/LineTo + StrokeOp（矢量，比逐格 • 更连续），
     // 每条系列用 GroupOp 包起来供交互层成组命中。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 组 i = 第 i 条非空系列（与 to_scene 的 begin_group 编号一致）。
     void animation_groups(std::vector<GroupProgress>& out) const override;
@@ -44359,11 +44510,11 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：比例瓦片用矢量 RectOp+FillOp 复刻，行类别图例走 LegendEntry。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44399,11 +44550,11 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：各维竖轴 + 跨轴样本折线用矢量 StrokeOp 复刻，维名走 TextOp。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44437,11 +44588,11 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：参考线走 LineOp，样本点走 TextOp（● 字形）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44481,12 +44632,12 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：各组密度轮廓用矢量 RectOp+FillOp 复刻（分数行用薄矢量矩形
     // 代替 draw() 的八分块字符），组图例走 LegendEntry。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44525,11 +44676,11 @@ public:
     }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：点标记走 TextOp（字符字形，气泡档位与 draw 一致）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44565,10 +44716,10 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<double> values_;
@@ -44602,10 +44753,10 @@ public:
     void set_where(Where where) { where_ = where; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 暴露最后使用的绘图区，供测试断言几何。
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
@@ -44647,10 +44798,10 @@ public:
     void set_options(const Options& options) { options_ = options; }
     [[nodiscard]] const Options& options() const noexcept { return options_; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44687,10 +44838,10 @@ public:
         groups_ = std::move(groups);
     }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -44730,12 +44881,12 @@ public:
     void set_options(Options opts) { opts_ = std::move(opts); }
     void set_data(std::vector<Item> items);
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：每段 █ 柱走 RectOp+FillOp，连接线（─）走
     // MoveTo/LineTo+StrokeOp。三色（增/减/小计）按 opts_ 取色。无图例。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     TERMCHART_API [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
     // set_data 后的累计序列（与保留的条目一一对应，小计项为其自身值）。
@@ -44772,10 +44923,10 @@ public:
     void set_book(std::vector<double> bid_price, std::vector<double> bid_qty,
                   std::vector<double> ask_price, std::vector<double> ask_qty);
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     DepthOptions options;
 
@@ -44814,10 +44965,10 @@ public:
 
     void set_options(DrawdownOptions options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 回撤序列（与有效样本一一对应，恒 ≤ 0；无有效样本时为空）。
     [[nodiscard]] const std::vector<double>& drawdown() const noexcept { return dd_; }
@@ -44854,10 +45005,10 @@ class KagiChart final : public Chart {
 public:
     void set_prices(std::vector<double> prices);
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     KagiOptions options;
 
@@ -44900,10 +45051,10 @@ class PointFigureChart final : public Chart {
 public:
     void set_prices(std::vector<double> prices);
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     PointFigureOptions options;
 
@@ -44938,10 +45089,10 @@ class RenkoChart final : public Chart {
 public:
     void set_prices(std::vector<double> prices);
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     RenkoOptions options;
 
@@ -44975,10 +45126,10 @@ public:
     // dirs 可空或与 values 等长：>0 涨、<0 跌、0/缺省中性。
     void set_values(std::vector<double> values, std::vector<int> dirs = {});
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     VolumeOptions options;
 
@@ -45016,10 +45167,10 @@ public:
     void set_options(YieldCurveOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const std::vector<Point>& points() const noexcept { return points_; }
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
@@ -45065,12 +45216,12 @@ public:
     void set_options(const FunnelOptions& options) { options_ = options; }
     [[nodiscard]] const FunnelOptions& options() const noexcept { return options_; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：手算 inner 矩形（无坐标轴），居中横条走 RectOp + FillOp，
     // 阶段名称/数值走 TextOp。与 draw() 同源。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<FunnelStage> stages_;
@@ -45100,12 +45251,12 @@ public:
     // 各系列点数必须一致（按 y 值逐列堆叠，x 仅作对齐索引）。
     void set_series(std::vector<Series> series);
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：手算 inner 矩形（无坐标轴），逐列占比堆叠走 RectOp +
     // FillOp，图例/标题走 TextOp。与 draw() 同源。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     StreamOptions options;
 
@@ -45144,9 +45295,9 @@ public:
 
     [[nodiscard]] std::size_t region_count() const noexcept { return regions_.size(); }
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<GeoRegion> regions_;
@@ -45184,9 +45335,9 @@ public:
 
     [[nodiscard]] std::size_t region_count() const noexcept { return regions_.size(); }
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<DotDensityRegion> regions_;
@@ -45207,12 +45358,12 @@ private:
 //     映射（默认按 properties.name 匹配）；feature_id 与 name 都不匹配时该多边形灰显。
 //   * 投影：等距矩形（默认）/ Mercator / 正射 / 兰勃特 —— enum 切换。
 //   * 输出有三条，分辨率从低到高（共用同一份投影几何，不重复实现投影）：
-//     1. draw(DrawContext)     —— 字符格 Bresenham 描边，兼容旧调用方（最低清）
+//     1. to_scene(...)         —— 矢量描边（StrokeOp），经 scene_renderer 落成字符图（最低清）
 //     2. rasterize(cols, rows) —— 子像素栅格化：盲文 2×4 / 象限 2×2 / 半块 1×2，
 //                                 逐格保留分级色（一次出图即有 8× 分辨率与颜色）
 //     3. render_bitmap(w, h)   —— 真彩色位图任意像素尺寸（GUI / PNG / sixel 的数据源）
-//     仍不直接 emit Scene：Scene 走 0..1 归一化坐标，而地图是"经纬度 ↔ 目标网格"的
-//     强契约，塞进归一化坐标就丢掉了栅格化时的子像素归属。
+//     高分辨率仍走 rasterize / render_bitmap：地图是"经纬度 ↔ 目标网格"的强契约，
+//     归一化坐标会丢掉栅格化时的子像素归属。
 
 
 
@@ -45308,9 +45459,9 @@ public:
     // 否则那个区域会静默留在"无值灰底"——这是这个 getter 存在的唯一理由。
     [[nodiscard]] TERMCHART_API std::vector<std::string> feature_names() const;
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // ── 高清出口 2：子像素栅格化（盲文/象限/半块）────────────────────────────
     // 输出 CellBuffer 的字符尺寸是 cols × rows；每格内部再按 style 切 2×4 等子像素。
@@ -45322,7 +45473,7 @@ public:
 
     // ── 高清出口 3：真彩色位图 ────────────────────────────────────────────────
     // 任意像素尺寸，扫描线填充 + 区域描边 + 可选超采样抗锯齿。GUI / PNG / sixel 的数据源。
-    [[nodiscard]] TERMCHART_API termchart::media::image::Bitmap render_bitmap(std::uint32_t width,
+    [[nodiscard]] TERMCHART_API termchart::core::Bitmap render_bitmap(std::uint32_t width,
                                                            std::uint32_t height,
                                                            const GeoBitmapOptions& opts = {}) const;
 
@@ -45379,9 +45530,9 @@ public:
 
     [[nodiscard]] std::size_t point_count() const noexcept { return points_.size(); }
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<Point> points_;
@@ -45420,9 +45571,9 @@ public:
 
     [[nodiscard]] std::size_t tile_count() const noexcept { return tiles_.size(); }
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<GeoTile> tiles_;
@@ -45448,9 +45599,9 @@ class Dendrogram final : public Chart {
 public:
     void set_root(hier::HierNode root);
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     DendrogramOptions options;
 
@@ -45479,9 +45630,9 @@ class Icicle final : public Chart {
 public:
     void set_root(hier::HierNode root);
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     IcicleOptions options;
 
@@ -45509,9 +45660,9 @@ class PackChart final : public Chart {
 public:
     void set_root(hier::HierNode root);
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     PackOptions options;
 
@@ -45540,9 +45691,9 @@ class Sunburst final : public Chart {
 public:
     void set_root(hier::HierNode root);
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     SunburstOptions options;
 
@@ -45570,9 +45721,9 @@ class TreeView final : public Chart {
 public:
     void set_root(hier::HierNode root);
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     TreeViewOptions options;
 
@@ -45602,9 +45753,9 @@ class Treemap final : public Chart {
 public:
     void set_root(hier::HierNode root);
 
-    void draw(DrawContext ctx) override;
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     TreemapOptions options;
 
@@ -45640,11 +45791,11 @@ public:
     }
     void set_options(const GaugeKpiOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：边框 + 标签/主值/变化量均以 TextOp 落笔，整体包在组 0。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::string label_;
@@ -45678,11 +45829,11 @@ public:
     void set_color(Color color) { color_ = color; }
     void set_options(const ProgressRingOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：椭圆采样的环点（●/·）与中心百分比均以 TextOp 落笔。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     double fraction_ = 0.0;
@@ -45712,11 +45863,11 @@ public:
     void set_rating(double rating) { rating_ = rating; }
     void set_options(const StarRatingOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：★/◐/☆ 逐格以 TextOp 落笔，整体包在组 0。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     double rating_ = 0.0;
@@ -45747,11 +45898,11 @@ public:
     void set_label(std::string text) { label_ = std::move(text); }
     void set_options(const StatusLightOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：状态 ● 与可选标签以 TextOp 落笔，整体包在组 0。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     LightState state_ = LightState::Unknown;
@@ -45782,11 +45933,11 @@ public:
     void set_value(double value) { value_ = value; }
     void set_options(const ThermometerOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：管/球泡/液柱/刻度均以 TextOp 落笔，整体包在组 0。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     double value_ = 0.0;
@@ -45819,10 +45970,10 @@ public:
     void set_values(std::vector<double> values, std::vector<std::string> labels = {});
     void set_options(const DonutOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<double> values_;
@@ -45866,10 +46017,10 @@ public:
     void set_color(Color color) { color_ = color; }
     void set_options(const GaugeOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     double value_ = 0.0;
@@ -45904,10 +46055,10 @@ public:
     void set_values(std::vector<double> values, std::vector<std::string> labels = {});
     void set_options(const PieOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<double> values_;
@@ -45942,10 +46093,10 @@ public:
     void set_values(std::vector<double> values, std::vector<std::string> categories = {});
     void set_options(const PolarBarOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<double> values_;
@@ -45984,10 +46135,10 @@ public:
     void set_points(std::vector<Point> points) { points_ = std::move(points); }
     void set_options(const PolarHeatOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<Point> points_;
@@ -46023,10 +46174,10 @@ public:
     void set_color(Color color) { color_ = color; }
     void set_options(const PolarLineOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<Point> points_;
@@ -46066,10 +46217,10 @@ public:
     void set_color(Color color) { color_ = color; }
     void set_options(const RadarOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<double> values_;
@@ -46104,10 +46255,10 @@ public:
     void set_values(std::vector<double> values, std::vector<std::string> labels = {});
     void set_options(const RoseOptions& options) { options_ = options; }
 
-    void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<double> values_;
@@ -46218,10 +46369,10 @@ public:
 
     void set_options(AutocorrOptions options) { options_ = options; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // r[k] 为滞后 k 的自相关（k = 0..实际最大滞后；r[0] = 1；未算成为空）。
     [[nodiscard]] const std::vector<double>& acf() const noexcept { return acf_; }
@@ -46267,10 +46418,10 @@ public:
     void set_options(BlandAltmanOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] bool valid() const noexcept { return valid_; }
     [[nodiscard]] double mean_diff() const noexcept { return mean_; }
@@ -46318,10 +46469,10 @@ public:
 
     void set_options(CorrMatrixOptions options) { options_ = options; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // r[i][j] = 变量 i 与 j 的相关系数（对角线恒 1，退化格为 0）。
     [[nodiscard]] const std::vector<std::vector<double>>& r_matrix() const noexcept {
@@ -46371,10 +46522,10 @@ public:
     }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
     // 最近一次评估的 KDE 曲线（x 升序；无有效样本时为空）。
@@ -46422,10 +46573,10 @@ public:
     void set_options(EcdfOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
     // 升序有限样本；无有效样本时为空。
@@ -46474,10 +46625,10 @@ public:
 
     void set_options(ForestOptions options) { options_ = options; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
 
@@ -46515,10 +46666,10 @@ public:
 
     void set_options(PcaOptions options) { options_ = options; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] const layout::PlotArea& last_area() const noexcept { return area_; }
     // 投影后的 2D 点（与有效样本一一对应；未拟合时为空）。
@@ -46566,10 +46717,10 @@ public:
     void set_options(RegressionOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     [[nodiscard]] bool fitted() const noexcept { return fitted_; }
     [[nodiscard]] double slope() const noexcept { return slope_; }
@@ -46624,10 +46775,10 @@ public:
     void set_options(RocOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // ROC/PR 曲线（数据坐标；正负类不全时为空）。
     [[nodiscard]] const std::vector<Point>& roc_curve() const noexcept { return roc_; }
@@ -46674,10 +46825,10 @@ public:
 
     void set_options(SeasonalOptions options) { options_ = options; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // 三个分量与输入等长（未定义处为 NaN；未分解时为空）。
     [[nodiscard]] const std::vector<double>& trend() const noexcept { return trend_; }
@@ -46726,10 +46877,10 @@ public:
     void set_options(SurvivalOptions options) { options_ = options; }
     void set_show_legend(bool on) { show_legend_ = on; }
 
-    TERMCHART_API void draw(DrawContext ctx) override;
 
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
     // KM 曲线（(时间, S) 数据坐标；无有效样本时为空）。
     [[nodiscard]] const std::vector<Point>& curve() const noexcept { return curve_; }
@@ -46772,12 +46923,12 @@ public:
 
     [[nodiscard]] std::size_t bar_count() const noexcept { return bars_.size(); }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：标签 + 液条（█/░）+ 百分比，全部走 TextOp 字符落笔
     // （本图不用 Area2D，按单元格坐标复刻 draw()，几何整体归入 group 0）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     struct Bar {
@@ -46812,12 +46963,12 @@ public:
     [[nodiscard]] std::size_t column_count() const noexcept { return columns_.size(); }
     [[nodiscard]] std::size_t row_count() const noexcept { return rows_.size(); }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：表头 + 分隔线 + 单元格，全部走 TextOp 字符落笔
     // （本图不用 Area2D，按单元格坐标复刻 draw()，几何整体归入 group 0）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     std::vector<std::string> columns_;
@@ -46854,12 +47005,12 @@ public:
     // 最近一次 draw 实际画出的标签数（画布装不下时 < 标签数）。
     [[nodiscard]] std::size_t placed_count() const noexcept { return placed_; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：流式标签，按 (col,row)+字符+颜色复刻 draw()
     // （字号在矢量 Scene 里以加粗+配色表达，几何整体归入 group 0）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     struct Tag {
@@ -46868,7 +47019,7 @@ private:
     };
     std::vector<Tag> tags_;
     TagCloudOptions options_;
-    std::size_t placed_ = 0;
+    mutable std::size_t placed_ = 0;
 };
 
 }  // namespace termchart::chart
@@ -46903,12 +47054,12 @@ public:
     // 最近一次 draw 实际放置的词数（画布太小时 < 词数）。
     [[nodiscard]] std::size_t placed_count() const noexcept { return placed_; }
 
-    void draw(DrawContext ctx) override;
 
     // 真实 Scene 输出：螺线布局的标签，按 (col,row)+字符+颜色复刻 draw()
     // （字号在矢量 Scene 里以加粗+配色表达，碰撞网格与 draw() 同口径）。
+    using Chart::to_scene;  // 3 参便捷版不要被子类重载隐藏
     [[nodiscard]] bool to_scene(scene::Scene& out, std::uint32_t width,
-                                std::uint32_t height) const override;
+                                std::uint32_t height, const SceneOptions& opts) const override;
 
 private:
     struct Word {
@@ -46917,7 +47068,7 @@ private:
     };
     std::vector<Word> words_;
     WordcloudOptions options_;
-    std::size_t placed_ = 0;
+    mutable std::size_t placed_ = 0;
 };
 
 }  // namespace termchart::chart
@@ -53619,6 +53770,10 @@ private:
 //
 // 分组：调用方用 begin_group()/end_group() 把一段指令包起来（见 SceneBuilder）。
 // 分组不改变任何像素，只让交互层能把 HitRegion 成组收拢。
+//
+// 开关：`SceneOptions` 的四个"画不画"在这里消费，按 layout 的通道整段丢弃。
+// 这是"只保留 to_scene 一条通路"之后，DrawContext 仍然生效的实现点——
+// 开关知识只此一份，不需要 71 个图种各写一遍 if。
 
 
 
@@ -53626,16 +53781,26 @@ namespace termchart::chart {
 
 class SceneSink final : public layout::Sink {
 public:
-    explicit SceneSink(scene::Scene& scene) noexcept;
+    explicit SceneSink(scene::Scene& scene, const SceneOptions& opts = SceneOptions{}) noexcept;
 
     void put(Point at, char32_t cp, const Style& style) override;
     void text(Point at, std::string_view value, const Style& style) override;
     void line(Point a, Point b, layout::LineStyle kind, const Style& style) override;
 
+    void enter_channel(layout::SinkChannel channel) override;
+    void leave_channel() override;
+
     [[nodiscard]] scene::SceneBuilder& builder() noexcept { return builder_; }
 
 private:
+    // 当前通道是否允许落笔（Content 恒允许；网格/轴/图例/标题看开关）。
+    [[nodiscard]] bool allowed() const noexcept;
+    // 通道级样式覆盖：只在调用方显式给了前景色时替换。
+    [[nodiscard]] const Style& paint(const Style& style) const noexcept;
+
     scene::SceneBuilder builder_;
+    SceneOptions opts_{};
+    layout::SinkChannel channel_ = layout::SinkChannel::Content;
 };
 
 }  // namespace termchart::chart

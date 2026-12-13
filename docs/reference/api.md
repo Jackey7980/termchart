@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **757 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **760 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -11,13 +11,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | 模块 | 层 | 头文件数 |
 | --- | --- | --- |
 | （顶层头） | — | 7 |
-| api | ? | 6 |
+| api | ? | 7 |
 | app | ? | 9 |
 | autoviz | ? | 10 |
 | backend | ? | 16 |
 | canvas | ? | 9 |
 | chart | ? | 171 |
-| data | ? | 50 |
+| data | ? | 51 |
 | detail | L-1 | 9 |
 | document | ? | 4 |
 | dsl | ? | 15 |
@@ -37,7 +37,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | term | ? | 14 |
 | text_shaping | ? | 9 |
 | widget | ? | 29 |
-| core | L0 | 13 |
+| core | L0 | 14 |
 | math | L1 | 161 |
 | util | L1 | 18 |
 | color | L2 | 12 |
@@ -220,6 +220,18 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `TERMCHART_API Status flush(std::FILE* stream) noexcept`
 - `TERMCHART_API Status flush_stdout() noexcept`
 - `TERMCHART_API std::string escape_for_debug(std::string_view bytes)`
+
+### `api/print_image.hpp`
+
+> print_image.hpp —— 把位图输出到终端的统一出口
+>
+> 协议层（sixel / kitty / iterm2 / halfblock）本身只负责"编码"，不知道往哪写。
+> 这里是唯一的出口：自动探测终端能力 → 挑最保真的协议 → 编码 → 落流。
+> 上层（示例、GUI 缩略、截图命令）不用再自己 detect + 逐个 encode 后判断空串。
+>
+> 与 image 导出（png/webp/mp4）的分工：那些是"存成文件"，这里是"画到终端上"。
+
+- `struct ImageDisplayOptions`
 
 ### `api/quick.hpp`
 
@@ -1078,6 +1090,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `void draw_legend_for(layout::Sink& sink, const std::vector<Series>& series, const layout::PlotArea& area, bool show)`
 - `void draw_title_for(canvas::Canvas& canvas, std::string_view title, const layout::PlotArea& area)`
 - `void draw_title_for(layout::Sink& sink, std::string_view title, const layout::PlotArea& area)`
+- `void plot_line(layout::Sink& sink, Point a, Point b, char32_t cp, const Style& style)`
+- `void plot_fill(layout::Sink& sink, const Rect& rect, char32_t cp, const Style& style)`
 - `struct GroupProgress`
 - `class Chart`
 
@@ -1092,7 +1106,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 >
 > 所有开关默认与既有行为一致（全开），因此老调用点只需 `DrawContext{canvas}`。
 
-- `struct DrawContext`
+- `struct SceneOptions`
+- `struct DrawContext : SceneOptions`
 
 ### `chart/dataset.hpp`
 
@@ -1254,12 +1269,12 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 映射（默认按 properties.name 匹配）；feature_id 与 name 都不匹配时该多边形灰显。
 > * 投影：等距矩形（默认）/ Mercator / 正射 / 兰勃特 —— enum 切换。
 > * 输出有三条，分辨率从低到高（共用同一份投影几何，不重复实现投影）：
-> 1. draw(DrawContext)     —— 字符格 Bresenham 描边，兼容旧调用方（最低清）
+> 1. to_scene(...)         —— 矢量描边（StrokeOp），经 scene_renderer 落成字符图（最低清）
 > 2. rasterize(cols, rows) —— 子像素栅格化：盲文 2×4 / 象限 2×2 / 半块 1×2，
 > 逐格保留分级色（一次出图即有 8× 分辨率与颜色）
 > 3. render_bitmap(w, h)   —— 真彩色位图任意像素尺寸（GUI / PNG / sixel 的数据源）
-> 仍不直接 emit Scene：Scene 走 0..1 归一化坐标，而地图是"经纬度 ↔ 目标网格"的
-> 强契约，塞进归一化坐标就丢掉了栅格化时的子像素归属。
+> 高分辨率仍走 rasterize / render_bitmap：地图是"经纬度 ↔ 目标网格"的强契约，
+> 归一化坐标会丢掉栅格化时的子像素归属。
 
 - `enum class GeoProjection : std::uint8_t`
 - `struct GeoMapOptions`
@@ -1586,6 +1601,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 >
 > 分组：调用方用 begin_group()/end_group() 把一段指令包起来（见 SceneBuilder）。
 > 分组不改变任何像素，只让交互层能把 HitRegion 成组收拢。
+>
+> 开关：`SceneOptions` 的四个"画不画"在这里消费，按 layout 的通道整段丢弃。
+> 这是"只保留 to_scene 一条通路"之后，DrawContext 仍然生效的实现点——
+> 开关知识只此一份，不需要 71 个图种各写一遍 if。
 
 - `class SceneSink final : public layout::Sink`
 
@@ -2595,6 +2614,25 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct Cell`
 - `struct DataFrame`
 - `struct DataFrameOptions`
+
+### `data/frame/dataframe_ingest.hpp`
+
+> dataframe_ingest.hpp —— ingest（L02）与 data（L04）之间的唯一桥
+>
+> 链路：字节流 → ingest 的 lexer/adapter/type_infer → RawTable（字符串列 + 粗粒度
+> dtype）→ **本文件** → DataFrame（Cell 列 + 数值/单位/脏值标记）。
+>
+> 为什么桥在 data 侧：ingest 不许反向依赖 data（L02 < L04，禁止边），所以转换函数
+> 只能长在这里。CSV 与 JSON 两条摄入路径都应该落到这里，否则"类型推断规则"会各写
+> 一套（dataframe.cpp 的 make_cell 已经和 JSON 轨用了同一份 flag 映射，本文件把它
+> 变成公开可复用的那一个入口）。
+>
+> 与 dataframe.hpp 的 parse_dataframe 的分工：
+> * parse_dataframe：**无依赖的宽容读取器**，自带 CSV 切分，任何脏输入都出表；
+> * read_csv（本文件）：走 ingest 的正式 lexer（引号/跨块/大字段上限），失败时报错。
+> 两者产出的 Cell 语义一致（都经 cell_from_text）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `data/frame/dataframe_json.hpp`
 
@@ -4677,7 +4715,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 至于最终是 ─ 还是盲文点，交给 sink 的实现决定。
 
 - `enum class LineStyle : std::uint8_t`
+- `enum class SinkChannel : std::uint8_t`
 - `class Sink`
+- `class ChannelScope final`
 
 ### `layout/title.hpp`
 
@@ -4721,14 +4761,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `media/image/bitmap.hpp`
 
-> bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
+> bitmap.hpp —— 转发头：Bitmap 的真身已下沉到 core/bitmap.hpp（值类型，见那里的注释）。
 >
-> 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）与 media/image/png 都
-> 面向它。通道数为 3（RGB）或 4（RGBA）；行按通道紧致对齐，row_bytes() 即步长。
-> 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
-> 纯值类型，列入 header_only。
+> 旧名 media::image::Bitmap 保留为别名（同一类型，签名兼容），既有调用方无需改动；
+> 新代码建议直接 include "termchart/core/bitmap.hpp" 并用 core::Bitmap —— 这样引用链
+> 不会因为 media 层改动而重编。
 
-- `class Bitmap`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `media/image/bmp.hpp`
 
@@ -5209,7 +5248,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > protocol.hpp —— 终端图形协议抽象基类
 >
-> protocol/ 只负责一件事：把 termchart::media::image::Bitmap **编码成可写入终端的字节流**。
+> protocol/ 只负责一件事：把 termchart::core::Bitmap **编码成可写入终端的字节流**。
 > 它不做布局、不移动光标、不写 stdout——定位由调用方决定。于是同一张位图可以
 > 用 sixel / kitty / 半块字符三种方式表达，降级链见 fallback.hpp。
 >
@@ -6360,6 +6399,24 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 位运算全部 constexpr，便于编译期组合常量样式。
 
 - `enum class Attr : std::uint16_t`
+
+### `core/bitmap.hpp`
+
+> bitmap.hpp —— 彩色像素缓冲（宽 / 高 / 通道 / 像素数组 / 行对齐）
+>
+> 这是"图片"在库里的通用表示：protocol/（sixel/kitty/iterm2）、media/image 的编解码器、
+> chart 的高分辨率输出（render_bitmap）都面向它。通道数为 3（RGB）或 4（RGBA）；
+> 行按通道紧致对齐，row_bytes() 即步长。
+>
+> 为什么放在 core 而不是 media：它是**值类型**，和 CellBuffer 同一性质——谁都能拿它当
+> 数据容器，不该因为"图片"两个字被锁在媒体层后面。放在 core(L0) 后，chart(L12)、
+> protocol(L9)、media(L5)、gui(L22) 都能直接引用，且 media 改动编解码器不会再牵动
+> chart 的重编。media/image/bitmap.hpp 保留为转发头 + 旧名别名，既有调用方不用改。
+>
+> 标量强度场是另一种东西，见 media/image/field.hpp（raster 的输入）。
+> 纯值类型，列入 header_only。
+
+- `class Bitmap`
 
 ### `core/buffer.hpp`
 

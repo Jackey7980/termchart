@@ -100,6 +100,11 @@
   `-Werror`（`TERMCHART_WARNINGS_AS_ERRORS` 默认 OFF 且无调用方传 `WERROR`），clang 的
   `-Wconversion` 新告警不会炸构建；`TERMCHART_BUILD_PYTHON` 默认 OFF，CI 不依赖 pybind11。
   Linux 早在 2026-10-13 即在矩阵内，macOS 是此前的唯一缺口。
+  * 补充（2026-12-13）：`-Wconversion` / `-Wsign-conversion` 基线已清空——全量干净重编
+    **894 个 TU**（MinGW GCC 15.2）实测 **0 警告**，顺手清掉 `corr.cpp::level_char`、
+    `table.cpp::content_area` 两个无调用者函数。`-Werror` 仍默认 OFF（避免 clang 新告警
+    炸构建）；要把它变成硬护栏，在 CI 配置步骤传
+    `-DTERMCHART_WARNINGS_AS_ERRORS=ON` 即可，开关本身已经接通（不再形同虚设）。
 - [x] **WASM (Emscripten) 目标**（2026-10-28 落地脚手架）：此前"未开工"，现补齐最小可用骨架：
   * `src/wasm/termchart_wasm.cpp`：Emscripten 胶水，**只在 Emscripten 工具链下编译**
     （顶层 CMakeLists 用 `if(EMSCRIPTEN AND TERMCHART_BUILD_WASM)` 门控，桌面/CI 不碰）；
@@ -281,7 +286,12 @@
 
 > 除以下 1 条外，ROADMAP 历史 29 条 `[ ]` 与本节原 6 条缺口均已按代码实证核销/改勾（详见 ROADMAP 2026-11-16 两条修订记录）。
 > 本节是「当前真缺口」的唯一权威小节；前述各节 `[x]` 条目中的历史数字不作现状引用。
-> 实测数字（2026-12-12 全量复核）：563 头 / 443 cpp / 88 示例 / 232 测试源 / ctest 97/97（含 `av1_qidx_oracle`）/ doctest 1691 例全过。
+> 实测数字（2026-12-13 全量复核）：760 头（+37 GUI 头 = 797）/ 445 cpp / 88 示例 / 244 测试源 / ctest 97/97（含 `av1_qidx_oracle`）/ doctest 1789 例全过。
+
+- [x] **`Bitmap` 下沉到 `core`（2026-12-13）**：`core/bitmap.hpp` 是值类型真身（与 `CellBuffer` 同性质，已入 `cmake/header_only.txt`），`media/image/bitmap.hpp` 降级为转发头 + `media::image::Bitmap` 别名，`protocol` / `chart/geo` / `api/export_image` 与各 `.cpp` 改引 `core::Bitmap`——分层图上 protocol(L9)/chart(L12) 不再因位图去依赖 media(L5) 的编译面。旧名仍可用，既有调用方零改动。
+- [x] **`ingest → data` 唯一桥（2026-12-13）**：`data/frame/dataframe_ingest.hpp`（桥放 data 侧，L02 不得反向依赖 L04）提供 `cell_from_text` / `dataframe_from_raw_table` / `read_csv`。类型推断收敛到单一 `cell_from_text`，CSV 严格轨（ingest lexer）与 JSON 轨/宽容轨（`parse_dataframe`）不再各写一份；`tests/unit/data/test_dataframe_ingest.cpp` 用例锁住"两条轨产出的 Cell 逐格一致"。
+- [x] **`api::print_image` 终端图像出口（2026-12-13）**：`api/print_image.hpp` 把"探测能力 → 挑协议 → 编码 → 落流"收成一处（`render_image` 返回字节、`print_image` 写流，空位图 `InvalidArgument` / 无可用协议 `Unsupported`），`examples/38_image_sixel.cpp` 从手写 detect+switch 简化为一次调用。
+- [x] **CSV 词法尾空字段 bug（2026-12-13）**：`csv_lexer` 在行尾紧跟分隔符（`1,`）与 EOF 以分隔符结尾时不交末尾空字段，导致列数与表头不符 → 整流 `InvalidArgument`；按 RFC 4180 补交空字段，`"a,b\n1,\n"` 现在正常出两列表。
 
 - [x] **HEVC 多参考帧**（2026-11-16）：`hevc_multi_ref` 默认 false，L0=[POC-1, POC-2]，RPS 两负参考 + `ref_idx_l0` + DPB 两帧滚动 + merge/AMVP 带 ref_idx；`verify_hevc_multiref.py` 12/12 `neq=0`、ref=1 选中率 85.7%、cycle2 码率 −71.4%，接 CI。
 - [x] **HEVC 双向预测（B 片）**（2026-11-17）：GOP=3 重排（I0 P2 B1 P4 B3…），L0/L1 各 1 帧，SPS/VPS `max_num_reorder_pics=1` 保证解码端按 POC 输出；slice header 的 l1 计数 / `mvd_l1_zero_flag`、B CU 的 `inter_pred_idc` 与双向 bin 序列落地；`tools/verify_hevc_bslice.py` 7 形态 × QP10/26 全绿。

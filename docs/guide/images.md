@@ -3,10 +3,25 @@
 ## 链路
 
 ```
-termchart::media::image::Bitmap（RGBA）→ protocol::*（编码字节流）→ 调用方写终端
+termchart::core::Bitmap（RGBA）→ protocol::*（编码字节流）→ 调用方写终端
+                              ↘ api::print_image（探测 + 编码 + 写出，一步到位）
 ```
 
 `protocol/` 只负责编码：不做布局、不移动光标、不写 stdout——定位由调用方决定。
+`api/print_image.hpp` 才是"一步到终端"的出口，它内部做 探测 → 选协议 → 编码 → 写流。
+
+## 一行显示
+
+```cpp
+#include "termchart/api/print_image.hpp"
+
+termchart::core::Bitmap bmp;
+/* ... 填像素 ... */
+termchart::api::print_image(bmp);            // 自动探测；无可用协议返回 Unsupported
+```
+
+要手动挑协议就填 `ImageDisplayOptions::protocol`（Kitty/Iterm2/Sixel/HalfBlock），
+要拿字节自己写就调 `render_image(bmp, opts)`——它只返回编码结果，不碰 stdout。
 
 ## 协议与降级
 
@@ -27,6 +42,8 @@ std::string bytes = sixel.encode(bitmap, opt);
 termchart::api::write_stdout(bytes);
 ```
 
+（只想"能显示就行"就别写这些，直接用上面的 `api::print_image`。）
+
 ## 能力探测
 
 - `term/caps.hpp`：`TerminalCaps::image` 是 `ImageProtocolKind`（None/Halfblock/Sixel/Kitty/ITerm2），
@@ -36,7 +53,8 @@ termchart::api::write_stdout(bytes);
 
 ## 位图来源
 
-- 自造：`termchart::media::image::Bitmap`（RGB/RGBA，`resize/at/set`，越界安全）；
+- 自造：`termchart::core::Bitmap`（RGB/RGBA，`resize/at/set`，越界安全；旧名
+  `termchart::media::image::Bitmap` 是该类型的别名，仍可用）；
 - PNG 解码：`termchart/media/image/png.hpp`（自带完整 inflate，可读任意常规 PNG；
   边界：不支持 Adam7 隔行、16 位样本取高字节、CRC 严格）；
 - PNG 编码：`termchart/media/image/png_encode.hpp`（iTerm2 负载依赖它）；

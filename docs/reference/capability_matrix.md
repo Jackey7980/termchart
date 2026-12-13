@@ -8,13 +8,13 @@
 - 计划（什么时候做）：`ROADMAP.md`
 - 本文件（当前真实能力与缺口）：这里
 
-数字口径（**2026-12-12 按源树重数 + 全量实跑**，替代 12-08 / 11-13 / 11-16 的旧值）：
-`include/termchart/**/*.hpp` **563 头**（31 模块目录 + 横切 `detail/`）+ 并列
+数字口径（**2026-12-13 按源树重数 + 全量实跑**，替代 12-08 / 12-12 / 11-16 的旧值）：
+`include/termchart/**/*.hpp` **760 头**（31 模块目录 + 横切 `detail/`）+ 并列
 `include/termchart_gui/**/*.hpp` **37 头**（另 `include/termchart/gui/` 4 头复用核心）、
-`src/**/*.cpp` **441**、`examples/*.cpp` **88**、`tests/**/*.cpp` **232**、golden 14 份。
+`src/**/*.cpp` **445**、`examples/*.cpp` **88**、`tests/**/*.cpp` **244**、golden 103 份。
 `ctest`：**97 项全通过**（5 套件 + 88 示例 + 3 个 bench `--quick` 冒烟 +
 1 个 AV1 外部解码器对拍 `av1_qidx_oracle`；`ctest --preset fuzz` 另有 fuzz 自检）。
-doctest：**termchart_tests 1691 用例 / 439736 断言 / 0 失败**；`check_all` 全绿（**602 头**独立编译、生成物一致、分层通过、CLI 回归通过）；仓库已有 `v1.0.0` tag。
+doctest：**termchart_tests 1789 用例 / 455355 断言 / 0 失败**；`check_all` 全绿（**797 头**独立编译、生成物一致、分层通过、CLI 回归通过）；仓库已有 `v1.0.0` tag。
 共享库构建（`TERMCHART_BUILD_SHARED=ON`，Windows MinGW DLL）亦链接通过，CI 有独立 `shared build` job 守符号导出面。
 下文中 416/399/333 头、81/87 示例、173/204 测试源、1053/1494 用例等均为**历史快照**，不作现状引用。
 改动后请重跑下列命令再更新本文件。
@@ -157,10 +157,10 @@ build/ninja/bench/bench_<name> --quick    # ctest 冒烟档
 
 ## 五、规格差距总览（由代码清点得出，非估计）
 
-- 按 `结构.md` 的具名文件表核对（2026-12-12 重数）：`include/termchart/` 现有 **563 头**，
-  `src/` **441 个 `.cpp`**（另有并列 `termchart_gui` 37 头，`include/termchart/gui/` 4 头复用核心）。
+- 按 `结构.md` 的具名文件表核对（2026-12-13 重数）：`include/termchart/` 现有 **760 头**，
+  `src/` **445 个 `.cpp`**（另有并列 `termchart_gui` 37 头，`include/termchart/gui/` 4 头复用核心）。
   规格具名头文件约 336–338 个，**经 `math/spatial3d`/`math/spatial4d`/`chart/spatial3d`/`chart/spatial4d`/`network`/`math`/`io`/`data`/
-  `autoviz`/`media`/`font`/`text_shaping` 扩展后已远超规格（564 > 338），缺口由负转正**；
+  `autoviz`/`media`/`font`/`text_shaping` 扩展后已远超规格（760 > 338），缺口由负转正**；
   `dsl/ widget/ plugin/ app/` 四个目录**均已落地**（此前为零代码），`termchart_gui/` 属于 GUI 平行栈
   （见第六节；原生事件循环在 `plugins/gui_*`）。
 - `examples/`：规格 60 个，实存 **88 个源**（规格编号示例 01–59 全部齐备；
@@ -208,7 +208,7 @@ build/ninja/bench/bench_<name> --quick    # ctest 冒烟档
 | 矢量绘制 IR（GUI 侧的 `scene_renderer` 消费它） | `Scene` / 命令变体 / `SceneBuilder` / 访问者 | `scene/`（L4） |
 | 知道"这份 Scene 多大"（决定画布与无效区） | `scene_bounds()`（线段取端点、圆弧取圆心±半径方框、文本按显示宽度、不计描边宽度） | `scene/bounds.hpp` |
 | `core::Style` → GUI 样式（前景/背景真彩、背景是否透明） | `resolve_style()` / `resolve_color()`（**先按 ColorDepth 量化再取色**，保证 GUI 与终端观色一致；`None` 用默认色而非黑） | `color/resolve.hpp`（L2） |
-| 位图显示、缩放、拼版、叠加 | `Bitmap`：`fill_rect` / `blit_over`（source-over）/ `scaled_to`（最近邻）/ `with_alpha` / `without_alpha` | `media/image/bitmap.hpp`（L5，header-only） |
+| 位图显示、缩放、拼版、叠加 | `Bitmap`：`fill_rect` / `blit_over`（source-over）/ `scaled_to`（最近邻）/ `with_alpha` / `without_alpha` | `core/bitmap.hpp`（L0，header-only；`media/image/bitmap.hpp` 是转发头 + 别名） |
 | 图片与连续量的互转（GUI 的图片控件 ↔ 终端的盲文/密度预览） | `luminance_field()`（Rec.601，alpha 乘进去）/ `field_to_bitmap()`（阈值双色，可选 alpha 取自场值） | `media/image/convert.hpp`（L5，header-only） |
 | 平滑/网格化渲染（同一份标量场，换光栅器就是换分辨率） | `Rasterizer` 接口 + 五种实现 + `RasterRegistry`（可注册自定义光栅器） | `raster/`（L6） |
 | 坐标类型、几何、计时、调度、取消 | `Point`/`Rect`/`Rgb`/`Style`、`util/geom`、`util/timer`、`util/scheduler`、`util/task` | `core/`、`util/` |
