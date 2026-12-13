@@ -166,6 +166,7 @@ pip install ./bindings/python
 - [导出到文件](docs/guide/exporting.md)
 - [完整文档站](https://jackey7980.github.io/termchart/)
 - [API 参考](https://jackey7980.github.io/termchart/reference/api.html)
+- [头文件 API（Doxygen）](https://jackey7980.github.io/termchart/api/index.html)
 
 ## 许可证
 

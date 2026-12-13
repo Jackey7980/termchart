@@ -366,9 +366,11 @@ def nav_html(pages: dict[str, str], current: str, prefix: str) -> str:
 
 
 def page_html(title: str, body: str, toc: list[tuple[int, str, str]], page: str,
-              pages: dict[str, str], ordered: list[str], base: str = "") -> str:
+              pages: dict[str, str], ordered: list[str], base: str = "",
+              has_api: bool = False) -> str:
     prefix = relative_prefix(page)
     base_tag = f'<base href="{html.escape(base, quote=True)}">' if base else ""
+    api_link = (f'<a href="{prefix}api/index.html">API 参考 ↗</a>' if has_api else "")
     toc_html = ""
     mobile_toc_html = ""
     if toc:
@@ -408,6 +410,7 @@ def page_html(title: str, body: str, toc: list[tuple[int, str, str]], page: str,
   <button id="nav-toggle" type="button" class="icon-btn nav-toggle" aria-label="打开文档导航" aria-expanded="false" aria-controls="sidebar">☰</button>
   <a class="brand" href="{prefix}index.html"><span class="brand-mark">▤</span> termchart <span class="brand-sub">文档</span></a>
   <div class="top-actions">
+    {api_link}
     <a href="https://github.com/Jackey7980/termchart" rel="noopener">GitHub ↗</a>
     <button id="theme-toggle" type="button" class="icon-btn" aria-label="切换主题">☾</button>
   </div>
@@ -672,9 +675,12 @@ def emit_playground(out: Path, checker: LinkChecker, wasm_lib: Path, require_sdk
 
 
 def build(src: Path, out: Path, wasm_lib: Path = DEFAULT_WASM_LIB,
-          require_sdk: bool = False) -> list[str]:
+          require_sdk: bool = False, doxygen: Path | None = None) -> list[str]:
     if not src.is_dir():
         raise SystemExit(f"docs source not found: {src}")
+    # Doxygen 的 HTML 目录（可选）：给了就整体搬进 site/api，并在顶栏加入口。
+    api_src = doxygen if (doxygen is not None and (doxygen / "index.html").is_file()) else None
+    has_api = api_src is not None
     md_files: dict[str, str] = {}
     for path in src.rglob("*.md"):
         rel = path.relative_to(src).as_posix()
@@ -712,7 +718,8 @@ def build(src: Path, out: Path, wasm_lib: Path = DEFAULT_WASM_LIB,
     for page, body in rendered.items():
         target = out / page
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page_html(pages[page], body, toc_by_page[page], page, pages, ordered), encoding="utf-8")
+        target.write_text(page_html(pages[page], body, toc_by_page[page], page, pages, ordered,
+                                    has_api=has_api), encoding="utf-8")
 
     # Directory landing pages (e.g. /guide/) and a branded 404 page.
     for folder in sorted({posixpath.dirname(p) for p in pages if posixpath.dirname(p)}):
@@ -725,12 +732,13 @@ def build(src: Path, out: Path, wasm_lib: Path = DEFAULT_WASM_LIB,
                 f'<p class="dir-intro">共 {len(children)} 篇文档，按文件名排列。</p><ul class="dir-list">{rows}</ul>')
         target = out / folder / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page_html(DIR_TITLES.get(folder, folder), body, [], f"{folder}/index.html", pages, ordered), encoding="utf-8")
+        target.write_text(page_html(DIR_TITLES.get(folder, folder), body, [], f"{folder}/index.html",
+                                    pages, ordered, has_api=has_api), encoding="utf-8")
         checker.pages[f"{folder}/index.html"] = set()
 
     not_found = page_html("页面未找到",
         '<h1>404 · 页面未找到</h1><p>这个地址没有对应的文档。可以回到<a href="index.html">文档首页</a>，或在左侧导航中搜索。</p>',
-        [], "404.html", pages, ordered, base="https://jackey7980.github.io/termchart/")
+        [], "404.html", pages, ordered, base="https://jackey7980.github.io/termchart/", has_api=has_api)
     (out / "404.html").write_text(not_found, encoding="utf-8")
     checker.pages["404.html"] = set()
 
@@ -744,10 +752,18 @@ def build(src: Path, out: Path, wasm_lib: Path = DEFAULT_WASM_LIB,
 
     emit_playground(out, checker, wasm_lib, require_sdk)
 
+    if api_src is not None:
+        shutil.copytree(api_src, out / "api")
+        checker.files.add("api/index.html")
+        count = sum(1 for _ in (out / "api").rglob("*.html"))
+        print(f"  API 参考（Doxygen）: {count} 页 -> api/")
+
     sitemap = "".join(
         f"<url><loc>https://jackey7980.github.io/termchart/{p}</loc></url>"
         for p in sorted(pages) if not p.startswith("design/")
     )
+    if api_src is not None:
+        sitemap += "<url><loc>https://jackey7980.github.io/termchart/api/index.html</loc></url>"
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
         + sitemap + "</urlset>\n", encoding="utf-8")
@@ -763,8 +779,10 @@ def main() -> int:
                         help="emscripten 版静态库路径（打包进 playground/sdk.tar.gz）")
     parser.add_argument("--require-sdk", action="store_true",
                         help="静态库缺失时直接失败（CI/发布用）")
+    parser.add_argument("--doxygen", type=Path, default=None,
+                        help="Doxygen 的 HTML 输出目录；提供时复制到 site/api 并在顶栏加入口")
     args = parser.parse_args()
-    broken = build(args.src, args.out, args.wasm_lib, args.require_sdk)
+    broken = build(args.src, args.out, args.wasm_lib, args.require_sdk, args.doxygen)
     print(f"generated {args.out} ({len(list(args.out.rglob('*.html')))} html pages)")
     if broken:
         print(f"{len(broken)} broken internal link(s):", file=sys.stderr)
