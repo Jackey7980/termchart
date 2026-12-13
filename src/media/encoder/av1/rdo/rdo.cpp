@@ -130,7 +130,8 @@ std::uint64_t mc_ssd_8x8(const std::uint8_t* cur, int cur_stride,
                         8, 8, mv_x, mv_y, filter);
     std::uint64_t ssd = 0;
     for (int y = 0; y < 8; ++y) {
-        const std::uint8_t* c = cur + static_cast<std::size_t>(y) * cur_stride;
+        const std::uint8_t* c = cur + static_cast<std::size_t>(y) *
+                                          static_cast<std::size_t>(cur_stride);
         const std::uint8_t* p = pred.data() + static_cast<std::size_t>(y) * 8;
         for (int x = 0; x < 8; ++x) {
             const int d = static_cast<int>(c[x]) - static_cast<int>(p[x]);

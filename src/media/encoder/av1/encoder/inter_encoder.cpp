@@ -241,7 +241,9 @@ InterEncodeResult encode_inter_frame(const PlaneFrame420& src_in,
                                 // —— ① ME ——
                                 const std::uint8_t* cur =
                                     src.y.data() +
-                                    static_cast<std::size_t>(y) * pw + x;
+                                    static_cast<std::size_t>(y) *
+                                        static_cast<std::size_t>(pw) +
+                                    static_cast<std::size_t>(x);
                                 int mv_x = 0, mv_y = 0;
                                 std::uint64_t best_sad =
                                     std::numeric_limits<std::uint64_t>::max();

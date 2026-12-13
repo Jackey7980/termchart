@@ -107,14 +107,18 @@ struct ResidualDecoder {
         levels[at(rc >> 3, rc & 7)] = pack_level(magnitude);
     }
 
+    // uint8_t 邻居相加会先提升成 int，求和再用作 unsigned 就是 -Wsign-conversion
+    // 的合法抱怨；这里的参考实现与产品代码保持同一写法，显式提型。
+    unsigned level_u(int x, int y) const { return static_cast<unsigned>(levels[at(x, y)]); }
+
     unsigned low_ctx(int rc) const {
         // dav1d get_lo_ctx（TX_CLASS_2D）：右/下/右下 + 右2/下2 五个邻居的字节和，
         // 归一为 offset + (mag > 512 ? 4 : (mag + 64) >> 7)；DC 固定 ctx 0。
         if (rc == 0) return 0u;
         const int x = rc >> 3, y = rc & 7;
-        const unsigned mag = levels[at(x, y + 1)] + levels[at(x + 1, y)] +
-                             levels[at(x + 1, y + 1)] + levels[at(x, y + 2)] +
-                             levels[at(x + 2, y)];
+        const unsigned mag = level_u(x, y + 1) + level_u(x + 1, y) +
+                             level_u(x + 1, y + 1) + level_u(x, y + 2) +
+                             level_u(x + 2, y);
         const unsigned ctx = mag > 512 ? 4u : ((mag + 64) >> 7);
         return av1::kLoCtxOffsetSquare[std::min(y, 4)][std::min(x, 4)] + ctx;
     }
@@ -122,9 +126,9 @@ struct ResidualDecoder {
     unsigned high_ctx(int rc) const {
         const int x = rc >> 3, y = rc & 7;
         // 高位 token 上下文取三个邻居的低 6 位幅值和（不含非零/高位标记）。
-        const unsigned mag = (levels[at(x + 1, y)] & 63) +
-                             (levels[at(x, y + 1)] & 63) +
-                             (levels[at(x + 1, y + 1)] & 63);
+        const unsigned mag = (level_u(x + 1, y) & 63u) +
+                             (level_u(x, y + 1) & 63u) +
+                             (level_u(x + 1, y + 1) & 63u);
         const unsigned ctx = mag > 12 ? 6u : ((mag + 1) >> 1);
         if (rc == 0) return ctx;
         return ctx + (((x | y) < 2) ? 7u : 14u);

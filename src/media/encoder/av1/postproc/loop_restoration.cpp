@@ -45,7 +45,7 @@ void av1_lr_wiener_unit(std::uint8_t* dst, int dst_stride,
     // 两者合并后中心系数仍是 128 - 2*(h0+h1+h2)。
     // 抽头-距离配对按 spec/dav1d 约定：params.h[0] 是 ±3（最外圈），
     // h[1] 是 ±2，h[2] 是 ±1（见 dav1d filter[0][i] = tap[i] 作用于 x+i-3）。
-    std::vector<std::uint16_t> tmp(static_cast<std::size_t>(w) * h);
+    std::vector<std::uint16_t> tmp(static_cast<std::size_t>(w) * static_cast<std::size_t>(h));
     for (int y = 0; y < h; ++y) {
         const std::uint8_t* row = src + y * src_stride;
         for (int x = 0; x < w; ++x) {
