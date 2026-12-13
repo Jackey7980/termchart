@@ -58,8 +58,12 @@ TEST_CASE("widget/base: 默认状态与默认命中测试") {
     CHECK(w.id() == "w1");
     CHECK(w.visible());
     CHECK(w.enabled());
-    CHECK(w.focusable());
+    // S0.3：基类默认**不可聚焦**。容器/面板/装饰件不该各占一个 Tab 站，
+    // 想进 Tab 顺序的控件必须在构造里显式开，并在 catalog 写明理由。
+    CHECK_FALSE(w.focusable());
     CHECK_FALSE(w.focused());
+    CHECK(w.focus_state() == FocusState::None);
+    CHECK(w.focus_visual() == FocusVisual::None);
 
     w.set_bounds(Rect{2, 2, 4, 3});
     CHECK(w.hit_test(Point{2, 2}));        // 半开区间：左上角在内

@@ -16,13 +16,17 @@
 #include "termchart/core/rect.hpp"
 #include "termchart/export.hpp"
 #include "termchart/interaction/event.hpp"
+#include "termchart/interaction/focus.hpp"
+#include "termchart/widget/container.hpp"
 #include "termchart/widget/widget.hpp"
 
 namespace termchart::widget {
 
 using termchart::color::ThemePalette;
 
-class Screen : public Widget {
+// Screen 是**页面根**：它必须能装控件树，所以派生 Container 而不是裸 Widget
+// （否则 `tab_stops()` 只收到自己一格，Tab 键永远在原地打转）。
+class Screen : public Container {
 public:
     explicit Screen(std::string id);
     ~Screen() override;
@@ -42,8 +46,25 @@ public:
     // 返回 true 表示已消费，停止向更下层传播。
     virtual bool handle_event(const interaction::Event& event) noexcept;
 
+    // 页面根不参与自己的排布：内容由挂进来的子容器各自 layout()。
+    // （Container::layout 是纯虚，这里给空实现，Screen 子类不必再写。）
+    void layout() override {}
+
+    // ---- 焦点编排（S0.4 三态的唯一落点）---------------------------------
+    // 焦点态是**结构信息**，必须由持有整棵树的一方维护：只有它能算出
+    // 根→目标的祖先链。叶子控件不许自己改 focus_state_（会被这里的
+    // path 重算覆盖）。三态的规则：
+    //   目标 → Self；链上其余祖先 → Within；旧链上不再相关的 → None。
+    // `keyboard` 决定视觉档（可见环与否），与结构态正交。
+    void focus_node(NodeHandle target, bool keyboard = false) noexcept;
+    [[nodiscard]] NodeHandle focused_node() const noexcept;
+    // 按 Tab 顺序走一格（环形）；表为空返回 false。
+    bool focus_next() noexcept;
+    bool focus_prev() noexcept;
+
 private:
     bool modal_ = false;
+    interaction::FocusChain focus_{};
 };
 
 class ScreenStack {

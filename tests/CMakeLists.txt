@@ -18,6 +18,8 @@ add_executable(termchart_tests
     unit/core/test_grapheme.cpp
     unit/core/test_expected.cpp
     unit/core/test_buffer.cpp
+    unit/core/test_sub_rect.cpp
+    unit/core/test_node_handle.cpp
 
     # ── math ──
     unit/math/test_math.cpp
@@ -283,6 +285,7 @@ add_executable(termchart_tests
     unit/widget/test_widget.cpp
     unit/widget/test_controls.cpp
     unit/widget/test_ui_runtime.cpp
+    unit/widget/test_widget_s0.cpp
 
     # ── plugin / app ──
     unit/plugin/test_plugin.cpp
