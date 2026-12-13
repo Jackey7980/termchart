@@ -1,3 +1,4 @@
+// @concept C-05 C-03
 // container.hpp —— 容器基类：控件树中枢（保留模式几何 + 命中测试）
 //
 // 与 widget.hpp 的设计一致：Widget 只管身份/几何/命中测试，绘制走 immediate_widget

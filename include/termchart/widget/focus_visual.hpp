@@ -1,3 +1,4 @@
+// @concept C-03
 // focus_visual.hpp —— 焦点态与焦点视觉（header-only）
 //
 // 为什么是两组三态而不是两个 bool：

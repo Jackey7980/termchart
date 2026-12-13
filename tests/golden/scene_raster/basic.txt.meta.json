@@ -1,0 +1,19 @@
+{
+  "concepts": {
+    "C-09": 1,
+    "C-10": 1,
+    "C-11": 1,
+    "C-12": 1
+  },
+  "case": {
+    "fixture": "scene_raster/basic",
+    "input": "tests/golden/test_golden_scene_raster.cpp",
+    "size": [
+      26,
+      11
+    ],
+    "capabilities": {
+      "color": "truecolor"
+    }
+  }
+}

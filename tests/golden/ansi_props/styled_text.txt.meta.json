@@ -1,0 +1,19 @@
+{
+  "concepts": {
+    "C-06": 1,
+    "C-09": 1,
+    "C-11": 1
+  },
+  "case": {
+    "fixture": "ansi_props/styled_text",
+    "input": "tests/golden/test_golden_ansi_props.cpp",
+    "size": [
+      80,
+      24
+    ],
+    "capabilities": {
+      "color": "truecolor",
+      "width": "east-asian"
+    }
+  }
+}

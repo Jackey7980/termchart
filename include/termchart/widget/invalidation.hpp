@@ -1,3 +1,4 @@
+// @concept C-02
 // invalidation.hpp —— 三段失效版本号（header-only）
 //
 // 为什么不是"一个 dirty bool"：三种失效的触发代价与传播范围完全不同。

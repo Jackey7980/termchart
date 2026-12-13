@@ -105,12 +105,20 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 ## S2 概念治理
 
-- ☐ **S2.1** docs/concepts.toml 建立，概念机读化　｜前置：S1.5、S1.99｜依据：1.6.3
-- ☐ **S2.2** tools/golden_relock（8 退出码 / 全成或全不动 / 原子写）　｜前置：S2.1｜依据：1.6.4
-- ☐ **S2.3** tools/concept_diff（只读）　｜前置：S2.1｜依据：1.6.5
-- ☐ **S2.4** CI 挂 --check 只读模式　｜前置：S2.2、S2.3｜依据：6.31
+- ☑ **S2.1** docs/concepts.toml 建立，概念机读化　｜前置：S1.5、S1.99｜依据：1.6.3
+- ☑ **S2.2** tools/golden_relock（8 退出码 / 全成或全不动 / 原子写）　｜前置：S2.1｜依据：1.6.4
+- ☑ **S2.3** tools/concept_diff（只读）　｜前置：S2.1｜依据：1.6.5
+- ☑ **S2.4** CI 挂 --check 只读模式　｜前置：S2.2、S2.3｜依据：6.31
 
-> ☐ **S2.99**　**阶段闸门 S2 · 概念治理**　｜前置：S2.1–S2.4
+> ☑ **S2.99**　**阶段闸门 S2 · 概念治理**　｜前置：S2.1–S2.4
+> 出口证据（2026-12-13）：`ctest --preset ninja` 97/97；doctest 1837 例 / 455724 断言；
+> `check_all` 八项全绿（新增 `check_concepts`；808 头独立编译），全库 `-Werror` 无新增警告；
+> `tools/tests/test_golden_relock.py` 13/13（八退出码、原子写、无副作用失败、幂等、容差、CI 只读）。
+> 落地物：`docs/concepts.toml`（12 条跨组件概念，唯一事实来源）、97 份 golden 旁挂 `.meta.json`
+> （291 个概念指纹 + 按 case 重跑依据）、`tools/golden_relock.py`（八退出码 / 重录暂存 /
+> 统一 rename / 报告）、`tools/gen_golden_meta.py`（指纹初始化与只读校验）、
+> `tools/concept_diff.py`（只读迁移草稿 + 代码/golden 双路影响面）、`gen_golden.py --out-dir`、
+> 12 个头文件的 `// @concept` 标记，CI 与 `check_all` 均挂只读 `--check`。
 
 ## S3 所有权与生命周期
 

@@ -1,3 +1,4 @@
+// @concept C-07
 // command.hpp —— Scene 的指令集（header-only）
 //
 // Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI
