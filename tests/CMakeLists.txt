@@ -35,6 +35,7 @@ add_executable(termchart_tests
     unit/data/test_data_array.cpp
     unit/data/test_scalar_parse.cpp
     unit/data/test_dataframe.cpp
+    unit/data/test_dataframe_ingest.cpp
     unit/data/test_autoviz_pipeline.cpp
 
     # ── autoviz ──
@@ -59,6 +60,7 @@ add_executable(termchart_tests
 
     # ── api ──
     unit/api/test_api.cpp
+    unit/api/test_print_image.cpp
 
     # ── render ──
     unit/render/test_render.cpp
