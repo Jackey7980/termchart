@@ -211,7 +211,8 @@ def cmd_relock(args: argparse.Namespace) -> int:
         if args.rerun:
             def run_one(item: tuple[Path, dict]) -> subprocess.CompletedProcess[str]:
                 return subprocess.run(rerun + [str(tmp_root), relpath(item[0])],
-                                      cwd=str(REPO), capture_output=True, text=True, check=False)
+                                      cwd=str(REPO), capture_output=True,
+                                      encoding="utf-8", errors="replace", check=False)
 
             with ThreadPoolExecutor(max_workers=args.jobs) as pool:
                 results = list(pool.map(run_one, targets))
@@ -223,7 +224,8 @@ def cmd_relock(args: argparse.Namespace) -> int:
                                     " / ".join(tail))
         else:
             result = subprocess.run(rerun + [str(tmp_root)], cwd=str(REPO),
-                                    capture_output=True, text=True, check=False)
+                                    capture_output=True, encoding="utf-8",
+                                    errors="replace", check=False)
             failures = [] if result.returncode == 0 else [
                 f"默认重录命令失败：退出码 {result.returncode}；" +
                 " / ".join((result.stderr or result.stdout).strip().splitlines()[-3:])]

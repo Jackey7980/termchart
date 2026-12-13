@@ -238,6 +238,19 @@ class RelockTest(unittest.TestCase):
 
 
 class ConceptDiffTest(unittest.TestCase):
+    def test_read_old_decodes_utf8_on_chinese_windows(self) -> None:
+        # 中文 Windows 下 subprocess 默认走 GBK；git show 出的中文 concepts.toml
+        # 用 GBK 解码会抛 UnicodeDecodeError，工具会崩在只读路径上。
+        repo = pathlib.Path(__file__).resolve().parents[2]
+        old_root = cd.ROOT
+        cd.ROOT = repo
+        try:
+            text = cd.read_old(False)
+            self.assertIn("[C-02]", text)
+            self.assertIn("dirty", text)
+        finally:
+            cd.ROOT = old_root
+
     def test_scan_finds_markers_and_golden(self) -> None:
         with tempfile.TemporaryDirectory(prefix="termchart-concept-diff-") as name:
             root = pathlib.Path(name)
