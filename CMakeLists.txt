@@ -232,6 +232,7 @@ endif()
 # ── 生成规则与校验目标（护栏入口） ─────────────────────────────────────────
 include(TermchartGenerate)   # 数据表 / 附一 / 附四 / 单头 + check_* 目标
 include(TermchartSingleHeader)
+include(TermchartDoxygen)    # 可选：docs_doxygen（无 doxygen 时静默跳过）
 
 # ── 安装与导出 ────────────────────────────────────────────────────────────
 include(GNUInstallDirs)   # CMAKE_INSTALL_{LIBDIR,BINDIR,INCLUDEDIR} 的唯一来源
