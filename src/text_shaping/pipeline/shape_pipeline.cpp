@@ -7,6 +7,7 @@
 
 #include "termchart/text_shaping/core/script_analyzer.hpp"
 #include "termchart/text_shaping/shaper_registry.hpp"
+#include "termchart/util/grapheme.hpp"
 
 namespace termchart::text_shaping {
 namespace {
@@ -43,6 +44,7 @@ Result<ShapeOutput> shape_run(const ShapeInput& input, ShapeCache* cache, GlyphR
             out.direction = hit->direction;
             out.missing_glyphs = hit->missing_glyphs;
             out.glyphs.assign(hit->glyphs.begin(), hit->glyphs.end());
+            out.clusters.assign(hit->clusters.begin(), hit->clusters.end());
             return out;
         }
     }
@@ -56,6 +58,7 @@ Result<ShapeOutput> shape_run(const ShapeInput& input, ShapeCache* cache, GlyphR
     if (cache != nullptr && !shaped->glyphs.empty()) {
         CachedShape value;
         value.glyphs.assign(shaped->glyphs.begin(), shaped->glyphs.end());
+        value.clusters.assign(shaped->clusters.begin(), shaped->clusters.end());
         value.direction = shaped->direction;
         value.missing_glyphs = shaped->missing_glyphs;
         cache->store(input, std::move(value));
@@ -80,6 +83,27 @@ Result<ShapeOutput> shape_text(std::span<const char32_t> text, const font::FontS
         return out;  // 防御：analyze_runs 对非空输入恒非空，但不靠这个假设
     }
 
+    // 字形簇分割全段一次算完（规格 1.5.6）：每个码点记录"所属簇的首码点下标"。
+    // 分簇必须在 run 切分**之后**仍保持稳定——run 边界由脚本分析给出，理论上
+    // 不会切进 emoji 序列（序列内脚本同为 Common），但即便切了，两个 run 内的
+    // cluster 下标仍指向同一逻辑位置，下游不会看到错位。
+    std::vector<std::uint32_t> cluster_of(text.size());
+    {
+        std::size_t pos = 0;
+        while (pos < text.size()) {
+            const std::size_t step = util::next_boundary(
+                std::span<const char32_t>(text.data(), text.size()), pos);
+            if (step == 0) {
+                break;
+            }
+            const auto head = static_cast<std::uint32_t>(pos);
+            for (std::size_t k = 0; k < step && pos + k < cluster_of.size(); ++k) {
+                cluster_of[pos + k] = head;
+            }
+            pos += step;
+        }
+    }
+
     // 一级重排：RTL 段落里 run 的逻辑顺序与视觉顺序相反；每个 run 内部字形顺序
     // 由 shaper 负责（basic 对 RTL 做 reverse），这里只倒 run 的排列。
     if (out.direction == Direction::RightToLeft) {
@@ -93,8 +117,18 @@ Result<ShapeOutput> shape_text(std::span<const char32_t> text, const font::FontS
     out.glyphs.reserve(total);
 
     for (const TextRun& run : runs) {
+        // clusters 的语义是 **run 内相对下标**：shaper 只看得到本 run，pipeline
+        // 之后统一加 run.begin 还原成整段绝对下标。传绝对下标会与那一步叠加成双倍。
+        std::vector<std::uint32_t> local_clusters(run.length());
+        for (std::size_t k = 0; k < run.length(); ++k) {
+            const std::uint32_t head = cluster_of[run.begin + k];
+            // run 边界理论上不切进簇；万一切了，把后半簇并到 run 首簇（clamp 0）。
+            local_clusters[k] = head >= run.begin ? head - static_cast<std::uint32_t>(run.begin) : 0u;
+        }
+
         ShapeInput input;
         input.text = text.subspan(run.begin, run.length());
+        input.clusters = std::span<const std::uint32_t>(local_clusters);
         input.direction = run.direction;
         input.script = run.script;
         input.fonts = &fonts;
@@ -106,10 +140,15 @@ Result<ShapeOutput> shape_text(std::span<const char32_t> text, const font::FontS
         }
         out.missing_glyphs = out.missing_glyphs || shaped->missing_glyphs;
 
-        const auto offset = static_cast<std::uint32_t>(run.begin);
+        const auto glyph_offset = static_cast<std::uint32_t>(out.glyphs.size());
         for (GlyphInfo glyph : shaped->glyphs) {
-            glyph.cluster += offset;
+            glyph.cluster += static_cast<std::uint32_t>(run.begin);
             out.glyphs.push_back(glyph);
+        }
+        for (ClusterInfo cluster : shaped->clusters) {
+            cluster.first_glyph += glyph_offset;
+            cluster.codepoint += static_cast<std::uint32_t>(run.begin);
+            out.clusters.push_back(cluster);
         }
     }
     return out;

@@ -11,6 +11,7 @@
 #define TERMCHART_UTIL_GRAPHEME_HPP
 
 #include <cstddef>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -24,6 +25,14 @@ TERMCHART_API std::size_t next_boundary(std::string_view text, std::size_t pos) 
 
 // 簇计数：文本 = 多少个"用户感知字符"。
 TERMCHART_API std::size_t cluster_count(std::string_view text) noexcept;
+
+// ---- 码点级重载（规格 1.5.6）--------------------------------------------
+// 整形层拿到的已经是 `char32_t`，为了分簇再编码回 UTF-8 是纯浪费；
+// 两条路径共用**同一份** GB 规则（实现在 src/util/grapheme.cpp 同一状态机里），
+// 所以不会出现"UTF-8 分簇与码点分簇结果不同"这种分叉。
+TERMCHART_API std::size_t next_boundary(std::span<const char32_t> text,
+                                        std::size_t pos) noexcept;
+TERMCHART_API std::size_t cluster_count(std::span<const char32_t> text) noexcept;
 
 // 全量分割。热路径请用 next_boundary 流式遍历，避免中间容器。
 TERMCHART_API std::vector<GraphemeCluster> split_clusters(std::string_view text);

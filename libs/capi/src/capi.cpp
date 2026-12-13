@@ -803,6 +803,7 @@ inline tc_status status_to_tc(ErrorCode code) noexcept {
             return TC_ERR_INVALID_ARG;
         case ErrorCode::Unsupported:
         case ErrorCode::NotImplemented:
+        case ErrorCode::CapabilityMissing:
             return TC_ERR_UNSUPPORTED;
         case ErrorCode::NotInitialized:
             return TC_ERR_INVALID_HANDLE;

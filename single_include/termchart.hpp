@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 767 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 771 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -2657,6 +2657,10 @@ enum class ErrorCode : std::int32_t {
     Unsupported = 102,
     NotImplemented = 103,
     NotInitialized = 104,
+    // 当前环境/配置缺少某项能力（不是数据错误，也不是没实现）。
+    // 例：Metrics::cell_px_* == 0 时 px → 格 无法换算（规格 1.5.3），
+    // 或终端探测不到某项能力（规格 6.29）。调用方应降级而不是当失败处理。
+    CapabilityMissing = 105,
 
     // 解析 / 编码
     MalformedUtf8 = 200,
@@ -2688,6 +2692,7 @@ constexpr std::string_view category_of(ErrorCode code) noexcept {
             return "logic";
         case ErrorCode::Unsupported:
         case ErrorCode::NotImplemented:
+        case ErrorCode::CapabilityMissing:
             return "domain";
         case ErrorCode::MalformedUtf8:
         case ErrorCode::ParseError:
@@ -3686,6 +3691,265 @@ private:
 };
 
 }  // namespace termchart
+
+// ===== include/termchart/core/unit.hpp =====
+// unit.hpp —— 长度单位（1/64 定点 + 三精度档 + 单位族标签）
+//
+// 设计依据 `widget_app层_工业级扩充(3)(1).md` 1.5 节：
+//
+// 1. **一格是抽象正方形，边长 1**。几何层没有宽高比、没有像素、没有 8×16
+//    —— 这些只在 adapter 落笔那一瞬出现。所以 `termchart` 画出来的圆是椭圆，
+//    这是"格空间里的圆"，不是 bug（必须写在 API 注释里，否则第一个用户就来报）。
+//
+// 2. **存储用整数定点，进制 2**：1 格 = 64 单位，与 `core::SubRect` 的 1/64 亚格
+//    完全对齐（复用同一套换算，不新造一套亚格定义）。三精度档由"能否整除"
+//    判定：1/4 格 = 16 单位（盲文一点）、1/2 格 = 32 单位（`▀`/`▄`）、1 格 = 64。
+//    换算全部是编译期整数比，因此**零误差**——`5 × (1/5)` 这类累加在 double 里
+//    会漂，在这里不会。
+//
+// 3. **三个单位族，两种进制性质**：格族的进制是常数（编译期），像素族与排版族
+//    的进制是运行期数据（字体度量 + 字号 + DPI）。所以本头**零常数**——不存 8、16、
+//    也不存"某台机器的 cell_px"，跨族换算一律过 `layout::Metrics`。
+//
+// 4. **跨单位算术不可见**：`Length<Cell> + Length<Px>` 没有共同运算符，直接编译失败。
+//    想相加必须显式写一次换算（`layout/metrics.hpp` 的跨族函数），这是"换单位必须
+//    显式"的编译期强制，而不是代码风格约定。
+//
+// 5. **中间过程一律禁取整**：`Length` 从不自己 snap；`snap` 只在 adapter 末端发生，
+//    单值默认 Nearest，一组值用最大余数法分配（保证总和不变）。
+
+#include <compare>
+
+namespace termchart::core {
+
+// 单位族标签。**只有同族才能算术**——这是 S1.3 的编译期强制点。
+enum class UnitTag : std::uint8_t {
+    Cell = 0,  // 格族：常数进制（×2）
+    Px = 1,    // 像素族：运行期进制（字体度量）
+    Em = 2,    // 排版族：运行期进制（字号）
+    Pt = 3,    // 排版族：1/72 英寸，运行期（DPI）
+    Mm = 4,    // 排版族：毫米，运行期（DPI）
+};
+
+// 精度档。进制 2：小档 1/4 格、中档 1/2 格、大档 1 格。
+// 它表示"这个长度**声明**到多细"，不是存储精度（存储恒为 1/64）。
+enum class LengthPrecision : std::uint8_t {
+    Quarter = 0,  // 1/4 格，盲文一点
+    Half = 1,     // 1/2 格，半块字符
+    Cell = 2,     // 1 格，一个字符位置
+};
+
+// 1 单位 = 1/64 格。与 `core::SubRect` 的 `kSubPerCell` 同值，二者必须一致
+// （`static_assert` 在测试里守住，避免两套亚格定义悄悄分叉）。
+inline constexpr std::int32_t kFixedPerUnit = 64;
+inline constexpr std::int32_t kFixedPerQuarter = kFixedPerUnit / 4;  // 16
+inline constexpr std::int32_t kFixedPerHalf = kFixedPerUnit / 2;     // 32
+inline constexpr std::int32_t kFixedPerCell = kFixedPerUnit;         // 64
+
+// 向下取整除法（负数也要向下，不能用 C++ 的向零截断）。
+constexpr std::int32_t unit_floor_div(std::int32_t a, std::int32_t b) noexcept {
+    const std::int32_t q = a / b;
+    return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q;
+}
+
+// 一个长度：格族是"几格"，其它族是"几个该单位"（如 48_px = 48 个像素）。
+// 内部统一 1/64 定点，因此 `1.5_cell`、`0.5_px` 都能精确表达。
+template <UnitTag Tag>
+class Length {
+public:
+    static constexpr UnitTag tag = Tag;
+    static constexpr bool is_cell = (Tag == UnitTag::Cell);
+
+    constexpr Length() noexcept = default;
+
+    // ---- 工厂：格族三档 ------------------------------------------------
+    // 参数是"该档的个数"，编译期整数比换算，零误差。
+    static constexpr Length quarter(std::int32_t n) noexcept {
+        return Length{n * kFixedPerQuarter};
+    }
+    static constexpr Length half(std::int32_t n) noexcept {
+        return Length{n * kFixedPerHalf};
+    }
+    static constexpr Length cell(std::int32_t n) noexcept {
+        return Length{n * kFixedPerCell};
+    }
+    // 非格族：整数个单位 / 定点小数个单位。
+    static constexpr Length units(std::int32_t n) noexcept { return Length{n * kFixedPerUnit}; }
+    static constexpr Length from_fixed(std::int32_t fixed) noexcept { return Length{fixed}; }
+
+    // ---- 读数 ----------------------------------------------------------
+    [[nodiscard]] constexpr std::int32_t fixed() const noexcept { return value_; }
+    // 整格数（向负无穷取整）：布局与落笔用。中间过程不许取整，只有这里显式暴露。
+    [[nodiscard]] constexpr std::int32_t floor_units() const noexcept {
+        return unit_floor_div(value_, kFixedPerUnit);
+    }
+    [[nodiscard]] constexpr bool empty() const noexcept { return value_ == 0; }
+    [[nodiscard]] constexpr bool negative() const noexcept { return value_ < 0; }
+
+    // ---- 精度判定（三档）-----------------------------------------------
+    // `is_*_exact` 回答"这个长度是否正好落在那档上"，是 `len_cast` 的无损判据。
+    [[nodiscard]] constexpr bool is_cell_exact() const noexcept {
+        return value_ % kFixedPerCell == 0;
+    }
+    [[nodiscard]] constexpr bool is_half_exact() const noexcept {
+        return value_ % kFixedPerHalf == 0;
+    }
+    [[nodiscard]] constexpr bool is_quarter_exact() const noexcept {
+        return value_ % kFixedPerQuarter == 0;
+    }
+    // 声明的精度档：越细的档越"诚实"。
+    [[nodiscard]] constexpr LengthPrecision precision() const noexcept {
+        if (is_cell_exact()) {
+            return LengthPrecision::Cell;
+        }
+        if (is_half_exact()) {
+            return LengthPrecision::Half;
+        }
+        if (is_quarter_exact()) {
+            return LengthPrecision::Quarter;
+        }
+        return LengthPrecision::Quarter;  // 比 1/4 更细：仍按最细档报告
+    }
+
+    // ---- 同族算术（跨族无运算符 → 编译失败）----------------------------
+    friend constexpr Length operator+(Length a, Length b) noexcept {
+        return Length{a.value_ + b.value_};
+    }
+    friend constexpr Length operator-(Length a, Length b) noexcept {
+        return Length{a.value_ - b.value_};
+    }
+    friend constexpr Length operator-(Length a) noexcept { return Length{-a.value_}; }
+    constexpr Length& operator+=(Length o) noexcept {
+        value_ += o.value_;
+        return *this;
+    }
+    constexpr Length& operator-=(Length o) noexcept {
+        value_ -= o.value_;
+        return *this;
+    }
+    // 与纯数量的乘除（缩放）：不改变单位族。
+    constexpr Length& operator*=(std::int32_t k) noexcept {
+        value_ *= k;
+        return *this;
+    }
+
+    friend constexpr bool operator==(Length, Length) noexcept = default;
+    friend constexpr auto operator<=>(Length, Length) noexcept = default;
+
+private:
+    explicit constexpr Length(std::int32_t fixed) noexcept : value_(fixed) {}
+    std::int32_t value_ = 0;
+};
+
+using CellLength = Length<UnitTag::Cell>;
+using PxLength = Length<UnitTag::Px>;
+using EmLength = Length<UnitTag::Em>;
+using PtLength = Length<UnitTag::Pt>;
+using MmLength = Length<UnitTag::Mm>;
+
+// ---- 降档：显式 len_cast（S1.4）----------------------------------------
+// 换档**必须**写一次，避免"以为是整数格、其实带半格"的静默截断。
+// 结果同时给出 exact 标记：调用方要么断言 exact，要么显式接受取整。
+template <UnitTag Tag>
+struct LenCast {
+    Length<Tag> value;  // 已按目标档对齐（不精确时向下取整）
+    bool exact = false; // 原值是否无损落到目标档
+};
+
+// 目标档 → 需要的定点对齐粒度。
+constexpr std::int32_t fixed_grain(LengthPrecision p) noexcept {
+    switch (p) {
+        case LengthPrecision::Quarter:
+            return kFixedPerQuarter;
+        case LengthPrecision::Half:
+            return kFixedPerHalf;
+        case LengthPrecision::Cell:
+            return kFixedPerCell;
+    }
+    return kFixedPerCell;
+}
+
+// 显式换到目标精度档：向下取整到该档粒度，并报告是否无损。
+template <LengthPrecision To, UnitTag Tag>
+[[nodiscard]] constexpr LenCast<Tag> len_cast(Length<Tag> v) noexcept {
+    const std::int32_t grain = fixed_grain(To);
+    const std::int32_t fixed = v.fixed();
+    const bool exact = (fixed % grain == 0);
+    const std::int32_t aligned = exact ? fixed : unit_floor_div(fixed, grain) * grain;
+    return LenCast<Tag>{Length<Tag>::from_fixed(aligned), exact};
+}
+
+// 无损判据：不真正转换，只回答"能不能"。
+template <LengthPrecision To, UnitTag Tag>
+[[nodiscard]] constexpr bool is_exact(Length<Tag> v) noexcept {
+    return v.fixed() % fixed_grain(To) == 0;
+}
+
+// 溢出判据：换档后再做若干次算术是否会越过 int32。
+//
+// 换档本身只做除法，**永远**不溢出，所以判据不能落在"对齐后的商"上（那恒为真，
+// 等于没检查）。这里守的是"聚合后的值"：布局累加、均分余数、两值相减都要在 int32
+// 内，因此要求对齐后的值落在半量程内——两个同类值相加仍安全。
+template <LengthPrecision To, UnitTag Tag>
+[[nodiscard]] constexpr bool fits(Length<Tag> v) noexcept {
+    const std::int32_t grain = fixed_grain(To);
+    const std::int32_t aligned = unit_floor_div(v.fixed(), grain) * grain;
+    return aligned <= INT32_MAX / 2 && aligned >= INT32_MIN / 2;
+}
+
+// 一组值是否全部可无缝换到目标档（`fits_all` 判的是"整组都不溢出"，
+// 用最大余数法分配前先做这道体检）。
+template <LengthPrecision To, UnitTag Tag>
+[[nodiscard]] constexpr bool fits_all(std::span<const Length<Tag>> values) noexcept {
+    for (const Length<Tag>& v : values) {
+        if (!fits<To>(v)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// ---- 字面量后缀（S1.2）--------------------------------------------------
+// `1_cell` / `1.5_cell` / `48_px` / `1_em`。裸数字在 widget 层被 `check_unit_literal`
+// 门禁拦下，所以后缀不是可选风格，而是唯一写法。
+namespace literals {
+
+constexpr CellLength operator""_cell(unsigned long long v) noexcept {
+    return CellLength::from_fixed(static_cast<std::int32_t>(v * kFixedPerCell));
+}
+// 浮点字面量：必须能精确落到 1/64 上，否则编译失败（而不是悄悄取整）。
+consteval CellLength operator""_cell(long double v) {
+    const long double scaled = v * static_cast<long double>(kFixedPerCell);
+    if (scaled != static_cast<long double>(static_cast<std::int64_t>(scaled))) {
+        throw "长度字面量超出 1/64 精度，无法精确表示（请改用更粗的值或显式 snap）";
+    }
+    return CellLength::from_fixed(static_cast<std::int32_t>(scaled));
+}
+
+constexpr PxLength operator""_px(unsigned long long v) noexcept {
+    return PxLength::from_fixed(static_cast<std::int32_t>(v * kFixedPerUnit));
+}
+consteval PxLength operator""_px(long double v) {
+    const long double scaled = v * static_cast<long double>(kFixedPerUnit);
+    if (scaled != static_cast<long double>(static_cast<std::int64_t>(scaled))) {
+        throw "像素字面量超出 1/64 精度，无法精确表示";
+    }
+    return PxLength::from_fixed(static_cast<std::int32_t>(scaled));
+}
+
+constexpr EmLength operator""_em(unsigned long long v) noexcept {
+    return EmLength::from_fixed(static_cast<std::int32_t>(v * kFixedPerUnit));
+}
+consteval EmLength operator""_em(long double v) {
+    const long double scaled = v * static_cast<long double>(kFixedPerUnit);
+    if (scaled != static_cast<long double>(static_cast<std::int64_t>(scaled))) {
+        throw "em 字面量超出 1/64 精度，无法精确表示";
+    }
+    return EmLength::from_fixed(static_cast<std::int32_t>(scaled));
+}
+
+}  // namespace literals
+}  // namespace termchart::core
 
 // ===== include/termchart/math/interpolate/interp_2d.hpp =====
 // math/interp_2d.hpp —— 双线性/双三次插值（header-only）
@@ -25599,6 +25863,14 @@ TERMCHART_API std::size_t next_boundary(std::string_view text, std::size_t pos) 
 // 簇计数：文本 = 多少个"用户感知字符"。
 TERMCHART_API std::size_t cluster_count(std::string_view text) noexcept;
 
+// ---- 码点级重载（规格 1.5.6）--------------------------------------------
+// 整形层拿到的已经是 `char32_t`，为了分簇再编码回 UTF-8 是纯浪费；
+// 两条路径共用**同一份** GB 规则（实现在 src/util/grapheme.cpp 同一状态机里），
+// 所以不会出现"UTF-8 分簇与码点分簇结果不同"这种分叉。
+TERMCHART_API std::size_t next_boundary(std::span<const char32_t> text,
+                                        std::size_t pos) noexcept;
+TERMCHART_API std::size_t cluster_count(std::span<const char32_t> text) noexcept;
+
 // 全量分割。热路径请用 next_boundary 流式遍历，避免中间容器。
 TERMCHART_API std::vector<GraphemeCluster> split_clusters(std::string_view text);
 
@@ -41331,6 +41603,169 @@ TERMCHART_API void set_font_file(std::string path);
 TERMCHART_API void clear_font_file() noexcept;
 }  // namespace termchart::gui
 
+// ===== include/termchart/layout/metrics.hpp =====
+// metrics.hpp —— 度量表与跨单位族换算（规格 1.5.1 / 1.5.3）
+//
+// 这一层存在的唯一理由：**单位层零常数**。
+// `core/unit.hpp` 里没有 8、没有 16、也没有"某台机器的 cell_px"——那些数值
+// 全部来自这里。于是换一台 9×18 的终端只是换一份 `Metrics`，不需要重编。
+//
+// 三条硬规则：
+//   1. 同族换档用 `core::len_cast`（编译期、零误差）；**跨族只能过本头**。
+//   2. 跨族换算的进制是**运行期数据**，结果可能不精确：返回 `Converted`，
+//      用 `exact` 显式告诉调用方"这次换算有没有丢精度"，不许静默取整。
+//   3. 度量缺失（`cell_px_* == 0` / `font_px == 0`）时**不塞默认值假装知道**，
+//      返回 `ErrorCode::CapabilityMissing`，由调用方降级（规格 6.29）。
+//
+// 本头是纯头（无虚表、无状态），跨族换算全部 inline，故登记在
+// `cmake/header_only.txt`。
+
+
+
+namespace termchart::layout {
+
+// 度量表：单位层只认这个接口（规格 1.5.3 原文结构体，另加 `dpi`）。
+//
+// `dpi` 是唯一相对原文新增的字段：pt / mm 是**物理长度**，没有 DPI 就无法换成
+// px。默认 96（CSS 基准），GUI 端应由端能力探测填入真实值。
+struct Metrics {
+    const font::FontFace* face = nullptr;  // UPEM / units_per_em 的来源
+    float font_px = 0.f;                   // 当前字号（px）
+    float cell_px_x = 0.f;                 // 终端实测格宽；查不到留 0
+    float cell_px_y = 0.f;                 // 0 表示"只有格，没有像素"
+    float dpi = 96.f;                      // 物理单位（pt / mm）换算用
+
+    [[nodiscard]] constexpr bool has_cell_px_x() const noexcept { return cell_px_x > 0.f; }
+    [[nodiscard]] constexpr bool has_cell_px_y() const noexcept { return cell_px_y > 0.f; }
+    [[nodiscard]] constexpr bool has_font_px() const noexcept { return font_px > 0.f; }
+    // "能否把 px 落成格"的单一判据：所有 px/排版族 → 格的换算都先问它。
+    [[nodiscard]] constexpr bool has_cell_px() const noexcept { return has_cell_px_x(); }
+};
+
+// 换算结果：值 + 是否无损。
+// `exact == false` 不是错误——把 48px 落成 8×16 格必然带余数，但调用方必须
+// **显式**表态（断言、取整、或继续用亚格），不能靠沉默。
+struct Converted {
+    core::CellLength cells{};
+    bool exact = false;
+};
+
+namespace detail {
+
+// 定点 int32 → 有符号 64 位后按比例缩放，再回到 1/64 定点。
+// 全程 double 只用于**一次**乘除，最终量化为 1/64 整数，因此不会累积漂移。
+struct Scaled {
+    std::int32_t fixed = 0;
+    bool exact = false;
+    bool overflow = false;
+};
+
+inline Scaled scale_fixed(std::int32_t fixed, double factor) noexcept {
+    const double scaled = static_cast<double>(fixed) * factor;
+    if (!std::isfinite(scaled)) {
+        return Scaled{0, false, true};
+    }
+    const double rounded = std::round(scaled);
+    if (rounded > 2147483647.0 || rounded < -2147483648.0) {
+        return Scaled{0, false, true};
+    }
+    Scaled out;
+    out.fixed = static_cast<std::int32_t>(rounded);
+    // 精确到 1/64 才算无损（缩放后仍落在定点网格上）。
+    out.exact = std::fabs(scaled - rounded) < 1e-9;
+    return out;
+}
+
+}  // namespace detail
+
+// ---- 排版族 → 像素族 -----------------------------------------------------
+// em：1em = font_px；pt：1pt = 1/72 英寸 = dpi/72 px；mm：1mm = 1/25.4 英寸。
+inline Result<core::PxLength> to_px(core::EmLength value, const Metrics& m) noexcept {
+    if (!m.has_font_px()) {
+        return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
+    }
+    const detail::Scaled s = detail::scale_fixed(value.fixed(), static_cast<double>(m.font_px));
+    if (s.overflow) {
+        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+    }
+    return core::PxLength::from_fixed(s.fixed);
+}
+
+inline Result<core::PxLength> to_px(core::PtLength value, const Metrics& m) noexcept {
+    const detail::Scaled s =
+        detail::scale_fixed(value.fixed(), static_cast<double>(m.dpi) / 72.0);
+    if (s.overflow) {
+        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+    }
+    return core::PxLength::from_fixed(s.fixed);
+}
+
+inline Result<core::PxLength> to_px(core::MmLength value, const Metrics& m) noexcept {
+    const detail::Scaled s =
+        detail::scale_fixed(value.fixed(), static_cast<double>(m.dpi) / 25.4);
+    if (s.overflow) {
+        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+    }
+    return core::PxLength::from_fixed(s.fixed);
+}
+
+// ---- px → 格（终端布局的唯一入口）--------------------------------------
+// 格是原子的：结果按 1/64 格量化，`exact` 表示"px 恰好是格宽的整数倍"。
+inline Result<Converted> to_cells(core::PxLength value, const Metrics& m) noexcept {
+    if (!m.has_cell_px()) {
+        return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
+    }
+    const double ratio = 1.0 / static_cast<double>(m.cell_px_x);
+    const detail::Scaled s = detail::scale_fixed(value.fixed(), ratio);
+    if (s.overflow) {
+        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+    }
+    Converted out;
+    out.cells = core::CellLength::from_fixed(s.fixed);
+    // "无损"在这里的含义是**整格**：只有整格才在等宽终端里真正稳定。
+    out.exact = out.cells.is_cell_exact();
+    return out;
+}
+
+// ---- 排版族 → 格（两跳，但仍然是显式的一步）----------------------------
+inline Result<Converted> to_cells(core::EmLength value, const Metrics& m) noexcept {
+    auto px = to_px(value, m);
+    if (!px) {
+        return Unexpected<ErrorCode>(px.error());
+    }
+    return to_cells(*px, m);
+}
+
+inline Result<Converted> to_cells(core::PtLength value, const Metrics& m) noexcept {
+    auto px = to_px(value, m);
+    if (!px) {
+        return Unexpected<ErrorCode>(px.error());
+    }
+    return to_cells(*px, m);
+}
+
+inline Result<Converted> to_cells(core::MmLength value, const Metrics& m) noexcept {
+    auto px = to_px(value, m);
+    if (!px) {
+        return Unexpected<ErrorCode>(px.error());
+    }
+    return to_cells(*px, m);
+}
+
+// ---- 反向：格 → px（GUI / 位图导出需要，同样可能缺度量）-----------------
+inline Result<core::PxLength> to_px(core::CellLength value, const Metrics& m) noexcept {
+    if (!m.has_cell_px()) {
+        return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
+    }
+    const detail::Scaled s = detail::scale_fixed(value.fixed(), static_cast<double>(m.cell_px_x));
+    if (s.overflow) {
+        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+    }
+    return core::PxLength::from_fixed(s.fixed);
+}
+
+}  // namespace termchart::layout
+
 // ===== include/termchart/media/image/bmp.hpp =====
 // bmp.hpp —— BMP 解码（自主实现，零依赖；输出 RGBA）
 //
@@ -54582,6 +55017,117 @@ TERMCHART_API void append_move(std::string& out, int from_row, int from_col, int
 
 }  // namespace termchart::term::ansi
 
+// ===== include/termchart/term/capability_probe.hpp =====
+// capability_probe.hpp —— 侧探：宽度以**实测**为准（规格 1.5.8）
+//
+// 规范表（text_shaping/cluster_width.hpp 的规则 1–6）是"应该多宽"，而终端实际
+// 给多宽才决定排版会不会错位。已有能力查询（`term/capability_query.hpp`）问的是
+// "支持哪些特性"，**没有**回答"这个 emoji 到底占几格"，所以这里补一条独立通路：
+//
+//   把探针簇摆在已知列 → 写出去 → CPR（ESC[6n）读回光标列 → 差值即格宽。
+//
+// 三条工程约束：
+//   * 本头无 I/O 副作用：序列生成 / 应答解析 / 列差换算都是纯函数，单测可确定性
+//     覆盖（含畸形应答）；真正读写由 `ProbeIo` 注入，默认实现摸 stdin/stdout，
+//     测试用内存假 IO。
+//   * 结果**带作用域**：键 =（终端名, TERM_PROGRAM, 字体族, 字号）。换字体/换字号
+//     必须重新探测——同一终端不同字体下 emoji 宽度可以不同。
+//   * 探测不到就返回 0（未知），**不猜**：调用方按"规范表兜底"处理，而不是拿一个
+//     编造的宽度当真值（规格 6.29 的 fail-loud 取向）。
+
+
+
+namespace termchart::term {
+
+// 一个探针簇：名字用于缓存键（ASCII，稳定），码点是实际写出去的内容。
+struct ProbeCluster {
+    std::string_view name;
+    std::span<const char32_t> codepoints;
+};
+
+// 内置探针集（1.5.7 表里的七类）：ascii / cjk / emoji-zwj / flag / vs16 /
+// skin-tone / combining。返回静态存储，生命周期到进程结束。
+[[nodiscard]] TERMCHART_API std::span<const ProbeCluster> probe_clusters() noexcept;
+
+// 探测结果的作用域。字体族为空表示"未知/终端默认字体"。
+struct ProbeKey {
+    std::string terminal;     // $TERM
+    std::string program;      // $TERM_PROGRAM（Windows Terminal / VSCode / iTerm...）
+    std::string font_family;  // 配置里的字体族名
+    int font_px = 0;          // 字号；0 = 未知
+
+    [[nodiscard]] bool operator==(const ProbeKey& other) const noexcept = default;
+};
+
+// 键的稳定编码（公开 static：诊断与测试要能独立算）。
+[[nodiscard]] TERMCHART_API std::string encode_probe_key(const ProbeKey& key);
+
+// 光标位置应答（CPR）：ESC [ row ; col R。
+struct CursorPosition {
+    std::uint16_t row = 0;
+    std::uint16_t col = 0;
+};
+
+// ---- 纯函数部分 ---------------------------------------------------------
+
+// 生成探测序列：每个簇前先 CHA 回到 start_column，再写簇内容，最后发 CPR 查询。
+// start_column 用 1 基列号（CPR 的 col 也是 1 基），要求 >= 1。
+[[nodiscard]] TERMCHART_API std::string probe_sequence(std::span<const ProbeCluster> clusters,
+                                                       std::uint16_t start_column = 1);
+
+// 解析字节流里**所有** CPR 应答，按出现顺序返回；畸形片段（缺 ESC/'['/';'/'R'、
+// 数字溢出、col == 0）被跳过而不是污染结果。
+[[nodiscard]] TERMCHART_API std::vector<CursorPosition> parse_position_reports(
+    std::string_view bytes) noexcept;
+
+// 列差 → 格宽。0 / 1 / 2 可信；> 2 也接受（某些终端给 emoji 4 格，实测才算数）；
+// 倒退或超范围返回 0（未知），由调用方回退到规范表。
+[[nodiscard]] TERMCHART_API std::uint8_t width_from_columns(std::uint16_t start_column,
+                                                            std::uint16_t reported_column) noexcept;
+
+// ---- I/O 注入 -----------------------------------------------------------
+
+// 极简 I/O 抽象：写成返回实际写入字节数，读返回实际读到字节数（0 = 超时/EOF）。
+// 用函数指针而非虚基类，是为了让"真实 tty / 内存缓冲 / 伪终端"三种实现零成本互换。
+struct ProbeIo {
+    void* ctx = nullptr;
+    std::size_t (*write)(void* ctx, const char* data, std::size_t size) = nullptr;
+    std::size_t (*read)(void* ctx, char* buffer, std::size_t capacity, int timeout_ms) = nullptr;
+
+    [[nodiscard]] bool valid() const noexcept { return write != nullptr && read != nullptr; }
+};
+
+// 真实 stdio 实现（Windows 走控制台 API，POSIX 走 poll+read）。
+// 非交互环境（管道/重定向/CI）下应返回 valid() == false 的 IO，调用方据此跳过探测。
+[[nodiscard]] TERMCHART_API ProbeIo make_stdio_probe_io();
+
+// 跑一次完整探测：写序列 → 收集应答直到拿到 clusters.size() 个 CPR 或超时。
+// 返回与 clusters 等长的格宽表（0 = 未测到）。不做任何缓存。
+[[nodiscard]] TERMCHART_API std::vector<std::uint8_t> run_probe(
+    const ProbeIo& io, std::span<const ProbeCluster> clusters, std::uint16_t start_column = 1,
+    int per_cluster_timeout_ms = 200);
+
+// ---- 实测缓存 -----------------------------------------------------------
+
+// 按 (键, 簇名) 记住实测宽度。进程内单例由调用方持有（不做全局静态单例：
+// 多终端/多字体并存的宿主需要各自的作用域）。
+class TERMCHART_API WidthProbeCache {
+public:
+    // 未探测过返回 0。
+    [[nodiscard]] std::uint8_t lookup(const ProbeKey& key, std::string_view cluster_name) const;
+    void remember(const ProbeKey& key, std::string_view cluster_name, std::uint8_t cell_width);
+    void remember_all(const ProbeKey& key, std::span<const ProbeCluster> clusters,
+                      std::span<const std::uint8_t> widths);
+    [[nodiscard]] bool has(const ProbeKey& key) const;
+    void clear() noexcept;
+    [[nodiscard]] std::size_t size() const noexcept;
+
+private:
+    std::map<std::string, std::unordered_map<std::string, std::uint8_t>> entries_;
+};
+
+}  // namespace termchart::term
+
 // ===== include/termchart/term/capability_query.hpp =====
 // capability_query.hpp —— DA1 / DA2 主动探测
 //
@@ -55327,15 +55873,166 @@ struct ShapeInput {
 inline constexpr std::uint32_t kFeatureKerning = 1u << 0;
 inline constexpr std::uint32_t kFeatureLigatures = 1u << 1;
 
-// 整形输出。glyphs 由传入的 memory_resource 分配。
+// 簇属性位（1.5.6）。
+inline constexpr std::uint8_t kClusterCanBreak = 1u << 0;  // 该簇之后是候选断点
+inline constexpr std::uint8_t kClusterWide = 1u << 1;      // 占 2 格
+inline constexpr std::uint8_t kClusterEmoji = 1u << 2;     // 含 emoji 序列（ZWJ/VS16/肤色/旗标）
+
+// 一个字形簇的**终端**度量：格宽是权威，advance_x 只是字体侧参考。
+//
+// 为什么格宽必须在这里算、而不是让下游按 advance_x 反推：
+// 终端的"格"与字体的 advance 不是线性关系（emoji 序列、CJK 宽字、缺字回退都
+// 会破坏它），唯一可信来源是规格 1.5.7 的规则表 + 运行期探测（1.5.8）。
+struct ClusterInfo {
+    std::uint32_t first_glyph = 0;  // 首字形在 glyphs 中的下标
+    std::uint32_t glyph_count = 0;  // 该簇占用多少个字形
+    std::uint32_t codepoint = 0;    // 簇首码点在输入 run 中的下标（逻辑顺序）
+    std::int32_t advance_x = 0;     // 簇内字形 advance_x 之和（UPEM）
+    std::uint8_t cell_width = 0;    // 终端格宽：0 / 1 / 2（探测后可能更大）
+    std::uint8_t flags = 0;         // kCluster*
+};
+
+// 整形输出。glyphs / clusters 由传入的 memory_resource 分配。
+//
+// `clusters` 恒按**逻辑顺序**排列（与输入文本同序），而 `first_glyph` 指向
+// `glyphs` 里的实际位置——RTL run 的 glyphs 是视觉顺序，所以 RTL 时
+// first_glyph 是递减的。需要视觉顺序请按 glyphs 遍历。
 struct ShapeOutput {
     std::pmr::vector<GlyphInfo> glyphs;
+    std::pmr::vector<ClusterInfo> clusters;
     Direction direction = Direction::LeftToRight;
     bool missing_glyphs = false;
 
     explicit ShapeOutput(std::pmr::memory_resource* resource = std::pmr::get_default_resource())
-        : glyphs(resource) {}
+        : glyphs(resource), clusters(resource) {}
 };
+
+}  // namespace termchart::text_shaping
+
+// ===== include/termchart/text_shaping/cluster_width.hpp =====
+// cluster_width.hpp —— 簇宽真值（规格 1.5.7）
+//
+// 终端里的显示宽度**不是** per-codepoint 的 wcwidth 之和：
+//   * 👨‍👩‍👧 (ZWJ 家族) 是 1 个簇、2 格，不是 6 格；
+//   * 🇨🇳 (两个地区旗标) 是 1 个簇、2 格，不是 4 格；
+//   * ❤️ (U+2764 + VS16) 是 1 个簇、emoji 呈现 → 2 格；
+//   * 👍🏽 (基字 + 肤色) 是 1 个簇、2 格；
+//   * é (e + U+0301) 是 1 个簇、1 格（组合记号宽 0）。
+// 所有下游（折行、对齐、命中测试、光标定位）都必须用**簇宽**，而不是码点宽。
+//
+// 分层：本头是纯规则表（无状态、全 inline），实现在这里而不在 util/wcwidth.cpp
+// 里，因为 `util` 是最底层公共件，不该知道"终端格"这种 L08 语义；上层要码点宽
+// 时仍走 util::codepoint_width。
+//
+// 规则优先级（1.5.7 原文顺序，数字小者胜）：
+//   1 含 ZWJ           → 2 格
+//   2 两个相邻地区旗标 → 2 格
+//   3 含 VS16          → 2 格
+//   4 含肤色修饰符     → 2 格
+//   5 其余             → 簇内基字的 wcwidth
+//   6 命中缺字         → 1 格（缺字不许撑宽，否则整行错位）
+//   7 运行期探测值     → 覆盖以上全部（capability_probe 的实测优先于规范表）
+
+
+
+namespace termchart::text_shaping {
+
+inline constexpr char32_t kZeroWidthJoiner = 0x200Du;
+inline constexpr char32_t kVariationSelector16 = 0xFE0Fu;
+
+[[nodiscard]] constexpr bool is_regional_indicator(char32_t cp) noexcept {
+    return cp >= 0x1F1E6u && cp <= 0x1F1FFu;
+}
+
+[[nodiscard]] constexpr bool is_emoji_modifier(char32_t cp) noexcept {
+    return cp >= 0x1F3FBu && cp <= 0x1F3FFu;
+}
+
+// 一个簇的终端宽度 + 标志位。`cell_width` 是权威值，`flags` 供布局/对齐提速。
+struct ClusterWidth {
+    std::uint8_t cell_width = 0;
+    std::uint8_t flags = 0;
+};
+
+// probed_width：capability_probe 的实测值；0 = 未探测（用规范表）。
+// 缺字（missing_glyph）优先于 1–5，但**低于**实测值——用户眼睛比规范可靠。
+[[nodiscard]] inline ClusterWidth cluster_cell_width(
+    std::span<const char32_t> cluster, bool missing_glyph = false,
+    std::uint8_t probed_width = 0,
+    const util::WidthOptions& options = {}) noexcept {
+    ClusterWidth out{};
+    if (cluster.empty()) {
+        return out;
+    }
+
+    bool has_zwj = false;
+    bool has_vs16 = false;
+    bool has_modifier = false;
+    // 只看**相邻**的两个旗标：三个旗标是 1+1 两个簇，不能算成一对。
+    bool ri_pair = false;
+    std::size_t ri_run = 0;
+    for (char32_t cp : cluster) {
+        if (cp == kZeroWidthJoiner) {
+            has_zwj = true;
+        }
+        if (cp == kVariationSelector16) {
+            has_vs16 = true;
+        }
+        if (is_emoji_modifier(cp)) {
+            has_modifier = true;
+        }
+        if (is_regional_indicator(cp)) {
+            ++ri_run;
+            if (ri_run >= 2 && !ri_pair) {
+                ri_pair = true;
+            }
+        } else {
+            ri_run = 0;
+        }
+    }
+
+    std::uint8_t width = 0;
+    std::uint8_t flags = 0;
+    if (has_zwj) {                      // 规则 1
+        width = 2;
+        flags = kClusterWide | kClusterEmoji;
+    } else if (ri_pair) {               // 规则 2
+        width = 2;
+        flags = kClusterWide | kClusterEmoji;
+    } else if (has_vs16) {              // 规则 3
+        width = 2;
+        flags = kClusterWide | kClusterEmoji;
+    } else if (has_modifier) {          // 规则 4
+        width = 2;
+        flags = kClusterWide | kClusterEmoji;
+    } else {                            // 规则 5：基字决定
+        const int base = util::codepoint_width(cluster.front(), options);
+        width = base <= 0 ? 0 : (base == 1 ? 1 : 2);
+        if (width == 2) {
+            flags = kClusterWide;
+            if (util::is_extended_pictographic(cluster.front())) {
+                flags |= kClusterEmoji;
+            }
+        }
+    }
+
+    if (missing_glyph) {                // 规则 6：缺字不撑宽
+        width = 1;
+        flags &= static_cast<std::uint8_t>(~kClusterWide);
+    }
+    if (probed_width > 0) {             // 规则 7：实测优先
+        width = probed_width;
+        if (width >= 2) {
+            flags |= kClusterWide;
+        } else {
+            flags &= static_cast<std::uint8_t>(~kClusterWide);
+        }
+    }
+
+    out.cell_width = width;
+    out.flags = flags;
+    return out;
+}
 
 }  // namespace termchart::text_shaping
 
@@ -55670,9 +56367,12 @@ TERMCHART_API Direction paragraph_direction(std::span<const char32_t> text);
 
 namespace termchart::text_shaping {
 
-// 缓存值：字形序列 + 方向 + 缺字标记。
+// 缓存值：字形序列 + 簇度量 + 方向 + 缺字标记。
+// 簇度量必须一起缓存：它由"字形是否缺字"决定（规则 6），只缓存字形不缓存簇，
+// 命中时就得重新算一遍宽度，等于把缓存的意义抹掉一半。
 struct CachedShape {
     std::vector<GlyphInfo> glyphs;
+    std::vector<ClusterInfo> clusters;
     Direction direction = Direction::LeftToRight;
     bool missing_glyphs = false;
 };

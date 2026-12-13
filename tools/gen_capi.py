@@ -67,6 +67,9 @@ PRIMITIVES = {
 # 字符串类：可由 C 的 const char * 构造（空指针按空串处理）
 STRINGY = ("std::string", "std::string_view", "std::filesystem::path")
 SPAN_RE = re.compile(r"std::span\s*<\s*(.+?)\s*>\s*&?$")
+# 这些类型 C 里没有对应拼写（生成的 .h 必须是纯 C），span 展开成指针后
+# 在 C++ 侧也无法用 uint32_t* 构造 std::span<const char32_t>，一律判为不可映射。
+NOT_IN_C = {"char16_t", "char32_t", "char8_t", "wchar_t"}
 
 
 def normalize(t: str) -> str:
@@ -131,7 +134,7 @@ def map_param(t, idx: int, ns: str, classes: set[str]) -> dict | None:
         inner = m.group(1).strip()
         elem_const = "const" in inner.split("<")[0]
         elem = normalize(inner)
-        if elem in PRIMITIVES:
+        if elem in PRIMITIVES and elem not in NOT_IN_C:
             ptr_t = ("const " if elem_const else "") + PRIMITIVES[elem] + " *"
             d, n = f"a{idx}_data", f"a{idx}_size"
             cpp = ("const " if elem_const else "") + elem
@@ -235,6 +238,11 @@ def collect():
     abstract_classes = {name for name, decl in class_decls.items()
                         if class_is_abstract(decl, memo)}
 
+    # 句柄 typedef 名一律是 tc_gen_<类>_handle；成员函数若正好叫 handle()，
+    # 拼出来的函数名会和 typedef 撞上（C 里函数名与类型名共用一个名字空间），
+    # 直接编译错。这类入口统一加 _fn 后缀。
+    handle_typedefs = {f"tc_gen_{sanitize(cls)}_handle" for cls in classes}
+
     seen = collections.Counter()
     items = []
     for it in raw:
@@ -243,6 +251,8 @@ def collect():
         seen[key] += 1
         if seen[key] > 1:
             key += f"_{seen[key]}"
+        if key in handle_typedefs:
+            key += "_fn"
         # 运算符重载（含 consteval 字面量 UDL）无法用运行时参数调用；
         # 模板类成员的限定名带实例化参数，也不猜；=delete 的入口调用即编译错。
         ok = (not it["name"].startswith("operator")

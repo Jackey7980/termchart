@@ -1,5 +1,7 @@
 #include "termchart/util/grapheme.hpp"
 
+#include <span>
+
 #include "termchart/detail/grapheme_tables.hpp"
 #include "termchart/util/utf8.hpp"
 
@@ -49,34 +51,48 @@ bool should_keep_together(Gb prev, std::size_t prev_run, Gb next) noexcept {
     return false;
 }
 
-}  // namespace
+// 一次"取第 pos 个码点"的结果。`consumed == 0` 表示非法/越界。
+struct Step {
+    char32_t cp = 0;
+    bool ok = false;
+    std::size_t consumed = 0;
+};
 
-bool is_extended_pictographic(char32_t cp) noexcept {
-    const std::uint32_t value = static_cast<std::uint32_t>(cp);
-    // 覆盖主要 emoji 区段的近似判定；完整集合见 UAX #51，阶段 7 补齐。
-    return (value >= 0x1F000u && value <= 0x1FAFFu) || (value >= 0x2600u && value <= 0x27BFu) ||
-           value == 0x00A9u || value == 0x00AEu || value == 0x203Cu || value == 0x2049u ||
-           (value >= 0x2122u && value <= 0x2139u) || (value >= 0x2194u && value <= 0x21AAu) ||
-           (value >= 0x231Au && value <= 0x23FAu) || (value >= 0x24C2u && value <= 0x24C2u) ||
-           (value >= 0x25A0u && value <= 0x25FFu) || (value >= 0x2B00u && value <= 0x2BFFu) ||
-           (value >= 0xFE0Fu && value <= 0xFE0Fu);
-}
+struct Utf8Accessor {
+    std::string_view text;
 
-std::size_t next_boundary(std::string_view text, std::size_t pos) noexcept {
-    if (pos >= text.size()) {
+    [[nodiscard]] Step operator()(std::size_t pos) const noexcept {
+        const Utf8Decode d = decode(text, pos);
+        return Step{d.cp, d.ok, static_cast<std::size_t>(d.consumed)};
+    }
+};
+
+struct CodepointAccessor {
+    std::span<const char32_t> text;
+
+    [[nodiscard]] Step operator()(std::size_t pos) const noexcept {
+        return Step{text[pos], true, 1};
+    }
+};
+
+// 唯一的分簇状态机：输入源只提供"第 pos 个码点及其宽度"，因此 UTF-8 与
+// char32_t 两条路径共用**同一份** GB 规则，不会悄悄分叉。
+template <typename Accessor>
+std::size_t next_boundary_impl(const Accessor& at, std::size_t size, std::size_t pos) noexcept {
+    if (pos >= size) {
         return 0;
     }
-    const Utf8Decode first = decode(text, pos);
+    const Step first = at(pos);
     if (first.consumed == 0) {
         return 0;
     }
-    std::size_t cursor = pos + static_cast<std::size_t>(first.consumed);
+    std::size_t cursor = pos + first.consumed;
     Gb prev = first.ok ? class_of(first.cp) : Gb::Any;
     std::size_t prev_run = 1;
     Gb prev_raw = prev;
 
-    while (cursor < text.size()) {
-        const Utf8Decode d = decode(text, cursor);
+    while (cursor < size) {
+        const Step d = at(cursor);
         if (d.consumed == 0) {
             break;
         }
@@ -98,12 +114,47 @@ std::size_t next_boundary(std::string_view text, std::size_t pos) noexcept {
         }
         prev_raw = next;
         prev = next;
-        cursor += static_cast<std::size_t>(d.consumed);
+        cursor += d.consumed;
     }
     return cursor - pos;
 }
 
+}  // namespace
+
+bool is_extended_pictographic(char32_t cp) noexcept {
+    const std::uint32_t value = static_cast<std::uint32_t>(cp);
+    // 覆盖主要 emoji 区段的近似判定；完整集合见 UAX #51，阶段 7 补齐。
+    return (value >= 0x1F000u && value <= 0x1FAFFu) || (value >= 0x2600u && value <= 0x27BFu) ||
+           value == 0x00A9u || value == 0x00AEu || value == 0x203Cu || value == 0x2049u ||
+           (value >= 0x2122u && value <= 0x2139u) || (value >= 0x2194u && value <= 0x21AAu) ||
+           (value >= 0x231Au && value <= 0x23FAu) || (value >= 0x24C2u && value <= 0x24C2u) ||
+           (value >= 0x25A0u && value <= 0x25FFu) || (value >= 0x2B00u && value <= 0x2BFFu) ||
+           (value >= 0xFE0Fu && value <= 0xFE0Fu);
+}
+
+std::size_t next_boundary(std::string_view text, std::size_t pos) noexcept {
+    return next_boundary_impl(Utf8Accessor{text}, text.size(), pos);
+}
+
+std::size_t next_boundary(std::span<const char32_t> text, std::size_t pos) noexcept {
+    return next_boundary_impl(CodepointAccessor{text}, text.size(), pos);
+}
+
 std::size_t cluster_count(std::string_view text) noexcept {
+    std::size_t count = 0;
+    std::size_t pos = 0;
+    while (pos < text.size()) {
+        const std::size_t step = next_boundary(text, pos);
+        if (step == 0) {
+            break;
+        }
+        pos += step;
+        ++count;
+    }
+    return count;
+}
+
+std::size_t cluster_count(std::span<const char32_t> text) noexcept {
     std::size_t count = 0;
     std::size_t pos = 0;
     while (pos < text.size()) {

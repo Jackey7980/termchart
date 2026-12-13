@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **767 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **771 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -25,7 +25,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | graph | ? | 46 |
 | gui | ? | 4 |
 | interaction | ? | 22 |
-| layout | ? | 14 |
+| layout | ? | 15 |
 | media | ? | 23 |
 | network | ? | 5 |
 | plugin | ? | 5 |
@@ -34,10 +34,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | render | ? | 5 |
 | scale | ? | 11 |
 | scene | ? | 6 |
-| term | ? | 14 |
-| text_shaping | ? | 9 |
+| term | ? | 15 |
+| text_shaping | ? | 10 |
 | widget | ? | 34 |
-| core | L0 | 16 |
+| core | L0 | 17 |
 | math | L1 | 161 |
 | util | L1 | 18 |
 | color | L2 | 12 |
@@ -4688,6 +4688,28 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct LegendOptions`
 - `class Sink`
 
+### `layout/metrics.hpp`
+
+> metrics.hpp —— 度量表与跨单位族换算（规格 1.5.1 / 1.5.3）
+>
+> 这一层存在的唯一理由：**单位层零常数**。
+> `core/unit.hpp` 里没有 8、没有 16、也没有"某台机器的 cell_px"——那些数值
+> 全部来自这里。于是换一台 9×18 的终端只是换一份 `Metrics`，不需要重编。
+>
+> 三条硬规则：
+> 1. 同族换档用 `core::len_cast`（编译期、零误差）；**跨族只能过本头**。
+> 2. 跨族换算的进制是**运行期数据**，结果可能不精确：返回 `Converted`，
+> 用 `exact` 显式告诉调用方"这次换算有没有丢精度"，不许静默取整。
+> 3. 度量缺失（`cell_px_* == 0` / `font_px == 0`）时**不塞默认值假装知道**，
+> 返回 `ErrorCode::CapabilityMissing`，由调用方降级（规格 6.29）。
+>
+> 本头是纯头（无虚表、无状态），跨族换算全部 inline，故登记在
+> `cmake/header_only.txt`。
+
+- `struct Metrics`
+- `struct Converted`
+- `struct Scaled`
+
 ### `layout/reference.hpp`
 
 > reference.hpp —— y 轴零线参考线 + 负区底色（SymLog 等跨零轴的视觉辅助）
@@ -5735,6 +5757,31 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `TERMCHART_API std::string exit_alt_screen() noexcept`
 - `TERMCHART_API void append_move(std::string& out, int from_row, int from_col, int to_row, int to_col) noexcept`
 
+### `term/capability_probe.hpp`
+
+> capability_probe.hpp —— 侧探：宽度以**实测**为准（规格 1.5.8）
+>
+> 规范表（text_shaping/cluster_width.hpp 的规则 1–6）是"应该多宽"，而终端实际
+> 给多宽才决定排版会不会错位。已有能力查询（`term/capability_query.hpp`）问的是
+> "支持哪些特性"，**没有**回答"这个 emoji 到底占几格"，所以这里补一条独立通路：
+>
+> 把探针簇摆在已知列 → 写出去 → CPR（ESC[6n）读回光标列 → 差值即格宽。
+>
+> 三条工程约束：
+> * 本头无 I/O 副作用：序列生成 / 应答解析 / 列差换算都是纯函数，单测可确定性
+> 覆盖（含畸形应答）；真正读写由 `ProbeIo` 注入，默认实现摸 stdin/stdout，
+> 测试用内存假 IO。
+> * 结果**带作用域**：键 =（终端名, TERM_PROGRAM, 字体族, 字号）。换字体/换字号
+> 必须重新探测——同一终端不同字体下 emoji 宽度可以不同。
+> * 探测不到就返回 0（未知），**不猜**：调用方按"规范表兜底"处理，而不是拿一个
+> 编造的宽度当真值（规格 6.29 的 fail-loud 取向）。
+
+- `struct ProbeCluster`
+- `struct ProbeKey`
+- `struct CursorPosition`
+- `struct ProbeIo`
+- `class TERMCHART_API WidthProbeCache`
+
 ### `term/capability_query.hpp`
 
 > capability_query.hpp —— DA1 / DA2 主动探测
@@ -5932,6 +5979,33 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class TERMCHART_API BasicShaper final : public ITextShaper`
 
+### `text_shaping/cluster_width.hpp`
+
+> cluster_width.hpp —— 簇宽真值（规格 1.5.7）
+>
+> 终端里的显示宽度**不是** per-codepoint 的 wcwidth 之和：
+> * 👨‍👩‍👧 (ZWJ 家族) 是 1 个簇、2 格，不是 6 格；
+> * 🇨🇳 (两个地区旗标) 是 1 个簇、2 格，不是 4 格；
+> * ❤️ (U+2764 + VS16) 是 1 个簇、emoji 呈现 → 2 格；
+> * 👍🏽 (基字 + 肤色) 是 1 个簇、2 格；
+> * é (e + U+0301) 是 1 个簇、1 格（组合记号宽 0）。
+> 所有下游（折行、对齐、命中测试、光标定位）都必须用**簇宽**，而不是码点宽。
+>
+> 分层：本头是纯规则表（无状态、全 inline），实现在这里而不在 util/wcwidth.cpp
+> 里，因为 `util` 是最底层公共件，不该知道"终端格"这种 L08 语义；上层要码点宽
+> 时仍走 util::codepoint_width。
+>
+> 规则优先级（1.5.7 原文顺序，数字小者胜）：
+> 1 含 ZWJ           → 2 格
+> 2 两个相邻地区旗标 → 2 格
+> 3 含 VS16          → 2 格
+> 4 含肤色修饰符     → 2 格
+> 5 其余             → 簇内基字的 wcwidth
+> 6 命中缺字         → 1 格（缺字不许撑宽，否则整行错位）
+> 7 运行期探测值     → 覆盖以上全部（capability_probe 的实测优先于规范表）
+
+- `struct ClusterWidth`
+
 ### `text_shaping/core/script.hpp`
 
 > script.hpp —— 码点 → 脚本 / 方向判定（constexpr，零数据表依赖）
@@ -6060,6 +6134,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class Script : std::uint8_t`
 - `struct GlyphInfo`
 - `struct ShapeInput`
+- `struct ClusterInfo`
 - `struct ShapeOutput`
 
 ## widget（层号未登记）
@@ -6689,6 +6764,36 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class SnapMode : std::uint8_t`
 - `struct SubRect`
+
+### `core/unit.hpp`
+
+> unit.hpp —— 长度单位（1/64 定点 + 三精度档 + 单位族标签）
+>
+> 设计依据 `widget_app层_工业级扩充(3)(1).md` 1.5 节：
+>
+> 1. **一格是抽象正方形，边长 1**。几何层没有宽高比、没有像素、没有 8×16
+> —— 这些只在 adapter 落笔那一瞬出现。所以 `termchart` 画出来的圆是椭圆，
+> 这是"格空间里的圆"，不是 bug（必须写在 API 注释里，否则第一个用户就来报）。
+>
+> 2. **存储用整数定点，进制 2**：1 格 = 64 单位，与 `core::SubRect` 的 1/64 亚格
+> 完全对齐（复用同一套换算，不新造一套亚格定义）。三精度档由"能否整除"
+> 判定：1/4 格 = 16 单位（盲文一点）、1/2 格 = 32 单位（`▀`/`▄`）、1 格 = 64。
+> 换算全部是编译期整数比，因此**零误差**——`5 × (1/5)` 这类累加在 double 里
+> 会漂，在这里不会。
+>
+> 3. **三个单位族，两种进制性质**：格族的进制是常数（编译期），像素族与排版族
+> 的进制是运行期数据（字体度量 + 字号 + DPI）。所以本头**零常数**——不存 8、16、
+> 也不存"某台机器的 cell_px"，跨族换算一律过 `layout::Metrics`。
+>
+> 4. **跨单位算术不可见**：`Length<Cell> + Length<Px>` 没有共同运算符，直接编译失败。
+> 想相加必须显式写一次换算（`layout/metrics.hpp` 的跨族函数），这是"换单位必须
+> 显式"的编译期强制，而不是代码风格约定。
+>
+> 5. **中间过程一律禁取整**：`Length` 从不自己 snap；`snap` 只在 adapter 末端发生，
+> 单值默认 Nearest，一组值用最大余数法分配（保证总和不变）。
+
+- `enum class UnitTag : std::uint8_t`
+- `enum class LengthPrecision : std::uint8_t`
 
 ## math（L1）
 
@@ -8691,6 +8796,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `TERMCHART_API std::size_t next_boundary(std::string_view text, std::size_t pos) noexcept`
 - `TERMCHART_API std::size_t cluster_count(std::string_view text) noexcept`
+- `TERMCHART_API std::size_t next_boundary(std::span<const char32_t> text, std::size_t pos) noexcept`
+- `TERMCHART_API std::size_t cluster_count(std::span<const char32_t> text) noexcept`
 - `TERMCHART_API std::vector<GraphemeCluster> split_clusters(std::string_view text)`
 - `TERMCHART_API bool is_extended_pictographic(char32_t cp) noexcept`
 
