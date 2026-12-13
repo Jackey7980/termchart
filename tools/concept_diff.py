@@ -33,7 +33,9 @@ def load_toml(text: str) -> dict:
 
 def read_old(staged: bool) -> str:
     ref = ":docs/concepts.toml" if staged else "HEAD:docs/concepts.toml"
-    result = subprocess.run(["git", "show", ref], cwd=str(ROOT), capture_output=True, text=True)
+    # git 输出是 UTF-8；中文 Windows 下 text=True 会走 GBK 解码并抛 UnicodeDecodeError。
+    result = subprocess.run(["git", "show", ref], cwd=str(ROOT), capture_output=True,
+                            encoding="utf-8", errors="replace")
     if result.returncode != 0:
         return ""  # 首次加入清单时没有旧版，全部算新增
     return result.stdout
