@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 772 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 792 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -40719,6 +40719,547 @@ private:
 
 }  // namespace termchart::interaction
 
+// ===== include/termchart/layout/core/constraints.hpp =====
+// @concept C-09
+// constraints.hpp —— 向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
+//
+// `Extent` 直接复用 core::CellLength（1/64 格定点 int32），不新造第二套定点定义。
+// 四值约束是 A 模型的骨架：min > max 时按 CSS 归一化到 min 并记 note，**不报错**。
+
+
+
+namespace termchart::layout::core {
+
+using Extent = termchart::core::CellLength;
+
+// 无上限：max 的哨兵。用整数最大值而不是浮点 inf —— 全程定点，零误差。
+[[nodiscard]] constexpr Extent infinite_extent() noexcept {
+    return Extent::from_fixed(INT32_MAX);
+}
+
+// 布局 note：只记录"按规则降级了"，不打断渲染。
+// 错误只留给真正实现 bug（见 solver.hpp 的断言）与 NotImplemented。
+enum class LayoutNote {
+    None = 0,
+    MinGreaterThanMax,        // 约束已归一化
+    IntrinsicExceedsMax,      // 子件 intrinsic 超过父 max，子件内部自行换行/截断
+    PercentBasisBroken,       // 父宽/高是 auto，% 退化为 auto
+    EstimatedLineCount,       // 分配阶段用了估算行数，arrange 后会精确重算
+};
+inline constexpr std::uint32_t kNoteMinGreaterThanMax = 1u << static_cast<unsigned>(LayoutNote::MinGreaterThanMax);
+inline constexpr std::uint32_t kNoteIntrinsicExceedsMax = 1u << static_cast<unsigned>(LayoutNote::IntrinsicExceedsMax);
+inline constexpr std::uint32_t kNotePercentBasisBroken = 1u << static_cast<unsigned>(LayoutNote::PercentBasisBroken);
+inline constexpr std::uint32_t kNoteEstimatedLineCount = 1u << static_cast<unsigned>(LayoutNote::EstimatedLineCount);
+
+struct Constraints {
+    Extent min_w{};
+    Extent max_w = infinite_extent();
+    Extent min_h{};
+    Extent max_h = infinite_extent();
+
+    constexpr Constraints() noexcept = default;
+    constexpr Constraints(Extent min_w_, Extent max_w_, Extent min_h_, Extent max_h_) noexcept
+        : min_w(min_w_), max_w(max_w_), min_h(min_h_), max_h(max_h_) {}
+
+    [[nodiscard]] constexpr bool operator==(const Constraints&) const noexcept = default;
+
+    // 归一化：min > max 时把 max 抬到 min，返回本步产生的 note 位。
+    [[nodiscard]] constexpr std::uint32_t normalize() noexcept {
+        std::uint32_t notes = 0;
+        if (min_w > max_w) {
+            max_w = min_w;
+            notes |= kNoteMinGreaterThanMax;
+        }
+        if (min_h > max_h) {
+            max_h = min_h;
+            notes |= kNoteMinGreaterThanMax;
+        }
+        return notes;
+    }
+
+    [[nodiscard]] constexpr Extent clamp_w(Extent v) const noexcept {
+        if (v < min_w) return min_w;
+        if (v > max_w) return max_w;
+        return v;
+    }
+    [[nodiscard]] constexpr Extent clamp_h(Extent v) const noexcept {
+        if (v < min_h) return min_h;
+        if (v > max_h) return max_h;
+        return v;
+    }
+};
+
+// 缓存键的一部分：约束与 content_version 都进键（intrinsic 本身只按 content_version）。
+[[nodiscard]] constexpr std::uint64_t constraints_key(const Constraints& c) noexcept {
+    const auto w0 = static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.min_w.fixed()));
+    const auto w1 = static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.max_w.fixed()));
+    const auto h0 = static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.min_h.fixed()));
+    const auto h1 = static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.max_h.fixed()));
+    return w0 ^ (w1 << 1) ^ (h0 << 2) ^ (h1 << 3);
+}
+
+}  // namespace termchart::layout::core
+
+// ===== include/termchart/layout/core/box_model.hpp =====
+// @concept C-09
+// box_model.hpp —— content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
+//
+// 盒模型是**唯一**做 padding/border/margin 减法的地方：容器不再各写一套，
+// 10 个容器 10 处算错 1 格的问题从这里根除。全程 1/64 格定点，直到 arrange 末尾才 snap。
+
+
+namespace termchart::layout::core {
+
+struct Edges {
+    Extent top{};
+    Extent right{};
+    Extent bottom{};
+    Extent left{};
+
+    [[nodiscard]] constexpr Extent horizontal() const noexcept { return left + right; }
+    [[nodiscard]] constexpr Extent vertical() const noexcept { return top + bottom; }
+};
+
+struct BoxModel {
+    Edges padding;
+    Edges border;
+    Edges margin;
+
+    // 外框尺寸 = content + padding + border + margin。
+    [[nodiscard]] constexpr Extent outer_w(Extent content_w) const noexcept {
+        return content_w + padding.horizontal() + border.horizontal() + margin.horizontal();
+    }
+    [[nodiscard]] constexpr Extent outer_h(Extent content_h) const noexcept {
+        return content_h + padding.vertical() + border.vertical() + margin.vertical();
+    }
+    // 已知外框能装下的 content 尺寸；不会小于 0。
+    [[nodiscard]] constexpr Extent content_w(Extent outer) const noexcept {
+        const std::int32_t total = (padding.horizontal() + border.horizontal() + margin.horizontal()).fixed();
+        const std::int32_t left = outer.fixed() - total;
+        return Extent::from_fixed(left > 0 ? left : 0);
+    }
+    [[nodiscard]] constexpr Extent content_h(Extent outer) const noexcept {
+        const std::int32_t total = (padding.vertical() + border.vertical() + margin.vertical()).fixed();
+        const std::int32_t left = outer.fixed() - total;
+        return Extent::from_fixed(left > 0 ? left : 0);
+    }
+};
+
+// 从外框扣掉 margin + border + padding，得到 content box。
+[[nodiscard]] constexpr SubRect content_box(const SubRect& outer, const BoxModel& model) noexcept {
+    const std::int32_t mx = (model.margin.left + model.border.left + model.padding.left).fixed();
+    const std::int32_t my = (model.margin.top + model.border.top + model.padding.top).fixed();
+    const std::int32_t mw = (model.margin.horizontal() + model.border.horizontal() +
+                            model.padding.horizontal()).fixed();
+    const std::int32_t mh = (model.margin.vertical() + model.border.vertical() +
+                            model.padding.vertical()).fixed();
+    const std::int32_t w = outer.w - mw > 0 ? outer.w - mw : 0;
+    const std::int32_t h = outer.h - mh > 0 ? outer.h - mh : 0;
+    return SubRect{static_cast<std::int32_t>(outer.x + mx),
+                   static_cast<std::int32_t>(outer.y + my), w, h};
+}
+
+}  // namespace termchart::layout::core
+
+// ===== include/termchart/layout/core/core_axis.hpp =====
+// @concept C-09
+// core_axis.hpp —— 主轴/交叉轴与书写模式（规格 1.18.2，header-only）
+//
+// 刻意叫 core_axis 而不是 axis：`layout/axis.hpp` 已被图表坐标轴占用（L11 既有 API）。
+// RTL 在这里**收口**：组件一律用 inline_start / inline_end，不各自判断方向。
+
+
+
+namespace termchart::layout::core {
+
+enum class Axis { Inline, Block };
+enum class WritingMode { Ltr, Rtl };
+
+[[nodiscard]] constexpr Extent axis_extent(const SubRect& box, Axis axis) noexcept {
+    return axis == Axis::Inline ? Extent::from_fixed(box.w) : Extent::from_fixed(box.h);
+}
+
+// inline 方向的起点/终点：RTL 时从右往左，LTR 时从左往右。
+// 组件只读这两个函数——"RTL 是不是要 reverse children"不再散落在 25 个布局壳里。
+[[nodiscard]] constexpr std::int32_t inline_start(const SubRect& box, WritingMode mode) noexcept {
+    return mode == WritingMode::Rtl ? box.x + box.w : box.x;
+}
+[[nodiscard]] constexpr std::int32_t inline_end(const SubRect& box, WritingMode mode) noexcept {
+    return mode == WritingMode::Rtl ? box.x : box.x + box.w;
+}
+
+// 第 i 个孩子在 inline 轴上的位置（从起点按 step 推进）。
+[[nodiscard]] constexpr std::int32_t inline_offset(std::size_t index, std::int32_t step,
+                                                   WritingMode mode) noexcept {
+    const std::int32_t advance = static_cast<std::int32_t>(index) * step;
+    return mode == WritingMode::Rtl ? -advance : advance;
+}
+
+}  // namespace termchart::layout::core
+
+// ===== include/termchart/layout/core/intrinsic.hpp =====
+// @concept C-09 C-10
+// intrinsic.hpp —— 固有尺寸协议与 content_version（规格 1.17.2 / 1.17.10 / 1.17.4，header-only）
+//
+// 这套布局能"单遍、不迭代"的地基只有一句话：intrinsic 与约束无关，所以可以
+// 在第 0 趟自下而上算好、缓存，第 1 趟只读它。颜色/主题/hover 不进缓存键；
+// 约束也不进（它只进 measure 的键）。
+
+
+
+namespace termchart::layout::core {
+
+struct Intrinsic {
+    Extent min_content_w{};
+    Extent max_content_w{};
+    Extent min_content_h{};
+    Extent max_content_h{};
+    std::uint32_t content_version = 0;  // 文本 + 字体度量 + 子结构 的单调版本
+
+    [[nodiscard]] constexpr bool operator==(const Intrinsic&) const noexcept = default;
+};
+
+struct Size {
+    Extent w{};
+    Extent h{};
+    [[nodiscard]] constexpr bool operator==(const Size&) const noexcept = default;
+};
+
+// 聚合孩子 intrinsic：一行/一列里的 min 相加、max 相加；网格取每行最大。
+// 这是第 0 趟唯一的算术——不读约束，不碰父的可用空间。
+[[nodiscard]] inline Intrinsic sum_intrinsics(const Intrinsic* first, std::size_t count) noexcept {
+    Intrinsic out;
+    for (std::size_t i = 0; i < count; ++i) {
+        out.min_content_w = out.min_content_w + first[i].min_content_w;
+        out.max_content_w = out.max_content_w + first[i].max_content_w;
+        out.min_content_h = out.min_content_h > first[i].min_content_h
+                                ? out.min_content_h : first[i].min_content_h;
+        out.max_content_h = out.max_content_h > first[i].max_content_h
+                                ? out.max_content_h : first[i].max_content_h;
+        // 子结构变化必须让父的 intrinsic 缓存失效（单调递增，不回收）。
+        out.content_version += first[i].content_version;
+    }
+    return out;
+}
+
+// 文本换行是唯一真实的"宽 → 高"边，且方向是正向的。
+// 分配阶段用这个 O(1) 估算（允许偏 1 行），arrange 后再精确算一次且不回传。
+// **禁止用高度反推宽度**——那会形成反向边，令四趟求解不收敛。
+[[nodiscard]] inline std::uint32_t estimate_lines(Extent total_text_w, Extent available_w) noexcept {
+    const std::int32_t available = available_w.fixed();
+    if (available <= 0) {
+        return 0;
+    }
+    const std::int32_t total = total_text_w.fixed();
+    if (total <= 0) {
+        return 0;
+    }
+    const std::int32_t lines = total / available + (total % available != 0 ? 1 : 0);
+    return static_cast<std::uint32_t>(lines);
+}
+
+}  // namespace termchart::layout::core
+
+// ===== include/termchart/layout/core/overflow.hpp =====
+// @concept C-09
+// overflow.hpp —— 溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
+//
+// 每个容器**显式声明**，没有"默认继承父"——继承会让"某个浮层莫名被裁"变成考古题。
+
+
+
+namespace termchart::layout::core {
+
+enum class OverflowMode {
+    Clip,     // 裁到自身 box；contain_paint 默认
+    Scroll,   // 裁 + 可滚动；需要 overscroll
+    Visible,  // 不裁：浮层 / tooltip / 拖拽预览，必须进白名单
+};
+
+enum class ContainPrune {
+    None,          // 不剪枝
+    SkipMeasure,   // contain:size → 子件 intrinsic 不参与父的 intrinsic
+    SkipArrange,   // contain:layout → 子件不参与父的 arrange
+    SkipBoth,
+};
+
+// 与 widget::Contain 的位值一致（静态断言在 widget 侧守），但 layout 不能反向 include widget。
+enum class ContainBit : std::uint8_t {
+    Paint = 1u << 0,
+    Layout = 1u << 1,
+    Size = 1u << 2,
+    Style = 1u << 3,
+};
+
+[[nodiscard]] constexpr ContainPrune contain_prune(std::uint8_t containment) noexcept {
+    const bool size = (containment & static_cast<std::uint8_t>(ContainBit::Size)) != 0;
+    const bool layout = (containment & static_cast<std::uint8_t>(ContainBit::Layout)) != 0;
+    if (size && layout) return ContainPrune::SkipBoth;
+    if (size) return ContainPrune::SkipMeasure;
+    if (layout) return ContainPrune::SkipArrange;
+    return ContainPrune::None;
+}
+
+// 溢出是否要裁：visible 永不裁；clip / scroll 裁到自身 box。
+[[nodiscard]] constexpr bool clips(OverflowMode mode) noexcept {
+    return mode == OverflowMode::Clip || mode == OverflowMode::Scroll;
+}
+
+// 把子框裁到父 content box；返回裁剪后的框（交为空时 w/h 为 0）。
+[[nodiscard]] inline termchart::SubRect clip_to(const termchart::SubRect& child,
+                                                const termchart::SubRect& parent) noexcept {
+    const std::int32_t x0 = child.x > parent.x ? child.x : parent.x;
+    const std::int32_t y0 = child.y > parent.y ? child.y : parent.y;
+    const std::int32_t x1 = child.x + child.w < parent.x + parent.w
+                                ? child.x + child.w : parent.x + parent.w;
+    const std::int32_t y1 = child.y + child.h < parent.y + parent.h
+                                ? child.y + child.h : parent.y + parent.h;
+    const std::int32_t w = x1 > x0 ? x1 - x0 : 0;
+    const std::int32_t h = y1 > y0 ? y1 - y0 : 0;
+    return termchart::SubRect{x0, y0, w, h};
+}
+
+}  // namespace termchart::layout::core
+
+// ===== include/termchart/layout/core/solver.hpp =====
+// @concept C-09
+// solver.hpp —— 四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
+//
+// 依赖图只有三条正向边：内容 → intrinsic → 尺寸 → 子件 box。没有反向边，所以
+// 不需要"限轮数"，也不存在"偶尔要跑两次"。`measure` 只读自身 intrinsic 与约束，
+// **不读子件**——一旦允许递归，整棵树就退化成 N 轮二次测量。
+//
+// 全程 1/64 格定点；余数向下传不丢；snap 只在 arrange 末尾发生一次。
+
+
+
+namespace termchart::layout::core {
+
+struct LayoutNode {
+    Intrinsic intrinsic;
+    BoxModel box;
+    std::uint8_t containment = 0;
+    OverflowMode overflow = OverflowMode::Clip;  // 每容器显式声明，不继承父
+    bool bidirectional = false;                  // 本版不支持，显式报错
+};
+
+struct PlacedBox {
+    SubRect box;             // 1/64 定点，布局权威
+    termchart::Rect cells;   // 整格投影，整帧只 snap 一次（绘制用）
+    std::uint32_t notes = 0;
+};
+
+struct LayoutFrameResult {
+    Size size;
+    std::vector<PlacedBox> children;
+    std::uint32_t notes = 0;
+    ErrorCode error = ErrorCode::Ok;
+};
+
+// 最大余数法：把 total（1/64 格定点整数）按权重分给 n 项，总和**精确**等于 total。
+// 每层各自取整会得到 "3 个 1/3 → 0+0+0" 或 "1+1+1"，所以这里只做整数分配，
+// 不 snap；嵌套时余数继续向下传。
+inline void distribute_fixed(std::int32_t total, std::span<const std::uint32_t> weights,
+                             std::span<std::int32_t> out) noexcept {
+    assert(weights.size() == out.size());
+    const std::size_t n = out.size();
+    if (n == 0) {
+        return;
+    }
+    const std::int64_t sum = std::accumulate(weights.begin(), weights.end(), std::int64_t{0});
+    if (sum == 0) {
+        // 全部等权：余数给前面的项，保证总和不变。
+        const std::int32_t base = total / static_cast<std::int32_t>(n);
+        const std::int32_t extra = total % static_cast<std::int32_t>(n);
+        for (std::size_t i = 0; i < n; ++i) {
+            out[i] = base + (static_cast<std::int32_t>(i) < extra ? 1 : 0);
+        }
+        return;
+    }
+
+    std::vector<std::size_t> order(n);
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::int64_t assigned = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::int64_t exact = static_cast<std::int64_t>(total) * weights[i];
+        out[i] = static_cast<std::int32_t>(exact / sum);
+        assigned += out[i];
+    }
+    // 余数按小数部分降序；同余数按 index 升序（稳定、可复现）。
+    std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+        const std::int64_t ra = static_cast<std::int64_t>(total) * weights[a] % sum;
+        const std::int64_t rb = static_cast<std::int64_t>(total) * weights[b] % sum;
+        return ra > rb;
+    });
+    std::int32_t remaining = total - static_cast<std::int32_t>(assigned);
+    for (std::size_t i = 0; remaining != 0 && i < order.size(); ++i) {
+        const std::int32_t step = remaining > 0 ? 1 : -1;
+        out[order[i]] += step;
+        remaining -= step;
+    }
+}
+
+// 百分比：基准是**父的 content box**，不是 padding box / border box。
+// 基准断裂（父宽/高 auto）时退化为 auto 并记 note，不报错不崩。
+[[nodiscard]] inline Extent resolve_percent(Extent percent, Extent content_basis,
+                                            bool basis_known, std::uint32_t& notes) noexcept {
+    if (!basis_known) {
+        notes |= kNotePercentBasisBroken;
+        return Extent{};
+    }
+    const std::int64_t value = static_cast<std::int64_t>(percent.fixed()) *
+                               content_basis.fixed() / 64;
+    return Extent::from_fixed(static_cast<std::int32_t>(value));
+}
+
+// 第 1 趟：measure —— 纯算术，只读自身 intrinsic + 自身 box model + 约束。
+[[nodiscard]] inline Size measure_layout(const LayoutNode& node, Constraints constraints,
+                                         std::uint32_t& notes) noexcept {
+    notes |= constraints.normalize();
+    const Extent prefer_w = node.intrinsic.max_content_w + node.box.outer_w(Extent{});
+    const Extent prefer_h = node.intrinsic.max_content_h + node.box.outer_h(Extent{});
+    if (prefer_w > constraints.max_w) {
+        notes |= kNoteIntrinsicExceedsMax;  // 按 max 排，子件内部自行换行/截断
+    }
+    if (prefer_h > constraints.max_h) {
+        notes |= kNoteIntrinsicExceedsMax;
+    }
+    return Size{constraints.clamp_w(prefer_w), constraints.clamp_h(prefer_h)};
+}
+
+// 第 2 趟：arrange —— 只做"给每个孩子一个确定的 box"，不回传高度。
+inline std::vector<PlacedBox> arrange_layout(const SubRect& parent_content,
+                                             std::span<const Intrinsic> children,
+                                             const std::uint8_t containment) noexcept {
+    const ContainPrune prune = contain_prune(containment);
+    std::vector<PlacedBox> out;
+    if (prune == ContainPrune::SkipArrange || prune == ContainPrune::SkipBoth) {
+        return out;
+    }
+    out.reserve(children.size());
+    std::vector<std::uint32_t> weights(children.size(), 0);
+    for (std::size_t i = 0; i < children.size(); ++i) {
+        weights[i] = static_cast<std::uint32_t>(std::max(0, children[i].max_content_w.fixed()));
+    }
+    std::vector<std::int32_t> widths(children.size(), 0);
+    distribute_fixed(parent_content.w, std::span<const std::uint32_t>(weights),
+                     std::span<std::int32_t>(widths));
+
+    std::int32_t cursor = 0;
+    for (std::size_t i = 0; i < children.size(); ++i) {
+        const std::int32_t h = std::min(parent_content.h,
+                                       std::max(0, children[i].max_content_h.fixed()));
+        out.push_back(PlacedBox{SubRect{static_cast<std::int32_t>(parent_content.x + cursor),
+                                        parent_content.y, widths[i], h}, {}, 0});
+        cursor += widths[i];
+    }
+    return out;
+}
+
+// 一帧只 snap 一次：在 arrange 末尾把亚格框投影到覆盖格框。
+// measure 阶段一律保留分数；与"绘制 snap / 命中不 snap"是三个不同的点。
+[[nodiscard]] inline termchart::Rect snap_once(const SubRect& box) noexcept {
+    return box.cells();
+}
+
+// intrinsic 缓存：键是 content_version；约束只进 measure 键，不进 intrinsic 键。
+// 颜色 / 主题 / hover 不进键（它们不影响尺寸）。版本单调递增，不回收。
+class LayoutCache {
+public:
+    struct IntrinsicKey {
+        std::uint32_t node_id = 0;
+        std::uint32_t content_version = 0;
+        [[nodiscard]] bool operator==(const IntrinsicKey&) const noexcept = default;
+    };
+    struct IntrinsicKeyHash {
+        [[nodiscard]] std::size_t operator()(const IntrinsicKey& k) const noexcept {
+            return (static_cast<std::size_t>(k.node_id) << 32) | k.content_version;
+        }
+    };
+    struct MeasureKey {
+        std::uint32_t node_id = 0;
+        std::uint32_t content_version = 0;
+        std::uint64_t constraint_key = 0;
+        [[nodiscard]] bool operator==(const MeasureKey&) const noexcept = default;
+    };
+    struct MeasureKeyHash {
+        [[nodiscard]] std::size_t operator()(const MeasureKey& k) const noexcept {
+            return static_cast<std::size_t>(k.node_id ^ (k.content_version << 1) ^
+                                            (k.constraint_key << 2));
+        }
+    };
+
+    [[nodiscard]] const Intrinsic* find_intrinsic(std::uint32_t node_id,
+                                                  std::uint32_t version) const noexcept {
+        const auto it = intrinsics_.find(IntrinsicKey{node_id, version});
+        return it == intrinsics_.end() ? nullptr : &it->second;
+    }
+    void remember_intrinsic(std::uint32_t node_id, const Intrinsic& value) {
+        intrinsics_[{node_id, value.content_version}] = value;
+    }
+
+    // 一帧内同一节点 measure 两次 = 缓存失效条件写错了，直接断言（实现 bug）。
+    [[nodiscard]] Size measure(std::uint32_t node_id, const LayoutNode& node,
+                               Constraints constraints, std::uint32_t frame,
+                               std::uint32_t& notes) noexcept {
+        const MeasureKey key{node_id, node.intrinsic.content_version,
+                             constraints_key(constraints)};
+        const auto it = measures_.find(key);
+        if (it != measures_.end()) {
+            assert(it->second.frame != frame &&
+                   "同一节点一帧内 measure 被调用 > 1 次：缓存失效条件写错");
+            return it->second.size;
+        }
+        const Size size = measure_layout(node, constraints, notes);
+        measures_[key] = CachedMeasure{frame, size};
+        return size;
+    }
+
+    [[nodiscard]] std::size_t intrinsic_entries() const noexcept { return intrinsics_.size(); }
+    [[nodiscard]] std::size_t measure_entries() const noexcept { return measures_.size(); }
+    void clear() noexcept { intrinsics_.clear(); measures_.clear(); }
+
+private:
+    struct CachedMeasure {
+        std::uint32_t frame = 0;
+        Size size;
+    };
+    std::unordered_map<IntrinsicKey, Intrinsic, IntrinsicKeyHash> intrinsics_;
+    std::unordered_map<MeasureKey, CachedMeasure, MeasureKeyHash> measures_;
+};
+
+// 四趟求解的入口。第 0 趟由调用方自下而上算好 intrinsic（可缓存），这里从第 1 趟开始。
+// 第 3 趟 build 的产物就是 PlacedBox 列表（渲染侧据此产 Node），不再另建一套 IR。
+[[nodiscard]] inline LayoutFrameResult layout_frame(const LayoutNode& node,
+                                                    std::span<const Intrinsic> children,
+                                                    Constraints constraints,
+                                                    LayoutCache& cache, std::uint32_t node_id,
+                                                    std::uint32_t frame,
+                                                    std::uint8_t containment) noexcept {
+    LayoutFrameResult out;
+    if (node.bidirectional) {
+        out.error = ErrorCode::NotImplemented;  // 1.17.5 证明它是伪需求；真需要时只允许一层
+        return out;
+    }
+    out.notes |= constraints.normalize();
+
+    // 1. measure：不读子件，只查缓存 + 纯算术。
+    out.size = cache.measure(node_id, node, constraints, frame, out.notes);
+
+    // 2. arrange：把确定的 content box 分给子件；contain 在这里剪枝。
+    const SubRect outer{0, 0, out.size.w.fixed(), out.size.h.fixed()};
+    const SubRect content = content_box(outer, node.box);
+    out.children = arrange_layout(content, children, containment);
+
+    // 3. build：每个子框 snap 一次（整帧唯一 snap 点），产给渲染侧的最终几何。
+    for (PlacedBox& placed : out.children) {
+        placed.cells = snap_once(placed.box);
+    }
+    return out;
+}
+
+}  // namespace termchart::layout::core
+
 // ===== include/termchart/layout/facet.hpp =====
 // facet.hpp —— 纯几何的矩形划分（facet 布局）
 //
@@ -40752,6 +41293,11 @@ struct FacetOptions {
                                             std::uint32_t row, std::uint32_t col);
 
 }  // namespace termchart::layout
+
+// ===== include/termchart/layout/chart/facet.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
 // ===== include/termchart/layout/label_avoid.hpp =====
 // label_avoid.hpp —— 标签避让（通用实现，位于 layout 层）
@@ -40802,6 +41348,11 @@ struct LabelSlot {
     const LabelAvoidOptions& options = {});
 
 }  // namespace termchart::layout
+
+// ===== include/termchart/layout/chart/label_avoid.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
 // ===== include/termchart/layout/layout.hpp =====
 // layout.hpp —— 图表布局公共类型与工具
@@ -40876,6 +41427,16 @@ struct MarginInputs {
 
 }  // namespace termchart::layout
 
+// ===== include/termchart/layout/chart/auto_margin.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+// ===== include/termchart/layout/chart/layout.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
 // ===== include/termchart/layout/label.hpp =====
 // label.hpp —— 轴名标签（轴下方的 x 轴名 / 轴左侧的 y 轴名）
 
@@ -40919,6 +41480,11 @@ TERMCHART_API void draw_axis_label(canvas::Canvas& canvas, std::string_view text
     double min_gap_cells);
 
 }  // namespace termchart::layout
+
+// ===== include/termchart/layout/chart/label.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
 // ===== include/termchart/layout/legend.hpp =====
 // legend.hpp —— 图例：色块 + 名称，水平排布在给定矩形内
@@ -40968,6 +41534,11 @@ TERMCHART_API void draw_legend(canvas::Canvas& canvas, std::span<const LegendEnt
     std::span<const LegendEntry> entries, double max_width_cells);
 
 }  // namespace termchart::layout
+
+// ===== include/termchart/layout/chart/legend.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
 // ===== include/termchart/layout/sink.hpp =====
 // sink.hpp —— 布局落笔的抽象出口
@@ -41076,6 +41647,16 @@ private:
 
 }  // namespace termchart::layout
 
+// ===== include/termchart/layout/chart/canvas_sink.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+// ===== include/termchart/layout/chart/sink.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
 // ===== include/termchart/layout/title.hpp =====
 // title.hpp —— 标题（居中/左/右对齐到给定矩形）
 
@@ -41096,6 +41677,11 @@ TERMCHART_API void draw_title(canvas::Canvas& canvas, std::string_view title, co
                               HAlign align = HAlign::Center, const Style& style = Style{});
 
 }  // namespace termchart::layout
+
+// ===== include/termchart/layout/chart/title.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
 // ===== include/termchart/media/encoder/gpa/bit_ops.hpp =====
 // bit_ops.hpp —— 无状态、零格式依赖的基础整数原语。
@@ -41615,7 +42201,7 @@ TERMCHART_API void clear_font_file() noexcept;
 // 全部来自这里。于是换一台 9×18 的终端只是换一份 `Metrics`，不需要重编。
 //
 // 三条硬规则：
-//   1. 同族换档用 `core::len_cast`（编译期、零误差）；**跨族只能过本头**。
+//   1. 同族换档用 `termchart::core::len_cast`（编译期、零误差）；**跨族只能过本头**。
 //   2. 跨族换算的进制是**运行期数据**，结果可能不精确：返回 `Converted`，
 //      用 `exact` 显式告诉调用方"这次换算有没有丢精度"，不许静默取整。
 //   3. 度量缺失（`cell_px_* == 0` / `font_px == 0`）时**不塞默认值假装知道**，
@@ -41650,7 +42236,7 @@ struct Metrics {
 // `exact == false` 不是错误——把 48px 落成 8×16 格必然带余数，但调用方必须
 // **显式**表态（断言、取整、或继续用亚格），不能靠沉默。
 struct Converted {
-    core::CellLength cells{};
+    termchart::core::CellLength cells{};
     bool exact = false;
 };
 
@@ -41684,7 +42270,7 @@ inline Scaled scale_fixed(std::int32_t fixed, double factor) noexcept {
 
 // ---- 排版族 → 像素族 -----------------------------------------------------
 // em：1em = font_px；pt：1pt = 1/72 英寸 = dpi/72 px；mm：1mm = 1/25.4 英寸。
-inline Result<core::PxLength> to_px(core::EmLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::EmLength value, const Metrics& m) noexcept {
     if (!m.has_font_px()) {
         return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
     }
@@ -41692,30 +42278,30 @@ inline Result<core::PxLength> to_px(core::EmLength value, const Metrics& m) noex
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
-inline Result<core::PxLength> to_px(core::PtLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::PtLength value, const Metrics& m) noexcept {
     const detail::Scaled s =
         detail::scale_fixed(value.fixed(), static_cast<double>(m.dpi) / 72.0);
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
-inline Result<core::PxLength> to_px(core::MmLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::MmLength value, const Metrics& m) noexcept {
     const detail::Scaled s =
         detail::scale_fixed(value.fixed(), static_cast<double>(m.dpi) / 25.4);
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
 // ---- px → 格（终端布局的唯一入口）--------------------------------------
 // 格是原子的：结果按 1/64 格量化，`exact` 表示"px 恰好是格宽的整数倍"。
-inline Result<Converted> to_cells(core::PxLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::PxLength value, const Metrics& m) noexcept {
     if (!m.has_cell_px()) {
         return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
     }
@@ -41725,14 +42311,14 @@ inline Result<Converted> to_cells(core::PxLength value, const Metrics& m) noexce
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
     Converted out;
-    out.cells = core::CellLength::from_fixed(s.fixed);
+    out.cells = termchart::core::CellLength::from_fixed(s.fixed);
     // "无损"在这里的含义是**整格**：只有整格才在等宽终端里真正稳定。
     out.exact = out.cells.is_cell_exact();
     return out;
 }
 
 // ---- 排版族 → 格（两跳，但仍然是显式的一步）----------------------------
-inline Result<Converted> to_cells(core::EmLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::EmLength value, const Metrics& m) noexcept {
     auto px = to_px(value, m);
     if (!px) {
         return Unexpected<ErrorCode>(px.error());
@@ -41740,7 +42326,7 @@ inline Result<Converted> to_cells(core::EmLength value, const Metrics& m) noexce
     return to_cells(*px, m);
 }
 
-inline Result<Converted> to_cells(core::PtLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::PtLength value, const Metrics& m) noexcept {
     auto px = to_px(value, m);
     if (!px) {
         return Unexpected<ErrorCode>(px.error());
@@ -41748,7 +42334,7 @@ inline Result<Converted> to_cells(core::PtLength value, const Metrics& m) noexce
     return to_cells(*px, m);
 }
 
-inline Result<Converted> to_cells(core::MmLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::MmLength value, const Metrics& m) noexcept {
     auto px = to_px(value, m);
     if (!px) {
         return Unexpected<ErrorCode>(px.error());
@@ -41757,7 +42343,7 @@ inline Result<Converted> to_cells(core::MmLength value, const Metrics& m) noexce
 }
 
 // ---- 反向：格 → px（GUI / 位图导出需要，同样可能缺度量）-----------------
-inline Result<core::PxLength> to_px(core::CellLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::CellLength value, const Metrics& m) noexcept {
     if (!m.has_cell_px()) {
         return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
     }
@@ -41765,7 +42351,7 @@ inline Result<core::PxLength> to_px(core::CellLength value, const Metrics& m) no
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
 }  // namespace termchart::layout
@@ -47997,6 +48583,21 @@ TERMCHART_API void draw_axis_y_right(canvas::Canvas& canvas, const PlotArea& are
 
 }  // namespace termchart::layout
 
+// ===== include/termchart/layout/chart/annotation.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+// ===== include/termchart/layout/chart/axis.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
+// ===== include/termchart/layout/chart/box.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+
 // ===== include/termchart/layout/grid.hpp =====
 // grid.hpp —— 网格线（虚线），在刻度位置铺背景参照
 
@@ -48023,6 +48624,11 @@ TERMCHART_API void draw_grid(canvas::Canvas& canvas, const PlotArea& area,
                              const Style& style = Style{});
 
 }  // namespace termchart::layout
+
+// ===== include/termchart/layout/chart/grid.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
 // ===== include/termchart/layout/reference.hpp =====
 // reference.hpp —— y 轴零线参考线 + 负区底色（SymLog 等跨零轴的视觉辅助）
@@ -48066,6 +48672,11 @@ TERMCHART_API void shade_negative_y(canvas::Canvas& canvas, const PlotArea& area
                                     const scale::Scale& y_scale, const Style& style = Style{});
 
 }  // namespace termchart::layout
+
+// ===== include/termchart/layout/chart/reference.hpp =====
+// @concept C-11
+// chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
+// 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
 // ===== include/termchart/plugin/loader.hpp =====
 // loader.hpp —— 静态插件注册与加载

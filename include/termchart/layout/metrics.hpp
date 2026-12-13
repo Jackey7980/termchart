@@ -6,7 +6,7 @@
 // 全部来自这里。于是换一台 9×18 的终端只是换一份 `Metrics`，不需要重编。
 //
 // 三条硬规则：
-//   1. 同族换档用 `core::len_cast`（编译期、零误差）；**跨族只能过本头**。
+//   1. 同族换档用 `termchart::core::len_cast`（编译期、零误差）；**跨族只能过本头**。
 //   2. 跨族换算的进制是**运行期数据**，结果可能不精确：返回 `Converted`，
 //      用 `exact` 显式告诉调用方"这次换算有没有丢精度"，不许静默取整。
 //   3. 度量缺失（`cell_px_* == 0` / `font_px == 0`）时**不塞默认值假装知道**，
@@ -49,7 +49,7 @@ struct Metrics {
 // `exact == false` 不是错误——把 48px 落成 8×16 格必然带余数，但调用方必须
 // **显式**表态（断言、取整、或继续用亚格），不能靠沉默。
 struct Converted {
-    core::CellLength cells{};
+    termchart::core::CellLength cells{};
     bool exact = false;
 };
 
@@ -83,7 +83,7 @@ inline Scaled scale_fixed(std::int32_t fixed, double factor) noexcept {
 
 // ---- 排版族 → 像素族 -----------------------------------------------------
 // em：1em = font_px；pt：1pt = 1/72 英寸 = dpi/72 px；mm：1mm = 1/25.4 英寸。
-inline Result<core::PxLength> to_px(core::EmLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::EmLength value, const Metrics& m) noexcept {
     if (!m.has_font_px()) {
         return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
     }
@@ -91,30 +91,30 @@ inline Result<core::PxLength> to_px(core::EmLength value, const Metrics& m) noex
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
-inline Result<core::PxLength> to_px(core::PtLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::PtLength value, const Metrics& m) noexcept {
     const detail::Scaled s =
         detail::scale_fixed(value.fixed(), static_cast<double>(m.dpi) / 72.0);
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
-inline Result<core::PxLength> to_px(core::MmLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::MmLength value, const Metrics& m) noexcept {
     const detail::Scaled s =
         detail::scale_fixed(value.fixed(), static_cast<double>(m.dpi) / 25.4);
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
 // ---- px → 格（终端布局的唯一入口）--------------------------------------
 // 格是原子的：结果按 1/64 格量化，`exact` 表示"px 恰好是格宽的整数倍"。
-inline Result<Converted> to_cells(core::PxLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::PxLength value, const Metrics& m) noexcept {
     if (!m.has_cell_px()) {
         return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
     }
@@ -124,14 +124,14 @@ inline Result<Converted> to_cells(core::PxLength value, const Metrics& m) noexce
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
     Converted out;
-    out.cells = core::CellLength::from_fixed(s.fixed);
+    out.cells = termchart::core::CellLength::from_fixed(s.fixed);
     // "无损"在这里的含义是**整格**：只有整格才在等宽终端里真正稳定。
     out.exact = out.cells.is_cell_exact();
     return out;
 }
 
 // ---- 排版族 → 格（两跳，但仍然是显式的一步）----------------------------
-inline Result<Converted> to_cells(core::EmLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::EmLength value, const Metrics& m) noexcept {
     auto px = to_px(value, m);
     if (!px) {
         return Unexpected<ErrorCode>(px.error());
@@ -139,7 +139,7 @@ inline Result<Converted> to_cells(core::EmLength value, const Metrics& m) noexce
     return to_cells(*px, m);
 }
 
-inline Result<Converted> to_cells(core::PtLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::PtLength value, const Metrics& m) noexcept {
     auto px = to_px(value, m);
     if (!px) {
         return Unexpected<ErrorCode>(px.error());
@@ -147,7 +147,7 @@ inline Result<Converted> to_cells(core::PtLength value, const Metrics& m) noexce
     return to_cells(*px, m);
 }
 
-inline Result<Converted> to_cells(core::MmLength value, const Metrics& m) noexcept {
+inline Result<Converted> to_cells(termchart::core::MmLength value, const Metrics& m) noexcept {
     auto px = to_px(value, m);
     if (!px) {
         return Unexpected<ErrorCode>(px.error());
@@ -156,7 +156,7 @@ inline Result<Converted> to_cells(core::MmLength value, const Metrics& m) noexce
 }
 
 // ---- 反向：格 → px（GUI / 位图导出需要，同样可能缺度量）-----------------
-inline Result<core::PxLength> to_px(core::CellLength value, const Metrics& m) noexcept {
+inline Result<termchart::core::PxLength> to_px(termchart::core::CellLength value, const Metrics& m) noexcept {
     if (!m.has_cell_px()) {
         return Unexpected<ErrorCode>(ErrorCode::CapabilityMissing);
     }
@@ -164,7 +164,7 @@ inline Result<core::PxLength> to_px(core::CellLength value, const Metrics& m) no
     if (s.overflow) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }
-    return core::PxLength::from_fixed(s.fixed);
+    return termchart::core::PxLength::from_fixed(s.fixed);
 }
 
 }  // namespace termchart::layout
