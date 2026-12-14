@@ -37,6 +37,10 @@ jobs:
           python tools/gen_golden_meta.py --check
           python tools/golden_relock.py --check
           python tools/tests/test_golden_relock.py
+      - name: 公开头文档覆盖率棘轮与自身回归
+        run: |
+          python tools/check_doc_coverage.py
+          python tools/tests/test_check_doc_coverage.py
       - name: 组件所有权（禁止裸指针成员）
         run: python tools/check_no_raw_pointer_member.py
       - name: 状态通道纪律（authority 隔离 / Intent 可序列化）
