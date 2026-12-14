@@ -50,7 +50,15 @@ DIR_TITLES = {
     "gallery": "示例画廊",
     "images": "图片资源",
 }
-HOME_ORDER = ["index", "getting_started", "installation", "architecture", "gallery", "limits"]
+HOME_ORDER = ["index", "getting_started", "installation", "architecture", "gallery", "limits",
+              "changelog", "abi_policy"]
+
+# 仓库根的两份真源文档也渲染为站点页面（源文件保持原位，不复制进 docs/）。
+ROOT_DOC_PAGES = {
+    "changelog.md": ROOT / "CHANGELOG.md",
+    "abi_policy.md": ROOT / "ABI_POLICY.md",
+}
+REPO_BLOB = "https://github.com/Jackey7980/termchart/blob/master/"
 
 TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$")
 LIST_ITEM = re.compile(r"^(\s*)([-*+]|\d+\.)\s+(.*)$")
@@ -432,6 +440,30 @@ def page_html(title: str, body: str, toc: list[tuple[int, str, str]], page: str,
 '''
 
 
+def rewrite_root_doc_links(text: str) -> str:
+    """把仓库根文档里的相对链接改写成站点路径或 GitHub 地址。
+
+    CHANGELOG.md / ABI_POLICY.md 原本按仓库根书写（docs/limits.md、ROADMAP.md
+    等），渲染成站点根页后相对路径会变；这里仅在渲染层重写，源文件保持原样。
+    """
+    def repl(m: re.Match[str]) -> str:
+        label, target = m.group(1), m.group(2)
+        if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
+            return m.group(0)
+        path, _, fragment = target.partition("#")
+        suffix = f"#{fragment}" if fragment else ""
+        if path.startswith("docs/"):
+            return f"[{label}]({path[len('docs/'):]}{suffix})"
+        aliases = {"ABI_POLICY.md": "abi_policy.md", "CHANGELOG.md": "changelog.md"}
+        if path in aliases:
+            return f"[{label}]({aliases[path]}{suffix})"
+        if path.endswith(".md"):
+            return f"[{label}]({REPO_BLOB}{path}{suffix})"
+        return m.group(0)
+
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)", repl, text)
+
+
 def collect_fragments(md_files: dict[str, str]) -> dict[str, set[str]]:
     """Fragments pointing at a page are used as anchor aliases during rendering."""
     result: dict[str, set[str]] = defaultdict(set)
@@ -685,6 +717,10 @@ def build(src: Path, out: Path, wasm_lib: Path = DEFAULT_WASM_LIB,
     for path in src.rglob("*.md"):
         rel = path.relative_to(src).as_posix()
         md_files[rel] = path.read_text(encoding="utf-8")
+    # 仓库根的 ABI_POLICY.md / CHANGELOG.md 也作为站点页面渲染（单一真源）。
+    for rel, path in ROOT_DOC_PAGES.items():
+        if rel not in md_files and path.is_file():
+            md_files[rel] = rewrite_root_doc_links(path.read_text(encoding="utf-8"))
 
     checker = LinkChecker()
     aliases = collect_fragments(md_files)
