@@ -1,0 +1,4967 @@
+{
+ "note": "生成的文档覆盖率基线；undocumented 只许减不许增。更新：python tools/check_doc_coverage.py --update",
+ "files": {
+  "termchart/api/autoviz_plot.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/api/chart.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/api/export_image.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/api/opts.hpp": {
+   "total": 14,
+   "documented": 5,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/api/print.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/api/print_image.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/api/quick.hpp": {
+   "total": 12,
+   "documented": 7,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/app/animation.hpp": {
+   "total": 14,
+   "documented": 6,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/app/app.hpp": {
+   "total": 8,
+   "documented": 4,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/app/config.hpp": {
+   "total": 16,
+   "documented": 5,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/app/headless.hpp": {
+   "total": 10,
+   "documented": 5,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/app/immediate_app.hpp": {
+   "total": 9,
+   "documented": 5,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/app/loop.hpp": {
+   "total": 17,
+   "documented": 8,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/app/post.hpp": {
+   "total": 16,
+   "documented": 5,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/app/test_pilot.hpp": {
+   "total": 7,
+   "documented": 4,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/app/worker.hpp": {
+   "total": 12,
+   "documented": 5,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/autoviz/autoviz.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/autoviz/candidate.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/autoviz/domain.hpp": {
+   "total": 8,
+   "documented": 8,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/autoviz/engine.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/autoviz/features.hpp": {
+   "total": 14,
+   "documented": 7,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/autoviz/options.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/autoviz/router.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/autoviz/score.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/autoviz/semantic.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/autoviz/time_parse.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/backend/backend.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/snapshot/ansi_backend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/snapshot/backend.hpp": {
+   "total": 11,
+   "documented": 3,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/backend/snapshot/html_pre_backend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/snapshot/json_backend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/snapshot/png_screenshot.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/backend/snapshot/text_backend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/structured/backend.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/backend/structured/html_backend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/structured/markdown_backend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/vector/backend.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/backend/vector/eps_backend.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/backend/vector/latex_backend.hpp": {
+   "total": 11,
+   "documented": 3,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/backend/vector/pdf_backend.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/backend/vector/svg_backend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/vector/svg_entities.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/canvas/canvas.hpp": {
+   "total": 15,
+   "documented": 4,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/canvas/clip.hpp": {
+   "total": 12,
+   "documented": 8,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/canvas/connector.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/canvas/fill.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/canvas/layer.hpp": {
+   "total": 15,
+   "documented": 5,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/canvas/path.hpp": {
+   "total": 18,
+   "documented": 5,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/canvas/primitives.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/canvas/scene_renderer.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/canvas/transform.hpp": {
+   "total": 22,
+   "documented": 6,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/chart/animation.hpp": {
+   "total": 10,
+   "documented": 5,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/area.hpp": {
+   "total": 7,
+   "documented": 3,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/bar_chart.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/boxplot.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/bubble.hpp": {
+   "total": 4,
+   "documented": 1,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/bullet.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/candlestick.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/contour.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/dumbbell.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/errorbar.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/gantt.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/heatmap.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/hist.hpp": {
+   "total": 11,
+   "documented": 5,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/line_chart.hpp": {
+   "total": 15,
+   "documented": 7,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/mosaic.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/parallel.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/qq.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/ridgeline.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/scatter_chart.hpp": {
+   "total": 9,
+   "documented": 2,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/sparkline.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/step.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/streamgraph.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/violin.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/cartesian/waterfall.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/chart.hpp": {
+   "total": 29,
+   "documented": 16,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/chart/context.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/chart/dataset.hpp": {
+   "total": 15,
+   "documented": 5,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/chart/financial/depth.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/financial/drawdown.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/financial/indicators.hpp": {
+   "total": 6,
+   "documented": 4,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/financial/kagi.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/financial/point_figure.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/financial/renko.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/financial/volume.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/financial/yield_curve.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/flow/funnel.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/flow/stream.hpp": {
+   "total": 4,
+   "documented": 1,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/chart/geo/choropleth.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/geo/dot_density.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/geo/geo_map.hpp": {
+   "total": 29,
+   "documented": 9,
+   "undocumented": 20,
+   "strict": 0
+  },
+  "termchart/chart/geo/hexbin.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/geo/tile_grid.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/hierarchical/dendrogram.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/hierarchical/icicle.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/hierarchical/node.hpp": {
+   "total": 6,
+   "documented": 5,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/chart/hierarchical/pack.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/hierarchical/sunburst.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/hierarchical/tree_view.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/hierarchical/treemap.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/hit_region.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/indicator/gauge_kpi.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/indicator/progress_ring.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/indicator/star_rating.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/indicator/status_light.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/indicator/thermometer.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/polar/donut.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/polar/gauge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/polar/pie.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/polar/polar_bar.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/polar/polar_heat.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/polar/polar_line.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/polar/radar.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/polar/rose.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/registry.hpp": {
+   "total": 10,
+   "documented": 2,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/scene_animation.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/chart/scene_sink.hpp": {
+   "total": 10,
+   "documented": 2,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/series.hpp": {
+   "total": 7,
+   "documented": 4,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/chart/sparkline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/annotation.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/axis.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/band.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/bar.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/billboard.hpp": {
+   "total": 4,
+   "documented": 1,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/box.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/camera_path.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/clipbox.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/common.hpp": {
+   "total": 16,
+   "documented": 4,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/compare3.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/compass.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/contour.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/density3.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/depth_sort.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/error_bar.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/exploded.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/fog.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/ghost.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/ghost_trail.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/glyph.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/hedgehog.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/hist_surface.hpp": {
+   "total": 11,
+   "documented": 0,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/histogram3.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/hlr.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/implicit.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/iso_stack.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/isosurface_view.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/label.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/legend.hpp": {
+   "total": 4,
+   "documented": 1,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/lic.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/mesh.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/particle.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/polar3.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/projector.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/quiver.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/raster_target.hpp": {
+   "total": 50,
+   "documented": 4,
+   "undocumented": 46,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/ribbon.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/ribbon_sankey.hpp": {
+   "total": 10,
+   "documented": 0,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/scatter.hpp": {
+   "total": 9,
+   "documented": 2,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/scene3d.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/slice_view.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/stem.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/stream.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/stream_surface.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/surface.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/surface_param.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/terrain.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/trajectory.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/tree_map3.hpp": {
+   "total": 9,
+   "documented": 1,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/tube.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/vector_surface.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/violin.hpp": {
+   "total": 10,
+   "documented": 0,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/volume_view.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/voxel_view.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/waterfall.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/wire.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial3d/zbuffer.hpp": {
+   "total": 18,
+   "documented": 2,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/bubble4.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/cell_shade.hpp": {
+   "total": 1,
+   "documented": 0,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/cloud.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/contour4.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/density.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/depth.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/hopf_view.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/hull_view.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/hyperplane_arrangement.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/hypersurface.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/interference4.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/isovolume.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/lattice.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/legend.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/montage.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/pairplot4.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/parallel.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/polytope_view.hpp": {
+   "total": 10,
+   "documented": 0,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/projector.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/quiver.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/rotation_anim.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/scene4d.hpp": {
+   "total": 12,
+   "documented": 1,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/schlegel.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/slice_view.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/so4_orbit.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/spherechart.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/stream.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/trajectory.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/volume4.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/wire.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/chart/spatial4d/zbuffer4.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/statistical/autocorr.hpp": {
+   "total": 8,
+   "documented": 2,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/statistical/bland_altman.hpp": {
+   "total": 13,
+   "documented": 0,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/chart/statistical/corr.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/chart/statistical/distribution.hpp": {
+   "total": 11,
+   "documented": 2,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/statistical/ecdf.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/statistical/forest.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/chart/statistical/pca.hpp": {
+   "total": 9,
+   "documented": 4,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/statistical/regression.hpp": {
+   "total": 11,
+   "documented": 0,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/chart/statistical/roc.hpp": {
+   "total": 12,
+   "documented": 2,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/chart/statistical/seasonal.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/chart/statistical/survival.hpp": {
+   "total": 8,
+   "documented": 2,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/text/progress.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/chart/text/table.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/text/tag_cloud.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/chart/text/wordcloud.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/color/colormap.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/color/gradient.hpp": {
+   "total": 15,
+   "documented": 6,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/color/named_colors.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/color/palette.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/color/quantize.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/color/resolve.hpp": {
+   "total": 5,
+   "documented": 3,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/color/rgba.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/color/theme.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/color/theme_dark.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/color/theme_light.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/color/theme_mono.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/color/theme_palette.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/core/arena.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/core/attr.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/core/bitmap.hpp": {
+   "total": 29,
+   "documented": 7,
+   "undocumented": 22,
+   "strict": 0
+  },
+  "termchart/core/buffer.hpp": {
+   "total": 26,
+   "documented": 7,
+   "undocumented": 19,
+   "strict": 0
+  },
+  "termchart/core/cell.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/core/color_depth.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/core/error.hpp": {
+   "total": 6,
+   "documented": 4,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/core/expected.hpp": {
+   "total": 22,
+   "documented": 2,
+   "undocumented": 20,
+   "strict": 0
+  },
+  "termchart/core/grapheme.hpp": {
+   "total": 12,
+   "documented": 1,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/core/node_handle.hpp": {
+   "total": 11,
+   "documented": 2,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/core/point.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/core/rect.hpp": {
+   "total": 17,
+   "documented": 3,
+   "undocumented": 14,
+   "strict": 0
+  },
+  "termchart/core/rgb.hpp": {
+   "total": 11,
+   "documented": 2,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/core/span_utils.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/core/style.hpp": {
+   "total": 29,
+   "documented": 6,
+   "undocumented": 23,
+   "strict": 0
+  },
+  "termchart/core/sub_rect.hpp": {
+   "total": 29,
+   "documented": 13,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/core/unit.hpp": {
+   "total": 31,
+   "documented": 11,
+   "undocumented": 20,
+   "strict": 0
+  },
+  "termchart/data.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/data/conversion/astype.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/data/conversion/conversion.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/data/conversion/mask_convert.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/data/core/array_iterator.hpp": {
+   "total": 13,
+   "documented": 0,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/data/core/data_array.hpp": {
+   "total": 23,
+   "documented": 13,
+   "undocumented": 10,
+   "strict": 9
+  },
+  "termchart/data/core/dtype.hpp": {
+   "total": 39,
+   "documented": 6,
+   "undocumented": 33,
+   "strict": 0
+  },
+  "termchart/data/core/mask.hpp": {
+   "total": 26,
+   "documented": 7,
+   "undocumented": 19,
+   "strict": 6
+  },
+  "termchart/data/core/shape_stride.hpp": {
+   "total": 17,
+   "documented": 1,
+   "undocumented": 16,
+   "strict": 1
+  },
+  "termchart/data/core/storage.hpp": {
+   "total": 10,
+   "documented": 3,
+   "undocumented": 7,
+   "strict": 3
+  },
+  "termchart/data/creation/constants.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/data/creation/create.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/data/creation/from_buffer.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/data/creation/meshgrid.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/creation/sequences.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/data/frame/column_profile.hpp": {
+   "total": 17,
+   "documented": 14,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/data/frame/dataframe.hpp": {
+   "total": 12,
+   "documented": 5,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/data/frame/dataframe_ingest.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/data/frame/dataframe_json.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/indexing/indexing.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/data/indexing/slice_spec.hpp": {
+   "total": 18,
+   "documented": 5,
+   "undocumented": 13,
+   "strict": 2
+  },
+  "termchart/data/indexing/take_put.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/data/ops/accumulate.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/data/ops/binary.hpp": {
+   "total": 25,
+   "documented": 0,
+   "undocumented": 25,
+   "strict": 0
+  },
+  "termchart/data/ops/clip.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/ops/compare.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/data/ops/logic.hpp": {
+   "total": 12,
+   "documented": 0,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/data/ops/nan_ops.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/data/ops/outer.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/ops/reduce.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/data/ops/unary.hpp": {
+   "total": 11,
+   "documented": 0,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/data/ops/where.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/parse/scalar_parse.hpp": {
+   "total": 8,
+   "documented": 4,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/data/reshape/expand_squeeze.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/data/reshape/ravel_flatten.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/reshape/reshape.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/data/reshape/transpose.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/data/series/aggregate.hpp": {
+   "total": 13,
+   "documented": 4,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/data/series/fill_missing.hpp": {
+   "total": 8,
+   "documented": 4,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/data/series/ohlc.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/series/resample.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/data/series/rolling.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/data/sort_search/search.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/data/sort_search/sort.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/data/sort_search/unique.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/data/transform/fillna.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/data/transform/normalize.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/data/transform/pad.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/data/transform/roll.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/data/transform/rolling.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 1
+  },
+  "termchart/data/transform/sampling.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/data/utils/data_algo_aux.hpp": {
+   "total": 9,
+   "documented": 0,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/document/block.hpp": {
+   "total": 15,
+   "documented": 0,
+   "undocumented": 15,
+   "strict": 0
+  },
+  "termchart/document/document.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/document/span.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/document/table_model.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/dsl/ast.hpp": {
+   "total": 15,
+   "documented": 7,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/dsl/css.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/dsl/csv_sniff.hpp": {
+   "total": 8,
+   "documented": 4,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/dsl/d2.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/dsl/dsl_registry.hpp": {
+   "total": 15,
+   "documented": 8,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/dsl/graphviz_dot.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/dsl/lexer.hpp": {
+   "total": 17,
+   "documented": 4,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/dsl/mermaid.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/dsl/mermaid_class.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/dsl/mermaid_flow.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/dsl/mermaid_sequence.hpp": {
+   "total": 15,
+   "documented": 3,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/dsl/mermaid_state.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/dsl/parser_base.hpp": {
+   "total": 28,
+   "documented": 6,
+   "undocumented": 22,
+   "strict": 0
+  },
+  "termchart/dsl/plantuml.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/dsl/table_markdown.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/export.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/font/font_database.hpp": {
+   "total": 12,
+   "documented": 5,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/font/font_face.hpp": {
+   "total": 16,
+   "documented": 8,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/font/font_set.hpp": {
+   "total": 12,
+   "documented": 5,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/font/parse/ttf_font.hpp": {
+   "total": 22,
+   "documented": 14,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/fwd.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/graph/arrow.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/graph/attributes.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/graph/crossing.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/adjacency_matrix.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/arc_diagram.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/chord.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/circuit.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/dag.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/dependency.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/er_diagram.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/flowchart.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/knowledge_graph.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/metro_map.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/mindmap.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/orgchart.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/petri_net.hpp": {
+   "total": 9,
+   "documented": 2,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/sankey.hpp": {
+   "total": 4,
+   "documented": 1,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/social_network.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/state_machine.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/syntax_tree.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/uml_activity.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/uml_class.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/uml_sequence.hpp": {
+   "total": 9,
+   "documented": 2,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/graph/diagrams/uml_usecase.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/edge.hpp": {
+   "total": 13,
+   "documented": 2,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/graph/graph.hpp": {
+   "total": 22,
+   "documented": 9,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/graph/label_place.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/layout/circular.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/layout/cluster.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/layout/force.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/layout/kamada_kawai.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/layout/layout.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/layout/metro.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/layout/radial.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/layout/sugiyama.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/graph/layout/tree_layout.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/node.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/graph/port.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/route/arc.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/graph/route/bundling.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/route/junction.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/graph/route/obstacle.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/route/route.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/graph/route/spline.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/graph/shape/shape.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/graph/wiregrid.hpp": {
+   "total": 19,
+   "documented": 4,
+   "undocumented": 15,
+   "strict": 0
+  },
+  "termchart/gui/cells.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/gui/font.hpp": {
+   "total": 10,
+   "documented": 5,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/gui/hover_chart.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/gui/scene_renderer.hpp": {
+   "total": 19,
+   "documented": 7,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/ingest/adapters/adapter_base.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/ingest/adapters/csv_adapter.hpp": {
+   "total": 15,
+   "documented": 3,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/ingest/adapters/excel_adapter.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/ingest/adapters/json_adapter.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/ingest/adapters/parquet_adapter.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/ingest/adapters/sql_adapter.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/ingest/adapters/stream_adapter.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/ingest/ingest.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/ingest/model/raw_column.hpp": {
+   "total": 28,
+   "documented": 8,
+   "undocumented": 20,
+   "strict": 0
+  },
+  "termchart/ingest/model/raw_table.hpp": {
+   "total": 20,
+   "documented": 3,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/ingest/parsers/csv.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/ingest/parsers/csv_lexer.hpp": {
+   "total": 13,
+   "documented": 5,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/ingest/parsers/json.hpp": {
+   "total": 29,
+   "documented": 13,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/ingest/parsers/json_lexer.hpp": {
+   "total": 14,
+   "documented": 4,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/ingest/pipeline/pipeline.hpp": {
+   "total": 11,
+   "documented": 1,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/ingest/schema/schema_builder.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/ingest/schema/schema_spec.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/ingest/schema/schema_validate.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/ingest/type_infer/datetime_parser.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/ingest/type_infer/dtype_infer.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/ingest/type_infer/missing_detect.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/ingest/utils/ingest_print.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/ingest/utils/str_helpers.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/ingest/utils/string_trim.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/interaction/brush.hpp": {
+   "total": 13,
+   "documented": 9,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/interaction/crosshair.hpp": {
+   "total": 14,
+   "documented": 6,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/interaction/data_zoom.hpp": {
+   "total": 31,
+   "documented": 7,
+   "undocumented": 24,
+   "strict": 0
+  },
+  "termchart/interaction/dispatcher.hpp": {
+   "total": 7,
+   "documented": 3,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/interaction/event.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/interaction/focus.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/interaction/highlight.hpp": {
+   "total": 10,
+   "documented": 3,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/interaction/hit_test.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/interaction/immediate.hpp": {
+   "total": 9,
+   "documented": 4,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/interaction/input.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/interaction/input_parser.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/interaction/key.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/interaction/legend_toggle.hpp": {
+   "total": 15,
+   "documented": 7,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/interaction/mouse.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/interaction/pan.hpp": {
+   "total": 10,
+   "documented": 9,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/interaction/route.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/interaction/select.hpp": {
+   "total": 10,
+   "documented": 8,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/interaction/selection.hpp": {
+   "total": 12,
+   "documented": 2,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/interaction/spatial_index.hpp": {
+   "total": 10,
+   "documented": 3,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/interaction/tooltip.hpp": {
+   "total": 16,
+   "documented": 4,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/interaction/zoom.hpp": {
+   "total": 15,
+   "documented": 6,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/io/binary_reader.hpp": {
+   "total": 28,
+   "documented": 3,
+   "undocumented": 25,
+   "strict": 0
+  },
+  "termchart/io/buffer_pool.hpp": {
+   "total": 15,
+   "documented": 6,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/io/char_predicate.hpp": {
+   "total": 12,
+   "documented": 3,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/io/diagnostic.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/io/file_stream.hpp": {
+   "total": 16,
+   "documented": 4,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/io/line_reader.hpp": {
+   "total": 11,
+   "documented": 5,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/io/memory_stream.hpp": {
+   "total": 12,
+   "documented": 6,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/io/stdin_stream.hpp": {
+   "total": 8,
+   "documented": 2,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/io/stream_base.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/io/text_decode.hpp": {
+   "total": 5,
+   "documented": 3,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/layout/annotation.hpp": {
+   "total": 7,
+   "documented": 3,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/layout/auto_margin.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/layout/axis.hpp": {
+   "total": 8,
+   "documented": 5,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/layout/box.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/layout/canvas_sink.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/layout/chart/annotation.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/auto_margin.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/axis.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/box.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/canvas_sink.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/facet.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/grid.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/label.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/label_avoid.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/layout.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/legend.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/reference.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/sink.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/chart/title.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/core/box_model.hpp": {
+   "total": 9,
+   "documented": 3,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/layout/core/constraints.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/layout/core/core_axis.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/layout/core/intrinsic.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/layout/core/overflow.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/layout/core/solver.hpp": {
+   "total": 32,
+   "documented": 8,
+   "undocumented": 24,
+   "strict": 0
+  },
+  "termchart/layout/facet.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/layout/grid.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/label.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/layout/label_avoid.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/layout/layout.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/layout/legend.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/layout/metrics.hpp": {
+   "total": 16,
+   "documented": 8,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/layout/reference.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/layout/sink.hpp": {
+   "total": 7,
+   "documented": 6,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/layout/title.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/color_space.hpp": {
+   "total": 17,
+   "documented": 4,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/math/geom/aabb.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/geom/arc.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/geom/bezier.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/geom/circle.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/geom/ellipse.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/geom/plane.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/geom/polygon.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/geom/ray.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/geom/segment.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/geom/spline.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/interpolate/interp_1d.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/interpolate/interp_2d.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/interpolate/interp_scattered.hpp": {
+   "total": 15,
+   "documented": 2,
+   "undocumented": 13,
+   "strict": 2
+  },
+  "termchart/math/interpolate/interpolate.hpp": {
+   "total": 28,
+   "documented": 17,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/math/matrix/linalg.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/matrix/mat2.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/matrix/mat2x3.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/matrix/mat3.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/matrix/mat4.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/matrix/mat_decompose.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/matrix/mat_eigen.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/matrix/matrix.hpp": {
+   "total": 13,
+   "documented": 1,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/math/matrix/matrix_solve.hpp": {
+   "total": 20,
+   "documented": 7,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/math/mesh/mesh_io.hpp": {
+   "total": 31,
+   "documented": 5,
+   "undocumented": 26,
+   "strict": 4
+  },
+  "termchart/math/mesh/mesh_prim.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/mesh/mesh_repair.hpp": {
+   "total": 21,
+   "documented": 7,
+   "undocumented": 14,
+   "strict": 7
+  },
+  "termchart/math/mesh/mesh_simplify.hpp": {
+   "total": 16,
+   "documented": 4,
+   "undocumented": 12,
+   "strict": 3
+  },
+  "termchart/math/mesh/mesh_utils.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/numeric/ode.hpp": {
+   "total": 31,
+   "documented": 1,
+   "undocumented": 30,
+   "strict": 0
+  },
+  "termchart/math/numeric/optimize.hpp": {
+   "total": 23,
+   "documented": 0,
+   "undocumented": 23,
+   "strict": 0
+  },
+  "termchart/math/numeric/pca.hpp": {
+   "total": 11,
+   "documented": 4,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/numeric/quadrature.hpp": {
+   "total": 11,
+   "documented": 3,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/math/numeric/ransac.hpp": {
+   "total": 25,
+   "documented": 7,
+   "undocumented": 18,
+   "strict": 0
+  },
+  "termchart/math/numeric/root_finding.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/numeric/sparse.hpp": {
+   "total": 14,
+   "documented": 5,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/math/random/random.hpp": {
+   "total": 9,
+   "documented": 1,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/math/random/random_distro.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/random/random_sobol.hpp": {
+   "total": 21,
+   "documented": 12,
+   "undocumented": 9,
+   "strict": 12
+  },
+  "termchart/math/scalar/approx.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/scalar/easing.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/scalar/fixed_point.hpp": {
+   "total": 9,
+   "documented": 6,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/scalar/power.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/scalar/safe_math.hpp": {
+   "total": 15,
+   "documented": 8,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/scalar/scalar_base.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/scalar/special.hpp": {
+   "total": 10,
+   "documented": 9,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/scalar/special_scalar.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/scalar/trig_ext.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/shape/bezier_fit.hpp": {
+   "total": 13,
+   "documented": 4,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/math/shape/boolean2d.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/shape/contour2d.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/shape/convex2d.hpp": {
+   "total": 12,
+   "documented": 3,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/math/shape/curve_measure.hpp": {
+   "total": 6,
+   "documented": 4,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/shape/fill_rule.hpp": {
+   "total": 11,
+   "documented": 6,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/shape/hatch.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/shape/polyline_offset.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/shape/polyline_simplify.hpp": {
+   "total": 7,
+   "documented": 3,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/shape/polyline_smooth.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/shape/rounded_rect.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/shape/stroke.hpp": {
+   "total": 18,
+   "documented": 2,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/math/signal/fft.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/signal/signal_convolve.hpp": {
+   "total": 16,
+   "documented": 10,
+   "undocumented": 6,
+   "strict": 9
+  },
+  "termchart/math/signal/signal_deriv_integral.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/signal/signal_resample.hpp": {
+   "total": 13,
+   "documented": 5,
+   "undocumented": 8,
+   "strict": 5
+  },
+  "termchart/math/signal/signal_window.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/affine3.hpp": {
+   "total": 13,
+   "documented": 7,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/ao.hpp": {
+   "total": 10,
+   "documented": 6,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/atlas.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/bbox_tree.hpp": {
+   "total": 18,
+   "documented": 3,
+   "undocumented": 15,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/camera.hpp": {
+   "total": 14,
+   "documented": 7,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/camera_controller.hpp": {
+   "total": 6,
+   "documented": 4,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/clip.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/clip_planes.hpp": {
+   "total": 7,
+   "documented": 3,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/convex_hull.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/coverage.hpp": {
+   "total": 12,
+   "documented": 5,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/cross2.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/csg.hpp": {
+   "total": 37,
+   "documented": 10,
+   "undocumented": 27,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/curvature.hpp": {
+   "total": 11,
+   "documented": 5,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/delaunay3d.hpp": {
+   "total": 13,
+   "documented": 3,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/depth_grid.hpp": {
+   "total": 14,
+   "documented": 3,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/dual_contouring.hpp": {
+   "total": 11,
+   "documented": 2,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/dual_quat.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/euler.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/fast_marching.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/feature.hpp": {
+   "total": 10,
+   "documented": 3,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/frustum.hpp": {
+   "total": 12,
+   "documented": 6,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/half_edge.hpp": {
+   "total": 18,
+   "documented": 5,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/hidden_line.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/intersect3.hpp": {
+   "total": 7,
+   "documented": 5,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/kd_tree.hpp": {
+   "total": 18,
+   "documented": 3,
+   "undocumented": 15,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/level_set.hpp": {
+   "total": 9,
+   "documented": 4,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/lod.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/marching_cubes.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/marching_tetrahedra.hpp": {
+   "total": 7,
+   "documented": 5,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/mat4.hpp": {
+   "total": 22,
+   "documented": 10,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/mesh.hpp": {
+   "total": 11,
+   "documented": 2,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/mesh_spectral.hpp": {
+   "total": 23,
+   "documented": 6,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/morton.hpp": {
+   "total": 5,
+   "documented": 5,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/obb.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/octree.hpp": {
+   "total": 18,
+   "documented": 3,
+   "undocumented": 15,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/param_map.hpp": {
+   "total": 8,
+   "documented": 4,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/pick.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/point_cloud.hpp": {
+   "total": 13,
+   "documented": 9,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/polygon_offset.hpp": {
+   "total": 5,
+   "documented": 3,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/pose.hpp": {
+   "total": 11,
+   "documented": 3,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/projection.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/quadtree.hpp": {
+   "total": 18,
+   "documented": 1,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/quat.hpp": {
+   "total": 20,
+   "documented": 8,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/remesh.hpp": {
+   "total": 19,
+   "documented": 2,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/rotation.hpp": {
+   "total": 5,
+   "documented": 5,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/sample_triangle.hpp": {
+   "total": 13,
+   "documented": 4,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/sdf.hpp": {
+   "total": 15,
+   "documented": 7,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/shadow_map.hpp": {
+   "total": 6,
+   "documented": 4,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/silhouette.hpp": {
+   "total": 9,
+   "documented": 4,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/smoothing.hpp": {
+   "total": 9,
+   "documented": 6,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/spatial_hash.hpp": {
+   "total": 21,
+   "documented": 4,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/sphere.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/subdivision.hpp": {
+   "total": 13,
+   "documented": 9,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/surface_nets.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/tangent_space.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/texture.hpp": {
+   "total": 15,
+   "documented": 7,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/transform.hpp": {
+   "total": 7,
+   "documented": 6,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/transform_stack.hpp": {
+   "total": 13,
+   "documented": 4,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/triangle.hpp": {
+   "total": 11,
+   "documented": 4,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/triangulate.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/viewport.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/volume_grid.hpp": {
+   "total": 26,
+   "documented": 7,
+   "undocumented": 19,
+   "strict": 0
+  },
+  "termchart/math/spatial3d/voronoi3d.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/bounds4.hpp": {
+   "total": 16,
+   "documented": 3,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/camera4.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/cross4.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/delaunay4.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 1
+  },
+  "termchart/math/spatial4d/field4.hpp": {
+   "total": 20,
+   "documented": 7,
+   "undocumented": 13,
+   "strict": 7
+  },
+  "termchart/math/spatial4d/field4_ops.hpp": {
+   "total": 23,
+   "documented": 10,
+   "undocumented": 13,
+   "strict": 10
+  },
+  "termchart/math/spatial4d/hopf.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 4
+  },
+  "termchart/math/spatial4d/hull4.hpp": {
+   "total": 7,
+   "documented": 3,
+   "undocumented": 4,
+   "strict": 3
+  },
+  "termchart/math/spatial4d/hyperplane.hpp": {
+   "total": 8,
+   "documented": 5,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/interp4.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 3
+  },
+  "termchart/math/spatial4d/marching4.hpp": {
+   "total": 9,
+   "documented": 3,
+   "undocumented": 6,
+   "strict": 3
+  },
+  "termchart/math/spatial4d/mat5.hpp": {
+   "total": 17,
+   "documented": 5,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/polytope4.hpp": {
+   "total": 10,
+   "documented": 5,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/projection4d.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/rotation4.hpp": {
+   "total": 8,
+   "documented": 6,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/rotor4.hpp": {
+   "total": 14,
+   "documented": 6,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/simplex4.hpp": {
+   "total": 10,
+   "documented": 7,
+   "undocumented": 3,
+   "strict": 7
+  },
+  "termchart/math/spatial4d/slice4.hpp": {
+   "total": 7,
+   "documented": 3,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/so4.hpp": {
+   "total": 15,
+   "documented": 9,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/so4_sampling.hpp": {
+   "total": 9,
+   "documented": 8,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/spatial4d/transform4.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/stats/stats.hpp": {
+   "total": 15,
+   "documented": 14,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/math/stats/stats_filter.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/math/stats/stats_fit.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/math/stats/stats_histogram.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/strided_span.hpp": {
+   "total": 26,
+   "documented": 8,
+   "undocumented": 18,
+   "strict": 0
+  },
+  "termchart/math/vec/unit.hpp": {
+   "total": 32,
+   "documented": 0,
+   "undocumented": 32,
+   "strict": 0
+  },
+  "termchart/math/vec/vec2.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/vec/vec3.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/vec/vec4.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/math/vec/vec_swizzle.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/math/vec/vec_utils.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/media/encoder/gpa/bit_ops.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/media/encoder/gpa/metrics.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/media/encoder/i_encoder.hpp": {
+   "total": 15,
+   "documented": 3,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/media/image/bitmap.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/bmp.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/media/image/convert.hpp": {
+   "total": 5,
+   "documented": 3,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/media/image/decoder.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/media/image/encode.hpp": {
+   "total": 7,
+   "documented": 7,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/field.hpp": {
+   "total": 16,
+   "documented": 3,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/media/image/gif_encode.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/h264_encode.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/hevc_encode.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/jpeg_encode.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/mp4.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/png.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/media/image/png_encode.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/webp_decode.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/image/webp_encode.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/media/io/file_sink.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/media/io/i_byte_sink.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/media/io/memory_sink.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/media/media.hpp": {
+   "total": 6,
+   "documented": 4,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/media/video/muxer/i_video_muxer.hpp": {
+   "total": 18,
+   "documented": 1,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/network/http.hpp": {
+   "total": 10,
+   "documented": 9,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/network/socket.hpp": {
+   "total": 11,
+   "documented": 4,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/network/tls/backend.hpp": {
+   "total": 6,
+   "documented": 5,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/network/tls/registry.hpp": {
+   "total": 12,
+   "documented": 7,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/network/tls/schannel.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/plugin/dynamic.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/plugin/loader.hpp": {
+   "total": 8,
+   "documented": 5,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/plugin/manifest.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/plugin/plugin.hpp": {
+   "total": 21,
+   "documented": 10,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/plugin/shaper_plugin.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/protocol/detect.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/protocol/fallback.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/protocol/halfblock_image.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/protocol/iterm2_inline.hpp": {
+   "total": 4,
+   "documented": 1,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/protocol/kitty_graphics.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/protocol/protocol.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/protocol/sixel.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/raster/ascii.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/raster/auto_select.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/raster/block.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/raster/braille.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/raster/halfblock.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/raster/quadrant.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/raster/rasterizer.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/raster/registry.hpp": {
+   "total": 13,
+   "documented": 5,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/raster/sextant.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/render/compositor.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/render/damage.hpp": {
+   "total": 20,
+   "documented": 1,
+   "undocumented": 19,
+   "strict": 0
+  },
+  "termchart/render/diff.hpp": {
+   "total": 5,
+   "documented": 2,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/render/renderer.hpp": {
+   "total": 12,
+   "documented": 4,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/render/sgr.hpp": {
+   "total": 7,
+   "documented": 5,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/scale/auto_domain.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/scale/band.hpp": {
+   "total": 19,
+   "documented": 0,
+   "undocumented": 19,
+   "strict": 0
+  },
+  "termchart/scale/category.hpp": {
+   "total": 17,
+   "documented": 0,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/scale/linear.hpp": {
+   "total": 16,
+   "documented": 0,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/scale/log.hpp": {
+   "total": 17,
+   "documented": 0,
+   "undocumented": 17,
+   "strict": 0
+  },
+  "termchart/scale/nice.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/scale/registry.hpp": {
+   "total": 10,
+   "documented": 3,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/scale/scale.hpp": {
+   "total": 9,
+   "documented": 4,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/scale/symlog.hpp": {
+   "total": 17,
+   "documented": 1,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/scale/ticks.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/scale/time.hpp": {
+   "total": 16,
+   "documented": 0,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/scene/bounds.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/scene/builder.hpp": {
+   "total": 16,
+   "documented": 3,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/scene/command.hpp": {
+   "total": 52,
+   "documented": 17,
+   "undocumented": 35,
+   "strict": 0
+  },
+  "termchart/scene/scene.hpp": {
+   "total": 12,
+   "documented": 1,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/scene/stateful_visitor.hpp": {
+   "total": 49,
+   "documented": 10,
+   "undocumented": 39,
+   "strict": 0
+  },
+  "termchart/scene/visitor.hpp": {
+   "total": 25,
+   "documented": 2,
+   "undocumented": 23,
+   "strict": 0
+  },
+  "termchart/term/ansi.hpp": {
+   "total": 17,
+   "documented": 4,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/term/capability_probe.hpp": {
+   "total": 20,
+   "documented": 13,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/term/capability_query.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/term/caps.hpp": {
+   "total": 9,
+   "documented": 4,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/term/clipboard.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/term/color_fallback.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/term/daemon_safe.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/term/hyperlink.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/term/mouse_mode.hpp": {
+   "total": 7,
+   "documented": 6,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/term/raw_mode.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/term/signal.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/term/size.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/term/suspend.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/term/terminal.hpp": {
+   "total": 17,
+   "documented": 4,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/term/waker.hpp": {
+   "total": 9,
+   "documented": 5,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/termchart.hpp": {
+   "total": 1,
+   "documented": 0,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/termchart_full.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/text_shaping/builtin/basic_shaper.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/text_shaping/cluster_width.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/text_shaping/core/script.hpp": {
+   "total": 4,
+   "documented": 1,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/text_shaping/core/script_analyzer.hpp": {
+   "total": 4,
+   "documented": 3,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/text_shaping/core/shape_cache.hpp": {
+   "total": 16,
+   "documented": 4,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart/text_shaping/glyph_allocator.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/text_shaping/i_text_shaper.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/text_shaping/pipeline/shape_pipeline.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/text_shaping/shaper_registry.hpp": {
+   "total": 11,
+   "documented": 3,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/text_shaping/types.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/util/assert.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/util/base64.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/util/bits.hpp": {
+   "total": 8,
+   "documented": 3,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/util/file.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/util/format.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/util/geo/geojson.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/util/geo/projection.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/util/geom.hpp": {
+   "total": 9,
+   "documented": 9,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/util/grapheme.hpp": {
+   "total": 6,
+   "documented": 5,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/util/logging.hpp": {
+   "total": 8,
+   "documented": 2,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/util/math.hpp": {
+   "total": 10,
+   "documented": 2,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/util/random.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/util/scheduler.hpp": {
+   "total": 12,
+   "documented": 6,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/util/task.hpp": {
+   "total": 13,
+   "documented": 5,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/util/text.hpp": {
+   "total": 6,
+   "documented": 5,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/util/timer.hpp": {
+   "total": 24,
+   "documented": 11,
+   "undocumented": 13,
+   "strict": 0
+  },
+  "termchart/util/utf8.hpp": {
+   "total": 11,
+   "documented": 8,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/util/wcwidth.hpp": {
+   "total": 5,
+   "documented": 4,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/version.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/binding.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/border.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/composite_widget.hpp": {
+   "total": 12,
+   "documented": 1,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/widget/container.hpp": {
+   "total": 15,
+   "documented": 9,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/containment.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/controls.hpp": {
+   "total": 10,
+   "documented": 6,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/widget/data_table.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/widget/dock.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/element.hpp": {
+   "total": 11,
+   "documented": 6,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/focus_order.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/focus_visual.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/grid_layout.hpp": {
+   "total": 10,
+   "documented": 2,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/widget/hbox.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/immediate_widget.hpp": {
+   "total": 5,
+   "documented": 3,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/widget/intent.hpp": {
+   "total": 41,
+   "documented": 7,
+   "undocumented": 34,
+   "strict": 0
+  },
+  "termchart/widget/invalidation.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/widget/log_view.hpp": {
+   "total": 1,
+   "documented": 0,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/widget/markdown.hpp": {
+   "total": 4,
+   "documented": 2,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/widget/node_arena.hpp": {
+   "total": 43,
+   "documented": 15,
+   "undocumented": 28,
+   "strict": 0
+  },
+  "termchart/widget/node_desc.hpp": {
+   "total": 29,
+   "documented": 8,
+   "undocumented": 21,
+   "strict": 0
+  },
+  "termchart/widget/panel.hpp": {
+   "total": 6,
+   "documented": 3,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/widget/progress_bar.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/reactive.hpp": {
+   "total": 27,
+   "documented": 5,
+   "undocumented": 22,
+   "strict": 0
+  },
+  "termchart/widget/role.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/widget/screen.hpp": {
+   "total": 24,
+   "documented": 8,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/widget/scroll.hpp": {
+   "total": 10,
+   "documented": 1,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart/widget/select.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/widget/sparkline.hpp": {
+   "total": 1,
+   "documented": 0,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/widget/state_slot.hpp": {
+   "total": 21,
+   "documented": 5,
+   "undocumented": 16,
+   "strict": 0
+  },
+  "termchart/widget/store.hpp": {
+   "total": 28,
+   "documented": 9,
+   "undocumented": 19,
+   "strict": 0
+  },
+  "termchart/widget/style/scope.hpp": {
+   "total": 21,
+   "documented": 7,
+   "undocumented": 14,
+   "strict": 0
+  },
+  "termchart/widget/style/token.hpp": {
+   "total": 20,
+   "documented": 6,
+   "undocumented": 14,
+   "strict": 0
+  },
+  "termchart/widget/style_registry.hpp": {
+   "total": 2,
+   "documented": 0,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/widget/style_sheet.hpp": {
+   "total": 13,
+   "documented": 6,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart/widget/styles.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/text_area.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/widget/theme.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/theme_dark.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/theme_light.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/theme_mono.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/toast.hpp": {
+   "total": 8,
+   "documented": 2,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/tree.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/widget/vbox.hpp": {
+   "total": 6,
+   "documented": 1,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/widget.hpp": {
+   "total": 52,
+   "documented": 22,
+   "undocumented": 30,
+   "strict": 0
+  },
+  "termchart_gui/backend_tk/backend.hpp": {
+   "total": 32,
+   "documented": 9,
+   "undocumented": 23,
+   "strict": 0
+  },
+  "termchart_gui/backend_tk/native_surface.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart_gui/backend_tk/tk_canvas.hpp": {
+   "total": 9,
+   "documented": 4,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart_gui/backend_tk/tk_event_map.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart_gui/backend_tk/tk_window.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart_gui/backend_tk/tui_backend.hpp": {
+   "total": 11,
+   "documented": 2,
+   "undocumented": 9,
+   "strict": 0
+  },
+  "termchart_gui/fwd.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart_gui/gui.hpp": {
+   "total": 0,
+   "documented": 0,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart_gui/layout/constraint.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart_gui/layout/flex.hpp": {
+   "total": 5,
+   "documented": 0,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart_gui/layout/grid.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart_gui/layout/layout.hpp": {
+   "total": 3,
+   "documented": 2,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart_gui/native_loop/dispatcher.hpp": {
+   "total": 5,
+   "documented": 3,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart_gui/native_loop/event.hpp": {
+   "total": 3,
+   "documented": 1,
+   "undocumented": 2,
+   "strict": 0
+  },
+  "termchart_gui/native_loop/invalidate.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart_gui/native_loop/loop.hpp": {
+   "total": 16,
+   "documented": 2,
+   "undocumented": 14,
+   "strict": 0
+  },
+  "termchart_gui/native_loop/timer.hpp": {
+   "total": 6,
+   "documented": 2,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart_gui/render/style_map.hpp": {
+   "total": 2,
+   "documented": 1,
+   "undocumented": 1,
+   "strict": 0
+  },
+  "termchart_gui/theme.hpp": {
+   "total": 12,
+   "documented": 6,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart_gui/version.hpp": {
+   "total": 3,
+   "documented": 0,
+   "undocumented": 3,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/button.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/candlestick_widget.hpp": {
+   "total": 21,
+   "documented": 6,
+   "undocumented": 15,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/chart_widget.hpp": {
+   "total": 28,
+   "documented": 13,
+   "undocumented": 15,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/checkbox.hpp": {
+   "total": 8,
+   "documented": 0,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/combo_renderer.hpp": {
+   "total": 20,
+   "documented": 8,
+   "undocumented": 12,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/container.hpp": {
+   "total": 8,
+   "documented": 1,
+   "undocumented": 7,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/gauge_renderer.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/hsi_kline_renderer.hpp": {
+   "total": 10,
+   "documented": 4,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/i_chart_renderer.hpp": {
+   "total": 27,
+   "documented": 16,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/label.hpp": {
+   "total": 6,
+   "documented": 0,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/mount.hpp": {
+   "total": 7,
+   "documented": 2,
+   "undocumented": 5,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/node.hpp": {
+   "total": 26,
+   "documented": 4,
+   "undocumented": 22,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/polar_renderer.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/progress_bar.hpp": {
+   "total": 4,
+   "documented": 0,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/reconcile.hpp": {
+   "total": 5,
+   "documented": 1,
+   "undocumented": 4,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/slider.hpp": {
+   "total": 11,
+   "documented": 0,
+   "undocumented": 11,
+   "strict": 0
+  },
+  "termchart_gui/widget_tree/widget.hpp": {
+   "total": 16,
+   "documented": 3,
+   "undocumented": 13,
+   "strict": 0
+  }
+ }
+}

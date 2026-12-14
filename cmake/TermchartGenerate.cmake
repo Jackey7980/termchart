@@ -92,6 +92,14 @@ if(Python3_Interpreter_FOUND)
         COMMENT "概念版本与 golden 指纹一致性（只读）"
         VERBATIM)
 
+    # 文档覆盖率棘轮（公开头 `//` 宽松口径）：未文档声明只许减不许增，
+    # 新增头文件必须 0 未文档；同时校验 Doxyfile 的 WARN_AS_ERROR 耦合锁。
+    add_custom_target(check_doc_coverage
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_doc_coverage.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "公开头文档覆盖率棘轮与 Doxygen 配置耦合锁"
+        VERBATIM)
+
     # 组件所有权纪律（规格 6.41）：组件成员只许 NodeHandle，裸指针只活在一次调用栈内。
     add_custom_target(check_no_raw_pointer
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_no_raw_pointer_member.py"
@@ -140,10 +148,10 @@ if(Python3_Interpreter_FOUND)
         VERBATIM)
 
     add_custom_target(check_all
-        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 所有权 + 状态通道 + 组件契约")
+        COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 文档覆盖率 + 所有权 + 状态通道 + 组件契约")
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
-                     check_unit_literal check_concepts check_no_raw_pointer check_state_channel
-                     check_widget_contract)
+                     check_unit_literal check_concepts check_doc_coverage check_no_raw_pointer
+                     check_state_channel check_widget_contract)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────
