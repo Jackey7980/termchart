@@ -1,0 +1,4 @@
+# 统一将 Cargo 的 target/ 产物放至仓库根 build/rust（相对仓库根解析）。
+# 无论从仓库根还是 bindings/rust 下执行 cargo，都会命中这份配置。
+[build]
+target-dir = "build/rust"

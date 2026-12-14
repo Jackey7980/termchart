@@ -31,6 +31,9 @@ Changelog = "https://github.com/Jackey7980/termchart/blob/master/CHANGELOG.md"
 # 那儿根本没有 CMakeLists.txt，configure 直接失败，pip install 因此走不通。
 [tool.scikit-build]
 cmake.source-dir = "../.."
+# scikit-build-core 的临时构建目录默认落在 bindings/python/build；
+# 统一改到仓库根 build/python/ 下，避免在绑定目录里产生编译中间物。
+build-dir = "../../build/python/{wheel_tag}"
 cmake.build-type = "Release"
 # 模块装在 wheel 根目录（site-packages/termchart.cpython-*.pyd），无 Python 包层。
 wheel.packages = []

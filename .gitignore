@@ -63,8 +63,9 @@ Testing/
 Thumbs.db
 desktop.ini
 
-# 文档站点产物（mkdocs.yml → site/）
+# 文档站点产物（统一落 build/site；旧路径 site/ 保留忽略以防本地残留）
 site/
+build/site/
 docs/_build/
 
 # 合并/补丁残留

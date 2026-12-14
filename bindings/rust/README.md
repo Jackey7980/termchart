@@ -20,7 +20,8 @@ cmake --build build/ninja --target termchart_capi
 
 ## 构建/运行
 
-指向 native 库所在目录，再 cargo：
+指向 native 库所在目录，再 cargo（仓库根 `.cargo/config.toml` 已把 target 目录统一重定向到
+`build/rust/`，不会在 `bindings/rust/target/` 留下编译产物）：
 
 ```powershell
 $env:TERMCHART_CAPI_DIR = "C:\termchart\build\ninja\libs\capi"
