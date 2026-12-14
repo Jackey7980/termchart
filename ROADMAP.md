@@ -172,7 +172,7 @@ WASM 真编译、HEVC 1/4 像素插值 + 双参考前向 P 帧 + DBF/SAO/约束�
   `interaction` 的 `highlight`/`select`/`brush`/`legend_toggle`/`immediate`、
   `latex_backend` / `png_screenshot` / `37_export_latex`、`chart` 九个子目录 68 文件、
   `single_include/` 单头分发。
-- 权威来源分工不变：`结构.md` 回答"做成什么样"，本文件回答"什么时候做、做到哪"，`CODEBUDDY.md` 是给 AI 的架构摘要。
+- 权威来源分工不变：`结构.md` 回答"做成什么样"，本文件回答"什么时候做、做到哪"，`docs/development.md` 是面向贡献者的开发指南、常用命令与陷阱清单。
 
 ---
 
@@ -458,7 +458,7 @@ core → util/color → term(RAII) → render(renderer/sgr/diff) → api/quick
 - [x] `.github/workflows/`：`ci.yml`（含 sanitizers / tsan / coverage / wasm / shared / encoder-cert 等 job）+ `release.yml` + `docs.yml`；fuzz 走独立 `fuzz` 预设、license 走 `check_license.sh`（无独立 workflow 文件，功能已覆盖）
 - [x] `examples/` 已补齐到 **88 个源**（规格 01–59 + 扩展 60–85 + 阶段 10 UI + wasm），全部进 ctest
 - [x] `LICENSES/` + `assets/`：`assets/colormaps/turbo.dat` + `assets/maps/{world,cn,cities}.json` 均已落地并分发；logo/banner 未建（非功能缺口）
-- [x] 根目录文档全部落地：`README.md` `README_zh.md` `CHANGELOG.md` `CONTRIBUTING.md` `CODE_OF_CONDUCT.md` `AUTHORS.md` `ABI_POLICY.md` `ERROR_POLICY.md` `SECURITY.md` `AGENTS.md` + `Doxyfile` / `mkdocs.yml` / `vcpkg.json` / `conanfile.txt`（实测齐备）
+- [x] 门面与开发文档全部落地：`README.md` `README_zh.md` `CHANGELOG.md` `CONTRIBUTING.md` `CODE_OF_CONDUCT.md` `AUTHORS.md` `ABI_POLICY.md` `ERROR_POLICY.md` `SECURITY.md` + `docs/development.md` + `Doxyfile` / `mkdocs.yml` / `vcpkg.json` / `conanfile.txt`（实测齐备）
 
 #### 出口条件
 
@@ -501,7 +501,7 @@ core → util/color → term(RAII) → render(renderer/sgr/diff) → api/quick
 > **I_PCM 不拆散、不废弃**：它是 `VideoEncodeMode::Pcm` 下一条完整独立的可选档位，
 > 自包含，不参与 `media/encoder/hevc/` 的分层重构；真压缩档另起路径，默认档位不变。
 
-**门禁 G0（每拆一个文件必跑）**：`python diag_hevc.py` 必须 6/6 GREEN，且
+**门禁 G0（每拆一个文件必跑）**：`python tools/diag_hevc.py` 必须 6/6 GREEN，且
 `tc_hevc.265` = 20433 字节 / sha256 `5d4adef5…`。任一破坏立即回退，
 不许带着坏基线前进。6 条为：slice header 严格 IDR 语法、8×8 叶顺序、
 CABAC 引擎不变量、PCM 后重置、`dec_U[0:16] == enc_U[0:16]` 且 `Y[0] == 16`、

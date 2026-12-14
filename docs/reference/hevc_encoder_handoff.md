@@ -52,7 +52,7 @@
 
 | 档位 | 入口 | 状态 |
 | --- | --- | --- |
-| `VideoEncodeMode::Pcm`（**默认**） | `hevc_encode.cpp` 的 `build_pcm_*` 一路 | 已交付。`diag_hevc.py` 6/6 门禁，字节级/sha 级锁死，**禁止改动** |
+| `VideoEncodeMode::Pcm`（**默认**） | `hevc_encode.cpp` 的 `build_pcm_*` 一路 | 已交付。`tools/diag_hevc.py` 6/6 门禁，字节级/sha 级锁死，**禁止改动** |
 | `VideoEncodeMode::Intra` | `hevc_encode.cpp` 的 `build_intra_idr_slice` | 本阶段目标。可解、重建未完全对齐 |
 
 `EncodeOptions::video_mode` 默认仍是 `Pcm`，所以**任何**默认路径（`encode_mp4`、示例、ctest）
@@ -88,7 +88,7 @@
 §5.2 的"开关去块解码像素逐字节相同"只在 checker 图成立：grad 图 8 对齐的台阶边界
 满足 `d < beta`，会被滤波改动（差 4）。
 
-**验证**：`diag_hevc.py` 仍 6/6 GREEN、`tc_hevc.265` = 20433 B / sha `5d4adef5…`
+**验证**：`tools/diag_hevc.py` 仍 6/6 GREEN、`tc_hevc.265` = 20433 B / sha `5d4adef5…`
 （PCM 档位零影响）；六形态 Intra 复测结果与 §3 表格逐位相同（去块开关对像素无影响）。
 
 ## 3. 怎么验证（可复现）
@@ -303,11 +303,11 @@ level 差 1，DC 差约 3 灰阶，然后被下一 TU 的预测继承、逐块�
 ## 10. 工作树卫生
 
 - 需要保留的验证入口：`_intra_recon_test.cpp`（六形态逐像素比对）、
-  `hevc_driver.cpp`（生成 I_PCM 黄金码流）、`diag_hevc.py`（6/6 门禁）。
+  `tools/hevc_driver.cpp`（生成 I_PCM 黄金码流）、`tools/diag_hevc.py`（6/6 门禁）。
 - 交付前应删除：`_b2_test.cpp`（引用了已删除的 `IntraMode` / `predict`，
   **现在编译不过**）、`tc_enc_recon.yuv` / `tc_intra.265` / `tc_dec_ref.yuv` /
   `_verify_pcm.yuv` 等运行产物。
-- 根目录还堆着大量历史调试脚本（`scan_*.py` / `probe_*.py` / `check_*.py` / `solve_*.py` 等
-  几十个，多为 I_PCM 阶段反解 codILow 时留下），**都不在 CMake/ctest 里**，
-  不影响构建，但会干扰 `git status`。清理时注意别删 `diag_hevc.py` 与 `hevc_driver.cpp`。
+- 历史调试脚本（`scan_*.py` / `probe_*.py` / `check_*.py` / `solve_*.py` 等）已清理；保留的验证入口
+  统一放在 `tools/`，**不在 CMake/ctest 里**，不影响构建。清理时注意别删 `tools/diag_hevc.py` 与
+  `tools/hevc_driver.cpp`。
 - 本仓库工作树常有多 Agent 未提交改动：提交时必须精准暂存，**不要 `git checkout .`**。

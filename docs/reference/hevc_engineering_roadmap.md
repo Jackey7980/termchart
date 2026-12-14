@@ -6,7 +6,7 @@
 >
 > 核心原则：**先让 I_PCM 像素级严格正确，再拆文件**；拆文件按依赖倒序
 > （先基建 → 再熵编码 → 再变换/预测 → 最后 P 帧与环路滤波）。
-> 每拆一个文件都必须用 `diag_hevc.py` 的严格字节比较回归，任一破坏立即回退。
+> 每拆一个文件都必须用 `tools/diag_hevc.py` 的严格字节比较回归，任一破坏立即回退。
 
 ---
 
@@ -14,7 +14,7 @@
 
 | 门禁 | 命令 | 判据 | 当前 |
 | --- | --- | --- | --- |
-| G0 I_PCM 黄金基线 | `python diag_hevc.py` | 6/6 GREEN；`tc_hevc.265` = 20433 B / sha `5d4adef5…`；`dec_U[0:16]==enc_U[0:16]` 且 `Y[0]==16` **逐字节相等**，不是"接近" | 6/6 GREEN |
+| G0 I_PCM 黄金基线 | `python tools/diag_hevc.py` | 6/6 GREEN；`tc_hevc.265` = 20433 B / sha `5d4adef5…`；`dec_U[0:16]==enc_U[0:16]` 且 `Y[0]==16` **逐字节相等**，不是"接近" | 6/6 GREEN |
 | G1 分层 | `python tools/check_layers.py` | exit 0，禁止边/收窄边/层号无新增豁免 | PASS |
 | G2 头自洽 | `python tools/check_header_only.py` | exit 0 | PASS |
 | G3 生成物 | `cmake --build --preset ninja --target check_all` | 分层/自洽/生成物/451 头独立编译全过 | PASS |
@@ -35,7 +35,7 @@
 
 | 清单条目 | 冲突 / 修正 |
 | --- | --- |
-| §一.3「CABAC 引擎：bitsToFollow 三分支 renorm、FlushD 输出 bit9 + pending×(1-bit9) + bit8」 | **不成立**。`diag_hevc.py:15` 明确：当前 I_PCM 档是「按区间反解 codILow」，字面 `bitsToFollow` 不适用；真压缩档用 FFmpeg 风格 `CabacArith`（`queue_`/`outstanding_`）。历史上误重写成 bitsToFollow 版导致 decision 流错约 50%，已回滚。门禁断言的是**语义不变量**（无首比特反转、range=510、终止 bin、PCM 后重置），照抄实现会毁掉 G0。 |
+| §一.3「CABAC 引擎：bitsToFollow 三分支 renorm、FlushD 输出 bit9 + pending×(1-bit9) + bit8」 | **不成立**。`tools/diag_hevc.py:15` 明确：当前 I_PCM 档是「按区间反解 codILow」，字面 `bitsToFollow` 不适用；真压缩档用 FFmpeg 风格 `CabacArith`（`queue_`/`outstanding_`）。历史上误重写成 bitsToFollow 版导致 decision 流错约 50%，已回滚。门禁断言的是**语义不变量**（无首比特反转、range=510、终止 bin、PCM 后重置），照抄实现会毁掉 G0。 |
 | §一.4「PCM 后 low=0, range=510, bits_to_follow=0，上下文表不重置」 | 语义保留，字段名按当前实现：`CabacArith::init()` 重置 `low_/range_/queue_/outstanding_`，`CabacContext` 不重置。 |
 | §三.3「`ctb_tree` 的 `split_cu_flag` ctxInc = `(x0>0)+(y0>0)`」 | **不准确**。FFmpeg `luma_intra_pred_mode` / `hls_coding_quadtree` 用的是 `ct_depth` 邻居深度比较（`depth_left > ct_depth`），当前 `hevc_encode.cpp::code_tree` 已按此实现。用简化式会让解码端算术解码器跑偏（整帧错但 ffmpeg 不报错）。 |
 | §一.6「FFmpeg 3 帧 0 error、总字节数精确」 | 仍成立，但**不足以称工业级**：软件解码通过不代表硬解通过。必须叠加 G5。 |
@@ -59,7 +59,7 @@ media/encoder/
                intra_prediction / residual_coding
                cu_coding / ctb_tree                  (16 个模块，均 .hpp + .cpp)
 ```
-I_PCM 档保持自包含、`diag_hevc.py` 字节级锁死，未被拆分污染。
+I_PCM 档保持自包含、`tools/diag_hevc.py` 字节级锁死，未被拆分污染。
 
 ### 2.2 阶段 B（真帧内压缩）—— 出口判据全部达成
 
@@ -146,7 +146,7 @@ ffmpeg 解码像素反推。**自往返测试不能替代外部 oracle**。
 ## 3. 可执行拆分（按依赖顺序，每项 = 文件 + 实现 + 门禁 + 验收）
 
 > 纪律：每项开工前跑 G0~G5 建立基线；完工后全跑一遍。任何一项让
-> `diag_hevc.py` 不再是 6/6 或让 I_PCM 像素不再逐字节相等，立即回退该项。
+> `tools/diag_hevc.py` 不再是 6/6 或让 I_PCM 像素不再逐字节相等，立即回退该项。
 
 ### P0 — 帧内预测模式扩展（阶段一收尾）
 
@@ -364,7 +364,7 @@ deblocking/sao → 重建帧（不改变 CABAC 语法层）
 每一步的开工/完工检查固定为：
 
 ```powershell
-python diag_hevc.py                              # G0，必须 6/6
+python tools/diag_hevc.py                        # G0，必须 6/6
 python tools/check_layers.py                     # G1
 python tools/check_header_only.py                # G2
 cmake --build --preset ninja --target check_all  # G3

@@ -79,4 +79,4 @@ SGR 序列只从 `render/sgr.hpp` 生成；平台差异只进 `src/term/*_posix.
 - 框架只有 vendored doctest；golden 只比解析回的属性，不比字节；
 - doctest 表达式分解不接受 `CHECK(a || b)`，要写 `CHECK((a || b))`；
 - 并行/多会话开发时注意：全量构建可能因他人半截文件瞬时变红，
-  复核时先重链再排查（见 `CODEBUDDY.md` 第 25 条）。
+  复核时先重链再排查（见 `docs/development.md` 第 25 条）。

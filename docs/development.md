@@ -1,4 +1,7 @@
-# CODEBUDDY.md This file provides guidance to CodeBuddy when working with code in this repository.
+# 开发指南：架构、常用命令与陷阱
+
+本文件面向贡献者与自动化编码代理，汇总仓库的架构约束、构建/测试命令和容易踩的坑。
+权威来源仍是 `结构.md`（规格）与 `ROADMAP.md`（进度），本文件只作开发入口。
 
 > 仓库阶段：规格先行、分阶段落地。**规格 22 模块 + 阶段 8 `gui`(L22) + 后续扩展（`math` 的 `spatial3d`/`spatial4d` 子模块、`chart` 的 `spatial3d`/`spatial4d`、`network`/`io`/`data`/`autoviz`/`font`/`media`/`text_shaping`）= 31 个模块全部有真实实现**（`include/termchart/` 下实测 32 个一级目录 = 31 模块 + 横切 `detail/`；CSV/JSON 解析器已从 L01_io 迁到 `ingest`，位图编码/解码收进 `media/image`，字体能力收进 `font`）：`core / util / math / color / io / ingest / scale / scene / data / media / raster / font / term / network / document / text_shaping / protocol / canvas / layout / chart / graph / render / interaction / backend / dsl / widget / plugin / app / api / autoviz / gui`；`scene/`（矢量 IR）与 `canvas/`（格粒度画布 + Scene→Canvas 桥接）已接通，`scale/`、`image/`（`Bitmap` RGBA + `FloatField` 标量场 + 自包含 `png_encode`）、`raster/`、`layout/`（轴/网格/图例/标题）、`chart/`（折线/柱状/散点/迷你线 + 绘制上下文 + dataset + 注册表 + `hit_region`）、`document/`（Document IR）、`backend/`（**三物种**：snapshot ansi/text/html_pre/json、vector svg、structured html/markdown）、`protocol/`（sixel / kitty / iterm2 内联 / halfblock / fallback / detect）、`interaction/`（输入解析 + 命中测试 + 分发 + 焦点）、`graph/`（根：节点/边/元数据/连线栅格/箭头/端口/标签避让/交叉计数；子目录：`shape` 形状轮廓、`layout` 网格与分层布局、`route` 直线与正交路由、`diagrams`（flowchart / state_machine / mindmap / **orgchart** / 节点-连线）端到端渲染）**同样已落地**；`dsl/`（mermaid 等）、`widget/`、`plugin/`、`app/` 在阶段 5–7 补齐。剩余缺口只登记在 `docs/reference/backlog.md`（功能/规格/工程/质量/文档同步/GUI 六类）与 `docs/reference/quality_todo.md`（体检 P0–P4）里。写任何代码前先确认目标阶段是否已开工；规格问题查 `结构.md`，进度问题查 `ROADMAP.md`，二者都不查本文件。
 >

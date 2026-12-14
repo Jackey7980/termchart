@@ -20,7 +20,7 @@ backend(16) dsl(17) widget(18) plugin(19) app(20) api(21) autoviz(21) gui(22)
 `media`（图像/视频编解码，字体已迁出到 `font`）、
 `ingest`/`data`（数据管线，见 [guide/data_pipeline.md](guide/data_pipeline.md)）、
 `font`/`text_shaping`（字体与整形，见下节）、`autoviz`（自动选图，与 `api` 同层）。
-逐层职责见根目录 `termchart-22层DAG架构技术整理.md`（源码实证版）。
+逐层职责见 `docs/design/planning/termchart-22层DAG架构技术整理.md`（源码实证版）。
 
 - 层号低 → 只能被高层依赖；`api`（L21）是唯一能碰所有模块的顶层。
 - 例外：`detail/` 层号 -1（任何层可 include）；顶层 `version/export/deprecate/fwd` 视为 core。
@@ -68,10 +68,10 @@ GUI 栈只复用 L0–L4（`scene` 及以下，含 `scene`/`style`/`dataset`/`co
 
 ## 数据管线与字体/整形层
 
-根目录的几份设计图给出规划结构；下列 `docs/design/` 文档把它们逐一映射到真实文件，
+`docs/design/planning/` 中的几份设计图给出规划结构；下列 `docs/design/` 文档把它们逐一映射到真实文件，
 并明确哪些规划项尚未落地（以源码为准）：
 
-| 层 | 设计图（仓库根目录） | 落地对照表 |
+| 层 | 设计图（`docs/design/planning/`） | 落地对照表 |
 | --- | --- | --- |
 | L01 `io` | `L01_io输入输出层结构文档（修订版）.md` | [design/io_layer.md](design/io_layer.md) |
 | L02 `ingest` | `L02_ingest数据摄取层结构文档.md` | [design/ingest_layer.md](design/ingest_layer.md) |

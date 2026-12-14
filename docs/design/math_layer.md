@@ -1,6 +1,6 @@
 # L03_math：纯数学引擎结构落点
 
-本文是 `L03_math数学库层结构文档（修订版）.md` 与 `L03_math Vec 泛化方案（策略 A）.md`
+本文是 `docs/design/planning/L03_math数学库层结构文档（修订版）.md` 与 `docs/design/planning/L03_math_Vec泛化方案（策略A）（修订版）(1).md`
 的落地对照表：**目录与文件严格按文档 9 个子模块分组**，实现上按策略 A 收敛到单一
 `Unit<Dim,Scalar>` 模板。以源码为准。
 

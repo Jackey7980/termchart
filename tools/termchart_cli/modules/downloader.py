@@ -32,7 +32,7 @@ def repo_root() -> Optional[Path]:
     刻意用 `absolute()` 而不是 `resolve()`：resolve 会解开 junction / 符号链接，
     在中文用户目录下会把 `C:/termchart` 变成 `C:/Users/琳琳/Desktop/...`，
     而这个路径随后会被写进生成的 CMakeLists —— Ninja 处理含中文的绝对源路径会
-    在汇编阶段写不出 .obj（见 CODEBUDDY.md 坑 22）。
+    在汇编阶段写不出 .obj（见 docs/development.md 坑 22）。
     """
     candidate = Path(__file__).absolute().parents[3]
     if (candidate / "single_include" / HEADER_NAME).is_file():

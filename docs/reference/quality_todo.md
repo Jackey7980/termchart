@@ -2,7 +2,7 @@
 
 > 本文件是 `ROADMAP.md` 的「质量收口」子文档，索引见 ROADMAP 顶部 CHANGELOG（2026-10-13 一行）。
 > 基于 2026-10-12 质量体检（架构 9/10、实现 9/10、API 美感 8/10、文档 8/10、测试 8/10、开发者体验 6/10）。
-> 范围：抽样体检（审了 39 个公共头 + 25 个实现文件 + 对照 `capability_matrix.md`/`ROADMAP.md`/`CODEBUDDY.md`），非逐文件签字。
+> 范围：抽样体检（审了 39 个公共头 + 25 个实现文件 + 对照 `capability_matrix.md`/`ROADMAP.md`/`docs/development.md`），非逐文件签字。
 > 勾选规则同 `ROADMAP.md`：代码落地 + 测试通过 + 相关校验脚本通过，才打 `[x]`。
 
 ---

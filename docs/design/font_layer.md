@@ -1,6 +1,6 @@
 # L06_font：字体门面与格式解析归口
 
-本文是根目录 `多层扩容结构文档.md` 第 4.3/5.2 节与 `termchart-22层DAG架构技术整理.md`
+本文是 `docs/design/planning/多层扩容结构文档.md` 第 4.3/5.2 节与 `docs/design/planning/termchart-22层DAG架构技术整理.md`
 L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所有字体格式解析统一归
 `font/parse/`，上层只通过 `FontFace` / `FontSet` 取字体。以源码为准。
 
