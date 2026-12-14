@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **801 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **807 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -33,13 +33,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | layout | L11 | 35 |
 | chart | L12 | 171 |
 | graph | L13 | 46 |
-| render | L14 | 5 |
+| render | L14 | 6 |
 | interaction | L15 | 22 |
 | backend | L16 | 16 |
 | dsl | L17 | 15 |
-| widget | L18 | 44 |
+| widget | L18 | 48 |
 | plugin | L19 | 5 |
-| app | L20 | 9 |
+| app | L20 | 10 |
 | api | L21 | 7 |
 | autoviz | L21 | 10 |
 | gui | L22 | 4 |
@@ -7824,6 +7824,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `TERMCHART_API bool identical(const CellBuffer& previous, const CellBuffer& current) noexcept`
 - `TERMCHART_API std::vector<DiffRegion> diff(const CellBuffer& previous, const CellBuffer& current, std::uint32_t merge_gap = 4) noexcept`
 
+### `render/present.hpp`
+
+> @concept C-11
+> present.hpp —— 呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
+>
+> 所有呈现都走 present(surface, root, strategy)，函数级特化只允许在 detail::present_impl。
+> 光标不是 patch 的一部分——它单独发序列，否则每次移动光标都会污染 diff。
+
+- `enum class PresentStrategy : std::uint8_t`
+- `struct DirtyFlags`
+- `enum class ForceFullReason : std::uint8_t`
+- `class DamageVerifier`
+- `struct CursorUpdate`
+
 ### `render/renderer.hpp`
 
 > renderer.hpp —— 终端实时渲染管线（输出点）
@@ -8994,6 +9008,32 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class IntentTree`
 - `class IntentDispatcher`
 
+### `widget/interaction/focus_scope.hpp`
+
+> @concept C-03
+> focus_scope.hpp —— Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
+>
+> Tab 顺序必须由树生成（S0 已提供 collect_tab_stops / order_tab_stops），调用方拼不出来；
+> IME composition 期间绝不允许 propose —— 那会把未提交的拼音写进真值。
+
+- `class FocusScopeStack`
+- `class RovingTabStop`
+- `class ImeGuard`
+- `struct ActiveDescendant`
+
+### `widget/interaction/pointer.hpp`
+
+> @concept C-03 C-12
+> pointer.hpp —— 指针三段式、a11y 树、浮层五层制与 inert/retargeting（规格 1.13.6–1.15.4，header-only）
+
+- `enum class RoutePhase : std::uint8_t`
+- `enum class RouteResult : std::uint8_t`
+- `enum class PointerEvents : std::uint8_t`
+- `enum class InertBit : std::uint8_t`
+- `struct A11yNode`
+- `enum class OverlayLayer : std::uint8_t`
+- `enum class OverscrollPolicy : std::uint8_t`
+
 ### `widget/invalidation.hpp`
 
 > @concept C-02
@@ -9344,6 +9384,32 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class VBox : public Container`
 
+### `widget/virtual/height_index.hpp`
+
+> @concept C-09
+> height_index.hpp —— 大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
+>
+> 50 万行以上不能逐行累加：按 1024 行分块存块内和，查询 O(log 行数 + 块数)。
+> 未测量行用估算高度；测量后只改所在块的块和（O(1)），视口锚定不丢。
+
+- `class HeightIndex`
+
+### `widget/virtual/virtual_list.hpp`
+
+> @concept C-09 C-01
+> virtual_list.hpp —— 复用池、列虚拟化、滚动链与三个防呆（规格 1.12.5–1.12.10，header-only）
+
+- `struct ReuseState`
+- `class ReusePool`
+- `enum class DataWindowCapability : std::uint8_t`
+- `struct DataRequest`
+- `class DataWindow`
+- `struct ColumnSegments`
+- `struct ScrollState`
+- `enum class ListDirection : std::uint8_t`
+- `struct VirtualView`
+- `struct TreeRow`
+
 ### `widget/widget.hpp`
 
 > @concept C-03 C-04 C-09 C-12
@@ -9501,6 +9567,22 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class Config`
 - `TERMCHART_API void set_config(std::string_view key, ConfigValue value)`
+
+### `app/frame_scheduler.hpp`
+
+> @concept C-07
+> frame_scheduler.hpp —— 帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
+
+- `enum class FrameState : std::uint8_t`
+- `enum class WakeSource : std::uint8_t`
+- `enum class EventKind : std::uint8_t`
+- `enum class QualityLevel : std::uint8_t`
+- `struct MergedEvents`
+- `struct PendingFrame`
+- `class DegradationLadder`
+- `struct FrameSpan`
+- `class FrameTrace`
+- `class ResizeDebouncer`
 
 ### `app/headless.hpp`
 

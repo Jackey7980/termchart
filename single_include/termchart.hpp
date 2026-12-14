@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 801 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 807 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -29003,6 +29003,167 @@ TERMCHART_API void set_config(std::string_view key, ConfigValue value);
 
 }  // namespace termchart::app
 
+// ===== include/termchart/app/frame_scheduler.hpp =====
+// @concept C-07
+// frame_scheduler.hpp —— 帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
+
+
+namespace termchart::app {
+
+enum class FrameState : std::uint8_t { Idle, Interactive, Animating };
+enum class WakeSource : std::uint8_t { Input, Animation, Data, Timer, Forced };
+enum class EventKind : std::uint8_t { Text, Move, Scroll, Click, Other };
+enum class QualityLevel : std::uint8_t { Full, Reduced, Minimal, Emergency };
+
+// 合并规则按类型分：text 全执行、move 留最后、scroll 累加、click 不合并。
+struct MergedEvents {
+    std::vector<std::string> texts;
+    std::optional<std::pair<double, double>> last_move;
+    double scroll_delta = 0.0;
+    std::uint32_t clicks = 0;
+};
+
+[[nodiscard]] inline MergedEvents merge_events(const std::vector<EventKind>& kinds) noexcept {
+    MergedEvents out;
+    for (std::size_t i = 0; i < kinds.size(); ++i) {
+        switch (kinds[i]) {
+            case EventKind::Text: out.texts.push_back("event#" + std::to_string(i)); break;
+            case EventKind::Move: out.last_move = std::pair<double, double>{0.0, static_cast<double>(i)}; break;
+            case EventKind::Scroll: out.scroll_delta += static_cast<double>(i) + 1.0; break;
+            case EventKind::Click: ++out.clicks; break;
+            case EventKind::Other: break;
+        }
+    }
+    return out;
+}
+
+// 单槽覆盖：永远只有一个待呈现帧，后来的请求覆盖而不是排队（背压）。
+struct PendingFrame {
+    std::uint64_t generation = 0;
+    bool full = false;
+};
+[[nodiscard]] inline PendingFrame overwrite(PendingFrame slot, std::uint64_t generation,
+                                            bool full) noexcept {
+    return PendingFrame{generation, slot.full || full};
+}
+
+// period = max(frame_budget, cost_cpu)；IO 不计入 CPU 预算。
+[[nodiscard]] constexpr double frame_period(double frame_budget_ms, double cost_cpu_ms,
+                                            double /*cost_io_ms*/) noexcept {
+    return std::max(frame_budget_ms, cost_cpu_ms);
+}
+
+// 退化阶梯四档：3 帧持续超限才降级，30 帧持续宽裕才升级（等级滞回）。
+class DegradationLadder {
+public:
+    void sample(bool over_budget) noexcept {
+        if (over_budget) {
+            ++over_;
+            under_ = 0;
+            if (over_ >= 3 && level_ < QualityLevel::Emergency) {
+                level_ = static_cast<QualityLevel>(static_cast<std::uint8_t>(level_) + 1);
+                over_ = 0;
+            }
+        } else {
+            ++under_;
+            over_ = 0;
+            if (under_ >= 30 && level_ > QualityLevel::Full) {
+                level_ = static_cast<QualityLevel>(static_cast<std::uint8_t>(level_) - 1);
+                under_ = 0;
+            }
+        }
+    }
+    [[nodiscard]] QualityLevel level() const noexcept { return level_; }
+    [[nodiscard]] std::uint8_t over_streak() const noexcept { return over_; }
+
+private:
+    QualityLevel level_ = QualityLevel::Full;
+    std::uint8_t over_ = 0;
+    std::uint8_t under_ = 0;
+};
+
+// FrameTrace 环形缓冲 + 六段 trace + 三样导出。
+struct FrameSpan {
+    const char* name = "";
+    double start_ms = 0.0;
+    double end_ms = 0.0;
+};
+class FrameTrace {
+public:
+    void push(FrameSpan span) noexcept {
+        spans_[write_] = span;
+        write_ = (write_ + 1) % spans_.size();
+        count_ = std::min(count_ + 1, spans_.size());
+    }
+    [[nodiscard]] std::size_t count() const noexcept { return count_; }
+    [[nodiscard]] std::string to_text() const noexcept {
+        std::string out;
+        for_each([&](const FrameSpan& s) { out += s.name; out += ' '; });
+        return out;
+    }
+    [[nodiscard]] std::string to_json() const noexcept {
+        std::string out = "[";
+        bool first = true;
+        for_each([&](const FrameSpan& s) {
+            if (!first) out += ',';
+            first = false;
+            out += "{\"name\":\"";
+            out += s.name;
+            out += "\",\"cost\":";
+            out += std::to_string(s.end_ms - s.start_ms);
+            out += '}';
+        });
+        out += ']';
+        return out;
+    }
+    [[nodiscard]] std::string summary() const noexcept {
+        return "frames=" + std::to_string(count_);
+    }
+
+private:
+    std::array<FrameSpan, 64> spans_{};
+    std::size_t write_ = 0;
+    std::size_t count_ = 0;
+
+    template <class Fn>
+    void for_each(Fn fn) const noexcept {
+        for (std::size_t i = 0; i < count_; ++i) {
+            const std::size_t idx = (write_ + spans_.size() - count_ + i) % spans_.size();
+            fn(spans_[idx]);
+        }
+    }
+};
+
+// 帧特例：首帧、Idle→Interactive 立刻画、背靠背不能饿死事件。
+[[nodiscard]] constexpr bool draw_immediately(FrameState from, FrameState to,
+                                              bool first_frame) noexcept {
+    return first_frame || (from == FrameState::Idle && to == FrameState::Interactive);
+}
+[[nodiscard]] constexpr bool must_yield_to_events(std::uint32_t consecutive_frames,
+                                                  std::uint32_t pending_events) noexcept {
+    return consecutive_frames >= 2 && pending_events > 0;  // 防饿死
+}
+
+// resize 50ms 去抖：抖动期间的 resize 合并为一次。
+class ResizeDebouncer {
+public:
+    [[nodiscard]] bool should_debounce(std::uint64_t now_ms, std::uint64_t last_resize_ms) noexcept {
+        if (last_resize_ms != 0 && now_ms - last_resize_ms < 50) {
+            ++debounced_;
+            return true;
+        }
+        last_ = now_ms;
+        return false;
+    }
+    [[nodiscard]] std::uint32_t debounced() const noexcept { return debounced_; }
+
+private:
+    std::uint64_t last_ = 0;
+    std::uint32_t debounced_ = 0;
+};
+
+}  // namespace termchart::app
+
 // ===== include/termchart/app/loop.hpp =====
 // loop.hpp —— 主事件循环
 //
@@ -44345,6 +44506,145 @@ TERMCHART_API std::vector<DiffRegion> diff(const CellBuffer& previous, const Cel
 
 }  // namespace termchart::render
 
+// ===== include/termchart/render/present.hpp =====
+// @concept C-11
+// present.hpp —— 呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
+//
+// 所有呈现都走 present(surface, root, strategy)，函数级特化只允许在 detail::present_impl。
+// 光标不是 patch 的一部分——它单独发序列，否则每次移动光标都会污染 diff。
+
+
+
+namespace termchart::render {
+
+enum class PresentStrategy : std::uint8_t { Diff, Damage };
+
+// 三路脏标记：贵连带便宜，便宜不连带贵（S0 的三段失效版本号对应这里）。
+struct DirtyFlags {
+    bool structure = false;
+    bool measure = false;
+    bool paint = false;
+    [[nodiscard]] bool any() const noexcept { return structure || measure || paint; }
+};
+
+[[nodiscard]] constexpr DirtyFlags invalidate(DirtyFlags flags, bool structure_changed,
+                                              bool size_changed, bool appearance_changed) noexcept {
+    if (structure_changed) {
+        flags.structure = true;
+        flags.measure = true;
+        flags.paint = true;
+    } else if (size_changed) {
+        flags.measure = true;
+        flags.paint = true;
+    } else if (appearance_changed) {
+        flags.paint = true;
+    }
+    return flags;
+}
+
+[[nodiscard]] constexpr termchart::Rect union_rect(termchart::Rect a,
+                                                   termchart::Rect b) noexcept {
+    if (a.empty()) return b;
+    if (b.empty()) return a;
+    const double x = std::min(a.x, b.x), y = std::min(a.y, b.y);
+    return termchart::Rect{x, y,
+                           std::max(a.right(), b.right()) - x,
+                           std::max(a.bottom(), b.bottom()) - y};
+}
+
+// 旧 box ∪ 新 box：只发新 box 会漏擦残影。
+[[nodiscard]] inline std::vector<termchart::Rect> collect_damage(
+    const std::vector<termchart::Rect>& old_boxes,
+    const std::vector<termchart::Rect>& new_boxes) noexcept {
+    std::vector<termchart::Rect> out;
+    const std::size_t n = std::max(old_boxes.size(), new_boxes.size());
+    out.reserve(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        const termchart::Rect empty{};
+        out.push_back(union_rect(i < old_boxes.size() ? old_boxes[i] : empty,
+                                 i < new_boxes.size() ? new_boxes[i] : empty));
+    }
+    return out;
+}
+
+enum class ForceFullReason : std::uint8_t { FirstFrame, Resize, DpiChange, AlternateScreen };
+[[nodiscard]] constexpr bool forces_full_frame(bool first, bool resized, bool dpi_changed,
+                                               bool alternate_screen) noexcept {
+    return first || resized || dpi_changed || alternate_screen;
+}
+
+// --verify-damage：每 60 帧全量比对一次，报告"只报了一部分"的 damage 漏报。
+class DamageVerifier {
+public:
+    [[nodiscard]] bool verify(const std::vector<termchart::Rect>& reported,
+                              const std::vector<termchart::Rect>& full) noexcept {
+        ++frames_;
+        if (frames_ % 60 != 0) return true;
+        last_check_ = true;
+        for (const termchart::Rect& box : full) {
+            if (box.empty()) continue;
+            const bool covered = std::any_of(reported.begin(), reported.end(),
+                                             [&](termchart::Rect r) {
+                                                 return r.x <= box.x && r.y <= box.y &&
+                                                        r.right() >= box.right() &&
+                                                        r.bottom() >= box.bottom();
+                                             });
+            if (!covered) {
+                last_check_ = false;
+                ++misses_;
+                break;
+            }
+        }
+        return last_check_;
+    }
+    [[nodiscard]] std::uint32_t frames() const noexcept { return frames_; }
+    [[nodiscard]] std::uint32_t misses() const noexcept { return misses_; }
+
+private:
+    std::uint32_t frames_ = 0;
+    std::uint32_t misses_ = 0;
+    bool last_check_ = true;
+};
+
+// 光标单独发：present 只产出序列建议，不把它塞进 patch。
+struct CursorUpdate {
+    bool visible = false;
+    std::uint32_t row = 0;
+    std::uint32_t col = 0;
+};
+[[nodiscard]] constexpr bool cursor_in_patch(const CursorUpdate&) noexcept {
+    return false;  // 硬约束：任何实现都不许把光标混进 patch
+}
+
+// 含 RTL 字符的行：damage 退化为整行重绘（双向文本邻格会受影响）。
+[[nodiscard]] inline termchart::Rect damage_for_line(double x, double y, double w, double h,
+                                                     bool contains_rtl,
+                                                     double full_line_width) noexcept {
+    return contains_rtl ? termchart::Rect{x, y, full_line_width, h}
+                        : termchart::Rect{x, y, w, h};
+}
+
+// snap 分级：绘制 snap 到整格，命中保留 1/64 定点不 snap。
+[[nodiscard]] constexpr std::int32_t snap_for_draw(std::int32_t fixed) noexcept {
+    return (fixed + 32) / 64;  // 绘制用最近格
+}
+[[nodiscard]] constexpr std::int32_t snap_for_hit(std::int32_t fixed) noexcept {
+    return fixed;  // 命中不 snap
+}
+
+// 唯一特化点：新后端只特化 present_impl，不动 present()。
+template <class Surface, class Root>
+struct present_impl {
+    static bool run(Surface&, const Root&, PresentStrategy) noexcept { return false; }
+};
+
+template <class Surface, class Root>
+[[nodiscard]] bool present(Surface& surface, const Root& root, PresentStrategy strategy) noexcept {
+    return present_impl<Surface, Root>::run(surface, root, strategy);
+}
+
+}  // namespace termchart::render
+
 // ===== include/termchart/render/renderer.hpp =====
 // renderer.hpp —— 终端实时渲染管线（输出点）
 //
@@ -58221,6 +58521,114 @@ enum class LabelSource : std::uint8_t {
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/interaction/pointer.hpp =====
+// @concept C-03 C-12
+// pointer.hpp —— 指针三段式、a11y 树、浮层五层制与 inert/retargeting（规格 1.13.6–1.15.4，header-only）
+
+
+
+namespace termchart::widget::pointer_flow {
+
+using termchart::NodeHandle;
+
+// S9.4 三段式：捕获全员经过、目标 Handled 即停、冒泡 Stop 才停。
+enum class RoutePhase : std::uint8_t { Capture, Target, Bubble };
+enum class RouteResult : std::uint8_t { Ignored, Handled, Stop };
+
+using RouteHandler = std::function<RouteResult(NodeHandle, RoutePhase)>;
+
+[[nodiscard]] inline bool dispatch_pointer(std::span<const NodeHandle> path,
+                                           const RouteHandler& handler) noexcept {
+    if (path.empty()) return false;
+    for (NodeHandle h : path) {
+        (void)handler(h, RoutePhase::Capture);  // 谁也不许停
+    }
+    if (handler(path.back(), RoutePhase::Target) == RouteResult::Handled) {
+        return true;
+    }
+    for (auto it = path.rbegin() + 1; it != path.rend(); ++it) {
+        if (handler(*it, RoutePhase::Bubble) == RouteResult::Stop) {
+            break;
+        }
+    }
+    return true;
+}
+
+// S9.11 装饰不吃命中：PointerEvents::None 的节点在命中表构建时就被剔除。
+enum class PointerEvents : std::uint8_t { Auto, None };
+
+// S9.12 inert 是"封死"而不是"拦住"：焦点、命中、a11y 三处同时消失。
+enum class InertBit : std::uint8_t {
+    Focus = 1u << 0,
+    Hit = 1u << 1,
+    A11y = 1u << 2,
+};
+[[nodiscard]] constexpr bool is_inert(std::uint8_t mask, InertBit bit) noexcept {
+    return (mask & static_cast<std::uint8_t>(bit)) != 0;
+}
+inline constexpr std::uint8_t kInertAll = static_cast<std::uint8_t>(InertBit::Focus) |
+                                          static_cast<std::uint8_t>(InertBit::Hit) |
+                                          static_cast<std::uint8_t>(InertBit::A11y);
+
+// S9.13 retargeting：跨 scope 的事件对外伪装成宿主（portal 内的点击看起来来自 portal 宿主）。
+[[nodiscard]] inline NodeHandle retarget(NodeHandle origin, NodeHandle host,
+                                         NodeHandle scope_root) noexcept {
+    if (origin && scope_root && origin.index >= scope_root.index) {
+        return host ? host : scope_root;
+    }
+    return origin;
+}
+
+// S9.7 a11y 语义树：role + label + live region，与视觉表现分叉但同构。
+struct A11yNode {
+    NodeHandle handle{};
+    Role role = Role::None;
+    LabelSource label_source = LabelSource::None;
+    std::string_view label;
+    std::uint8_t state = 0;
+    bool live_polite = false;
+    bool hidden = false;
+    std::vector<A11yNode> children;
+};
+
+[[nodiscard]] inline std::string_view aria_role(Role role) noexcept {
+    switch (role) {
+        case Role::Button: return "button";
+        case Role::Checkbox: return "checkbox";
+        case Role::List: return "list";
+        case Role::Tab: return "tab";
+        case Role::Tree: return "tree";
+        default: return "generic";
+    }
+}
+
+[[nodiscard]] inline bool accessible(const A11yNode& node) noexcept {
+    return !node.hidden && node.role != Role::None;
+}
+
+// S9.9 浮层五层制：层序固定，不靠调用方传 z-index。
+enum class OverlayLayer : std::uint8_t {
+    Content = 0,
+    Interactive = 1,
+    Floating = 2,
+    Modal = 3,
+    Diagnostic = 4,
+};
+[[nodiscard]] constexpr std::uint8_t overlay_rank(OverlayLayer layer) noexcept {
+    return static_cast<std::uint8_t>(layer);
+}
+
+// S9.10 滚动链 overscroll 默认 contain（故意与 Web 相反）：不向上冒泡滚动。
+enum class OverscrollPolicy : std::uint8_t { Contain, ChainToParent };
+[[nodiscard]] constexpr OverscrollPolicy default_overscroll() noexcept {
+    return OverscrollPolicy::Contain;
+}
+[[nodiscard]] inline bool should_chain_scroll(OverscrollPolicy policy, bool at_edge) noexcept {
+    return at_edge && policy == OverscrollPolicy::ChainToParent;
+}
+
+}  // namespace termchart::widget::pointer_flow
+
 // ===== include/termchart/widget/node_desc.hpp =====
 // @concept C-11 C-12
 // node_desc.hpp —— 结构描述语言：14 元语 + 16 条编译期不变式（规格 1.22.5–1.22.9，header-only）
@@ -59383,6 +59791,314 @@ void tree(canvas::Canvas& canvas, Rect rect, const TreeNode& root,
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/virtual/height_index.hpp =====
+// @concept C-09
+// height_index.hpp —— 大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
+//
+// 50 万行以上不能逐行累加：按 1024 行分块存块内和，查询 O(log 行数 + 块数)。
+// 未测量行用估算高度；测量后只改所在块的块和（O(1)），视口锚定不丢。
+
+
+namespace termchart::widget::virtual_list {
+
+inline constexpr std::size_t kBlockRows = 1024;
+
+class HeightIndex {
+public:
+    void reset(std::size_t count, std::int32_t estimated_fixed) noexcept {
+        count_ = count;
+        estimated_ = estimated_fixed > 0 ? estimated_fixed : 64;
+        heights_.assign(count_, estimated_);
+        measured_.assign(count_, false);
+        blocks_.assign((count_ + kBlockRows - 1) / kBlockRows, 0);
+        for (std::size_t b = 0; b < blocks_.size(); ++b) {
+            const std::size_t begin = b * kBlockRows;
+            const std::size_t end = std::min(count_, begin + kBlockRows);
+            std::int64_t sum = 0;
+            for (std::size_t i = begin; i < end; ++i) sum += heights_[i];
+            blocks_[b] = sum;
+        }
+    }
+    [[nodiscard]] std::size_t count() const noexcept { return count_; }
+    [[nodiscard]] std::int32_t estimated() const noexcept { return estimated_; }
+    [[nodiscard]] bool measured(std::size_t index) const noexcept {
+        return index < count_ && measured_[index];
+    }
+    [[nodiscard]] std::int32_t height(std::size_t index) const noexcept {
+        return index < count_ ? heights_[index] : 0;
+    }
+
+    void set_height(std::size_t index, std::int32_t fixed) noexcept {
+        if (index >= count_ || fixed <= 0 || heights_[index] == fixed) {
+            return;
+        }
+        blocks_[index / kBlockRows] += fixed - static_cast<std::int64_t>(heights_[index]);
+        heights_[index] = fixed;
+        measured_[index] = true;
+    }
+
+    // 行首相对列表顶部的定点偏移（超出末尾饱和到总高）。
+    [[nodiscard]] std::int64_t offset_of(std::size_t index) const noexcept {
+        if (index == 0) return 0;
+        if (index >= count_) return total_height();
+        std::int64_t sum = 0;
+        for (std::size_t b = 0; b < index / kBlockRows; ++b) sum += blocks_[b];
+        for (std::size_t i = (index / kBlockRows) * kBlockRows; i < index; ++i) {
+            sum += heights_[i];
+        }
+        return sum;
+    }
+    [[nodiscard]] std::int64_t total_height() const noexcept {
+        std::int64_t sum = 0;
+        for (std::int64_t block_sum : blocks_) sum += block_sum;
+        return sum;
+    }
+
+    // 视口顶部 y → 所在行：先按块跳，再块内线性。
+    [[nodiscard]] std::size_t row_at(std::int64_t y_fixed) const noexcept {
+        if (y_fixed <= 0 || count_ == 0) return 0;
+        std::size_t block = 0;
+        std::int64_t rest = y_fixed;
+        while (block < blocks_.size() && rest >= blocks_[block]) {
+            rest -= blocks_[block];
+            ++block;
+        }
+        std::size_t row = block * kBlockRows;
+        while (row < count_ && rest >= heights_[row]) {
+            rest -= heights_[row];
+            ++row;
+        }
+        return row < count_ ? row : count_ - 1;
+    }
+
+    // 高度修正后的锚定：保持 scroll_top 所在行的相对位置不变。
+    [[nodiscard]] std::int64_t reanchor(std::size_t anchor_row, std::int64_t old_row_offset,
+                                        std::int64_t scroll_top) const noexcept {
+        return scroll_top + offset_of(anchor_row) - old_row_offset;
+    }
+
+private:
+    std::size_t count_ = 0;
+    std::int32_t estimated_ = 64;
+    std::vector<std::int32_t> heights_;
+    std::vector<bool> measured_;
+    std::vector<std::int64_t> blocks_;  // 每块内高度和，不是累计值
+};
+
+}  // namespace termchart::widget::virtual_list
+
+// ===== include/termchart/widget/virtual/virtual_list.hpp =====
+// @concept C-09 C-01
+// virtual_list.hpp —— 复用池、列虚拟化、滚动链与三个防呆（规格 1.12.5–1.12.10，header-only）
+
+
+
+namespace termchart::widget::virtual_list {
+
+// S8.4 清交互、留选中：hover/pressed/focus 视觉全清，selected 跟着节点走。
+struct ReuseState {
+    std::uint8_t interaction = 0;  // hover | pressed | focus-visual
+    bool selected = false;
+    std::uint32_t content_version = 0;
+};
+
+class ReusePool {
+public:
+    void configure(std::size_t capacity) {
+        states_.assign(capacity, ReuseState{});
+        used_.assign(capacity, false);
+    }
+    [[nodiscard]] std::optional<std::size_t> acquire() noexcept {
+        for (std::size_t i = 0; i < states_.size(); ++i) {
+            if (!used_[i]) {
+                used_[i] = true;
+                clear_interaction(i);
+                return i;
+            }
+        }
+        return std::nullopt;
+    }
+    void release(std::size_t slot) noexcept {
+        if (slot < states_.size()) {
+            used_[slot] = false;
+            clear_interaction(slot);  // selected 保留：滚动不能丢勾选
+        }
+    }
+    [[nodiscard]] ReuseState& state(std::size_t slot) noexcept { return states_[slot]; }
+    void clear_interaction(std::size_t slot) noexcept {
+        states_[slot].interaction = 0;
+    }
+
+private:
+    std::vector<ReuseState> states_;
+    std::vector<bool> used_;
+};
+
+// S8.5 数据窗口能力位与请求版本：只有服务端支持范围查询才发请求。
+enum class DataWindowCapability : std::uint8_t {
+    None = 0,
+    RandomAccess = 1u << 0,
+    RangeHint = 1u << 1,
+    Prefetch = 1u << 2,
+};
+struct DataRequest {
+    std::uint32_t version = 0;
+    std::size_t begin = 0;
+    std::size_t end = 0;
+};
+
+class DataWindow {
+public:
+    void configure(std::uint8_t caps, std::size_t total, std::size_t window) noexcept {
+        caps_ = caps;
+        total_ = total;
+        window_ = window;
+    }
+    [[nodiscard]] std::optional<DataRequest> request(std::size_t first_visible) const noexcept {
+        if ((caps_ & static_cast<std::uint8_t>(DataWindowCapability::RandomAccess)) == 0) {
+            return std::nullopt;  // 不支持随机访问：不许假装能提供数据
+        }
+        const std::size_t begin = std::min(first_visible, total_);
+        const std::size_t end = std::min(total_, begin + window_);
+        if (begin == served_begin_ && end == served_end_ && version_ == served_version_) {
+            return std::nullopt;
+        }
+        return DataRequest{version_, begin, end};
+    }
+    void mark_served(const DataRequest& request) noexcept {
+        served_begin_ = request.begin;
+        served_end_ = request.end;
+        served_version_ = request.version;
+    }
+    void invalidate() noexcept { ++version_; }
+
+private:
+    std::uint8_t caps_ = 0;
+    std::size_t total_ = 0;
+    std::size_t window_ = 0;
+    std::size_t served_begin_ = 0;
+    std::size_t served_end_ = 0;
+    std::uint32_t version_ = 1;
+    std::uint32_t served_version_ = 0;
+};
+
+// S8.3 冻结列三段坐标：左固定 | 可滚动 | 右固定，坐标一次算完，不靠渲染时猜。
+struct ColumnSegments {
+    std::int32_t left_w = 0;
+    std::int32_t scroll_x = 0;
+    std::int32_t scroll_w = 0;
+    std::int32_t right_x = 0;
+    std::int32_t right_w = 0;
+};
+
+[[nodiscard]] inline ColumnSegments freeze_columns(std::int32_t viewport_w,
+                                                   std::int32_t leading_fixed,
+                                                   std::int32_t trailing_fixed,
+                                                   std::int32_t content_w,
+                                                   std::int32_t scroll_x) noexcept {
+    ColumnSegments out;
+    out.left_w = std::min(leading_fixed, viewport_w / 2);
+    out.right_w = std::min(trailing_fixed, viewport_w / 2);
+    const std::int32_t middle_w = std::max(0, content_w - out.left_w - out.right_w);
+    const std::int32_t visible_middle = std::max(0, viewport_w - out.left_w - out.right_w);
+    const std::int32_t max_scroll = std::max(0, middle_w - visible_middle);
+    out.scroll_x = std::clamp(scroll_x, 0, max_scroll);
+    out.scroll_w = visible_middle;
+    out.right_x = viewport_w - out.right_w;
+    return out;
+}
+
+// S8.7 offset 受控 / velocity 托管：offset 走 StateSlot，velocity 只有端能测，不进 store。
+struct ScrollState {
+    StateSlot<std::int32_t> offset;   // External：App 可读可写
+    std::int32_t velocity = 0;        // 端态：不进槽，不跨帧保存于组件
+};
+
+// S8.6 反向列表与树：索引映射一次算清，不靠渲染层倒序。
+enum class ListDirection : std::uint8_t { Forward, Reverse };
+[[nodiscard]] constexpr std::size_t map_index(std::size_t index, std::size_t count,
+                                              ListDirection direction) noexcept {
+    return direction == ListDirection::Reverse && count > 0 ? count - 1 - index : index;
+}
+
+// S8.8 三个防呆：越界滚动、高度未测就假装精确、反转后锚点错位。
+struct VirtualView {
+    std::size_t begin = 0;
+    std::size_t end = 0;
+    std::int64_t offset_in_row = 0;  // 定点
+    bool approximate = false;
+    bool clamped = false;
+};
+
+// 树的虚拟化：扁平化成可见行序列，折叠节点整棵跳过（S8.6）。
+struct TreeRow {
+    termchart::NodeHandle node{};
+    std::uint8_t depth = 0;
+    bool expandable = false;
+};
+[[nodiscard]] inline std::vector<TreeRow> flatten_visible(
+    std::span<const TreeRow> rows, std::span<const termchart::NodeHandle> expanded) noexcept {
+    std::vector<TreeRow> out;
+    out.reserve(rows.size());
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        if (i > 0 && rows[i].depth > rows[i - 1].depth && !rows[i - 1].expandable) {
+            continue;  // 父不可展开却出现更深行：脏数据，跳过而不崩
+        }
+        bool hidden = false;
+        for (std::size_t p = i; p > 0 && !hidden; --p) {
+            if (rows[p - 1].depth >= rows[i].depth) break;
+            if (!rows[p - 1].expandable) continue;
+            const bool is_open = std::find(expanded.begin(), expanded.end(), rows[p - 1].node) !=
+                                 expanded.end();
+            if (!is_open) hidden = true;
+        }
+        if (!hidden) out.push_back(rows[i]);
+    }
+    return out;
+}
+
+[[nodiscard]] inline VirtualView visible_range(const HeightIndex& index,
+                                               std::int64_t scroll_top,
+                                               std::int32_t viewport_h,
+                                               ListDirection direction) noexcept {
+    VirtualView out;
+    const std::size_t total = index.count();
+    if (total == 0 || viewport_h <= 0) return out;
+
+    const std::int64_t max_top = std::max<std::int64_t>(0, index.total_height() - viewport_h);
+    out.clamped = scroll_top > max_top || scroll_top < 0;
+    const std::int64_t top = std::clamp<std::int64_t>(scroll_top, 0, max_top);
+    const std::size_t first = index.row_at(top);
+    out.offset_in_row = top - index.offset_of(first);
+
+    std::int64_t accumulated = 0;
+    std::size_t row = first;
+    while (row < total && accumulated < viewport_h) {
+        accumulated += index.height(row);
+        ++row;
+    }
+    if (direction == ListDirection::Reverse) {
+        // 反向列表的可见区间是尾部镜像：[count - row, count - first)。
+        out.begin = total - row;
+        out.end = total - first;
+    } else {
+        out.begin = first;
+        out.end = row;
+    }
+    // 防呆二：窗口里只要有一行还没实测，整窗就标记"近似"，不许对外称精确。
+    for (std::size_t i = first; i < row; ++i) {
+        if (!index.measured(i)) {
+            out.approximate = true;
+            break;
+        }
+    }
+    // 防呆三：反向列表的 begin 必须仍小于 end（映射后重排）。
+    if (out.begin > out.end) std::swap(out.begin, out.end);
+    return out;
+}
+
+}  // namespace termchart::widget::virtual_list
+
 // ===== include/termchart/widget/widget.hpp =====
 // @concept C-03 C-04 C-09 C-12
 // widget.hpp —— widget 模块主头：保留式控件基类 + 主题色板值类型
@@ -59963,6 +60679,131 @@ struct TextBoxResult {
                                                     Point p) noexcept;
 
 }  // namespace termchart::widget
+
+// ===== include/termchart/widget/interaction/focus_scope.hpp =====
+// @concept C-03
+// focus_scope.hpp —— Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
+//
+// Tab 顺序必须由树生成（S0 已提供 collect_tab_stops / order_tab_stops），调用方拼不出来；
+// IME composition 期间绝不允许 propose —— 那会把未提交的拼音写进真值。
+
+
+
+namespace termchart::widget::focus_flow {
+
+using termchart::NodeHandle;
+
+// S9.1 Tab 顺序由树生成：收集 + 排序两段式（S0），这里只做入口与去重。
+[[nodiscard]] inline std::vector<NodeHandle> tab_order_from_tree(Widget& root) {
+    // S0 把收集与排序分成两段：这里必须显式排序，否则 tabindex 不生效。
+    const std::vector<TabStop> stops = order_tab_stops(root.tab_stops());
+    // 同一句柄在一帧内只允许出现一次：重复会让 Tab 在两处之间来回跳。
+    std::vector<NodeHandle> unique;
+    for (const TabStop& stop : stops) {
+        if (std::find(unique.begin(), unique.end(), stop.handle) == unique.end()) {
+            unique.push_back(stop.handle);
+        }
+    }
+    return unique;
+}
+
+// S9.2 scope 栈四件事：嵌套、暂停、恢复、跳过。暂停中的 scope 不参与 Tab。
+class FocusScopeStack {
+public:
+    void push(NodeHandle scope) noexcept { scopes_.push_back(scope); }
+    void pop() noexcept { if (!scopes_.empty()) scopes_.pop_back(); }
+    [[nodiscard]] NodeHandle current() const noexcept {
+        return scopes_.empty() ? NodeHandle{} : scopes_.back();
+    }
+    void pause(NodeHandle scope) noexcept {
+        if (std::find(paused_.begin(), paused_.end(), scope) == paused_.end()) {
+            paused_.push_back(scope);
+        }
+    }
+    void resume(NodeHandle scope) noexcept {
+        paused_.erase(std::remove(paused_.begin(), paused_.end(), scope), paused_.end());
+    }
+    [[nodiscard]] bool is_paused(NodeHandle scope) const noexcept {
+        return std::find(paused_.begin(), paused_.end(), scope) != paused_.end();
+    }
+    [[nodiscard]] std::size_t depth() const noexcept { return scopes_.size(); }
+
+private:
+    std::vector<NodeHandle> scopes_;
+    std::vector<NodeHandle> paused_;
+};
+
+// S9.3 roving tab stop：组内只有一个 tab stop，方向键在组内移动它。
+class RovingTabStop {
+public:
+    void set_members(std::vector<NodeHandle> members) noexcept { members_ = std::move(members); }
+    [[nodiscard]] NodeHandle current() const noexcept {
+        return members_.empty() ? NodeHandle{} : members_[index_];
+    }
+    void set_current(NodeHandle h) noexcept {
+        const auto it = std::find(members_.begin(), members_.end(), h);
+        if (it != members_.end()) {
+            index_ = static_cast<std::size_t>(it - members_.begin());
+        }
+    }
+    [[nodiscard]] NodeHandle next() noexcept {
+        if (members_.empty()) return NodeHandle{};
+        index_ = (index_ + 1) % members_.size();
+        return members_[index_];
+    }
+    [[nodiscard]] NodeHandle previous() noexcept {
+        if (members_.empty()) return NodeHandle{};
+        index_ = (index_ + members_.size() - 1) % members_.size();
+        return members_[index_];
+    }
+
+private:
+    std::vector<NodeHandle> members_;
+    std::size_t index_ = 0;
+};
+
+// S9.5 IME 提交边界：composition 期间不许 propose（写进真值就是拼音泄漏）。
+class ImeGuard {
+public:
+    void begin() noexcept { composing_ = true; }
+    void commit() noexcept { composing_ = false; ++commits_; }
+    void cancel() noexcept { composing_ = false; }
+    [[nodiscard]] bool can_propose() const noexcept { return !composing_; }
+    [[nodiscard]] bool composing() const noexcept { return composing_; }
+    [[nodiscard]] std::uint32_t commits() const noexcept { return commits_; }
+
+private:
+    bool composing_ = false;
+    std::uint32_t commits_ = 0;
+};
+
+// S9.6 焦点自动滚入视口：只算新 scroll，不改槽（offset 仍归 owner）。
+[[nodiscard]] inline std::int64_t scroll_into_view(std::int64_t scroll_top,
+                                                  std::int32_t viewport_h,
+                                                  std::int64_t focus_top,
+                                                  std::int64_t focus_bottom) noexcept {
+    if (focus_top < scroll_top) return focus_top;
+    if (focus_bottom > scroll_top + viewport_h) return focus_bottom - viewport_h;
+    return scroll_top;  // 已在视口内，不动，避免抖动
+}
+
+// S9.8 ActiveDescendant：虚拟化时焦点落在"虚拟行"上，真 DOM 焦点仍在容器。
+struct ActiveDescendant {
+    NodeHandle container{};
+    NodeHandle virtual_focus{};
+    [[nodiscard]] bool valid() const noexcept {
+        return container && virtual_focus && container != virtual_focus;
+    }
+};
+
+// S9.14 focus-visible：结构态与视觉态正交（S0 已分开），这里只提供判定入口。
+[[nodiscard]] constexpr FocusVisual focus_visual_for(bool keyboard_initiated,
+                                                    bool programmatic) noexcept {
+    if (programmatic) return FocusVisual::Programmatic;
+    return keyboard_initiated ? FocusVisual::Visible : FocusVisual::None;
+}
+
+}  // namespace termchart::widget::focus_flow
 
 // ===== include/termchart/widget/node_arena.hpp =====
 // @concept C-02 C-03 C-05

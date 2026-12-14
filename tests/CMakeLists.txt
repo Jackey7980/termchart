@@ -70,6 +70,7 @@ add_executable(termchart_tests
     unit/render/test_diff_damage.cpp
     unit/render/test_sgr.cpp
     unit/render/test_render_compositor.cpp
+    unit/render/test_frame.cpp
 
     # ── scene ──
     unit/scene/test_scene.cpp
@@ -295,6 +296,8 @@ add_executable(termchart_tests
     unit/widget/test_state_channel.cpp
     unit/widget/test_node_desc.cpp
     unit/widget/test_style.cpp
+    unit/widget/test_virtual.cpp
+    unit/widget/test_interaction_s9.cpp
 
     # ── plugin / app ──
     unit/plugin/test_plugin.cpp
