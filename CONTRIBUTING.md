@@ -47,6 +47,10 @@ cmake --build --preset ninja --target generate_all
 python tools/gen_golden.py        # 或 --target generate_golden
 ```
 
+README 的「At a glance / 一眼看规模」统计表由 `tools/gen_stats.py` 从源码树生成；
+提交前运行 `scripts/precommit.sh`（本地已装 pre-commit 钩子会自动执行）会先刷新
+该口径，再跑完整生成物一致性校验，无需手改数字。
+
 ## 新增文件的"四件套"（P3 原则）
 
 新增一个公开头文件 = 同时完成：

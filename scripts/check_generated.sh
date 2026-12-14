@@ -38,11 +38,15 @@ run_check gen_braille_table.py
 run_check gen_turbo_table.py
 run_check gen_dsl_samples.py
 run_check gen_fixtures.py
+run_check gen_geojson_samples.py
 run_check gen_module_graph.py
+run_check gen_api_docs.py
+run_check gen_stats.py
 run_check gen_single_header.py
+run_check gen_bindings.py
 
-# 注意：gen_api_docs.py 在 cmake 侧也不进 check_generated（纯头扫描、体量大）；
-# gen_gallery.py 依赖已构建的示例二进制，只能在"构建后"单独跑。两者都刻意不在这里。
+# 注意：gen_gallery.py 依赖已构建的示例二进制，只能在"构建后"单独跑，
+# 刻意不在这里；其余清单与 cmake/TermchartGenerate.cmake 的 check_generated 保持一致。
 
 if [ "$status" -ne 0 ]; then
     echo "生成物校验失败：产物与生成器不一致。" >&2

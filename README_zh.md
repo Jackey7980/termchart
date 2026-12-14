@@ -10,6 +10,7 @@
 
 [English](README.md) · [简体中文](README_zh.md)
 
+[![CI](https://github.com/Jackey7980/termchart/actions/workflows/ci.yml/badge.svg)](https://github.com/Jackey7980/termchart/actions/workflows/ci.yml)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
 [![零依赖](https://img.shields.io/badge/dependencies-none-success)](CMakeLists.txt)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -57,6 +58,22 @@
 每个盲文字符是一个 2×4 子像素网格，每个 `█` 是 1×2 半块子像素网格。平滑的抛物线
 来自把折线栅格化进这张网格，而不是按位置挑选字符。
 
+## 一眼看规模
+
+下面这些数字由 `tools/gen_stats.py` 从源码树自动统计；CI 会用 `--check` 校验，
+保证与代码不脱节。
+
+<!-- stats:start -->
+| 指标 | 数值 |
+| --- | ---: |
+| 源码模块 | 31 |
+| 公开头文件 | 801 |
+| 库源码文件（`include/` + `src/`） | 1,312 |
+| 示例程序 | 88 |
+| 测试源文件 | 256 |
+| 测试检查 / 断言调用点 | 10,570 |
+<!-- stats:end -->
+
 ## 为什么你会喜欢它
 
 - **一行就出第一张图。** 不用选后端、不用找字体、不用自己接渲染器。`plot(x, y)`
@@ -65,8 +82,8 @@
   半块每格 1×2 子像素，所以曲线顺滑、柱体实心。
 - **零依赖。** 不需要 zlib、FreeType、Cairo。PNG 编码、SVG 输出、整套渲染管线都在
   库里面。
-- **哪都能跑。** 终端支持真彩就用真彩，只有 256 色或 16 色就自动降级，重定向到文件
-  就输出纯文本——你不需要自己写兼容代码。
+- **哪都能跑。** 默认用盲文渲染，只有重定向到文件时才输出纯文本。终端支持真彩就用
+  真彩，只有 256 色或 16 色就自动降级——你不需要自己写兼容代码。
 - **同一份数据，三种出口。** 终端里实时画、导出矢量（SVG）或结构化 HTML / JSON /
   Markdown / LaTeX、或者写成位图（PNG / GIF / WebP / JPEG）。
 - **不只是图表。** 贴一段 Mermaid（flowchart / state / class / sequence）或 Graphviz
@@ -76,7 +93,8 @@
 
 ## 快速开始
 
-一条命令：克隆、只构建一个演示示例并直接看到渲染（Linux / macOS / PowerShell 7）：
+一条命令：克隆、只构建一个演示示例并直接看到渲染（Linux / macOS / PowerShell 7）。
+首次 `cmake --preset ninja` 会配置整棵库，可能需要一两分钟；之后示例目标本身几秒就能编好。
 
 ```bash
 git clone https://github.com/Jackey7980/termchart.git && cd termchart && cmake --preset ninja && cmake --build --preset ninja --target 59_quick_plot && ./build/ninja/examples/59_quick_plot
