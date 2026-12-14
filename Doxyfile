@@ -13,7 +13,7 @@ DOXYFILE_ENCODING      = UTF-8
 
 # ── 项目 ──────────────────────────────────────────────────────────────────
 PROJECT_NAME           = "termchart"
-PROJECT_NUMBER         = 1.0.0
+PROJECT_NUMBER         = 1.1.1
 PROJECT_BRIEF          = "零强制依赖的 C++20 终端图表库"
 PROJECT_LOGO           =
 OUTPUT_DIRECTORY       = build/doxygen

@@ -13,10 +13,32 @@
 
 ## [1.1.1] - 2026-12-10
 
-跨平台 CI 修复版本，无库 API 变更。
+跨平台 CI 修复与文档/工具链收口版本，无库 API 行为变更。
+
+### Added
+
+- 公开头文档覆盖率棘轮门禁：`tools/check_doc_coverage.py` + 基线
+  `tools/doc_coverage_baseline.json` + 仪表盘 `docs/reference/doc_coverage.md`，
+  接入 `check_all` 与 CI guardrails；未文档声明只许减少，新增头文件必须全文档。
+- 文档站点新增四篇指南：`docs/troubleshooting.md`、`docs/guide/porting.md`、
+  `docs/guide/from_matplotlib.md`、`docs/guide/degradation.md`；`ABI_POLICY.md`
+  与 `CHANGELOG.md` 也渲染为站点页面。
+- `tools/doxygen_extra.css`：Doxygen 主题样式扩展。
+
+### Changed
+
+- Doxygen 文档配置重做：开启 `WARN_AS_ERROR`（与 `WARN_IF_UNDOCUMENTED=NO`
+  耦合锁定）、`GENERATE_TAGFILE`、`ALIASES`（`\threadsafety` / `\complexity` /
+  `\abi` / `\terminal` / `\since`）、`QT_AUTOBRIEF`、`HTML_COLORSTYLE` 与额外 CSS；
+  `SOURCE_BROWSER=YES` + `INLINE_SOURCES=NO` 保持只渲染一份源码。
+- `ApiOptions` 与 `api/quick.hpp` 的公开声明补齐 Doxygen 注释，并重生成
+  `single_include/termchart.hpp`。
+- 中英文 README 强化像素栅格渲染卖点，补充一条可复制运行的快速开始命令。
 
 ### Fixed
 
+- `tools/gen_api_docs.py`：解析 `TERMCHART_MODULE_LAYERS` 时先剥离注释，不再被
+  行尾注释里的右括号（如 `io(L2)`）截断层号表，并补回归夹具与测试。
 - macOS / libc++：`dtype` 的 2^N 边界计算不再依赖非 `constexpr` 的 `std::ldexp`，
   改用 `constexpr` 循环，消除 clang 下的编译失败。
 - UBSan：AV1 range coder 归一化时若传入的 `rng` 超过 16 位，改为右移归一化，
