@@ -61,6 +61,12 @@
    "undocumented": 11,
    "strict": 0
   },
+  "termchart/app/frame_scheduler.hpp": {
+   "total": 9,
+   "documented": 3,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/app/headless.hpp": {
    "total": 10,
    "documented": 5,
@@ -4087,6 +4093,12 @@
    "undocumented": 3,
    "strict": 0
   },
+  "termchart/render/present.hpp": {
+   "total": 20,
+   "documented": 6,
+   "undocumented": 14,
+   "strict": 0
+  },
   "termchart/render/renderer.hpp": {
    "total": 12,
    "documented": 4,
@@ -4567,6 +4579,18 @@
    "undocumented": 34,
    "strict": 0
   },
+  "termchart/widget/interaction/focus_scope.hpp": {
+   "total": 25,
+   "documented": 7,
+   "undocumented": 18,
+   "strict": 0
+  },
+  "termchart/widget/interaction/pointer.hpp": {
+   "total": 15,
+   "documented": 7,
+   "undocumented": 8,
+   "strict": 0
+  },
   "termchart/widget/invalidation.hpp": {
    "total": 8,
    "documented": 1,
@@ -4733,6 +4757,18 @@
    "total": 6,
    "documented": 1,
    "undocumented": 5,
+   "strict": 0
+  },
+  "termchart/widget/virtual/height_index.hpp": {
+   "total": 11,
+   "documented": 3,
+   "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/widget/virtual/virtual_list.hpp": {
+   "total": 25,
+   "documented": 8,
+   "undocumented": 17,
    "strict": 0
   },
   "termchart/widget/widget.hpp": {

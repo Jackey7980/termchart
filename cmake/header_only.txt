@@ -103,6 +103,12 @@ widget/store.hpp
 widget/style_registry.hpp
 widget/style/token.hpp
 widget/style/scope.hpp
+widget/virtual/height_index.hpp
+widget/virtual/virtual_list.hpp
+widget/interaction/focus_scope.hpp
+widget/interaction/pointer.hpp
+render/present.hpp
+app/frame_scheduler.hpp
 widget/containment.hpp
 widget/invalidation.hpp
 widget/role.hpp
