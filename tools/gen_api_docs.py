@@ -38,12 +38,17 @@ NOISE_PREFIX = ("#", "using ", "typedef ", "friend ", "static_assert")
 
 def module_layers() -> dict[str, int]:
     text = MODULES_CMAKE.read_text(encoding="utf-8")
-    m = re.search(r"set\(TERMCHART_MODULE_LAYERS(.*?)\)", text, re.S)
+    # 先剥离注释：TERMCHART_MODULE_LAYERS 的条目行尾注释里会带括号（如 io(L2)），
+    # 不先剥掉的话，非贪婪正则会提前在注释里的 ')' 处收尾，截断整张层号表。
+    text = "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+    m = re.search(r"set\(TERMCHART_MODULE_LAYERS\b(.*?)\n\)", text, re.S)
     if not m:
         raise SystemExit("无法从 TermchartModules.cmake 解析层号表")
     layers: dict[str, int] = {}
     for name, num in re.findall(r'"(\w+)=(\d+)"', m.group(1)):
         layers[name] = int(num)
+    if not layers:
+        raise SystemExit("TERMCHART_MODULE_LAYERS 层号表为空")
     return layers
 
 
