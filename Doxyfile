@@ -85,7 +85,7 @@ FILE_VERSION_FILTER    =
 LAYOUT_FILE            =
 
 # ── 输入 ──────────────────────────────────────────────────────────────────
-INPUT                  = include
+INPUT                  = include docs/doxygen_mainpage.md
 INPUT_ENCODING         = UTF-8
 FILE_PATTERNS          = *.hpp *.h
 RECURSIVE              = YES
@@ -98,10 +98,14 @@ EXAMPLE_PATH           = examples
 EXAMPLE_PATTERNS       = *.cpp
 EXAMPLE_RECURSIVE      = NO
 FILTER_SOURCE_FILES    = NO
-USE_MDFILE_AS_MAINPAGE =
+# 单独写一份主页面，不让 Doxygen 直接吃 README.md：
+# README 里有 <div align="center"> 包裹的 Markdown 标题，Doxygen 解析器会丢标题渲染，
+# 且相对图片路径在 build/doxygen/html 下会裂图；主页面用无 HTML 标签的纯 Markdown，
+# 图片走线上绝对地址（https://jackey7980.github.io/termchart/images/...）。
+USE_MDFILE_AS_MAINPAGE = docs/doxygen_mainpage.md
 
 # ── 源码浏览 ──────────────────────────────────────────────────────────────
-SOURCE_BROWSER         = NO
+SOURCE_BROWSER         = YES
 INLINE_SOURCES         = NO
 STRIP_CODE_COMMENTS    = YES
 REFERENCED_BY_RELATION = YES
@@ -121,6 +125,8 @@ GENERATE_HTML          = YES
 HTML_OUTPUT            = html
 HTML_FILE_EXTENSION    = .html
 HTML_INDEX_NUM_ENTRIES = 100
+# DOCSET / QHP 按需：本地要生成时把对应项改为 YES（需外部工具 docsetutil / qhelpgenerator）；
+# CI/发布保持 NO。
 GENERATE_DOCSET        = NO
 GENERATE_HTMLHELP      = NO
 GENERATE_QHP           = NO
@@ -137,20 +143,31 @@ SEARCHENGINE           = YES
 SERVER_BASED_SEARCH    = NO
 EXTERNAL_SEARCH        = NO
 
-# ── LaTeX / 其他产物一律关闭（站点只发布 HTML）──────────────────────────────
-GENERATE_LATEX         = NO
+# ── LaTeX / XML / 其他产物 ────────────────────────────────────────────────
+# LaTeX：本地默认生成（比赛可能交 PDF）；CI/发布由 docs 工作流单独 job 生成并编 PDF，
+# HTML job 通过叠加配置把它关掉，避免重复跑。
+GENERATE_LATEX         = YES
 GENERATE_RTF           = NO
 GENERATE_MAN           = NO
-GENERATE_XML           = NO
+# XML：机器可读入口（供下游工具消费）；CI 随 HTML 一起生成并作为 artifact 上传。
+GENERATE_XML           = YES
 GENERATE_DOCBOOK       = NO
 GENERATE_AUTOGEN_DEF   = NO
 GENERATE_PERLMOD       = NO
 
 # ── 图与图依赖 ────────────────────────────────────────────────────────────
-HAVE_DOT               = NO
+# HAVE_DOT=YES 同时打开类继承图与 INCLUDE_GRAPH 包含图。
+# 注：CLASS_DIAGRAMS 配制项在 Doxygen 1.18 已移除（不在模板中），
+# 类图由 HAVE_DOT=YES 自动启用，不再单独设 CLASS_DIAGRAMS（否则会触发未知 tag 告警）。
+# CALL_GRAPH / CALLER_GRAPH 保持 NO：无虚表架构下调用图是噪音，不生成。
+HAVE_DOT               = YES
 UML_LOOK               = NO
+INCLUDE_GRAPH          = YES
 CALL_GRAPH             = NO
 CALLER_GRAPH           = NO
+# 默认阈值 50 对大型伞形头（termchart_full.hpp 达 548 个节点）会跳过包含图并告警；
+# 调高阈值保证包含图完整生成、告警日志保持为空（CI 用空日志作为零告警门禁）。
+DOT_GRAPH_MAX_NODES    = 600
 
 # ── 告警 ──────────────────────────────────────────────────────────────────
 QUIET                  = YES

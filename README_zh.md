@@ -10,7 +10,6 @@
 [English](README.md) · [简体中文](README_zh.md)
 
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](single_include/termchart.hpp)
 [![零依赖](https://img.shields.io/badge/dependencies-none-success)](CMakeLists.txt)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -39,10 +38,11 @@
   库里面。
 - **哪都能跑。** 终端支持真彩就用真彩，只有 256 色或 16 色就自动降级，重定向到文件
   就输出纯文本——你不需要自己写兼容代码。
-- **同一份数据，三种出口。** 终端里实时画、导出矢量（SVG / HTML / Mermaid）、或者
-  写成位图（PNG / GIF / WebP / JPEG）。
-- **不只是图表。** 贴一段 Mermaid 或 Graphviz 定义，直接得到流程图、状态机、思维导图、
-  组织架构图或依赖图。
+- **同一份数据，三种出口。** 终端里实时画、导出矢量（SVG）或结构化 HTML / JSON /
+  Markdown / LaTeX、或者写成位图（PNG / GIF / WebP / JPEG）。
+- **不只是图表。** 贴一段 Mermaid（flowchart / state / class / sequence）或 Graphviz
+  DOT 定义，由布局引擎自动排好并画进终端；也可以直接用 C++ 构建流程图、状态机、
+  思维导图、组织架构图、地铁图与依赖图。
 - **C++、Python、Rust、Java 都能用。** 底层共用一套 C 接口，各语言绑定不会掉队。
 
 ## 快速开始
@@ -107,12 +107,7 @@ termchart::graph::render_flowchart(*graph, canvas, {});
 
 ## 安装
 
-### 单头文件（最快）
-
-把 [`single_include/termchart.hpp`](single_include/termchart.hpp) 拷进你的工程，
-`#include` 即可，不用装任何东西。
-
-### CMake
+### CMake（推荐）
 
 ```cmake
 include(FetchContent)
@@ -132,25 +127,42 @@ cmake --build --preset ninja
 ctest --preset ninja
 ```
 
+### 单头文件捆绑
+
+[`single_include/termchart.hpp`](single_include/termchart.hpp) 由 `include/` 下全部
+公开头自动聚合生成（见 `tools/gen_single_header.py`），版本与 `include/` 同步。
+它是"单头捆绑"，不是 header-only 库：实现仍在 `src/` 下，使用时仍需链接 `termchart`
+静态/动态库（或自行编译 `src/` 下对应实现文件），和整棵头文件树完全一样。想按模块
+裁剪或看源码结构，直接用上面的 CMake 方式。
+
 ### Python
 
 ```bash
 pip install ./bindings/python
 ```
 
+### Rust / Java
+
+- Rust 绑定：[`bindings/rust`](bindings/rust/README.md)，两个 crate（`termchart-sys` +
+  `termchart`）；先 `cmake -DTERMCHART_BUILD_CAPI=ON --target termchart_capi` 编出
+  本地 C ABI 库，再设 `TERMCHART_CAPI_DIR` 指向它，执行
+  `cargo build --manifest-path bindings/rust/Cargo.toml`。
+- Java 绑定：[`bindings/java`](bindings/java)，JNI 桥；有 JDK 时 CMake 自动构建。
+
 ## 更多示例
 
-`examples/` 就是一个能跑的示例画廊，每个文件都是独立程序：
+`examples/` 就是一个能跑的示例画廊，每个文件都是独立程序；全部编号索引见
+[`examples/README.md`](examples/README.md)：
 
 | 你想… | 从这里看 |
 | --- | --- |
-| 画折线 / 柱状 / 散点 | `examples/03`、[`examples/59`](examples/59_quick_plot.cpp) |
-| 画流程图 / 思维导图 / 组织架构图 | `examples/14`、`examples/16` |
-| 画热力图、等高线、分形 | `examples/` 画廊 |
-| 在终端里显示图片（sixel / kitty / 半块） | `examples/38` |
-| 导出 PNG / SVG / HTML / Markdown / JSON | `examples/34`–`examples/36` |
-| 做交互式仪表盘 | `examples/30`、`examples/33` |
-| 从 Python / Rust / Java 调用 | `bindings/` |
+| 画折线 / 柱状 / 散点 | [03](examples/03_line_chart.cpp)、[04](examples/04_bar_chart.cpp)、[59](examples/59_quick_plot.cpp) |
+| 画流程图 / 状态机 / 思维导图 | [14](examples/14_flowchart.cpp)、[15](examples/15_state_machine.cpp)、[16](examples/16_mindmap.cpp) |
+| 画热力图、等高线、分形 | [04](examples/04_heatmap.cpp)、[43](examples/43_contour.cpp)、[07](examples/07_fractal.cpp) |
+| 在终端里显示图片（sixel / kitty / 半块） | [38](examples/38_image_sixel.cpp) |
+| 导出 SVG / HTML / JSON / LaTeX / PNG / PDF | [34](examples/34_export_svg.cpp)、[35](examples/35_export_html.cpp)、[36](examples/36_export_json.cpp)、[37](examples/37_export_latex.cpp)、[55](examples/55_gui_scene_png.cpp)、[70](examples/70_export_pdf.cpp) |
+| 做交互式仪表盘 | [06](examples/06_dashboard.cpp)、[23](examples/23_multi_chart_dashboard.cpp)、[41](examples/41_reactive_dashboard.cpp) |
+| 从 Python / Rust / Java 调用 | [`bindings/python`](bindings/python)、[`bindings/rust`](bindings/rust/README.md)、[`bindings/java`](bindings/java) |
 
 构建完成后随便跑一个：
 
@@ -165,8 +177,14 @@ pip install ./bindings/python
 - [主题与配色](docs/guide/theming.md)
 - [导出到文件](docs/guide/exporting.md)
 - [完整文档站](https://jackey7980.github.io/termchart/)
-- [API 参考](https://jackey7980.github.io/termchart/reference/api.html)
-- [头文件 API（Doxygen）](https://jackey7980.github.io/termchart/api/index.html)
+- [API 指南](https://jackey7980.github.io/termchart/reference/api.html) — 手写指南：讲**怎么用**
+- [头文件 API（Doxygen）](https://jackey7980.github.io/termchart/api/index.html) — Doxygen 自动生成的符号级参考：讲**有什么**
+
+两个 API 入口的区别：`reference/api.html` 是整理过的用法指南，先看它；
+`api/index.html` 是头文件符号参考，查签名和默认值时查它。
+
+深入阅读：[架构总览](https://jackey7980.github.io/termchart/architecture.html) ·
+[3D / 4D 图表](https://jackey7980.github.io/termchart/guide/three_d.html)
 
 ## 许可证
 

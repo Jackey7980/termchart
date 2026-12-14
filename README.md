@@ -4,14 +4,13 @@
 
 **Beautiful charts that live in your terminal.**
 
-Real plots — lines, bars, heatmaps, flowcharts, maps — drawn with braille and
-half-block sub-pixels instead of hand-placed characters. Export the same chart
-to PNG or SVG whenever you need a file.
+Real plots — lines, bars, scatter, heatmaps, contours, flowcharts, state machines,
+mind maps, metro maps — drawn with braille and half-block sub-pixels instead of
+hand-placed characters. Export the same chart to PNG or SVG whenever you need a file.
 
 [English](README.md) · [简体中文](README_zh.md)
 
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
-[![header-only](https://img.shields.io/badge/header--only-yes-brightgreen)](single_include/termchart.hpp)
 [![no dependencies](https://img.shields.io/badge/dependencies-none-success)](CMakeLists.txt)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -43,10 +42,12 @@ to PNG or SVG whenever you need a file.
   16 colors when it doesn't, plain text when you redirect to a file. It detects
   and adapts — you don't write fallback code.
 - **The same data, three ways out.** Draw live in the terminal, export vector
-  (SVG / HTML / Mermaid), or write a bitmap (PNG / GIF / WebP / JPEG).
-- **Diagrams, not just charts.** Paste a Mermaid or Graphviz definition and get a
-  flowchart, state machine, mind map, org chart or dependency graph in the
-  terminal.
+  (SVG) or structured HTML / JSON / Markdown / LaTeX, or write a bitmap
+  (PNG / GIF / WebP / JPEG).
+- **Diagrams, not just charts.** Paste a Mermaid (flowchart / state / class /
+  sequence) or Graphviz DOT definition and let the layout engine render it in
+  the terminal — or build flowcharts, state machines, mind maps, org charts,
+  metro maps and dependency graphs directly from C++.
 - **Use it from C++, Python, Rust or Java.** One C ABI underneath keeps every
   binding in sync.
 
@@ -114,12 +115,7 @@ the complete program.
 
 ## Installation
 
-### Single header (fastest)
-
-Copy [`single_include/termchart.hpp`](single_include/termchart.hpp) into your
-project and `#include` it. Nothing else to install.
-
-### CMake
+### CMake (recommended)
 
 ```cmake
 include(FetchContent)
@@ -139,25 +135,45 @@ cmake --build --preset ninja
 ctest --preset ninja
 ```
 
+### Single header bundle
+
+[`single_include/termchart.hpp`](single_include/termchart.hpp) is generated from
+the headers under `include/` (see `tools/gen_single_header.py`) and stays in sync
+with them. It is a single-header *bundle*, not a header-only library: the
+implementation still lives in `src/`, so link the `termchart` static/shared
+library (or compile the matching translation units yourself) exactly as with the
+modular headers. Use CMake above if you want per-module trimming or the source
+layout.
+
 ### Python
 
 ```bash
 pip install ./bindings/python
 ```
 
+### Rust and Java
+
+- Rust binding: [`bindings/rust`](bindings/rust/README.md) — two crates
+  (`termchart-sys` + `termchart`); build the native C ABI first with
+  `cmake -DTERMCHART_BUILD_CAPI=ON --target termchart_capi`, then point
+  `TERMCHART_CAPI_DIR` at it and `cargo build --manifest-path bindings/rust/Cargo.toml`.
+- Java binding: [`bindings/java`](bindings/java) — JNI bridge, picked up by CMake
+  automatically when a JDK is present (tests bound `Termchart` / `Generated`).
+
 ## More examples
 
-The `examples/` directory is a living gallery — every file is a runnable program:
+The `examples/` directory is a living gallery — every file is a runnable program;
+see [`examples/README.md`](examples/README.md) for the full numbered index:
 
 | You want to… | Start with |
 | --- | --- |
-| Plot a line, bar or scatter chart | [`examples/03`](examples/), [`examples/59`](examples/59_quick_plot.cpp) |
-| Draw a flowchart / mind map / org chart | `examples/14`, `examples/16` |
-| Render a heatmap, contour or fractal | `examples/` gallery |
-| Show an image in the terminal (sixel / kitty / half-block) | `examples/38` |
-| Export PNG, SVG, HTML, Markdown or JSON | `examples/34`–`examples/36` |
-| Build an interactive dashboard | `examples/30`, `examples/33` |
-| Drive it from Python / Rust / Java | `bindings/` |
+| Plot a line, bar or scatter chart | [03](examples/03_line_chart.cpp), [04](examples/04_bar_chart.cpp), [59](examples/59_quick_plot.cpp) |
+| Draw a flowchart / state machine / mind map | [14](examples/14_flowchart.cpp), [15](examples/15_state_machine.cpp), [16](examples/16_mindmap.cpp) |
+| Render a heatmap, contour or fractal | [04](examples/04_heatmap.cpp), [43](examples/43_contour.cpp), [07](examples/07_fractal.cpp) |
+| Show an image in the terminal (sixel / kitty / half-block) | [38](examples/38_image_sixel.cpp) |
+| Export SVG / HTML / JSON / LaTeX / PNG / PDF | [34](examples/34_export_svg.cpp), [35](examples/35_export_html.cpp), [36](examples/36_export_json.cpp), [37](examples/37_export_latex.cpp), [55](examples/55_gui_scene_png.cpp), [70](examples/70_export_pdf.cpp) |
+| Build an interactive dashboard | [06](examples/06_dashboard.cpp), [23](examples/23_multi_chart_dashboard.cpp), [41](examples/41_reactive_dashboard.cpp) |
+| Drive it from Python / Rust / Java | [`bindings/python`](bindings/python), [`bindings/rust`](bindings/rust/README.md), [`bindings/java`](bindings/java) |
 
 Run any of them right after building:
 
@@ -172,8 +188,15 @@ Run any of them right after building:
 - [Theming and colors](docs/guide/theming.md)
 - [Exporting to files](docs/guide/exporting.md)
 - [Full documentation site](https://jackey7980.github.io/termchart/)
-- [API reference](https://jackey7980.github.io/termchart/reference/api.html)
-- [Header API reference (Doxygen)](https://jackey7980.github.io/termchart/api/index.html)
+- [API guide](https://jackey7980.github.io/termchart/reference/api.html) — hand-written guide on *how* to use the API
+- [Header API reference (Doxygen)](https://jackey7980.github.io/termchart/api/index.html) — auto-generated symbol-level reference on *what* exists
+
+Dual API entries: `reference/api.html` is the curated usage guide; `api/index.html`
+is the Doxygen symbol reference generated from the headers. Start with the guide,
+jump to Doxygen when you need a signature or default.
+
+Deep dive: [architecture overview](https://jackey7980.github.io/termchart/architecture.html) ·
+[3D / 4D charts](https://jackey7980.github.io/termchart/guide/three_d.html)
 
 ## License
 
