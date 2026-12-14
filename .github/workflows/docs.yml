@@ -82,8 +82,9 @@ jobs:
           tar -xzf /tmp/doxygen.tar.gz -C /tmp
           echo "/tmp/doxygen-1.18.0/bin" >> "$GITHUB_PATH"
           sudo apt-get update
-          sudo apt-get install -y graphviz texlive-xetex texlive-latex-base texlive-latex-recommended \
-            texlive-fonts-recommended texlive-latex-extra texlive-lang-chinese latexmk
+          sudo apt-get install -y graphviz texlive-latex-base texlive-latex-recommended \
+            texlive-fonts-recommended texlive-latex-extra texlive-lang-chinese \
+            latex-cjk-chinese-arphic-gbsn00lp latexmk
       - name: 生成 LaTeX 源（零告警门禁）
         run: |
           mkdir -p build/doxygen-latex
@@ -93,7 +94,7 @@ jobs:
       - name: 编译 PDF
         run: |
           cd build/doxygen-latex/latex
-          latexmk -xelatex -pdf -interaction=nonstopmode -halt-on-error refman.tex
+          latexmk -pdf -interaction=nonstopmode -halt-on-error refman.tex
           cp refman.pdf ../termchart-api.pdf
       - name: 上传 PDF
         uses: actions/upload-artifact@v4
