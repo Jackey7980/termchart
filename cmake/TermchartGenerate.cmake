@@ -122,6 +122,7 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_fixtures.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_geojson_samples.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_module_graph.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_api_docs.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_single_header.py" --check
         # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check

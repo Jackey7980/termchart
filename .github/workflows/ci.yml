@@ -52,8 +52,10 @@ jobs:
           python tools/gen_dsl_samples.py --check
           python tools/gen_fixtures.py --check
           python tools/gen_module_graph.py --check
+          python tools/gen_api_docs.py --check
           python tools/gen_single_header.py --check
           python tools/check_headers.py --compiler c++ --include "$PWD/include"
+          python tools/tests/test_gen_api_docs.py
       - name: TopoJSON 缝合回归
         run: python tools/tests/test_topojson_stitch.py
 
