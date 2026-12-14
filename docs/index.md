@@ -12,7 +12,10 @@
 | [guide/](guide/) | 使用指南：入门、选型、自定义图表/光栅器/后端、导出、性能 |
 | [charts/](charts/) | 图族参考：直角坐标 / 极坐标 / 统计 / 层次 / 金融 / 流向 / 地理 / 文本 / 指标 |
 | [graph/](graph/) | 图可视化：流程图、状态机、思维导图、UML、DAG、网络关系、布局算法 |
-| [reference/](reference/) | 速查：ANSI 序列、制表符、能力矩阵、模块矩阵、后端对比、FAQ |
+| [reference/](reference/) | 速查：ANSI 序列、制表符、能力矩阵、模块矩阵、后端对比、文档覆盖率、FAQ |
+| [troubleshooting.md](troubleshooting.md) | 按症状排查：构建护栏、渲染异常、终端兼容 |
+| [abi_policy.md](abi_policy.md) | ABI 稳定边界与 PIMPL 门面承诺（渲染自根目录 ABI_POLICY.md） |
+| [changelog.md](changelog.md) | 版本更新日志（渲染自根目录 CHANGELOG.md） |
 | [limits.md](limits.md) | 不可信输入的边界：位置式数组、百分比混列、epoch 数字串、时间格式族 |
 
 ## 30 秒预览
@@ -38,7 +41,10 @@ int main() {
 | 自定义图表 / 光栅器 / 后端 | guide/custom_*.md |
 | 用 C / Python 调 termchart（含坐标轴标签） | guide/c_api.md |
 | 画 3D 散点/曲面、4D 线框（`math`、`chart` 的 spatial 子模块） | guide/three_d.md |
-| 遇到显示异常 | reference/faq.md |
+| 从 matplotlib 迁移过来 | guide/from_matplotlib.md |
+| 把 termchart 移植到新平台 / 语言 / GUI 宿主 | guide/porting.md |
+| 终端不支持真彩 / Kitty / Sixel 时怎么降级 | guide/degradation.md |
+| 遇到显示异常 | troubleshooting.md、reference/faq.md |
 
 ## 当前能力口径
 
