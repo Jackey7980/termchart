@@ -5,8 +5,10 @@
 **Beautiful charts that live in your terminal.**
 
 Real plots — lines, bars, scatter, heatmaps, contours, flowcharts, state machines,
-mind maps, metro maps — drawn with braille and half-block sub-pixels instead of
-hand-placed characters. Export the same chart to PNG or SVG whenever you need a file.
+mind maps, metro maps — rendered on a **pixel grid**, not hand-placed glyphs:
+every curve, fill and axis is rasterized into pixels and mapped onto braille
+(2×4) and half-block (1×2) sub-pixels per cell. Export the same chart to PNG or
+SVG whenever you need a file.
 
 [English](README.md) · [简体中文](README_zh.md)
 
@@ -30,12 +32,41 @@ hand-placed characters. Export the same chart to PNG or SVG whenever you need a 
 
 <p align="center"><sub>Every image above is real output of this library — nothing is a mockup.</sub></p>
 
+### See the pixel grid
+
+Real output of [`examples/59_quick_plot.cpp`](examples/59_quick_plot.cpp) (ANSI
+colors stripped, unmodified glyphs):
+
+```text
+                       y = x^2 (quick::plot)
+     60 ┤         ┆         ┆         ┆         ┆
+     50 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄●┄┄┄┄┄
+        │         ┆         ┆         ┆         ┆   ⣠⠞⠓
+     40 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆⢀⡴⠛⠉┄┄┄┄┄┄┄
+        │         ┆         ┆         ┆        ⣀●
+     30 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄⣀⣴⠾⠉┆┄┄┄┄┄┄┄┄┄┄┄
+  y  20 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄⣀⣤●┄┄┄┆┄┄┄┄┄┄┄┄┄┄┄
+        │         ┆         ┆        ⣀●⠛⠉      ┆
+     10 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄●⣴⠾⠉⠉┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┄┄
+        │         ┆       ⣀⣀●⠶⠾⠛⠉⠉   ┆         ┆
+      0 ┤┄┄┄┄┄┄┄┄┄●⠶⠶⠶●⠛⠉⠉⠉┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┄┄
+        │         ┆         ┆         ┆         ┆
+    -10 └─────────┴─────────┴─────────┴─────────┴──────────┴
+        -2        0         2         4         6          8
+                                 x
+```
+
+Each braille cell is a 2×4 sub-pixel grid and each `█` is a 1×2 half-block
+sub-pixel grid. The smooth parabola comes from rasterizing the line into that
+grid — not from choosing characters by hand.
+
 ## Why you'll like it
 
 - **One line to your first chart.** No backend to configure, no font to find, no
   renderer to wire up. `plot(x, y)` and it's on screen.
-- **It looks good.** Braille gives you 2×4 sub-pixels per character cell, so
-  curves are smooth and dense instead of blocky.
+- **It's a real renderer, not glyph placement.** Charts are rasterized on a pixel
+  grid; braille gives each character cell 2×4 sub-pixels and half-blocks 1×2, so
+  curves are smooth and filled bars are solid.
 - **Zero dependencies.** No zlib, no FreeType, no Cairo. PNG encoding, SVG
   output and the whole rendering pipeline ship inside the library.
 - **Works everywhere.** True color when your terminal supports it, 256 colors or
@@ -52,6 +83,15 @@ hand-placed characters. Export the same chart to PNG or SVG whenever you need a 
   binding in sync.
 
 ## Quick start
+
+One command — clone, build one demo target and see it render (Linux / macOS /
+PowerShell 7):
+
+```bash
+git clone https://github.com/Jackey7980/termchart.git && cd termchart && cmake --preset ninja && cmake --build --preset ninja --target 59_quick_plot && ./build/ninja/examples/59_quick_plot
+```
+
+Or write your own first chart:
 
 ```cpp
 #include <vector>
