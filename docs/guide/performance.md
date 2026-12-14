@@ -44,4 +44,4 @@
 
 - 用 `util/timer.hpp` 计时；过滤日志（`util/logging.hpp`）再测；
 - 并行会话会让全量构建随机变红（半截新文件），性能结论要干净树上复测
-  （CODEBUDDY.md 坑 25）。
+  （`docs/development.md` 坑 25）。

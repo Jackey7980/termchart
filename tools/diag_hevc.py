@@ -1,8 +1,8 @@
 """I_PCM 黄金验收：6 条全绿才允许进入拆文件阶段。
 
-用法：
-    python diag_hevc.py            # 严格验收，任一失败退出 1
-    python diag_hevc.py --verbose  # 额外打印逐样本诊断
+用法（从仓库根目录运行，需 ffmpeg/ffprobe 在 PATH）：
+    python tools/diag_hevc.py            # 严格验收，任一失败退出 1
+    python tools/diag_hevc.py --verbose  # 额外打印逐样本诊断
 
 判据：
   1 slice header 严格 IDR 语法（5 个字段 + byte_alignment，无 SAO/POC/entry point）

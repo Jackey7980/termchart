@@ -1,7 +1,7 @@
 # L08_text_shaping：字符整形的结构落点
 
-本文是根目录 `多层扩容结构文档.md` 第 4.1 / 5.1 / 5.2 / 5.5 节与
-`termchart-22层DAG架构技术整理.md` L08 段落的**落地对照表**。层号 `text_shaping=8`，
+本文是 `docs/design/planning/多层扩容结构文档.md` 第 4.1 / 5.1 / 5.2 / 5.5 节与
+`docs/design/planning/termchart-22层DAG架构技术整理.md` L08 段落的**落地对照表**。层号 `text_shaping=8`，
 与 `document` 同层；零第三方依赖，以源码为准。
 
 ## 1. 边界与链路

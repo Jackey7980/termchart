@@ -9617,7 +9617,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 >
 > 尺寸规则是**刻板**的（见 cpp 里的实现注释）：不自动探测终端。理由——
 > 自动探测会让同一段代码在 CI/headless 与真终端里产出不同尺寸，测试和文档都没法
-> 复现；要自适应请显式传 `opts.width(height_of_terminal)`（另见 CODEBUDDY.md 坑 11：
+> 复现；要自适应请显式传 `opts.width(height_of_terminal)`（另见 docs/development.md 坑 11：
 > 画布大于可视区会折行 + 滚动，图像错位）。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）

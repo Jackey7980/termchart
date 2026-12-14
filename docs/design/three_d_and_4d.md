@@ -1,6 +1,6 @@
 # 3D / 4D：math 与 chart 子模块的结构落点
 
-本文是 `math层_合并与扩充(3).md` 与 `chart层_合并与扩充(3).md` 两份规划的**落地对照表**：
+本文是 `docs/design/planning/math层_合并与扩充(3).md` 与 `docs/design/planning/chart层_合并与扩充(3).md` 两份规划的**落地对照表**：
 规划结构点 → 真实文件，并写明投影缝的抽象方式与仍未做的档位。层号与依赖边以
 `cmake/TermchartModules.cmake` 为准，实现以源码为准；本文只用于核对"该查哪些点"，不把规划当现状。
 
