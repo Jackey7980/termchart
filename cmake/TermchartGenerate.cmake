@@ -35,6 +35,7 @@ _termchart_add_py_target(generate_fixtures gen_fixtures.py)
 _termchart_add_py_target(generate_geojson_samples gen_geojson_samples.py)
 _termchart_add_py_target(generate_module_graph gen_module_graph.py)
 _termchart_add_py_target(generate_api_docs gen_api_docs.py)
+_termchart_add_py_target(generate_stats gen_stats.py)
 # 阶段 7：单头产物（拓扑排序 + 去重 + 自包含），纯头拼接，--check 可进护栏。
 _termchart_add_py_target(generate_single_header gen_single_header.py)
 # gallery 依赖"已构建的示例二进制"：--build-dir 用当前构建目录，
@@ -45,7 +46,7 @@ add_custom_target(generate_all
     COMMENT "生成全部产物（数据表 / 附一 / 附四 / module_matrix）")
 foreach(_t generate_unicode_tables generate_grapheme_tables generate_braille_table
         generate_turbo_table generate_dsl_samples generate_fixtures generate_geojson_samples
-        generate_module_graph generate_api_docs generate_gallery generate_single_header)
+        generate_module_graph generate_api_docs generate_stats generate_gallery generate_single_header)
     if(TARGET ${_t})
         add_dependencies(generate_all ${_t})
     endif()
@@ -131,6 +132,7 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_geojson_samples.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_module_graph.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_api_docs.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_stats.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_single_header.py" --check
         # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check

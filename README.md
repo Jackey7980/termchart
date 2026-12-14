@@ -12,6 +12,7 @@ SVG whenever you need a file.
 
 [English](README.md) · [简体中文](README_zh.md)
 
+[![CI](https://github.com/Jackey7980/termchart/actions/workflows/ci.yml/badge.svg)](https://github.com/Jackey7980/termchart/actions/workflows/ci.yml)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue)](https://en.cppreference.com/w/cpp/20)
 [![no dependencies](https://img.shields.io/badge/dependencies-none-success)](CMakeLists.txt)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -60,6 +61,22 @@ Each braille cell is a 2×4 sub-pixel grid and each `█` is a 1×2 half-block
 sub-pixel grid. The smooth parabola comes from rasterizing the line into that
 grid — not from choosing characters by hand.
 
+## At a glance
+
+The numbers below are computed from the source tree by `tools/gen_stats.py`;
+CI re-runs the generator with `--check`, so they cannot drift from the code.
+
+<!-- stats:start -->
+| Metric | Value |
+| --- | ---: |
+| Source modules | 31 |
+| Public headers | 801 |
+| Library source files (`include/` + `src/`) | 1,312 |
+| Example programs | 88 |
+| Test sources | 256 |
+| Test check / assertion call sites | 10,570 |
+<!-- stats:end -->
+
 ## Why you'll like it
 
 - **One line to your first chart.** No backend to configure, no font to find, no
@@ -69,9 +86,9 @@ grid — not from choosing characters by hand.
   curves are smooth and filled bars are solid.
 - **Zero dependencies.** No zlib, no FreeType, no Cairo. PNG encoding, SVG
   output and the whole rendering pipeline ship inside the library.
-- **Works everywhere.** True color when your terminal supports it, 256 colors or
-  16 colors when it doesn't, plain text when you redirect to a file. It detects
-  and adapts — you don't write fallback code.
+- **Works everywhere.** Braille by default, plain text only when you redirect to
+  a file. True color when your terminal supports it, 256 colors or 16 colors when
+  it doesn't — it detects and adapts, you don't write fallback code.
 - **The same data, three ways out.** Draw live in the terminal, export vector
   (SVG) or structured HTML / JSON / Markdown / LaTeX, or write a bitmap
   (PNG / GIF / WebP / JPEG).
@@ -85,7 +102,8 @@ grid — not from choosing characters by hand.
 ## Quick start
 
 One command — clone, build one demo target and see it render (Linux / macOS /
-PowerShell 7):
+PowerShell 7). The first `cmake --preset ninja` configures the full library and
+can take a minute or two; the demo target itself builds in seconds.
 
 ```bash
 git clone https://github.com/Jackey7980/termchart.git && cd termchart && cmake --preset ninja && cmake --build --preset ninja --target 59_quick_plot && ./build/ninja/examples/59_quick_plot
