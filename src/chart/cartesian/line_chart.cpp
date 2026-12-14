@@ -32,9 +32,12 @@ bool LineChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t h
     area_ = make_area(width, height, m, xmin, xmax, ymin, ymax, auto_domain_, include_zero_,
                       y_domain_);
 
+    const Rect inner = area_.inner_rect();
+    const int x_target = std::clamp(static_cast<int>(inner.w / 12.0 + 0.5), 2, 6);
+    const int y_target = std::clamp(static_cast<int>(inner.h / 4.0 + 0.5), 2, 8);
     const std::vector<double> xticks =
-        x_ticks_.empty() ? scale::ticks_for(area_.x_scale()) : x_ticks_;
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
+        x_ticks_.empty() ? scale::ticks_for(area_.x_scale(), x_target) : x_ticks_;
+    const std::vector<double> yticks = scale::ticks_for(area_.y_scale(), y_target);
 
     SceneSink sink(out, opts);
 
@@ -100,7 +103,6 @@ bool LineChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t h
     draw_legend_for(sink, series_, area_, show_legend_);
     if (!title_.empty()) {
         // 与 draw() 同一口径：标题在 Margin.top 那一行，to_scene 不能另算一套。
-        const Rect inner = area_.inner_rect();
         layout::draw_title(sink, title_, Rect{inner.x, 0.0, inner.w, 1.0});
     }
     return true;
