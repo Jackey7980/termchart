@@ -105,7 +105,7 @@ int main() {
 
 想要文件而不是屏幕？把同一帧终端画面转成位图：
 
-```cpp
+```cpp fragment
 #include <fstream>
 #include "termchart/media/image/png_encode.hpp"
 #include "termchart/gui/cells.hpp"            // render_cells_to_bitmap
@@ -130,7 +130,7 @@ tc.save_png([0, 1, 2, 3], [1, 4, 2, 8], "out.png")  # 或者写成文件
 
 ### 用文本画图
 
-```cpp
+```cpp fragment
 #include "termchart/dsl/mermaid.hpp"
 #include "termchart/graph/diagrams/flowchart.hpp"
 
@@ -191,7 +191,7 @@ pip install ./bindings/python
   `cargo build --manifest-path bindings/rust/Cargo.toml`。
 - Java 绑定：[`bindings/java`](bindings/java)，JNI 桥；有 JDK 时 CMake 自动构建。
 
-## 更多示例
+## 你想画什么？
 
 `examples/` 就是一个能跑的示例画廊，每个文件都是独立程序；全部编号索引见
 [`examples/README.md`](examples/README.md)：
@@ -200,7 +200,7 @@ pip install ./bindings/python
 | --- | --- |
 | 画折线 / 柱状 / 散点 | [03](examples/03_line_chart.cpp)、[04](examples/04_bar_chart.cpp)、[59](examples/59_quick_plot.cpp) |
 | 画流程图 / 状态机 / 思维导图 | [14](examples/14_flowchart.cpp)、[15](examples/15_state_machine.cpp)、[16](examples/16_mindmap.cpp) |
-| 画热力图、等高线、分形 | [04](examples/04_heatmap.cpp)、[43](examples/43_contour.cpp)、[07](examples/07_fractal.cpp) |
+| 画热力图、等高线、分形 | [04_heatmap](examples/04_heatmap.cpp)、[43](examples/43_contour.cpp)、[07](examples/07_fractal.cpp) |
 | 在终端里显示图片（sixel / kitty / 半块） | [38](examples/38_image_sixel.cpp) |
 | 导出 SVG / HTML / JSON / LaTeX / PNG / PDF | [34](examples/34_export_svg.cpp)、[35](examples/35_export_html.cpp)、[36](examples/36_export_json.cpp)、[37](examples/37_export_latex.cpp)、[55](examples/55_gui_scene_png.cpp)、[70](examples/70_export_pdf.cpp) |
 | 做交互式仪表盘 | [06](examples/06_dashboard.cpp)、[23](examples/23_multi_chart_dashboard.cpp)、[41](examples/41_reactive_dashboard.cpp) |
