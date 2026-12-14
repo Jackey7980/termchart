@@ -128,7 +128,8 @@ bool is_extended_pictographic(char32_t cp) noexcept {
            value == 0x00A9u || value == 0x00AEu || value == 0x203Cu || value == 0x2049u ||
            (value >= 0x2122u && value <= 0x2139u) || (value >= 0x2194u && value <= 0x21AAu) ||
            (value >= 0x231Au && value <= 0x23FAu) || (value >= 0x24C2u && value <= 0x24C2u) ||
-           (value >= 0x25A0u && value <= 0x25FFu) || (value >= 0x2B00u && value <= 0x2BFFu) ||
+           (value >= 0x25AAu && value <= 0x25ABu) || value == 0x25B6u || value == 0x25C0u ||
+           (value >= 0x25FBu && value <= 0x25FEu) || (value >= 0x2B00u && value <= 0x2BFFu) ||
            (value >= 0xFE0Fu && value <= 0xFE0Fu);
 }
 

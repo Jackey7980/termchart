@@ -31,31 +31,18 @@ SVG whenever you need a file.
   <img src="docs/images/sugiyama_dense.png" width="72%" alt="Layered graph layout: 70 nodes, 98 edges">
 </p>
 
-<p align="center"><sub>Every image above is real output of this library — nothing is a mockup.</sub></p>
+<p align="center"><sub>Every image above — and the one below — is real output of this
+library, rasterized from its own character grid. Regenerate them all with
+<code>python tools/gen_gallery.py --png --build-dir build/ninja</code>; nothing is a mockup.</sub></p>
 
 ### See the pixel grid
 
-Real output of [`examples/59_quick_plot.cpp`](examples/59_quick_plot.cpp) (ANSI
-colors stripped, unmodified glyphs):
+Real output of [`examples/59_quick_plot.cpp`](examples/59_quick_plot.cpp),
+rasterized from its terminal character grid by the same tool:
 
-```text
-                       y = x^2 (quick::plot)
-     60 ┤         ┆         ┆         ┆         ┆
-     50 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄●┄┄┄┄┄
-        │         ┆         ┆         ┆         ┆   ⣠⠞⠓
-     40 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆⢀⡴⠛⠉┄┄┄┄┄┄┄
-        │         ┆         ┆         ┆        ⣀●
-     30 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄⣀⣴⠾⠉┆┄┄┄┄┄┄┄┄┄┄┄
-  y  20 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄⣀⣤●┄┄┄┆┄┄┄┄┄┄┄┄┄┄┄
-        │         ┆         ┆        ⣀●⠛⠉      ┆
-     10 ┤┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄●⣴⠾⠉⠉┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┄┄
-        │         ┆       ⣀⣀●⠶⠾⠛⠉⠉   ┆         ┆
-      0 ┤┄┄┄┄┄┄┄┄┄●⠶⠶⠶●⠛⠉⠉⠉┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┆┄┄┄┄┄┄┄┄┄┄┄
-        │         ┆         ┆         ┆         ┆
-    -10 └─────────┴─────────┴─────────┴─────────┴──────────┴
-        -2        0         2         4         6          8
-                                 x
-```
+<p align="center">
+  <img src="docs/images/term_quick_plot.png" width="60%" alt="quick::plot parabola rasterized on the terminal pixel grid">
+</p>
 
 Each braille cell is a 2×4 sub-pixel grid and each `█` is a 1×2 half-block
 sub-pixel grid. The smooth parabola comes from rasterizing the line into that
@@ -70,11 +57,11 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 | Metric | Value |
 | --- | ---: |
 | Source modules | 31 |
-| Public headers | 801 |
-| Library source files (`include/` + `src/`) | 1,312 |
+| Public headers | 805 |
+| Library source files (`include/` + `src/`) | 1,316 |
 | Example programs | 88 |
-| Test sources | 256 |
-| Test check / assertion call sites | 10,570 |
+| Test sources | 258 |
+| Test check / assertion call sites | 10,656 |
 <!-- stats:end -->
 
 ## Why you'll like it

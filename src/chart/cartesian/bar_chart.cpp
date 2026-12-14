@@ -1,6 +1,7 @@
 // bar_chart.cpp —— 笛卡尔柱状图实现（单系列，垂直柱）
 #include "termchart/chart/cartesian/bar_chart.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "termchart/chart/scene_sink.hpp"
@@ -35,10 +36,13 @@ bool BarChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t he
     const double xmax = static_cast<double>(values_.size());
     // 与 draw() 同一个 make_area：布局只有一份。
     const layout::Margin m{margin_top_, margin_right_, margin_bottom_, margin_left_};
-    area_ = make_area(width, height, m, xmin, xmax, ymin, ymax, true, false, y_domain_);
+    area_ = make_area(width, height, m, xmin, xmax, ymin, ymax, true, true, y_domain_);
 
-    const std::vector<double> xticks = scale::ticks_for(area_.x_scale());
-    const std::vector<double> yticks = scale::ticks_for(area_.y_scale());
+    const Rect inner = area_.inner_rect();
+    const int x_target = std::clamp(static_cast<int>(inner.w / 12.0 + 0.5), 2, 6);
+    const int y_target = std::clamp(static_cast<int>(inner.h / 4.0 + 0.5), 2, 8);
+    const std::vector<double> xticks = scale::ticks_for(area_.x_scale(), x_target);
+    const std::vector<double> yticks = scale::ticks_for(area_.y_scale(), y_target);
 
     SceneSink sink(out, opts);
     layout::draw_grid(sink, area_, xticks, yticks,
@@ -47,7 +51,6 @@ bool BarChart::to_scene(scene::Scene& out, std::uint32_t width, std::uint32_t he
     layout::draw_axis_y(sink, area_, yticks, "value", Style{});
 
     scene::SceneBuilder& builder = sink.builder();
-    const Rect inner = area_.inner_rect();
     const double slot = inner.w / static_cast<double>(values_.size());
     const double bw = slot * 0.7;
 

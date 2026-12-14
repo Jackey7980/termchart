@@ -31,6 +31,13 @@ Domain nice_domain(double data_min, double data_max, bool include_zero) noexcept
     if (include_zero) {
         lo = std::min(lo, 0.0);
         hi = std::max(hi, 0.0);
+        // 数据本来就在零轴一侧时，留白不应越过零轴把基线推到负区间。
+        if (data_min >= 0.0) {
+            lo = 0.0;
+        }
+        if (data_max <= 0.0) {
+            hi = 0.0;
+        }
     }
 
     const double step = nice_step(hi - lo, 5);
