@@ -28753,31 +28753,54 @@ constexpr bool is_ascii_space(char c) noexcept {
 
 namespace termchart::api {
 
+/// \brief "一行出图"的链式配置：尺寸、颜色深度、文本模式、输出收尾。
+///
+/// 所有项都有默认值；未设置的项由库自行决定（std::optional 为空）。
+/// 每个 setter 返回 *this 以便链式调用。
 class ApiOptions {
 public:
     // ── 尺寸 ──────────────────────────────────────────────────────────
+    /// \brief 设置输出宽度（字符列数）。
+    /// \param value 宽度；0 视为非法渲染参数。
     TERMCHART_API ApiOptions& width(std::uint16_t value) noexcept;
+    /// \brief 设置输出高度（字符行数）。
+    /// \param value 高度；0 视为非法渲染参数。
     TERMCHART_API ApiOptions& height(std::uint16_t value) noexcept;
+    /// \brief 读取已设置的宽度；未设置返回 std::nullopt。
     [[nodiscard]] TERMCHART_API std::optional<std::uint16_t> width() const noexcept;
+    /// \brief 读取已设置的高度；未设置返回 std::nullopt。
     [[nodiscard]] TERMCHART_API std::optional<std::uint16_t> height() const noexcept;
 
     // ── 颜色 ──────────────────────────────────────────────────────────
+    /// \brief 设置颜色深度（TrueColor / 256 / 16 / 单色）。
+    /// \param value 目标颜色深度。
     TERMCHART_API ApiOptions& color_depth(ColorDepth value) noexcept;
+    /// \brief 读取已设置的颜色深度；未设置返回 std::nullopt。
     [[nodiscard]] TERMCHART_API std::optional<ColorDepth> color_depth() const noexcept;
 
     // ── 文本模式 ──────────────────────────────────────────────────────
     // unicode == false 时一切绘制退化到 ASCII（制表符 → '+'、块字符 → '#'）。
+    /// \brief 开关 Unicode 绘制字符。
+    /// \param value false 时退化到 ASCII（制表符 → '+'、块字符 → '#'）。
     TERMCHART_API ApiOptions& unicode(bool value) noexcept;
+    /// \brief 等价于 unicode(false) 的便捷写法。
     TERMCHART_API ApiOptions& ascii_only() noexcept;
+    /// \brief 当前是否启用 Unicode 绘制字符（默认为 true）。
     [[nodiscard]] TERMCHART_API bool unicode() const noexcept;
 
     // ── 输出 ──────────────────────────────────────────────────────────
     // newline：是否在输出末尾补一个换行（默认补）。
+    /// \brief 是否在输出末尾补一个换行（默认补）。
+    /// \param value true 补换行，false 不补。
     TERMCHART_API ApiOptions& newline(bool value) noexcept;
+    /// \brief 当前是否在输出末尾补换行（默认为 true）。
     [[nodiscard]] TERMCHART_API bool newline() const noexcept;
 
     // reset：帧尾是否复位 SGR（默认复位，避免污染后续输出）。
+    /// \brief 帧尾是否复位 SGR（默认复位，避免污染后续输出）。
+    /// \param value true 复位，false 保持样式。
     TERMCHART_API ApiOptions& reset_at_end(bool value) noexcept;
+    /// \brief 当前是否在帧尾复位 SGR（默认为 true）。
     [[nodiscard]] TERMCHART_API bool reset_at_end() const noexcept;
 
 private:
@@ -28833,19 +28856,28 @@ TERMCHART_API std::string escape_for_debug(std::string_view bytes);
 
 namespace termchart::api {
 
-// 幂等。首次调用完成初始化；后续调用直接返回。
+/// \brief 进程内一次性初始化核心副作用（幂等，可重复调用）。
+/// \threadsafety{首次调用内部用 std::call_once 串行化，后续调用无锁读。}
 TERMCHART_API void init_core() noexcept;
+/// \brief 核心是否已完成一次性初始化。
 [[nodiscard]] TERMCHART_API bool core_initialized() noexcept;
 
-// 渲染成字节流：**不写 stdout**。headless / golden / 单元测试用这个。
+/// \brief 把文本渲染成字节流，不写 stdout（headless / golden / 单测用）。
+/// \param text UTF-8 文本内容。
+/// \param style 应用到整段文本的样式。
+/// \param opts 尺寸/颜色深度/换行等选项。
 TERMCHART_API Result<std::string> render_line(std::string_view text, const Style& style,
                                               const ApiOptions& opts = {}) noexcept;
 
-// 渲染 + 写出。返回写状态；渲染错误（如宽度非法）直接透传。
+/// \brief 渲染文本并写出到 stdout，返回写状态；渲染错误直接透传。
+/// \param text UTF-8 文本内容。
+/// \param style 应用到整段文本的样式。
+/// \param opts 尺寸/颜色深度/换行等选项。
 TERMCHART_API Status print_line(std::string_view text, const Style& style,
                                 const ApiOptions& opts = {}) noexcept;
 
-// 零配置演示：一行调用即看到彩色输出（examples/32_quick_one_liner.cpp）。
+/// \brief 零配置演示：一行调用即看到彩色输出（examples/32_quick_one_liner.cpp）。
+/// \param opts 尺寸/颜色深度/换行等选项。
 TERMCHART_API Status hello(const ApiOptions& opts = {}) noexcept;
 
 // ── 一行出图（matplotlib 式零配置）────────────────────────────────────────────
@@ -28856,33 +28888,58 @@ TERMCHART_API Status hello(const ApiOptions& opts = {}) noexcept;
 // render_* 返回完整一帧：Renderer 只在行与行之间写 CRLF，这里在末尾再补一个 CRLF，
 // 连续 plot()/bar() 才不会把两张图拼到同一物理行上。
 
+/// \brief 一行出图（plot/scatter/bar）的显示选项，全部有默认值。
 struct PlotOpts {
-    std::uint32_t width = 80;
-    std::uint32_t height = 24;
-    std::string title;
-    ColorDepth depth = ColorDepth::TrueColor;
-    bool show_legend = false;  // 单系列默认不画图例（新手向）
+    std::uint32_t width = 80;                      ///< 画布宽度（字符列数）。
+    std::uint32_t height = 24;                     ///< 画布高度（字符行数）。
+    std::string title;                             ///< 图标题；空表示不画标题。
+    ColorDepth depth = ColorDepth::TrueColor;      ///< 输出颜色深度。
+    bool show_legend = false;  ///< 单系列默认不画图例（新手向）。
 };
 
 // 折线图：(x[i], y[i]) 逐点连线 + 数据点标记。
 // render_* 返回完整一帧（行尾 CRLF、末尾也带 CRLF），连续调用可直接拼接。
+/// \brief 折线图渲染成完整一帧字节流（不写 stdout）。
+/// \param x 横坐标序列。
+/// \param y 纵坐标序列，长度需与 x 一致。
+/// \param opts 画布尺寸、标题、颜色深度、图例选项。
 TERMCHART_API Result<std::string> render_plot(const std::vector<double>& x,
                                               const std::vector<double>& y,
                                               const PlotOpts& opts = {}) noexcept;
+/// \brief 折线图渲染并写出到 stdout。
+/// \param x 横坐标序列。
+/// \param y 纵坐标序列，长度需与 x 一致。
+/// \param opts 画布尺寸、标题、颜色深度、图例选项。
 TERMCHART_API Status plot(const std::vector<double>& x, const std::vector<double>& y,
                           const PlotOpts& opts = {}) noexcept;
 
 // 散点图：不连线，仅标记每个点。
+/// \brief 散点图渲染成完整一帧字节流（不写 stdout）。
+/// \param x 横坐标序列。
+/// \param y 纵坐标序列，长度需与 x 一致。
+/// \param opts 画布尺寸、标题、颜色深度、图例选项。
 TERMCHART_API Result<std::string> render_scatter(const std::vector<double>& x,
                                                  const std::vector<double>& y,
                                                  const PlotOpts& opts = {}) noexcept;
+/// \brief 散点图渲染并写出到 stdout。
+/// \param x 横坐标序列。
+/// \param y 纵坐标序列，长度需与 x 一致。
+/// \param opts 画布尺寸、标题、颜色深度、图例选项。
 TERMCHART_API Status scatter(const std::vector<double>& x, const std::vector<double>& y,
                              const PlotOpts& opts = {}) noexcept;
 
 // 柱状图：values[i] 配 labels[i]（labels 缺省按序号）。
+/// \brief 柱状图渲染成完整一帧字节流（不写 stdout）。
+/// \param values 各柱数值。
+/// \param labels 各柱标签，长度不足时按序号补齐。
+/// \param opts 画布尺寸、标题、颜色深度、图例选项。
 TERMCHART_API Result<std::string> render_bar(const std::vector<double>& values,
                                              const std::vector<std::string>& labels,
                                              const PlotOpts& opts = {}) noexcept;
+/// \brief 柱状图渲染并写出到 stdout。
+/// \param values 各柱数值。
+/// \param labels 各柱标签，长度不足时按序号补齐。
+/// \param opts 画布尺寸、标题、颜色深度、图例选项。
 TERMCHART_API Status bar(const std::vector<double>& values,
                          const std::vector<std::string>& labels,
                          const PlotOpts& opts = {}) noexcept;

@@ -52,8 +52,8 @@ jobs:
           dot -V
           doxygen tools/doxygen_html.conf
           test ! -s build/doxygen/warnings.log
-      - name: 打包 Doxygen XML（机器可读入口）
-        run: tar -czf build/doxygen-xml.tar.gz -C build/doxygen xml
+      - name: 打包 Doxygen XML 与 tagfile（机器可读入口）
+        run: tar -czf build/doxygen-xml.tar.gz -C build/doxygen xml termchart.tag
       - name: 上传 Doxygen XML
         uses: actions/upload-artifact@v4
         with:

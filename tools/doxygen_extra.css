@@ -1,0 +1,80 @@
+/* doxygen_extra.css —— Doxygen 1.18 主题微调（不依赖外部资源）。
+ * HTML_COLORSTYLE=TOGGLE 提供浅色/深色切换，这里只统一字体栈、收紧排版、
+ * 让代码块与长签名在窄屏可横向滚动。 */
+
+:root {
+    --content-maxwidth: 1100px;
+    --termchart-mono: ui-monospace, "Cascadia Mono", Consolas, "JetBrains Mono", Menlo, monospace;
+}
+
+body,
+.contents,
+.textblock,
+div.header,
+div.navpath,
+#nav-tree,
+.memitem,
+div.toc {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+}
+
+div.contents {
+    padding-bottom: 2.5rem;
+}
+
+div.contents p,
+div.contents li {
+    line-height: 1.65;
+}
+
+div.fragment,
+pre.fragment,
+div.line,
+.memproto,
+.memname,
+code,
+.ttc {
+    font-family: var(--termchart-mono);
+    font-size: 0.92em;
+}
+
+div.fragment,
+pre.fragment {
+    border-radius: 6px;
+    padding: 0.65em 0.85em;
+    overflow-x: auto;
+}
+
+table.memberdecls {
+    display: block;
+    overflow-x: auto;
+}
+
+.mdescRight,
+.memdoc {
+    line-height: 1.55;
+}
+
+div.heading,
+h2.groupheader {
+    letter-spacing: 0.01em;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid #2f81f7;
+    outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+    div.contents {
+        margin-left: 8px;
+        margin-right: 8px;
+    }
+
+    #titlearea {
+        padding: 6px 8px;
+    }
+}

@@ -28,7 +28,7 @@ STRIP_FROM_PATH        = include
 STRIP_FROM_INC_PATH    = include
 SHORT_NAMES            = NO
 JAVADOC_AUTOBRIEF      = YES
-QT_AUTOBRIEF           = NO
+QT_AUTOBRIEF           = YES
 MULTILINE_CPP_IS_BRIEF = NO
 MARKDOWN_SUPPORT       = YES
 AUTOLINK_SUPPORT       = YES
@@ -43,6 +43,17 @@ INLINE_SIMPLE_STRUCTS  = NO
 TYPEDEF_HIDES_STRUCT   = NO
 LOOKUP_CACHE_SIZE      = 0
 NUM_PROC_THREADS       = 0
+# 机器可读交叉引用入口（与 XML 一起作为 docs 工作流 artifact 上传）。
+GENERATE_TAGFILE       = build/doxygen/termchart.tag
+
+# ── 自定义别名 ────────────────────────────────────────────────────────────
+# 统一公开头与设计文档里的元信息标注：
+#   \threadsafety{...}  \complexity{...}  \abi{...}  \terminal{...}  \since{...}
+ALIASES += "threadsafety{1}=\b Thread safety: \1"
+ALIASES += "complexity{1}=\b Complexity: \1"
+ALIASES += "abi{1}=\b ABI stability: \1"
+ALIASES += "terminal{1}=\b Terminal support: \1"
+ALIASES += "since{1}=\b Since: \1"
 
 # ── 抽取范围 ──────────────────────────────────────────────────────────────
 EXTRACT_ALL            = YES
@@ -105,6 +116,8 @@ FILTER_SOURCE_FILES    = NO
 USE_MDFILE_AS_MAINPAGE = docs/doxygen_mainpage.md
 
 # ── 源码浏览 ──────────────────────────────────────────────────────────────
+# SOURCE_BROWSER=YES + INLINE_SOURCES=NO：源码只在源码页渲染一份（带行号），
+# 不在每个类/成员文档里重复内联整段源码；两者同 YES 会让 class*.html 体积翻倍。
 SOURCE_BROWSER         = YES
 INLINE_SOURCES         = NO
 STRIP_CODE_COMMENTS    = YES
@@ -142,6 +155,8 @@ FORMULA_FONTSIZE       = 10
 SEARCHENGINE           = YES
 SERVER_BASED_SEARCH    = NO
 EXTERNAL_SEARCH        = NO
+HTML_COLORSTYLE        = TOGGLE
+HTML_EXTRA_STYLESHEET  = tools/doxygen_extra.css
 
 # ── LaTeX / XML / 其他产物 ────────────────────────────────────────────────
 # LaTeX：本地默认生成（比赛可能交 PDF）；CI/发布由 docs 工作流单独 job 生成并编 PDF，
@@ -175,7 +190,11 @@ WARNINGS               = YES
 WARN_IF_UNDOCUMENTED   = NO
 WARN_IF_DOC_ERROR      = YES
 WARN_NO_PARAMDOC       = NO
-WARN_AS_ERROR          = NO
+# WARN_AS_ERROR=YES 与 WARN_IF_UNDOCUMENTED=NO 是耦合锁：公开头使用 `//` 而非
+# Doxygen 的 `///`，若同时打开 WARN_IF_UNDOCUMENTED，会产生数千条“未文档”告警
+# 并让文档构建必败。tools/check_doc_coverage.py 断言两者不能同时打开；
+# 文档覆盖率由该脚本的宽松棘轮门禁负责（见 tools/doc_coverage_baseline.json）。
+WARN_AS_ERROR          = YES
 WARN_FORMAT            = "$file:$line: $text"
 WARN_LOGFILE           = build/doxygen/warnings.log
 
