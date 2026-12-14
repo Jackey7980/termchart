@@ -32,8 +32,8 @@ jobs:
         with:
           version: latest
           actions-cache-folder: emsdk-cache
-      - name: 构建依赖（preset 用 ccache 作为 EM_COMPILER_WRAPPER）
-        run: sudo apt-get update && sudo apt-get install -y ccache ninja-build
+      - name: 构建依赖（preset 用 ccache 作为 EM_COMPILER_WRAPPER；graphviz 供 HAVE_DOT 用）
+        run: sudo apt-get update && sudo apt-get install -y ccache ninja-build graphviz
       - name: 构建 emscripten 静态库（示例编辑器 SDK）
         run: |
           cmake --preset wasm
@@ -45,12 +45,20 @@ jobs:
             https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0.linux.bin.tar.gz
           tar -xzf /tmp/doxygen.tar.gz -C /tmp
           echo "/tmp/doxygen-1.18.0/bin" >> "$GITHUB_PATH"
-      - name: 生成头文件 API 参考（零告警门禁）
+      - name: 生成头文件 API 参考（HTML + XML，零告警门禁）
         run: |
           mkdir -p build/doxygen
           doxygen --version
-          doxygen Doxyfile
+          dot -V
+          doxygen tools/doxygen_html.conf
           test ! -s build/doxygen/warnings.log
+      - name: 打包 Doxygen XML（机器可读入口）
+        run: tar -czf build/doxygen-xml.tar.gz -C build/doxygen xml
+      - name: 上传 Doxygen XML
+        uses: actions/upload-artifact@v4
+        with:
+          name: doxygen-xml
+          path: build/doxygen-xml.tar.gz
       - name: 重生成模块图与 API 文档
         run: |
           python tools/gen_module_graph.py
@@ -61,6 +69,37 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+  # LaTeX 单独 job：GENERATE_LATEX 在本地默认开启，CI 不让它拖慢 HTML 发布，单独出 PDF 供比赛/投稿。
+  latex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 Doxygen 与 LaTeX 工具链
+        run: |
+          curl -fsSL -o /tmp/doxygen.tar.gz \
+            https://github.com/doxygen/doxygen/releases/download/Release_1_18_0/doxygen-1.18.0.linux.bin.tar.gz
+          tar -xzf /tmp/doxygen.tar.gz -C /tmp
+          echo "/tmp/doxygen-1.18.0/bin" >> "$GITHUB_PATH"
+          sudo apt-get update
+          sudo apt-get install -y graphviz texlive-xetex texlive-latex-base texlive-latex-recommended \
+            texlive-fonts-recommended texlive-latex-extra texlive-lang-chinese latexmk
+      - name: 生成 LaTeX 源（零告警门禁）
+        run: |
+          mkdir -p build/doxygen-latex
+          doxygen --version
+          doxygen tools/doxygen_latex.conf
+          test ! -s build/doxygen-latex/warnings.log
+      - name: 编译 PDF
+        run: |
+          cd build/doxygen-latex/latex
+          latexmk -xelatex -pdf -interaction=nonstopmode -halt-on-error refman.tex
+          cp refman.pdf ../termchart-api.pdf
+      - name: 上传 PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: termchart-api-pdf
+          path: build/doxygen-latex/termchart-api.pdf
 
   deploy:
     needs: build
