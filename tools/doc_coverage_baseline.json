@@ -21,9 +21,9 @@
   },
   "termchart/api/opts.hpp": {
    "total": 14,
-   "documented": 5,
-   "undocumented": 9,
-   "strict": 0
+   "documented": 14,
+   "undocumented": 0,
+   "strict": 14
   },
   "termchart/api/print.hpp": {
    "total": 6,
@@ -39,9 +39,9 @@
   },
   "termchart/api/quick.hpp": {
    "total": 12,
-   "documented": 7,
-   "undocumented": 5,
-   "strict": 0
+   "documented": 12,
+   "undocumented": 0,
+   "strict": 12
   },
   "termchart/app/animation.hpp": {
    "total": 14,
