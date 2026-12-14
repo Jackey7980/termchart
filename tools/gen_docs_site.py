@@ -2,10 +2,10 @@
 """Render docs/**/*.md into a static GitHub Pages site (stdlib only).
 
 Usage:
-    python tools/gen_docs_site.py            # write site/
-    python tools/gen_docs_site.py --check    # write site/ and fail on broken internal links
+    python tools/gen_docs_site.py            # write build/site/
+    python tools/gen_docs_site.py --check    # write build/site/ and fail on broken internal links
 
-The generated site is deliberately kept out of git (site/ is gitignored);
+The generated site is deliberately kept out of git (build/ is gitignored);
 .github/workflows/docs.yml regenerates it before uploading the Pages artifact.
 
 除文档页外还产出「示例编辑器」(`editor.html` + `playground/`)：浏览器内用 Emception
@@ -32,7 +32,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SRC = ROOT / "docs"
-DEFAULT_OUT = ROOT / "site"
+DEFAULT_OUT = ROOT / "build" / "site"
 ASSET_DIR = Path(__file__).resolve().parent / "docs_site_assets"
 TOOLS_DIR = Path(__file__).resolve().parent
 COI_WORKER = TOOLS_DIR / "coi_service_worker.js"
@@ -816,7 +816,7 @@ def main() -> int:
     parser.add_argument("--require-sdk", action="store_true",
                         help="静态库缺失时直接失败（CI/发布用）")
     parser.add_argument("--doxygen", type=Path, default=None,
-                        help="Doxygen 的 HTML 输出目录；提供时复制到 site/api 并在顶栏加入口")
+                        help="Doxygen 的 HTML 输出目录；提供时复制到站点输出目录的 api/ 并在顶栏加入口")
     args = parser.parse_args()
     broken = build(args.src, args.out, args.wasm_lib, args.require_sdk, args.doxygen)
     print(f"generated {args.out} ({len(list(args.out.rglob('*.html')))} html pages)")

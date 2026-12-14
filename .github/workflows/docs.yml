@@ -68,7 +68,7 @@ jobs:
       - name: 上传 Pages 产物
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: build/site
 
   # LaTeX 单独 job：GENERATE_LATEX 在本地默认开启，CI 不让它拖慢 HTML 发布，单独出 PDF 供比赛/投稿。
   latex:
