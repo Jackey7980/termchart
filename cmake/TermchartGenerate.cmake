@@ -38,8 +38,9 @@ _termchart_add_py_target(generate_api_docs gen_api_docs.py)
 _termchart_add_py_target(generate_stats gen_stats.py)
 # 阶段 7：单头产物（拓扑排序 + 去重 + 自包含），纯头拼接，--check 可进护栏。
 _termchart_add_py_target(generate_single_header gen_single_header.py)
-# gallery 依赖"已构建的示例二进制"：--build-dir 用当前构建目录，
-# 因此该目标只在示例构建之后才有完整产出（CI 在构建后单独跑）。
+# gallery 生成依赖"已构建的示例二进制"：--build-dir 用当前构建目录；
+# 但 --check 是纯静态校验（不跑示例、不加载共享库），已纳入 check_generated；
+# 构建后校验（--verify-build）由 CI 的 gallery-verify job 显式构建目标后运行。
 _termchart_add_py_target(generate_gallery gen_gallery.py --build-dir "${CMAKE_BINARY_DIR}")
 
 add_custom_target(generate_all
@@ -136,8 +137,9 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_single_header.py" --check
         # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check
-        # api_docs 纯头扫描，任何时刻可校验；gallery 依赖已构建示例，不进 check
-        # （在 CI 的"构建后"阶段单独跑 generate_gallery，见 .github/workflows/ci.yml）。
+        # gallery --check 为纯静态校验（索引/快照/PNG 元数据），不依赖构建产物；
+        # 需要示例二进制与共享库的 --verify-build 在 CI 构建后 job（gallery-verify）跑。
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_gallery.py" --check
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         COMMENT "生成物与生成器一致（无 diff）"
         VERBATIM)

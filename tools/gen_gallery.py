@@ -18,20 +18,30 @@ PNG 产物（--png 模式）走**库代码**：先运行示例拿到带 ANSI 颜
 画布输出，作为"外观指纹"仍然稳定：示例本体不按 tty 探测改变构图，只按
 stdout 是否为 tty 调整颜色降级，剥 ANSI 后不影响文本内容。
 
---check 模式不写文件，只比对现有产物与重新生成的结果，不一致即非零退出
-（与 tools/_genutil.py 的仓库夹具约定一致）。
+两种校验语义严格分开：
+  * --check：纯静态、只依赖源码与 Python 标准库（不跑示例、不加载共享库）。
+    校验 docs/gallery.md 索引与示例清单/职责注释一致、每个示例都有非空文本快照、
+    以及 docs/images/*.png 的稳定元数据（位深/含 alpha/宽高比/文件大小区间，
+    字符栅格图还要求宽高是 GALLERY_CELL_W_PX×GALLERY_CELL_H_PX 的整数倍）。
+    刻意不比对像素 hash：FreeType 版本/抗锯齿/hinting 跨平台会漂移；
+    视觉回归由人在 PR 里看图。
+  * --verify-build：构建后校验，需要示例二进制与 termchart_capi 共享库。
+    重新生成图/快照并与仓库内产物比对稳定元数据/文本（不比对像素字节）。
+    单独放在 CI 的构建后 job（gallery-verify）里，显式列出 cmake --build 目标。
 """
 from __future__ import annotations
 
 import os
 import re
+import struct
 import subprocess
 import sys
 import tempfile
 import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 
-from _genutil import ROOT, emit, wants_check
+from _genutil import ROOT, emit
 
 EXAMPLES_CMAKE = ROOT / "examples" / "CMakeLists.txt"
 GALLERY_DIR = ROOT / "docs" / "gallery"
@@ -58,6 +68,80 @@ PNG_SPECS: list[tuple[str, str, int | None]] = [
 # 这些示例自带库内位图出口（TERMCHART_PNG 环境变量 → gui::render_cells_to_bitmap
 # → encode_png）。走它们才能保留示例构造时的完整样式（非 tty 下终端 ANSI 会降级）。
 NATIVE_PNG = {"06_dashboard", "43_contour", "05_showcase", "19_metro_map"}
+
+# 画廊配图统一的终端格像素尺寸：四个示例的 TERMCHART_PNG 出口都固定传
+# CellBitmapOptions{cell_w=6.0, cell_h=10.0}，六张图共用这一格度量才不会风格漂移。
+GALLERY_CELL_W_PX = 6
+GALLERY_CELL_H_PX = 10
+
+# 库内 gui::CellBitmapOptions 的默认格是 9×16；CAPI Canvas.render("png") 目前
+# 不暴露格尺寸，59 这类字符栅格化的图先按默认 9×16 渲染，再保持列数/行数不变
+# 换算到 GALLERY_CELL_*。若库默认格改变，下面的整除断言会先报错而不是悄悄错图。
+CANVAS_DEFAULT_CELL_W_PX = 9
+CANVAS_DEFAULT_CELL_H_PX = 16
+
+# 自动化只断言跨平台稳定的元数据，不比对像素 hash（FreeType 版本/抗锯齿/hinting
+# 都会让 hash 漂移）；视觉回归由人在 PR 里查看图片 diff。
+GALLERY_ASPECT_RATIO_RANGE = (1.8, 2.4)
+GALLERY_FILE_BYTES_RANGE = (150_000, 6_000_000)
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PNG_COLOR_TYPE_RGBA = 6
+
+
+@dataclass(frozen=True)
+class PngMeta:
+    width: int
+    height: int
+    bit_depth: int
+    color_type: int
+    interlace: int
+    byte_size: int
+
+    @property
+    def aspect_ratio(self) -> float:
+        return self.width / self.height
+
+    @property
+    def has_alpha(self) -> bool:
+        return self.color_type in (4, PNG_COLOR_TYPE_RGBA)
+
+
+def parse_png_meta(data: bytes, label: str) -> PngMeta:
+    if len(data) < 33 or data[:8] != PNG_SIGNATURE:
+        raise SystemExit(f"[PNG 非法] {label}：签名缺失或文件过短")
+    if data[8:12] != b"\x00\x00\x00\x0d" or data[12:16] != b"IHDR":
+        raise SystemExit(f"[PNG 非法] {label}：首个 chunk 不是标准 IHDR")
+    width, height, bit_depth, color_type, _comp, _filt, interlace = struct.unpack(
+        ">IIBBBBB", data[16:29]
+    )
+    return PngMeta(width, height, bit_depth, color_type, interlace, len(data))
+
+
+# 除 60_dense_sugiyama（Scene → SceneRenderer 直出）外，五张图都是终端格栅格化。
+CELL_GRID_PNGS = {out for name, out, _ in PNG_SPECS if name != "60_dense_sugiyama"}
+
+
+def check_png_metadata(meta: PngMeta, label: str, *, cell_grid: bool) -> list[str]:
+    errors: list[str] = []
+    if meta.width <= 0 or meta.height <= 0:
+        errors.append(f"{label}: 宽高非法 {meta.width}×{meta.height}")
+    if meta.bit_depth != 8:
+        errors.append(f"{label}: 位深 {meta.bit_depth} != 8")
+    if not meta.has_alpha:
+        errors.append(f"{label}: 色彩类型 {meta.color_type} 不含 alpha")
+    lo, hi = GALLERY_ASPECT_RATIO_RANGE
+    if not (lo <= meta.aspect_ratio <= hi):
+        errors.append(f"{label}: 宽高比 {meta.aspect_ratio:.3f} 超出区间 [{lo}, {hi}]")
+    lo, hi = GALLERY_FILE_BYTES_RANGE
+    if not (lo <= meta.byte_size <= hi):
+        errors.append(f"{label}: 文件大小 {meta.byte_size}B 超出区间 [{lo}, {hi}]")
+    if cell_grid and (meta.width % GALLERY_CELL_W_PX or meta.height % GALLERY_CELL_H_PX):
+        errors.append(
+            f"{label}: {meta.width}×{meta.height} 不是画廊格 "
+            f"{GALLERY_CELL_W_PX}×{GALLERY_CELL_H_PX} 的整数倍"
+        )
+    return errors
 
 
 def strip_ansi(text: str) -> str:
@@ -274,28 +358,17 @@ def chars_to_png(raw: object, canvas_cls: object, text: str, rows: int | None) -
     return canvas.render("png")
 
 
-def emit_bytes(path: Path, content: bytes, check: bool) -> bool:
-    """PNG 是二进制，不能走 _genutil.emit 的文本比较。"""
+def emit_png(path: Path, content: bytes) -> None:
     rel = path.relative_to(ROOT).as_posix()
-    if check:
-        if not path.exists():
-            print(f"[缺少生成物] {rel}", file=sys.stderr)
-            return True
-        if path.read_bytes() != content:
-            print(f"[生成物过期] {rel}", file=sys.stderr)
-            return True
-        print(f"一致：{rel}")
-        return False
     if path.exists() and path.read_bytes() == content:
         print(f"无变化：{rel}")
-        return False
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
     print(f"已生成：{rel}")
-    return True
 
 
-def generate_pngs(build_dir: Path, check: bool) -> int:
+def load_capi() -> tuple[object, object]:
     sys.path.insert(0, str(ROOT / "bindings" / "python"))
     try:
         import termchart_capi as tc
@@ -303,42 +376,125 @@ def generate_pngs(build_dir: Path, check: bool) -> int:
     except ImportError as exc:
         raise SystemExit(
             f"[缺少库绑定] {exc} —— 字符转图片全程走库代码，需要 Python ctypes 绑定与共享库"
+            "（--verify-build 需先构建示例与 termchart_capi；--check 是纯静态模式）"
         ) from exc
+    return tc, raw
 
-    changed = False
+
+def render_gallery_png(binary: Path, name: str, out_name: str, rows: int | None,
+                       tc_mod: object, raw: object) -> bytes:
+    if name in NATIVE_PNG:
+        # 示例自带库内出口：样式不降级。
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / out_name
+            run_example(binary, env_extra={"TERMCHART_PNG": str(path)})
+            return path.read_bytes() if path.exists() else b""
+    if name == "60_dense_sugiyama":
+        # 分层图走 Scene → gui::SceneRenderer → encode_png（同一条库内管线）。
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / out_name
+            run_example(binary, args=["--png", str(path)])
+            return path.read_bytes() if path.exists() else b""
+    # 没有内置出口的示例：ANSI 字符画面经库 Canvas 按默认格 9×16 栅格化，
+    # 再保持列数/行数不变换算到画廊格 6×10。
+    text = run_example(binary).decode("utf-8", errors="replace")
+    png = chars_to_png(raw, tc_mod.Canvas, text, rows)
+    bitmap = tc_mod.decode_image(png)
+    if (bitmap.width % CANVAS_DEFAULT_CELL_W_PX
+            or bitmap.height % CANVAS_DEFAULT_CELL_H_PX):
+        raise SystemExit(
+            f"[格度量失配] {name}: Canvas 默认位图 {bitmap.width}×{bitmap.height} "
+            f"不是 {CANVAS_DEFAULT_CELL_W_PX}×{CANVAS_DEFAULT_CELL_H_PX} 的整数倍，"
+            "库默认格尺寸已变，请同步 CANVAS_DEFAULT_CELL_* 常量"
+        )
+    width = bitmap.width // CANVAS_DEFAULT_CELL_W_PX * GALLERY_CELL_W_PX
+    height = bitmap.height // CANVAS_DEFAULT_CELL_H_PX * GALLERY_CELL_H_PX
+    return bitmap.scaled_to(width, height).encode("png")
+
+
+def generate_pngs(build_dir: Path, verify_build: bool) -> int:
+    tc_mod, raw = load_capi()
+    errors: list[str] = []
     for name, out_name, rows in PNG_SPECS:
         binary = find_binary(build_dir, name)
-        if name in NATIVE_PNG:
-            # 示例自带库内出口：样式不降级，与原 README 配图逐字节同构。
-            with tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp) / out_name
-                run_example(binary, env_extra={"TERMCHART_PNG": str(path)})
-                png = path.read_bytes() if path.exists() else b""
-        elif name == "60_dense_sugiyama":
-            # 分层图走 Scene → gui::SceneRenderer → encode_png（同一条库内管线）。
-            with tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp) / out_name
-                run_example(binary, args=["--png", str(path)])
-                png = path.read_bytes() if path.exists() else b""
-        else:
-            # 没有内置出口的示例：把 ANSI 字符画面经库 Canvas 转成位图，
-            # 再用库自身位图缩放把 9×16 格收敛到 README 惯用的 6×10 格。
-            text = run_example(binary).decode("utf-8", errors="replace")
-            png = chars_to_png(raw, tc.Canvas, text, rows)
-            bitmap = tc.decode_image(png)
-            width = bitmap.width * 6 // 9
-            height = bitmap.height * 10 // 16
-            png = bitmap.scaled_to(width, height).encode("png")
+        png = render_gallery_png(binary, name, out_name, rows, tc_mod, raw)
         if not png:
             raise SystemExit(f"[PNG 为空] {name} 没有产出任何位图字节")
-        changed |= emit_bytes(IMAGES_DIR / out_name, png, check)
+        meta = parse_png_meta(png, out_name)
+        cell_grid = out_name in CELL_GRID_PNGS
+        meta_errors = check_png_metadata(meta, out_name, cell_grid=cell_grid)
+        if not verify_build:
+            if meta_errors:
+                raise SystemExit("\n".join(f"[元数据非法] {e}" for e in meta_errors))
+            emit_png(IMAGES_DIR / out_name, png)
+            continue
+        path = IMAGES_DIR / out_name
+        if not path.exists():
+            errors.append(f"缺少仓库内配图：{path.relative_to(ROOT)}")
+            continue
+        committed = parse_png_meta(path.read_bytes(), out_name)
+        errors.extend(meta_errors)
+        errors.extend(check_png_metadata(committed, f"{out_name}(仓库内)", cell_grid=cell_grid))
+        for field in ("width", "height", "bit_depth", "color_type", "interlace"):
+            regen, stored = getattr(meta, field), getattr(committed, field)
+            if regen != stored:
+                errors.append(
+                    f"{out_name}: 重建后 {field}={regen} ≠ 仓库内 {stored}（图结构已变；"
+                    "请在本地重跑生成，由人查看图片 diff 后再提交）"
+                )
+        if not meta_errors:
+            print(f"metadata 一致：docs/images/{out_name} "
+                  f"({meta.width}×{meta.height}, {meta.byte_size}B, RGBA/8bit)")
+    if errors:
+        print("\n".join(f"[构建后校验失败] {e}" for e in errors), file=sys.stderr)
+        return 1
+    if verify_build:
+        print(f"配图构建后校验通过：{len(PNG_SPECS)} 张配图元数据与仓库内一致（不比对像素 hash）")
+    return 0
 
-    return 1 if changed and check else 0
+
+def check_static() -> int:
+    """纯静态校验：只读源码 / 文本快照 / PNG 头，不跑示例、不加载共享库。"""
+    errors: list[str] = []
+    names = example_list()
+    entries = [(name, description_of(name)) for name in names]
+    index_path = ROOT / "docs" / "gallery.md"
+    if not index_path.exists():
+        errors.append("缺少 docs/gallery.md")
+    elif index_path.read_text(encoding="utf-8") != gallery_index(entries):
+        errors.append("docs/gallery.md 与示例清单/职责注释不一致（重跑 tools/gen_gallery.py）")
+    for name in names:
+        snap = GALLERY_DIR / f"{name}.txt"
+        if not snap.exists() or snap.stat().st_size == 0:
+            errors.append(f"缺少或为空的文本快照：{snap.relative_to(ROOT)}")
+    for _, out_name, _ in PNG_SPECS:
+        path = IMAGES_DIR / out_name
+        if not path.exists():
+            errors.append(f"缺少配图：{path.relative_to(ROOT)}")
+            continue
+        try:
+            meta = parse_png_meta(path.read_bytes(), out_name)
+        except SystemExit as exc:
+            errors.append(str(exc))
+            continue
+        errors.extend(check_png_metadata(meta, out_name, cell_grid=out_name in CELL_GRID_PNGS))
+    if errors:
+        print("\n".join(f"[静态校验失败] {e}" for e in errors), file=sys.stderr)
+        return 1
+    print(f"配图与画廊静态校验通过：{len(names)} 个文本快照、{len(PNG_SPECS)} 张配图元数据合法")
+    return 0
 
 
 def main(argv: list[str]) -> int:
-    check = wants_check(argv)
+    check = "--check" in argv
+    verify_build = "--verify-build" in argv
     png_mode = "--png" in argv
+    if check and verify_build:
+        raise SystemExit("--check（纯静态）与 --verify-build（构建后）互斥，请分开调用")
+    if check and png_mode:
+        raise SystemExit("--check 纯静态校验不接受 --png；构建后配图校验请用 --png --verify-build")
+    if check:
+        return check_static()
     build_dir = ROOT / "build" / "debug-windows"
     if "--build-dir" in argv:
         i = argv.index("--build-dir")
@@ -347,17 +503,23 @@ def main(argv: list[str]) -> int:
             build_dir = ROOT / build_dir
 
     if png_mode:
-        return generate_pngs(build_dir, check)
+        return generate_pngs(build_dir, verify_build)
 
     changed = False
     entries: list[tuple[str, str]] = []
     for name in example_list():
         out = run_example_text(find_binary(build_dir, name))
-        changed |= emit(GALLERY_DIR / f"{name}.txt", out, check)
+        changed |= emit(GALLERY_DIR / f"{name}.txt", out, verify_build)
         entries.append((name, description_of(name)))
 
-    changed |= emit(ROOT / "docs" / "gallery.md", gallery_index(entries), check)
-    return 1 if changed and check else 0
+    changed |= emit(ROOT / "docs" / "gallery.md", gallery_index(entries), verify_build)
+    if verify_build:
+        if changed:
+            print("[构建后校验失败] 示例快照/画廊索引与当前构建输出不一致", file=sys.stderr)
+            return 1
+        print("示例快照与画廊索引构建后校验一致")
+        return 0
+    return 0
 
 
 if __name__ == "__main__":

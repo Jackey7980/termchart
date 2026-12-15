@@ -53,7 +53,20 @@ PATTERNS = [
 ]
 
 
-def iter_sources() -> list[Path]:
+def iter_sources(selected: list[str] | None = None) -> list[Path]:
+    if selected is not None:
+        roots = [(REPO / root).resolve() for root in SCAN_ROOTS]
+        picked: set[Path] = set()
+        for raw in selected:
+            path = Path(raw)
+            if not path.is_absolute():
+                path = REPO / path
+            path = path.resolve()
+            if path.suffix not in {".hpp", ".cpp"} or not path.is_file():
+                continue
+            if any(root == path or root in path.parents for root in roots):
+                picked.add(path)
+        return sorted(picked)
     files: list[Path] = []
     for root in SCAN_ROOTS:
         base = REPO / root
@@ -81,9 +94,9 @@ def scan_file(path: Path) -> list[tuple[int, str, str]]:
     return hits
 
 
-def collect() -> dict[str, list[tuple[int, str, str]]]:
+def collect(selected: list[str] | None = None) -> dict[str, list[tuple[int, str, str]]]:
     result: dict[str, list[tuple[int, str, str]]] = {}
-    for path in iter_sources():
+    for path in iter_sources(selected):
         hits = scan_file(path)
         if hits:
             result[path.relative_to(REPO).as_posix()] = hits
@@ -124,9 +137,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="单位字面量棘轮门禁")
     parser.add_argument("--update", action="store_true", help="重写基线（清理后使用）")
     parser.add_argument("--list", action="store_true", help="列出每处命中")
+    parser.add_argument("--files", nargs="*", default=None,
+                        help="只校验这些文件（相对仓库根；为空则全量）")
     args = parser.parse_args()
+    if args.update and args.files is not None:
+        parser.error("--update 不能与 --files 同时使用（基线是全量快照）")
 
-    found = collect()
+    found = collect(args.files)
     current = {name: len(hits) for name, hits in found.items()}
     baseline = read_baseline()
 
@@ -156,7 +173,12 @@ def main() -> int:
         print("跨族换算走 layout::Metrics；确实要保留的请先说明理由再更新基线。")
         return 1
 
-    stale = [name for name in baseline if baseline[name] > current.get(name, 0)]
+    if args.files is not None:
+        scanned = {path.relative_to(REPO).as_posix() for path in iter_sources(args.files)}
+        candidates = [name for name in scanned if name in baseline]
+    else:
+        candidates = list(baseline)
+    stale = [name for name in candidates if baseline[name] > current.get(name, 0)]
     if stale:
         print("提示：以下文件已清理，可跑 --update 下调基线：")
         for name in sorted(stale):
