@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "src/font/parse/sfnt_reader.hpp"
+#include "src/font/parse/woff_font.hpp"
 
 namespace termchart::font::parse::detail {
 namespace {
@@ -41,6 +42,43 @@ private:
     mutable TtfFont font_;
 };
 
+class AliasBackend final : public FontBackend {
+public:
+    AliasBackend(FontBackendPtr inner, std::string name) noexcept
+        : inner_(std::move(inner)), name_(std::move(name)) {}
+
+    [[nodiscard]] bool valid() const noexcept override { return inner_ && inner_->valid(); }
+    [[nodiscard]] std::uint64_t identity() const noexcept override {
+        return inner_ ? inner_->identity() : 0;
+    }
+    [[nodiscard]] double units_per_em() const noexcept override {
+        return inner_ ? inner_->units_per_em() : 0.0;
+    }
+    [[nodiscard]] std::uint16_t glyph_count() const noexcept override {
+        return inner_ ? inner_->glyph_count() : 0;
+    }
+    [[nodiscard]] std::uint16_t glyph_index(char32_t cp) const noexcept override {
+        return inner_ ? inner_->glyph_index(cp) : 0;
+    }
+    [[nodiscard]] std::uint16_t advance_units(std::uint16_t g) const noexcept override {
+        return inner_ ? inner_->advance_units(g) : 0;
+    }
+    [[nodiscard]] TtfMetrics metrics(double px) const noexcept override {
+        return inner_ ? inner_->metrics(px) : TtfMetrics{};
+    }
+    [[nodiscard]] Result<TtfGlyph> glyph(char32_t cp, double px) const noexcept override {
+        return inner_ ? inner_->glyph(cp, px) : Result<TtfGlyph>(TtfGlyph{});
+    }
+    [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t cp, double px) const noexcept override {
+        return inner_ ? inner_->glyph_outline(cp, px) : Result<GlyphOutline>(GlyphOutline{});
+    }
+    [[nodiscard]] std::string format_name() const noexcept override { return name_; }
+
+private:
+    FontBackendPtr inner_;
+    std::string name_;
+};
+
 }  // namespace
 
 Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
@@ -51,6 +89,21 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
     const std::uint32_t magic = be32(data);
     const bool collection = magic == 0x74746366u /* ttcf */;
     const bool true_type = magic == 0x00010000u || magic == 0x74727565u /* true */;
+    if (magic == 0x774F4646u /* wOFF */) {
+        auto sfnt = unwoff(data, size);
+        if (!sfnt) {
+            return Unexpected<ErrorCode>(sfnt.error());
+        }
+        auto inner = load_font(sfnt->data(), sfnt->size(), options);
+        if (!inner) {
+            return inner;
+        }
+        FontLoadResult out;
+        out.backend = std::make_shared<AliasBackend>(inner->backend, "woff");
+        out.ttf = inner->ttf;
+        out.has_ttf = inner->has_ttf;
+        return out;
+    }
     if (collection || true_type) {
         auto font = TtfFont::load(data, size, options.face_index);
         if (!font) {
