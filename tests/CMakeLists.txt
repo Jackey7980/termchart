@@ -106,6 +106,7 @@ add_executable(termchart_tests
     unit/scale/test_scale_discrete.cpp
 
     # ── font / text_shaping ──
+    unit/font/test_font_backend_p0.cpp
     unit/font/test_font_face.cpp
     unit/font/test_font_set.cpp
     unit/font/test_ttf_font.cpp
