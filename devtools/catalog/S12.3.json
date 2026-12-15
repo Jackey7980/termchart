@@ -1,0 +1,33 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 27,
+ "names": [
+  "document",
+  "document_store",
+  "persist",
+  "layout_state",
+  "recents",
+  "autosave",
+  "migration",
+  "workspace",
+  "document_type",
+  "document_view",
+  "split_view",
+  "dirty_tracker",
+  "save_pipeline",
+  "format_detect",
+  "encoding_detect",
+  "newline_detect",
+  "file_watch",
+  "external_change",
+  "conflict_resolve",
+  "snapshot_history",
+  "export_pipeline",
+  "import_pipeline",
+  "reopen_closed",
+  "close_guard",
+  "backend_file",
+  "backend_remote",
+  "backend_embedded"
+ ]
+}

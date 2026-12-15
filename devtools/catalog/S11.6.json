@@ -1,0 +1,28 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 22,
+ "names": [
+  "token",
+  "token_resolver",
+  "token_inheritance",
+  "theme",
+  "theme_compose",
+  "theme_variant",
+  "palette_bridge",
+  "color_scheme_derive",
+  "contrast_audit",
+  "density",
+  "density_map",
+  "spacing_scale",
+  "typography_scale",
+  "motion_curve",
+  "elevation",
+  "radius_scale",
+  "icon_set",
+  "theme_loader",
+  "theme_snapshot",
+  "theme_dark",
+  "theme_light",
+  "theme_mono"
+ ]
+}

@@ -1,0 +1,12 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 6,
+ "names": [
+  "sandbox_policy",
+  "permission_prompt",
+  "audit_log",
+  "path_guard",
+  "secret_redaction",
+  "trust_store"
+ ]
+}
