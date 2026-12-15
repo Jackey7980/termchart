@@ -3,6 +3,7 @@
 # 每个示例都是"阶段出口条件"的可执行形式：ROADMAP 里写"example 01 跑通"，
 # 跑的就是这里。示例只链接库，不加任何特殊编译开关。
 
+set(_termchart_example_targets "")
 foreach(example
         01_hello_color
         02_sine_wave
@@ -92,7 +93,12 @@ foreach(example
     termchart_set_warnings(${example})
     set_target_properties(${example} PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/examples")
+    list(APPEND _termchart_example_targets ${example})
 endforeach()
+
+# 显式聚合目标：构建全部画廊示例（CI 的 gallery-verify 用 --target termchart_examples，
+# 避免为了校验快照把测试/基准一并全量构建）。
+add_custom_target(termchart_examples DEPENDS ${_termchart_example_targets})
 
 # 57 演示平行栈 termchart_gui：链接 termchart_gui（其再链接 termchart），
 # 走 HeadlessBackend + Mount 整帧绘制 → 快照 → encode_png 导出。

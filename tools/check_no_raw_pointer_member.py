@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -37,18 +38,41 @@ def scan(path: Path) -> list[tuple[int, str]]:
     return hits
 
 
+def select_paths(files: list[str] | None) -> list[Path]:
+    if files is None:
+        paths: list[Path] = []
+        for base in TARGETS:
+            if not base.exists():
+                continue
+            paths.extend(p for p in sorted(base.rglob("*"))
+                         if p.suffix in {".hpp", ".cpp"})
+        return paths
+    roots = [base.resolve() for base in TARGETS]
+    picked: set[Path] = set()
+    for raw in files:
+        path = Path(raw)
+        if not path.is_absolute():
+            path = ROOT / path
+        path = path.resolve()
+        if path.suffix not in {".hpp", ".cpp"} or not path.is_file():
+            continue
+        if any(root == path or root in path.parents for root in roots):
+            picked.add(path)
+    return sorted(picked)
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description="组件内裸指针成员门禁")
+    parser.add_argument("--files", nargs="*", default=None,
+                        help="只校验这些文件（相对仓库根；为空则全量）")
+    args = parser.parse_args()
+
     problems: list[str] = []
     scanned = 0
-    for base in TARGETS:
-        if not base.exists():
-            continue
-        for path in sorted(base.rglob("*")):
-            if path.suffix not in {".hpp", ".cpp"}:
-                continue
-            scanned += 1
-            for lineno, text in scan(path):
-                problems.append(f"{path.relative_to(ROOT).as_posix()}:{lineno}: {text}")
+    for path in select_paths(args.files):
+        scanned += 1
+        for lineno, text in scan(path):
+            problems.append(f"{path.relative_to(ROOT).as_posix()}:{lineno}: {text}")
     if problems:
         print("组件内裸指针成员（跨帧必悬空；只许 NodeHandle）：", file=sys.stderr)
         for line in problems:

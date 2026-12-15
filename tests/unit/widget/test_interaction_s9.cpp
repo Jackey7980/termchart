@@ -1,6 +1,7 @@
 // test_interaction_s9.cpp —— 焦点与交互（S9，规格 1.13.1–1.15.4）
 #include <doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -32,13 +33,28 @@ TEST_CASE("widget/interaction: Tab 顺序由树生成，重复句柄去重") {
     b.set_tabindex(1);
     root.add(a);
     root.add(b);
+    // 语义：stops 是"当前树状态"的候选快照（每次由 tab_stops() 现场收集，不跨调用累积）。
+    // 原始 tab_stops() 会带容器根（无 handle、不可聚焦），order_tab_stops 过滤后只剩 2 个合法停止点。
     const auto stops = tab_order_from_tree(root);
-    REQUIRE(stops.size() >= 2);
+    CHECK(stops.size() == 2);
+    REQUIRE(stops.size() == 2);
+    CHECK(stops[0] == b.handle());
+    CHECK(stops[1] == a.handle());  // tabindex>0 升序在前
     const auto pos_b = std::find(stops.begin(), stops.end(), b.handle());
     const auto pos_a = std::find(stops.begin(), stops.end(), a.handle());
     REQUIRE(pos_b != stops.end());
     REQUIRE(pos_a != stops.end());
-    CHECK(pos_b < pos_a);  // tabindex>0 升序在前
+    CHECK(pos_b < pos_a);
+
+    // 重复句柄去重：同一 handle 挂到两个节点时，Tab 顺序里只保留一次（按排序后的首次出现）。
+    Widget dup("dup");
+    dup.set_focusable(true);
+    dup.set_handle(b.handle());
+    dup.set_tabindex(3);
+    root.add(dup);
+    const auto deduped = tab_order_from_tree(root);
+    CHECK(deduped.size() == 2);
+    CHECK(std::count(deduped.begin(), deduped.end(), b.handle()) == 1);
 }
 
 TEST_CASE("widget/interaction: scope 栈四件事——嵌套、暂停、恢复、跳过") {

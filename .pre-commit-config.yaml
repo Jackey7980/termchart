@@ -1,0 +1,61 @@
+# .pre-commit-config.yaml —— 提交前钩子（与 scripts/precommit.sh 同一套分类）
+#
+# 两类检查按性质分开，path/repo 过滤规则不同：
+#   1. 派生自全仓库的检查（gen_stats / gen_bindings / gen_gallery 等）必须全量一致：
+#      它们本来就是一个涉及全仓库的函数，只校验暂存区没有意义 → pass_filenames: false。
+#   2. 只涉及单个文件的检查（分层/include 依赖、命名/字面量、所有权、纪律、文档）：
+#      只校验暂存区里本次要提交的文件 → 框架默认把暂存文件名追加到 entry 末尾。
+#
+# 说明：gen_capi.py --check 也是全仓库派生检查，但其 --check 会比较本机 libclang AST
+# 形状（size_t 渲染、字符串字面量风格等），跨平台/跨 clang 版本会假红；与 ci.yml 的
+# guardrails 同口径，不放进默认钩子，需要时用 `pre-commit run --hook-stage manual gen-capi`。
+#
+# 安装：pre-commit install（或沿用 .git/hooks/pre-commit 直接调 scripts/precommit.sh）。
+
+repos:
+  - repo: local
+    hooks:
+      - id: generated-repo-wide
+        name: 生成物与生成器全量一致（gen_stats/gen_bindings/gen_gallery 等）
+        entry: bash scripts/check_generated.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: gen-capi
+        name: C ABI 生成物一致（全仓库派生；平台相关，仅手动）
+        entry: python tools/gen_capi.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
+
+      - id: check-layers
+        name: 分层依赖（暂存头文件）
+        entry: python tools/check_layers.py --files
+        language: system
+        files: ^include/termchart/.*\.hpp$
+
+      - id: check-unit-literal
+        name: 单位字面量（暂存文件；新增裸数字几何即失败）
+        entry: python tools/check_unit_literal.py --files
+        language: system
+        files: ^(include/termchart/(layout|chart|widget|app|api)|src/(layout|chart|widget|app|api))/.*\.(hpp|cpp)$
+
+      - id: check-no-raw-pointer
+        name: 组件禁止裸指针成员（暂存 widget 文件）
+        entry: python tools/check_no_raw_pointer_member.py --files
+        language: system
+        files: ^include/termchart/widget/.*\.(hpp|cpp)$
+
+      - id: check-state-channel
+        name: 状态通道纪律（暂存 widget 文件）
+        entry: python tools/check_state_channel.py --files
+        language: system
+        files: ^(include/termchart/widget|src/widget)/.*\.(hpp|cpp)$
+
+      - id: check-doc-coverage
+        name: 公开头文档覆盖率（暂存头文件）
+        entry: python tools/check_doc_coverage.py --files
+        language: system
+        files: ^include/termchart(_gui)?/.*\.hpp$

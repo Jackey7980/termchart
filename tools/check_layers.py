@@ -9,6 +9,7 @@ check_layers.py —— 分层规则校验
 """
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -92,7 +93,31 @@ def layer_of(rel: str, layers: dict[str, int]) -> int:
     return layers[mod]    # 不在表中：KeyError
 
 
+def select_headers(files: list[str] | None) -> list[Path]:
+    """--files 给定暂存/指定头文件时只查这些；未给则全量。"""
+    if files is None:
+        return sorted(INCLUDE_DIR.rglob("*.hpp"))
+    selected: set[Path] = set()
+    for raw in files:
+        path = Path(raw)
+        if not path.is_absolute():
+            path = ROOT / path
+        path = path.resolve()
+        try:
+            path.relative_to(INCLUDE_DIR.resolve())
+        except ValueError:
+            continue
+        if path.suffix == ".hpp" and path.is_file():
+            selected.add(path)
+    return sorted(selected)
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description="分层规则校验")
+    parser.add_argument("--files", nargs="*", default=None,
+                        help="只校验这些头文件（相对仓库根；为空则全量）")
+    args = parser.parse_args()
+
     text = CMAKE_FILE.read_text(encoding="utf-8")
     layers = parse_layers(text)
     narrow = parse_edge_set(text, "TERMCHART_NARROW_EDGES")
@@ -108,7 +133,7 @@ def main() -> int:
 
     violations: list[str] = []
 
-    for header in sorted(INCLUDE_DIR.rglob("*.hpp")):
+    for header in select_headers(args.files):
         rel = header.relative_to(INCLUDE_DIR).with_suffix("").as_posix()
         if header.name in EXEMPT_FILES:
             continue

@@ -30,6 +30,8 @@ jobs:
         run: python tools/check_layers.py
       - name: 头文件自洽
         run: python tools/check_header_only.py
+      - name: 生成物与生成器一致（全量清单与 scripts/check_generated.sh 对齐）
+        run: bash scripts/check_generated.sh
       - name: 单位字面量（新增裸数字几何即失败）
         run: python tools/check_unit_literal.py
       - name: 概念版本与 golden 指纹（只读，禁止在 CI relock）
@@ -47,22 +49,28 @@ jobs:
         run: python tools/check_state_channel.py
       - name: 结构描述与组件契约卡
         run: python tools/check_widget_contract.py --verify-style
-      - name: 生成物与生成器一致
+      - name: 头文件自包含 + 生成物回归
         run: |
-          python tools/gen_unicode_tables.py --check
-          python tools/gen_grapheme_tables.py --check
-          python tools/gen_braille_table.py --check
-          python tools/gen_turbo_table.py --check
-          python tools/gen_dsl_samples.py --check
-          python tools/gen_fixtures.py --check
-          python tools/gen_module_graph.py --check
-          python tools/gen_api_docs.py --check
-          python tools/gen_stats.py --check
-          python tools/gen_single_header.py --check
           python tools/check_headers.py --compiler c++ --include "$PWD/include"
           python tools/tests/test_gen_api_docs.py
       - name: TopoJSON 缝合回归
         run: python tools/tests/test_topojson_stitch.py
+
+  # 构建后校验：需要示例二进制与 termchart_capi 共享库，故与纯静态 guardrails
+  # 分开成独立 job，并显式声明 cmake --build 目标（不靠缓存/全量构建碰运气）。
+  gallery-verify:
+    name: gallery verify (build outputs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 配置（示例 + termchart_capi 共享库）
+        run: cmake --preset ninja -DTERMCHART_BUILD_CAPI=ON
+      - name: 显式构建校验所需目标
+        run: cmake --build build/ninja --target termchart_examples termchart_capi -j 4
+      - name: 构建后校验（文本快照 + 配图元数据）
+        run: |
+          python tools/gen_gallery.py --verify-build --build-dir build/ninja
+          python tools/gen_gallery.py --png --verify-build --build-dir build/ninja
 
   linux:
     name: ubuntu (gcc)

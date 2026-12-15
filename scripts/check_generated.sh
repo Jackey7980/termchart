@@ -44,9 +44,9 @@ run_check gen_api_docs.py
 run_check gen_stats.py
 run_check gen_single_header.py
 run_check gen_bindings.py
-
-# 注意：gen_gallery.py 依赖已构建的示例二进制，只能在"构建后"单独跑，
-# 刻意不在这里；其余清单与 cmake/TermchartGenerate.cmake 的 check_generated 保持一致。
+# gen_gallery.py --check 是纯静态校验（只读源码/快照/PNG 元数据，不跑示例、不加载共享库），
+# 可进纯静态护栏；需要构建产物的 --verify-build 在 CI 的 gallery-verify job 单独跑。
+run_check gen_gallery.py
 
 if [ "$status" -ne 0 ]; then
     echo "生成物校验失败：产物与生成器不一致。" >&2

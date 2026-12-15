@@ -153,8 +153,24 @@ def analyze(path: Path) -> dict[str, int]:
     return {"total": total, "documented": doc_loose, "strict": doc_strict}
 
 
-def collect() -> dict[str, dict[str, int]]:
+def collect(selected: list[str] | None = None) -> dict[str, dict[str, int]]:
     files: dict[str, dict[str, int]] = {}
+    if selected is not None:
+        roots = [root.resolve() for root in INCLUDE_ROOTS]
+        for raw in selected:
+            path = Path(raw)
+            if not path.is_absolute():
+                path = ROOT / path
+            path = path.resolve()
+            if path.suffix != ".hpp" or not path.is_file():
+                continue
+            if not any(root == path or root in path.parents for root in roots):
+                continue
+            rel = path.relative_to(ROOT / "include").as_posix()
+            if "detail/" in rel or "/detail/" in rel:
+                continue
+            files[rel] = analyze(path)
+        return dict(sorted(files.items()))
     for root in INCLUDE_ROOTS:
         if not root.is_dir():
             continue
@@ -298,8 +314,24 @@ def check_doxyfile_coupling() -> list[str]:
 
 
 def main() -> int:
-    update = "--update" in sys.argv[1:]
-    files = collect()
+    args = sys.argv[1:]
+    update = "--update" in args
+    selected: list[str] | None = None
+    if "--files" in args:
+        i = args.index("--files")
+        selected = args[i + 1:]
+    if update and selected is not None:
+        raise SystemExit("--update 不能与 --files 同时使用（基线/报告是全量快照）")
+    files = collect(selected)
+    if selected is not None:
+        problems = check_against_baseline(files)
+        total = sum(s["total"] for s in files.values())
+        doc = sum(s["documented"] for s in files.values())
+        strict = sum(s["strict"] for s in files.values())
+        print(f"文档覆盖率（部分文件 {len(files)} 个）：{doc}/{total}，严格口径 {strict}")
+        for line in problems:
+            print(line, file=sys.stderr)
+        return 1 if problems else 0
     report = render_report(files)
     if update:
         write_baseline(files)
