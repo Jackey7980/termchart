@@ -314,7 +314,7 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 ## S11 widget 组件 296 + 13
 
-- ☐ **S11.1** ★ widget/core（30）　｜前置：S5.1、S6.6、S10.99
+- ☑ **S11.1** ★ widget/core（30）　｜前置：S5.1、S6.6、S10.99
   - 名单：element component props state context key reconcile mount lifecycle slot memo error_boundary portal fragment suspense lazy transition animation_driver gesture drag_source drop_target drag_layer size_observer visibility_observer ref controlled hotkey_scope test_id devtools_hook composition
 - ☐ **S11.2** ★ widget/layout（26）　｜前置：S4.7、S7.5、S11.1
   - 名单：box_model constraint flex grid stack measure overflow splitter scroll_view dock_layout aspect_ratio spacer center align wrap_flow masonry table_layout absolute inset sticky breakpoint container_query intrinsic_size baseline_align resize_observer_layout layout_cache

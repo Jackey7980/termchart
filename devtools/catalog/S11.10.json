@@ -1,0 +1,28 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 22,
+ "names": [
+  "tabs",
+  "tab_bar",
+  "tab_drag",
+  "workspace_tabs",
+  "breadcrumb",
+  "accordion",
+  "tree_view",
+  "outline",
+  "menu_bar",
+  "menu",
+  "toolbar",
+  "status_bar",
+  "sidebar",
+  "nav_rail",
+  "pagination",
+  "stepper",
+  "link",
+  "back_forward",
+  "quick_open",
+  "find_bar",
+  "filter_bar",
+  "command_bar"
+ ]
+}

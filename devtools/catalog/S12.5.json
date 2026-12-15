@@ -1,0 +1,18 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 12,
+ "names": [
+  "locale",
+  "catalog",
+  "format",
+  "rtl",
+  "translator",
+  "pseudo",
+  "message_extract",
+  "plural_rules",
+  "relative_time",
+  "collation",
+  "fallback_chain",
+  "i18n_lint"
+ ]
+}

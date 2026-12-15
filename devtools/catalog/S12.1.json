@@ -1,0 +1,28 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 22,
+ "names": [
+  "lifecycle",
+  "loop",
+  "scheduler",
+  "worker",
+  "job_queue",
+  "headless",
+  "signal_bridge",
+  "crash_guard",
+  "watchdog",
+  "actor",
+  "mailbox",
+  "promise",
+  "cancellation",
+  "backpressure",
+  "resource_pool",
+  "timer_wheel",
+  "frame_budget",
+  "priority_queue",
+  "idle_task",
+  "lifecycle_hooks",
+  "plugin_host",
+  "hot_restart"
+ ]
+}

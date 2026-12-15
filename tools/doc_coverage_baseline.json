@@ -1952,10 +1952,10 @@
    "strict": 0
   },
   "termchart/font/font_face.hpp": {
-   "total": 16,
-   "documented": 8,
+   "total": 22,
+   "documented": 14,
    "undocumented": 8,
-   "strict": 0
+   "strict": 6
   },
   "termchart/font/font_set.hpp": {
    "total": 12,
@@ -1963,9 +1963,15 @@
    "undocumented": 7,
    "strict": 0
   },
+  "termchart/font/parse/font_backend.hpp": {
+   "total": 13,
+   "documented": 13,
+   "undocumented": 0,
+   "strict": 13
+  },
   "termchart/font/parse/ttf_font.hpp": {
-   "total": 22,
-   "documented": 14,
+   "total": 24,
+   "documented": 16,
    "undocumented": 8,
    "strict": 0
   },
@@ -4523,6 +4529,12 @@
    "total": 10,
    "documented": 6,
    "undocumented": 4,
+   "strict": 0
+  },
+  "termchart/widget/core/component.hpp": {
+   "total": 13,
+   "documented": 1,
+   "undocumented": 12,
    "strict": 0
   },
   "termchart/widget/data_table.hpp": {

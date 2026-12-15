@@ -1,0 +1,26 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 20,
+ "names": [
+  "command",
+  "registry",
+  "action",
+  "undo_stack",
+  "keymap",
+  "key_chord",
+  "palette",
+  "macro",
+  "args_schema",
+  "completion",
+  "history",
+  "alias",
+  "scope",
+  "guard",
+  "serialization",
+  "keymap_presets",
+  "chord_timeout",
+  "repeat_last",
+  "which_key",
+  "script_runner"
+ ]
+}

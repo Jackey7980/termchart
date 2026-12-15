@@ -1,0 +1,12 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 6,
+ "names": [
+  "session_store",
+  "session_restore",
+  "crash_session",
+  "multi_session",
+  "session_sync",
+  "session_catalog"
+ ]
+}

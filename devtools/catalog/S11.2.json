@@ -1,0 +1,32 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 26,
+ "names": [
+  "box_model",
+  "constraint",
+  "flex",
+  "grid",
+  "stack",
+  "measure",
+  "overflow",
+  "splitter",
+  "scroll_view",
+  "dock_layout",
+  "aspect_ratio",
+  "spacer",
+  "center",
+  "align",
+  "wrap_flow",
+  "masonry",
+  "table_layout",
+  "absolute",
+  "inset",
+  "sticky",
+  "breakpoint",
+  "container_query",
+  "intrinsic_size",
+  "baseline_align",
+  "resize_observer_layout",
+  "layout_cache"
+ ]
+}

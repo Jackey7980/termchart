@@ -1,0 +1,22 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 16,
+ "names": [
+  "window",
+  "window_manager",
+  "pane",
+  "focus_router",
+  "overlay_stack",
+  "layout_persist_hook",
+  "splitter_tree",
+  "tab_group",
+  "floating_window",
+  "fullscreen",
+  "zoom_level",
+  "pane_resize",
+  "pane_drag",
+  "layout_preset",
+  "window_state",
+  "title_bar"
+ ]
+}

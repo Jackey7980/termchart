@@ -1,0 +1,12 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 6,
+ "names": [
+  "data_binding",
+  "format_binding",
+  "validation_binding",
+  "async_binding",
+  "collection_binding",
+  "refresh_policy"
+ ]
+}

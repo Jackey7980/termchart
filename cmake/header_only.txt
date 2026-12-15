@@ -109,6 +109,7 @@ widget/interaction/focus_scope.hpp
 widget/interaction/pointer.hpp
 render/present.hpp
 app/frame_scheduler.hpp
+widget/core/component.hpp
 widget/containment.hpp
 widget/invalidation.hpp
 widget/role.hpp
