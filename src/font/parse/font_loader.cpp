@@ -4,6 +4,7 @@
 #include <memory>
 #include <utility>
 
+#include "src/font/parse/cff_font.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
 #include "src/font/parse/woff_font.hpp"
 
@@ -102,6 +103,19 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         out.backend = std::make_shared<AliasBackend>(inner->backend, "woff");
         out.ttf = inner->ttf;
         out.has_ttf = inner->has_ttf;
+        return out;
+    }
+    if (magic == 0x4F54544Fu /* OTTO */) {
+        auto reader = SfntReader::open(data, size, options.face_index);
+        if (!reader) {
+            return Unexpected<ErrorCode>(reader.error());
+        }
+        auto backend = std::make_shared<CffBackend>(std::move(*reader));
+        if (!backend->valid()) {
+            return Unexpected<ErrorCode>(backend->last_error());
+        }
+        FontLoadResult out;
+        out.backend = std::move(backend);
         return out;
     }
     if (collection || true_type) {
