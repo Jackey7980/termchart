@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "termchart/core/node_handle.hpp"
+#include "termchart/widget/element.hpp"
 #include "termchart/widget/role.hpp"
 
 namespace termchart::widget::pointer_flow {
@@ -91,6 +92,37 @@ struct A11yNode {
 
 [[nodiscard]] inline bool accessible(const A11yNode& node) noexcept {
     return !node.hidden && node.role != Role::None;
+}
+
+// 从组件 IR 构建语义树：build 阶段只产 Node，a11y 树在这里单独导出（跨端只比它）。
+[[nodiscard]] inline A11yNode build_a11y_tree(const termchart::widget::Node& node,
+                                              NodeHandle handle) noexcept {
+    A11yNode out;
+    out.handle = handle;
+    out.role = node.role;
+    out.label_source = node.label_source;
+    out.label = node.text;
+    out.state = node.state;
+    out.hidden = node.role == Role::None;
+    out.children.reserve(node.children.size());
+    for (std::size_t i = 0; i < node.children.size(); ++i) {
+        out.children.push_back(build_a11y_tree(node.children[i],
+                                               NodeHandle{static_cast<std::uint32_t>(i + 1), 1}));
+    }
+    return out;
+}
+
+// 装饰节点（PointerEvents::None）从命中路径里剔除，走不到三段式。
+[[nodiscard]] inline std::vector<NodeHandle> filter_pointer_events(
+    std::span<const NodeHandle> path, std::span<const PointerEvents> events) noexcept {
+    std::vector<NodeHandle> out;
+    out.reserve(path.size());
+    for (std::size_t i = 0; i < path.size() && i < events.size(); ++i) {
+        if (events[i] == PointerEvents::Auto) {
+            out.push_back(path[i]);
+        }
+    }
+    return out;
 }
 
 // S9.9 浮层五层制：层序固定，不靠调用方传 z-index。

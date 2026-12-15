@@ -131,6 +131,36 @@ TEST_CASE("widget/interaction: a11y role 映射与 inert 三处封死") {
     CHECK(is_inert(kInertAll, InertBit::A11y));
 }
 
+TEST_CASE("widget/interaction: 从组件 IR 构建 a11y 语义树") {
+    Node root;
+    root.role = Role::List;
+    root.text = "items";
+    Node child;
+    child.role = Role::Button;
+    child.state = kStateDisabled;
+    root.children.push_back(child);
+    Node decoration;  // 无 role：装饰不进树
+    root.children.push_back(decoration);
+
+    const A11yNode tree = build_a11y_tree(root, NodeHandle{1, 1});
+    REQUIRE(tree.children.size() == 2);
+    CHECK(accessible(tree));
+    CHECK(accessible(tree.children[0]));
+    CHECK(tree.children[0].state == kStateDisabled);
+    CHECK_FALSE(accessible(tree.children[1]));  // 装饰被标记为 hidden
+}
+
+TEST_CASE("widget/interaction: PointerEvents::None 从命中路径剔除") {
+    const std::array<NodeHandle, 3> path{NodeHandle{1, 1}, NodeHandle{2, 1}, NodeHandle{3, 1}};
+    const std::array<PointerEvents, 3> events{PointerEvents::Auto, PointerEvents::None,
+                                               PointerEvents::Auto};
+    const auto hits = filter_pointer_events(std::span<const NodeHandle>(path),
+                                            std::span<const PointerEvents>(events));
+    REQUIRE(hits.size() == 2);
+    CHECK(hits[0] == path[0]);
+    CHECK(hits[1] == path[2]);
+}
+
 TEST_CASE("widget/interaction: ActiveDescendant 虚拟焦点") {
     ActiveDescendant ad;
     ad.container = NodeHandle{1, 1};

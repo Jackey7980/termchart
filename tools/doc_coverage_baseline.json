@@ -4094,8 +4094,8 @@
    "strict": 0
   },
   "termchart/render/present.hpp": {
-   "total": 20,
-   "documented": 6,
+   "total": 22,
+   "documented": 8,
    "undocumented": 14,
    "strict": 0
   },
@@ -4586,8 +4586,8 @@
    "strict": 0
   },
   "termchart/widget/interaction/pointer.hpp": {
-   "total": 15,
-   "documented": 7,
+   "total": 17,
+   "documented": 9,
    "undocumented": 8,
    "strict": 0
   },

@@ -5,7 +5,7 @@
 **Beautiful charts that live in your terminal.**
 
 Real plots — lines, bars, scatter, heatmaps, contours, flowcharts, state machines,
-mind maps, metro maps — rendered on a **pixel grid**, not hand-placed glyphs:
+mind maps, metro maps — rendered on a **pixel grid**:
 every curve, fill and axis is rasterized into pixels and mapped onto braille
 (2×4) and half-block (1×2) sub-pixels per cell. Export the same chart to PNG or
 SVG whenever you need a file.
@@ -44,9 +44,7 @@ rasterized from its terminal character grid by the same tool:
   <img src="docs/images/term_quick_plot.png" width="60%" alt="quick::plot parabola rasterized on the terminal pixel grid">
 </p>
 
-Each braille cell is a 2×4 sub-pixel grid and each `█` is a 1×2 half-block
-sub-pixel grid. The smooth parabola comes from rasterizing the line into that
-grid — not from choosing characters by hand.
+Each braille cell is a 2×4 sub-pixel grid and each `█` is a 1×2 half-block sub-pixel grid.
 
 ## At a glance
 
@@ -61,16 +59,15 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 | Library source files (`include/` + `src/`) | 1,318 |
 | Example programs | 88 |
 | Test sources | 259 |
-| Test check / assertion call sites | 10,718 |
+| Test check / assertion call sites | 10,733 |
 <!-- stats:end -->
 
 ## Why you'll like it
 
 - **One line to your first chart.** No backend to configure, no font to find, no
   renderer to wire up. `plot(x, y)` and it's on screen.
-- **It's a real renderer, not glyph placement.** Charts are rasterized on a pixel
-  grid; braille gives each character cell 2×4 sub-pixels and half-blocks 1×2, so
-  curves are smooth and filled bars are solid.
+- **Smooth curves and solid fills.** Braille gives each character cell 2×4
+  sub-pixels and half-blocks 1×2.
 - **Zero dependencies.** No zlib, no FreeType, no Cairo. PNG encoding, SVG
   output and the whole rendering pipeline ship inside the library.
 - **Works everywhere.** Braille by default, plain text only when you redirect to
@@ -235,6 +232,7 @@ Run any of them right after building:
 - [Full documentation site](https://jackey7980.github.io/termchart/)
 - [API guide](https://jackey7980.github.io/termchart/reference/api.html) — hand-written guide on *how* to use the API
 - [Header API reference (Doxygen)](https://jackey7980.github.io/termchart/api/index.html) — auto-generated symbol-level reference on *what* exists
+- [Design specification (Chinese, `结构.md`)](结构.md) — module/file layout, dependency rules, and generated appendices
 
 Dual API entries: `reference/api.html` is the curated usage guide; `api/index.html`
 is the Doxygen symbol reference generated from the headers. Start with the guide,
