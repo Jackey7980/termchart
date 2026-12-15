@@ -33,6 +33,27 @@ TEST_CASE("widget/frame: present 单入口，只有 detail::present_impl 一个�
     CHECK(present(surface, root, PresentStrategy::Damage));
 }
 
+TEST_CASE("widget/frame: 真实 diff/damage 策略基于唯一差分算法") {
+    CellBuffer previous(10, 3);
+    CellBuffer current(10, 3);
+    CHECK(diff_present(previous, current).empty());  // 完全相同 → 零输出
+
+    current.at(4, 1) = Cell(U'X');
+    const auto regions = diff_present(previous, current);
+    REQUIRE(regions.size() == 1);
+    CHECK(regions[0].row == 1);
+    CHECK(regions[0].begin == 4);
+
+    DamageTracker tracker;
+    const auto runs = damage_present(previous, current, tracker);
+    CHECK_FALSE(runs.empty());
+    CHECK(tracker.dirty(4, 1));
+
+    CellBuffer resized(9, 3);
+    const auto full = damage_present(previous, resized, tracker);
+    CHECK_FALSE(full.empty());  // 尺寸变化 → 全量标脏
+}
+
 TEST_CASE("widget/frame: 三路脏标记贵连带便宜") {
     DirtyFlags flags;
     flags = invalidate(flags, false, false, true);

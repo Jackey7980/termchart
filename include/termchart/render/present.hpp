@@ -12,7 +12,10 @@
 #include <cstdint>
 #include <vector>
 
+#include "termchart/core/buffer.hpp"
 #include "termchart/core/rect.hpp"
+#include "termchart/render/damage.hpp"
+#include "termchart/render/diff.hpp"
 
 namespace termchart::render {
 
@@ -129,6 +132,33 @@ struct CursorUpdate {
 }
 [[nodiscard]] constexpr std::int32_t snap_for_hit(std::int32_t fixed) noexcept {
     return fixed;  // 命中不 snap
+}
+
+// 真实 diff 策略：基于 render/diff.hpp 的唯一差分算法；全部相同返回空（零输出）。
+[[nodiscard]] inline std::vector<DiffRegion> diff_present(const termchart::CellBuffer& previous,
+                                                          const termchart::CellBuffer& current) noexcept {
+    if (identical(previous, current)) {
+        return {};
+    }
+    return diff(previous, current);
+}
+
+// 真实 damage 策略：把差分段标进帧脏区并合并；尺寸变化直接全量标脏。
+[[nodiscard]] inline std::vector<DamageTracker::RowRun> damage_present(
+    const termchart::CellBuffer& previous, const termchart::CellBuffer& current,
+    DamageTracker& tracker) noexcept {
+    tracker.resize(current.width(), current.height());
+    tracker.clear();
+    if (previous.width() != current.width() || previous.height() != current.height()) {
+        tracker.mark_all();
+        return tracker.runs();
+    }
+    if (!identical(previous, current)) {
+        for (const DiffRegion& region : diff(previous, current)) {
+            tracker.mark_run(region.row, region.begin, region.end);
+        }
+    }
+    return tracker.runs();
 }
 
 // 唯一特化点：新后端只特化 present_impl，不动 present()。
