@@ -72,16 +72,25 @@ struct GlyphOutline {
     std::int32_t top = 0;
 };
 
+// 位图语义的通用别名：新格式后端与旧调用方共用同一结构，避免破坏源码兼容。
+using GlyphBitmap = TtfGlyph;
+
 // 已解析的 TrueType 字体。拷贝共享同一份解析结果（表目录 + cmap 映射 +
 // cache），拷贝便宜；glyph() 带 cache 且无锁——多线程请每线程独立 load，
 // 或只调 advance()。
 class TtfFont {
 public:
     static Result<TtfFont> load(const std::uint8_t* data, std::size_t size) noexcept;
+    // 字体集合（'ttcf'）按 face_index 选择；非集合字体只有 face 0，其余 OutOfRange。
+    static Result<TtfFont> load(const std::uint8_t* data, std::size_t size,
+                                std::uint32_t face_index) noexcept;
     static Result<TtfFont> load(std::string_view bytes) noexcept;
     static Result<TtfFont> load(const std::vector<std::uint8_t>& bytes) noexcept {
         return load(bytes.data(), bytes.size());
     }
+    // 集合中的 face 数；非集合字体返回 1，数据过短返回 0。
+    [[nodiscard]] static std::uint32_t face_count(const std::uint8_t* data,
+                                                  std::size_t size) noexcept;
 
     TtfFont() = default;
     TtfFont(TtfFont&&) noexcept = default;

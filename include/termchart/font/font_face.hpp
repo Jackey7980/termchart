@@ -18,11 +18,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 
 #include "termchart/core/expected.hpp"
 #include "termchart/export.hpp"
+#include "termchart/font/parse/font_backend.hpp"
 #include "termchart/font/parse/ttf_font.hpp"
 
 namespace termchart::font {
@@ -43,6 +45,23 @@ public:
     [[nodiscard]] bool valid() const noexcept;
     // 进程内唯一（每次成功 load 递增）；空字体返回 0。缓存键用它。
     [[nodiscard]] std::uint64_t identity() const noexcept;
+
+    /// 带选项装载（集合 face 索引、可变字体实例坐标）；默认选项等价于旧重载。
+    static Result<FontFace> from_memory(const std::uint8_t* data, std::size_t size,
+                                        const parse::LoadOptions& options) noexcept;
+    /// 带选项从文件装载；默认选项等价于旧重载。
+    static Result<FontFace> load_file(std::string_view path, const parse::LoadOptions& options);
+    /// 实际后端格式标识（诊断用，如 "ttf" / "cff" / "woff2"）。
+    [[nodiscard]] std::string format_name() const noexcept;
+
+    // ── 格式无关出口（新代码优先使用，旧 ttf() 旁路保持不变）──────────
+    /// 码点对应位图；与旧 ttf().glyph() 同源，非 glyf 字体由对应后端产出。
+    [[nodiscard]] Result<parse::GlyphBitmap> glyph(char32_t codepoint, double pixel_size) const noexcept;
+    /// 码点对应矢量轮廓；位图字体返回 Unsupported。
+    [[nodiscard]] Result<parse::GlyphOutline> glyph_outline(char32_t codepoint,
+                                                            double pixel_size) const noexcept;
+    /// 行高度量（像素）；等价于旧 metrics_px。
+    [[nodiscard]] parse::TtfMetrics metrics(double pixel_size) const noexcept;
 
     // ── UPEM 级裸度量（整形层只用这些）──────────────────────────────────
     [[nodiscard]] double units_per_em() const noexcept;
@@ -65,7 +84,10 @@ public:
     void set_name(std::string name);
 
 private:
-    parse::TtfFont ttf_{};
+    std::shared_ptr<const parse::FontBackend> backend_{};
+    // glyph() 内部写字形缓存（memoization），逻辑上不改变字体内容；const API
+    // 需要能调用它，否则 format 无关出口在 const FontFace 上无法光栅化。
+    mutable parse::TtfFont ttf_{};
     std::string name_{};
 };
 
