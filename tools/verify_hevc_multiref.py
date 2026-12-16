@@ -20,6 +20,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import termchart_random as trandom
 import verify_hevc_inter as base
 
 W, H = base.W, base.H
@@ -61,7 +62,11 @@ def main() -> int:
     ap.add_argument("--quick", action="store_true", help="CI 冒烟（cycle2/mixed × QP26）")
     ap.add_argument("--cxx", default=None)
     ap.add_argument("--ffmpeg", default=None)
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "hevc_multiref", args.random_cases)
+    rnd = trandom.rng_for(seed, "hevc_multiref")
 
     ff = args.ffmpeg or base.find_ffmpeg()
     cxx = base.find_cxx(args.cxx)
@@ -94,6 +99,21 @@ def main() -> int:
             print(f"  {shape:8s} QP{qp:<2d} {status} neq={neq:6d} bytes={size}")
             if neq:
                 bad += 1
+
+    rand_bad = 0
+    for i in range(args.random_cases):
+        shape = rnd.choice(SHAPES)
+        qp = rnd.choice(QPS)
+        res, _, err = encode(probe, ff, tmp, shape, qp, True,
+                             prefix=f"rnd{i}")
+        cases += 1
+        if err or res[0] != 0:
+            rand_bad += 1
+            print(f"  RANDOM BAD {shape} QP{qp}: {err or res[0]} diff")
+    if args.random_cases:
+        print(f"RANDOM MULTIREF ORACLE: {'PASS' if not rand_bad else 'FAIL'} "
+              f"cases={args.random_cases} bad={rand_bad} seed={seed}")
+    bad += rand_bad
 
     # ① RPS 两个负参考（首 P 帧 1 个、其后 2 个）
     res, _, err = encode(probe, ff, tmp, "mixed", 26, True)

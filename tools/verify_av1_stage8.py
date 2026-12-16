@@ -3,6 +3,7 @@
 
 用法：
     python tools/verify_av1_stage8.py --probe <probe.exe> --dav1d <dav1d.exe>
+    python tools/verify_av1_stage8.py --probe ... --dav1d ... --random-cases 8 --seed 12345
 
 探针由 tools/av1_stage8_probe.cpp 编译得到；dav1d 只在测试期引入，
 运行期库零依赖。退出码 0 = 全部用例通过，非 0 = 存在分叉。
@@ -15,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import termchart_random as trandom
 
 # 已验证与 dav1d 逐像素一致的纵切（dx/dy 为 1/8 亮度样点）。
 CASES = [
@@ -42,7 +45,11 @@ def main() -> int:
     ap.add_argument("--probe", required=True, type=Path, help="av1_stage8_probe 可执行文件")
     ap.add_argument("--dav1d", required=True, type=Path, help="dav1d 可执行文件")
     ap.add_argument("--me-range", type=int, default=12)
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "av1_stage8", args.random_cases)
+    rnd = trandom.rng_for(seed, "av1_stage8")
 
     if not args.probe.is_file():
         print(f"missing probe: {args.probe}", file=sys.stderr)
@@ -90,9 +97,46 @@ def main() -> int:
                 continue
             passed += 1
             print(f"PASS {tag}")
-    total = len(CASES)
-    print(f"stage8 oracle: {passed}/{total}")
-    return 0 if passed == total else 1
+
+        total = len(CASES)
+        rand_total = rand_passed = 0
+        if args.random_cases:
+            grid = list(range(-96, 97, 8))
+            for _ in range(args.random_cases):
+                dx = rnd.choice(grid)
+                dy = rnd.choice(grid)
+                filt = rnd.randrange(4)
+                q = rnd.randrange(256)
+                tag = f"random_d{dx}_dy{dy}_f{filt}_q{q}"
+                ivf = root / f"{tag}.ivf"
+                yuv = root / f"{tag}.yuv"
+                dec = root / f"{tag}.dec.yuv"
+                r = subprocess.run(
+                    [str(args.probe), str(dx), str(dy), str(ivf), str(yuv),
+                     str(filt), str(q), str(args.me_range)],
+                    capture_output=True, env=env,
+                )
+                if r.returncode == 0:
+                    r = subprocess.run(
+                        [str(args.dav1d), "-i", str(ivf), "-o", str(dec)],
+                        capture_output=True, env=env,
+                    )
+                err = (r.returncode != 0 or not dec.exists() or
+                       not yuv.exists())
+                if not err:
+                    mine, theirs = yuv.read_bytes(), dec.read_bytes()
+                    err = (len(mine) != 2 * FRAME_BYTES or
+                           len(theirs) != 2 * FRAME_BYTES or mine != theirs)
+                rand_total += 1
+                rand_passed += not err
+                if err:
+                    print(f"FAIL {tag}: random case diverged")
+        print(f"stage8 oracle: {passed}/{total}")
+        if rand_total:
+            print(f"RANDOM STAGE8 ORACLE: "
+                  f"{'PASS' if rand_passed == rand_total else 'FAIL'} "
+                  f"{rand_passed}/{rand_total} seed={seed}")
+    return 0 if passed == total and rand_passed == rand_total else 1
 
 
 if __name__ == "__main__":

@@ -29,6 +29,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import termchart_random as trandom
+
 ROOT = Path(__file__).resolve().parents[1]
 PROBE_SRC = ROOT / "tools" / "hevc_hwaccel_probe.cpp"
 
@@ -110,7 +112,11 @@ def main() -> int:
     ap.add_argument("--qps", default=",".join(map(str, DEFAULT_QPS)))
     ap.add_argument("--min-psnr", type=float, default=35.0,
                     help="仅对 QP=26 生效的 PSNR 门槛（ROADMAP:484）")
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "hevc_hwaccel", args.random_cases)
+    rnd = trandom.rng_for(seed, "hevc_hwaccel")
 
     ff = args.ffmpeg or find_ffmpeg()
     if not ff:
@@ -125,6 +131,15 @@ def main() -> int:
     modes = ["grad"] if args.quick else DEFAULT_MODES
     qps = [int(x) for x in args.qps.split(",") if x.strip()]
     backend = HW_BACKEND.get(sys.platform)
+    # 种子化随机组合：每维抽 k 个值，从笛卡尔积里按顺序取 --random-cases 组。
+    # 固定基线集合保持完整，随机样本只追加不替换。
+    fixed_sizes, fixed_modes, fixed_qps = list(sizes), list(modes), list(qps)
+    fixed_total = len(fixed_sizes) * len(fixed_modes) * len(fixed_qps)
+    if args.random_cases:
+        k = max(1, round(args.random_cases ** (1 / 3)))
+        sizes += [rnd.choice(fixed_sizes) for _ in range(k)]
+        modes += [rnd.choice(fixed_modes) for _ in range(k)]
+        qps += [rnd.choice(fixed_qps) for _ in range(k)]
 
     tmp = Path(tempfile.mkdtemp(prefix="termchart_hwaccel_"))
     probe = tmp / ("probe.exe" if sys.platform == "win32" else "probe")
@@ -134,6 +149,7 @@ def main() -> int:
         return 2
 
     total = failed = 0
+    fixed_failed = 0
     worst = 999.0
     hw_active = not args.no_hw and backend is not None
     if not args.no_hw and backend is None:
@@ -144,6 +160,10 @@ def main() -> int:
         for (W, H) in sizes:
             for qp in qps:
                 for mode in modes:
+                    if total >= fixed_total and total - fixed_total >= args.random_cases:
+                        continue
+                    if total == fixed_total:
+                        fixed_failed = failed
                     total += 1
                     tag = f"{W}x{H}_qp{qp}_{mode}"
                     f265 = tmp / f"{tag}.265"
@@ -202,6 +222,10 @@ def main() -> int:
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+    if args.random_cases:
+        rand_failed = failed - fixed_failed
+        print(f"RANDOM HWACCEL ORACLE: {'PASS' if rand_failed == 0 else 'FAIL'} "
+              f"cases={total - fixed_total} bad={rand_failed} seed={seed}")
     print(f"\nHEVC HARDWARE GATE: {total - failed}/{total} PASS, fail={failed}, "
           f"hardware={'ACTIVE' if hw_active else 'SKIPPED'}, "
           f"worst Y-PSNR={worst:.2f} dB")

@@ -13,7 +13,10 @@ ffmpeg / libdav1d 逐像素 recon==dec、AOM 官方测试向量校验，HEVC 经
 
 用法：
   python tools/nightly_quality.py --list
-  python tools/nightly_quality.py [--only <关键词>] [--out-dir DIR]
+  python tools/nightly_quality.py [--only <关键词>] [--out-dir DIR] [--seed N]
+
+整轮只取一个随机种子（不传则 secrets 真随机），通过 TERMCHART_RANDOM_SEED
+下发给所有 verify_* 脚本，并写入报告；失败时凭种子 + --only 即可复现。
 """
 from __future__ import annotations
 
@@ -28,6 +31,8 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+
+import termchart_random as trandom
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "build" / "nightly"
@@ -114,7 +119,7 @@ def extract_metrics(out: str, rc: object) -> str:
     keys = (
         "ORACLE", "GATE", "CONFORMANCE", "TRACE HEADERS", "BITSTREAM IDENTITY",
         "cases=", "stage8 oracle", "neq=", "maxdiff", "PSNR", "PASS ", "FAIL ",
-        "tests passed", "assertions", "total:",
+        "tests passed", "assertions", "total:", "RANDOM SEED", "GOLDEN BITSTREAM",
     )
     picked = [ln for ln in lines if any(k in ln for k in keys)]
     if not picked:
@@ -139,52 +144,68 @@ def build_checks(out_dir: pathlib.Path) -> list[Check]:
               note="WebP 样本由 PIL 真解码，非自家往返"),
         # ── AV1 工业级对拍（ffmpeg / libdav1d 真解码）────────────────
         Check("AV1 工业级对拍", "一期 + 帧内/帧间/OBMC/分区/滤波/环路全模式逐像素",
-              [py, "tools/verify_av1_minimal.py"], 3600,
-              note="自建 IVF → ffmpeg，recon==dec，非平坦纹理全模式扫描"),
+              [py, "tools/verify_av1_minimal.py", "--random-cases", "200"], 3600,
+              note="自建 IVF → ffmpeg，recon==dec；固定全模式 + 200 组种子化随机用例"),
         Check("AV1 工业级对拍", "阶段八 ME/RDO 逐像素（dav1d）",
               [py, "tools/verify_av1_stage8.py",
                "--probe", str(AV1_PROBE),
-               "--dav1d", os.environ.get("DAV1D_BIN", "dav1d")], 1800,
-              note="14 组 dx/dy × filter × q，KEY+INTER 两帧逐字节一致"),
+               "--dav1d", os.environ.get("DAV1D_BIN", "dav1d"),
+               "--random-cases", "160"], 1800,
+              note="14 组固定纵切 + 160 组随机 dx/dy/filter/q，KEY+INTER 逐字节一致"),
         Check("AV1 工业级对拍", "系数 CDF qcat 全档扫描",
               [py, "tools/verify_av1_qidx.py",
                "--probe", str(AV1_PROBE), "--decoder", "ffmpeg",
-               "--suite", "qidx", "--require-tools"], 1800,
-              note="14 档覆盖 20/21、60/61、120/121 三条分档边界，KEY+INTER 逐字节一致"),
+               "--suite", "qidx", "--require-tools",
+               "--random-cases", "200"], 1800,
+              note="14 档固定边界 + 200 组随机 q，逐字节对拍"),
         Check("AV1 工业级对拍", "运动 × qidx 交叉矩阵",
               [py, "tools/verify_av1_qidx.py",
                "--probe", str(AV1_PROBE), "--decoder", "ffmpeg",
-               "--suite", "motion", "--require-tools"], 1800,
-              note="10 组 dx/dy/filter × 4 档 q，ME 候选打分与残差编码同时受检"),
+               "--suite", "motion", "--require-tools",
+               "--random-cases", "200"], 1800,
+              note="10×4 固定矩阵 + 200 组随机运动/量化/搜索窗交叉"),
         Check("AV1 工业级对拍", "AOM 官方测试向量一致性",
               [py, "tools/verify_av1_conformance.py",
                "--cache-dir", str(out_dir / "av1_conformance")], 3600,
-              note="storage.googleapis.com/aom-test-data，解码帧 MD5 逐帧核对"),
+              note="storage.googleapis.com/aom-test-data，全集按统一种子乱序逐帧核对 MD5"),
         # ── HEVC 工业级对拍（FFmpeg 真解码）──────────────────────────
         Check("HEVC 工业级对拍", "TU 尺寸 / 自动档",
-              [py, "tools/verify_hevc_tu_sizes.py"], 3600),
+              [py, "tools/verify_hevc_tu_sizes.py", "--random-cases", "96"], 3600),
         Check("HEVC 工业级对拍", "transform_skip 真解码",
-              [py, "tools/verify_hevc_tu_sizes.py", "--transform-skip"], 3600),
+              [py, "tools/verify_hevc_tu_sizes.py", "--transform-skip",
+               "--random-cases", "96"], 3600),
         Check("HEVC 工业级对拍", "force_skip 真解码",
-              [py, "tools/verify_hevc_tu_sizes.py", "--force-skip"], 3600),
+              [py, "tools/verify_hevc_tu_sizes.py", "--force-skip",
+               "--random-cases", "96"], 3600),
         Check("HEVC 工业级对拍", "去块滤波字节恒等",
-              [py, "tools/verify_hevc_tu_sizes.py", "--dblock-on"], 3600),
+              [py, "tools/verify_hevc_tu_sizes.py", "--dblock-on",
+               "--random-cases", "96"], 3600),
         Check("HEVC 工业级对拍", "SAO 真解码",
-              [py, "tools/verify_hevc_tu_sizes.py", "--sao"], 3600),
+              [py, "tools/verify_hevc_tu_sizes.py", "--sao"], 3600,
+              note="固定 SAO on/off 矩阵（逐字段 + 字节基线）"),
         Check("HEVC 工业级对拍", "RDO 全矩阵",
-              [py, "tools/verify_hevc_tu_sizes.py", "--rdo"], 3600),
+              [py, "tools/verify_hevc_tu_sizes.py", "--rdo"], 3600,
+              note="固定 RDO on/off 矩阵（码率 + 画质约束）"),
         Check("HEVC 工业级对拍", "P 片帧间预测",
-              [py, "tools/verify_hevc_inter.py"], 3600),
+              [py, "tools/verify_hevc_inter.py", "--random-cases", "48"], 3600),
         Check("HEVC 工业级对拍", "1/4 像素插值",
-              [py, "tools/verify_hevc_subpel.py"], 3600),
+              [py, "tools/verify_hevc_subpel.py", "--random-cases", "64"], 3600),
         Check("HEVC 工业级对拍", "多参考帧 L0",
-              [py, "tools/verify_hevc_multiref.py"], 3600),
+              [py, "tools/verify_hevc_multiref.py", "--random-cases", "32"], 3600),
         Check("HEVC 工业级对拍", "B 片 GOP=3",
-              [py, "tools/verify_hevc_bslice.py"], 3600),
+              [py, "tools/verify_hevc_bslice.py", "--random-cases", "32"], 3600),
         Check("HEVC 工业级对拍", "软解/硬解等价（CI 无 GPU，--no-hw）",
-              [py, "tools/verify_hevc_hwaccel.py", "--no-hw", "--min-psnr", "30"], 3600,
+              [py, "tools/verify_hevc_hwaccel.py", "--no-hw", "--min-psnr", "30",
+               "--random-cases", "64"], 3600,
               note="64 组尺寸 × QP × 形态；已知 checker 形态 worst ≈30.9 dB，"
                    "门禁 30 dB 用来抓退化而不是重复报已知边界"),
+        # ── 图像与码流字节基线 ──────────────────────────────────────
+        Check("图像与码流基线", "PNG/BMP/WebP 随机像素自家解码往返",
+              [py, "tools/verify_image_roundtrip.py", "--random-cases", "240"], 1200,
+              note="统一种子生成随机像素；编码 → decode_image → 逐像素一致，返回种子可复现"),
+        Check("图像与码流基线", "编码器 golden 码流 SHA-256 对拍",
+              [py, "tools/verify_codec_bitstreams.py"], 1200,
+              note="AV1/HEVC 6 条固定码流字节基线，range coder/CDF/CABAC 一改即红"),
         # ── 语言桥（与核心共用同一个 CABI）───────────────────────────
         Check("语言桥", "Python ctypes → 生成面 3018 入口",
               [py, "-c", PY_BRIDGE_CHECK], 300,
@@ -205,12 +226,15 @@ def build_checks(out_dir: pathlib.Path) -> list[Check]:
     return checks
 
 
-def render_md(checks: list[Check], started: dt.datetime, total: float) -> str:
+def render_md(checks: list[Check], started: dt.datetime, total: float,
+              seed: int) -> str:
     passed = sum(c.result == "PASS" for c in checks)
     lines = [
         f"# Nightly 全库质量报告（{started.strftime('%Y-%m-%d %H:%M UTC')}）",
         "",
         f"**{passed}/{len(checks)} 通过 · 总耗时 {total / 60:.1f} 分钟**",
+        "",
+        f"**统一随机种子：{seed}**（复现：`--seed {seed}`）",
         "",
         "> 口径：CI 跑 `--quick` 冒烟；本报告跑开发时同一套**全量对拍**——"
         "AV1/HEVC 码流经 ffmpeg / libdav1d 真解码后逐像素比对，不用自家解码器自证。",
@@ -242,7 +266,12 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="列出检查项后退出")
     ap.add_argument("--only", help="只跑名称/命令含该关键词的检查")
     ap.add_argument("--out-dir", type=pathlib.Path, default=DEFAULT_OUT)
+    ap.add_argument("--seed", type=int, default=None,
+                    help="整轮统一随机种子；不传则真随机，报告回写种子")
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "nightly")
+    os.environ[trandom.ENV_SEED] = str(seed)
 
     checks = build_checks(args.out_dir)
     if args.list:
@@ -263,10 +292,11 @@ def main() -> int:
         print(f"    {c.result} ({c.elapsed:.1f}s) {c.metrics}", flush=True)
 
     total = sum(c.elapsed for c in checks)
-    md = render_md(checks, started, total)
+    md = render_md(checks, started, total, seed)
     (args.out_dir / "quality-report.md").write_text(md, encoding="utf-8")
     payload = {
         "started_utc": started.isoformat(),
+        "seed": seed,
         "total_seconds": total,
         "passed": sum(c.result == "PASS" for c in checks),
         "total": len(checks),
