@@ -78,7 +78,8 @@
 
 ## 快速开始
 
-一条命令：克隆、只构建一个演示示例并直接看到渲染（Linux / macOS / PowerShell 7）。
+一条命令：克隆、只构建一个演示示例并直接看到渲染（Linux / macOS / PowerShell 7；
+需要 GCC ≥ 11 / Clang ≥ 14 / MSVC ≥ 19.29，以及 CMake ≥ 3.25）。
 首次 `cmake --preset ninja` 会配置整棵库，可能需要一两分钟；之后示例目标本身几秒就能编好。
 
 ```bash
@@ -109,7 +110,7 @@ int main() {
 #include "termchart/gui/cells.hpp"            // render_cells_to_bitmap
 
 auto bmp = termchart::gui::render_cells_to_bitmap(
-    canvas.to_buffer(), {.cell_w = 6.0, .cell_h = 10.0});
+    canvas.to_buffer(), {.cell_w = 24.0, .cell_h = 40.0});
 std::ofstream("chart.png", std::ios::binary)
     << termchart::media::image::encode_png(bmp);
 ```
@@ -219,7 +220,7 @@ pip install ./bindings/python
 - [完整文档站](https://jackey7980.github.io/termchart/)
 - [API 指南](https://jackey7980.github.io/termchart/reference/api.html) — 手写指南：讲**怎么用**
 - [头文件 API（Doxygen）](https://jackey7980.github.io/termchart/api/index.html) — Doxygen 自动生成的符号级参考：讲**有什么**
-- [设计规格（`结构.md`）](结构.md) — 模块/文件清单、依赖规则与生成附录
+- [设计规格（`docs/结构.md`）](docs/结构.md) — 模块/文件清单、依赖规则与生成附录
 
 两个 API 入口的区别：`reference/api.html` 是整理过的用法指南，先看它；
 `api/index.html` 是头文件符号参考，查签名和默认值时查它。
