@@ -249,6 +249,19 @@ write_basic_package_version_file(
     VERSION ${PROJECT_VERSION}
     COMPATIBILITY SameMajorVersion
 )
+# 让 IDE / clangd / Bear / clang-tidy 等工具能在源码树里直接找到 compile_commands.json。
+if(CMAKE_EXPORT_COMPILE_COMMANDS)
+  # 目标目录先建好（configure 阶段没问题）
+  file(MAKE_DIRECTORY "${CMAKE_SOURCE_DIR}/build")
+
+  add_custom_target(sync_compile_commands ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_BINARY_DIR}/compile_commands.json"
+      "${CMAKE_SOURCE_DIR}/build/compile_commands.json"
+    VERBATIM
+    COMMENT "Syncing compile_commands.json to build/"
+  )
+endif()
 
 install(TARGETS termchart
         EXPORT termchartTargets
