@@ -1,5 +1,13 @@
 # 安装与集成
 
+## 工具链要求
+
+- C++20 编译器：**GCC ≥ 11**（Ubuntu 22.04 默认 11.4 已验证）、**Clang ≥ 14**、
+  **MSVC ≥ 19.29**（VS 2019 16.10）。GCC 10 及更早缺少 C++20 `std::bit_cast`，
+  无法构建；CMake 配置阶段会直接报错说明；
+- CMake ≥ 3.25；
+- Ninja（推荐，跨平台预设 `ninja`）。
+
 ## 构建（源码方式）
 
 首选 Ninja 预设（跨平台、不依赖 GNU make）：
@@ -42,7 +50,7 @@ cmake -DTERMCHART_MINIMAL_BUILD=ON
 ### 方式三：CMake 子目录
 
 ```cmake
-add_subdirectory(teamchart)
+add_subdirectory(termchart)
 target_link_libraries(myapp PRIVATE termchart)
 ```
 

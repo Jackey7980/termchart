@@ -84,6 +84,20 @@ jobs:
       - name: 测试
         run: ctest --test-dir build/debug --output-on-failure
 
+  # 最低支持工具链哨兵：ubuntu-22.04 默认 GCC 11.4，验证 README 承诺的下限
+  # （ubuntu-latest 已是 GCC 13/14，GCC 11 是盲区）。
+  linux-gcc11:
+    name: ubuntu 22.04 (gcc 11, minimum supported)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: 配置
+        run: cmake --preset debug
+      - name: 构建
+        run: cmake --build build/debug -j 4
+      - name: 测试
+        run: ctest --test-dir build/debug --output-on-failure
+
   macos:
     name: macos (clang)
     # macos-14 在本仓库账户下连续多次「0 步骤即 cancelled」（job 从未分配 runner），

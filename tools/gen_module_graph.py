@@ -2,9 +2,9 @@
 """
 gen_module_graph.py —— 读 cmake/TermchartModules.cmake，生成：
 
-  1. 结构.md 的「附一、模块层号表」（原地幂等替换）
+  1. docs/结构.md 的「附一、模块层号表」（原地幂等替换）
   2. docs/reference/module_matrix.md（整篇覆盖）
-  3. 结构.md 的「附四、header-only 清单」（原地幂等替换，读 cmake/header_only.txt）
+  3. docs/结构.md 的「附四、header-only 清单」（原地幂等替换，读 cmake/header_only.txt）
 
 产物禁手改：改了 cmake 或本脚本后必须重跑，并由 check_generated.sh 校验无 diff。
 """
@@ -17,7 +17,7 @@ from _genutil import ROOT, emit, wants_check
 
 CMAKE_FILE = ROOT / "cmake" / "TermchartModules.cmake"
 HEADER_ONLY_TXT = ROOT / "cmake" / "header_only.txt"
-SPEC = ROOT / "结构.md"
+SPEC = ROOT / "docs" / "结构.md"
 MATRIX = ROOT / "docs" / "reference" / "module_matrix.md"
 
 # ── 附一 ────────────────────────────────────────────────────────────────

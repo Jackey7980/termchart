@@ -2,7 +2,7 @@
 #
 # 生成物清单（禁手改，改了生成器必须重跑）：
 #   include/termchart/detail/*.hpp        ← tools/gen_*.py
-#   结构.md 附一 / 附四                    ← tools/gen_module_graph.py（读 TermchartModules.cmake）
+#   docs/结构.md 附一 / 附四               ← tools/gen_module_graph.py（读 TermchartModules.cmake）
 #   docs/reference/module_matrix.md       ← 同上
 #   single_include/termchart.hpp          ← tools/gen_single_header.py（阶段 7）
 #
