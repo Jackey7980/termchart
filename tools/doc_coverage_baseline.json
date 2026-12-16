@@ -67,6 +67,12 @@
    "undocumented": 11,
    "strict": 0
   },
+  "termchart/app/extension/registry.hpp": {
+   "total": 11,
+   "documented": 3,
+   "undocumented": 8,
+   "strict": 0
+  },
   "termchart/app/frame_scheduler.hpp": {
    "total": 9,
    "documented": 3,
@@ -179,6 +185,12 @@
    "total": 4,
    "documented": 2,
    "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/backend/host/host.hpp": {
+   "total": 15,
+   "documented": 2,
+   "undocumented": 13,
    "strict": 0
   },
   "termchart/backend/snapshot/ansi_backend.hpp": {
@@ -4451,6 +4463,12 @@
    "total": 10,
    "documented": 2,
    "undocumented": 8,
+   "strict": 0
+  },
+  "termchart/util/polymorph/type_id.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/util/random.hpp": {

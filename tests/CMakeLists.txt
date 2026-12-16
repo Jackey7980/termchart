@@ -304,6 +304,7 @@ add_executable(termchart_tests
     unit/plugin/test_plugin.cpp
     unit/app/test_app.cpp
     unit/app/test_runtime.cpp
+    unit/app/test_ports_extensions.cpp
 
     # ── 结构不变量 ──
     unit/test_layering.cpp
@@ -315,6 +316,7 @@ add_executable(termchart_tests
     golden/test_golden_exports.cpp
     golden/test_golden_scene_raster.cpp
     golden/test_golden_chart_spatial.cpp
+    golden/test_contract_golden.cpp
 
     # ── 集成 ──
     integration/test_terminal_restore.cpp
@@ -394,7 +396,8 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME av1_qidx_oracle
              COMMAND ${Python3_EXECUTABLE}
                      ${CMAKE_CURRENT_SOURCE_DIR}/../tools/verify_av1_qidx.py
-                     --probe $<TARGET_FILE:av1_stage8_probe> --quick)
+                     --probe $<TARGET_FILE:av1_stage8_probe> --quick
+                     --random-cases 8)
     set_tests_properties(av1_qidx_oracle PROPERTIES LABELS "av1;oracle")
 endif()
 

@@ -374,7 +374,7 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 ## S13 端口层 144 + host 14
 
-- ☐ **S13.1** ★ backend/host（14）　｜前置：S10.1、S12.99
+- ☑ **S13.1** ★ backend/host（14）　｜前置：S10.1、S12.99
   - 范围：host capability surface input_source clock clipboard a11y_sink file_dialog negotiate degrade target_matrix adapter_ansi adapter_tk adapter_headless
 - ☐ **S13.2** ★ adapter/ansi（34）　｜前置：S10.2、S13.1
   - 范围：surface char_frame draw_text draw_fill draw_line box_drawing sgr cursor color_fallback color_quantize hyperlink mouse_mode raw_mode alter_screen resize_handler signal_bridge clipboard size_probe capability_probe sixel kitty iterm2 halfblock image_fallback braille_canvas refresh_policy damage_flush double_buffer input_parser keymap_ansi paste_bracket focus_report mouse_report title
@@ -390,7 +390,7 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
   - 范围：留 term/ 的 caps / capability_query / size 三个不动
 - ☐ **S13.8** termchart_web 75 头（transport 14 / protocol 20 / runtime 20 / export 12 / security 10 / wasm 3，实额以 cmake 为准）　｜前置：S13.4
   - 范围：devtools 6 与 wasm 3 留 web 栈
-- ☐ **S13.9** IHost 两形态：自开窗 / 嵌入，差异只在 owns_loop　｜前置：S13.1｜依据：1.28.0 / 1.28.1
+- ☑ **S13.9** IHost 两形态：自开窗 / 嵌入，差异只在 owns_loop　｜前置：S13.1｜依据：1.28.0 / 1.28.1
   - 范围：1.28.1
 - ☐ **S13.10** 嵌入模式五坑：宿主先销毁 / 重绘被动 / 键盘焦点 / IME 坐标 / DPI　｜前置：S13.9｜依据：1.28.2 / 1.28.3
   - 范围：1.28.2
@@ -400,13 +400,13 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 ## S14 扩展与插件
 
 - ☐ **S14.1** plugin/ 23 头（registry / discovery / loader / sandbox / conformance 等）　｜前置：S13.1、S13.99｜依据：3.4
-- ☐ **S14.2** util/polymorph 7 头（vtable / type_id / small_any 等）　｜前置：S4.1｜依据：3.4
-- ☐ **S14.3** CustomNodeSpec：单入口 + Tier{Leaf, Layout}　｜前置：S4.2、S6.6｜依据：1.23.1
-- ☐ **S14.4** intrinsic 与 fit 两道函数分离　｜前置：S14.3｜依据：1.23.2 / 1.23.4.1
-- ☐ **S14.5** Layout 档抽检验证（纯性 / 单调 / 不越界 / 宽等于 intrinsic）　｜前置：S14.4｜依据：1.23.3 / 1.23.4.2
-- ☐ **S14.6** 注册表 + id，禁静态构造期自注册（SIOF）　｜前置：S14.3｜依据：1.23.4 / 1.23.4.5
-- ☐ **S14.7** 扩展异常边界：debug terminate / release 红色占位　｜前置：S14.4｜依据：1.23.4.3 / 1.23.5
-- ☐ **S14.8** 扩展 a11y 默认值与 Tier 留位　｜前置：S9.7、S14.6｜依据：1.23.4.6 / 1.23.6
+- ☑ **S14.2** util/polymorph 7 头（vtable / type_id / small_any 等）　｜前置：S4.1｜依据：3.4
+- ☑ **S14.3** CustomNodeSpec：单入口 + Tier{Leaf, Layout}　｜前置：S4.2、S6.6｜依据：1.23.1
+- ☑ **S14.4** intrinsic 与 fit 两道函数分离　｜前置：S14.3｜依据：1.23.2 / 1.23.4.1
+- ☑ **S14.5** Layout 档抽检验证（纯性 / 单调 / 不越界 / 宽等于 intrinsic）　｜前置：S14.4｜依据：1.23.3 / 1.23.4.2
+- ☑ **S14.6** 注册表 + id，禁静态构造期自注册（SIOF）　｜前置：S14.3｜依据：1.23.4 / 1.23.4.5
+- ☑ **S14.7** 扩展异常边界：debug terminate / release 红色占位　｜前置：S14.4｜依据：1.23.4.3 / 1.23.5
+- ☑ **S14.8** 扩展 a11y 默认值与 Tier 留位　｜前置：S9.7、S14.6｜依据：1.23.4.6 / 1.23.6
 
 > ☐ **S14.99**　**阶段闸门 S14 · 扩展与插件**　｜前置：S14.1–S14.8
 

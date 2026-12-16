@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **810 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **813 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -14,7 +14,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | detail | L-1 | 9 |
 | core | L0 | 17 |
 | math | L1 | 161 |
-| util | L1 | 18 |
+| util | L1 | 19 |
 | color | L2 | 12 |
 | io | L2 | 10 |
 | ingest | L3 | 24 |
@@ -35,11 +35,11 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | graph | L13 | 46 |
 | render | L14 | 6 |
 | interaction | L15 | 22 |
-| backend | L16 | 16 |
+| backend | L16 | 17 |
 | dsl | L17 | 15 |
 | widget | L18 | 49 |
 | plugin | L19 | 5 |
-| app | L20 | 12 |
+| app | L20 | 13 |
 | api | L21 | 7 |
 | autoviz | L21 | 10 |
 | gui | L22 | 4 |
@@ -2514,6 +2514,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 所有函数 constexpr / noexcept：布局与缩放是在热路径上跑的。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `util/polymorph/type_id.hpp`
+
+> @concept C-07
+> type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
+
+- `class SmallAny`
 
 ### `util/random.hpp`
 
@@ -8282,6 +8289,19 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class Backend`
 
+### `backend/host/host.hpp`
+
+> @concept C-08
+> host.hpp —— 宿主能力面与两形态（S13.1 / S13.9，header-only）
+>
+> 自开窗与嵌入的差异只在 owns_loop：事件驱动、能力协商、降级路径完全相同。
+> 能力缺失必须"可运行但不假装支持"——显式返回 false，由调用方决定降级。
+
+- `enum class HostForm : std::uint8_t`
+- `enum class CapabilityBit : std::uint8_t`
+- `class IHost`
+- `class HeadlessHost final : public IHost`
+
 ### `backend/snapshot/ansi_backend.hpp`
 
 > backend/snapshot/ansi_backend.hpp —— CellBuffer → 完整 ANSI 字节流
@@ -9585,6 +9605,15 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class Config`
 - `TERMCHART_API void set_config(std::string_view key, ConfigValue value)`
+
+### `app/extension/registry.hpp`
+
+> @concept C-11
+> extension_registry.hpp —— CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
+
+- `enum class ExtensionTier : std::uint8_t`
+- `struct CustomNodeSpec`
+- `class ExtensionRegistry`
 
 ### `app/frame_scheduler.hpp`
 
