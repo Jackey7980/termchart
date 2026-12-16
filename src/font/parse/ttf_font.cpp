@@ -542,7 +542,26 @@ struct TtfFont::Impl {
 
 TtfFont::TtfFont(std::shared_ptr<Impl> impl) noexcept : impl_(std::move(impl)) {}
 
+std::uint32_t TtfFont::face_count(const std::uint8_t* data, std::size_t size) noexcept {
+    if (data == nullptr || size < 12) {
+        return 0;
+    }
+    if (u32at(data) != 0x74746366u /* ttcf */) {
+        return 1;
+    }
+    if (size < 16) {
+        return 0;
+    }
+    const std::uint32_t n = u32at(data + 8);
+    return n > 0 && static_cast<std::uint64_t>(12) + 4ULL * n <= size ? n : 0;
+}
+
 Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size) noexcept {
+    return load(data, size, 0);
+}
+
+Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size,
+                              std::uint32_t face_index) noexcept {
     auto impl = std::make_shared<Impl>();
     impl->data.assign(data, data + size);
 
@@ -561,14 +580,17 @@ Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size) noexce
         if (tag == kTrue || tag == kTrue2) {
             num_tables = u16at(d.data() + 4);
         } else if (tag == kTtcf) {
-            if (d.size() < 16) {
-                return Unexpected<ErrorCode>(ErrorCode::ParseError);
+            const std::uint32_t nfaces = face_count(d.data(), d.size());
+            if (nfaces == 0 || face_index >= nfaces) {
+                return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
             }
-            base = u32at(d.data() + 12);
+            base = u32at(d.data() + 12 + 4 * face_index);
             if (static_cast<std::uint64_t>(base) + 12 > d.size()) {
                 return Unexpected<ErrorCode>(ErrorCode::ParseError);
             }
             num_tables = u16at(d.data() + base + 4);
+        } else if (face_index != 0) {
+            return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
         } else {
             return Unexpected<ErrorCode>(ErrorCode::Unsupported);  // 'OTTO'/CFF 等
         }
@@ -580,7 +602,9 @@ Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size) noexce
             const std::uint8_t* e = d.data() + dir_begin + static_cast<std::uint64_t>(i) * 16;
             impl->tables[u32at(e)] = {u32at(e + 8), u32at(e + 12)};
         }
-        impl->sfnt_base = base;
+        // TTC 目录里的表偏移是从整个文件头算起的绝对偏移（不是相对 sfnt 子表头），
+        // 故这里只把 base 用于定位目录；取表时不能再加一次 base。
+        impl->sfnt_base = 0;
     }
 
     // ── head ───────────────────────────────────────────────────────────────
