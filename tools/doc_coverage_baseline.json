@@ -55,6 +55,12 @@
    "undocumented": 4,
    "strict": 0
   },
+  "termchart/app/command/registry.hpp": {
+   "total": 7,
+   "documented": 0,
+   "undocumented": 7,
+   "strict": 0
+  },
   "termchart/app/config.hpp": {
    "total": 16,
    "documented": 5,
@@ -89,6 +95,12 @@
    "total": 16,
    "documented": 5,
    "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/app/runtime/lifecycle.hpp": {
+   "total": 14,
+   "documented": 0,
+   "undocumented": 14,
    "strict": 0
   },
   "termchart/app/test_pilot.hpp": {
@@ -1952,10 +1964,10 @@
    "strict": 0
   },
   "termchart/font/font_face.hpp": {
-   "total": 22,
-   "documented": 14,
+   "total": 16,
+   "documented": 8,
    "undocumented": 8,
-   "strict": 6
+   "strict": 0
   },
   "termchart/font/font_set.hpp": {
    "total": 12,
@@ -1963,15 +1975,9 @@
    "undocumented": 7,
    "strict": 0
   },
-  "termchart/font/parse/font_backend.hpp": {
-   "total": 13,
-   "documented": 13,
-   "undocumented": 0,
-   "strict": 13
-  },
   "termchart/font/parse/ttf_font.hpp": {
-   "total": 24,
-   "documented": 16,
+   "total": 22,
+   "documented": 14,
    "undocumented": 8,
    "strict": 0
   },
@@ -4532,9 +4538,9 @@
    "strict": 0
   },
   "termchart/widget/core/component.hpp": {
-   "total": 13,
+   "total": 12,
    "documented": 1,
-   "undocumented": 12,
+   "undocumented": 11,
    "strict": 0
   },
   "termchart/widget/data_table.hpp": {

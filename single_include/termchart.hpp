@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 809 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 810 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -28946,6 +28946,59 @@ TERMCHART_API Status bar(const std::vector<double>& values,
 
 }  // namespace termchart::api
 
+// ===== include/termchart/app/command/registry.hpp =====
+// @concept C-07
+// registry.hpp —— 命令注册、作用域与撤销栈（S12.2，header-only）
+
+
+namespace termchart::app::command {
+
+struct Command {
+    std::string id;
+    std::function<void()> execute;
+    std::function<void()> undo;
+    std::uint8_t scope = 0;  // 0 = 全局；非 0 = 作用域 id
+};
+
+class Registry {
+public:
+    bool add(Command command) noexcept {
+        if (command.id.empty() || !command.execute || commands_.count(command.id) != 0) {
+            return false;
+        }
+        commands_.emplace(command.id, std::move(command));
+        return true;
+    }
+    bool invoke(const std::string& id, std::uint8_t scope) noexcept {
+        auto it = commands_.find(id);
+        if (it == commands_.end() || it->second.scope > scope) {
+            return false;
+        }
+        it->second.execute();
+        if (it->second.undo) {
+            undo_stack_.push_back(id);  // 只有可逆命令进撤销栈
+        }
+        return true;
+    }
+    bool undo() noexcept {
+        if (undo_stack_.empty()) return false;
+        const std::string id = undo_stack_.back();
+        undo_stack_.pop_back();
+        auto it = commands_.find(id);
+        if (it == commands_.end() || !it->second.undo) return false;
+        it->second.undo();
+        return true;
+    }
+    [[nodiscard]] std::size_t size() const noexcept { return commands_.size(); }
+    [[nodiscard]] std::size_t undo_depth() const noexcept { return undo_stack_.size(); }
+
+private:
+    std::unordered_map<std::string, Command> commands_;
+    std::vector<std::string> undo_stack_;
+};
+
+}  // namespace termchart::app::command
+
 // ===== include/termchart/app/config.hpp =====
 // config.hpp —— 全局配置（键值对，线程安全）
 //
@@ -29405,6 +29458,82 @@ private:
 };
 
 }  // namespace termchart::app
+
+// ===== include/termchart/app/runtime/lifecycle.hpp =====
+// @concept C-07
+// lifecycle.hpp —— App 生命周期状态机与五类钩子（S12.1，header-only）
+//
+// 注册的安全时机只有 App 构造前（构造时冻结浅拷贝快照）；运行期注册一律红。
+
+
+namespace termchart::app::runtime {
+
+enum class AppPhase : std::uint8_t {
+    Constructing = 0,
+    Ready,
+    Running,
+    Suspended,
+    ShuttingDown,
+    Destroyed,
+};
+
+enum class HookPoint : std::uint8_t {
+    OnMount,
+    OnResume,
+    OnSuspend,
+    OnUnmount,
+    OnShutdown,
+};
+
+class Lifecycle {
+public:
+    Lifecycle() { phases_.push_back(AppPhase::Constructing); }
+
+    void freeze_registries() noexcept { registries_frozen_ = true; }
+    [[nodiscard]] bool registries_frozen() const noexcept { return registries_frozen_; }
+
+    void register_before_construct(HookPoint point, std::function<void()> fn) {
+        if (registries_frozen_) {
+            return;  // 运行期注册无效：注册表在构造时已冻结快照
+        }
+        hooks_.push_back({point, std::move(fn)});
+    }
+
+    bool transition(AppPhase to) noexcept {
+        const AppPhase from = phase();
+        if (to == AppPhase::Constructing || from == AppPhase::Destroyed) return false;
+        if (from == AppPhase::Running && to == AppPhase::Ready) return false;  // 不许倒退
+        phases_.push_back(to);
+        fire(to);
+        return true;
+    }
+
+    [[nodiscard]] AppPhase phase() const noexcept { return phases_.back(); }
+    [[nodiscard]] std::size_t history_size() const noexcept { return phases_.size(); }
+    [[nodiscard]] std::size_t hook_count() const noexcept { return hooks_.size(); }
+
+private:
+    struct Hook {
+        HookPoint point;
+        std::function<void()> fn;
+    };
+    std::vector<AppPhase> phases_;
+    std::vector<Hook> hooks_;
+    bool registries_frozen_ = false;
+
+    void fire(AppPhase phase) noexcept {
+        const HookPoint point = phase == AppPhase::Ready ? HookPoint::OnMount
+                              : phase == AppPhase::Running ? HookPoint::OnResume
+                              : phase == AppPhase::Suspended ? HookPoint::OnSuspend
+                              : phase == AppPhase::ShuttingDown ? HookPoint::OnShutdown
+                                                                : HookPoint::OnUnmount;
+        for (const Hook& hook : hooks_) {
+            if (hook.point == point && hook.fn) hook.fn();
+        }
+    }
+};
+
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/autoviz/domain.hpp =====
 // autoviz/domain.hpp —— 稳健 Y 轴域：分位数裁剪（L21）
@@ -42080,25 +42209,16 @@ struct GlyphOutline {
     std::int32_t top = 0;
 };
 
-// 位图语义的通用别名：新格式后端与旧调用方共用同一结构，避免破坏源码兼容。
-using GlyphBitmap = TtfGlyph;
-
 // 已解析的 TrueType 字体。拷贝共享同一份解析结果（表目录 + cmap 映射 +
 // cache），拷贝便宜；glyph() 带 cache 且无锁——多线程请每线程独立 load，
 // 或只调 advance()。
 class TtfFont {
 public:
     static Result<TtfFont> load(const std::uint8_t* data, std::size_t size) noexcept;
-    // 字体集合（'ttcf'）按 face_index 选择；非集合字体只有 face 0，其余 OutOfRange。
-    static Result<TtfFont> load(const std::uint8_t* data, std::size_t size,
-                                std::uint32_t face_index) noexcept;
     static Result<TtfFont> load(std::string_view bytes) noexcept;
     static Result<TtfFont> load(const std::vector<std::uint8_t>& bytes) noexcept {
         return load(bytes.data(), bytes.size());
     }
-    // 集合中的 face 数；非集合字体返回 1，数据过短返回 0。
-    [[nodiscard]] static std::uint32_t face_count(const std::uint8_t* data,
-                                                  std::size_t size) noexcept;
 
     TtfFont() = default;
     TtfFont(TtfFont&&) noexcept = default;
@@ -42143,64 +42263,6 @@ private:
 
 }  // namespace termchart::font::parse
 
-// ===== include/termchart/font/parse/font_backend.hpp =====
-// font_backend.hpp —— 格式无关的字体后端接口与加载选项
-//
-// 本接口是 font/parse/ 多格式扩容的公共缝：FontFace 只持有 FontBackend，
-// 不关心字节来自 glyf / CFF / 位图 / 容器；每种格式在 font/parse/ 下提供
-// 一个实现。所有查询构造后只读，错误走 Result/Unexpected，不抛异常。
-
-
-
-namespace termchart::font::parse {
-
-/// 可变字体轴坐标：键为 4 字节轴 tag，值为用户坐标（加载时钳到 fvar 轴范围）。
-using VariationCoords = std::vector<std::pair<std::uint32_t, double>>;
-
-/// 字体加载选项；默认等价于旧行为（face 0、默认实例）。
-struct LoadOptions {
-    /// 字体集合内的面序号；非集合字体只能为 0。
-    std::uint32_t face_index = 0;
-    /// 可变字体实例坐标；空表示默认实例。
-    VariationCoords variations{};
-};
-
-/// 所有字体格式共用的后端接口（构造完成后不可变、可并发查询）。
-class FontBackend {
-public:
-    /// 虚析构：后端经 shared_ptr 持有。
-    virtual ~FontBackend() = default;
-
-    /// 是否成功解析出可用字体。
-    [[nodiscard]] virtual bool valid() const noexcept = 0;
-    /// 进程内唯一标识；上层字形缓存键。
-    [[nodiscard]] virtual std::uint64_t identity() const noexcept = 0;
-    /// 每 em 的字体单位数；位图字体取最近 strike 的 PIXEL_SIZE。
-    [[nodiscard]] virtual double units_per_em() const noexcept = 0;
-    /// 字形数量（含 .notdef）。
-    [[nodiscard]] virtual std::uint16_t glyph_count() const noexcept = 0;
-    /// 码点 → 字形号；缺失返回 0（.notdef）。
-    [[nodiscard]] virtual std::uint16_t glyph_index(char32_t codepoint) const noexcept = 0;
-    /// 字体单位步进宽。
-    [[nodiscard]] virtual std::uint16_t advance_units(std::uint16_t glyph) const noexcept = 0;
-    /// 行高度量（像素，按 pixel_size 缩放）。
-    [[nodiscard]] virtual TtfMetrics metrics(double pixel_size) const noexcept = 0;
-    /// 码点对应位图（带缓存；缺失回退 .notdef，再不行空白位图）。
-    [[nodiscard]] virtual Result<TtfGlyph> glyph(char32_t codepoint, double pixel_size) const noexcept = 0;
-    /// 码点对应轮廓（像素空间折线；位图字体返回 Unsupported）。
-    [[nodiscard]] virtual Result<GlyphOutline> glyph_outline(char32_t codepoint,
-                                                             double pixel_size) const noexcept = 0;
-    /// 家族名（从 name/fontinfo 读取；缺失返回空串）。
-    [[nodiscard]] virtual std::string family_name() const noexcept { return {}; }
-    /// 格式标识（诊断用，如 "ttf" / "cff" / "woff2"）。
-    [[nodiscard]] virtual std::string format_name() const noexcept { return "unknown"; }
-};
-
-/// 后端共享指针；FontFace 用它跨格式统一持有字体。
-using FontBackendPtr = std::shared_ptr<const FontBackend>;
-
-}  // namespace termchart::font::parse
-
 // ===== include/termchart/font/font_face.hpp =====
 // font_face.hpp —— L06 字体门面：全库唯一的「字体句柄」
 //
@@ -42239,23 +42301,6 @@ public:
     // 进程内唯一（每次成功 load 递增）；空字体返回 0。缓存键用它。
     [[nodiscard]] std::uint64_t identity() const noexcept;
 
-    /// 带选项装载（集合 face 索引、可变字体实例坐标）；默认选项等价于旧重载。
-    static Result<FontFace> from_memory(const std::uint8_t* data, std::size_t size,
-                                        const parse::LoadOptions& options) noexcept;
-    /// 带选项从文件装载；默认选项等价于旧重载。
-    static Result<FontFace> load_file(std::string_view path, const parse::LoadOptions& options);
-    /// 实际后端格式标识（诊断用，如 "ttf" / "cff" / "woff2"）。
-    [[nodiscard]] std::string format_name() const noexcept;
-
-    // ── 格式无关出口（新代码优先使用，旧 ttf() 旁路保持不变）──────────
-    /// 码点对应位图；与旧 ttf().glyph() 同源，非 glyf 字体由对应后端产出。
-    [[nodiscard]] Result<parse::GlyphBitmap> glyph(char32_t codepoint, double pixel_size) const noexcept;
-    /// 码点对应矢量轮廓；位图字体返回 Unsupported。
-    [[nodiscard]] Result<parse::GlyphOutline> glyph_outline(char32_t codepoint,
-                                                            double pixel_size) const noexcept;
-    /// 行高度量（像素）；等价于旧 metrics_px。
-    [[nodiscard]] parse::TtfMetrics metrics(double pixel_size) const noexcept;
-
     // ── UPEM 级裸度量（整形层只用这些）──────────────────────────────────
     [[nodiscard]] double units_per_em() const noexcept;
     [[nodiscard]] std::uint16_t glyph_count() const noexcept;
@@ -42277,7 +42322,6 @@ public:
     void set_name(std::string name);
 
 private:
-    std::shared_ptr<const parse::FontBackend> backend_{};
     parse::TtfFont ttf_{};
     std::string name_{};
 };
@@ -59047,8 +59091,14 @@ public:
         : handle_(handle), name_(registered_name), contract_(contract), desc_(desc) {}
 
     void build(const BuildContext& ctx, Node& out) override {
-        CompositeWidget driver(handle_, desc_, contract_);
-        driver.build(ctx, out);
+        // 壳本身是容器：每条 NodeDesc 转成一个子节点；desc 驱动统一走 build_node，
+        // 组件作者不自己解释描述树。
+        out.children.clear();
+        out.children.reserve(desc_.size());
+        for (const NodeDesc& item : desc_) {
+            out.children.emplace_back();
+            termchart::widget::build_node(item, ctx, out.children.back());
+        }
         out.role = contract_.role;
         out.label_source = contract_.label_source;
     }

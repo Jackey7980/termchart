@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **809 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **810 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -22,7 +22,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | data | L4 | 51 |
 | scene | L4 | 6 |
 | media | L5 | 23 |
-| font | L6 | 5 |
+| font | L6 | 4 |
 | raster | L6 | 9 |
 | network | L7 | 5 |
 | term | L7 | 15 |
@@ -39,7 +39,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | dsl | L17 | 15 |
 | widget | L18 | 49 |
 | plugin | L19 | 5 |
-| app | L20 | 10 |
+| app | L20 | 12 |
 | api | L21 | 7 |
 | autoviz | L21 | 10 |
 | gui | L22 | 4 |
@@ -4187,17 +4187,6 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 不该混进覆盖解析（否则同一个码点在不同上下文落到不同字体，缓存全废）。
 
 - `class TERMCHART_API FontSet`
-
-### `font/parse/font_backend.hpp`
-
-> font_backend.hpp —— 格式无关的字体后端接口与加载选项
->
-> 本接口是 font/parse/ 多格式扩容的公共缝：FontFace 只持有 FontBackend，
-> 不关心字节来自 glyf / CFF / 位图 / 容器；每种格式在 font/parse/ 下提供
-> 一个实现。所有查询构造后只读，错误走 Result/Unexpected，不抛异常。
-
-- `struct LoadOptions`
-- `class FontBackend`
 
 ### `font/parse/ttf_font.hpp`
 
@@ -9575,6 +9564,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class App`
 
+### `app/command/registry.hpp`
+
+> @concept C-07
+> registry.hpp —— 命令注册、作用域与撤销栈（S12.2，header-only）
+
+- `struct Command`
+- `class Registry`
+
 ### `app/config.hpp`
 
 > config.hpp —— 全局配置（键值对，线程安全）
@@ -9662,6 +9659,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 适合"最新状态"型数据（鼠标位置、当前尺寸）。模板部分只能住在头文件。
 
 - `class PostQueue`
+
+### `app/runtime/lifecycle.hpp`
+
+> @concept C-07
+> lifecycle.hpp —— App 生命周期状态机与五类钩子（S12.1，header-only）
+>
+> 注册的安全时机只有 App 构造前（构造时冻结浅拷贝快照）；运行期注册一律红。
+
+- `enum class AppPhase : std::uint8_t`
+- `enum class HookPoint : std::uint8_t`
+- `class Lifecycle`
 
 ### `app/test_pilot.hpp`
 
