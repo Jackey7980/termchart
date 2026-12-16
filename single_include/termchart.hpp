@@ -2444,8 +2444,10 @@ public:
     [[nodiscard]] constexpr std::uint32_t row_bytes() const noexcept {
         return w_ * static_cast<std::uint32_t>(channels_);
     }
-    [[nodiscard]] constexpr std::size_t size() const noexcept { return pixels_.size(); }
-    [[nodiscard]] constexpr bool empty() const noexcept { return pixels_.empty(); }
+    // 注意：不标 constexpr——std::vector::size()/empty() 的 constexpr 支持晚于
+    // GCC 11（libstdc++ P1004R2），标了会让 Ubuntu 22.04 默认工具链编不过。
+    [[nodiscard]] std::size_t size() const noexcept { return pixels_.size(); }
+    [[nodiscard]] bool empty() const noexcept { return pixels_.empty(); }
 
     [[nodiscard]] std::uint8_t* data() noexcept { return pixels_.data(); }
     [[nodiscard]] const std::uint8_t* data() const noexcept { return pixels_.data(); }
@@ -3415,8 +3417,10 @@ public:
 
     [[nodiscard]] constexpr std::uint32_t width() const noexcept { return width_; }
     [[nodiscard]] constexpr std::uint32_t height() const noexcept { return height_; }
-    [[nodiscard]] constexpr std::size_t size() const noexcept { return cells_.size(); }
-    [[nodiscard]] constexpr bool empty() const noexcept { return cells_.empty(); }
+    // 注意：不标 constexpr——std::vector::size()/empty() 的 constexpr 支持晚于
+    // GCC 11（libstdc++ P1004R2），标了会让 Ubuntu 22.04 默认工具链编不过。
+    [[nodiscard]] std::size_t size() const noexcept { return cells_.size(); }
+    [[nodiscard]] bool empty() const noexcept { return cells_.empty(); }
 
     [[nodiscard]] constexpr bool contains(std::uint32_t x, std::uint32_t y) const noexcept {
         return x < width_ && y < height_;

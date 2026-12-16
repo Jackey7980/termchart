@@ -2,8 +2,8 @@
 # 审计 v2：结构.md 规划 vs 磁盘实际（目录级文件数对比 + 库文件缺失 + 极短文件）
 import os, re
 
-ROOT = r"c:/Users/琳琳/Desktop/刘梓祺/作品/termchart"
-STRUCT = os.path.join(ROOT, "结构.md")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STRUCT = os.path.join(ROOT, "docs", "结构.md")
 INC = os.path.join(ROOT, "include", "termchart")
 
 text = open(STRUCT, encoding="utf-8").read()

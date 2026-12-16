@@ -1437,14 +1437,14 @@
   },
   "termchart/core/bitmap.hpp": {
    "total": 29,
-   "documented": 7,
-   "undocumented": 22,
+   "documented": 8,
+   "undocumented": 21,
    "strict": 0
   },
   "termchart/core/buffer.hpp": {
    "total": 26,
-   "documented": 7,
-   "undocumented": 19,
+   "documented": 8,
+   "undocumented": 18,
    "strict": 0
   },
   "termchart/core/cell.hpp": {

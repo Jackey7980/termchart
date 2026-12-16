@@ -1,11 +1,11 @@
 # Contributing to termchart
 
 谢谢参与。本项目有一套**机器强制**的护栏，贡献流程围绕它展开；
-先读 [`ROADMAP.md`](ROADMAP.md)（唯一进度口径）与 [`结构.md`](结构.md)（规格）。
+先读 [`ROADMAP.md`](ROADMAP.md)（唯一进度口径）与 [`docs/结构.md`](docs/结构.md)（规格）。
 
 ## 开发环境
 
-- C++20，CMake ≥ 3.20，Ninja（推荐，跨平台预设 `ninja`）；
+- C++20 编译器：GCC ≥ 11 / Clang ≥ 14 / MSVC ≥ 19.29，CMake ≥ 3.25，Ninja（推荐，跨平台预设 `ninja`）；
 - Windows 上 GNU make 在含非 ASCII 路径下不可靠，**必须用 Ninja 预设**；
 - 零强制依赖：不要引入任何第三方库（vendored doctest 除外）；
   可选依赖只走 `find_package`（`cmake/FindTermchartDeps.cmake`）。

@@ -5,6 +5,21 @@ project(termchart
         DESCRIPTION "Modern C++20 terminal charting library with zero mandatory dependencies"
         LANGUAGES CXX)
 
+# ── 最低编译器门槛 ────────────────────────────────────────────────────────
+# 需要 C++20 std::bit_cast（GCC 11 / Clang 14 / MSVC 19.29 起）；GCC 10 及更早
+# 没有 std::bit_cast，无法编译。给出人话提示而不是让一堆模板报错糊屏。
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 11.0)
+    message(FATAL_ERROR
+        "termchart needs GCC >= 11 (found ${CMAKE_CXX_COMPILER_VERSION}). "
+        "GCC 10 and older lack C++20 std::bit_cast; Ubuntu 22.04 ships GCC 11 and works out of the box.")
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|AppleClang)$" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 14.0)
+    message(FATAL_ERROR
+        "termchart needs Clang >= 14 (found ${CMAKE_CXX_COMPILER_VERSION}) for C++20 std::bit_cast.")
+elseif(MSVC AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19.29)
+    message(FATAL_ERROR
+        "termchart needs MSVC >= 19.29 / VS 2019 16.10 (found ${CMAKE_CXX_COMPILER_VERSION}).")
+endif()
+
 if(MSVC)
     add_compile_options(/utf-8)
 endif()
