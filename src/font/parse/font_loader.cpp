@@ -87,6 +87,10 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
     if (data == nullptr || size == 0) {
         return Unexpected<ErrorCode>(ErrorCode::InvalidArgument);
     }
+    // 不足一个 sfnt offset table：与既有 FontFace 契约一致，按坏字体而非未知格式处理。
+    if (size < 12) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
     const std::uint32_t magic = be32(data);
     const bool collection = magic == 0x74746366u /* ttcf */;
     const bool true_type = magic == 0x00010000u || magic == 0x74727565u /* true */;

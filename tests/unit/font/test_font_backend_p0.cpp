@@ -133,7 +133,8 @@ TEST_CASE("font/p0: 格式无关门面 API 与嗅探错误语义") {
     CHECK(face->metrics(16.0).line_height() > 0.0);
     CHECK(face->ttf().valid());  // 旧旁路仍可用
 
-    const std::uint8_t garbage[] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
+    const std::uint8_t garbage[] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+                                    0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10};
     const auto unsupported = FontFace::from_memory(garbage, sizeof(garbage));
     REQUIRE_FALSE(unsupported.has_value());
     CHECK(unsupported.error() == ErrorCode::Unsupported);

@@ -42301,8 +42301,8 @@ struct LoadOptions {
 /// 所有字体格式共用的后端接口（构造完成后不可变、可并发查询）。
 class FontBackend {
 public:
-    /// 虚析构：后端经 shared_ptr 持有。
-    virtual ~FontBackend() = default;
+    /// 虚析构：后端经 shared_ptr 持有（实现单元提供 vtable 锚点）。
+    virtual ~FontBackend();
 
     /// 是否成功解析出可用字体。
     [[nodiscard]] virtual bool valid() const noexcept = 0;
