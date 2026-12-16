@@ -27,8 +27,14 @@ public:
         : handle_(handle), name_(registered_name), contract_(contract), desc_(desc) {}
 
     void build(const BuildContext& ctx, Node& out) override {
-        CompositeWidget driver(handle_, desc_, contract_);
-        driver.build(ctx, out);
+        // 壳本身是容器：每条 NodeDesc 转成一个子节点；desc 驱动统一走 build_node，
+        // 组件作者不自己解释描述树。
+        out.children.clear();
+        out.children.reserve(desc_.size());
+        for (const NodeDesc& item : desc_) {
+            out.children.emplace_back();
+            termchart::widget::build_node(item, ctx, out.children.back());
+        }
         out.role = contract_.role;
         out.label_source = contract_.label_source;
     }

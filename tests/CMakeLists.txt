@@ -303,6 +303,7 @@ add_executable(termchart_tests
     # ── plugin / app ──
     unit/plugin/test_plugin.cpp
     unit/app/test_app.cpp
+    unit/app/test_runtime.cpp
 
     # ── 结构不变量 ──
     unit/test_layering.cpp

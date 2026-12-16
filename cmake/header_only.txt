@@ -110,6 +110,8 @@ widget/interaction/pointer.hpp
 render/present.hpp
 app/frame_scheduler.hpp
 widget/core/component.hpp
+app/runtime/lifecycle.hpp
+app/command/registry.hpp
 widget/containment.hpp
 widget/invalidation.hpp
 widget/role.hpp
