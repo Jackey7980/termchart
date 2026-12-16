@@ -1,0 +1,38 @@
+// @concept C-07
+// type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
+#ifndef TERMCHART_UTIL_POLYMORPH_TYPE_ID_HPP
+#define TERMCHART_UTIL_POLYMORPH_TYPE_ID_HPP
+
+#include <cstdint>
+
+namespace termchart::util::polymorph {
+
+template <class T>
+inline constexpr char type_token = 0;
+
+// 函数地址作 id：不同模板实例地址不同，链接期常量，不需要 typeid / dynamic_cast。
+template <class T>
+[[nodiscard]] constexpr const void* type_id() noexcept {
+    return &type_token<T>;
+}
+
+// 类型擦除的小容器：只存 POD 句柄/整数，不放不可搬类型（C ABI 纪律）。
+class SmallAny {
+public:
+    constexpr SmallAny() noexcept = default;
+    template <class T>
+    constexpr explicit SmallAny(T value) noexcept : id_(type_id<T>()), value_(static_cast<std::int64_t>(value)) {}
+
+    [[nodiscard]] constexpr const void* id() const noexcept { return id_; }
+    [[nodiscard]] constexpr std::int64_t value() const noexcept { return value_; }
+    template <class T>
+    [[nodiscard]] constexpr bool is() const noexcept { return id_ == type_id<T>(); }
+
+private:
+    const void* id_ = nullptr;
+    std::int64_t value_ = 0;
+};
+
+}  // namespace termchart::util::polymorph
+
+#endif  // TERMCHART_UTIL_POLYMORPH_TYPE_ID_HPP

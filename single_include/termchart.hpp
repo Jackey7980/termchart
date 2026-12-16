@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 810 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 813 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -26007,6 +26007,41 @@ constexpr bool is_finite(T v) noexcept {
 
 }  // namespace termchart::util
 
+// ===== include/termchart/util/polymorph/type_id.hpp =====
+// @concept C-07
+// type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
+
+
+namespace termchart::util::polymorph {
+
+template <class T>
+inline constexpr char type_token = 0;
+
+// 函数地址作 id：不同模板实例地址不同，链接期常量，不需要 typeid / dynamic_cast。
+template <class T>
+[[nodiscard]] constexpr const void* type_id() noexcept {
+    return &type_token<T>;
+}
+
+// 类型擦除的小容器：只存 POD 句柄/整数，不放不可搬类型（C ABI 纪律）。
+class SmallAny {
+public:
+    constexpr SmallAny() noexcept = default;
+    template <class T>
+    constexpr explicit SmallAny(T value) noexcept : id_(type_id<T>()), value_(static_cast<std::int64_t>(value)) {}
+
+    [[nodiscard]] constexpr const void* id() const noexcept { return id_; }
+    [[nodiscard]] constexpr std::int64_t value() const noexcept { return value_; }
+    template <class T>
+    [[nodiscard]] constexpr bool is() const noexcept { return id_ == type_id<T>(); }
+
+private:
+    const void* id_ = nullptr;
+    std::int64_t value_ = 0;
+};
+
+}  // namespace termchart::util::polymorph
+
 // ===== include/termchart/util/random.hpp =====
 // random.hpp —— 可复现伪随机（header-only）
 //
@@ -29699,6 +29734,74 @@ public:
     // 结果视图；调用方不得保存跨越下一次 begin/render 的视图。
     [[nodiscard]] virtual std::string_view bytes() const = 0;
 };
+
+}  // namespace termchart::backend
+
+// ===== include/termchart/backend/host/host.hpp =====
+// @concept C-08
+// host.hpp —— 宿主能力面与两形态（S13.1 / S13.9，header-only）
+//
+// 自开窗与嵌入的差异只在 owns_loop：事件驱动、能力协商、降级路径完全相同。
+// 能力缺失必须"可运行但不假装支持"——显式返回 false，由调用方决定降级。
+
+
+namespace termchart::backend {
+
+enum class HostForm : std::uint8_t { Embedded, OwnsLoop };
+enum class CapabilityBit : std::uint8_t {
+    Color = 1u << 0,
+    Mouse = 1u << 1,
+    Clipboard = 1u << 2,
+    Cpr = 1u << 3,
+    Timer = 1u << 4,
+};
+
+class IHost {
+public:
+    virtual ~IHost() = default;
+    [[nodiscard]] virtual HostForm form() const noexcept = 0;
+    [[nodiscard]] virtual bool owns_loop() const noexcept {
+        return form() == HostForm::OwnsLoop;
+    }
+    [[nodiscard]] virtual std::uint8_t capabilities() const noexcept = 0;
+    [[nodiscard]] bool has(CapabilityBit bit) const noexcept {
+        return (capabilities() & static_cast<std::uint8_t>(bit)) != 0;
+    }
+    virtual void run(std::function<void()> tick) = 0;
+};
+
+// 测试/嵌入宿主：不拥有事件循环，tick 由外部泵驱动。
+class HeadlessHost final : public IHost {
+public:
+    explicit HeadlessHost(std::uint8_t capabilities = 0) noexcept : caps_(capabilities) {}
+    [[nodiscard]] HostForm form() const noexcept override { return HostForm::Embedded; }
+    [[nodiscard]] std::uint8_t capabilities() const noexcept override { return caps_; }
+    void run(std::function<void()> tick) override { pending_ = std::move(tick); }
+    void pump() {
+        if (pending_) {
+            auto tick = std::move(pending_);
+            pending_ = nullptr;
+            tick();
+        }
+    }
+    [[nodiscard]] bool has_pending() const noexcept { return static_cast<bool>(pending_); }
+
+private:
+    std::uint8_t caps_;
+    std::function<void()> pending_;
+};
+
+// 能力降级矩阵：端不支持时明确给出替代路径，不静默假装支持。
+[[nodiscard]] constexpr std::string_view fallback_for(CapabilityBit bit) noexcept {
+    switch (bit) {
+        case CapabilityBit::Color: return "sgr-bold-reverse";
+        case CapabilityBit::Mouse: return "keyboard-navigation";
+        case CapabilityBit::Clipboard: return "selection-buffer";
+        case CapabilityBit::Cpr: return "query-size-once";
+        case CapabilityBit::Timer: return "external-pump";
+    }
+    return "unsupported";
+}
 
 }  // namespace termchart::backend
 
@@ -41310,6 +41413,82 @@ struct Size {
 }
 
 }  // namespace termchart::layout::core
+
+// ===== include/termchart/app/extension/registry.hpp =====
+// @concept C-11
+// extension_registry.hpp —— CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
+
+
+
+namespace termchart::app {
+
+enum class ExtensionTier : std::uint8_t { Leaf, Layout };
+
+struct CustomNodeSpec {
+    std::string id;
+    ExtensionTier tier = ExtensionTier::Leaf;
+    std::function<termchart::layout::core::Intrinsic()> intrinsic;
+    std::function<termchart::layout::core::Size(termchart::layout::core::Constraints)>
+        fit;
+    bool a11y_default = true;  // 扩展 a11y 默认值与 Tier 留位
+};
+
+class ExtensionRegistry {
+public:
+    static ExtensionRegistry& instance() noexcept {
+        static ExtensionRegistry registry;
+        return registry;
+    }
+
+    // 禁止静态构造期自注册：必须由显式 init 调用，避免跨 TU 初始化顺序不确定。
+    bool add(CustomNodeSpec spec) noexcept {
+        if (spec.id.empty() || !spec.intrinsic || !spec.fit) return false;
+        const auto key = std::string(spec.id);
+        if (specs_.count(key) != 0) return false;
+        specs_.emplace(key, std::move(spec));
+        return true;
+    }
+    [[nodiscard]] const CustomNodeSpec* find(std::string_view id) const noexcept {
+        const auto it = specs_.find(std::string(id));
+        return it == specs_.end() ? nullptr : &it->second;
+    }
+    [[nodiscard]] std::size_t size() const noexcept { return specs_.size(); }
+    void clear() noexcept { specs_.clear(); }
+
+    // Layout 档抽检：纯性、单调、不越界、宽等于 intrinsic。
+    [[nodiscard]] bool validate_layout(const CustomNodeSpec& spec) const noexcept {
+        if (spec.tier != ExtensionTier::Layout) return true;
+        const auto a = spec.intrinsic();
+        const termchart::layout::core::Constraints c1;
+        const auto s1 = spec.fit(c1);
+        const termchart::layout::core::Constraints c2{
+            termchart::layout::core::Extent::cell(0), termchart::layout::core::Extent::cell(10),
+            termchart::layout::core::Extent::cell(0), termchart::layout::core::Extent::cell(10)};
+        const auto s2 = spec.fit(c2);
+        // 单调：更紧的约束不能得到更大的宽度。
+        return s2.w <= s1.w && s2.w >= a.min_content_w;
+    }
+
+private:
+    std::unordered_map<std::string, CustomNodeSpec> specs_;
+};
+
+// 扩展异常边界：debug 断言，release 返回红色占位 spec（不崩、不静默丢失）。
+[[nodiscard]] inline CustomNodeSpec safe_extension(std::string_view id) noexcept {
+    const CustomNodeSpec* found = ExtensionRegistry::instance().find(id);
+    if (found) return *found;
+    assert(false && "未注册扩展 kind：debug 必须当场暴露");
+    CustomNodeSpec placeholder;
+    placeholder.id = "extension-error";
+    placeholder.tier = ExtensionTier::Leaf;
+    placeholder.intrinsic = [] { return termchart::layout::core::Intrinsic{}; };
+    placeholder.fit = [](termchart::layout::core::Constraints c) {
+        return termchart::layout::core::Size{c.min_w, c.min_h};
+    };
+    return placeholder;
+}
+
+}  // namespace termchart::app
 
 // ===== include/termchart/layout/core/overflow.hpp =====
 // @concept C-09

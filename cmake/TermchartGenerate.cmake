@@ -123,6 +123,13 @@ if(Python3_Interpreter_FOUND)
         COMMENT "结构描述与组件契约卡门禁"
         VERBATIM)
 
+    # §6 二十一组纪律总门禁（S15.4）：复用已有脚本 + 文本规则，统一退出点。
+    add_custom_target(check_disciplines
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_disciplines.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "§6 二十一组纪律门禁"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -155,7 +162,7 @@ if(Python3_Interpreter_FOUND)
         COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 文档覆盖率 + 所有权 + 状态通道 + 组件契约")
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
                      check_unit_literal check_concepts check_doc_coverage check_no_raw_pointer
-                     check_state_channel check_widget_contract)
+                     check_state_channel check_widget_contract check_disciplines)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────

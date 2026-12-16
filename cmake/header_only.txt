@@ -112,6 +112,9 @@ app/frame_scheduler.hpp
 widget/core/component.hpp
 app/runtime/lifecycle.hpp
 app/command/registry.hpp
+backend/host/host.hpp
+util/polymorph/type_id.hpp
+app/extension/registry.hpp
 widget/containment.hpp
 widget/invalidation.hpp
 widget/role.hpp

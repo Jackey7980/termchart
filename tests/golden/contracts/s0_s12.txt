@@ -1,0 +1,7 @@
+unit 1cell=64 half=32 quarter=16 floor(-32)=-1
+arena same_slot=1 version_advanced=1 old_deref_null=1
+solver parts=1,0,0 sum=1
+cluster family=2 missing_cjk=1
+state show=7 committed=0 rejected=1
+present regions=1 row=1 begin=3
+lifecycle advanced=1 no_back=1
