@@ -17,6 +17,7 @@
 | [abi_policy.md](abi_policy.md) | ABI 稳定边界与 PIMPL 门面承诺（渲染自根目录 ABI_POLICY.md） |
 | [changelog.md](changelog.md) | 版本更新日志（渲染自根目录 CHANGELOG.md） |
 | [limits.md](limits.md) | 不可信输入的边界：位置式数组、百分比混列、epoch 数字串、时间格式族 |
+| [结构.md](https://github.com/Jackey7980/termchart/blob/master/结构.md) | 仓库根目录的中文设计规格：模块/文件清单与依赖规则 |
 
 ## 30 秒预览
 
