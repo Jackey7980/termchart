@@ -86,8 +86,9 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 ## Quick start
 
 One command — clone, build one demo target and see it render (Linux / macOS /
-PowerShell 7). The first `cmake --preset ninja` configures the full library and
-can take a minute or two; the demo target itself builds in seconds.
+PowerShell 7; requires GCC ≥ 11, Clang ≥ 14, or MSVC ≥ 19.29, plus CMake ≥ 3.25).
+The first `cmake --preset ninja` configures the full library and can take a
+minute or two; the demo target itself builds in seconds.
 
 ```bash
 git clone https://github.com/Jackey7980/termchart.git && cd termchart && cmake --preset ninja && cmake --build --preset ninja --target 59_quick_plot && ./build/ninja/examples/59_quick_plot
@@ -118,7 +119,7 @@ Want a file instead of a screen? Turn the same terminal frame into a bitmap:
 #include "termchart/gui/cells.hpp"            // render_cells_to_bitmap
 
 auto bmp = termchart::gui::render_cells_to_bitmap(
-    canvas.to_buffer(), {.cell_w = 6.0, .cell_h = 10.0});
+    canvas.to_buffer(), {.cell_w = 24.0, .cell_h = 40.0});
 std::ofstream("chart.png", std::ios::binary)
     << termchart::media::image::encode_png(bmp);
 ```
@@ -232,7 +233,7 @@ Run any of them right after building:
 - [Full documentation site](https://jackey7980.github.io/termchart/)
 - [API guide](https://jackey7980.github.io/termchart/reference/api.html) — hand-written guide on *how* to use the API
 - [Header API reference (Doxygen)](https://jackey7980.github.io/termchart/api/index.html) — auto-generated symbol-level reference on *what* exists
-- [Design specification (Chinese, `结构.md`)](结构.md) — module/file layout, dependency rules, and generated appendices
+- [Design specification (Chinese, `docs/结构.md`)](docs/结构.md) — module/file layout, dependency rules, and generated appendices
 
 Dual API entries: `reference/api.html` is the curated usage guide; `api/index.html`
 is the Doxygen symbol reference generated from the headers. Start with the guide,
