@@ -70,9 +70,10 @@ PNG_SPECS: list[tuple[str, str, int | None]] = [
 NATIVE_PNG = {"06_dashboard", "43_contour", "05_showcase", "19_metro_map"}
 
 # 画廊配图统一的终端格像素尺寸：四个示例的 TERMCHART_PNG 出口都固定传
-# CellBitmapOptions{cell_w=6.0, cell_h=10.0}，六张图共用这一格度量才不会风格漂移。
-GALLERY_CELL_W_PX = 6
-GALLERY_CELL_H_PX = 10
+# CellBitmapOptions{cell_w=24.0, cell_h=40.0}（高分辨率配图，README 里放大也清晰），
+# 其余字符栅格化配图也换算到这一格度量，保证六张图风格一致。
+GALLERY_CELL_W_PX = 24
+GALLERY_CELL_H_PX = 40
 
 # 库内 gui::CellBitmapOptions 的默认格是 9×16；CAPI Canvas.render("png") 目前
 # 不暴露格尺寸，59 这类字符栅格化的图先按默认 9×16 渲染，再保持列数/行数不变
@@ -83,7 +84,7 @@ CANVAS_DEFAULT_CELL_H_PX = 16
 # 自动化只断言跨平台稳定的元数据，不比对像素 hash（FreeType 版本/抗锯齿/hinting
 # 都会让 hash 漂移）；视觉回归由人在 PR 里查看图片 diff。
 GALLERY_ASPECT_RATIO_RANGE = (1.8, 2.4)
-GALLERY_FILE_BYTES_RANGE = (150_000, 6_000_000)
+GALLERY_FILE_BYTES_RANGE = (150_000, 12_000_000)
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 PNG_COLOR_TYPE_RGBA = 6
@@ -204,8 +205,30 @@ def run_example(binary: Path, args: list[str] | None = None,
     return proc.stdout
 
 
+# 快照跨平台一致性：示例会打印运行时绝对路径、系统字体探测结果、像素/字节计数等
+# 平台相关值，CI 在 Linux 跑 --verify-build，与本地 Windows 生成的快照比对前必须
+# 先归一化。只抹平台差异，不改语义、不改行数。
+def normalize_platform_text(text: str, binary: Path) -> str:
+    # argv[0]（71）：把可执行文件完整路径（含 Windows 乱码路径与 .exe）换成二进制名。
+    token_re = re.compile(r"\S*" + re.escape(binary.stem) + r"(?:\.exe)?", re.IGNORECASE)
+    text = token_re.sub(binary.stem, text)
+    # 系统字体探测（73/75）：各平台命中不同字体或回退占位框，标题带墨迹像素数跟着变。
+    text = re.sub(r"^system CJK font: .*$", "system CJK font: <platform-dependent>",
+                  text, flags=re.MULTILINE)
+    text = re.sub(r"^(title band ink: )\d+( px)", r"\1<N>\2", text, flags=re.MULTILINE)
+    # 临时文件路径（78/82）：临时目录随平台变化，只保留文件名。
+    text = re.sub(r"(SVG 已写入 )(.+?)(（终帧）)",
+                  lambda m: f"{m.group(1)}<tmp>/{Path(m.group(2)).name}{m.group(3)}", text)
+    text = re.sub(r"(\(临时文件: )(.+?)(\))",
+                  lambda m: f"{m.group(1)}<tmp>/{Path(m.group(2)).name}{m.group(3)}", text)
+    # JPEG 字节数（83）：场景文本栅格化随平台/工具链字体抗锯齿与浮点运算漂移。
+    text = re.sub(r"^(encoded JPEG: )\d+( bytes)", r"\1<N>\2", text, flags=re.MULTILINE)
+    return text
+
+
 def run_example_text(binary: Path) -> str:
-    return strip_ansi(run_example(binary).decode("utf-8", errors="replace"))
+    raw = strip_ansi(run_example(binary).decode("utf-8", errors="replace"))
+    return normalize_platform_text(raw, binary)
 
 
 def gallery_index(entries: list[tuple[str, str]]) -> str:
@@ -396,7 +419,7 @@ def render_gallery_png(binary: Path, name: str, out_name: str, rows: int | None,
             run_example(binary, args=["--png", str(path)])
             return path.read_bytes() if path.exists() else b""
     # 没有内置出口的示例：ANSI 字符画面经库 Canvas 按默认格 9×16 栅格化，
-    # 再保持列数/行数不变换算到画廊格 6×10。
+    # 再保持列数/行数不变换算到画廊格 24×40。
     text = run_example(binary).decode("utf-8", errors="replace")
     png = chars_to_png(raw, tc_mod.Canvas, text, rows)
     bitmap = tc_mod.decode_image(png)

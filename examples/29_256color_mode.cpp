@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <span>
 #include <string>
-#include <vector>
 
 #include "termchart/api/print.hpp"
 #include "termchart/canvas/canvas.hpp"

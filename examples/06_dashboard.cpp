@@ -18,6 +18,8 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <cstdlib>
+#include <fstream>
 
 #include "termchart/api/print.hpp"
 #include "termchart/canvas/canvas.hpp"
@@ -37,8 +39,6 @@
 #include "termchart/scale/ticks.hpp"
 #include "termchart/term/size.hpp"
 #include "termchart/term/terminal.hpp"
-#include <cstdlib>
-#include <fstream>
 #include "termchart/gui/cells.hpp"
 #include "termchart/media/image/png_encode.hpp"
 
@@ -295,7 +295,7 @@ int main() {
     if (const char* png_path = std::getenv("TERMCHART_PNG");
         png_path != nullptr && *png_path != '\0') {
         const termchart::media::image::Bitmap bmp =
-            termchart::gui::render_cells_to_bitmap(canvas.to_buffer(), termchart::gui::CellBitmapOptions{.cell_w = 6.0, .cell_h = 10.0});
+            termchart::gui::render_cells_to_bitmap(canvas.to_buffer(), termchart::gui::CellBitmapOptions{.cell_w = 24.0, .cell_h = 40.0});
         const std::string png = termchart::media::image::encode_png(bmp);
         std::ofstream out(png_path, std::ios::binary | std::ios::out);
         out.write(png.data(), static_cast<std::streamsize>(png.size()));

@@ -453,12 +453,17 @@ void draw_arrows(canvas::Canvas& canvas, const graph::Graph& graph) {
     }
 }
 
+// 场景单位 = 1 格；1.0 的线宽在高分辨率导出里就是整格粗的色带，密集图会糊成
+// 一团。细线保留走线拓扑，节点框与箭头也统一用这一档。
+constexpr double kEdgeStroke = 0.12;
+
 // 箭头头部：位图/矢量出口此前**完全不画箭头** ⇒ 方向信息全丢（分层图没了方向就
 // 没意义：读者分不清哪边是上游）。终端路径有 draw_arrows()，位图路径没有——
 // 同一份数据、两个出口给出两种语义，这是真缺口。
 //
 // 画法：沿最后一段方向在末端画一个"V"形箭头（两条短线），tip 落在 route 末端
-// （终点节点框的锚点）。场景单位 = 1 格，箭头长度取 1.2 格。
+// （终点节点框的锚点）。场景单位 = 1 格，线宽与箭头尺寸都远小于一格，避免
+// 密集图的连线糊成一片。
 void draw_arrowhead(scene::SceneBuilder& b, Point tip, Point prev, Color color) {
     const double dx = tip.x - prev.x;
     const double dy = tip.y - prev.y;
@@ -469,13 +474,13 @@ void draw_arrowhead(scene::SceneBuilder& b, Point tip, Point prev, Color color) 
     const double ux = dx / len;
     const double uy = dy / len;
     constexpr double kHalfAngle = 0.42;  // ≈24°
-    constexpr double kSize = 1.2;        // 箭头长度（场景单位）
+    constexpr double kSize = 0.8;        // 箭头长度（场景单位）
     for (const double sign : {1.0, -1.0}) {
         const double ca = std::cos(sign * kHalfAngle);
         const double sa = std::sin(sign * kHalfAngle);
         const double rx = ux * ca - uy * sa;
         const double ry = ux * sa + uy * ca;
-        b.stroke(color, 1.0);
+        b.stroke(color, kEdgeStroke);
         b.move_to(tip);
         b.line_to(tip.x - rx * kSize, tip.y - ry * kSize);
     }
@@ -494,7 +499,7 @@ scene::Scene build_scene(const graph::Graph& graph, const std::vector<EdgeKind>&
         }
         const EdgeKind kind = k < kinds.size() ? kinds[k] : EdgeKind::Adjacent;
         const Color color = style_for(kind).fg();
-        b.stroke(color, 1.0);
+        b.stroke(color, kEdgeStroke);
         b.move_to(route.front());
         for (std::size_t i = 1; i < route.size(); ++i) {
             b.line_to(route[i]);
@@ -509,7 +514,7 @@ scene::Scene build_scene(const graph::Graph& graph, const std::vector<EdgeKind>&
         }
     }
     for (const graph::Node& node : graph.nodes()) {
-        b.stroke(Color::rgb(86, 197, 154), 1.0);
+        b.stroke(Color::rgb(86, 197, 154), kEdgeStroke);
         b.rect(node.box());
         if (!node.label().empty()) {
             b.text(Point{node.box().x + 1.0, node.box().y + 1.5}, node.label(),
@@ -541,8 +546,9 @@ bool write_png(const scene::Scene& scene, const std::string& path) {
     // 单倍率），比例不对只会在两侧留黑边，不会拉伸——但留白难看。
     const Rect b = scene.bounds();
     const double aspect = (b.w > 0.0 && b.h > 0.0) ? b.w / b.h : 16.0 / 9.0;
-    options.width = 1600;
-    options.height = static_cast<std::uint32_t>(1600.0 / aspect);
+    constexpr std::uint32_t kExportWidth = 2400;
+    options.width = kExportWidth;
+    options.height = static_cast<std::uint32_t>(static_cast<double>(kExportWidth) / aspect);
     options.autofit = true;
     options.supersample = 2;
     // text_cell 是 **Scene 坐标**（随 autofit 缩放），场景单位 = 1 格 ⇒ 填 1.0。
@@ -669,7 +675,9 @@ int main(int argc, char** argv) {
     std::uint32_t canvas_w = static_cast<std::uint32_t>(std::ceil(bounds.right())) + 2u;
     std::uint32_t canvas_h = static_cast<std::uint32_t>(std::ceil(bounds.bottom())) + 2u;
     bool clipped = false;
-    if (!full && screen.valid()) {
+    // 导出 SVG/PNG 时不能被终端视口裁剪：裁剪后的 WireGrid 装不下整张图的
+    // 走线，路由会大面积退化成斜线，导出图看起来像一团乱麻。
+    if (!full && svg_path.empty() && png_path.empty() && screen.valid()) {
         const std::uint32_t max_w = static_cast<std::uint32_t>(screen.cols);
         const std::uint32_t max_h =
             static_cast<std::uint32_t>(screen.rows > 1 ? screen.rows - 1 : screen.rows);
