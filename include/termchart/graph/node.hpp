@@ -11,7 +11,6 @@
 #include <utility>
 
 #include "termchart/core/rect.hpp"
-#include "termchart/export.hpp"
 #include "termchart/graph/attributes.hpp"
 
 namespace termchart::graph {
