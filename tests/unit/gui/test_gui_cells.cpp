@@ -35,13 +35,15 @@ TEST_CASE("gui/cells: 盲文按 2×4 点阵画点，不是当字形渲染") {
     REQUIRE(bmp.width() == 8);
     REQUIRE(bmp.height() == 16);
 
-    // U+2801 = 只亮左上点（子像素行 0、列 0）⇒ 该点为前景红，其余为底色。
+    // U+2801 = 只亮左上点（子像素行 0、列 0）⇒ 圆点中心是前景红，其余为底色。
     const Rgb red{255, 0, 0};
-    CHECK(pixel_at(bmp, 1, 1) == red);
+    CHECK(pixel_at(bmp, 2, 2) == red);
+    // 原生盲文是分离圆点：两列点之间必须留空，不能连成实心方块。
+    CHECK(pixel_at(bmp, 4, 2) == opts.background);
     // 右列（子像素列 1）不该有点：右上角仍是底色。
-    CHECK(pixel_at(bmp, 6, 1) == opts.background);
+    CHECK(pixel_at(bmp, 6, 2) == opts.background);
     // 下半部分整体是底色（U+2801 没点下面三行）。
-    CHECK(pixel_at(bmp, 1, 12) == opts.background);
+    CHECK(pixel_at(bmp, 2, 12) == opts.background);
 }
 
 TEST_CASE("gui/cells: 半块上=前景色、下=背景色") {

@@ -39,22 +39,52 @@ std::string utf8_of(char32_t cp) {
     return out;
 }
 
-// 盲文：2×4 点阵。点距取满格距 ⇒ 横向笔画连成实笔画（与终端观感一致）。
+// 盲文：2×4 点阵，画的是原生圆点而不是连成片的方块。点距按格比例取，点间留
+// 空隙；抗锯齿用距离场覆盖率混合，放大后仍是清楚的盲文点。
 void draw_braille(termchart::media::image::Bitmap& bmp, char32_t cp, double x, double y, double cw, double ch,
                   const Rgb& fg) {
     const std::uint8_t bits = static_cast<std::uint8_t>(cp - 0x2800U);
-    const double dw = std::max(1.0, std::floor(cw / 2.0));
-    const double dh = std::max(1.0, std::floor(ch / 4.0));
-    const double ox = x + (cw - 2.0 * dw) / 2.0;
-    const double oy = y + (ch - 4.0 * dh) / 2.0;
+    const double centers_x[2] = {x + cw * 0.32, x + cw * 0.68};
+    const double centers_y[4] = {y + ch * 0.18, y + ch * 0.39,
+                                 y + ch * 0.60, y + ch * 0.81};
+    const double radius = std::max(1.0, std::min(cw, ch) * 0.11);
+    const auto blend_dot = [&](std::uint32_t px, std::uint32_t py, double coverage) {
+        for (std::uint32_t c = 0; c < 3; ++c) {
+            const double base = static_cast<double>(bmp.at(px, py, c));
+            const double top = static_cast<double>((c == 0u) ? fg.r : (c == 1u ? fg.g : fg.b));
+            bmp.set(px, py, c,
+                    static_cast<std::uint8_t>(base + (top - base) * coverage + 0.5));
+        }
+        if (bmp.channels() == 4u) {
+            bmp.set(px, py, 3, 255);
+        }
+    };
     for (int col = 0; col < 2; ++col) {
         for (int row = 0; row < 4; ++row) {
             const std::uint8_t mask = detail::braille_dots_for_cell(col, row);
             if ((bits & mask) == 0U) {
                 continue;
             }
-            fill_rect(bmp, ox + static_cast<double>(col) * dw,
-                      oy + static_cast<double>(row) * dh, dw, dh, fg, 255);
+            const double cx = centers_x[col];
+            const double cy = centers_y[row];
+            const std::uint32_t x0 = static_cast<std::uint32_t>(
+                std::max(0.0, std::floor(cx - radius - 0.5)));
+            const std::uint32_t y0 = static_cast<std::uint32_t>(
+                std::max(0.0, std::floor(cy - radius - 0.5)));
+            const std::uint32_t x1 = static_cast<std::uint32_t>(
+                std::min(static_cast<double>(bmp.width()), std::ceil(cx + radius + 0.5)));
+            const std::uint32_t y1 = static_cast<std::uint32_t>(
+                std::min(static_cast<double>(bmp.height()), std::ceil(cy + radius + 0.5)));
+            for (std::uint32_t py = y0; py < y1; ++py) {
+                for (std::uint32_t px = x0; px < x1; ++px) {
+                    const double d = std::hypot(static_cast<double>(px) + 0.5 - cx,
+                                                static_cast<double>(py) + 0.5 - cy);
+                    const double coverage = std::max(0.0, std::min(1.0, radius + 0.5 - d));
+                    if (coverage > 0.0) {
+                        blend_dot(px, py, coverage);
+                    }
+                }
+            }
         }
     }
 }
