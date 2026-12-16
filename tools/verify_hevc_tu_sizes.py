@@ -94,6 +94,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import termchart_random as trandom
+
 ROOT = Path(__file__).resolve().parents[1]
 PROBE_SRC = ROOT / "tools" / "hevc_tu_probe.cpp"
 TUS = [2, 3, 4, 5, 0]  # 0 = 自动档
@@ -562,7 +564,11 @@ def main() -> int:
                     help="阶段三 P3-3 RDO 门禁：模式+CBF 的 RD 决策 on/off 对拍")
     ap.add_argument("--cxx", default=None)
     ap.add_argument("--ffmpeg", default=None)
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "hevc_tu_sizes", args.random_cases)
+    rnd = trandom.rng_for(seed, "hevc_tu_sizes")
     skip = args.transform_skip or args.force_skip
     if args.sao and (skip or args.dblock_on or args.rdo):
         print("FAIL: --sao 与 --transform-skip/--force-skip/--dblock-on/--rdo 互斥")
@@ -737,6 +743,24 @@ def main() -> int:
             print(f"  QP{qp:2d} totals fixed {[per_qp[t] for t in FIXED_TUS]} "
                   f"auto={per_qp[0]} (best fixed {best}, "
                   f"{100.0 * (per_qp[0] - best) / best:+.1f}%)")
+
+    # 种子化随机矩阵：形态 × QP × TU 独立抽样，只判 recon==dec（码率排序断言
+    # 依赖固定全矩阵，随机用例不参与）。
+    rand_bad = 0
+    for _ in range(args.random_cases):
+        shape = rnd.choice(SHAPES)
+        qp = rnd.choice(QPS)
+        tu = rnd.choice(TUS)
+        res = encode_decode(probe, ff, tmp, shape, qp, tu, env, skip,
+                            dblock_on=args.dblock_on)
+        if res is None or res[2] != 0:
+            rand_bad += 1
+            print(f"  RANDOM RECON MISMATCH tu={tu} {shape} QP{qp} "
+                  f"neq={'-' if res is None else res[2]}")
+    if args.random_cases:
+        print(f"RANDOM TU ORACLE: {'PASS' if not rand_bad else 'FAIL'} "
+              f"cases={args.random_cases} bad={rand_bad} seed={seed}")
+    bad += rand_bad
 
     best_total = min(totals[t] for t in FIXED_TUS)
     print(f"TOTAL fixed {[totals[t] for t in FIXED_TUS]} auto={totals[0]} "

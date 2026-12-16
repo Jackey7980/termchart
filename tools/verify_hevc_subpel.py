@@ -30,6 +30,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import termchart_random as trandom
+
 ROOT = Path(__file__).resolve().parents[1]
 PROBE_SRC = ROOT / "tools" / "hevc_inter_probe.cpp"
 # (名字, "dx,dy" in 1/4 luma units)
@@ -122,7 +124,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--cxx")
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "hevc_subpel", args.random_cases)
+    rnd = trandom.rng_for(seed, "hevc_subpel")
 
     ff = find_ffmpeg()
     cxx = find_cxx() if not args.cxx else args.cxx
@@ -154,6 +160,19 @@ def main():
                       f"bytes={res['bytes']:6d} first={res['first']}")
                 if res["neq"] != 0:
                     bad += 1
+
+        rand_bad = 0
+        for _ in range(args.random_cases):
+            mv = f"{rnd.randrange(4)},{rnd.randrange(4)}"
+            qp = rnd.choice((0, 10, 26, 40))
+            res, err = one_case(probe, ff, tmp, f"random-{mv}", mv, qp)
+            if err or res["neq"] != 0:
+                rand_bad += 1
+                print(f"  RANDOM BAD mvf:{mv} QP{qp}: {err or res['neq']} diff")
+        if args.random_cases:
+            print(f"RANDOM SUBPEL ORACLE: {'PASS' if not rand_bad else 'FAIL'} "
+                  f"cases={args.random_cases} bad={rand_bad} seed={seed}")
+        bad += rand_bad
         print(f"HEVC SUBPEL ORACLE: {'PASS' if bad == 0 else 'FAIL'} bad={bad}")
         return 1 if bad else 0
 

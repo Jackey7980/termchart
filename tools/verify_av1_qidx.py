@@ -17,6 +17,10 @@
     python tools/verify_av1_qidx.py --probe build/av1_oracle/probe_stage8.exe
     python tools/verify_av1_qidx.py --probe ... --suite qidx --quick
     python tools/verify_av1_qidx.py --probe ... --require-tools   # 缺解码器即失败
+    python tools/verify_av1_qidx.py --probe ... --random-cases 8 --seed 12345
+
+固定矩阵之外可用 --random-cases 追加种子化随机运动/量化组合；种子每次都打印，
+nightly 整轮统一种子由 TERMCHART_RANDOM_SEED 传入。
 
 退出码：0 全通过（或缺工具时 SKIP）；1 存在分叉；2 探针/解码器缺失且被要求严格。
 """
@@ -29,6 +33,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import termchart_random as trandom
 
 # qcat 边界两侧都要测：20/21、60/61、120/121 各自跨越一档。
 QIDX_FULL = [12, 20, 21, 40, 60, 61, 80, 100, 120, 121, 140, 180, 220, 255]
@@ -97,7 +103,11 @@ def main() -> int:
     ap.add_argument("--me-range", type=int, default=12)
     ap.add_argument("--require-tools", action="store_true",
                     help="缺外部解码器时报错而不是 SKIP（nightly 用）")
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "av1_qidx", args.random_cases)
+    rnd = trandom.rng_for(seed, "av1_qidx")
 
     if not args.probe.is_file():
         print(f"missing probe: {args.probe}", file=sys.stderr)
@@ -132,6 +142,20 @@ def main() -> int:
             print(f"qidx oracle: {passed}/{len(qidx)}")
             rc |= 0 if passed == len(qidx) else 1
 
+            if args.random_cases and args.suite in ("all", "qidx"):
+                ran = passed_r = 0
+                for _ in range(args.random_cases):
+                    q = rnd.randrange(256)
+                    ok, msg = run_case(args.probe, args.decoder, 0, 0, 0, q,
+                                       args.me_range, root)
+                    ran += 1
+                    passed_r += ok
+                    if not ok:
+                        print(f"FAIL random q={q}: {msg}")
+                print(f"RANDOM QIDX ORACLE: {'PASS' if passed_r == ran else 'FAIL'} "
+                      f"{passed_r}/{ran} seed={seed}")
+                rc |= 0 if passed_r == ran else 1
+
         if args.suite in ("all", "motion"):
             passed = total = 0
             for dx, dy, filt in motion:
@@ -144,6 +168,25 @@ def main() -> int:
                     passed += ok
             print(f"motion x qidx oracle: {passed}/{total}")
             rc |= 0 if passed == total else 1
+
+            if args.random_cases and args.suite in ("all", "motion"):
+                grid = list(range(-96, 97, 8))
+                ran = passed_r = 0
+                for _ in range(args.random_cases):
+                    dx = rnd.choice(grid)
+                    dy = rnd.choice(grid)
+                    filt = rnd.randrange(4)
+                    q = rnd.randrange(256)
+                    me = rnd.randint(6, 16)
+                    ok, msg = run_case(args.probe, args.decoder, dx, dy, filt, q,
+                                       me, root)
+                    ran += 1
+                    passed_r += ok
+                    if not ok:
+                        print(f"FAIL random d{dx}_dy{dy}_f{filt}_q{q}_me{me}: {msg}")
+                print(f"RANDOM MOTION ORACLE: {'PASS' if passed_r == ran else 'FAIL'} "
+                      f"{passed_r}/{ran} seed={seed}")
+                rc |= 0 if passed_r == ran else 1
 
     return rc
 

@@ -13,6 +13,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
+import termchart_random as trandom
+
 BASE_URL = 'https://storage.googleapis.com/aom-test-data/'
 DEFAULT_CACHE = Path('D:/tools/av1_conformance')
 VECTORS = ([f'av1-1-b8-00-quantizer-{i:02d}' for i in range(10)] +
@@ -62,13 +64,21 @@ def main() -> int:
     ap.add_argument('--vectors', nargs='*', default=VECTORS)
     ap.add_argument('--prepare-only', action='store_true',
                     help='只下载向量和 MD5，不解码')
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "av1_conformance")
 
     cache = args.cache_dir
     cache.mkdir(parents=True, exist_ok=True)
     failures = 0
 
-    for name in args.vectors:
+    # 官方向量全集不变，只用统一种子打乱执行顺序；失败时可按种子复现同一顺序。
+    vectors = list(args.vectors)
+    trandom.rng_for(seed, "av1_conformance").shuffle(vectors)
+    print(f"RANDOM CONFORMANCE ORDER: seed={seed} vectors={len(vectors)}")
+
+    for name in vectors:
         ivf = fetch(args.base_url, name + '.ivf', cache)
         md5 = fetch(args.base_url, name + '.ivf.md5', cache)
         if args.prepare_only:

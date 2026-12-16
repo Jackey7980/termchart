@@ -9,10 +9,13 @@
 """
 from __future__ import annotations
 
+import argparse
 import glob
 import subprocess
 import sys
 from pathlib import Path
+
+import termchart_random as trandom
 
 # Windows 下中文真实路径传给 g++ 会按 GBK 误解码，优先用 C:/termchart junction。
 _JUNCTION = Path("C:/termchart")
@@ -97,6 +100,13 @@ def compare(got: bytes, want: bytes, limit: int) -> tuple[int, list[int]]:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    trandom.add_random_args(ap)
+    opts = ap.parse_args()
+    seed = trandom.resolve_seed(opts.seed)
+    trandom.announce(seed, "av1_minimal", opts.random_cases)
+    rnd = trandom.rng_for(seed, "av1_minimal")
+
     probes = build_probe()
     if probes is None:
         return 2
@@ -741,6 +751,89 @@ def main() -> int:
           f"{'PASS' if not frame_failures else 'FAIL'} "
           f"checked={len(frame_cases)} failed={len(frame_failures)}")
     for line in frame_failures[:12]:
+        print("  " + line)
+
+    # 种子化随机用例：从已验证的六个语法族里独立抽样，固定矩阵之外继续扩码流覆盖面。
+    # 每个用例都重新生成 ivf/expected/yuv，避免上一例的残留文件造成假通过。
+    rand_failures = []
+    for _ in range(opts.random_cases):
+        yuv.unlink(missing_ok=True)
+        family = rnd.randrange(6)
+        if family == 0:
+            mode = rnd.randrange(13)
+            angle = rnd.randrange(-3, 4) if 1 <= mode <= 8 else 0
+            r = decode(probe, ivf, expected, yuv, [str(mode), str(angle)], "ffmpeg")
+            limit = FRAME_BYTES_8X16
+            tag = f"intra m{mode} a{angle}"
+        elif family == 1:
+            mx, my = rnd.randrange(-15, 16), rnd.randrange(-15, 16)
+            filt = rnd.randrange(4)
+            r = decode(inter_probe, ivf, expected, yuv,
+                       [str(mx), str(my), "0", str(filt)], "ffmpeg")
+            limit = FRAME_BYTES_8X16
+            tag = f"subpel mv({mx},{my}) f{filt}"
+        elif family == 2:
+            level, sharp = rnd.randrange(64), rnd.randrange(8)
+            r = run([str(deblock_probe), str(level), str(sharp),
+                     str(ivf), str(expected)])
+            if r.returncode == 0:
+                r = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                         "-i", str(ivf), "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                         "-y", str(yuv)])
+            limit = FRAME_BYTES_8X16
+            tag = f"deblock lf{level} s{sharp}"
+        elif family == 3:
+            lf = rnd.choice((0, 16, 24, 32))
+            pri, sec = rnd.randrange(16), rnd.randrange(16)
+            damping, bits = rnd.randrange(4), rnd.randrange(4)
+            idx = (1 << bits) - 1 if bits else 0
+            r = run([str(cdef_probe), str(lf), "0", str(pri), str(sec),
+                     str(damping), str(bits), str(idx), str(ivf), str(expected)])
+            if r.returncode == 0:
+                r = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                         "-i", str(ivf), "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                         "-y", str(yuv)])
+            limit = FRAME_BYTES_8X16
+            tag = f"cdef lf{lf} p{pri} s{sec} d{damping} b{bits}"
+        elif family == 4:
+            level, sharp = rnd.randrange(64), rnd.randrange(8)
+            # subexp 值域：v[0]/h[0]∈[-5,10]、v[1]/h[1]∈[-23,8]、v[2]/h[2]∈[-17,46]
+            taps = [rnd.randrange(-5, 11), rnd.randrange(-23, 9),
+                    rnd.randrange(-17, 47), rnd.randrange(-5, 11),
+                    rnd.randrange(-23, 9), rnd.randrange(-17, 47)]
+            r = run([str(lr_probe), str(level), str(sharp), *map(str, taps),
+                     str(ivf), str(expected)])
+            if r.returncode == 0:
+                r = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                         "-i", str(ivf), "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                         "-y", str(yuv)])
+            limit = FRAME_BYTES_8X16
+            tag = f"lr lf{level} s{sharp} taps={taps}"
+        else:
+            w = rnd.randrange(8, 22) * 8
+            h = rnd.randrange(8, 22) * 8
+            q = rnd.randrange(20, 201)
+            part = rnd.randrange(2)
+            r = run([str(frame_probe), str(w), str(h), str(q), "1", str(part),
+                     str(ivf), str(expected), "0", "1"])
+            if r.returncode == 0:
+                r = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                         "-i", str(ivf), "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                         "-y", str(yuv)])
+            limit = w * h * 3 // 2
+            tag = f"frame {w}x{h} q{q} p{part}"
+        if r.returncode or not yuv.exists():
+            rand_failures.append(f"{tag} DECODE_FAIL")
+            continue
+        got, want = yuv.read_bytes(), expected.read_bytes()
+        _, diff = compare(got, want, limit)
+        if diff or len(got) != limit or len(want) != limit:
+            rand_failures.append(f"{tag} mismatches={len(diff)} first={diff[:6]}")
+    ok = ok and not rand_failures
+    print(f"RANDOM AV1 MINIMAL ORACLE: "
+          f"{'PASS' if not rand_failures else 'FAIL'} "
+          f"checked={opts.random_cases} failed={len(rand_failures)} seed={seed}")
+    for line in rand_failures[:12]:
         print("  " + line)
 
     print(f"AV1 MINIMAL ORACLE: {'PASS' if ok else 'FAIL'}")

@@ -47,6 +47,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import termchart_random as trandom
+
 ROOT = Path(__file__).resolve().parents[1]
 PROBE_SRC = ROOT / "tools" / "hevc_inter_probe.cpp"
 SHAPES = ["still", "shift2", "mixed", "round", "fade", "noise", "flat", "code"]
@@ -224,7 +226,11 @@ def main() -> int:
     ap.add_argument("--quick", action="store_true", help="CI 冒烟（mixed/round × QP10/26）")
     ap.add_argument("--cxx", default=None)
     ap.add_argument("--ffmpeg", default=None)
+    trandom.add_random_args(ap)
     args = ap.parse_args()
+    seed = trandom.resolve_seed(args.seed)
+    trandom.announce(seed, "hevc_inter", args.random_cases)
+    rnd = trandom.rng_for(seed, "hevc_inter")
 
     ff = args.ffmpeg or find_ffmpeg()
     if not ff:
@@ -278,6 +284,21 @@ def main() -> int:
         print("  TRACE HEADERS MISMATCH:", p)
     bad += len(tp)
     print("TRACE HEADERS:", "PASS" if not tp else "FAIL", "cases=1")
+
+    rand_bad = 0
+    sizes = ((128, 64), (192, 64), (256, 128), (64, 128))
+    for _ in range(args.random_cases):
+        shape = rnd.choice(SHAPES)
+        qp = rnd.choice(QPS)
+        w, h = rnd.choice(sizes)
+        nf = rnd.randint(3, 8)
+        ok, nbad = check_case(probe, ff, tmp, shape, qp, w, h, nf)
+        cases += 1
+        rand_bad += nbad
+    if args.random_cases:
+        print(f"RANDOM INTER ORACLE: {'PASS' if not rand_bad else 'FAIL'} "
+              f"cases={args.random_cases} bad={rand_bad} seed={seed}")
+    bad += rand_bad
 
     print("HEVC INTER ORACLE:", "FAIL" if bad else "PASS",
           f"cases={cases} bad={bad}")
