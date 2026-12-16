@@ -6,11 +6,12 @@
 // 每字节一列，bit n 为字形第 n 行的点，只用低 7 位（5×7）；首列在左。
 //
 // 装配（进程内单例，首次绘制时惰性初始化）：
-//   FallbackBackend{ TtfBackend, BitmapBackend }
-//     * 全部码点（含 ASCII 0x20..0x7E）：TtfBackend 优先用 termchart::font::parse::TtfFont 解析
-//       系统字体、在**格内**矢量光栅化（4×4 超采样），清晰且带字距；拉丁字形
-//       取自候选清单靠前的拉丁字体，汉字落到靠后的 CJK 字体，逐码点取首个含
-//       轮廓的字体；
+//   FallbackBackend{ BrailleBackend, TtfBackend, SymbolBackend, BitmapBackend }
+//     * U+2800..U+28FF：BrailleBackend 按码点位图直接画原生盲文，不依赖字体字形；
+//     * 其余码点（含 ASCII 0x20..0x7E）：TtfBackend 优先用 termchart::font::parse::TtfFont 解析
+//       系统字体、在**格内**矢量光栅化（4×4 超采样），清晰且整齐；拉丁字形
+//       取自候选清单靠前的等宽字体，汉字落到靠后的 CJK 字体，逐码点按 cmap
+//       取首个真正含轮廓的字体；同一行统一字号与基线；
 //     * 内置 5×7 点阵 + 虚线占位框：TTF 整体不可用（无系统字体 / 解析失败 /
 //       某码点无轮廓）时的 fail-safe 兜底，不抛异常、不崩溃、不留白；
 //     * advance 仍是 util 显示宽度的整格（CJK=2 列），字体只决定格内像素，
@@ -281,16 +282,17 @@ public:
 constexpr std::size_t kMaxFontFileBytes = 64u << 20;  // 字体文件体积上限（防病态大文件）
 
 // 平台系统字体候选，按序逐个解析，全部能解析的都收入 font family（顺序即优先
-// 级）。Latin 字体放前面：图表轴刻度 / OHLC / 标题等英文与数字优先用系统英文字体
-// 矢量光栅化，清晰且带字距；CJK 字体放后面兜底汉字。.ttc 集合由 TtfFont::load
-// 取首个字体（微软雅黑即 ttc）。路径全部 ASCII，窄字符串 ifstream 即可。
+// 级）。cell 网格是等宽栅格：Latin 优先用系统等宽字体，字形的 advance 与格宽一致，
+// 轴刻度 / 标题不会因逐字缩放而忽大忽小；CJK 字体放后面按码点兜底。.ttc 集合由
+// TtfFont::load 取首个字体（微软雅黑即 ttc）。路径全部 ASCII，窄字符串 ifstream 即可。
 #ifdef _WIN32
 constexpr const char* kSystemFontCandidates[] = {
-    // 英文 / Latin 优先：图表文本主要就是英文与数字，用系统英文字体才清晰
-    "C:/Windows/Fonts/segoeui.ttf",  // Segoe UI（现代 Windows UI 字体）
+    // 英文 / Latin：等宽优先，保证格内书写横向整齐
+    "C:/Windows/Fonts/consola.ttf",  // Consolas
+    "C:/Windows/Fonts/cour.ttf",     // Courier New
+    "C:/Windows/Fonts/segoeui.ttf",  // Segoe UI（无等宽字体时的比例字体兜底）
     "C:/Windows/Fonts/arial.ttf",    // Arial
     "C:/Windows/Fonts/calibri.ttf",  // Calibri
-    "C:/Windows/Fonts/consola.ttf",  // Consolas（等宽，轴数字更整齐）
     "C:/Windows/Fonts/tahoma.ttf",   // Tahoma
     // CJK 兜底：Latin 字体不含汉字时，靠后的 CJK 字体供给
     "C:/Windows/Fonts/msyh.ttc",     // 微软雅黑（ttc 集合）
@@ -299,16 +301,18 @@ constexpr const char* kSystemFontCandidates[] = {
 };
 #elif defined(__APPLE__)
 constexpr const char* kSystemFontCandidates[] = {
-    "/System/Library/Fonts/Helvetica.ttc",   // Latin
-    "/System/Library/Fonts/SFNS.ttf",        // San Francisco（macOS UI 字体）
+    "/System/Library/Fonts/Menlo.ttc",       // 等宽
+    "/System/Library/Fonts/Helvetica.ttc",   // Latin 兜底
+    "/System/Library/Fonts/SFNS.ttf",        // San Francisco
     "/System/Library/Fonts/PingFang.ttc",    // CJK
     "/System/Library/Fonts/STHeiti Light.ttc",
     "/Library/Fonts/Microsoft/msyh.ttc",
 };
 #else
 constexpr const char* kSystemFontCandidates[] = {
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",  // 等宽优先
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",  // 等宽
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",  // CJK
     "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
@@ -334,6 +338,67 @@ constexpr const char* kSystemFontCandidates[] = {
     file.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(size));
     return file.gcount() == static_cast<std::streamsize>(size);
 }
+
+// 盲文（U+2800..U+28FF）由 2 列 × 4 行点阵定义，系统字体普遍没有这些字形，
+// 交给字体回退就会画成虚线方框。这里按 Unicode 码点低 8 位直接还原点位，
+// 画的是原生盲文点阵，不是占位符；放在链首保证不被字体的 .notdef 抢走。
+class BrailleBackend final : public FontBackend {
+public:
+    [[nodiscard]] bool has_glyph(char32_t codepoint) const noexcept override {
+        return codepoint >= 0x2800u && codepoint <= 0x28FFu;
+    }
+
+    [[nodiscard]] double measure_width(char32_t codepoint, double cell_w,
+                                       double cell_h) const noexcept override {
+        (void)codepoint;
+        (void)cell_h;
+        return cell_w;
+    }
+
+    [[nodiscard]] bool draw_glyph(termchart::media::image::Bitmap& bitmap, char32_t codepoint,
+                                  Point at, const Rgb& color, int columns, double cell_w,
+                                  double cell_h) const noexcept override {
+        if (!has_glyph(codepoint) || columns <= 0) {
+            return false;
+        }
+        const std::uint32_t dots = static_cast<std::uint32_t>(codepoint - 0x2800u);
+        if (dots == 0u) {
+            return true;  // 空格盲文：不落点，但确实被覆盖，不能画占位框
+        }
+        const double left_x = at.x + cell_w * 0.32;
+        const double right_x = at.x + cell_w * 0.68;
+        const double row_y[4] = {at.y + cell_h * 0.18, at.y + cell_h * 0.39,
+                                 at.y + cell_h * 0.60, at.y + cell_h * 0.81};
+        const double radius = std::max(1.0, std::min(cell_w, cell_h) * 0.09);
+        const auto dot = [&](double cx, double cy) {
+            const int x0 = static_cast<int>(std::floor(cx - radius - 0.5));
+            const int x1 = static_cast<int>(std::ceil(cx + radius + 0.5));
+            const int y0 = static_cast<int>(std::floor(cy - radius - 0.5));
+            const int y1 = static_cast<int>(std::ceil(cy + radius + 0.5));
+            for (int py = y0; py < y1; ++py) {
+                for (int px = x0; px < x1; ++px) {
+                    const double d = std::hypot(static_cast<double>(px) + 0.5 - cx,
+                                                static_cast<double>(py) + 0.5 - cy);
+                    const double cov = std::max(0.0, std::min(1.0, radius + 0.5 - d));
+                    if (cov > 0.0) {
+                        blend_pixel(bitmap, static_cast<std::uint32_t>(px),
+                                    static_cast<std::uint32_t>(py), color,
+                                    static_cast<std::uint8_t>(cov * 255.0));
+                    }
+                }
+            }
+        };
+        if ((dots & 0x01u) != 0u) dot(left_x, row_y[0]);
+        if ((dots & 0x02u) != 0u) dot(left_x, row_y[1]);
+        if ((dots & 0x04u) != 0u) dot(left_x, row_y[2]);
+        if ((dots & 0x40u) != 0u) dot(left_x, row_y[3]);
+        if ((dots & 0x08u) != 0u) dot(right_x, row_y[0]);
+        if ((dots & 0x10u) != 0u) dot(right_x, row_y[1]);
+        if ((dots & 0x20u) != 0u) dot(right_x, row_y[2]);
+        if ((dots & 0x80u) != 0u) dot(right_x, row_y[3]);
+        return true;
+    }
+};
 
 class TtfBackend final : public FontBackend {
 public:
@@ -408,48 +473,50 @@ public:
         if (!(box_w > 0.0) || !(box_h > 0.0)) {
             return false;
         }
-        // 字号线盒 ≈ 格高；宽字符盒是 2 格宽，CJK 字形 ~0.9em 不会横向溢出。
-        double pixel_size = box_h * 0.92;
+        // 字号与基线只由格高和首选字体决定：同一行里每个字形字号一致、基线一致。
+        // 旧实现按墨迹包围盒逐字居中、逐字缩放，导致字母上下跳动、宽字被缩得过小。
+        const double pixel_size = box_h * 0.85;
+        const auto metrics = fonts_.front().metrics(pixel_size);
+        const double baseline_y = box_y + box_h + metrics.descent;
         for (termchart::font::parse::TtfFont& font : fonts_) {
+            // cmap 没覆盖时 glyph() 会退到 .notdef 并返回非空位图，若只判断位图
+            // 就会让 Latin 字体的 .notdef 挡住后面的 CJK 字体（汉字全部缺失）。
+            if (font.glyph_index(codepoint) == 0u) {
+                continue;
+            }
             auto glyph = font.glyph(codepoint, pixel_size);
             if (!glyph.has_value()) {
                 continue;
             }
-            // 窄盒里的宽 ink（全角符号、粗衬线）：按盒比例缩一档重取（cache 按
-            // 0.25px 量化，重取廉价且确定）。
             const std::uint32_t gw = glyph->bitmap.width();
             const std::uint32_t gh = glyph->bitmap.height();
-            if (gw != 0u &&
-                (static_cast<double>(gw) > box_w || static_cast<double>(gh) > box_h)) {
-                const double kw = box_w / static_cast<double>(gw);
-                const double kh = box_h / static_cast<double>(gh);
-                const double ps = pixel_size * std::min(kw, kh);
-                if (!(ps >= 1.0)) {
-                    continue;  // 本字体在该盒放不下，试下一个字体
-                }
-                glyph = font.glyph(codepoint, ps);
-                if (!glyph.has_value()) {
-                    continue;
-                }
+            if (gw == 0u || gh == 0u) {
+                continue;  // 空格等空轮廓：交给后续点阵链，不能画占位框
             }
-            const std::uint32_t w = glyph->bitmap.width();
-            const std::uint32_t h = glyph->bitmap.height();
-            if (w == 0u || h == 0u) {
-                continue;  // 空轮廓（.notdef 空白等）：试下一个字体
-            }
-            const double tx = std::floor(box_x + (box_w - static_cast<double>(w)) / 2.0);
-            const double ty = std::floor(box_y + (box_h - static_cast<double>(h)) / 2.0);
+            // 只在 ink 比格宽还宽时横向压缩像素列；高度和基线保持不变，
+            // 不再按字形逐个改变字号（避免一行里字母大小不一）。
+            const int dst_w = std::max(1, std::min(static_cast<int>(gw),
+                                                   static_cast<int>(std::floor(box_w))));
+            const int tx = static_cast<int>(
+                std::floor(box_x + (box_w - static_cast<double>(dst_w)) / 2.0 + 0.5));
+            const int ty = static_cast<int>(std::floor(baseline_y + glyph->top + 0.5));
             const bool four_channel = glyph->bitmap.channels() == 4u;
-            const double max_x = static_cast<double>(bitmap.width());
-            const double max_y = static_cast<double>(bitmap.height());
-            for (std::uint32_t gy = 0; gy < h; ++gy) {
-                const double py = ty + static_cast<double>(gy);
-                if (!(py >= 0.0) || py >= max_y) {
-                    continue;  // 负坐标/NaN/越界一律跳过（Bitmap 对越界写是丢弃语义）
+            const int max_x = static_cast<int>(bitmap.width());
+            const int max_y = static_cast<int>(bitmap.height());
+            for (std::uint32_t gy = 0; gy < gh; ++gy) {
+                const int py = ty + static_cast<int>(gy);
+                if (py < 0 || py >= max_y) {
+                    continue;  // 越界一律跳过（Bitmap 对越界写是丢弃语义）
                 }
-                for (std::uint32_t gx = 0; gx < w; ++gx) {
-                    const double px = tx + static_cast<double>(gx);
-                    if (!(px >= 0.0) || px >= max_x) {
+                for (std::uint32_t dx = 0; dx < static_cast<std::uint32_t>(dst_w); ++dx) {
+                    const std::uint32_t gx =
+                        static_cast<std::uint32_t>(dst_w) == gw
+                            ? dx
+                            : static_cast<std::uint32_t>(
+                                  (static_cast<double>(dx) + 0.5) * static_cast<double>(gw) /
+                                  static_cast<double>(dst_w));
+                    const int px = tx + static_cast<int>(dx);
+                    if (px < 0 || px >= max_x) {
                         continue;
                     }
                     const std::uint8_t coverage =
@@ -523,11 +590,51 @@ private:
     std::vector<std::unique_ptr<FontBackend>> children_;
 };
 
-// 组合链的构建点：TtfBackend 优先、BitmapBackend 兜底（TTF 整体 inactive 时
-// 等价于纯点阵 + 占位框）。抽出为函数以便"运行时改字体"时重建。
+// 系统字体普遍没有 ◉（FISHEYE），而地铁图等示例拿它标换乘站；回退到虚线占位框
+// 会毁掉整张图。这里用格内像素画一个"环+实心心"的牛眼，优先于点阵兜底。
+class SymbolBackend final : public FontBackend {
+public:
+    [[nodiscard]] bool has_glyph(char32_t codepoint) const noexcept override {
+        return codepoint == U'◉';
+    }
+
+    [[nodiscard]] double measure_width(char32_t codepoint, double cell_w,
+                                       double cell_h) const noexcept override {
+        (void)codepoint;
+        (void)cell_h;
+        return cell_w;
+    }
+
+    [[nodiscard]] bool draw_glyph(termchart::media::image::Bitmap& bitmap, char32_t codepoint,
+                                  Point at, const Rgb& color, int columns, double cell_w,
+                                  double cell_h) const noexcept override {
+        if (!has_glyph(codepoint) || columns <= 0) {
+            return false;
+        }
+        // 5×5 牛眼位图：6×10 的窄格里解析圆很容易退化成 ×，直接给定形状更清晰。
+        constexpr const char* kFishEye[] = {".###.", "#...#", "#.#.#", "#...#", ".###."};
+        const int x0 = static_cast<int>(
+            std::floor(at.x + static_cast<double>(columns) * cell_w / 2.0)) - 2;
+        const int y0 = static_cast<int>(std::floor(at.y + cell_h / 2.0)) - 2;
+        for (int row = 0; row < 5; ++row) {
+            for (int col = 0; col < 5; ++col) {
+                if (kFishEye[row][col] == '#') {
+                    put_pixel(bitmap, static_cast<std::uint32_t>(x0 + col),
+                              static_cast<std::uint32_t>(y0 + row), color);
+                }
+            }
+        }
+        return true;
+    }
+};
+
+// 组合链的构建点：BrailleBackend 先接住盲文码点（字体普遍缺字），TtfBackend
+// 供给其余字符，SymbolBackend 补系统字体缺的常用符号，BitmapBackend 兜底。
 [[nodiscard]] std::unique_ptr<FontBackend> build_font_chain() noexcept {
     std::vector<std::unique_ptr<FontBackend>> children;
+    children.push_back(std::make_unique<BrailleBackend>());
     children.push_back(std::make_unique<TtfBackend>());
+    children.push_back(std::make_unique<SymbolBackend>());
     children.push_back(std::make_unique<BitmapBackend>());
     return std::make_unique<FallbackBackend>(std::move(children));
 }
