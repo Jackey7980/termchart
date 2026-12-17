@@ -315,31 +315,28 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     push_point(out, x, y);
                     break;
                 }
-                case 5:  // rlineto
-                    while (stack.size() >= 2) {
-                        const double dy = pop(), dx = pop();
-                        x += dx; y += dy;
+                case 5:  // rlineto：操作数按 (dx,dy) 顺序自栈底取
+                    for (std::size_t i = 0; i + 1 < stack.size(); i += 2) {
+                        x += stack[i];
+                        y += stack[i + 1];
                         append_line(out, x, y);
                     }
+                    stack.clear();
                     break;
-                case 6: {  // hlineto
-                    const std::size_t n = stack.size();
-                    for (std::size_t i = 0; i < n; ++i) {
-                        const double v = pop();
-                        if (i % 2 == 0) x += v; else y += v;
+                case 6:  // hlineto
+                    for (std::size_t i = 0; i < stack.size(); ++i) {
+                        if (i % 2 == 0) x += stack[i]; else y += stack[i];
                         append_line(out, x, y);
                     }
+                    stack.clear();
                     break;
-                }
-                case 7: {  // vlineto
-                    const std::size_t n = stack.size();
-                    for (std::size_t i = 0; i < n; ++i) {
-                        const double v = pop();
-                        if (i % 2 == 0) y += v; else x += v;
+                case 7:  // vlineto
+                    for (std::size_t i = 0; i < stack.size(); ++i) {
+                        if (i % 2 == 0) y += stack[i]; else x += stack[i];
                         append_line(out, x, y);
                     }
+                    stack.clear();
                     break;
-                }
                 case 8:  // rrcurveto
                     while (stack.size() >= 6) {
                         const double dy3 = pop(), dx3 = pop();
@@ -614,13 +611,14 @@ Result<TtfGlyph> CffBackend::glyph(char32_t cp, double pixel_size) const noexcep
     if (cached != bitmap_cache_.end()) {
         return cached->second;
     }
-    auto outline = glyph_outline(cp, pixel_size);
-    if (!outline) {
-        return Unexpected<ErrorCode>(outline.error());
+    const std::uint16_t gid = glyph_index(cp);
+    auto path = contours(gid);
+    if (!path) {
+        return Unexpected<ErrorCode>(path.error());
     }
     const double s = valid_ && pixel_size > 0.0 ? pixel_size / reader_.units_per_em() : 0.0;
-    auto raster = rasterize_contours(outline->contours, s > 0.0 ? s : 1.0,
-                                     outline->advance_x);
+    const double advance_px = static_cast<double>(advance_units(gid)) * s;
+    auto raster = rasterize_contours(*path, s > 0.0 ? s : 1.0, advance_px);
     if (!raster) {
         return raster;
     }
