@@ -185,6 +185,43 @@ bool dict_value(const std::vector<DictEntry>& dict, int op, std::size_t index,
     return false;
 }
 
+bool parse_fd_select(const std::uint8_t* d, std::size_t size, std::size_t off,
+                     std::uint16_t num_glyphs, std::vector<std::uint8_t>& out) noexcept {
+    if (off >= size) {
+        return false;
+    }
+    const std::uint8_t format = d[off];
+    if (format == 0) {
+        if (num_glyphs > size - off - 1) {
+            return false;
+        }
+        out.assign(d + off + 1, d + off + 1 + num_glyphs);
+        return true;
+    }
+    if (format != 3 || off + 3 > size) {
+        return false;
+    }
+    const std::uint16_t ranges = rd16(d + off + 1);
+    if (ranges == 0 || off + 3 + 3ULL * (ranges + 1) > size) {
+        return false;
+    }
+    out.assign(num_glyphs, 0);
+    std::uint16_t prev = 0;
+    for (std::uint32_t i = 0; i <= ranges; ++i) {
+        const std::uint8_t* r = d + off + 3 + 3 * i;
+        const std::uint16_t first = rd16(r);
+        const std::uint8_t fd = r[2];
+        if (first > num_glyphs || first < prev) {
+            return false;
+        }
+        for (std::uint16_t g = prev; g < first; ++g) {
+            out[g] = fd;
+        }
+        prev = first;
+    }
+    return prev == num_glyphs;
+}
+
 std::vector<std::uint8_t> index_bytes(const IndexResult& index, std::uint32_t i,
                                       const std::uint8_t* data) noexcept {
     if (i >= index.items.size()) {
@@ -437,32 +474,87 @@ CffBackend::CffBackend(SfntReader reader) noexcept : reader_(std::move(reader)) 
     for (const auto& item : globals_index->items) {
         global_subrs_.push_back(std::vector<std::uint8_t>(d + item.offset, d + item.offset + item.length));
     }
-    double private_size = 0.0;
-    double private_off = 0.0;
-    if (dict_value(*top_dict, 18, 0, private_size) &&
-        dict_value(*top_dict, 18, 1, private_off)) {
-        const std::size_t off = static_cast<std::size_t>(private_off);
-        if (off + static_cast<std::size_t>(private_size) > size) {
-            error_ = ErrorCode::ParseError;
-            return;
+    const auto parse_private_subrs = [&](double psize, double poff,
+                                         std::vector<std::vector<std::uint8_t>>& subs) -> bool {
+        if (psize < 0.0 || poff < 0.0) {
+            return false;
         }
-        auto priv = parse_dict(d + off, static_cast<std::size_t>(private_size));
+        const std::size_t off = static_cast<std::size_t>(poff);
+        const std::size_t len = static_cast<std::size_t>(psize);
+        if (off > size || len > size - off) {
+            return false;
+        }
+        auto priv = parse_dict(d + off, len);
         if (!priv) {
-            error_ = ErrorCode::ParseError;
-            return;
+            return false;
         }
         double subrs_off = 0.0;
         if (dict_value(*priv, 19, 0, subrs_off)) {
-            auto subrs_index = parse_index(d + off, static_cast<std::size_t>(private_size),
-                                           static_cast<std::size_t>(subrs_off));
+            auto subrs_index = parse_index(d + off, len, static_cast<std::size_t>(subrs_off));
             if (!subrs_index) {
-                error_ = ErrorCode::ParseError;
-                return;
+                return false;
             }
-            std::vector<std::vector<std::uint8_t>> subs;
             for (const auto& item : subrs_index->items) {
                 subs.push_back(std::vector<std::uint8_t>(d + off + item.offset,
                                                          d + off + item.offset + item.length));
+            }
+        }
+        return true;
+    };
+
+    double ros = 0.0;
+    double fdarray_off = 0.0;
+    double fdselect_off = 0.0;
+    const bool has_ros = dict_value(*top_dict, 1203 /* ROS */, 0, ros);
+    const bool has_fd = dict_value(*top_dict, 1236 /* FDArray */, 0, fdarray_off) &&
+                        dict_value(*top_dict, 1237 /* FDSelect */, 0, fdselect_off);
+    if (has_ros && has_fd) {
+        cid_keyed_ = true;
+        auto fd_index = parse_index(d, size, static_cast<std::size_t>(fdarray_off));
+        if (!fd_index) {
+            error_ = fd_index.error();
+            return;
+        }
+        local_subrs_.clear();
+        for (const auto& item : fd_index->items) {
+            auto fd_dict = parse_dict(d + item.offset, item.length);
+            if (!fd_dict) {
+                error_ = fd_dict.error();
+                return;
+            }
+            std::vector<std::vector<std::uint8_t>> subs;
+            double psize = 0.0;
+            double poff = 0.0;
+            if (dict_value(*fd_dict, 18, 0, psize) && dict_value(*fd_dict, 18, 1, poff)) {
+                if (!parse_private_subrs(psize, poff, subs)) {
+                    error_ = ErrorCode::ParseError;
+                    return;
+                }
+            }
+            local_subrs_.push_back(std::move(subs));
+        }
+        const bool fd_select_ok = parse_fd_select(d, size, static_cast<std::size_t>(fdselect_off),
+                                                  reader_.glyph_count(), fd_select_);
+        if (local_subrs_.empty() || !fd_select_ok ||
+            fd_select_.size() != reader_.glyph_count()) {
+            error_ = ErrorCode::ParseError;
+            return;
+        }
+        for (std::uint8_t fd : fd_select_) {
+            if (fd >= local_subrs_.size()) {
+                error_ = ErrorCode::OutOfRange;
+                return;
+            }
+        }
+    } else {
+        double private_size = 0.0;
+        double private_off = 0.0;
+        if (dict_value(*top_dict, 18, 0, private_size) &&
+            dict_value(*top_dict, 18, 1, private_off)) {
+            std::vector<std::vector<std::uint8_t>> subs;
+            if (!parse_private_subrs(private_size, private_off, subs)) {
+                error_ = ErrorCode::ParseError;
+                return;
             }
             local_subrs_.push_back(std::move(subs));
         }
