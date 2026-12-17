@@ -100,9 +100,7 @@ std::vector<std::uint8_t> build_cff_table(
     return cff;
 }
 
-std::vector<std::uint8_t> build_cff_font(
-    std::vector<std::uint8_t> charstring = {},
-    const std::vector<std::vector<std::uint8_t>>& global_subrs = {}) {
+std::vector<std::uint8_t> build_cff_font_from_table(std::vector<std::uint8_t> cff_table) {
     const auto ttf = build_font();
     const std::uint16_t n = rd16(ttf, 4);
     std::vector<std::pair<std::uint32_t, std::vector<std::uint8_t>>> tables;
@@ -114,8 +112,7 @@ std::vector<std::uint8_t> build_cff_font(
         const std::uint32_t len = rd32(ttf, e + 12);
         tables.emplace_back(tag, std::vector<std::uint8_t>(ttf.begin() + off, ttf.begin() + off + len));
     }
-    tables.emplace_back(0x43464620u /* CFF  */,
-                        build_cff_table(std::move(charstring), global_subrs));
+    tables.emplace_back(0x43464620u /* CFF  */, std::move(cff_table));
     std::sort(tables.begin(), tables.end(),
               [](const auto& a, const auto& b) { return a.first < b.first; });
 
@@ -140,6 +137,76 @@ std::vector<std::uint8_t> build_cff_font(
         while (out.size() & 3u) out.push_back(0);
     }
     return out;
+}
+
+std::vector<std::uint8_t> build_cff_font(
+    std::vector<std::uint8_t> charstring = {},
+    const std::vector<std::vector<std::uint8_t>>& global_subrs = {}) {
+    return build_cff_font_from_table(build_cff_table(std::move(charstring), global_subrs));
+}
+
+void patch32(std::vector<std::uint8_t>& bytes, std::size_t pos, std::uint32_t value) {
+    for (int i = 0; i < 4; ++i) {
+        bytes[pos + i] = static_cast<std::uint8_t>(value >> (8 * (3 - i)));
+    }
+}
+
+std::vector<std::uint8_t> build_cid_cff_table() {
+    std::vector<std::uint8_t> top;
+    number(top, 0); number(top, 0); number(top, 0);  // ROS: Adobe / Identity / 0
+    top.push_back(12); top.push_back(3);
+    number(top, 0); const std::size_t cs_pos = top.size() - 4; top.push_back(17);
+    number(top, 0); const std::size_t fd_pos = top.size() - 4; top.push_back(12); top.push_back(36);
+    number(top, 0); const std::size_t sel_pos = top.size() - 4; top.push_back(12); top.push_back(37);
+
+    std::vector<std::uint8_t> fd;
+    number(fd, 0); const std::size_t priv_size_pos = fd.size() - 4;
+    number(fd, 0); const std::size_t priv_off_pos = fd.size() - 4;
+    fd.push_back(18);  // Private [size, offset]
+
+    std::vector<std::uint8_t> charstring;
+    number(charstring, 200); number(charstring, 0); charstring.push_back(21);
+    const std::int32_t lines[8] = {200, 0, 0, 200, -200, 0, 0, -200};
+    for (std::int32_t v : lines) number(charstring, v);
+    charstring.push_back(5);
+    charstring.push_back(14);
+
+    std::vector<std::uint8_t> cff;
+    cff.push_back(1); cff.push_back(0); cff.push_back(4); cff.push_back(1);
+    put_u16(cff, 1); cff.push_back(1); cff.push_back(1); cff.push_back(4);
+    const char name[] = "CID";
+    cff.insert(cff.end(), name, name + 3);
+    put_u16(cff, 1); cff.push_back(1); cff.push_back(1);
+    cff.push_back(static_cast<std::uint8_t>(1 + top.size()));
+    const std::size_t top_start = cff.size();
+    cff.insert(cff.end(), top.begin(), top.end());
+    put_u16(cff, 0);  // String INDEX
+    put_u16(cff, 0);  // Global Subr INDEX
+
+    const std::uint32_t fd_off = static_cast<std::uint32_t>(cff.size());
+    put_u16(cff, 1); cff.push_back(1); cff.push_back(1);
+    cff.push_back(static_cast<std::uint8_t>(1 + fd.size()));
+    const std::size_t fd_start = cff.size();
+    cff.insert(cff.end(), fd.begin(), fd.end());
+
+    const std::uint32_t sel_off = static_cast<std::uint32_t>(cff.size());
+    cff.push_back(0);  // FDSelect format 0
+    cff.insert(cff.end(), {0, 0, 0});
+
+    const std::uint32_t cs_off = static_cast<std::uint32_t>(cff.size());
+    const std::uint32_t cs_end = 1 + static_cast<std::uint32_t>(charstring.size());
+    put_u16(cff, 3); cff.push_back(1);
+    put_offset(cff, 1, 1); put_offset(cff, 1, 1);
+    put_offset(cff, cs_end, 1); put_offset(cff, cs_end, 1);
+    cff.insert(cff.end(), charstring.begin(), charstring.end());
+
+    const std::uint32_t priv_off = static_cast<std::uint32_t>(cff.size());
+    patch32(cff, top_start + cs_pos, cs_off);
+    patch32(cff, top_start + fd_pos, fd_off);
+    patch32(cff, top_start + sel_pos, sel_off);
+    patch32(cff, fd_start + priv_size_pos, 0);
+    patch32(cff, fd_start + priv_off_pos, priv_off);
+    return cff;
 }
 
 }  // namespace
@@ -203,4 +270,16 @@ TEST_CASE("font/cff: 恶意 CharString 被拒绝而不是越界/死循环") {
     recursive_glyph.push_back(29);
     recursive_glyph.push_back(14);
     expect_unsupported(recursive_glyph, {recursive_subr});
+}
+
+TEST_CASE("font/cff: CID-keyed CFF 通过 ROS/FDArray/FDSelect 产出字形") {
+    const auto bytes = build_cff_font_from_table(build_cid_cff_table());
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    CHECK(face->format_name() == "cff-cid");
+    CHECK(face->glyph_index(U'A') == 1);
+    const auto outline = face->glyph_outline(U'A', 16.0);
+    REQUIRE(outline.has_value());
+    CHECK_FALSE(outline->contours.empty());
+    CHECK(outline->advance_x == doctest::Approx(9.6));
 }

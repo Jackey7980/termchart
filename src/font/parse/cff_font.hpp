@@ -37,13 +37,16 @@ public:
     [[nodiscard]] Result<TtfGlyph> glyph(char32_t cp, double pixel_size) const noexcept override;
     [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t cp,
                                                      double pixel_size) const noexcept override;
-    [[nodiscard]] std::string format_name() const noexcept override { return "cff"; }
+    [[nodiscard]] std::string format_name() const noexcept override {
+        return cid_keyed_ ? "cff-cid" : "cff";
+    }
 
 private:
     [[nodiscard]] Result<std::vector<std::vector<Point>>> contours(std::uint16_t glyph) const noexcept;
 
     SfntReader reader_;
     bool valid_ = false;
+    bool cid_keyed_ = false;
     ErrorCode error_ = ErrorCode::Ok;
     std::uint64_t identity_ = 0;
     std::vector<std::vector<std::uint8_t>> charstrings_{};
