@@ -16,6 +16,14 @@ namespace {
 constexpr std::uint32_t kCffTag = 0x43464620u;  // 'CFF '
 constexpr std::uint32_t kCff2Tag = 0x43464632u; // 'CFF2'
 constexpr int kMaxSubrDepth = 10;
+constexpr std::size_t kMaxOperandStack = 48;   // Type2 规范固定上限
+constexpr std::size_t kMaxInstructions = 100000;
+
+// 跨 subr 共享的解释器预算：步数与 hint stem 计数不能被递归重置。
+struct InterpretContext {
+    std::size_t steps = 0;
+    int stems = 0;
+};
 
 struct IndexItem {
     std::uint32_t offset = 0;
@@ -228,14 +236,14 @@ void append_cubic(std::vector<std::vector<Point>>& contours, double x0, double y
 bool interpret(const std::vector<std::uint8_t>& cs,
                const std::vector<std::vector<std::uint8_t>>& local_subrs,
                const std::vector<std::vector<std::uint8_t>>& global_subrs,
-               std::vector<std::vector<Point>>& out, int depth = 0) noexcept {
+               std::vector<std::vector<Point>>& out, InterpretContext& ctx,
+               int depth = 0) noexcept {
     if (depth > kMaxSubrDepth) {
         return false;
     }
     std::vector<double> stack;
     double x = 0.0;
     double y = 0.0;
-    int stems = 0;
     const auto pop = [&]() -> double {
         if (stack.empty()) return 0.0;
         const double v = stack.back();
@@ -244,6 +252,9 @@ bool interpret(const std::vector<std::uint8_t>& cs,
     };
     std::size_t pos = 0;
     while (pos < cs.size()) {
+        if (++ctx.steps > kMaxInstructions) {
+            return false;
+        }
         const std::uint8_t b = cs[pos++];
         if (b == 12) {
             if (pos >= cs.size()) return false;
@@ -256,7 +267,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
         if (b <= 21) {
             switch (b) {
                 case 1: case 3: case 18: case 23:  // stem hints：只计数、不执行
-                    stems += static_cast<int>(stack.size() / 2);
+                    ctx.stems += static_cast<int>(stack.size() / 2);
                     stack.clear();
                     break;
                 case 4: {  // vmoveto
@@ -306,7 +317,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                 case 10: {  // callsubr
                     const int idx = static_cast<int>(pop()) + subr_bias(local_subrs.size());
                     if (idx < 0 || static_cast<std::size_t>(idx) >= local_subrs.size()) return false;
-                    if (!interpret(local_subrs[idx], local_subrs, global_subrs, out, depth + 1)) return false;
+                    if (!interpret(local_subrs[idx], local_subrs, global_subrs, out, ctx, depth + 1)) return false;
                     break;
                 }
                 case 11:
@@ -315,8 +326,8 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     return true;
                 case 19: case 20: {  // hintmask / cntrmask
                     stack.clear();
-                    const std::size_t bytes = static_cast<std::size_t>((stems + 7) / 8);
-                    if (pos + bytes > cs.size()) return false;
+                    const std::size_t bytes = static_cast<std::size_t>((ctx.stems + 7) / 8);
+                    if (bytes > cs.size() - pos) return false;
                     pos += bytes;
                     break;
                 }
@@ -340,7 +351,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                 case 29: {  // callgsubr
                     const int idx = static_cast<int>(pop()) + subr_bias(global_subrs.size());
                     if (idx < 0 || static_cast<std::size_t>(idx) >= global_subrs.size()) return false;
-                    if (!interpret(global_subrs[idx], local_subrs, global_subrs, out, depth + 1)) return false;
+                    if (!interpret(global_subrs[idx], local_subrs, global_subrs, out, ctx, depth + 1)) return false;
                     break;
                 }
                 default:
@@ -354,6 +365,9 @@ bool interpret(const std::vector<std::uint8_t>& cs,
             return false;
         }
         pos = operand_pos;
+        if (stack.size() >= kMaxOperandStack) {
+            return false;
+        }
         stack.push_back(value);
     }
     return true;
@@ -485,7 +499,8 @@ Result<std::vector<std::vector<Point>>> CffBackend::contours(std::uint16_t glyph
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
     }
     std::vector<std::vector<Point>> out;
-    if (!interpret(charstrings_[glyph], local_subrs_[fd], global_subrs_, out)) {
+    InterpretContext ctx;
+    if (!interpret(charstrings_[glyph], local_subrs_[fd], global_subrs_, out, ctx)) {
         return Unexpected<ErrorCode>(ErrorCode::Unsupported);
     }
     for (auto& contour : out) {

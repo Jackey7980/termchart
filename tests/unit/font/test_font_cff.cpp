@@ -35,18 +35,48 @@ void number(std::vector<std::uint8_t>& out, std::int32_t v) {
     put_u32(out, static_cast<std::uint32_t>(v));
 }
 
-std::vector<std::uint8_t> build_cff_table() {
-    const std::uint32_t charstrings_off = 29;
+void put_offset(std::vector<std::uint8_t>& out, std::uint32_t value, std::uint8_t bytes) {
+    for (int shift = static_cast<int>(bytes) - 1; shift >= 0; --shift) {
+        out.push_back(static_cast<std::uint8_t>(value >> (8 * shift)));
+    }
+}
+
+std::vector<std::uint8_t> build_cff_table(
+    std::vector<std::uint8_t> charstring = {},
+    const std::vector<std::vector<std::uint8_t>>& global_subrs = {}) {
+    std::vector<std::uint8_t> global_index;
+    if (global_subrs.empty()) {
+        put_u16(global_index, 0);
+    } else {
+        std::uint32_t total = 1;
+        for (const auto& subr : global_subrs) {
+            total += static_cast<std::uint32_t>(subr.size());
+        }
+        const std::uint8_t os = total <= 0xFFu ? 1 : (total <= 0xFFFFu ? 2 : 4);
+        put_u16(global_index, static_cast<std::uint16_t>(global_subrs.size()));
+        global_index.push_back(os);
+        std::uint32_t off = 1;
+        put_offset(global_index, off, os);
+        for (const auto& subr : global_subrs) {
+            off += static_cast<std::uint32_t>(subr.size());
+            put_offset(global_index, off, os);
+        }
+        for (const auto& subr : global_subrs) {
+            global_index.insert(global_index.end(), subr.begin(), subr.end());
+        }
+    }
+    const std::uint32_t charstrings_off = 29 + static_cast<std::uint32_t>(global_index.size());
     std::vector<std::uint8_t> top;
     number(top, static_cast<std::int32_t>(charstrings_off));
     top.push_back(17);  // CharStrings operator
 
-    std::vector<std::uint8_t> charstring;
-    number(charstring, 200); number(charstring, 0); charstring.push_back(21);  // rmoveto
-    const std::int32_t lines[8] = {200, 0, 0, 200, -200, 0, 0, -200};
-    for (std::int32_t v : lines) number(charstring, v);
-    charstring.push_back(5);   // rlineto
-    charstring.push_back(14);  // endchar
+    if (charstring.empty()) {
+        number(charstring, 200); number(charstring, 0); charstring.push_back(21);  // rmoveto
+        const std::int32_t lines[8] = {200, 0, 0, 200, -200, 0, 0, -200};
+        for (std::int32_t v : lines) number(charstring, v);
+        charstring.push_back(5);   // rlineto
+        charstring.push_back(14);  // endchar
+    }
 
     std::vector<std::uint8_t> cff;
     cff.push_back(1); cff.push_back(0); cff.push_back(4); cff.push_back(1);  // header
@@ -57,17 +87,22 @@ std::vector<std::uint8_t> build_cff_table() {
     cff.push_back(static_cast<std::uint8_t>(1 + top.size()));
     cff.insert(cff.end(), top.begin(), top.end());  // Top DICT INDEX
     put_u16(cff, 0);  // String INDEX（空）
-    put_u16(cff, 0);  // Global Subr INDEX（空）
+    cff.insert(cff.end(), global_index.begin(), global_index.end());  // Global Subr INDEX
     cff.resize(charstrings_off, 0);
-    put_u16(cff, 3); cff.push_back(1);  // 3 个字形：.notdef / A / space
-    cff.push_back(1); cff.push_back(1);
-    cff.push_back(static_cast<std::uint8_t>(1 + charstring.size()));
-    cff.push_back(static_cast<std::uint8_t>(1 + charstring.size()));
+    const std::uint32_t cs_end = 1 + static_cast<std::uint32_t>(charstring.size());
+    const std::uint8_t off_size = cs_end <= 0xFFu ? 1 : (cs_end <= 0xFFFFu ? 2 : 4);
+    put_u16(cff, 3); cff.push_back(off_size);  // 3 个字形：.notdef / A / space
+    put_offset(cff, 1, off_size);
+    put_offset(cff, 1, off_size);
+    put_offset(cff, cs_end, off_size);
+    put_offset(cff, cs_end, off_size);
     cff.insert(cff.end(), charstring.begin(), charstring.end());
     return cff;
 }
 
-std::vector<std::uint8_t> build_cff_font() {
+std::vector<std::uint8_t> build_cff_font(
+    std::vector<std::uint8_t> charstring = {},
+    const std::vector<std::vector<std::uint8_t>>& global_subrs = {}) {
     const auto ttf = build_font();
     const std::uint16_t n = rd16(ttf, 4);
     std::vector<std::pair<std::uint32_t, std::vector<std::uint8_t>>> tables;
@@ -79,7 +114,8 @@ std::vector<std::uint8_t> build_cff_font() {
         const std::uint32_t len = rd32(ttf, e + 12);
         tables.emplace_back(tag, std::vector<std::uint8_t>(ttf.begin() + off, ttf.begin() + off + len));
     }
-    tables.emplace_back(0x43464620u /* CFF  */, build_cff_table());
+    tables.emplace_back(0x43464620u /* CFF  */,
+                        build_cff_table(std::move(charstring), global_subrs));
     std::sort(tables.begin(), tables.end(),
               [](const auto& a, const auto& b) { return a.first < b.first; });
 
@@ -129,4 +165,42 @@ TEST_CASE("font/cff: 合成 OTF-CFF 走 CFF 后端并产出轮廓与位图") {
     CHECK(bitmap->bitmap.width() > 0);
     CHECK(bitmap->bitmap.height() > 0);
     CHECK(bitmap->bitmap.at(0, 0, 3) == 0);  // 左上角背景透明
+}
+
+TEST_CASE("font/cff: 恶意 CharString 被拒绝而不是越界/死循环") {
+    const auto expect_unsupported = [](std::vector<std::uint8_t> cs,
+                                       std::vector<std::vector<std::uint8_t>> subrs = {}) {
+        const auto bytes = build_cff_font(std::move(cs), subrs);
+        const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+        REQUIRE(face.has_value());
+        const auto outline = face->glyph_outline(U'A', 16.0);
+        REQUIRE_FALSE(outline.has_value());
+        CHECK(outline.error() == termchart::ErrorCode::Unsupported);
+    };
+
+    std::vector<std::uint8_t> stack_overflow(49, 139);  // 49 个 0 > 规范上限 48
+    stack_overflow.push_back(14);
+    expect_unsupported(stack_overflow);
+
+    std::vector<std::uint8_t> step_budget;              // 12 万条指令 > 10 万上限
+    for (int i = 0; i < 40000; ++i) {
+        step_budget.push_back(139);
+        step_budget.push_back(139);
+        step_budget.push_back(1);  // hstem（消耗两个操作数）
+    }
+    step_budget.push_back(14);
+    expect_unsupported(step_budget);
+
+    const std::vector<std::uint8_t> hintmask_overrun{139, 139, 1, 19};  // 声明 1 stem，无 mask 字节
+    expect_unsupported(hintmask_overrun);
+
+    std::vector<std::uint8_t> recursive_subr;           // 全局 subr 0 递归调用自身
+    number(recursive_subr, -107);                       // bias(1) = 107 → 索引 0
+    recursive_subr.push_back(29);                       // callgsubr
+    recursive_subr.push_back(11);                       // return
+    std::vector<std::uint8_t> recursive_glyph;
+    number(recursive_glyph, -107);
+    recursive_glyph.push_back(29);
+    recursive_glyph.push_back(14);
+    expect_unsupported(recursive_glyph, {recursive_subr});
 }
