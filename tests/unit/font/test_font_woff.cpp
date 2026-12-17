@@ -8,6 +8,7 @@
 #include "termchart/font/font_face.hpp"
 #include "src/font/parse/zlib_inflate.hpp"
 #include "unit/font/synthetic_font.hpp"
+#include "unit/font/zlib_fixtures.hpp"
 
 namespace {
 
@@ -136,4 +137,68 @@ TEST_CASE("font/woff: 未压缩表容器解包后走既有 TTF 后端") {
     CHECK(face->glyph_index(U'A') == 1);
     CHECK(face->advance_units(1) == 600);
     CHECK(face->ttf().valid());
+}
+
+namespace {
+
+std::uint32_t fnv1a(const std::vector<std::uint8_t>& bytes) {
+    std::uint32_t h = 0x811C9DC5u;
+    for (std::uint8_t b : bytes) {
+        h ^= b;
+        h *= 0x01000193u;
+    }
+    return h;
+}
+
+}  // namespace
+
+TEST_CASE("font/inflate: 与 Python zlib 生成的压缩流逐字节对拍") {
+    for (const ZlibFixture& fixture : kZlibFixtures) {
+        CAPTURE(fixture.name);
+        const auto decoded = zlib_inflate(fixture.compressed, fixture.compressed_size,
+                                          fixture.raw_size);
+        REQUIRE(decoded.has_value());
+        CHECK(decoded->size() == fixture.raw_size);
+        CHECK(fnv1a(*decoded) == fixture.raw_fnv1a);
+    }
+}
+
+TEST_CASE("font/inflate: 畸形流返回 Expected 错误且不崩溃") {
+    for (const ZlibFixture& fixture : kZlibFixtures) {
+        CAPTURE(fixture.name);
+        const std::size_t cut = fixture.compressed_size / 2 < 6
+                                    ? 6
+                                    : fixture.compressed_size / 2;
+        const std::vector<std::uint8_t> truncated(fixture.compressed,
+                                                  fixture.compressed + cut);
+        CHECK_FALSE(zlib_inflate(truncated.data(), truncated.size(), 1u << 20).has_value());
+    }
+
+    const std::vector<std::uint8_t> bad_btype{0x78, 0x01, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00};
+    const auto invalid_type = zlib_inflate(bad_btype.data(), bad_btype.size(), 1024);
+    REQUIRE_FALSE(invalid_type.has_value());
+    CHECK(invalid_type.error() == ErrorCode::ParseError);
+
+    const auto bad_distance = zlib_inflate(kZ_bad_distance, sizeof(kZ_bad_distance), 1024);
+    REQUIRE_FALSE(bad_distance.has_value());
+    CHECK(bad_distance.error() == ErrorCode::ParseError);
+
+    const ZlibFixture& fixture = kZlibFixtures[0];
+    const auto over_limit = zlib_inflate(fixture.compressed, fixture.compressed_size,
+                                         fixture.raw_size - 1);
+    REQUIRE_FALSE(over_limit.has_value());
+
+    for (std::size_t i = 2; i < fixture.compressed_size; ++i) {
+        auto mutated = std::vector<std::uint8_t>(fixture.compressed,
+                                                 fixture.compressed + fixture.compressed_size);
+        mutated[i] ^= 0x5Au;
+        const auto result = zlib_inflate(mutated.data(), mutated.size(), 1u << 20);
+        if (result) {
+            CHECK(result->size() <= (1u << 20));
+        } else {
+            const ErrorCode err = result.error();
+            const bool expected = err == ErrorCode::ParseError || err == ErrorCode::OutOfRange;
+            CHECK(expected);
+        }
+    }
 }
