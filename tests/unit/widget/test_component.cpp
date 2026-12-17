@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <stdexcept>
 
 #include "termchart/widget/core/component.hpp"
 
@@ -34,6 +35,27 @@ TEST_CASE("widget/core: 统一组件壳持有句柄/登记名/契约卡") {
     CHECK(component.contract().tier == 'A');
     CHECK(termchart::widget::core::valid_registered_name("button"));
     CHECK_FALSE(termchart::widget::core::valid_registered_name(""));
+}
+
+TEST_CASE("widget/core: 非法契约在构造期就拦住，Release 也生效") {
+    // 构造函数是 constexpr + throw：常量求值里 throw = 编译错误，运行期构造 = 异常。
+    // 不再依赖 measure() 里的 assert（Debug 炸 / Release 静默放过）。
+    WidgetContract c_tier;
+    c_tier.tier = 'C';
+    c_tier.containment = "size";
+    CHECK_THROWS_AS(termchart::widget::core::Component(NodeHandle{}, "bad", c_tier, {}),
+                    std::invalid_argument);
+
+    WidgetContract b_missing;
+    b_missing.tier = 'B';  // B 档必须有 measure + hit
+    CHECK_THROWS_AS(termchart::widget::core::Component(NodeHandle{}, "bad", b_missing, {}),
+                    std::invalid_argument);
+
+    WidgetContract valid;
+    valid.tier = 'A';
+    valid.containment = "layout,paint";
+    const termchart::widget::core::Component good(NodeHandle{2, 1}, "ok", valid, {});
+    CHECK(good.validate());
 }
 
 TEST_CASE("widget/core: build 委托 desc 驱动，瞬态可复位") {
