@@ -136,6 +136,9 @@ bool read_dynamic(BitReader& br, Huffman& lit, Huffman& dist) noexcept {
     const unsigned hlit = br.bits(5) + 257;
     const unsigned hdist = br.bits(5) + 1;
     const unsigned hclen = br.bits(4) + 4;
+    if (hlit > 286 || hdist > 32 || hclen > 19) {
+        return false;  // RFC 1951 上界：257..286 / 1..32 / 4..19
+    }
     std::vector<std::uint8_t> code_lengths(19, 0);
     for (unsigned i = 0; i < hclen; ++i) {
         code_lengths[kCodeLenOrder[i]] = static_cast<std::uint8_t>(br.bits(3));
