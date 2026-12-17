@@ -3,6 +3,11 @@
 // 本接口是 font/parse/ 多格式扩容的公共缝：FontFace 只持有 FontBackend，
 // 不关心字节来自 glyf / CFF / 位图 / 容器；每种格式在 font/parse/ 下提供
 // 一个实现。所有查询构造后只读，错误走 Result/Unexpected，不抛异常。
+//
+// 这里刻意使用运行时多态：后端由字节流嗅探后在运行时选择，且 FontFace 跨
+// 格式统一持有；它不是 S8 之后 scene/widget 那种"无虚表 Node 树"，那些树
+// 的遍历是编译期已知的组合。静态 concept 无法在单一 FontFace 句柄里承载
+// 异构后端，故保留这条有边界的虚接口。
 #ifndef TERMCHART_FONT_PARSE_FONT_BACKEND_HPP
 #define TERMCHART_FONT_PARSE_FONT_BACKEND_HPP
 
