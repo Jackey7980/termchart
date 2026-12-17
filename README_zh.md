@@ -53,11 +53,11 @@
 | 指标 | 数值 |
 | --- | ---: |
 | 源码模块 | 31 |
-| 公开头文件 | 813 |
-| 库源码文件（`include/` + `src/`） | 1,324 |
+| 公开头文件 | 1,269 |
+| 库源码文件（`include/` + `src/`） | 1,780 |
 | 示例程序 | 88 |
-| 测试源文件 | 263 |
-| 测试检查 / 断言调用点 | 10,783 |
+| 测试源文件 | 264 |
+| 测试检查 / 断言调用点 | 10,795 |
 <!-- stats:end -->
 
 ## 为什么你会喜欢它
@@ -220,7 +220,7 @@ pip install ./bindings/python
 - [完整文档站](https://jackey7980.github.io/termchart/)
 - [API 指南](https://jackey7980.github.io/termchart/reference/api.html) — 手写指南：讲**怎么用**
 - [头文件 API（Doxygen）](https://jackey7980.github.io/termchart/api/index.html) — Doxygen 自动生成的符号级参考：讲**有什么**
-- [设计规格（`docs/结构.md`）](docs/结构.md) — 模块/文件清单、依赖规则与生成附录
+- [设计规格（`docs/structure.md`）](docs/structure.md) — 模块/文件清单、依赖规则与生成附录
 
 两个 API 入口的区别：`reference/api.html` 是整理过的用法指南，先看它；
 `api/index.html` 是头文件符号参考，查签名和默认值时查它。

@@ -55,11 +55,11 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 | Metric | Value |
 | --- | ---: |
 | Source modules | 31 |
-| Public headers | 813 |
-| Library source files (`include/` + `src/`) | 1,324 |
+| Public headers | 1,269 |
+| Library source files (`include/` + `src/`) | 1,780 |
 | Example programs | 88 |
-| Test sources | 263 |
-| Test check / assertion call sites | 10,783 |
+| Test sources | 264 |
+| Test check / assertion call sites | 10,795 |
 <!-- stats:end -->
 
 ## Why you'll like it
@@ -233,7 +233,7 @@ Run any of them right after building:
 - [Full documentation site](https://jackey7980.github.io/termchart/)
 - [API guide](https://jackey7980.github.io/termchart/reference/api.html) — hand-written guide on *how* to use the API
 - [Header API reference (Doxygen)](https://jackey7980.github.io/termchart/api/index.html) — auto-generated symbol-level reference on *what* exists
-- [Design specification (Chinese, `docs/结构.md`)](docs/结构.md) — module/file layout, dependency rules, and generated appendices
+- [Design specification (Chinese, `docs/structure.md`)](docs/structure.md) — module/file layout, dependency rules, and generated appendices
 
 Dual API entries: `reference/api.html` is the curated usage guide; `api/index.html`
 is the Doxygen symbol reference generated from the headers. Start with the guide,
