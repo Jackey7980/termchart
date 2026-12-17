@@ -4,6 +4,7 @@
 // 缓冲无影响）。所有读取做边界检查：畸形字体返回 ParseError，不越界读。
 #include "termchart/font/parse/ttf_font.hpp"
 #include "termchart/math/interpolate/interpolate.hpp"  // 二次贝塞尔求值（与 canvas/Path 共用唯一真源）
+#include "src/font/parse/glyph_rasterizer.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -742,6 +743,40 @@ void flatten_glyph_contour(const Contour& c, double s, std::vector<Point>& out) 
         cur = p2;
     }
 }
+
+// glyf 与 CFF 共用 rasterize_contours：先把二次贝塞尔在字体单位空间展平，
+// y 翻转后交给同一个 16.16 定点扫描线实现，杜绝两条浮点/定点路径漂移。
+void flatten_contours_font_units(const std::vector<Contour>& contours,
+                                 std::vector<std::vector<Point>>& out) {
+    for (const Contour& c : contours) {
+        const std::size_t n = c.on_off.size();
+        if (n < 3) {
+            continue;
+        }
+        std::vector<Point> poly;
+        const auto to_point = [](const Vec2& v) { return Point{v.x, -v.y}; };
+        poly.push_back(to_point(c.on_off.front()));
+        Vec2 cur = c.on_off.front();
+        for (std::size_t k = 1; k + 1 < n; k += 2) {
+            const Vec2 p0 = cur;
+            const Vec2 p1 = c.on_off[k];
+            const Vec2 p2 = c.on_off[k + 1];
+            const double len = std::sqrt((p2.x - p1.x) * (p2.x - p1.x) +
+                                         (p2.y - p1.y) * (p2.y - p1.y) +
+                                         (p1.x - p0.x) * (p1.x - p0.x) +
+                                         (p1.y - p0.y) * (p1.y - p0.y));
+            const int steps = std::clamp<int>(static_cast<int>(len / 8.0) + 2, 2, 32);
+            for (int i = 1; i <= steps; ++i) {
+                const double t = static_cast<double>(i) / steps;
+                const Vec2 cp{math::quadratic_bezier(p0.x, p1.x, p2.x, t),
+                              math::quadratic_bezier(p0.y, p1.y, p2.y, t)};
+                poly.push_back(to_point(cp));
+            }
+            cur = p2;
+        }
+        out.push_back(std::move(poly));
+    }
+}
 }  // namespace
 
 Result<GlyphOutline> TtfFont::glyph_outline(char32_t codepoint, double pixel_size) const noexcept {
@@ -804,155 +839,13 @@ Result<TtfGlyph> TtfFont::glyph(char32_t codepoint, double pixel_size) noexcept 
         return impl_->cache.at(key);
     }
 
-    // 轮廓 → 像素空间（y 翻转），外接框（含极值点）。
-    double min_x = std::numeric_limits<double>::max();
-    double min_y = std::numeric_limits<double>::max();
-    double max_x = std::numeric_limits<double>::lowest();
-    double max_y = std::numeric_limits<double>::lowest();
-    for (const Contour& c : contours) {
-        for (const Vec2& v : c.on_off) {
-            const double px = v.x * s;
-            const double py = -v.y * s;
-            min_x = std::min(min_x, px);
-            min_y = std::min(min_y, py);
-            max_x = std::max(max_x, px);
-            max_y = std::max(max_y, py);
-        }
+    std::vector<std::vector<Point>> paths;
+    flatten_contours_font_units(contours, paths);
+    auto raster = detail::rasterize_contours(paths, s, entry.advance_x);
+    if (!raster) {
+        return raster;
     }
-    // 控制点外的曲线极值最多外扩 1px；位图至少 1px。
-    const std::int32_t bw = std::max(1, static_cast<std::int32_t>(std::floor(max_x - min_x)) + 2);
-    const std::int32_t bh = std::max(1, static_cast<std::int32_t>(std::floor(max_y - min_y)) + 2);
-    if (bw > 4096 || bh > 4096) {
-        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);  // 病态尺寸不渲染
-    }
-    entry.bitmap.resize(static_cast<std::uint32_t>(bw), static_cast<std::uint32_t>(bh), 4);
-    entry.left = static_cast<std::int32_t>(std::floor(min_x)) - 1;
-    entry.top = static_cast<std::int32_t>(std::floor(min_y)) - 1;
-
-    // ── 光栅化：二次贝塞尔展平 → 扫描线非零环绕 → 4x4 超采样 → alpha ────────
-    constexpr int kSuper = 4;
-    struct Edge {
-        double x0;
-        double y0;
-        double x1;
-        double y1;
-    };
-    std::vector<Edge> edges;
-    // 像素坐标 → 超采样坐标（左上角为 0,0；每像素 kSuper 个样本）。
-    const auto to_ss = [&](Vec2 v) {
-        return Vec2{(v.x * s - min_x + 1.0) * kSuper, (-v.y * s - min_y + 1.0) * kSuper};
-    };
-    auto add_edge = [&](Vec2 a, Vec2 b) {
-        Vec2 sa = to_ss(a);
-        Vec2 sb = to_ss(b);
-        // 展平"直线段"时 (1-t)+t != 1 带来 1e-14 级抖动：近水平段会漏过水平
-        // 剔除、近垂直段交点落在边界内侧一丝，本该整覆盖的像素出现一条
-        // 63/255 的缝。近轴对齐的段两端共同吸附到中点旁的整数——展平前的真值
-        // 必是网格对齐的整数（to_ss = 整数*4），抖动恢复它；真正的非整数位置
-        // （亚像素 AA 边）不触发（|m - round(m)| 远大）。
-        constexpr double kAxisEps = 1e-9;
-        constexpr double kIntEps = 1e-6;
-        if (std::abs(sa.x - sb.x) < kAxisEps) {
-            const double m = (sa.x + sb.x) / 2.0;
-            const double snapped = std::round(m);
-            if (std::abs(m - snapped) < kIntEps) {
-                sa.x = sb.x = snapped;
-            }
-        }
-        if (std::abs(sa.y - sb.y) < kAxisEps) {
-            const double m = (sa.y + sb.y) / 2.0;
-            const double snapped = std::round(m);
-            if (std::abs(m - snapped) < kIntEps) {
-                sa.y = sb.y = snapped;
-            }
-        }
-        if (sa.y == sb.y) {
-            return;  // 水平边不贡献覆盖率
-        }
-        edges.push_back(Edge{sa.x, sa.y, sb.x, sb.y});
-    };
-    auto flatten_quad = [&](Vec2 p0, Vec2 p1, Vec2 p2) {
-        const double len = std::sqrt((p2.x - p1.x) * (p2.x - p1.x) +
-                                     (p2.y - p1.y) * (p2.y - p1.y) +
-                                     (p1.x - p0.x) * (p1.x - p0.x) +
-                                     (p1.y - p0.y) * (p1.y - p0.y));
-        const int steps = std::clamp<int>(static_cast<int>(len * s / 8.0) + 2, 2, 32);
-        Vec2 prev = p0;
-        for (int k = 1; k <= steps; ++k) {
-            const double t = static_cast<double>(k) / steps;
-            const Vec2 cur{math::quadratic_bezier(p0.x, p1.x, p2.x, t),
-                           math::quadratic_bezier(p0.y, p1.y, p2.y, t)};
-            add_edge(prev, cur);
-            prev = cur;
-        }
-    };
-    for (const Contour& c : contours) {
-        const std::size_t n = c.on_off.size();
-        if (n < 3) {
-            continue;
-        }
-        const Vec2 start = c.on_off.front();
-        Vec2 cur = start;
-        for (std::size_t k = 1; k + 1 < n; k += 2) {
-            flatten_quad(cur, c.on_off[k], c.on_off[k + 1]);
-            cur = c.on_off[k + 1];
-        }
-        add_edge(cur, start);  // 闭合
-    }
-
-    const int sh = bh * kSuper;  // 超采样网格（行 = y，样本中心在 row + 0.5）
-    const int sw = bw * kSuper;
-    std::vector<double> acc(static_cast<std::size_t>(sh) * static_cast<std::size_t>(sw), 0.0);
-    std::vector<double> xs;
-    for (int row = 0; row < sh; ++row) {
-        xs.clear();
-        const double sy = static_cast<double>(row) + 0.5;
-        for (const Edge& e : edges) {
-            const double lo = std::min(e.y0, e.y1);
-            const double hi = std::max(e.y0, e.y1);
-            if (sy < lo || sy >= hi) {
-                continue;
-            }
-            const double t = (sy - e.y0) / (e.y1 - e.y0);
-            xs.push_back(e.x0 + (e.x1 - e.x0) * t);
-        }
-        if (xs.size() < 2) {
-            continue;
-        }
-        std::sort(xs.begin(), xs.end());
-        for (std::size_t k = 0; k + 1 < xs.size(); k += 2) {
-            int x0 = std::clamp(static_cast<int>(std::floor(xs[k])), 0, sw);
-            int x1 = std::clamp(static_cast<int>(std::ceil(xs[k + 1])), 0, sw);
-            for (int x = x0; x < x1; ++x) {
-                acc[static_cast<std::size_t>(row) * static_cast<std::size_t>(sw) +
-                    static_cast<std::size_t>(x)] += 1.0;
-            }
-        }
-    }
-    // 4x4 盒式降采样 → 8-bit alpha（覆盖整格才算 255）。
-    for (std::int32_t y = 0; y < bh; ++y) {
-        for (std::int32_t x = 0; x < bw; ++x) {
-            double sum = 0.0;
-            for (int sy2 = 0; sy2 < kSuper; ++sy2) {
-                for (int sx = 0; sx < kSuper; ++sx) {
-                    sum += acc[static_cast<std::size_t>(y * kSuper + sy2) *
-                                   static_cast<std::size_t>(sw) +
-                               static_cast<std::size_t>(x * kSuper + sx)];
-                }
-            }
-            const double alpha = sum / static_cast<double>(kSuper * kSuper);
-            const auto a = static_cast<std::uint8_t>(std::clamp(alpha, 0.0, 1.0) * 255.0);
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 0,
-                             255);  // RGB 恒白，覆盖率走 alpha
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 1,
-                             255);
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 2,
-                             255);
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 3,
-                             a);
-        }
-    }
-    impl_->cache.emplace(key, std::move(entry));
+    impl_->cache.emplace(key, std::move(*raster));
     return impl_->cache.at(key);
 }
 

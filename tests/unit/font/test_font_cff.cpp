@@ -283,3 +283,25 @@ TEST_CASE("font/cff: CID-keyed CFF 通过 ROS/FDArray/FDSelect 产出字形") {
     CHECK_FALSE(outline->contours.empty());
     CHECK(outline->advance_x == doctest::Approx(9.6));
 }
+
+TEST_CASE("font/rasterizer: glyf 与 CFF 的同一方形字形逐字节一致") {
+    const auto ttf_bytes = build_font();
+    const auto ttf_face = FontFace::from_memory(ttf_bytes.data(), ttf_bytes.size());
+    const auto cff_bytes = build_cff_font();
+    const auto cff_face = FontFace::from_memory(cff_bytes.data(), cff_bytes.size());
+    REQUIRE(ttf_face.has_value());
+    REQUIRE(cff_face.has_value());
+
+    for (const double size : {16.0, 1000.0}) {
+        const auto a = ttf_face->glyph(U'A', size);
+        const auto b = cff_face->glyph(U'A', size);
+        REQUIRE(a.has_value());
+        REQUIRE(b.has_value());
+        CHECK(a->left == b->left);
+        CHECK(a->top == b->top);
+        CHECK(a->bitmap.width() == b->bitmap.width());
+        CHECK(a->bitmap.height() == b->bitmap.height());
+        CHECK(std::equal(a->bitmap.data(), a->bitmap.data() + a->bitmap.size(),
+                         b->bitmap.data()));
+    }
+}

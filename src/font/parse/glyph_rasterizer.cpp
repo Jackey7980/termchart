@@ -50,6 +50,12 @@ Result<TtfGlyph> rasterize_contours(const std::vector<std::vector<Point>>& conto
     if (!(scale > 0.0)) {
         return Unexpected<ErrorCode>(ErrorCode::InvalidArgument);
     }
+    // 展平端点常有 1e-14 级浮点抖动；轴对齐整数坐标必须先吸附，否则
+    // floor/ceil 会把包围盒整体外扩一圈，整列像素出现 63/255 的假缝。
+    const auto snap = [](double v) noexcept {
+        const double r = std::round(v);
+        return std::abs(v - r) < 1e-6 ? r : v;
+    };
     double min_x = 0.0;
     double min_y = 0.0;
     double max_x = 0.0;
@@ -57,8 +63,8 @@ Result<TtfGlyph> rasterize_contours(const std::vector<std::vector<Point>>& conto
     bool any = false;
     for (const auto& contour : contours) {
         for (const Point& p : contour) {
-            const double x = p.x * scale;
-            const double y = p.y * scale;
+            const double x = snap(p.x * scale);
+            const double y = snap(p.y * scale);
             if (!any) {
                 min_x = max_x = x;
                 min_y = max_y = y;
@@ -88,10 +94,10 @@ Result<TtfGlyph> rasterize_contours(const std::vector<std::vector<Point>>& conto
         for (std::size_t i = 0; i < contour.size(); ++i) {
             const Point& a = contour[i];
             const Point& b = contour[(i + 1) % contour.size()];
-            const Fixed16 x0 = fixed_from_double(a.x * scale);
-            const Fixed16 y0 = fixed_from_double(a.y * scale);
-            const Fixed16 x1 = fixed_from_double(b.x * scale);
-            const Fixed16 y1 = fixed_from_double(b.y * scale);
+            const Fixed16 x0 = fixed_from_double(snap(a.x * scale));
+            const Fixed16 y0 = fixed_from_double(snap(a.y * scale));
+            const Fixed16 x1 = fixed_from_double(snap(b.x * scale));
+            const Fixed16 y1 = fixed_from_double(snap(b.y * scale));
             if (y0 != y1) {
                 edges.push_back(Edge{x0, y0, x1, y1, y1 > y0 ? 1 : -1});
             }
