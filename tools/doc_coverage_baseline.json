@@ -55,16 +55,496 @@
    "undocumented": 4,
    "strict": 0
   },
+  "termchart/app/command/action.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/alias.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/args_schema.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/chord_timeout.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/command.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/completion.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/guard.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/history.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/key_chord.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/keymap.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/keymap_presets.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/macro.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/palette.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/app/command/registry.hpp": {
    "total": 7,
    "documented": 0,
    "undocumented": 7,
    "strict": 0
   },
+  "termchart/app/command/repeat_last.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/scope.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/script_runner.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/serialization.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/undo_stack.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/command/which_key.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/app/config.hpp": {
    "total": 16,
    "documented": 5,
    "undocumented": 11,
+   "strict": 0
+  },
+  "termchart/app/config/cli_parser.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_diff.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_loader.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_merge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_migration.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_schema.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_scope.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_validate.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/config_watch.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/env_overlay.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/feature_flag.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/profile.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/secrets.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/config/usage_gen.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/assertion.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/benchmark_harness.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/bug_report.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/dump_writer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/event_log.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/frame_timeline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/health_check.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/heap_track.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/inspector.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/layout_stats.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/log.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/log_sink.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/memory_snapshot.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/metrics.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/profiler_hook.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/render_stats.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/replay.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/stack_trace.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/symbol_resolve.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/diag/trace.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/autosave.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/backend_embedded.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/backend_file.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/backend_remote.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/close_guard.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/conflict_resolve.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/dirty_tracker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/document.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/document_store.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/document_type.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/document_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/encoding_detect.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/export_pipeline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/external_change.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/file_watch.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/format_detect.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/import_pipeline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/layout_state.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/migration.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/newline_detect.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/persist.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/recents.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/reopen_closed.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/save_pipeline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/snapshot_history.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/split_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/doc/workspace.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/app/extension/registry.hpp": {
@@ -85,6 +565,78 @@
    "undocumented": 5,
    "strict": 0
   },
+  "termchart/app/i18n/catalog.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/collation.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/fallback_chain.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/format.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/i18n_lint.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/locale.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/message_extract.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/plural_rules.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/pseudo.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/relative_time.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/rtl.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/i18n/translator.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/app/immediate_app.hpp": {
    "total": 9,
    "documented": 5,
@@ -103,16 +655,358 @@
    "undocumented": 11,
    "strict": 0
   },
+  "termchart/app/runtime/actor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/backpressure.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/cancellation.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/crash_guard.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/frame_budget.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/headless.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/hot_restart.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/idle_task.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/job_queue.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/app/runtime/lifecycle.hpp": {
    "total": 14,
    "documented": 0,
    "undocumented": 14,
    "strict": 0
   },
+  "termchart/app/runtime/lifecycle_hooks.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/loop.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/mailbox.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/plugin_host.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/priority_queue.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/promise.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/resource_pool.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/scheduler.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/signal_bridge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/timer_wheel.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/watchdog.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/runtime/worker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/security/audit_log.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/security/path_guard.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/security/permission_prompt.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/security/sandbox_policy.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/security/secret_redaction.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/security/trust_store.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/assertion_helpers.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/coverage_hooks.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/fake_clock.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/fixture.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/fuzz_driver.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/fuzzy_compare.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/golden_manager.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/input_script.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/matrix_runner.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/record_replay.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/region_diff.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/scenario.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/snapshot.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/test/test_pilot.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/app/test_pilot.hpp": {
    "total": 7,
    "documented": 4,
    "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/app/window/floating_window.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/focus_router.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/fullscreen.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/layout_persist_hook.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/layout_preset.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/overlay_stack.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/pane.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/pane_drag.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/pane_resize.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/splitter_tree.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/tab_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/title_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/window.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/window_manager.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/window_state.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/window/zoom_level.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/app/worker.hpp": {
@@ -4519,7 +5413,151 @@
    "undocumented": 0,
    "strict": 0
   },
+  "termchart/widget/a11y/a11y_tree_export.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/announce.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/aria.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/aria_describedby.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/aria_live.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/cursor_visibility.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/focus_manager.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/focus_trap.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/forced_colors.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/high_contrast.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/hit_target.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/keyboard_nav.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/landmark.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/reduced_motion.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/roving_tabindex.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/screen_reader_bridge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/skip_link.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/a11y/text_scale.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/widget/binding.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/binding/async_binding.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/binding/collection_binding.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/binding/data_binding.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/binding/format_binding.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/binding/refresh_policy.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/binding/validation_binding.hpp": {
    "total": 7,
    "documented": 1,
    "undocumented": 6,
@@ -4529,6 +5567,114 @@
    "total": 2,
    "documented": 2,
    "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/canvas/annotation_layer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/axis_editor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/brush_layer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/chart_error_state.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/chart_export_menu.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/chart_loading_state.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/chart_panel.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/chart_preset_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/chart_toolbar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/chart_widget.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/crosshair_layer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/dashboard_grid.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/data_probe.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/legend_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/legend_widget.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/link_layer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/selection_sync.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/canvas/tooltip_layer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/widget/composite_widget.hpp": {
@@ -4555,16 +5701,394 @@
    "undocumented": 4,
    "strict": 0
   },
+  "termchart/widget/core/animation_driver.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/widget/core/component.hpp": {
    "total": 12,
+   "documented": 2,
+   "undocumented": 10,
+   "strict": 0
+  },
+  "termchart/widget/core/composition.hpp": {
+   "total": 7,
    "documented": 1,
-   "undocumented": 11,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/context.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/controlled.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/devtools_hook.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/drag_layer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/drag_source.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/drop_target.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/error_boundary.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/fragment.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/gesture.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/hotkey_scope.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/key.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/lazy.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/lifecycle.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/memo.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/mount.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/portal.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/props.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/reconcile.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/ref.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/size_observer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/slot.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/state.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/suspense.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/test_id.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/transition.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/core/visibility_observer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/accordion.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/back_forward.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/breadcrumb.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/command_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/filter_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/find_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/link.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/menu.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/menu_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/nav_rail.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/outline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/pagination.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/quick_open.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/sidebar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/status_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/stepper.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/tab_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/tab_drag.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/tabs.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/toolbar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/tree_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/data/workspace_tabs.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/widget/data_table.hpp": {
    "total": 2,
    "documented": 1,
    "undocumented": 1,
+   "strict": 0
+  },
+  "termchart/widget/devtools/a11y.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/binding.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/chart_embed.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/core.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/data.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/form.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/layout.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/nav.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/overlay.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/state.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/text.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/theme.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/devtools/widget.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/widget/dock.hpp": {
@@ -4591,6 +6115,270 @@
    "undocumented": 5,
    "strict": 0
   },
+  "termchart/widget/form/autocomplete.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/button.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/cascader.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/checkbox.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/checkbox_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/color_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/combobox.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/command_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/conditional_field.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/currency_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/date_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/date_range_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/datetime_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/dropzone.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/file_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/form_field.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/form_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/key_value_editor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/masked_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/mentions.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/month_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/number_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/otp_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/password_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/percent_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/quarter_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/radio.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/radio_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/range_slider.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/rating.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/repeatable_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/select.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/slider.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/switch.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/tag_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/text_area.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/text_input.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/time_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/toggle.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/transfer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/tree_select.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/upload.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/validation.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/form/week_picker.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/widget/grid_layout.hpp": {
    "total": 10,
    "documented": 2,
@@ -4607,6 +6395,54 @@
    "total": 5,
    "documented": 3,
    "undocumented": 2,
+   "strict": 0
+  },
+  "termchart/widget/input/a11y_audit_panel.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/input/catalog.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/input/interaction_recorder.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/input/matrix_preview.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/input/prop_editor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/input/screenshot_runner.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/input/story.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/input/token_inspector.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/widget/intent.hpp": {
@@ -4633,6 +6469,162 @@
    "undocumented": 7,
    "strict": 0
   },
+  "termchart/widget/layout/absolute.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/align.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/aspect_ratio.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/baseline_align.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/box_model.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/breakpoint.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/center.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/constraint.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/container_query.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/dock_layout.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/flex.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/grid.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/inset.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/intrinsic_size.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/layout_cache.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/masonry.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/measure.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/overflow.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/resize_observer_layout.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/scroll_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/spacer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/splitter.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/stack.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/sticky.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/table_layout.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/layout/wrap_flow.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/widget/log_view.hpp": {
    "total": 1,
    "documented": 0,
@@ -4645,6 +6637,270 @@
    "undocumented": 2,
    "strict": 0
   },
+  "termchart/widget/media/badge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/card.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/cell_editor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/cell_renderer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/column_pin.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/column_reorder.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/column_resize.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/comparison_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/csv_viewer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/data_table.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/detail_panel.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/empty_state.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/gauge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/heatmap_matrix.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/hex_viewer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/json_viewer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/kpi_board.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/kv_list.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/log_stream.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/log_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/master_detail.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/media_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/metric_tile.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/progress.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/property_grid.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/row_drag.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/skeleton.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/sparkline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/stat.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/table_aggregate.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/table_editable.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/table_filter_builder.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/table_frozen.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/table_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/table_tree.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/table_virtual.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/tag.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/thumbnail_grid.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/timeline.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/tree_table.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/virtual_grid.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/virtual_list.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/xml_viewer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/media/yaml_viewer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/widget/node_arena.hpp": {
    "total": 43,
    "documented": 15,
@@ -4655,6 +6911,138 @@
    "total": 29,
    "documented": 8,
    "undocumented": 21,
+   "strict": 0
+  },
+  "termchart/widget/overlay/alert_dialog.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/anchor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/confirm.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/context_menu.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/dialog.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/drawer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/dropdown.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/floating_panel.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/hover_card.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/lightbox.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/notification_center.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/overlay_router.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/popconfirm.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/popover.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/prompt.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/sheet.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/snackbar_queue.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/submenu.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/toast.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/tooltip.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/tooltip_group.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/overlay/tour.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/widget/panel.hpp": {
@@ -4705,6 +7093,54 @@
    "undocumented": 1,
    "strict": 0
   },
+  "termchart/widget/state/atom.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/state/computed.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/state/devtools_hook.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/state/effect.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/state/reducer.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/state/selector.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/state/store.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/state/subscription.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/widget/state_slot.hpp": {
    "total": 21,
    "documented": 5,
@@ -4747,6 +7183,174 @@
    "undocumented": 0,
    "strict": 0
   },
+  "termchart/widget/text/bidi_engine.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/clipboard_bridge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/code_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/diff_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_bracket.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_command.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_completion.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_diagnostics.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_find.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_fold.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_history.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_hover.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_indent.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_inline_hint.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_minimap.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_multi_cursor.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_replace.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/editor_selection.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/grapheme.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/inline_code.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/markdown_view.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/rich_text.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/search_bar.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/tab_stops.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/text_block.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/text_layout_cache.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/text/wrap_engine.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/widget/text_area.hpp": {
    "total": 3,
    "documented": 0,
@@ -4757,6 +7361,138 @@
    "total": 0,
    "documented": 0,
    "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/widget/theme/color_scheme_derive.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/contrast_audit.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/density.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/density_map.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/elevation.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/icon_set.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/motion_curve.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/palette_bridge.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/radius_scale.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/spacing_scale.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme_compose.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme_dark.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme_light.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme_loader.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme_mono.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme_snapshot.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/theme_variant.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/token.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/token_inheritance.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/token_resolver.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/widget/theme/typography_scale.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
    "strict": 0
   },
   "termchart/widget/theme_dark.hpp": {

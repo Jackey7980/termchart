@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **813 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1269 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -37,9 +37,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | interaction | L15 | 22 |
 | backend | L16 | 17 |
 | dsl | L17 | 15 |
-| widget | L18 | 49 |
+| widget | L18 | 356 |
 | plugin | L19 | 5 |
-| app | L20 | 13 |
+| app | L20 | 162 |
 | api | L21 | 7 |
 | autoviz | L21 | 10 |
 | gui | L22 | 4 |
@@ -8835,6 +8835,174 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ## widget（L18）
 
+### `widget/a11y/a11y_tree_export.hpp`
+
+> @concept C-12
+> a11y_tree_export.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class A11yTreeExportComponent final`
+
+### `widget/a11y/announce.hpp`
+
+> @concept C-12
+> announce.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AnnounceComponent final`
+
+### `widget/a11y/aria.hpp`
+
+> @concept C-12
+> aria.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AriaComponent final`
+
+### `widget/a11y/aria_describedby.hpp`
+
+> @concept C-12
+> aria_describedby.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AriaDescribedbyComponent final`
+
+### `widget/a11y/aria_live.hpp`
+
+> @concept C-12
+> aria_live.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AriaLiveComponent final`
+
+### `widget/a11y/cursor_visibility.hpp`
+
+> @concept C-12
+> cursor_visibility.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CursorVisibilityComponent final`
+
+### `widget/a11y/focus_manager.hpp`
+
+> @concept C-12
+> focus_manager.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FocusManagerComponent final`
+
+### `widget/a11y/focus_trap.hpp`
+
+> @concept C-12
+> focus_trap.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FocusTrapComponent final`
+
+### `widget/a11y/forced_colors.hpp`
+
+> @concept C-12
+> forced_colors.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ForcedColorsComponent final`
+
+### `widget/a11y/high_contrast.hpp`
+
+> @concept C-12
+> high_contrast.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HighContrastComponent final`
+
+### `widget/a11y/hit_target.hpp`
+
+> @concept C-12
+> hit_target.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HitTargetComponent final`
+
+### `widget/a11y/keyboard_nav.hpp`
+
+> @concept C-12
+> keyboard_nav.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KeyboardNavComponent final`
+
+### `widget/a11y/landmark.hpp`
+
+> @concept C-12
+> landmark.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LandmarkComponent final`
+
+### `widget/a11y/reduced_motion.hpp`
+
+> @concept C-12
+> reduced_motion.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ReducedMotionComponent final`
+
+### `widget/a11y/roving_tabindex.hpp`
+
+> @concept C-12
+> roving_tabindex.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RovingTabindexComponent final`
+
+### `widget/a11y/screen_reader_bridge.hpp`
+
+> @concept C-12
+> screen_reader_bridge.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ScreenReaderBridgeComponent final`
+
+### `widget/a11y/skip_link.hpp`
+
+> @concept C-12
+> skip_link.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SkipLinkComponent final`
+
+### `widget/a11y/text_scale.hpp`
+
+> @concept C-12
+> text_scale.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TextScaleComponent final`
+
+### `widget/binding/async_binding.hpp`
+
+> @concept C-02 C-07
+> async_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AsyncBindingComponent final`
+
+### `widget/binding/collection_binding.hpp`
+
+> @concept C-02 C-07
+> collection_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CollectionBindingComponent final`
+
+### `widget/binding/data_binding.hpp`
+
+> @concept C-02 C-07
+> data_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DataBindingComponent final`
+
+### `widget/binding/format_binding.hpp`
+
+> @concept C-02 C-07
+> format_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FormatBindingComponent final`
+
+### `widget/binding/refresh_policy.hpp`
+
+> @concept C-02 C-07
+> refresh_policy.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RefreshPolicyComponent final`
+
+### `widget/binding/validation_binding.hpp`
+
+> @concept C-02 C-07
+> validation_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ValidationBindingComponent final`
+
 ### `widget/binding.hpp`
 
 > binding.hpp —— 显式数据绑定（Textual reactive/watch 的 C++ 翻译）
@@ -8856,6 +9024,132 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > ThemePalette.border。矩形不足 2 格宽/高时退化为单边（不崩、不画四角）。
 
 - `enum class BorderStyle`
+
+### `widget/canvas/annotation_layer.hpp`
+
+> @concept C-11
+> annotation_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AnnotationLayerComponent final`
+
+### `widget/canvas/axis_editor.hpp`
+
+> @concept C-11
+> axis_editor.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AxisEditorComponent final`
+
+### `widget/canvas/brush_layer.hpp`
+
+> @concept C-11
+> brush_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BrushLayerComponent final`
+
+### `widget/canvas/chart_error_state.hpp`
+
+> @concept C-11
+> chart_error_state.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartErrorStateComponent final`
+
+### `widget/canvas/chart_export_menu.hpp`
+
+> @concept C-11
+> chart_export_menu.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartExportMenuComponent final`
+
+### `widget/canvas/chart_loading_state.hpp`
+
+> @concept C-11
+> chart_loading_state.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartLoadingStateComponent final`
+
+### `widget/canvas/chart_panel.hpp`
+
+> @concept C-11
+> chart_panel.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartPanelComponent final`
+
+### `widget/canvas/chart_preset_picker.hpp`
+
+> @concept C-11
+> chart_preset_picker.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartPresetPickerComponent final`
+
+### `widget/canvas/chart_toolbar.hpp`
+
+> @concept C-11
+> chart_toolbar.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartToolbarComponent final`
+
+### `widget/canvas/chart_widget.hpp`
+
+> @concept C-11
+> chart_widget.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartWidgetComponent final`
+
+### `widget/canvas/crosshair_layer.hpp`
+
+> @concept C-11
+> crosshair_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CrosshairLayerComponent final`
+
+### `widget/canvas/dashboard_grid.hpp`
+
+> @concept C-11
+> dashboard_grid.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DashboardGridComponent final`
+
+### `widget/canvas/data_probe.hpp`
+
+> @concept C-11
+> data_probe.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DataProbeComponent final`
+
+### `widget/canvas/legend_group.hpp`
+
+> @concept C-11
+> legend_group.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LegendGroupComponent final`
+
+### `widget/canvas/legend_widget.hpp`
+
+> @concept C-11
+> legend_widget.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LegendWidgetComponent final`
+
+### `widget/canvas/link_layer.hpp`
+
+> @concept C-11
+> link_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LinkLayerComponent final`
+
+### `widget/canvas/selection_sync.hpp`
+
+> @concept C-11
+> selection_sync.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SelectionSyncComponent final`
+
+### `widget/canvas/tooltip_layer.hpp`
+
+> @concept C-11
+> tooltip_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TooltipLayerComponent final`
 
 ### `widget/composite_widget.hpp`
 
@@ -8912,6 +9206,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct TextBoxInput`
 - `struct TextBoxResult`
 
+### `widget/core/animation_driver.hpp`
+
+> @concept C-01 C-03 C-12
+> animation_driver.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AnimationDriverComponent final`
+
 ### `widget/core/component.hpp`
 
 > @concept C-11 C-12
@@ -8922,6 +9223,349 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class Component final : public Element`
 
+### `widget/core/composition.hpp`
+
+> @concept C-01 C-03 C-12
+> composition.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CompositionComponent final`
+
+### `widget/core/context.hpp`
+
+> @concept C-01 C-03 C-12
+> context.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ContextComponent final`
+
+### `widget/core/controlled.hpp`
+
+> @concept C-01 C-03 C-12
+> controlled.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ControlledComponent final`
+
+### `widget/core/devtools_hook.hpp`
+
+> @concept C-01 C-03 C-12
+> devtools_hook.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DevtoolsHookComponent final`
+
+### `widget/core/drag_layer.hpp`
+
+> @concept C-01 C-03 C-12
+> drag_layer.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DragLayerComponent final`
+
+### `widget/core/drag_source.hpp`
+
+> @concept C-01 C-03 C-12
+> drag_source.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DragSourceComponent final`
+
+### `widget/core/drop_target.hpp`
+
+> @concept C-01 C-03 C-12
+> drop_target.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DropTargetComponent final`
+
+### `widget/core/error_boundary.hpp`
+
+> @concept C-01 C-03 C-12
+> error_boundary.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ErrorBoundaryComponent final`
+
+### `widget/core/fragment.hpp`
+
+> @concept C-01 C-03 C-12
+> fragment.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FragmentComponent final`
+
+### `widget/core/gesture.hpp`
+
+> @concept C-01 C-03 C-12
+> gesture.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class GestureComponent final`
+
+### `widget/core/hotkey_scope.hpp`
+
+> @concept C-01 C-03 C-12
+> hotkey_scope.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HotkeyScopeComponent final`
+
+### `widget/core/key.hpp`
+
+> @concept C-01 C-03 C-12
+> key.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KeyComponent final`
+
+### `widget/core/lazy.hpp`
+
+> @concept C-01 C-03 C-12
+> lazy.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LazyComponent final`
+
+### `widget/core/lifecycle.hpp`
+
+> @concept C-01 C-03 C-12
+> lifecycle.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LifecycleComponent final`
+
+### `widget/core/memo.hpp`
+
+> @concept C-01 C-03 C-12
+> memo.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MemoComponent final`
+
+### `widget/core/mount.hpp`
+
+> @concept C-01 C-03 C-12
+> mount.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MountComponent final`
+
+### `widget/core/portal.hpp`
+
+> @concept C-01 C-03 C-12
+> portal.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PortalComponent final`
+
+### `widget/core/props.hpp`
+
+> @concept C-01 C-03 C-12
+> props.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PropsComponent final`
+
+### `widget/core/reconcile.hpp`
+
+> @concept C-01 C-03 C-12
+> reconcile.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ReconcileComponent final`
+
+### `widget/core/ref.hpp`
+
+> @concept C-01 C-03 C-12
+> ref.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RefComponent final`
+
+### `widget/core/size_observer.hpp`
+
+> @concept C-01 C-03 C-12
+> size_observer.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SizeObserverComponent final`
+
+### `widget/core/slot.hpp`
+
+> @concept C-01 C-03 C-12
+> slot.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SlotComponent final`
+
+### `widget/core/state.hpp`
+
+> @concept C-01 C-03 C-12
+> state.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StateComponent final`
+
+### `widget/core/suspense.hpp`
+
+> @concept C-01 C-03 C-12
+> suspense.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SuspenseComponent final`
+
+### `widget/core/test_id.hpp`
+
+> @concept C-01 C-03 C-12
+> test_id.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TestIdComponent final`
+
+### `widget/core/transition.hpp`
+
+> @concept C-01 C-03 C-12
+> transition.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TransitionComponent final`
+
+### `widget/core/visibility_observer.hpp`
+
+> @concept C-01 C-03 C-12
+> visibility_observer.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class VisibilityObserverComponent final`
+
+### `widget/data/accordion.hpp`
+
+> @concept C-01 C-11
+> accordion.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AccordionComponent final`
+
+### `widget/data/back_forward.hpp`
+
+> @concept C-01 C-11
+> back_forward.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BackForwardComponent final`
+
+### `widget/data/breadcrumb.hpp`
+
+> @concept C-01 C-11
+> breadcrumb.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BreadcrumbComponent final`
+
+### `widget/data/command_bar.hpp`
+
+> @concept C-01 C-11
+> command_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CommandBarComponent final`
+
+### `widget/data/filter_bar.hpp`
+
+> @concept C-01 C-11
+> filter_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FilterBarComponent final`
+
+### `widget/data/find_bar.hpp`
+
+> @concept C-01 C-11
+> find_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FindBarComponent final`
+
+### `widget/data/link.hpp`
+
+> @concept C-01 C-11
+> link.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LinkComponent final`
+
+### `widget/data/menu.hpp`
+
+> @concept C-01 C-11
+> menu.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MenuComponent final`
+
+### `widget/data/menu_bar.hpp`
+
+> @concept C-01 C-11
+> menu_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MenuBarComponent final`
+
+### `widget/data/nav_rail.hpp`
+
+> @concept C-01 C-11
+> nav_rail.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class NavRailComponent final`
+
+### `widget/data/outline.hpp`
+
+> @concept C-01 C-11
+> outline.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class OutlineComponent final`
+
+### `widget/data/pagination.hpp`
+
+> @concept C-01 C-11
+> pagination.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PaginationComponent final`
+
+### `widget/data/quick_open.hpp`
+
+> @concept C-01 C-11
+> quick_open.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class QuickOpenComponent final`
+
+### `widget/data/sidebar.hpp`
+
+> @concept C-01 C-11
+> sidebar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SidebarComponent final`
+
+### `widget/data/status_bar.hpp`
+
+> @concept C-01 C-11
+> status_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StatusBarComponent final`
+
+### `widget/data/stepper.hpp`
+
+> @concept C-01 C-11
+> stepper.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StepperComponent final`
+
+### `widget/data/tab_bar.hpp`
+
+> @concept C-01 C-11
+> tab_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TabBarComponent final`
+
+### `widget/data/tab_drag.hpp`
+
+> @concept C-01 C-11
+> tab_drag.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TabDragComponent final`
+
+### `widget/data/tabs.hpp`
+
+> @concept C-01 C-11
+> tabs.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TabsComponent final`
+
+### `widget/data/toolbar.hpp`
+
+> @concept C-01 C-11
+> toolbar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ToolbarComponent final`
+
+### `widget/data/tree_view.hpp`
+
+> @concept C-01 C-11
+> tree_view.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TreeViewComponent final`
+
+### `widget/data/workspace_tabs.hpp`
+
+> @concept C-01 C-11
+> workspace_tabs.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WorkspaceTabsComponent final`
+
 ### `widget/data_table.hpp`
 
 > data_table.hpp —— 无状态即时表格控件
@@ -8930,6 +9574,97 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 列宽按"表头 + 可见行"的最大字节宽计算；scroll 为数据行起始偏移。
 
 - `void data_table(canvas::Canvas& canvas, Rect rect, const document::TableModel& model, std::size_t scroll, const ThemePalette& theme) noexcept`
+
+### `widget/devtools/a11y.hpp`
+
+> @concept C-12
+> a11y.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class A11yComponent final`
+
+### `widget/devtools/binding.hpp`
+
+> @concept C-12
+> binding.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BindingComponent final`
+
+### `widget/devtools/chart_embed.hpp`
+
+> @concept C-12
+> chart_embed.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChartEmbedComponent final`
+
+### `widget/devtools/core.hpp`
+
+> @concept C-12
+> core.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CoreComponent final`
+
+### `widget/devtools/data.hpp`
+
+> @concept C-12
+> data.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DataComponent final`
+
+### `widget/devtools/form.hpp`
+
+> @concept C-12
+> form.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FormComponent final`
+
+### `widget/devtools/layout.hpp`
+
+> @concept C-12
+> layout.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LayoutComponent final`
+
+### `widget/devtools/nav.hpp`
+
+> @concept C-12
+> nav.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class NavComponent final`
+
+### `widget/devtools/overlay.hpp`
+
+> @concept C-12
+> overlay.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class OverlayComponent final`
+
+### `widget/devtools/state.hpp`
+
+> @concept C-12
+> state.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StateComponent final`
+
+### `widget/devtools/text.hpp`
+
+> @concept C-12
+> text.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TextComponent final`
+
+### `widget/devtools/theme.hpp`
+
+> @concept C-12
+> theme.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeComponent final`
+
+### `widget/devtools/widget.hpp`
+
+> @concept C-12
+> widget.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WidgetComponent final`
 
 ### `widget/dock.hpp`
 
@@ -8986,6 +9721,314 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class FocusState : std::uint8_t`
 - `enum class FocusVisual : std::uint8_t`
 
+### `widget/form/autocomplete.hpp`
+
+> @concept C-01 C-02 C-12
+> autocomplete.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AutocompleteComponent final`
+
+### `widget/form/button.hpp`
+
+> @concept C-01 C-02 C-12
+> button.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ButtonComponent final`
+
+### `widget/form/cascader.hpp`
+
+> @concept C-01 C-02 C-12
+> cascader.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CascaderComponent final`
+
+### `widget/form/checkbox.hpp`
+
+> @concept C-01 C-02 C-12
+> checkbox.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CheckboxComponent final`
+
+### `widget/form/checkbox_group.hpp`
+
+> @concept C-01 C-02 C-12
+> checkbox_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CheckboxGroupComponent final`
+
+### `widget/form/color_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> color_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ColorPickerComponent final`
+
+### `widget/form/combobox.hpp`
+
+> @concept C-01 C-02 C-12
+> combobox.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ComboboxComponent final`
+
+### `widget/form/command_input.hpp`
+
+> @concept C-01 C-02 C-12
+> command_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CommandInputComponent final`
+
+### `widget/form/conditional_field.hpp`
+
+> @concept C-01 C-02 C-12
+> conditional_field.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConditionalFieldComponent final`
+
+### `widget/form/currency_input.hpp`
+
+> @concept C-01 C-02 C-12
+> currency_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CurrencyInputComponent final`
+
+### `widget/form/date_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> date_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DatePickerComponent final`
+
+### `widget/form/date_range_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> date_range_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DateRangePickerComponent final`
+
+### `widget/form/datetime_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> datetime_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DatetimePickerComponent final`
+
+### `widget/form/dropzone.hpp`
+
+> @concept C-01 C-02 C-12
+> dropzone.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DropzoneComponent final`
+
+### `widget/form/file_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> file_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FilePickerComponent final`
+
+### `widget/form/form_field.hpp`
+
+> @concept C-01 C-02 C-12
+> form_field.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FormFieldComponent final`
+
+### `widget/form/form_group.hpp`
+
+> @concept C-01 C-02 C-12
+> form_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FormGroupComponent final`
+
+### `widget/form/key_value_editor.hpp`
+
+> @concept C-01 C-02 C-12
+> key_value_editor.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KeyValueEditorComponent final`
+
+### `widget/form/masked_input.hpp`
+
+> @concept C-01 C-02 C-12
+> masked_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MaskedInputComponent final`
+
+### `widget/form/mentions.hpp`
+
+> @concept C-01 C-02 C-12
+> mentions.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MentionsComponent final`
+
+### `widget/form/month_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> month_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MonthPickerComponent final`
+
+### `widget/form/number_input.hpp`
+
+> @concept C-01 C-02 C-12
+> number_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class NumberInputComponent final`
+
+### `widget/form/otp_input.hpp`
+
+> @concept C-01 C-02 C-12
+> otp_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class OtpInputComponent final`
+
+### `widget/form/password_input.hpp`
+
+> @concept C-01 C-02 C-12
+> password_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PasswordInputComponent final`
+
+### `widget/form/percent_input.hpp`
+
+> @concept C-01 C-02 C-12
+> percent_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PercentInputComponent final`
+
+### `widget/form/quarter_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> quarter_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class QuarterPickerComponent final`
+
+### `widget/form/radio.hpp`
+
+> @concept C-01 C-02 C-12
+> radio.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RadioComponent final`
+
+### `widget/form/radio_group.hpp`
+
+> @concept C-01 C-02 C-12
+> radio_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RadioGroupComponent final`
+
+### `widget/form/range_slider.hpp`
+
+> @concept C-01 C-02 C-12
+> range_slider.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RangeSliderComponent final`
+
+### `widget/form/rating.hpp`
+
+> @concept C-01 C-02 C-12
+> rating.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RatingComponent final`
+
+### `widget/form/repeatable_group.hpp`
+
+> @concept C-01 C-02 C-12
+> repeatable_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RepeatableGroupComponent final`
+
+### `widget/form/select.hpp`
+
+> @concept C-01 C-02 C-12
+> select.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SelectComponent final`
+
+### `widget/form/slider.hpp`
+
+> @concept C-01 C-02 C-12
+> slider.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SliderComponent final`
+
+### `widget/form/switch.hpp`
+
+> @concept C-01 C-02 C-12
+> switch.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SwitchComponent final`
+
+### `widget/form/tag_input.hpp`
+
+> @concept C-01 C-02 C-12
+> tag_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TagInputComponent final`
+
+### `widget/form/text_area.hpp`
+
+> @concept C-01 C-02 C-12
+> text_area.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TextAreaComponent final`
+
+### `widget/form/text_input.hpp`
+
+> @concept C-01 C-02 C-12
+> text_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TextInputComponent final`
+
+### `widget/form/time_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> time_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TimePickerComponent final`
+
+### `widget/form/toggle.hpp`
+
+> @concept C-01 C-02 C-12
+> toggle.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ToggleComponent final`
+
+### `widget/form/transfer.hpp`
+
+> @concept C-01 C-02 C-12
+> transfer.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TransferComponent final`
+
+### `widget/form/tree_select.hpp`
+
+> @concept C-01 C-02 C-12
+> tree_select.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TreeSelectComponent final`
+
+### `widget/form/upload.hpp`
+
+> @concept C-01 C-02 C-12
+> upload.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class UploadComponent final`
+
+### `widget/form/validation.hpp`
+
+> @concept C-01 C-02 C-12
+> validation.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ValidationComponent final`
+
+### `widget/form/week_picker.hpp`
+
+> @concept C-01 C-02 C-12
+> week_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WeekPickerComponent final`
+
 ### `widget/grid_layout.hpp`
 
 > grid_layout.hpp —— 网格布局（子控件按行列均分单元格）
@@ -9016,6 +10059,62 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > East Asian 宽度时调用方应自行截断后再传入）。
 
 - `struct ControlState`
+
+### `widget/input/a11y_audit_panel.hpp`
+
+> @concept C-03 C-07
+> a11y_audit_panel.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class A11yAuditPanelComponent final`
+
+### `widget/input/catalog.hpp`
+
+> @concept C-03 C-07
+> catalog.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CatalogComponent final`
+
+### `widget/input/interaction_recorder.hpp`
+
+> @concept C-03 C-07
+> interaction_recorder.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class InteractionRecorderComponent final`
+
+### `widget/input/matrix_preview.hpp`
+
+> @concept C-03 C-07
+> matrix_preview.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MatrixPreviewComponent final`
+
+### `widget/input/prop_editor.hpp`
+
+> @concept C-03 C-07
+> prop_editor.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PropEditorComponent final`
+
+### `widget/input/screenshot_runner.hpp`
+
+> @concept C-03 C-07
+> screenshot_runner.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ScreenshotRunnerComponent final`
+
+### `widget/input/story.hpp`
+
+> @concept C-03 C-07
+> story.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StoryComponent final`
+
+### `widget/input/token_inspector.hpp`
+
+> @concept C-03 C-07
+> token_inspector.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TokenInspectorComponent final`
 
 ### `widget/intent.hpp`
 
@@ -9081,6 +10180,188 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct Invalidation`
 
+### `widget/layout/absolute.hpp`
+
+> @concept C-09
+> absolute.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AbsoluteComponent final`
+
+### `widget/layout/align.hpp`
+
+> @concept C-09
+> align.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AlignComponent final`
+
+### `widget/layout/aspect_ratio.hpp`
+
+> @concept C-09
+> aspect_ratio.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AspectRatioComponent final`
+
+### `widget/layout/baseline_align.hpp`
+
+> @concept C-09
+> baseline_align.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BaselineAlignComponent final`
+
+### `widget/layout/box_model.hpp`
+
+> @concept C-09
+> box_model.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BoxModelComponent final`
+
+### `widget/layout/breakpoint.hpp`
+
+> @concept C-09
+> breakpoint.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BreakpointComponent final`
+
+### `widget/layout/center.hpp`
+
+> @concept C-09
+> center.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CenterComponent final`
+
+### `widget/layout/constraint.hpp`
+
+> @concept C-09
+> constraint.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConstraintComponent final`
+
+### `widget/layout/container_query.hpp`
+
+> @concept C-09
+> container_query.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ContainerQueryComponent final`
+
+### `widget/layout/dock_layout.hpp`
+
+> @concept C-09
+> dock_layout.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DockLayoutComponent final`
+
+### `widget/layout/flex.hpp`
+
+> @concept C-09
+> flex.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FlexComponent final`
+
+### `widget/layout/grid.hpp`
+
+> @concept C-09
+> grid.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class GridComponent final`
+
+### `widget/layout/inset.hpp`
+
+> @concept C-09
+> inset.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class InsetComponent final`
+
+### `widget/layout/intrinsic_size.hpp`
+
+> @concept C-09
+> intrinsic_size.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class IntrinsicSizeComponent final`
+
+### `widget/layout/layout_cache.hpp`
+
+> @concept C-09
+> layout_cache.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LayoutCacheComponent final`
+
+### `widget/layout/masonry.hpp`
+
+> @concept C-09
+> masonry.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MasonryComponent final`
+
+### `widget/layout/measure.hpp`
+
+> @concept C-09
+> measure.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MeasureComponent final`
+
+### `widget/layout/overflow.hpp`
+
+> @concept C-09
+> overflow.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class OverflowComponent final`
+
+### `widget/layout/resize_observer_layout.hpp`
+
+> @concept C-09
+> resize_observer_layout.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ResizeObserverLayoutComponent final`
+
+### `widget/layout/scroll_view.hpp`
+
+> @concept C-09
+> scroll_view.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ScrollViewComponent final`
+
+### `widget/layout/spacer.hpp`
+
+> @concept C-09
+> spacer.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SpacerComponent final`
+
+### `widget/layout/splitter.hpp`
+
+> @concept C-09
+> splitter.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SplitterComponent final`
+
+### `widget/layout/stack.hpp`
+
+> @concept C-09
+> stack.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StackComponent final`
+
+### `widget/layout/sticky.hpp`
+
+> @concept C-09
+> sticky.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StickyComponent final`
+
+### `widget/layout/table_layout.hpp`
+
+> @concept C-09
+> table_layout.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableLayoutComponent final`
+
+### `widget/layout/wrap_flow.hpp`
+
+> @concept C-09
+> wrap_flow.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WrapFlowComponent final`
+
 ### `widget/log_view.hpp`
 
 > log_view.hpp —— 无状态即时日志窗
@@ -9101,6 +10382,314 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class MarkdownLineKind : std::uint8_t`
 - `struct MarkdownLine`
 - `TERMCHART_API void markdown(canvas::Canvas& canvas, Rect rect, std::string_view source, const ThemePalette& theme, std::size_t scroll = 0) noexcept`
+
+### `widget/media/badge.hpp`
+
+> @concept C-11
+> badge.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BadgeComponent final`
+
+### `widget/media/card.hpp`
+
+> @concept C-11
+> card.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CardComponent final`
+
+### `widget/media/cell_editor.hpp`
+
+> @concept C-11
+> cell_editor.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CellEditorComponent final`
+
+### `widget/media/cell_renderer.hpp`
+
+> @concept C-11
+> cell_renderer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CellRendererComponent final`
+
+### `widget/media/column_pin.hpp`
+
+> @concept C-11
+> column_pin.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ColumnPinComponent final`
+
+### `widget/media/column_reorder.hpp`
+
+> @concept C-11
+> column_reorder.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ColumnReorderComponent final`
+
+### `widget/media/column_resize.hpp`
+
+> @concept C-11
+> column_resize.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ColumnResizeComponent final`
+
+### `widget/media/comparison_view.hpp`
+
+> @concept C-11
+> comparison_view.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ComparisonViewComponent final`
+
+### `widget/media/csv_viewer.hpp`
+
+> @concept C-11
+> csv_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CsvViewerComponent final`
+
+### `widget/media/data_table.hpp`
+
+> @concept C-11
+> data_table.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DataTableComponent final`
+
+### `widget/media/detail_panel.hpp`
+
+> @concept C-11
+> detail_panel.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DetailPanelComponent final`
+
+### `widget/media/empty_state.hpp`
+
+> @concept C-11
+> empty_state.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EmptyStateComponent final`
+
+### `widget/media/gauge.hpp`
+
+> @concept C-11
+> gauge.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class GaugeComponent final`
+
+### `widget/media/heatmap_matrix.hpp`
+
+> @concept C-11
+> heatmap_matrix.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HeatmapMatrixComponent final`
+
+### `widget/media/hex_viewer.hpp`
+
+> @concept C-11
+> hex_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HexViewerComponent final`
+
+### `widget/media/json_viewer.hpp`
+
+> @concept C-11
+> json_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class JsonViewerComponent final`
+
+### `widget/media/kpi_board.hpp`
+
+> @concept C-11
+> kpi_board.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KpiBoardComponent final`
+
+### `widget/media/kv_list.hpp`
+
+> @concept C-11
+> kv_list.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KvListComponent final`
+
+### `widget/media/log_stream.hpp`
+
+> @concept C-11
+> log_stream.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LogStreamComponent final`
+
+### `widget/media/log_view.hpp`
+
+> @concept C-11
+> log_view.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LogViewComponent final`
+
+### `widget/media/master_detail.hpp`
+
+> @concept C-11
+> master_detail.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MasterDetailComponent final`
+
+### `widget/media/media_view.hpp`
+
+> @concept C-11
+> media_view.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MediaViewComponent final`
+
+### `widget/media/metric_tile.hpp`
+
+> @concept C-11
+> metric_tile.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MetricTileComponent final`
+
+### `widget/media/progress.hpp`
+
+> @concept C-11
+> progress.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProgressComponent final`
+
+### `widget/media/property_grid.hpp`
+
+> @concept C-11
+> property_grid.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PropertyGridComponent final`
+
+### `widget/media/row_drag.hpp`
+
+> @concept C-11
+> row_drag.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RowDragComponent final`
+
+### `widget/media/skeleton.hpp`
+
+> @concept C-11
+> skeleton.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SkeletonComponent final`
+
+### `widget/media/sparkline.hpp`
+
+> @concept C-11
+> sparkline.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SparklineComponent final`
+
+### `widget/media/stat.hpp`
+
+> @concept C-11
+> stat.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StatComponent final`
+
+### `widget/media/table_aggregate.hpp`
+
+> @concept C-11
+> table_aggregate.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableAggregateComponent final`
+
+### `widget/media/table_editable.hpp`
+
+> @concept C-11
+> table_editable.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableEditableComponent final`
+
+### `widget/media/table_filter_builder.hpp`
+
+> @concept C-11
+> table_filter_builder.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableFilterBuilderComponent final`
+
+### `widget/media/table_frozen.hpp`
+
+> @concept C-11
+> table_frozen.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableFrozenComponent final`
+
+### `widget/media/table_group.hpp`
+
+> @concept C-11
+> table_group.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableGroupComponent final`
+
+### `widget/media/table_tree.hpp`
+
+> @concept C-11
+> table_tree.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableTreeComponent final`
+
+### `widget/media/table_virtual.hpp`
+
+> @concept C-11
+> table_virtual.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TableVirtualComponent final`
+
+### `widget/media/tag.hpp`
+
+> @concept C-11
+> tag.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TagComponent final`
+
+### `widget/media/thumbnail_grid.hpp`
+
+> @concept C-11
+> thumbnail_grid.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThumbnailGridComponent final`
+
+### `widget/media/timeline.hpp`
+
+> @concept C-11
+> timeline.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TimelineComponent final`
+
+### `widget/media/tree_table.hpp`
+
+> @concept C-11
+> tree_table.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TreeTableComponent final`
+
+### `widget/media/virtual_grid.hpp`
+
+> @concept C-11
+> virtual_grid.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class VirtualGridComponent final`
+
+### `widget/media/virtual_list.hpp`
+
+> @concept C-11
+> virtual_list.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class VirtualListComponent final`
+
+### `widget/media/xml_viewer.hpp`
+
+> @concept C-11
+> xml_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class XmlViewerComponent final`
+
+### `widget/media/yaml_viewer.hpp`
+
+> @concept C-11
+> yaml_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class YamlViewerComponent final`
 
 ### `widget/node_arena.hpp`
 
@@ -9141,6 +10730,160 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct A11yTraits`
 - `struct NodeDesc`
 - `struct WidgetContract`
+
+### `widget/overlay/alert_dialog.hpp`
+
+> @concept C-03 C-12
+> alert_dialog.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AlertDialogComponent final`
+
+### `widget/overlay/anchor.hpp`
+
+> @concept C-03 C-12
+> anchor.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AnchorComponent final`
+
+### `widget/overlay/confirm.hpp`
+
+> @concept C-03 C-12
+> confirm.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfirmComponent final`
+
+### `widget/overlay/context_menu.hpp`
+
+> @concept C-03 C-12
+> context_menu.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ContextMenuComponent final`
+
+### `widget/overlay/dialog.hpp`
+
+> @concept C-03 C-12
+> dialog.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DialogComponent final`
+
+### `widget/overlay/drawer.hpp`
+
+> @concept C-03 C-12
+> drawer.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DrawerComponent final`
+
+### `widget/overlay/dropdown.hpp`
+
+> @concept C-03 C-12
+> dropdown.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DropdownComponent final`
+
+### `widget/overlay/floating_panel.hpp`
+
+> @concept C-03 C-12
+> floating_panel.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FloatingPanelComponent final`
+
+### `widget/overlay/hover_card.hpp`
+
+> @concept C-03 C-12
+> hover_card.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HoverCardComponent final`
+
+### `widget/overlay/lightbox.hpp`
+
+> @concept C-03 C-12
+> lightbox.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LightboxComponent final`
+
+### `widget/overlay/notification_center.hpp`
+
+> @concept C-03 C-12
+> notification_center.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class NotificationCenterComponent final`
+
+### `widget/overlay/overlay_router.hpp`
+
+> @concept C-03 C-12
+> overlay_router.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class OverlayRouterComponent final`
+
+### `widget/overlay/popconfirm.hpp`
+
+> @concept C-03 C-12
+> popconfirm.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PopconfirmComponent final`
+
+### `widget/overlay/popover.hpp`
+
+> @concept C-03 C-12
+> popover.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PopoverComponent final`
+
+### `widget/overlay/prompt.hpp`
+
+> @concept C-03 C-12
+> prompt.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PromptComponent final`
+
+### `widget/overlay/sheet.hpp`
+
+> @concept C-03 C-12
+> sheet.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SheetComponent final`
+
+### `widget/overlay/snackbar_queue.hpp`
+
+> @concept C-03 C-12
+> snackbar_queue.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SnackbarQueueComponent final`
+
+### `widget/overlay/submenu.hpp`
+
+> @concept C-03 C-12
+> submenu.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SubmenuComponent final`
+
+### `widget/overlay/toast.hpp`
+
+> @concept C-03 C-12
+> toast.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ToastComponent final`
+
+### `widget/overlay/tooltip.hpp`
+
+> @concept C-03 C-12
+> tooltip.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TooltipComponent final`
+
+### `widget/overlay/tooltip_group.hpp`
+
+> @concept C-03 C-12
+> tooltip_group.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TooltipGroupComponent final`
+
+### `widget/overlay/tour.hpp`
+
+> @concept C-03 C-12
+> tour.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TourComponent final`
 
 ### `widget/panel.hpp`
 
@@ -9245,6 +10988,62 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `void sparkline(canvas::Canvas& canvas, Rect rect, std::span<const double> values, const ThemePalette& theme) noexcept`
 
+### `widget/state/atom.hpp`
+
+> @concept C-02
+> atom.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AtomComponent final`
+
+### `widget/state/computed.hpp`
+
+> @concept C-02
+> computed.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ComputedComponent final`
+
+### `widget/state/devtools_hook.hpp`
+
+> @concept C-02
+> devtools_hook.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DevtoolsHookComponent final`
+
+### `widget/state/effect.hpp`
+
+> @concept C-02
+> effect.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EffectComponent final`
+
+### `widget/state/reducer.hpp`
+
+> @concept C-02
+> reducer.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ReducerComponent final`
+
+### `widget/state/selector.hpp`
+
+> @concept C-02
+> selector.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SelectorComponent final`
+
+### `widget/state/store.hpp`
+
+> @concept C-02
+> store.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StoreComponent final`
+
+### `widget/state/subscription.hpp`
+
+> @concept C-02
+> subscription.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SubscriptionComponent final`
+
 ### `widget/state_slot.hpp`
 
 > @concept C-02 C-07
@@ -9336,6 +11135,202 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class WidgetState`
 - `struct WidgetStyle`
 
+### `widget/text/bidi_engine.hpp`
+
+> @concept C-10 C-11
+> bidi_engine.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BidiEngineComponent final`
+
+### `widget/text/clipboard_bridge.hpp`
+
+> @concept C-10 C-11
+> clipboard_bridge.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ClipboardBridgeComponent final`
+
+### `widget/text/code_view.hpp`
+
+> @concept C-10 C-11
+> code_view.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CodeViewComponent final`
+
+### `widget/text/diff_view.hpp`
+
+> @concept C-10 C-11
+> diff_view.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DiffViewComponent final`
+
+### `widget/text/editor.hpp`
+
+> @concept C-10 C-11
+> editor.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorComponent final`
+
+### `widget/text/editor_bracket.hpp`
+
+> @concept C-10 C-11
+> editor_bracket.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorBracketComponent final`
+
+### `widget/text/editor_command.hpp`
+
+> @concept C-10 C-11
+> editor_command.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorCommandComponent final`
+
+### `widget/text/editor_completion.hpp`
+
+> @concept C-10 C-11
+> editor_completion.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorCompletionComponent final`
+
+### `widget/text/editor_diagnostics.hpp`
+
+> @concept C-10 C-11
+> editor_diagnostics.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorDiagnosticsComponent final`
+
+### `widget/text/editor_find.hpp`
+
+> @concept C-10 C-11
+> editor_find.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorFindComponent final`
+
+### `widget/text/editor_fold.hpp`
+
+> @concept C-10 C-11
+> editor_fold.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorFoldComponent final`
+
+### `widget/text/editor_history.hpp`
+
+> @concept C-10 C-11
+> editor_history.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorHistoryComponent final`
+
+### `widget/text/editor_hover.hpp`
+
+> @concept C-10 C-11
+> editor_hover.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorHoverComponent final`
+
+### `widget/text/editor_indent.hpp`
+
+> @concept C-10 C-11
+> editor_indent.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorIndentComponent final`
+
+### `widget/text/editor_inline_hint.hpp`
+
+> @concept C-10 C-11
+> editor_inline_hint.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorInlineHintComponent final`
+
+### `widget/text/editor_minimap.hpp`
+
+> @concept C-10 C-11
+> editor_minimap.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorMinimapComponent final`
+
+### `widget/text/editor_multi_cursor.hpp`
+
+> @concept C-10 C-11
+> editor_multi_cursor.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorMultiCursorComponent final`
+
+### `widget/text/editor_replace.hpp`
+
+> @concept C-10 C-11
+> editor_replace.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorReplaceComponent final`
+
+### `widget/text/editor_selection.hpp`
+
+> @concept C-10 C-11
+> editor_selection.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EditorSelectionComponent final`
+
+### `widget/text/grapheme.hpp`
+
+> @concept C-10 C-11
+> grapheme.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class GraphemeComponent final`
+
+### `widget/text/inline_code.hpp`
+
+> @concept C-10 C-11
+> inline_code.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class InlineCodeComponent final`
+
+### `widget/text/markdown_view.hpp`
+
+> @concept C-10 C-11
+> markdown_view.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MarkdownViewComponent final`
+
+### `widget/text/rich_text.hpp`
+
+> @concept C-10 C-11
+> rich_text.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RichTextComponent final`
+
+### `widget/text/search_bar.hpp`
+
+> @concept C-10 C-11
+> search_bar.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SearchBarComponent final`
+
+### `widget/text/tab_stops.hpp`
+
+> @concept C-10 C-11
+> tab_stops.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TabStopsComponent final`
+
+### `widget/text/text_block.hpp`
+
+> @concept C-10 C-11
+> text_block.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TextBlockComponent final`
+
+### `widget/text/text_layout_cache.hpp`
+
+> @concept C-10 C-11
+> text_layout_cache.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TextLayoutCacheComponent final`
+
+### `widget/text/wrap_engine.hpp`
+
+> @concept C-10 C-11
+> wrap_engine.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WrapEngineComponent final`
+
 ### `widget/text_area.hpp`
 
 > text_area.hpp —— 无状态即时多行文本框
@@ -9345,6 +11340,160 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct TextAreaInput`
 - `struct TextAreaResult`
+
+### `widget/theme/color_scheme_derive.hpp`
+
+> @concept C-06 C-09
+> color_scheme_derive.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ColorSchemeDeriveComponent final`
+
+### `widget/theme/contrast_audit.hpp`
+
+> @concept C-06 C-09
+> contrast_audit.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ContrastAuditComponent final`
+
+### `widget/theme/density.hpp`
+
+> @concept C-06 C-09
+> density.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DensityComponent final`
+
+### `widget/theme/density_map.hpp`
+
+> @concept C-06 C-09
+> density_map.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DensityMapComponent final`
+
+### `widget/theme/elevation.hpp`
+
+> @concept C-06 C-09
+> elevation.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ElevationComponent final`
+
+### `widget/theme/icon_set.hpp`
+
+> @concept C-06 C-09
+> icon_set.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class IconSetComponent final`
+
+### `widget/theme/motion_curve.hpp`
+
+> @concept C-06 C-09
+> motion_curve.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MotionCurveComponent final`
+
+### `widget/theme/palette_bridge.hpp`
+
+> @concept C-06 C-09
+> palette_bridge.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PaletteBridgeComponent final`
+
+### `widget/theme/radius_scale.hpp`
+
+> @concept C-06 C-09
+> radius_scale.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RadiusScaleComponent final`
+
+### `widget/theme/spacing_scale.hpp`
+
+> @concept C-06 C-09
+> spacing_scale.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SpacingScaleComponent final`
+
+### `widget/theme/theme.hpp`
+
+> @concept C-06 C-09
+> theme.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeComponent final`
+
+### `widget/theme/theme_compose.hpp`
+
+> @concept C-06 C-09
+> theme_compose.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeComposeComponent final`
+
+### `widget/theme/theme_dark.hpp`
+
+> @concept C-06 C-09
+> theme_dark.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeDarkComponent final`
+
+### `widget/theme/theme_light.hpp`
+
+> @concept C-06 C-09
+> theme_light.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeLightComponent final`
+
+### `widget/theme/theme_loader.hpp`
+
+> @concept C-06 C-09
+> theme_loader.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeLoaderComponent final`
+
+### `widget/theme/theme_mono.hpp`
+
+> @concept C-06 C-09
+> theme_mono.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeMonoComponent final`
+
+### `widget/theme/theme_snapshot.hpp`
+
+> @concept C-06 C-09
+> theme_snapshot.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeSnapshotComponent final`
+
+### `widget/theme/theme_variant.hpp`
+
+> @concept C-06 C-09
+> theme_variant.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ThemeVariantComponent final`
+
+### `widget/theme/token.hpp`
+
+> @concept C-06 C-09
+> token.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TokenComponent final`
+
+### `widget/theme/token_inheritance.hpp`
+
+> @concept C-06 C-09
+> token_inheritance.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TokenInheritanceComponent final`
+
+### `widget/theme/token_resolver.hpp`
+
+> @concept C-06 C-09
+> token_resolver.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TokenResolverComponent final`
+
+### `widget/theme/typography_scale.hpp`
+
+> @concept C-06 C-09
+> typography_scale.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TypographyScaleComponent final`
 
 ### `widget/theme.hpp`
 
@@ -9584,6 +11733,97 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class App`
 
+### `app/command/action.hpp`
+
+> @concept C-07
+> action.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ActionComponent final`
+
+### `app/command/alias.hpp`
+
+> @concept C-07
+> alias.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AliasComponent final`
+
+### `app/command/args_schema.hpp`
+
+> @concept C-07
+> args_schema.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ArgsSchemaComponent final`
+
+### `app/command/chord_timeout.hpp`
+
+> @concept C-07
+> chord_timeout.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ChordTimeoutComponent final`
+
+### `app/command/command.hpp`
+
+> @concept C-07
+> command.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CommandComponent final`
+
+### `app/command/completion.hpp`
+
+> @concept C-07
+> completion.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CompletionComponent final`
+
+### `app/command/guard.hpp`
+
+> @concept C-07
+> guard.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class GuardComponent final`
+
+### `app/command/history.hpp`
+
+> @concept C-07
+> history.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HistoryComponent final`
+
+### `app/command/key_chord.hpp`
+
+> @concept C-07
+> key_chord.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KeyChordComponent final`
+
+### `app/command/keymap.hpp`
+
+> @concept C-07
+> keymap.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KeymapComponent final`
+
+### `app/command/keymap_presets.hpp`
+
+> @concept C-07
+> keymap_presets.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class KeymapPresetsComponent final`
+
+### `app/command/macro.hpp`
+
+> @concept C-07
+> macro.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MacroComponent final`
+
+### `app/command/palette.hpp`
+
+> @concept C-07
+> palette.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PaletteComponent final`
+
 ### `app/command/registry.hpp`
 
 > @concept C-07
@@ -9591,6 +11831,146 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct Command`
 - `class Registry`
+
+### `app/command/repeat_last.hpp`
+
+> @concept C-07
+> repeat_last.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RepeatLastComponent final`
+
+### `app/command/scope.hpp`
+
+> @concept C-07
+> scope.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ScopeComponent final`
+
+### `app/command/script_runner.hpp`
+
+> @concept C-07
+> script_runner.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ScriptRunnerComponent final`
+
+### `app/command/serialization.hpp`
+
+> @concept C-07
+> serialization.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SerializationComponent final`
+
+### `app/command/undo_stack.hpp`
+
+> @concept C-07
+> undo_stack.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class UndoStackComponent final`
+
+### `app/command/which_key.hpp`
+
+> @concept C-07
+> which_key.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WhichKeyComponent final`
+
+### `app/config/cli_parser.hpp`
+
+> @concept C-02
+> cli_parser.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CliParserComponent final`
+
+### `app/config/config_diff.hpp`
+
+> @concept C-02
+> config_diff.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigDiffComponent final`
+
+### `app/config/config_loader.hpp`
+
+> @concept C-02
+> config_loader.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigLoaderComponent final`
+
+### `app/config/config_merge.hpp`
+
+> @concept C-02
+> config_merge.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigMergeComponent final`
+
+### `app/config/config_migration.hpp`
+
+> @concept C-02
+> config_migration.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigMigrationComponent final`
+
+### `app/config/config_schema.hpp`
+
+> @concept C-02
+> config_schema.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigSchemaComponent final`
+
+### `app/config/config_scope.hpp`
+
+> @concept C-02
+> config_scope.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigScopeComponent final`
+
+### `app/config/config_validate.hpp`
+
+> @concept C-02
+> config_validate.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigValidateComponent final`
+
+### `app/config/config_watch.hpp`
+
+> @concept C-02
+> config_watch.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConfigWatchComponent final`
+
+### `app/config/env_overlay.hpp`
+
+> @concept C-02
+> env_overlay.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EnvOverlayComponent final`
+
+### `app/config/feature_flag.hpp`
+
+> @concept C-02
+> feature_flag.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FeatureFlagComponent final`
+
+### `app/config/profile.hpp`
+
+> @concept C-02
+> profile.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProfileComponent final`
+
+### `app/config/secrets.hpp`
+
+> @concept C-02
+> secrets.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SecretsComponent final`
+
+### `app/config/usage_gen.hpp`
+
+> @concept C-02
+> usage_gen.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class UsageGenComponent final`
 
 ### `app/config.hpp`
 
@@ -9605,6 +11985,335 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class Config`
 - `TERMCHART_API void set_config(std::string_view key, ConfigValue value)`
+
+### `app/diag/assertion.hpp`
+
+> @concept C-12
+> assertion.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AssertionComponent final`
+
+### `app/diag/benchmark_harness.hpp`
+
+> @concept C-12
+> benchmark_harness.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BenchmarkHarnessComponent final`
+
+### `app/diag/bug_report.hpp`
+
+> @concept C-12
+> bug_report.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BugReportComponent final`
+
+### `app/diag/dump_writer.hpp`
+
+> @concept C-12
+> dump_writer.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DumpWriterComponent final`
+
+### `app/diag/event_log.hpp`
+
+> @concept C-12
+> event_log.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EventLogComponent final`
+
+### `app/diag/frame_timeline.hpp`
+
+> @concept C-12
+> frame_timeline.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FrameTimelineComponent final`
+
+### `app/diag/health_check.hpp`
+
+> @concept C-12
+> health_check.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HealthCheckComponent final`
+
+### `app/diag/heap_track.hpp`
+
+> @concept C-12
+> heap_track.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HeapTrackComponent final`
+
+### `app/diag/inspector.hpp`
+
+> @concept C-12
+> inspector.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class InspectorComponent final`
+
+### `app/diag/layout_stats.hpp`
+
+> @concept C-12
+> layout_stats.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LayoutStatsComponent final`
+
+### `app/diag/log.hpp`
+
+> @concept C-12
+> log.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LogComponent final`
+
+### `app/diag/log_sink.hpp`
+
+> @concept C-12
+> log_sink.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LogSinkComponent final`
+
+### `app/diag/memory_snapshot.hpp`
+
+> @concept C-12
+> memory_snapshot.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MemorySnapshotComponent final`
+
+### `app/diag/metrics.hpp`
+
+> @concept C-12
+> metrics.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MetricsComponent final`
+
+### `app/diag/profiler_hook.hpp`
+
+> @concept C-12
+> profiler_hook.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProfilerHookComponent final`
+
+### `app/diag/render_stats.hpp`
+
+> @concept C-12
+> render_stats.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RenderStatsComponent final`
+
+### `app/diag/replay.hpp`
+
+> @concept C-12
+> replay.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ReplayComponent final`
+
+### `app/diag/stack_trace.hpp`
+
+> @concept C-12
+> stack_trace.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class StackTraceComponent final`
+
+### `app/diag/symbol_resolve.hpp`
+
+> @concept C-12
+> symbol_resolve.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SymbolResolveComponent final`
+
+### `app/diag/trace.hpp`
+
+> @concept C-12
+> trace.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TraceComponent final`
+
+### `app/doc/autosave.hpp`
+
+> @concept C-11
+> autosave.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AutosaveComponent final`
+
+### `app/doc/backend_embedded.hpp`
+
+> @concept C-11
+> backend_embedded.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BackendEmbeddedComponent final`
+
+### `app/doc/backend_file.hpp`
+
+> @concept C-11
+> backend_file.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BackendFileComponent final`
+
+### `app/doc/backend_remote.hpp`
+
+> @concept C-11
+> backend_remote.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BackendRemoteComponent final`
+
+### `app/doc/close_guard.hpp`
+
+> @concept C-11
+> close_guard.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CloseGuardComponent final`
+
+### `app/doc/conflict_resolve.hpp`
+
+> @concept C-11
+> conflict_resolve.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ConflictResolveComponent final`
+
+### `app/doc/dirty_tracker.hpp`
+
+> @concept C-11
+> dirty_tracker.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DirtyTrackerComponent final`
+
+### `app/doc/document.hpp`
+
+> @concept C-11
+> document.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DocumentComponent final`
+
+### `app/doc/document_store.hpp`
+
+> @concept C-11
+> document_store.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DocumentStoreComponent final`
+
+### `app/doc/document_type.hpp`
+
+> @concept C-11
+> document_type.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DocumentTypeComponent final`
+
+### `app/doc/document_view.hpp`
+
+> @concept C-11
+> document_view.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class DocumentViewComponent final`
+
+### `app/doc/encoding_detect.hpp`
+
+> @concept C-11
+> encoding_detect.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EncodingDetectComponent final`
+
+### `app/doc/export_pipeline.hpp`
+
+> @concept C-11
+> export_pipeline.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ExportPipelineComponent final`
+
+### `app/doc/external_change.hpp`
+
+> @concept C-11
+> external_change.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ExternalChangeComponent final`
+
+### `app/doc/file_watch.hpp`
+
+> @concept C-11
+> file_watch.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FileWatchComponent final`
+
+### `app/doc/format_detect.hpp`
+
+> @concept C-11
+> format_detect.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FormatDetectComponent final`
+
+### `app/doc/import_pipeline.hpp`
+
+> @concept C-11
+> import_pipeline.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ImportPipelineComponent final`
+
+### `app/doc/layout_state.hpp`
+
+> @concept C-11
+> layout_state.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LayoutStateComponent final`
+
+### `app/doc/migration.hpp`
+
+> @concept C-11
+> migration.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MigrationComponent final`
+
+### `app/doc/newline_detect.hpp`
+
+> @concept C-11
+> newline_detect.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class NewlineDetectComponent final`
+
+### `app/doc/persist.hpp`
+
+> @concept C-11
+> persist.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PersistComponent final`
+
+### `app/doc/recents.hpp`
+
+> @concept C-11
+> recents.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RecentsComponent final`
+
+### `app/doc/reopen_closed.hpp`
+
+> @concept C-11
+> reopen_closed.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ReopenClosedComponent final`
+
+### `app/doc/save_pipeline.hpp`
+
+> @concept C-11
+> save_pipeline.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SavePipelineComponent final`
+
+### `app/doc/snapshot_history.hpp`
+
+> @concept C-11
+> snapshot_history.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SnapshotHistoryComponent final`
+
+### `app/doc/split_view.hpp`
+
+> @concept C-11
+> split_view.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SplitViewComponent final`
+
+### `app/doc/workspace.hpp`
+
+> @concept C-11
+> workspace.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WorkspaceComponent final`
 
 ### `app/extension/registry.hpp`
 
@@ -9643,6 +12352,90 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > stdout"——这里谁都不写，字节串直接交给调用方（golden、断言、存文件）。
 
 - `class HeadlessSession`
+
+### `app/i18n/catalog.hpp`
+
+> @concept C-11 C-12
+> catalog.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CatalogComponent final`
+
+### `app/i18n/collation.hpp`
+
+> @concept C-11 C-12
+> collation.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CollationComponent final`
+
+### `app/i18n/fallback_chain.hpp`
+
+> @concept C-11 C-12
+> fallback_chain.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FallbackChainComponent final`
+
+### `app/i18n/format.hpp`
+
+> @concept C-11 C-12
+> format.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FormatComponent final`
+
+### `app/i18n/i18n_lint.hpp`
+
+> @concept C-11 C-12
+> i18n_lint.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class I18nLintComponent final`
+
+### `app/i18n/locale.hpp`
+
+> @concept C-11 C-12
+> locale.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LocaleComponent final`
+
+### `app/i18n/message_extract.hpp`
+
+> @concept C-11 C-12
+> message_extract.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MessageExtractComponent final`
+
+### `app/i18n/plural_rules.hpp`
+
+> @concept C-11 C-12
+> plural_rules.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PluralRulesComponent final`
+
+### `app/i18n/pseudo.hpp`
+
+> @concept C-11 C-12
+> pseudo.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PseudoComponent final`
+
+### `app/i18n/relative_time.hpp`
+
+> @concept C-11 C-12
+> relative_time.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RelativeTimeComponent final`
+
+### `app/i18n/rtl.hpp`
+
+> @concept C-11 C-12
+> rtl.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RtlComponent final`
+
+### `app/i18n/translator.hpp`
+
+> @concept C-11 C-12
+> translator.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TranslatorComponent final`
 
 ### `app/immediate_app.hpp`
 
@@ -9689,6 +12482,69 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class PostQueue`
 
+### `app/runtime/actor.hpp`
+
+> @concept C-07
+> actor.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ActorComponent final`
+
+### `app/runtime/backpressure.hpp`
+
+> @concept C-07
+> backpressure.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BackpressureComponent final`
+
+### `app/runtime/cancellation.hpp`
+
+> @concept C-07
+> cancellation.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CancellationComponent final`
+
+### `app/runtime/crash_guard.hpp`
+
+> @concept C-07
+> crash_guard.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CrashGuardComponent final`
+
+### `app/runtime/frame_budget.hpp`
+
+> @concept C-07
+> frame_budget.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FrameBudgetComponent final`
+
+### `app/runtime/headless.hpp`
+
+> @concept C-07
+> headless.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HeadlessComponent final`
+
+### `app/runtime/hot_restart.hpp`
+
+> @concept C-07
+> hot_restart.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class HotRestartComponent final`
+
+### `app/runtime/idle_task.hpp`
+
+> @concept C-07
+> idle_task.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class IdleTaskComponent final`
+
+### `app/runtime/job_queue.hpp`
+
+> @concept C-07
+> job_queue.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class JobQueueComponent final`
+
 ### `app/runtime/lifecycle.hpp`
 
 > @concept C-07
@@ -9700,6 +12556,230 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class HookPoint : std::uint8_t`
 - `class Lifecycle`
 
+### `app/runtime/lifecycle_hooks.hpp`
+
+> @concept C-07
+> lifecycle_hooks.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LifecycleHooksComponent final`
+
+### `app/runtime/loop.hpp`
+
+> @concept C-07
+> loop.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LoopComponent final`
+
+### `app/runtime/mailbox.hpp`
+
+> @concept C-07
+> mailbox.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MailboxComponent final`
+
+### `app/runtime/plugin_host.hpp`
+
+> @concept C-07
+> plugin_host.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PluginHostComponent final`
+
+### `app/runtime/priority_queue.hpp`
+
+> @concept C-07
+> priority_queue.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PriorityQueueComponent final`
+
+### `app/runtime/promise.hpp`
+
+> @concept C-07
+> promise.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PromiseComponent final`
+
+### `app/runtime/resource_pool.hpp`
+
+> @concept C-07
+> resource_pool.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ResourcePoolComponent final`
+
+### `app/runtime/scheduler.hpp`
+
+> @concept C-07
+> scheduler.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SchedulerComponent final`
+
+### `app/runtime/signal_bridge.hpp`
+
+> @concept C-07
+> signal_bridge.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SignalBridgeComponent final`
+
+### `app/runtime/timer_wheel.hpp`
+
+> @concept C-07
+> timer_wheel.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TimerWheelComponent final`
+
+### `app/runtime/watchdog.hpp`
+
+> @concept C-07
+> watchdog.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WatchdogComponent final`
+
+### `app/runtime/worker.hpp`
+
+> @concept C-07
+> worker.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WorkerComponent final`
+
+### `app/security/audit_log.hpp`
+
+> @concept C-08
+> audit_log.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AuditLogComponent final`
+
+### `app/security/path_guard.hpp`
+
+> @concept C-08
+> path_guard.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PathGuardComponent final`
+
+### `app/security/permission_prompt.hpp`
+
+> @concept C-08
+> permission_prompt.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PermissionPromptComponent final`
+
+### `app/security/sandbox_policy.hpp`
+
+> @concept C-08
+> sandbox_policy.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SandboxPolicyComponent final`
+
+### `app/security/secret_redaction.hpp`
+
+> @concept C-08
+> secret_redaction.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SecretRedactionComponent final`
+
+### `app/security/trust_store.hpp`
+
+> @concept C-08
+> trust_store.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TrustStoreComponent final`
+
+### `app/test/assertion_helpers.hpp`
+
+> @concept C-12
+> assertion_helpers.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AssertionHelpersComponent final`
+
+### `app/test/coverage_hooks.hpp`
+
+> @concept C-12
+> coverage_hooks.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CoverageHooksComponent final`
+
+### `app/test/fake_clock.hpp`
+
+> @concept C-12
+> fake_clock.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FakeClockComponent final`
+
+### `app/test/fixture.hpp`
+
+> @concept C-12
+> fixture.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FixtureComponent final`
+
+### `app/test/fuzz_driver.hpp`
+
+> @concept C-12
+> fuzz_driver.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FuzzDriverComponent final`
+
+### `app/test/fuzzy_compare.hpp`
+
+> @concept C-12
+> fuzzy_compare.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FuzzyCompareComponent final`
+
+### `app/test/golden_manager.hpp`
+
+> @concept C-12
+> golden_manager.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class GoldenManagerComponent final`
+
+### `app/test/input_script.hpp`
+
+> @concept C-12
+> input_script.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class InputScriptComponent final`
+
+### `app/test/matrix_runner.hpp`
+
+> @concept C-12
+> matrix_runner.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MatrixRunnerComponent final`
+
+### `app/test/record_replay.hpp`
+
+> @concept C-12
+> record_replay.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RecordReplayComponent final`
+
+### `app/test/region_diff.hpp`
+
+> @concept C-12
+> region_diff.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class RegionDiffComponent final`
+
+### `app/test/scenario.hpp`
+
+> @concept C-12
+> scenario.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ScenarioComponent final`
+
+### `app/test/snapshot.hpp`
+
+> @concept C-12
+> snapshot.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SnapshotComponent final`
+
+### `app/test/test_pilot.hpp`
+
+> @concept C-12
+> test_pilot.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TestPilotComponent final`
+
 ### `app/test_pilot.hpp`
 
 > test_pilot.hpp —— UI 测试驾驶舱（Textual run_test()/Pilot 的 C++ 翻译）
@@ -9708,6 +12788,118 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 逐帧消费；await_idle() 在队列连续两帧为空时返回，避免 sleep 式不确定等待。
 
 - `class Pilot`
+
+### `app/window/floating_window.hpp`
+
+> @concept C-03 C-12
+> floating_window.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FloatingWindowComponent final`
+
+### `app/window/focus_router.hpp`
+
+> @concept C-03 C-12
+> focus_router.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FocusRouterComponent final`
+
+### `app/window/fullscreen.hpp`
+
+> @concept C-03 C-12
+> fullscreen.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class FullscreenComponent final`
+
+### `app/window/layout_persist_hook.hpp`
+
+> @concept C-03 C-12
+> layout_persist_hook.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LayoutPersistHookComponent final`
+
+### `app/window/layout_preset.hpp`
+
+> @concept C-03 C-12
+> layout_preset.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class LayoutPresetComponent final`
+
+### `app/window/overlay_stack.hpp`
+
+> @concept C-03 C-12
+> overlay_stack.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class OverlayStackComponent final`
+
+### `app/window/pane.hpp`
+
+> @concept C-03 C-12
+> pane.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PaneComponent final`
+
+### `app/window/pane_drag.hpp`
+
+> @concept C-03 C-12
+> pane_drag.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PaneDragComponent final`
+
+### `app/window/pane_resize.hpp`
+
+> @concept C-03 C-12
+> pane_resize.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class PaneResizeComponent final`
+
+### `app/window/splitter_tree.hpp`
+
+> @concept C-03 C-12
+> splitter_tree.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SplitterTreeComponent final`
+
+### `app/window/tab_group.hpp`
+
+> @concept C-03 C-12
+> tab_group.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TabGroupComponent final`
+
+### `app/window/title_bar.hpp`
+
+> @concept C-03 C-12
+> title_bar.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class TitleBarComponent final`
+
+### `app/window/window.hpp`
+
+> @concept C-03 C-12
+> window.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WindowComponent final`
+
+### `app/window/window_manager.hpp`
+
+> @concept C-03 C-12
+> window_manager.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WindowManagerComponent final`
+
+### `app/window/window_state.hpp`
+
+> @concept C-03 C-12
+> window_state.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class WindowStateComponent final`
+
+### `app/window/zoom_level.hpp`
+
+> @concept C-03 C-12
+> zoom_level.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class ZoomLevelComponent final`
 
 ### `app/worker.hpp`
 

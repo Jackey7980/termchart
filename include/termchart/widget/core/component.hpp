@@ -6,8 +6,8 @@
 #ifndef TERMCHART_WIDGET_CORE_COMPONENT_HPP
 #define TERMCHART_WIDGET_CORE_COMPONENT_HPP
 
-#include <cassert>
 #include <cstdint>
+#include <stdexcept>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -22,9 +22,16 @@ namespace termchart::widget::core {
 // 组件壳：继承深度固定 1（Element → Component），业务组件只能组合不能继承。
 class Component final : public Element {
 public:
-    Component(termchart::NodeHandle handle, std::string_view registered_name,
-              WidgetContract contract, std::span<const NodeDesc> desc) noexcept
-        : handle_(handle), name_(registered_name), contract_(contract), desc_(desc) {}
+    // 构造期一次性校验：constexpr 求值里 throw = 编译错误，运行期构造 = 异常。
+    // Release 同样生效（if 不受 NDEBUG 影响）；不再把校验放在 measure() 里。
+    constexpr Component(termchart::NodeHandle handle, std::string_view registered_name,
+                        WidgetContract contract, std::span<const NodeDesc> desc)
+        : handle_(handle), name_(registered_name), contract_(contract), desc_(desc) {
+        if (contract_.tier == 'C' || !valid_contract(contract_)) {
+            throw std::invalid_argument(
+                "Component 拒绝 tier 'C' / 非法契约卡：请改用 CompositeWidget 或手写类");
+        }
+    }
 
     void build(const BuildContext& ctx, Node& out) override {
         // 壳本身是容器：每条 NodeDesc 转成一个子节点；desc 驱动统一走 build_node，
@@ -41,8 +48,7 @@ public:
 
     [[nodiscard]] termchart::layout::core::Size measure(
         const termchart::layout::core::Constraints& c) const override {
-        assert(contract_.tier != 'C' && "叶子组件必须自己实现 measure，不许走壳默认");
-        return {c.min_w, c.min_h};
+        return {c.min_w, c.min_h};  // 契约已在构造期验过
     }
 
     void reset_transient() noexcept override {
@@ -53,6 +59,9 @@ public:
     [[nodiscard]] termchart::NodeHandle handle() const noexcept { return handle_; }
     [[nodiscard]] std::string_view registered_name() const noexcept { return name_; }
     [[nodiscard]] const WidgetContract& contract() const noexcept { return contract_; }
+    [[nodiscard]] constexpr bool validate() const noexcept {
+        return valid_contract(contract_) && contract_.tier != 'C';
+    }
     [[nodiscard]] std::uint8_t transient() const noexcept { return transient_; }
     void set_transient(std::uint8_t bits) noexcept { transient_ = bits; }
 

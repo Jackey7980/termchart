@@ -2,7 +2,7 @@
 #
 # 生成物清单（禁手改，改了生成器必须重跑）：
 #   include/termchart/detail/*.hpp        ← tools/gen_*.py
-#   docs/结构.md 附一 / 附四               ← tools/gen_module_graph.py（读 TermchartModules.cmake）
+#   docs/structure.md 附一 / 附四               ← tools/gen_module_graph.py（读 TermchartModules.cmake）
 #   docs/reference/module_matrix.md       ← 同上
 #   single_include/termchart.hpp          ← tools/gen_single_header.py（阶段 7）
 #
@@ -144,6 +144,7 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_single_header.py" --check
         # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_components.py" --check
         # gallery --check 为纯静态校验（索引/快照/PNG 元数据），不依赖构建产物；
         # 需要示例二进制与共享库的 --verify-build 在 CI 构建后 job（gallery-verify）跑。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_gallery.py" --check

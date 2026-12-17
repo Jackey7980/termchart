@@ -316,58 +316,58 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 - ☑ **S11.1** ★ widget/core（30）　｜前置：S5.1、S6.6、S10.99
   - 名单：element component props state context key reconcile mount lifecycle slot memo error_boundary portal fragment suspense lazy transition animation_driver gesture drag_source drop_target drag_layer size_observer visibility_observer ref controlled hotkey_scope test_id devtools_hook composition
-- ☐ **S11.2** ★ widget/layout（26）　｜前置：S4.7、S7.5、S11.1
+- ☑ **S11.2** ★ widget/layout（26）　｜前置：S4.7、S7.5、S11.1
   - 名单：box_model constraint flex grid stack measure overflow splitter scroll_view dock_layout aspect_ratio spacer center align wrap_flow masonry table_layout absolute inset sticky breakpoint container_query intrinsic_size baseline_align resize_observer_layout layout_cache
-- ☐ **S11.3** widget/state（8）　｜前置：S5.7
+- ☑ **S11.3** widget/state（8）　｜前置：S5.7
   - 名单：store selector subscription reducer effect atom computed devtools_hook
-- ☐ **S11.4** widget/binding（6）　｜前置：S5.3、S11.3
+- ☑ **S11.4** widget/binding（6）　｜前置：S5.3、S11.3
   - 名单：data_binding format_binding validation_binding async_binding collection_binding refresh_policy
-- ☐ **S11.5** widget/text（28）　｜前置：S1.7、S4.8、S11.1
+- ☑ **S11.5** widget/text（28）　｜前置：S1.7、S4.8、S11.1
   - 名单：text_block text_layout_cache wrap_engine tab_stops bidi_engine grapheme rich_text inline_code markdown_view code_view diff_view editor editor_command editor_history editor_selection editor_multi_cursor editor_find editor_replace editor_fold editor_indent editor_completion editor_diagnostics editor_hover editor_inline_hint editor_bracket editor_minimap clipboard_bridge search_bar
-- ☐ **S11.6** widget/theme（22）　｜前置：S7.1、S7.9
+- ☑ **S11.6** widget/theme（22）　｜前置：S7.1、S7.9
   - 名单：token token_resolver token_inheritance theme theme_compose theme_variant palette_bridge color_scheme_derive contrast_audit density density_map spacing_scale typography_scale motion_curve elevation radius_scale icon_set theme_loader theme_snapshot theme_dark theme_light theme_mono
-- ☐ **S11.7** widget/a11y（18）　｜前置：S9.7、S9.8
+- ☑ **S11.7** widget/a11y（18）　｜前置：S9.7、S9.8
   - 名单：focus_manager focus_trap keyboard_nav roving_tabindex aria aria_live aria_describedby landmark skip_link announce screen_reader_bridge high_contrast forced_colors reduced_motion text_scale hit_target cursor_visibility a11y_tree_export
-- ☐ **S11.8** widget/form（44）　｜前置：S5.1、S11.1、S11.4、S11.7
+- ☑ **S11.8** widget/form（44）　｜前置：S5.1、S11.1、S11.4、S11.7
   - 名单：button toggle switch checkbox radio radio_group checkbox_group text_input text_area number_input currency_input percent_input masked_input otp_input password_input select combobox autocomplete tree_select cascader transfer slider range_slider rating date_picker date_range_picker time_picker datetime_picker month_picker week_picker quarter_picker color_picker tag_input mentions file_picker upload dropzone form_field form_group validation repeatable_group conditional_field command_input key_value_editor
-- ☐ **S11.9** widget/overlay（22）　｜前置：S9.9、S11.8
+- ☑ **S11.9** widget/overlay（22）　｜前置：S9.9、S11.8
   - 名单：anchor popover popconfirm dropdown context_menu submenu dialog alert_dialog confirm prompt sheet drawer toast snackbar_queue tooltip tooltip_group hover_card lightbox floating_panel notification_center tour overlay_router
-- ☐ **S11.10** widget/nav（22）　｜前置：S9.1、S11.8
+- ☑ **S11.10** widget/nav（22）　｜前置：S9.1、S11.8
   - 名单：tabs tab_bar tab_drag workspace_tabs breadcrumb accordion tree_view outline menu_bar menu toolbar status_bar sidebar nav_rail pagination stepper link back_forward quick_open find_bar filter_bar command_bar
-- ☐ **S11.11** widget/data（44）　｜前置：S8.4、S10.2、S11.2、S11.7
+- ☑ **S11.11** widget/data（44）　｜前置：S8.4、S10.2、S11.2、S11.7
   - 名单：data_table table_virtual table_frozen table_tree table_editable table_group table_aggregate table_filter_builder column_resize column_reorder column_pin row_drag cell_renderer cell_editor virtual_list virtual_grid kv_list tree_table master_detail detail_panel property_grid json_viewer yaml_viewer xml_viewer csv_viewer hex_viewer log_stream log_view badge tag card metric_tile kpi_board stat timeline empty_state skeleton progress gauge heatmap_matrix sparkline media_view thumbnail_grid comparison_view
-- ☐ **S11.12** widget/chart_embed（18）　｜前置：S4.6、S11.11
+- ☑ **S11.12** widget/chart_embed（18）　｜前置：S4.6、S11.11
   - 名单：chart_widget chart_panel chart_toolbar chart_export_menu legend_widget legend_group tooltip_layer data_probe crosshair_layer brush_layer link_layer annotation_layer selection_sync axis_editor dashboard_grid chart_preset_picker chart_error_state chart_loading_state
-- ☐ **S11.13** widget/devtools（8）　｜前置：S6.5、S11.1
+- ☑ **S11.13** widget/devtools（8）　｜前置：S6.5、S11.1
   - 名单：catalog story matrix_preview prop_editor screenshot_runner interaction_recorder a11y_audit_panel token_inspector
-- ☐ **S11.14** widget 子聚合头（13）　｜前置：S11.1–S11.13
+- ☑ **S11.14** widget 子聚合头（13）　｜前置：S11.1–S11.13
   - 名单：widget core layout state binding form overlay nav data text chart_embed theme a11y
 
 > ☐ **S11.99**　**阶段闸门 S11 · widget 组件 296 + 13**　｜前置：S11.1–S11.14
 
 ## S12 app 160
 
-- ☐ **S12.1** app/runtime（22）　｜前置：S10.8、S11.1、S11.99
+- ☑ **S12.1** app/runtime（22）　｜前置：S10.8、S11.1、S11.99
   - 名单：lifecycle loop scheduler worker job_queue headless signal_bridge crash_guard watchdog actor mailbox promise cancellation backpressure resource_pool timer_wheel frame_budget priority_queue idle_task lifecycle_hooks plugin_host hot_restart
-- ☐ **S12.2** app/command（20）　｜前置：S12.1
+- ☑ **S12.2** app/command（20）　｜前置：S12.1
   - 名单：command registry action undo_stack keymap key_chord palette macro args_schema completion history alias scope guard serialization keymap_presets chord_timeout repeat_last which_key script_runner
-- ☐ **S12.3** app/doc（26 = core + 三 backend）　｜前置：S12.2
+- ☑ **S12.3** app/doc（26 = core + 三 backend）　｜前置：S12.2
   - 名单：document document_store persist layout_state recents autosave migration workspace document_type document_view split_view dirty_tracker save_pipeline format_detect encoding_detect newline_detect file_watch external_change conflict_resolve snapshot_history export_pipeline import_pipeline reopen_closed close_guard + backend_file / backend_remote / backend_embedded
-- ☐ **S12.4** app/window（16）　｜前置：S9.9、S12.3
+- ☑ **S12.4** app/window（16）　｜前置：S9.9、S12.3
   - 名单：window window_manager pane focus_router overlay_stack layout_persist_hook splitter_tree tab_group floating_window fullscreen zoom_level pane_resize pane_drag layout_preset window_state title_bar
-- ☐ **S12.5** app/i18n（12）　｜前置：S10.16、S11.5｜依据：1.27.1 / 1.27.2 / 1.27.3 / 1.27.4 / 1.27.6
+- ☑ **S12.5** app/i18n（12）　｜前置：S10.16、S11.5｜依据：1.27.1 / 1.27.2 / 1.27.3 / 1.27.4 / 1.27.6
   - 名单：locale catalog format rtl translator pseudo message_extract plural_rules relative_time collation fallback_chain i18n_lint
-- ☐ **S12.6** app/diag（20）　｜前置：S10.13、S12.1
+- ☑ **S12.6** app/diag（20）　｜前置：S10.13、S12.1
   - 名单：log log_sink metrics trace profiler_hook inspector replay assertion heap_track stack_trace symbol_resolve frame_timeline event_log render_stats layout_stats memory_snapshot dump_writer bug_report health_check benchmark_harness
-- ☐ **S12.7** app/config（14）　｜前置：S12.1
+- ☑ **S12.7** app/config（14）　｜前置：S12.1
   - 名单：config_schema config_loader config_validate profile feature_flag secrets config_merge config_migration config_diff env_overlay cli_parser usage_gen config_watch config_scope
-- ☐ **S12.8** app/test（14）　｜前置：S2.2、S12.6
+- ☑ **S12.8** app/test（14）　｜前置：S2.2、S12.6
   - 名单：test_pilot snapshot fixture fake_clock input_script golden_manager region_diff fuzzy_compare record_replay scenario assertion_helpers matrix_runner coverage_hooks fuzz_driver
-- ☐ **S12.9** app/security（6）　｜前置：S12.7
+- ☑ **S12.9** app/security（6）　｜前置：S12.7
   - 名单：sandbox_policy permission_prompt audit_log path_guard secret_redaction trust_store
-- ☐ **S12.10** app/session（6）　｜前置：S12.3
+- ☑ **S12.10** app/session（6）　｜前置：S12.3
   - 名单：session_store session_restore crash_session multi_session session_sync session_catalog
-- ☐ **S12.11** app/telemetry（4）　｜前置：S12.9
+- ☑ **S12.11** app/telemetry（4）　｜前置：S12.9
   - 名单：opt_in anonymize batch endpoint
 
 > ☐ **S12.99**　**阶段闸门 S12 · app 160**　｜前置：S12.1–S12.11
