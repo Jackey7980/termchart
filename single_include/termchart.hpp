@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 1545 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 1555 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -70827,6 +70827,446 @@ private:
 };
 
 }  // namespace termchart::kit::app::security
+
+// ===== include/termchart/app/session/crash_session.hpp =====
+// @concept C-02 C-11
+// crash_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::session {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class CrashSessionComponent final {
+public:
+    explicit CrashSessionComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "crash_session", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "crash_session"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::session
+
+// ===== include/termchart/app/session/multi_session.hpp =====
+// @concept C-02 C-11
+// multi_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::session {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class MultiSessionComponent final {
+public:
+    explicit MultiSessionComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "multi_session", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "multi_session"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::session
+
+// ===== include/termchart/app/session/session_catalog.hpp =====
+// @concept C-02 C-11
+// session_catalog.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::session {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class SessionCatalogComponent final {
+public:
+    explicit SessionCatalogComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "session_catalog", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_catalog"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::session
+
+// ===== include/termchart/app/session/session_restore.hpp =====
+// @concept C-02 C-11
+// session_restore.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::session {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class SessionRestoreComponent final {
+public:
+    explicit SessionRestoreComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "session_restore", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_restore"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::session
+
+// ===== include/termchart/app/session/session_store.hpp =====
+// @concept C-02 C-11
+// session_store.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::session {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class SessionStoreComponent final {
+public:
+    explicit SessionStoreComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "session_store", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_store"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::session
+
+// ===== include/termchart/app/session/session_sync.hpp =====
+// @concept C-02 C-11
+// session_sync.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::session {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class SessionSyncComponent final {
+public:
+    explicit SessionSyncComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "session_sync", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_sync"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::session
+
+// ===== include/termchart/app/telemetry/anonymize.hpp =====
+// @concept C-12
+// anonymize.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::telemetry {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class AnonymizeComponent final {
+public:
+    explicit AnonymizeComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "anonymize", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "anonymize"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::telemetry
+
+// ===== include/termchart/app/telemetry/batch.hpp =====
+// @concept C-12
+// batch.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::telemetry {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class BatchComponent final {
+public:
+    explicit BatchComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "batch", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "batch"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::telemetry
+
+// ===== include/termchart/app/telemetry/endpoint.hpp =====
+// @concept C-12
+// endpoint.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::telemetry {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class EndpointComponent final {
+public:
+    explicit EndpointComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "endpoint", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "endpoint"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::telemetry
+
+// ===== include/termchart/app/telemetry/opt_in.hpp =====
+// @concept C-12
+// opt_in.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+
+
+namespace termchart::kit::app::telemetry {
+
+// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+class OptInComponent final {
+public:
+    explicit OptInComponent(::termchart::NodeHandle handle)
+        : shell_(handle, "opt_in", default_contract(), descriptions()) {}
+
+    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
+        shell_.build(ctx, out);
+    }
+    [[nodiscard]] ::termchart::layout::core::Size measure(
+        const ::termchart::layout::core::Constraints& c) const {
+        return shell_.measure(c);
+    }
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "opt_in"; }
+    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
+        ::termchart::widget::WidgetContract contract;
+        contract.tier = 'A';
+        contract.containment = "layout,paint";
+        contract.role = ::termchart::widget::Role::Generic;
+        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+
+        return contract;
+    }
+    void reset_transient() noexcept { shell_.reset_transient(); }
+
+private:
+    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
+        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+    }
+    termchart::widget::core::Component shell_;
+};
+
+}  // namespace termchart::kit::app::telemetry
 
 // ===== include/termchart/app/test/assertion_helpers.hpp =====
 // @concept C-12

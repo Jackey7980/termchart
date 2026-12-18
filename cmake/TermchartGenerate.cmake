@@ -89,6 +89,7 @@ if(Python3_Interpreter_FOUND)
     add_custom_target(check_concepts
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_golden_meta.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/golden_relock.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_concept_alignment.py"
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/tests/test_golden_relock.py"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         COMMENT "概念版本与 golden 指纹一致性（只读）"
@@ -130,6 +131,15 @@ if(Python3_Interpreter_FOUND)
         COMMENT "§6 二十一组纪律门禁"
         VERBATIM)
 
+    # §5 设计点自查（S15.7）与 §7 二十一组验收（S15.5）：验收的 doctest
+    # 条目需要测试可执行体，构建后由 CI 的 acceptance job 带 --binary 跑。
+    add_custom_target(check_design_points
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_design_points.py"
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/tests/test_acceptance.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "§5 设计点自查与 §7 验收绑定回归"
+        VERBATIM)
+
     add_custom_target(check_generated
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_unicode_tables.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_grapheme_tables.py" --check
@@ -145,6 +155,8 @@ if(Python3_Interpreter_FOUND)
         # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_components.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_contract_cards.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_capability_matrix.py" --check
         # gallery --check 为纯静态校验（索引/快照/PNG 元数据），不依赖构建产物；
         # 需要示例二进制与共享库的 --verify-build 在 CI 构建后 job（gallery-verify）跑。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_gallery.py" --check
@@ -163,7 +175,8 @@ if(Python3_Interpreter_FOUND)
         COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 文档覆盖率 + 所有权 + 状态通道 + 组件契约")
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
                      check_unit_literal check_concepts check_doc_coverage check_no_raw_pointer
-                     check_state_channel check_widget_contract check_disciplines)
+                     check_state_channel check_widget_contract check_disciplines
+                     check_design_points)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────

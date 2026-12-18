@@ -43,6 +43,8 @@ GROUPS = {
     "S12.7": ("app/config", "app", "C-02", "A", "Generic"),
     "S12.8": ("app/test", "app", "C-12", "A", "Generic"),
     "S12.9": ("app/security", "app", "C-08", "A", "Generic"),
+    "S12.10": ("app/session", "app", "C-02 C-11", "A", "Generic"),
+    "S12.11": ("app/telemetry", "app", "C-12", "A", "Generic"),
     "S13.1": ("backend/host", "backend", "C-08", "A", "Generic"),
     "S13.2": ("backend/adapter/ansi", "backend", "C-08 C-09", "C", "Generic"),
     "S13.3": ("backend/adapter/tk", "backend", "C-08 C-09", "C", "Generic"),

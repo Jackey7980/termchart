@@ -823,6 +823,66 @@
    "undocumented": 6,
    "strict": 0
   },
+  "termchart/app/session/crash_session.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/session/multi_session.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/session/session_catalog.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/session/session_restore.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/session/session_store.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/session/session_sync.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/telemetry/anonymize.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/telemetry/batch.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/telemetry/endpoint.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
+  "termchart/app/telemetry/opt_in.hpp": {
+   "total": 7,
+   "documented": 1,
+   "undocumented": 6,
+   "strict": 0
+  },
   "termchart/app/test/assertion_helpers.hpp": {
    "total": 7,
    "documented": 1,

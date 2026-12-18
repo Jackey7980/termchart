@@ -3,7 +3,7 @@
 # 运行：mkdocs serve / mkdocs build（产物统一落 build/site/）
 # 注意：mkdocs 的 docs_dir 是 docs/，nav 只能引用 docs/ 内的文件；
 # 根目录的 ROADMAP.md / README.md 不进站（构建会因找不到文件而失败），
-# 由 docs/ 内页面用相对链接 ../ROADMAP.md 引用。结构.md 已迁入 docs/。
+# 由 docs/ 内页面用相对链接 ../ROADMAP.md 引用。structure.md 已迁入 docs/。
 # Doxygen 产物 build/doxygen/html 不挂进 mkdocs，构建后本地浏览。
 
 site_name: termchart
@@ -13,8 +13,9 @@ repo_url: https://github.com/Jackey7980/termchart
 repo_name: Jackey7980/termchart
 
 nav:
-  - 设计规格: 结构.md
+  - 设计规格: structure.md
   - 30 秒上手: guide/quickstart_30s.md
+  - 故事与 Demo: guide/story_mode.md
   - 开发指南: development.md
   - 指南:
       - 第一个图表: guide/first_chart.md
@@ -45,6 +46,7 @@ nav:
       - Python（pybind11）: guide/python_bridge.md
   - 参考:
       - 能力矩阵: reference/capability_matrix.md
+      - 端 × 能力位: reference/capability_bits.md
       - 模块矩阵: reference/module_matrix.md
       - API 参考: reference/api.md
       - 质量待办: reference/quality_todo.md

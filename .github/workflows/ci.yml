@@ -38,6 +38,7 @@ jobs:
         run: |
           python tools/gen_golden_meta.py --check
           python tools/golden_relock.py --check
+          python tools/check_concept_alignment.py
           python tools/tests/test_golden_relock.py
       - name: 公开头文档覆盖率棘轮与自身回归
         run: |
@@ -51,12 +52,32 @@ jobs:
         run: python tools/check_widget_contract.py --verify-style
       - name: §6 二十一组纪律总门禁
         run: python tools/check_disciplines.py
+      - name: §5 七组设计点自查与 §7 验收绑定回归
+        run: |
+          python tools/check_design_points.py
+          python tools/tests/test_acceptance.py
       - name: 头文件自包含 + 生成物回归
         run: |
           python tools/check_headers.py --compiler c++ --include "$PWD/include"
           python tools/tests/test_gen_api_docs.py
       - name: TopoJSON 缝合回归
         run: python tools/tests/test_topojson_stitch.py
+
+  # §7 二十一组验收的 doctest 条目需要测试二进制，放在构建后 job 跑。
+  acceptance:
+    name: §7 acceptance (21 组可跑)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 配置与构建测试二进制
+        run: |
+          cmake --preset ninja
+          cmake --build build/ninja --target termchart_tests -j 4
+      - name: 运行二十一组验收
+        run: python tools/check_acceptance.py --binary build/ninja/tests/termchart_tests
 
   # 构建后校验：需要示例二进制与 termchart_capi 共享库，故与纯静态 guardrails
   # 分开成独立 job，并显式声明 cmake --build 目标（不靠缓存/全量构建碰运气）。
