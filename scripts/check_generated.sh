@@ -44,6 +44,9 @@ run_check gen_api_docs.py
 run_check gen_stats.py
 run_check gen_single_header.py
 run_check gen_bindings.py
+run_check gen_components.py
+run_check gen_contract_cards.py
+run_check gen_capability_matrix.py
 # gen_gallery.py --check 是纯静态校验（只读源码/快照/PNG 元数据，不跑示例、不加载共享库），
 # 可进纯静态护栏；需要构建产物的 --verify-build 在 CI 的 gallery-verify job 单独跑。
 run_check gen_gallery.py

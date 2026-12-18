@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import gen_catalogs  # noqa: E402
+import gen_components  # noqa: E402
 
 
 class CatalogTest(unittest.TestCase):
@@ -27,6 +28,17 @@ class CatalogTest(unittest.TestCase):
                             f"{section} 含非法组件名")
             total += len(names)
         self.assertGreaterEqual(total, 700)  # S11–S14 全量机读登记
+
+    def test_catalog_sections_match_generator_groups(self) -> None:
+        # 清单已登记但生成器分组漏注册 → 组件永不产出（S12.10/S12.11 曾真实发生）。
+        registered = set(gen_components.GROUPS)
+        entries = gen_catalogs.collect()
+        for section in entries:
+            self.assertIn(section, registered,
+                          f"{section} 清单已登记但 gen_components.GROUPS 未注册")
+        for section in registered:
+            self.assertIn(section, entries,
+                          f"{section} 生成器已注册但清单缺失")
 
     def test_generated_files_match_plan(self) -> None:
         self.assertEqual(gen_catalogs.main(["gen_catalogs.py", "--check"]), 0)

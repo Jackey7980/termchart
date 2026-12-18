@@ -129,6 +129,16 @@ app/security/permission_prompt.hpp
 app/security/sandbox_policy.hpp
 app/security/secret_redaction.hpp
 app/security/trust_store.hpp
+app/session/crash_session.hpp
+app/session/multi_session.hpp
+app/session/session_catalog.hpp
+app/session/session_restore.hpp
+app/session/session_store.hpp
+app/session/session_sync.hpp
+app/telemetry/anonymize.hpp
+app/telemetry/batch.hpp
+app/telemetry/endpoint.hpp
+app/telemetry/opt_in.hpp
 app/test/assertion_helpers.hpp
 app/test/coverage_hooks.hpp
 app/test/fake_clock.hpp

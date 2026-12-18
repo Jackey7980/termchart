@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1545 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1555 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -39,7 +39,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | dsl | L17 | 15 |
 | widget | L18 | 356 |
 | plugin | L19 | 23 |
-| app | L20 | 162 |
+| app | L20 | 172 |
 | api | L21 | 7 |
 | autoviz | L21 | 10 |
 | gui | L22 | 4 |
@@ -14618,6 +14618,76 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > trust_store.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TrustStoreComponent final`
+
+### `app/session/crash_session.hpp`
+
+> @concept C-02 C-11
+> crash_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class CrashSessionComponent final`
+
+### `app/session/multi_session.hpp`
+
+> @concept C-02 C-11
+> multi_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class MultiSessionComponent final`
+
+### `app/session/session_catalog.hpp`
+
+> @concept C-02 C-11
+> session_catalog.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SessionCatalogComponent final`
+
+### `app/session/session_restore.hpp`
+
+> @concept C-02 C-11
+> session_restore.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SessionRestoreComponent final`
+
+### `app/session/session_store.hpp`
+
+> @concept C-02 C-11
+> session_store.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SessionStoreComponent final`
+
+### `app/session/session_sync.hpp`
+
+> @concept C-02 C-11
+> session_sync.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class SessionSyncComponent final`
+
+### `app/telemetry/anonymize.hpp`
+
+> @concept C-12
+> anonymize.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class AnonymizeComponent final`
+
+### `app/telemetry/batch.hpp`
+
+> @concept C-12
+> batch.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class BatchComponent final`
+
+### `app/telemetry/endpoint.hpp`
+
+> @concept C-12
+> endpoint.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class EndpointComponent final`
+
+### `app/telemetry/opt_in.hpp`
+
+> @concept C-12
+> opt_in.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+
+- `class OptInComponent final`
 
 ### `app/test/assertion_helpers.hpp`
 
