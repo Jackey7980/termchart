@@ -1225,6 +1225,48 @@
    "undocumented": 0,
    "strict": 0
   },
+  "termchart/backend/adapter/ansi/protocol_detect.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/protocol_fallback.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/protocol_halfblock_image.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/protocol_iterm2_inline.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/protocol_kitty_graphics.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/protocol_protocol.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/protocol_sixel.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
   "termchart/backend/adapter/ansi/raw_mode.hpp": {
    "total": 6,
    "documented": 6,
@@ -1232,6 +1274,12 @@
    "strict": 0
   },
   "termchart/backend/adapter/ansi/refresh_policy.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/render_sgr.hpp": {
    "total": 6,
    "documented": 6,
    "undocumented": 0,
@@ -1268,6 +1316,72 @@
    "strict": 0
   },
   "termchart/backend/adapter/ansi/surface.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_capability_probe.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_clipboard.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_color_fallback.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_daemon_safe.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_hyperlink.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_mouse_mode.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_raw_mode.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_signal.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_suspend.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_terminal.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/backend/adapter/ansi/term_waker.hpp": {
    "total": 6,
    "documented": 6,
    "undocumented": 0,
@@ -1992,6 +2106,12 @@
    "documented": 6,
    "undocumented": 0,
    "strict": 0
+  },
+  "termchart/backend/host/embedded.hpp": {
+   "total": 29,
+   "documented": 29,
+   "undocumented": 0,
+   "strict": 25
   },
   "termchart/backend/host/file_dialog.hpp": {
    "total": 6,

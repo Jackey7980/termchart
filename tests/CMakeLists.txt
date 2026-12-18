@@ -287,6 +287,9 @@ add_executable(termchart_tests
     # ── 跨模块不变量 ──
     unit/test_contracts.cpp
 
+    # ── backend ──
+    unit/backend/test_embedded_host.cpp
+
     # ── widget ──
     unit/widget/test_widget.cpp
     unit/widget/test_controls.cpp

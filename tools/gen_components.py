@@ -49,6 +49,7 @@ GROUPS = {
     "S13.4": ("backend/adapter/web", "backend", "C-08 C-09", "C", "Generic"),
     "S13.5": ("backend/adapter/png", "backend", "C-08 C-11", "C", "Generic"),
     "S13.6": ("backend/adapter/headless", "backend", "C-08", "A", "Generic"),
+    "S13.7": ("backend/adapter/ansi", "backend", "C-08 C-09", "C", "Generic"),
     "S13.8": ("backend/web", "backend", "C-08", "A", "Generic"),
     "S14.1": ("plugin", "plugin", "C-07", "A", "Generic"),
     "S14.2": ("util/polymorph", "util", "C-07", "A", "Generic"),

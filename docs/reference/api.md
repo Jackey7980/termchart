@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1525 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1545 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -35,7 +35,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | graph | L13 | 46 |
 | render | L14 | 6 |
 | interaction | L15 | 22 |
-| backend | L16 | 249 |
+| backend | L16 | 269 |
 | dsl | L17 | 15 |
 | widget | L18 | 356 |
 | plugin | L19 | 23 |
@@ -8493,6 +8493,55 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class PasteBracketComponent final`
 
+### `backend/adapter/ansi/protocol_detect.hpp`
+
+> @concept C-08 C-09
+> protocol_detect.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProtocolDetectComponent final`
+
+### `backend/adapter/ansi/protocol_fallback.hpp`
+
+> @concept C-08 C-09
+> protocol_fallback.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProtocolFallbackComponent final`
+
+### `backend/adapter/ansi/protocol_halfblock_image.hpp`
+
+> @concept C-08 C-09
+> protocol_halfblock_image.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProtocolHalfblockImageComponent final`
+
+### `backend/adapter/ansi/protocol_iterm2_inline.hpp`
+
+> @concept C-08 C-09
+> protocol_iterm2_inline.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProtocolIterm2InlineComponent final`
+
+### `backend/adapter/ansi/protocol_kitty_graphics.hpp`
+
+> @concept C-08 C-09
+> protocol_kitty_graphics.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProtocolKittyGraphicsComponent final`
+
+### `backend/adapter/ansi/protocol_protocol.hpp`
+
+> @concept C-08 C-09
+> protocol_protocol.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProtocolProtocolComponent final`
+
+### `backend/adapter/ansi/protocol_sixel.hpp`
+
+> @concept C-08 C-09
+> protocol_sixel.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class ProtocolSixelComponent final`
+
 ### `backend/adapter/ansi/raw_mode.hpp`
 
 > @concept C-08 C-09
@@ -8506,6 +8555,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > refresh_policy.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
 
 - `class RefreshPolicyComponent final`
+
+### `backend/adapter/ansi/render_sgr.hpp`
+
+> @concept C-08 C-09
+> render_sgr.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class RenderSgrComponent final`
 
 ### `backend/adapter/ansi/resize_handler.hpp`
 
@@ -8548,6 +8604,83 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > surface.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
 
 - `class SurfaceComponent final`
+
+### `backend/adapter/ansi/term_capability_probe.hpp`
+
+> @concept C-08 C-09
+> term_capability_probe.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermCapabilityProbeComponent final`
+
+### `backend/adapter/ansi/term_clipboard.hpp`
+
+> @concept C-08 C-09
+> term_clipboard.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermClipboardComponent final`
+
+### `backend/adapter/ansi/term_color_fallback.hpp`
+
+> @concept C-08 C-09
+> term_color_fallback.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermColorFallbackComponent final`
+
+### `backend/adapter/ansi/term_daemon_safe.hpp`
+
+> @concept C-08 C-09
+> term_daemon_safe.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermDaemonSafeComponent final`
+
+### `backend/adapter/ansi/term_hyperlink.hpp`
+
+> @concept C-08 C-09
+> term_hyperlink.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermHyperlinkComponent final`
+
+### `backend/adapter/ansi/term_mouse_mode.hpp`
+
+> @concept C-08 C-09
+> term_mouse_mode.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermMouseModeComponent final`
+
+### `backend/adapter/ansi/term_raw_mode.hpp`
+
+> @concept C-08 C-09
+> term_raw_mode.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermRawModeComponent final`
+
+### `backend/adapter/ansi/term_signal.hpp`
+
+> @concept C-08 C-09
+> term_signal.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermSignalComponent final`
+
+### `backend/adapter/ansi/term_suspend.hpp`
+
+> @concept C-08 C-09
+> term_suspend.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermSuspendComponent final`
+
+### `backend/adapter/ansi/term_terminal.hpp`
+
+> @concept C-08 C-09
+> term_terminal.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermTerminalComponent final`
+
+### `backend/adapter/ansi/term_waker.hpp`
+
+> @concept C-08 C-09
+> term_waker.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+- `class TermWakerComponent final`
 
 ### `backend/adapter/ansi/title.hpp`
 
@@ -9394,6 +9527,18 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > degrade.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
 
 - `class DegradeComponent final`
+
+### `backend/host/embedded.hpp`
+
+> @concept C-08
+> embedded.hpp —— 嵌入宿主五坑（S13.10，header-only）
+>
+> 嵌入形态不拥有事件循环：宿主先销毁、被动重绘、键盘焦点、IME 坐标、
+> DPI 变化五个坑在这里集中处理，调用方不需要自己拼胶水。
+> 不静默降级：能力缺失由 IHost::has() 显式返回 false（S13.1 口径）。
+
+- `struct EmbeddedPoint`
+- `class EmbeddedHost final : public IHost`
 
 ### `backend/host/file_dialog.hpp`
 

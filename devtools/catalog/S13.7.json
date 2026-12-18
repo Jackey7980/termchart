@@ -1,0 +1,25 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 19,
+ "names": [
+  "term_capability_probe",
+  "term_clipboard",
+  "term_color_fallback",
+  "term_daemon_safe",
+  "term_hyperlink",
+  "term_mouse_mode",
+  "term_raw_mode",
+  "term_signal",
+  "term_suspend",
+  "term_terminal",
+  "term_waker",
+  "protocol_detect",
+  "protocol_fallback",
+  "protocol_halfblock_image",
+  "protocol_iterm2_inline",
+  "protocol_kitty_graphics",
+  "protocol_protocol",
+  "protocol_sixel",
+  "render_sgr"
+ ]
+}
