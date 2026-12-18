@@ -343,7 +343,8 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 - ☑ **S11.14** widget 子聚合头（13）　｜前置：S11.1–S11.13
   - 名单：widget core layout state binding form overlay nav data text chart_embed theme a11y
 
-> ☐ **S11.99**　**阶段闸门 S11 · widget 组件 296 + 13**　｜前置：S11.1–S11.14
+> ☑ **S11.99**　**阶段闸门 S11 · widget 组件 296 + 13**　｜前置：S11.1–S11.14
+> 出口证据（2026-12-18）：11 个 widget 分组清单共 296 头 + 13 子聚合头全部机读登记（`gen_catalogs.py --check` 一致），组件契约门禁 356 头通过；`ctest --preset ninja` 96/96，tools/tests 52 例全通过。
 
 ## S12 app 160
 
@@ -370,7 +371,8 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 - ☑ **S12.11** app/telemetry（4）　｜前置：S12.9
   - 名单：opt_in anonymize batch endpoint
 
-> ☐ **S12.99**　**阶段闸门 S12 · app 160**　｜前置：S12.1–S12.11
+> ☑ **S12.99**　**阶段闸门 S12 · app 160**　｜前置：S12.1–S12.11
+> 出口证据（2026-12-18）：11 个 app 分组清单共 160 头机读登记且与施工表一致；`ctest --preset ninja` 96/96，分层/单位/裸指针/状态通道/文档覆盖五项门禁全绿。
 
 ## S13 端口层 144 + host 14
 
@@ -386,17 +388,20 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
   - 名单：surface painter glyph_raster antialias blend dither colormap text_layout line_raster path_fill clip_mask png_encode dpi scale snapshot_hook font_resolve hinting gamma
 - ☑ **S13.6** adapter/headless（12）　｜前置：S2.2、S13.1
   - 名单：surface frame_capture assert_hooks golden_writer matrix_runner fake_input fake_clock_bridge diff_hook report caps_override locale_fix seed_fix
-- ☐ **S13.7** 迁移：term/ 11 头 + protocol/ 7 头 + render/sgr.hpp 下沉 adapter/ansi　｜前置：S13.2
-  - 范围：留 term/ 的 caps / capability_query / size 三个不动
+- ☑ **S13.7** 迁移：term/ 11 头 + protocol/ 7 头 + render/sgr.hpp 下沉 adapter/ansi　｜前置：S13.2
+  - 名单：term_capability_probe term_clipboard term_color_fallback term_daemon_safe term_hyperlink term_mouse_mode term_raw_mode term_signal term_suspend term_terminal term_waker protocol_detect protocol_fallback protocol_halfblock_image protocol_iterm2_inline protocol_kitty_graphics protocol_protocol protocol_sixel render_sgr
+  - 范围：留 term/ 的 caps / capability_query / size 三个不动；旧 term/protocol/render 头是 L7/L9/L14 的实现真源，直接改成转发到 L16 会翻层，故以 adapter/ansi 端口壳承接其职责，旧头保持兼容不改。
 - ☑ **S13.8** termchart_web 75 头（transport 14 / protocol 20 / runtime 16 / export 12 / security 10 / wasm 3，实额以 cmake 为准）　｜前置：S13.4
   - 名单：transport stream framing reconnect heartbeat backpressure flush retry outbox inbox queue batch multiplex abort protocol message envelope serialize deserialize codec versioned schema handshake session_token correlation ack nack subscribe publish channel route dispatch error_frame wire_format runtime dom_bridge incremental hydration router history deeplink portal virtual_scroll canvas_renderer svg_renderer layout_measure scroll_observer animation_scheduler worker_bridge offscreen_canvas export html_snapshot svg_export png_export pdf_stub json_state clipboard_export clipboard_import share_link embed_code download_mgr asset_cache security csp sandbox_origin csrf trust_policy permission_prompt storage_quota secure_storage origin_check crypto module_loader memory_bridge shim
   - 范围：devtools 6 与 wasm 3 留 web 栈
 - ☑ **S13.9** IHost 两形态：自开窗 / 嵌入，差异只在 owns_loop　｜前置：S13.1｜依据：1.28.0 / 1.28.1
   - 范围：1.28.1
-- ☐ **S13.10** 嵌入模式五坑：宿主先销毁 / 重绘被动 / 键盘焦点 / IME 坐标 / DPI　｜前置：S13.9｜依据：1.28.2 / 1.28.3
+- ☑ **S13.10** 嵌入模式五坑：宿主先销毁 / 重绘被动 / 键盘焦点 / IME 坐标 / DPI　｜前置：S13.9｜依据：1.28.2 / 1.28.3
   - 范围：1.28.2
+  - 落地：`backend/host/embedded.hpp` 的 `EmbeddedHost` 用弱 token 处理宿主先销毁、被动脏标记 + 单次 pump 处理重绘、焦点门控路由、IME 原点/滚动偏移/DPI 换算；`unit/backend/test_embedded_host.cpp` 五坑各有独立用例。
 
-> ☐ **S13.99**　**阶段闸门 S13 · 端口层 144 + host 14**　｜前置：S13.1–S13.10
+> ☑ **S13.99**　**阶段闸门 S13 · 端口层 144 + host 14**　｜前置：S13.1–S13.10
+> 出口证据（2026-12-18）：端口层 34+38+42+18+12+19+75 头 + host 14 头全部登记；S13.7 迁移壳与 S13.10 嵌入五坑有契约/行为测试；`ctest --preset ninja` 96/96，check_generated 全项一致，分层/头自洽/文档覆盖/纪律/契约门禁全绿。
 
 ## S14 扩展与插件
 
@@ -411,7 +416,8 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 - ☑ **S14.7** 扩展异常边界：debug terminate / release 红色占位　｜前置：S14.4｜依据：1.23.4.3 / 1.23.5
 - ☑ **S14.8** 扩展 a11y 默认值与 Tier 留位　｜前置：S9.7、S14.6｜依据：1.23.4.6 / 1.23.6
 
-> ☐ **S14.99**　**阶段闸门 S14 · 扩展与插件**　｜前置：S14.1–S14.8
+> ☑ **S14.99**　**阶段闸门 S14 · 扩展与插件**　｜前置：S14.1–S14.8
+> 出口证据（2026-12-18）：plugin 23 头 + util/polymorph 7 头清单闭合，CustomNodeSpec 两档函数/SIOF 禁令/异常边界/a11y 默认均有实现与测试；`ctest --preset ninja` 96/96，`check_widget_contract.py` 356 头通过。
 
 ## S15 测试与门禁
 
