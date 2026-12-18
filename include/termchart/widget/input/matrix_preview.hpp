@@ -1,14 +1,14 @@
 // @concept C-03 C-07
 // matrix_preview.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S11_13_MATRIX_PREVIEW_HPP
-#define TERMCHART_GEN_S11_13_MATRIX_PREVIEW_HPP
+#ifndef TERMCHART_KIT_S11_13_MATRIX_PREVIEW_HPP
+#define TERMCHART_KIT_S11_13_MATRIX_PREVIEW_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MatrixPreviewComponent final {
@@ -45,6 +45,6 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
-#endif  // TERMCHART_GEN_S11_13_MATRIX_PREVIEW_HPP
+#endif  // TERMCHART_KIT_S11_13_MATRIX_PREVIEW_HPP

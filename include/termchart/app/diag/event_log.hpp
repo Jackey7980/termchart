@@ -1,14 +1,14 @@
 // @concept C-12
 // event_log.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S12_6_EVENT_LOG_HPP
-#define TERMCHART_GEN_S12_6_EVENT_LOG_HPP
+#ifndef TERMCHART_KIT_S12_6_EVENT_LOG_HPP
+#define TERMCHART_KIT_S12_6_EVENT_LOG_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EventLogComponent final {
@@ -44,6 +44,6 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_GEN_S12_6_EVENT_LOG_HPP
+#endif  // TERMCHART_KIT_S12_6_EVENT_LOG_HPP

@@ -375,20 +375,21 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 ## S13 端口层 144 + host 14
 
 - ☑ **S13.1** ★ backend/host（14）　｜前置：S10.1、S12.99
-  - 范围：host capability surface input_source clock clipboard a11y_sink file_dialog negotiate degrade target_matrix adapter_ansi adapter_tk adapter_headless
-- ☐ **S13.2** ★ adapter/ansi（34）　｜前置：S10.2、S13.1
-  - 范围：surface char_frame draw_text draw_fill draw_line box_drawing sgr cursor color_fallback color_quantize hyperlink mouse_mode raw_mode alter_screen resize_handler signal_bridge clipboard size_probe capability_probe sixel kitty iterm2 halfblock image_fallback braille_canvas refresh_policy damage_flush double_buffer input_parser keymap_ansi paste_bracket focus_report mouse_report title
-- ☐ **S13.3** adapter/tk（38）　｜前置：S1.8、S10.3、S13.1
-  - 范围：surface window native_surface tk_canvas tk_text tk_event_map tk_loop tk_font tk_measure tk_clipboard tk_menu tk_dialog tk_scrollbar tk_theme tk_dpi tk_ime tk_focus tk_dnd tk_notify tk_tray 等 38
-- ☐ **S13.4** adapter/web（42）　｜前置：S10.3、S10.11、S13.1｜依据：1.14.11 / 1.25.5.5
-  - 范围：surface dom_patch canvas_paint svg_paint measure font_metrics focus ime clipboard selection scroll pointer wheel touch drag drop keyboard a11y_inject aria_map portal router_sync history_sync deeplink hydration suspense virtual_scroll resize_observe intersection animation_frame idle visibility theme_vars css_vars text_wrap grapheme_map hit_test cursor_style print export_hooks error_overlay console_bridge perf_marks
-- ☐ **S13.5** adapter/png（18）　｜前置：S10.3、S13.1
-  - 范围：surface painter glyph_raster antialias blend dither colormap text_layout line_raster path_fill clip_mask png_encode dpi scale snapshot_hook font_resolve hinting gamma
-- ☐ **S13.6** adapter/headless（12）　｜前置：S2.2、S13.1
-  - 范围：surface frame_capture assert_hooks golden_writer matrix_runner fake_input fake_clock_bridge diff_hook report caps_override locale_fix seed_fix
+  - 名单：host capability surface input_source clock clipboard a11y_sink file_dialog negotiate degrade target_matrix adapter_ansi adapter_tk adapter_headless
+- ☑ **S13.2** ★ adapter/ansi（34）　｜前置：S10.2、S13.1
+  - 名单：surface char_frame draw_text draw_fill draw_line box_drawing sgr cursor color_fallback color_quantize hyperlink mouse_mode raw_mode alter_screen resize_handler signal_bridge clipboard size_probe capability_probe sixel kitty iterm2 halfblock image_fallback braille_canvas refresh_policy damage_flush double_buffer input_parser keymap_ansi paste_bracket focus_report mouse_report title
+- ☑ **S13.3** adapter/tk（38）　｜前置：S1.8、S10.3、S13.1
+  - 名单：surface window native_surface tk_canvas tk_text tk_event_map tk_loop tk_font tk_measure tk_clipboard tk_menu tk_dialog tk_scrollbar tk_theme tk_dpi tk_ime tk_focus tk_dnd tk_notify tk_tray tk_widget tk_layout tk_style tk_image tk_pixmap tk_draw tk_graphics tk_timer tk_idle tk_dispatch tk_shortcut tk_pointer tk_cursor tk_wheel tk_key tk_titlebar tk_icon tk_session
+- ☑ **S13.4** adapter/web（42）　｜前置：S10.3、S10.11、S13.1｜依据：1.14.11 / 1.25.5.5
+  - 名单：surface dom_patch canvas_paint svg_paint measure font_metrics focus ime clipboard selection scroll pointer wheel touch drag drop keyboard a11y_inject aria_map portal router_sync history_sync deeplink hydration suspense virtual_scroll resize_observe intersection animation_frame idle visibility theme_vars css_vars text_wrap grapheme_map hit_test cursor_style print export_hooks error_overlay console_bridge perf_marks
+- ☑ **S13.5** adapter/png（18）　｜前置：S10.3、S13.1
+  - 名单：surface painter glyph_raster antialias blend dither colormap text_layout line_raster path_fill clip_mask png_encode dpi scale snapshot_hook font_resolve hinting gamma
+- ☑ **S13.6** adapter/headless（12）　｜前置：S2.2、S13.1
+  - 名单：surface frame_capture assert_hooks golden_writer matrix_runner fake_input fake_clock_bridge diff_hook report caps_override locale_fix seed_fix
 - ☐ **S13.7** 迁移：term/ 11 头 + protocol/ 7 头 + render/sgr.hpp 下沉 adapter/ansi　｜前置：S13.2
   - 范围：留 term/ 的 caps / capability_query / size 三个不动
-- ☐ **S13.8** termchart_web 75 头（transport 14 / protocol 20 / runtime 20 / export 12 / security 10 / wasm 3，实额以 cmake 为准）　｜前置：S13.4
+- ☑ **S13.8** termchart_web 75 头（transport 14 / protocol 20 / runtime 16 / export 12 / security 10 / wasm 3，实额以 cmake 为准）　｜前置：S13.4
+  - 名单：transport stream framing reconnect heartbeat backpressure flush retry outbox inbox queue batch multiplex abort protocol message envelope serialize deserialize codec versioned schema handshake session_token correlation ack nack subscribe publish channel route dispatch error_frame wire_format runtime dom_bridge incremental hydration router history deeplink portal virtual_scroll canvas_renderer svg_renderer layout_measure scroll_observer animation_scheduler worker_bridge offscreen_canvas export html_snapshot svg_export png_export pdf_stub json_state clipboard_export clipboard_import share_link embed_code download_mgr asset_cache security csp sandbox_origin csrf trust_policy permission_prompt storage_quota secure_storage origin_check crypto module_loader memory_bridge shim
   - 范围：devtools 6 与 wasm 3 留 web 栈
 - ☑ **S13.9** IHost 两形态：自开窗 / 嵌入，差异只在 owns_loop　｜前置：S13.1｜依据：1.28.0 / 1.28.1
   - 范围：1.28.1
@@ -399,8 +400,10 @@ S0 全部 → S1.1–1.7 → S3.1–3.6 → S4.1/4.2/4.3/4.6/4.7 → S5.1/5.2/5.
 
 ## S14 扩展与插件
 
-- ☐ **S14.1** plugin/ 23 头（registry / discovery / loader / sandbox / conformance 等）　｜前置：S13.1、S13.99｜依据：3.4
+- ☑ **S14.1** plugin/ 23 头（registry / discovery / loader / sandbox / conformance 等）　｜前置：S13.1、S13.99｜依据：3.4
+  - 名单：plugin loader manifest dynamic shaper_plugin api_abi descriptor registry discovery loader_static loader_shared version dependency extension_point lifecycle sandbox permissions signature hot_reload conformance quarantine telemetry error
 - ☑ **S14.2** util/polymorph 7 头（vtable / type_id / small_any 等）　｜前置：S4.1｜依据：3.4
+  - 名单：vtable type_id small_any component_ref any_props interface dispatch_policy
 - ☑ **S14.3** CustomNodeSpec：单入口 + Tier{Leaf, Layout}　｜前置：S4.2、S6.6｜依据：1.23.1
 - ☑ **S14.4** intrinsic 与 fit 两道函数分离　｜前置：S14.3｜依据：1.23.2 / 1.23.4.1
 - ☑ **S14.5** Layout 档抽检验证（纯性 / 单调 / 不越界 / 宽等于 intrinsic）　｜前置：S14.4｜依据：1.23.3 / 1.23.4.2

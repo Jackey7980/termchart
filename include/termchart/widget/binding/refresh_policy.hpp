@@ -1,14 +1,14 @@
 // @concept C-02 C-07
 // refresh_policy.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S11_4_REFRESH_POLICY_HPP
-#define TERMCHART_GEN_S11_4_REFRESH_POLICY_HPP
+#ifndef TERMCHART_KIT_S11_4_REFRESH_POLICY_HPP
+#define TERMCHART_KIT_S11_4_REFRESH_POLICY_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_widget::gen_binding {
+namespace termchart::kit::widget::binding {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RefreshPolicyComponent final {
@@ -44,6 +44,6 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_binding
+}  // namespace termchart::kit::widget::binding
 
-#endif  // TERMCHART_GEN_S11_4_REFRESH_POLICY_HPP
+#endif  // TERMCHART_KIT_S11_4_REFRESH_POLICY_HPP

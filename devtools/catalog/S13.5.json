@@ -1,0 +1,24 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 18,
+ "names": [
+  "surface",
+  "painter",
+  "glyph_raster",
+  "antialias",
+  "blend",
+  "dither",
+  "colormap",
+  "text_layout",
+  "line_raster",
+  "path_fill",
+  "clip_mask",
+  "png_encode",
+  "dpi",
+  "scale",
+  "snapshot_hook",
+  "font_resolve",
+  "hinting",
+  "gamma"
+ ]
+}

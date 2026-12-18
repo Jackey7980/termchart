@@ -1,0 +1,13 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 7,
+ "names": [
+  "vtable",
+  "type_id",
+  "small_any",
+  "component_ref",
+  "any_props",
+  "interface",
+  "dispatch_policy"
+ ]
+}

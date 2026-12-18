@@ -16,7 +16,7 @@ import gen_catalogs  # noqa: E402
 class CatalogTest(unittest.TestCase):
     def test_catalog_is_closed(self) -> None:
         entries = gen_catalogs.collect()
-        self.assertGreaterEqual(len(entries), 25)
+        self.assertGreaterEqual(len(entries), 34)  # S11–S14 全部分组
         total = 0
         for section, data in entries.items():
             self.assertTrue(section.startswith("S"))
@@ -26,7 +26,7 @@ class CatalogTest(unittest.TestCase):
             self.assertTrue(all(name and name.isidentifier() for name in names),
                             f"{section} 含非法组件名")
             total += len(names)
-        self.assertGreaterEqual(total, 400)  # S11 309 + S12 160 的机读登记
+        self.assertGreaterEqual(total, 700)  # S11–S14 全量机读登记
 
     def test_generated_files_match_plan(self) -> None:
         self.assertEqual(gen_catalogs.main(["gen_catalogs.py", "--check"]), 0)

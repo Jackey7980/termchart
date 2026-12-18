@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 1269 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 1525 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -26007,6 +26007,116 @@ constexpr bool is_finite(T v) noexcept {
 
 }  // namespace termchart::util
 
+// ===== include/termchart/util/polymorph/any_props.hpp =====
+// @concept C-07
+// any_props.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::util::polymorph {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AnyPropsComponent final {
+public:
+    explicit constexpr AnyPropsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "any_props"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::util::polymorph
+
+// ===== include/termchart/util/polymorph/component_ref.hpp =====
+// @concept C-07
+// component_ref.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::util::polymorph {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ComponentRefComponent final {
+public:
+    explicit constexpr ComponentRefComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "component_ref"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::util::polymorph
+
+// ===== include/termchart/util/polymorph/dispatch_policy.hpp =====
+// @concept C-07
+// dispatch_policy.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::util::polymorph {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DispatchPolicyComponent final {
+public:
+    explicit constexpr DispatchPolicyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dispatch_policy"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::util::polymorph
+
+// ===== include/termchart/util/polymorph/interface.hpp =====
+// @concept C-07
+// interface.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::util::polymorph {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class InterfaceComponent final {
+public:
+    explicit constexpr InterfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "interface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::util::polymorph
+
+// ===== include/termchart/util/polymorph/small_any.hpp =====
+// @concept C-07
+// small_any.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::util::polymorph {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SmallAnyComponent final {
+public:
+    explicit constexpr SmallAnyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "small_any"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::util::polymorph
+
 // ===== include/termchart/util/polymorph/type_id.hpp =====
 // @concept C-07
 // type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
@@ -26041,6 +26151,28 @@ private:
 };
 
 }  // namespace termchart::util::polymorph
+
+// ===== include/termchart/util/polymorph/vtable.hpp =====
+// @concept C-07
+// vtable.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::util::polymorph {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class VtableComponent final {
+public:
+    explicit constexpr VtableComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "vtable"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::util::polymorph
 
 // ===== include/termchart/util/random.hpp =====
 // random.hpp —— 可复现伪随机（header-only）
@@ -29709,6 +29841,3174 @@ format_timestamp_short(double epoch, double span_seconds, double resolution_seco
 
 }  // namespace termchart::autoviz
 
+// ===== include/termchart/backend/adapter/ansi/alter_screen.hpp =====
+// @concept C-08 C-09
+// alter_screen.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AlterScreenComponent final {
+public:
+    explicit constexpr AlterScreenComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "alter_screen"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/box_drawing.hpp =====
+// @concept C-08 C-09
+// box_drawing.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class BoxDrawingComponent final {
+public:
+    explicit constexpr BoxDrawingComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "box_drawing"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/braille_canvas.hpp =====
+// @concept C-08 C-09
+// braille_canvas.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class BrailleCanvasComponent final {
+public:
+    explicit constexpr BrailleCanvasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "braille_canvas"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/capability_probe.hpp =====
+// @concept C-08 C-09
+// capability_probe.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CapabilityProbeComponent final {
+public:
+    explicit constexpr CapabilityProbeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "capability_probe"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/char_frame.hpp =====
+// @concept C-08 C-09
+// char_frame.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CharFrameComponent final {
+public:
+    explicit constexpr CharFrameComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "char_frame"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/clipboard.hpp =====
+// @concept C-08 C-09
+// clipboard.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ClipboardComponent final {
+public:
+    explicit constexpr ClipboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/color_fallback.hpp =====
+// @concept C-08 C-09
+// color_fallback.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ColorFallbackComponent final {
+public:
+    explicit constexpr ColorFallbackComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "color_fallback"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/color_quantize.hpp =====
+// @concept C-08 C-09
+// color_quantize.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ColorQuantizeComponent final {
+public:
+    explicit constexpr ColorQuantizeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "color_quantize"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/cursor.hpp =====
+// @concept C-08 C-09
+// cursor.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CursorComponent final {
+public:
+    explicit constexpr CursorComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "cursor"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/damage_flush.hpp =====
+// @concept C-08 C-09
+// damage_flush.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DamageFlushComponent final {
+public:
+    explicit constexpr DamageFlushComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "damage_flush"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/double_buffer.hpp =====
+// @concept C-08 C-09
+// double_buffer.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DoubleBufferComponent final {
+public:
+    explicit constexpr DoubleBufferComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "double_buffer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/draw_fill.hpp =====
+// @concept C-08 C-09
+// draw_fill.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DrawFillComponent final {
+public:
+    explicit constexpr DrawFillComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_fill"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/draw_line.hpp =====
+// @concept C-08 C-09
+// draw_line.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DrawLineComponent final {
+public:
+    explicit constexpr DrawLineComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_line"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/draw_text.hpp =====
+// @concept C-08 C-09
+// draw_text.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DrawTextComponent final {
+public:
+    explicit constexpr DrawTextComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_text"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/focus_report.hpp =====
+// @concept C-08 C-09
+// focus_report.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FocusReportComponent final {
+public:
+    explicit constexpr FocusReportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "focus_report"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/halfblock.hpp =====
+// @concept C-08 C-09
+// halfblock.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HalfblockComponent final {
+public:
+    explicit constexpr HalfblockComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "halfblock"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/hyperlink.hpp =====
+// @concept C-08 C-09
+// hyperlink.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HyperlinkComponent final {
+public:
+    explicit constexpr HyperlinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hyperlink"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/image_fallback.hpp =====
+// @concept C-08 C-09
+// image_fallback.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ImageFallbackComponent final {
+public:
+    explicit constexpr ImageFallbackComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "image_fallback"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/input_parser.hpp =====
+// @concept C-08 C-09
+// input_parser.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class InputParserComponent final {
+public:
+    explicit constexpr InputParserComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "input_parser"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/iterm2.hpp =====
+// @concept C-08 C-09
+// iterm2.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class Iterm2Component final {
+public:
+    explicit constexpr Iterm2Component(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "iterm2"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/keymap_ansi.hpp =====
+// @concept C-08 C-09
+// keymap_ansi.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class KeymapAnsiComponent final {
+public:
+    explicit constexpr KeymapAnsiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "keymap_ansi"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/kitty.hpp =====
+// @concept C-08 C-09
+// kitty.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class KittyComponent final {
+public:
+    explicit constexpr KittyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "kitty"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/mouse_mode.hpp =====
+// @concept C-08 C-09
+// mouse_mode.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class MouseModeComponent final {
+public:
+    explicit constexpr MouseModeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "mouse_mode"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/mouse_report.hpp =====
+// @concept C-08 C-09
+// mouse_report.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class MouseReportComponent final {
+public:
+    explicit constexpr MouseReportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "mouse_report"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/paste_bracket.hpp =====
+// @concept C-08 C-09
+// paste_bracket.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PasteBracketComponent final {
+public:
+    explicit constexpr PasteBracketComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "paste_bracket"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/raw_mode.hpp =====
+// @concept C-08 C-09
+// raw_mode.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RawModeComponent final {
+public:
+    explicit constexpr RawModeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "raw_mode"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/refresh_policy.hpp =====
+// @concept C-08 C-09
+// refresh_policy.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RefreshPolicyComponent final {
+public:
+    explicit constexpr RefreshPolicyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "refresh_policy"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/resize_handler.hpp =====
+// @concept C-08 C-09
+// resize_handler.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ResizeHandlerComponent final {
+public:
+    explicit constexpr ResizeHandlerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "resize_handler"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/sgr.hpp =====
+// @concept C-08 C-09
+// sgr.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SgrComponent final {
+public:
+    explicit constexpr SgrComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "sgr"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/signal_bridge.hpp =====
+// @concept C-08 C-09
+// signal_bridge.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SignalBridgeComponent final {
+public:
+    explicit constexpr SignalBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "signal_bridge"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/sixel.hpp =====
+// @concept C-08 C-09
+// sixel.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SixelComponent final {
+public:
+    explicit constexpr SixelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "sixel"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/size_probe.hpp =====
+// @concept C-08 C-09
+// size_probe.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SizeProbeComponent final {
+public:
+    explicit constexpr SizeProbeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "size_probe"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/surface.hpp =====
+// @concept C-08 C-09
+// surface.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SurfaceComponent final {
+public:
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/ansi/title.hpp =====
+// @concept C-08 C-09
+// title.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::ansi {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TitleComponent final {
+public:
+    explicit constexpr TitleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "title"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::ansi
+
+// ===== include/termchart/backend/adapter/headless/assert_hooks.hpp =====
+// @concept C-08
+// assert_hooks.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AssertHooksComponent final {
+public:
+    explicit constexpr AssertHooksComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "assert_hooks"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/caps_override.hpp =====
+// @concept C-08
+// caps_override.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CapsOverrideComponent final {
+public:
+    explicit constexpr CapsOverrideComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "caps_override"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/diff_hook.hpp =====
+// @concept C-08
+// diff_hook.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DiffHookComponent final {
+public:
+    explicit constexpr DiffHookComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "diff_hook"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/fake_clock_bridge.hpp =====
+// @concept C-08
+// fake_clock_bridge.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FakeClockBridgeComponent final {
+public:
+    explicit constexpr FakeClockBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "fake_clock_bridge"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/fake_input.hpp =====
+// @concept C-08
+// fake_input.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FakeInputComponent final {
+public:
+    explicit constexpr FakeInputComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "fake_input"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/frame_capture.hpp =====
+// @concept C-08
+// frame_capture.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FrameCaptureComponent final {
+public:
+    explicit constexpr FrameCaptureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "frame_capture"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/golden_writer.hpp =====
+// @concept C-08
+// golden_writer.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class GoldenWriterComponent final {
+public:
+    explicit constexpr GoldenWriterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "golden_writer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/locale_fix.hpp =====
+// @concept C-08
+// locale_fix.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class LocaleFixComponent final {
+public:
+    explicit constexpr LocaleFixComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "locale_fix"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/matrix_runner.hpp =====
+// @concept C-08
+// matrix_runner.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class MatrixRunnerComponent final {
+public:
+    explicit constexpr MatrixRunnerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "matrix_runner"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/report.hpp =====
+// @concept C-08
+// report.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ReportComponent final {
+public:
+    explicit constexpr ReportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "report"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/seed_fix.hpp =====
+// @concept C-08
+// seed_fix.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SeedFixComponent final {
+public:
+    explicit constexpr SeedFixComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "seed_fix"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/headless/surface.hpp =====
+// @concept C-08
+// surface.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::headless {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SurfaceComponent final {
+public:
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::headless
+
+// ===== include/termchart/backend/adapter/png/antialias.hpp =====
+// @concept C-08 C-11
+// antialias.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AntialiasComponent final {
+public:
+    explicit constexpr AntialiasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "antialias"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/blend.hpp =====
+// @concept C-08 C-11
+// blend.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class BlendComponent final {
+public:
+    explicit constexpr BlendComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "blend"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/clip_mask.hpp =====
+// @concept C-08 C-11
+// clip_mask.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ClipMaskComponent final {
+public:
+    explicit constexpr ClipMaskComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clip_mask"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/colormap.hpp =====
+// @concept C-08 C-11
+// colormap.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ColormapComponent final {
+public:
+    explicit constexpr ColormapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "colormap"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/dither.hpp =====
+// @concept C-08 C-11
+// dither.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DitherComponent final {
+public:
+    explicit constexpr DitherComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dither"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/dpi.hpp =====
+// @concept C-08 C-11
+// dpi.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DpiComponent final {
+public:
+    explicit constexpr DpiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dpi"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/font_resolve.hpp =====
+// @concept C-08 C-11
+// font_resolve.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FontResolveComponent final {
+public:
+    explicit constexpr FontResolveComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "font_resolve"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/gamma.hpp =====
+// @concept C-08 C-11
+// gamma.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class GammaComponent final {
+public:
+    explicit constexpr GammaComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "gamma"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/glyph_raster.hpp =====
+// @concept C-08 C-11
+// glyph_raster.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class GlyphRasterComponent final {
+public:
+    explicit constexpr GlyphRasterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "glyph_raster"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/hinting.hpp =====
+// @concept C-08 C-11
+// hinting.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HintingComponent final {
+public:
+    explicit constexpr HintingComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hinting"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/line_raster.hpp =====
+// @concept C-08 C-11
+// line_raster.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class LineRasterComponent final {
+public:
+    explicit constexpr LineRasterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "line_raster"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/painter.hpp =====
+// @concept C-08 C-11
+// painter.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PainterComponent final {
+public:
+    explicit constexpr PainterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "painter"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/path_fill.hpp =====
+// @concept C-08 C-11
+// path_fill.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PathFillComponent final {
+public:
+    explicit constexpr PathFillComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "path_fill"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/png_encode.hpp =====
+// @concept C-08 C-11
+// png_encode.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PngEncodeComponent final {
+public:
+    explicit constexpr PngEncodeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "png_encode"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/scale.hpp =====
+// @concept C-08 C-11
+// scale.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ScaleComponent final {
+public:
+    explicit constexpr ScaleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "scale"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/snapshot_hook.hpp =====
+// @concept C-08 C-11
+// snapshot_hook.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SnapshotHookComponent final {
+public:
+    explicit constexpr SnapshotHookComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "snapshot_hook"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/surface.hpp =====
+// @concept C-08 C-11
+// surface.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SurfaceComponent final {
+public:
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/png/text_layout.hpp =====
+// @concept C-08 C-11
+// text_layout.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::png {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TextLayoutComponent final {
+public:
+    explicit constexpr TextLayoutComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "text_layout"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::png
+
+// ===== include/termchart/backend/adapter/tk/native_surface.hpp =====
+// @concept C-08 C-09
+// native_surface.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class NativeSurfaceComponent final {
+public:
+    explicit constexpr NativeSurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "native_surface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/surface.hpp =====
+// @concept C-08 C-09
+// surface.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SurfaceComponent final {
+public:
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_canvas.hpp =====
+// @concept C-08 C-09
+// tk_canvas.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkCanvasComponent final {
+public:
+    explicit constexpr TkCanvasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_canvas"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_clipboard.hpp =====
+// @concept C-08 C-09
+// tk_clipboard.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkClipboardComponent final {
+public:
+    explicit constexpr TkClipboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_clipboard"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_cursor.hpp =====
+// @concept C-08 C-09
+// tk_cursor.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkCursorComponent final {
+public:
+    explicit constexpr TkCursorComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_cursor"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_dialog.hpp =====
+// @concept C-08 C-09
+// tk_dialog.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkDialogComponent final {
+public:
+    explicit constexpr TkDialogComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dialog"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_dispatch.hpp =====
+// @concept C-08 C-09
+// tk_dispatch.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkDispatchComponent final {
+public:
+    explicit constexpr TkDispatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dispatch"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_dnd.hpp =====
+// @concept C-08 C-09
+// tk_dnd.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkDndComponent final {
+public:
+    explicit constexpr TkDndComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dnd"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_dpi.hpp =====
+// @concept C-08 C-09
+// tk_dpi.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkDpiComponent final {
+public:
+    explicit constexpr TkDpiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dpi"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_draw.hpp =====
+// @concept C-08 C-09
+// tk_draw.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkDrawComponent final {
+public:
+    explicit constexpr TkDrawComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_draw"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_event_map.hpp =====
+// @concept C-08 C-09
+// tk_event_map.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkEventMapComponent final {
+public:
+    explicit constexpr TkEventMapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_event_map"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_focus.hpp =====
+// @concept C-08 C-09
+// tk_focus.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkFocusComponent final {
+public:
+    explicit constexpr TkFocusComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_focus"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_font.hpp =====
+// @concept C-08 C-09
+// tk_font.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkFontComponent final {
+public:
+    explicit constexpr TkFontComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_font"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_graphics.hpp =====
+// @concept C-08 C-09
+// tk_graphics.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkGraphicsComponent final {
+public:
+    explicit constexpr TkGraphicsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_graphics"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_icon.hpp =====
+// @concept C-08 C-09
+// tk_icon.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkIconComponent final {
+public:
+    explicit constexpr TkIconComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_icon"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_idle.hpp =====
+// @concept C-08 C-09
+// tk_idle.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkIdleComponent final {
+public:
+    explicit constexpr TkIdleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_idle"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_image.hpp =====
+// @concept C-08 C-09
+// tk_image.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkImageComponent final {
+public:
+    explicit constexpr TkImageComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_image"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_ime.hpp =====
+// @concept C-08 C-09
+// tk_ime.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkImeComponent final {
+public:
+    explicit constexpr TkImeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_ime"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_key.hpp =====
+// @concept C-08 C-09
+// tk_key.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkKeyComponent final {
+public:
+    explicit constexpr TkKeyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_key"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_layout.hpp =====
+// @concept C-08 C-09
+// tk_layout.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkLayoutComponent final {
+public:
+    explicit constexpr TkLayoutComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_layout"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_loop.hpp =====
+// @concept C-08 C-09
+// tk_loop.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkLoopComponent final {
+public:
+    explicit constexpr TkLoopComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_loop"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_measure.hpp =====
+// @concept C-08 C-09
+// tk_measure.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkMeasureComponent final {
+public:
+    explicit constexpr TkMeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_measure"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_menu.hpp =====
+// @concept C-08 C-09
+// tk_menu.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkMenuComponent final {
+public:
+    explicit constexpr TkMenuComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_menu"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_notify.hpp =====
+// @concept C-08 C-09
+// tk_notify.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkNotifyComponent final {
+public:
+    explicit constexpr TkNotifyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_notify"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_pixmap.hpp =====
+// @concept C-08 C-09
+// tk_pixmap.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkPixmapComponent final {
+public:
+    explicit constexpr TkPixmapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_pixmap"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_pointer.hpp =====
+// @concept C-08 C-09
+// tk_pointer.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkPointerComponent final {
+public:
+    explicit constexpr TkPointerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_pointer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_scrollbar.hpp =====
+// @concept C-08 C-09
+// tk_scrollbar.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkScrollbarComponent final {
+public:
+    explicit constexpr TkScrollbarComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_scrollbar"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_session.hpp =====
+// @concept C-08 C-09
+// tk_session.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkSessionComponent final {
+public:
+    explicit constexpr TkSessionComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_session"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_shortcut.hpp =====
+// @concept C-08 C-09
+// tk_shortcut.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkShortcutComponent final {
+public:
+    explicit constexpr TkShortcutComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_shortcut"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_style.hpp =====
+// @concept C-08 C-09
+// tk_style.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkStyleComponent final {
+public:
+    explicit constexpr TkStyleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_style"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_text.hpp =====
+// @concept C-08 C-09
+// tk_text.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkTextComponent final {
+public:
+    explicit constexpr TkTextComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_text"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_theme.hpp =====
+// @concept C-08 C-09
+// tk_theme.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkThemeComponent final {
+public:
+    explicit constexpr TkThemeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_theme"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_timer.hpp =====
+// @concept C-08 C-09
+// tk_timer.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkTimerComponent final {
+public:
+    explicit constexpr TkTimerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_timer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_titlebar.hpp =====
+// @concept C-08 C-09
+// tk_titlebar.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkTitlebarComponent final {
+public:
+    explicit constexpr TkTitlebarComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_titlebar"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_tray.hpp =====
+// @concept C-08 C-09
+// tk_tray.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkTrayComponent final {
+public:
+    explicit constexpr TkTrayComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_tray"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_wheel.hpp =====
+// @concept C-08 C-09
+// tk_wheel.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkWheelComponent final {
+public:
+    explicit constexpr TkWheelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_wheel"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/tk_widget.hpp =====
+// @concept C-08 C-09
+// tk_widget.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TkWidgetComponent final {
+public:
+    explicit constexpr TkWidgetComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_widget"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/tk/window.hpp =====
+// @concept C-08 C-09
+// window.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::tk {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class WindowComponent final {
+public:
+    explicit constexpr WindowComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "window"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::tk
+
+// ===== include/termchart/backend/adapter/web/a11y_inject.hpp =====
+// @concept C-08 C-09
+// a11y_inject.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class A11yInjectComponent final {
+public:
+    explicit constexpr A11yInjectComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "a11y_inject"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/animation_frame.hpp =====
+// @concept C-08 C-09
+// animation_frame.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AnimationFrameComponent final {
+public:
+    explicit constexpr AnimationFrameComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "animation_frame"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/aria_map.hpp =====
+// @concept C-08 C-09
+// aria_map.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AriaMapComponent final {
+public:
+    explicit constexpr AriaMapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "aria_map"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/canvas_paint.hpp =====
+// @concept C-08 C-09
+// canvas_paint.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CanvasPaintComponent final {
+public:
+    explicit constexpr CanvasPaintComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "canvas_paint"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/clipboard.hpp =====
+// @concept C-08 C-09
+// clipboard.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ClipboardComponent final {
+public:
+    explicit constexpr ClipboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/console_bridge.hpp =====
+// @concept C-08 C-09
+// console_bridge.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ConsoleBridgeComponent final {
+public:
+    explicit constexpr ConsoleBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "console_bridge"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/css_vars.hpp =====
+// @concept C-08 C-09
+// css_vars.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CssVarsComponent final {
+public:
+    explicit constexpr CssVarsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "css_vars"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/cursor_style.hpp =====
+// @concept C-08 C-09
+// cursor_style.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CursorStyleComponent final {
+public:
+    explicit constexpr CursorStyleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "cursor_style"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/deeplink.hpp =====
+// @concept C-08 C-09
+// deeplink.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DeeplinkComponent final {
+public:
+    explicit constexpr DeeplinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "deeplink"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/dom_patch.hpp =====
+// @concept C-08 C-09
+// dom_patch.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DomPatchComponent final {
+public:
+    explicit constexpr DomPatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dom_patch"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/drag.hpp =====
+// @concept C-08 C-09
+// drag.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DragComponent final {
+public:
+    explicit constexpr DragComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "drag"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/drop.hpp =====
+// @concept C-08 C-09
+// drop.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DropComponent final {
+public:
+    explicit constexpr DropComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "drop"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/error_overlay.hpp =====
+// @concept C-08 C-09
+// error_overlay.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ErrorOverlayComponent final {
+public:
+    explicit constexpr ErrorOverlayComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "error_overlay"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/export_hooks.hpp =====
+// @concept C-08 C-09
+// export_hooks.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ExportHooksComponent final {
+public:
+    explicit constexpr ExportHooksComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "export_hooks"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/focus.hpp =====
+// @concept C-08 C-09
+// focus.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FocusComponent final {
+public:
+    explicit constexpr FocusComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "focus"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/font_metrics.hpp =====
+// @concept C-08 C-09
+// font_metrics.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FontMetricsComponent final {
+public:
+    explicit constexpr FontMetricsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "font_metrics"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/grapheme_map.hpp =====
+// @concept C-08 C-09
+// grapheme_map.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class GraphemeMapComponent final {
+public:
+    explicit constexpr GraphemeMapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "grapheme_map"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/history_sync.hpp =====
+// @concept C-08 C-09
+// history_sync.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HistorySyncComponent final {
+public:
+    explicit constexpr HistorySyncComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "history_sync"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/hit_test.hpp =====
+// @concept C-08 C-09
+// hit_test.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HitTestComponent final {
+public:
+    explicit constexpr HitTestComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hit_test"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/hydration.hpp =====
+// @concept C-08 C-09
+// hydration.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HydrationComponent final {
+public:
+    explicit constexpr HydrationComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hydration"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/idle.hpp =====
+// @concept C-08 C-09
+// idle.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class IdleComponent final {
+public:
+    explicit constexpr IdleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "idle"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/ime.hpp =====
+// @concept C-08 C-09
+// ime.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ImeComponent final {
+public:
+    explicit constexpr ImeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "ime"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/intersection.hpp =====
+// @concept C-08 C-09
+// intersection.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class IntersectionComponent final {
+public:
+    explicit constexpr IntersectionComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "intersection"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/keyboard.hpp =====
+// @concept C-08 C-09
+// keyboard.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class KeyboardComponent final {
+public:
+    explicit constexpr KeyboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "keyboard"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/measure.hpp =====
+// @concept C-08 C-09
+// measure.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class MeasureComponent final {
+public:
+    explicit constexpr MeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "measure"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/perf_marks.hpp =====
+// @concept C-08 C-09
+// perf_marks.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PerfMarksComponent final {
+public:
+    explicit constexpr PerfMarksComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "perf_marks"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/pointer.hpp =====
+// @concept C-08 C-09
+// pointer.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PointerComponent final {
+public:
+    explicit constexpr PointerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "pointer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/portal.hpp =====
+// @concept C-08 C-09
+// portal.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PortalComponent final {
+public:
+    explicit constexpr PortalComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "portal"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/print.hpp =====
+// @concept C-08 C-09
+// print.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PrintComponent final {
+public:
+    explicit constexpr PrintComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "print"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/resize_observe.hpp =====
+// @concept C-08 C-09
+// resize_observe.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ResizeObserveComponent final {
+public:
+    explicit constexpr ResizeObserveComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "resize_observe"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/router_sync.hpp =====
+// @concept C-08 C-09
+// router_sync.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RouterSyncComponent final {
+public:
+    explicit constexpr RouterSyncComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "router_sync"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/scroll.hpp =====
+// @concept C-08 C-09
+// scroll.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ScrollComponent final {
+public:
+    explicit constexpr ScrollComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "scroll"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/selection.hpp =====
+// @concept C-08 C-09
+// selection.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SelectionComponent final {
+public:
+    explicit constexpr SelectionComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "selection"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/surface.hpp =====
+// @concept C-08 C-09
+// surface.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SurfaceComponent final {
+public:
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/suspense.hpp =====
+// @concept C-08 C-09
+// suspense.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SuspenseComponent final {
+public:
+    explicit constexpr SuspenseComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "suspense"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/svg_paint.hpp =====
+// @concept C-08 C-09
+// svg_paint.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SvgPaintComponent final {
+public:
+    explicit constexpr SvgPaintComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "svg_paint"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/text_wrap.hpp =====
+// @concept C-08 C-09
+// text_wrap.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TextWrapComponent final {
+public:
+    explicit constexpr TextWrapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "text_wrap"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/theme_vars.hpp =====
+// @concept C-08 C-09
+// theme_vars.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ThemeVarsComponent final {
+public:
+    explicit constexpr ThemeVarsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "theme_vars"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/touch.hpp =====
+// @concept C-08 C-09
+// touch.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TouchComponent final {
+public:
+    explicit constexpr TouchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "touch"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/virtual_scroll.hpp =====
+// @concept C-08 C-09
+// virtual_scroll.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class VirtualScrollComponent final {
+public:
+    explicit constexpr VirtualScrollComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "virtual_scroll"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/visibility.hpp =====
+// @concept C-08 C-09
+// visibility.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class VisibilityComponent final {
+public:
+    explicit constexpr VisibilityComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "visibility"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
+// ===== include/termchart/backend/adapter/web/wheel.hpp =====
+// @concept C-08 C-09
+// wheel.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::adapter::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class WheelComponent final {
+public:
+    explicit constexpr WheelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "wheel"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::adapter::web
+
 // ===== include/termchart/backend/backend.hpp =====
 // backend.hpp —— 所有后端的抽象基类（begin/end 生命周期）
 //
@@ -29736,6 +33036,204 @@ public:
 };
 
 }  // namespace termchart::backend
+
+// ===== include/termchart/backend/host/a11y_sink.hpp =====
+// @concept C-08
+// a11y_sink.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class A11ySinkComponent final {
+public:
+    explicit constexpr A11ySinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "a11y_sink"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/adapter_ansi.hpp =====
+// @concept C-08
+// adapter_ansi.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AdapterAnsiComponent final {
+public:
+    explicit constexpr AdapterAnsiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "adapter_ansi"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/adapter_headless.hpp =====
+// @concept C-08
+// adapter_headless.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AdapterHeadlessComponent final {
+public:
+    explicit constexpr AdapterHeadlessComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "adapter_headless"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/adapter_tk.hpp =====
+// @concept C-08
+// adapter_tk.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AdapterTkComponent final {
+public:
+    explicit constexpr AdapterTkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "adapter_tk"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/capability.hpp =====
+// @concept C-08
+// capability.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CapabilityComponent final {
+public:
+    explicit constexpr CapabilityComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "capability"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/clipboard.hpp =====
+// @concept C-08
+// clipboard.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ClipboardComponent final {
+public:
+    explicit constexpr ClipboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/clock.hpp =====
+// @concept C-08
+// clock.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ClockComponent final {
+public:
+    explicit constexpr ClockComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clock"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/degrade.hpp =====
+// @concept C-08
+// degrade.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DegradeComponent final {
+public:
+    explicit constexpr DegradeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "degrade"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/file_dialog.hpp =====
+// @concept C-08
+// file_dialog.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FileDialogComponent final {
+public:
+    explicit constexpr FileDialogComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "file_dialog"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
 
 // ===== include/termchart/backend/host/host.hpp =====
 // @concept C-08
@@ -29804,6 +33302,94 @@ private:
 }
 
 }  // namespace termchart::backend
+
+// ===== include/termchart/backend/host/input_source.hpp =====
+// @concept C-08
+// input_source.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class InputSourceComponent final {
+public:
+    explicit constexpr InputSourceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "input_source"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/negotiate.hpp =====
+// @concept C-08
+// negotiate.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class NegotiateComponent final {
+public:
+    explicit constexpr NegotiateComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "negotiate"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/surface.hpp =====
+// @concept C-08
+// surface.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SurfaceComponent final {
+public:
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
+
+// ===== include/termchart/backend/host/target_matrix.hpp =====
+// @concept C-08
+// target_matrix.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::host {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TargetMatrixComponent final {
+public:
+    explicit constexpr TargetMatrixComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "target_matrix"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::host
 
 // ===== include/termchart/backend/snapshot/backend.hpp =====
 // backend/snapshot/backend.hpp —— 快照物种子接口（CellBuffer → bytes）
@@ -30083,6 +33669,1656 @@ inline std::string num(double value) {
 }
 
 }  // namespace termchart::backend::vector
+
+// ===== include/termchart/backend/web/abort.hpp =====
+// @concept C-08
+// abort.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AbortComponent final {
+public:
+    explicit constexpr AbortComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "abort"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/ack.hpp =====
+// @concept C-08
+// ack.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AckComponent final {
+public:
+    explicit constexpr AckComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "ack"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/animation_scheduler.hpp =====
+// @concept C-08
+// animation_scheduler.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AnimationSchedulerComponent final {
+public:
+    explicit constexpr AnimationSchedulerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "animation_scheduler"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/asset_cache.hpp =====
+// @concept C-08
+// asset_cache.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class AssetCacheComponent final {
+public:
+    explicit constexpr AssetCacheComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "asset_cache"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/backpressure.hpp =====
+// @concept C-08
+// backpressure.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class BackpressureComponent final {
+public:
+    explicit constexpr BackpressureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "backpressure"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/batch.hpp =====
+// @concept C-08
+// batch.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class BatchComponent final {
+public:
+    explicit constexpr BatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "batch"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/canvas_renderer.hpp =====
+// @concept C-08
+// canvas_renderer.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CanvasRendererComponent final {
+public:
+    explicit constexpr CanvasRendererComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "canvas_renderer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/channel.hpp =====
+// @concept C-08
+// channel.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ChannelComponent final {
+public:
+    explicit constexpr ChannelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "channel"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/clipboard_export.hpp =====
+// @concept C-08
+// clipboard_export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ClipboardExportComponent final {
+public:
+    explicit constexpr ClipboardExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard_export"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/clipboard_import.hpp =====
+// @concept C-08
+// clipboard_import.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ClipboardImportComponent final {
+public:
+    explicit constexpr ClipboardImportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard_import"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/codec.hpp =====
+// @concept C-08
+// codec.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CodecComponent final {
+public:
+    explicit constexpr CodecComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "codec"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/correlation.hpp =====
+// @concept C-08
+// correlation.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CorrelationComponent final {
+public:
+    explicit constexpr CorrelationComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "correlation"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/crypto.hpp =====
+// @concept C-08
+// crypto.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CryptoComponent final {
+public:
+    explicit constexpr CryptoComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "crypto"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/csp.hpp =====
+// @concept C-08
+// csp.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CspComponent final {
+public:
+    explicit constexpr CspComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "csp"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/csrf.hpp =====
+// @concept C-08
+// csrf.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class CsrfComponent final {
+public:
+    explicit constexpr CsrfComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "csrf"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/deeplink.hpp =====
+// @concept C-08
+// deeplink.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DeeplinkComponent final {
+public:
+    explicit constexpr DeeplinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "deeplink"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/deserialize.hpp =====
+// @concept C-08
+// deserialize.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DeserializeComponent final {
+public:
+    explicit constexpr DeserializeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "deserialize"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/dispatch.hpp =====
+// @concept C-08
+// dispatch.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DispatchComponent final {
+public:
+    explicit constexpr DispatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dispatch"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/dom_bridge.hpp =====
+// @concept C-08
+// dom_bridge.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DomBridgeComponent final {
+public:
+    explicit constexpr DomBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dom_bridge"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/download_mgr.hpp =====
+// @concept C-08
+// download_mgr.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DownloadMgrComponent final {
+public:
+    explicit constexpr DownloadMgrComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "download_mgr"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/embed_code.hpp =====
+// @concept C-08
+// embed_code.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class EmbedCodeComponent final {
+public:
+    explicit constexpr EmbedCodeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "embed_code"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/envelope.hpp =====
+// @concept C-08
+// envelope.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class EnvelopeComponent final {
+public:
+    explicit constexpr EnvelopeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "envelope"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/error_frame.hpp =====
+// @concept C-08
+// error_frame.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ErrorFrameComponent final {
+public:
+    explicit constexpr ErrorFrameComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "error_frame"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/export.hpp =====
+// @concept C-08
+// export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ExportComponent final {
+public:
+    explicit constexpr ExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "export"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/flush.hpp =====
+// @concept C-08
+// flush.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FlushComponent final {
+public:
+    explicit constexpr FlushComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "flush"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/framing.hpp =====
+// @concept C-08
+// framing.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class FramingComponent final {
+public:
+    explicit constexpr FramingComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "framing"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/handshake.hpp =====
+// @concept C-08
+// handshake.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HandshakeComponent final {
+public:
+    explicit constexpr HandshakeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "handshake"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/heartbeat.hpp =====
+// @concept C-08
+// heartbeat.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HeartbeatComponent final {
+public:
+    explicit constexpr HeartbeatComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "heartbeat"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/history.hpp =====
+// @concept C-08
+// history.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HistoryComponent final {
+public:
+    explicit constexpr HistoryComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "history"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/html_snapshot.hpp =====
+// @concept C-08
+// html_snapshot.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HtmlSnapshotComponent final {
+public:
+    explicit constexpr HtmlSnapshotComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "html_snapshot"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/hydration.hpp =====
+// @concept C-08
+// hydration.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HydrationComponent final {
+public:
+    explicit constexpr HydrationComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hydration"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/inbox.hpp =====
+// @concept C-08
+// inbox.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class InboxComponent final {
+public:
+    explicit constexpr InboxComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "inbox"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/incremental.hpp =====
+// @concept C-08
+// incremental.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class IncrementalComponent final {
+public:
+    explicit constexpr IncrementalComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "incremental"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/json_state.hpp =====
+// @concept C-08
+// json_state.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class JsonStateComponent final {
+public:
+    explicit constexpr JsonStateComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "json_state"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/layout_measure.hpp =====
+// @concept C-08
+// layout_measure.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class LayoutMeasureComponent final {
+public:
+    explicit constexpr LayoutMeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "layout_measure"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/memory_bridge.hpp =====
+// @concept C-08
+// memory_bridge.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class MemoryBridgeComponent final {
+public:
+    explicit constexpr MemoryBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "memory_bridge"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/message.hpp =====
+// @concept C-08
+// message.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class MessageComponent final {
+public:
+    explicit constexpr MessageComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "message"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/module_loader.hpp =====
+// @concept C-08
+// module_loader.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ModuleLoaderComponent final {
+public:
+    explicit constexpr ModuleLoaderComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "module_loader"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/multiplex.hpp =====
+// @concept C-08
+// multiplex.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class MultiplexComponent final {
+public:
+    explicit constexpr MultiplexComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "multiplex"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/nack.hpp =====
+// @concept C-08
+// nack.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class NackComponent final {
+public:
+    explicit constexpr NackComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "nack"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/offscreen_canvas.hpp =====
+// @concept C-08
+// offscreen_canvas.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class OffscreenCanvasComponent final {
+public:
+    explicit constexpr OffscreenCanvasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "offscreen_canvas"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/origin_check.hpp =====
+// @concept C-08
+// origin_check.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class OriginCheckComponent final {
+public:
+    explicit constexpr OriginCheckComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "origin_check"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/outbox.hpp =====
+// @concept C-08
+// outbox.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class OutboxComponent final {
+public:
+    explicit constexpr OutboxComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "outbox"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/pdf_stub.hpp =====
+// @concept C-08
+// pdf_stub.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PdfStubComponent final {
+public:
+    explicit constexpr PdfStubComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "pdf_stub"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/permission_prompt.hpp =====
+// @concept C-08
+// permission_prompt.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PermissionPromptComponent final {
+public:
+    explicit constexpr PermissionPromptComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "permission_prompt"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/png_export.hpp =====
+// @concept C-08
+// png_export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PngExportComponent final {
+public:
+    explicit constexpr PngExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "png_export"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/portal.hpp =====
+// @concept C-08
+// portal.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PortalComponent final {
+public:
+    explicit constexpr PortalComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "portal"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/protocol.hpp =====
+// @concept C-08
+// protocol.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ProtocolComponent final {
+public:
+    explicit constexpr ProtocolComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "protocol"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/publish.hpp =====
+// @concept C-08
+// publish.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PublishComponent final {
+public:
+    explicit constexpr PublishComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "publish"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/queue.hpp =====
+// @concept C-08
+// queue.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class QueueComponent final {
+public:
+    explicit constexpr QueueComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "queue"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/reconnect.hpp =====
+// @concept C-08
+// reconnect.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ReconnectComponent final {
+public:
+    explicit constexpr ReconnectComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "reconnect"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/retry.hpp =====
+// @concept C-08
+// retry.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RetryComponent final {
+public:
+    explicit constexpr RetryComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "retry"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/route.hpp =====
+// @concept C-08
+// route.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RouteComponent final {
+public:
+    explicit constexpr RouteComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "route"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/router.hpp =====
+// @concept C-08
+// router.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RouterComponent final {
+public:
+    explicit constexpr RouterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "router"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/runtime.hpp =====
+// @concept C-08
+// runtime.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RuntimeComponent final {
+public:
+    explicit constexpr RuntimeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "runtime"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/sandbox_origin.hpp =====
+// @concept C-08
+// sandbox_origin.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SandboxOriginComponent final {
+public:
+    explicit constexpr SandboxOriginComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "sandbox_origin"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/schema.hpp =====
+// @concept C-08
+// schema.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SchemaComponent final {
+public:
+    explicit constexpr SchemaComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "schema"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/scroll_observer.hpp =====
+// @concept C-08
+// scroll_observer.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ScrollObserverComponent final {
+public:
+    explicit constexpr ScrollObserverComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "scroll_observer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/secure_storage.hpp =====
+// @concept C-08
+// secure_storage.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SecureStorageComponent final {
+public:
+    explicit constexpr SecureStorageComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "secure_storage"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/security.hpp =====
+// @concept C-08
+// security.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SecurityComponent final {
+public:
+    explicit constexpr SecurityComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "security"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/serialize.hpp =====
+// @concept C-08
+// serialize.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SerializeComponent final {
+public:
+    explicit constexpr SerializeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "serialize"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/session_token.hpp =====
+// @concept C-08
+// session_token.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SessionTokenComponent final {
+public:
+    explicit constexpr SessionTokenComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_token"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/share_link.hpp =====
+// @concept C-08
+// share_link.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ShareLinkComponent final {
+public:
+    explicit constexpr ShareLinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "share_link"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/shim.hpp =====
+// @concept C-08
+// shim.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ShimComponent final {
+public:
+    explicit constexpr ShimComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "shim"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/storage_quota.hpp =====
+// @concept C-08
+// storage_quota.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class StorageQuotaComponent final {
+public:
+    explicit constexpr StorageQuotaComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "storage_quota"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/stream.hpp =====
+// @concept C-08
+// stream.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class StreamComponent final {
+public:
+    explicit constexpr StreamComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "stream"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/subscribe.hpp =====
+// @concept C-08
+// subscribe.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SubscribeComponent final {
+public:
+    explicit constexpr SubscribeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "subscribe"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/svg_export.hpp =====
+// @concept C-08
+// svg_export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SvgExportComponent final {
+public:
+    explicit constexpr SvgExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "svg_export"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/svg_renderer.hpp =====
+// @concept C-08
+// svg_renderer.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SvgRendererComponent final {
+public:
+    explicit constexpr SvgRendererComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "svg_renderer"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/transport.hpp =====
+// @concept C-08
+// transport.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TransportComponent final {
+public:
+    explicit constexpr TransportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "transport"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/trust_policy.hpp =====
+// @concept C-08
+// trust_policy.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TrustPolicyComponent final {
+public:
+    explicit constexpr TrustPolicyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "trust_policy"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/versioned.hpp =====
+// @concept C-08
+// versioned.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class VersionedComponent final {
+public:
+    explicit constexpr VersionedComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "versioned"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/virtual_scroll.hpp =====
+// @concept C-08
+// virtual_scroll.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class VirtualScrollComponent final {
+public:
+    explicit constexpr VirtualScrollComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "virtual_scroll"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/wire_format.hpp =====
+// @concept C-08
+// wire_format.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class WireFormatComponent final {
+public:
+    explicit constexpr WireFormatComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "wire_format"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
+
+// ===== include/termchart/backend/web/worker_bridge.hpp =====
+// @concept C-08
+// worker_bridge.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::backend::web {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class WorkerBridgeComponent final {
+public:
+    explicit constexpr WorkerBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "worker_bridge"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::backend::web
 
 // ===== include/termchart/canvas/canvas.hpp =====
 // canvas.hpp —— 浮点坐标画布 → CellBuffer
@@ -44032,6 +49268,248 @@ TERMCHART_API void register_backend() noexcept;
 
 }  // namespace termchart::network::tls::schannel
 
+// ===== include/termchart/plugin/api_abi.hpp =====
+// @concept C-07
+// api_abi.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ApiAbiComponent final {
+public:
+    explicit constexpr ApiAbiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "api_abi"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/conformance.hpp =====
+// @concept C-07
+// conformance.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ConformanceComponent final {
+public:
+    explicit constexpr ConformanceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "conformance"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/dependency.hpp =====
+// @concept C-07
+// dependency.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DependencyComponent final {
+public:
+    explicit constexpr DependencyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dependency"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/descriptor.hpp =====
+// @concept C-07
+// descriptor.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DescriptorComponent final {
+public:
+    explicit constexpr DescriptorComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "descriptor"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/discovery.hpp =====
+// @concept C-07
+// discovery.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class DiscoveryComponent final {
+public:
+    explicit constexpr DiscoveryComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "discovery"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/error.hpp =====
+// @concept C-07
+// error.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ErrorComponent final {
+public:
+    explicit constexpr ErrorComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "error"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/extension_point.hpp =====
+// @concept C-07
+// extension_point.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class ExtensionPointComponent final {
+public:
+    explicit constexpr ExtensionPointComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "extension_point"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/hot_reload.hpp =====
+// @concept C-07
+// hot_reload.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class HotReloadComponent final {
+public:
+    explicit constexpr HotReloadComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hot_reload"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/lifecycle.hpp =====
+// @concept C-07
+// lifecycle.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class LifecycleComponent final {
+public:
+    explicit constexpr LifecycleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "lifecycle"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/loader_shared.hpp =====
+// @concept C-07
+// loader_shared.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class LoaderSharedComponent final {
+public:
+    explicit constexpr LoaderSharedComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "loader_shared"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/loader_static.hpp =====
+// @concept C-07
+// loader_static.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class LoaderStaticComponent final {
+public:
+    explicit constexpr LoaderStaticComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "loader_static"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
 // ===== include/termchart/plugin/manifest.hpp =====
 // manifest.hpp —— 插件元数据
 //
@@ -44111,6 +49589,28 @@ private:
 [[nodiscard]] TERMCHART_API Result<Manifest> read_manifest(const DynamicLibrary& library) noexcept;
 
 }  // namespace termchart::plugin
+
+// ===== include/termchart/plugin/permissions.hpp =====
+// @concept C-07
+// permissions.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class PermissionsComponent final {
+public:
+    explicit constexpr PermissionsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "permissions"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
 
 // ===== include/termchart/plugin/plugin.hpp =====
 // plugin.hpp —— 插件基类与插件注册表（L19）
@@ -44244,6 +49744,138 @@ private:
 };
 
 }  // namespace termchart::app
+
+// ===== include/termchart/plugin/quarantine.hpp =====
+// @concept C-07
+// quarantine.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class QuarantineComponent final {
+public:
+    explicit constexpr QuarantineComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "quarantine"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/registry.hpp =====
+// @concept C-07
+// registry.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class RegistryComponent final {
+public:
+    explicit constexpr RegistryComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "registry"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/sandbox.hpp =====
+// @concept C-07
+// sandbox.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SandboxComponent final {
+public:
+    explicit constexpr SandboxComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "sandbox"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/signature.hpp =====
+// @concept C-07
+// signature.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class SignatureComponent final {
+public:
+    explicit constexpr SignatureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "signature"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/telemetry.hpp =====
+// @concept C-07
+// telemetry.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class TelemetryComponent final {
+public:
+    explicit constexpr TelemetryComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "telemetry"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
+
+// ===== include/termchart/plugin/version.hpp =====
+// @concept C-07
+// version.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+
+
+namespace termchart::kit::plugin {
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class VersionComponent final {
+public:
+    explicit constexpr VersionComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "version"; }  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
+    void reset_transient() noexcept {}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+};
+
+}  // namespace termchart::kit::plugin
 
 // ===== include/termchart/protocol/protocol.hpp =====
 // protocol.hpp —— 终端图形协议抽象基类
@@ -59335,7 +64967,7 @@ template <std::size_t N>
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ActionComponent final {
@@ -59371,7 +65003,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/alias.hpp =====
 // @concept C-07
@@ -59379,7 +65011,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AliasComponent final {
@@ -59415,7 +65047,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/args_schema.hpp =====
 // @concept C-07
@@ -59423,7 +65055,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ArgsSchemaComponent final {
@@ -59459,7 +65091,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/chord_timeout.hpp =====
 // @concept C-07
@@ -59467,7 +65099,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChordTimeoutComponent final {
@@ -59503,7 +65135,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/command.hpp =====
 // @concept C-07
@@ -59511,7 +65143,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CommandComponent final {
@@ -59547,7 +65179,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/completion.hpp =====
 // @concept C-07
@@ -59555,7 +65187,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CompletionComponent final {
@@ -59591,7 +65223,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/guard.hpp =====
 // @concept C-07
@@ -59599,7 +65231,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class GuardComponent final {
@@ -59635,7 +65267,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/history.hpp =====
 // @concept C-07
@@ -59643,7 +65275,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HistoryComponent final {
@@ -59679,7 +65311,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/key_chord.hpp =====
 // @concept C-07
@@ -59687,7 +65319,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KeyChordComponent final {
@@ -59723,7 +65355,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/keymap.hpp =====
 // @concept C-07
@@ -59731,7 +65363,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KeymapComponent final {
@@ -59767,7 +65399,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/keymap_presets.hpp =====
 // @concept C-07
@@ -59775,7 +65407,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KeymapPresetsComponent final {
@@ -59811,7 +65443,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/macro.hpp =====
 // @concept C-07
@@ -59819,7 +65451,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MacroComponent final {
@@ -59855,7 +65487,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/palette.hpp =====
 // @concept C-07
@@ -59863,7 +65495,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PaletteComponent final {
@@ -59899,7 +65531,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/repeat_last.hpp =====
 // @concept C-07
@@ -59907,7 +65539,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RepeatLastComponent final {
@@ -59943,7 +65575,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/scope.hpp =====
 // @concept C-07
@@ -59951,7 +65583,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ScopeComponent final {
@@ -59987,7 +65619,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/script_runner.hpp =====
 // @concept C-07
@@ -59995,7 +65627,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ScriptRunnerComponent final {
@@ -60031,7 +65663,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/serialization.hpp =====
 // @concept C-07
@@ -60039,7 +65671,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SerializationComponent final {
@@ -60075,7 +65707,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/undo_stack.hpp =====
 // @concept C-07
@@ -60083,7 +65715,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class UndoStackComponent final {
@@ -60119,7 +65751,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/command/which_key.hpp =====
 // @concept C-07
@@ -60127,7 +65759,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WhichKeyComponent final {
@@ -60163,7 +65795,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
 // ===== include/termchart/app/config/cli_parser.hpp =====
 // @concept C-02
@@ -60171,7 +65803,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CliParserComponent final {
@@ -60207,7 +65839,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_diff.hpp =====
 // @concept C-02
@@ -60215,7 +65847,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigDiffComponent final {
@@ -60251,7 +65883,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_loader.hpp =====
 // @concept C-02
@@ -60259,7 +65891,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigLoaderComponent final {
@@ -60295,7 +65927,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_merge.hpp =====
 // @concept C-02
@@ -60303,7 +65935,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigMergeComponent final {
@@ -60339,7 +65971,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_migration.hpp =====
 // @concept C-02
@@ -60347,7 +65979,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigMigrationComponent final {
@@ -60383,7 +66015,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_schema.hpp =====
 // @concept C-02
@@ -60391,7 +66023,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigSchemaComponent final {
@@ -60427,7 +66059,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_scope.hpp =====
 // @concept C-02
@@ -60435,7 +66067,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigScopeComponent final {
@@ -60471,7 +66103,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_validate.hpp =====
 // @concept C-02
@@ -60479,7 +66111,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigValidateComponent final {
@@ -60515,7 +66147,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/config_watch.hpp =====
 // @concept C-02
@@ -60523,7 +66155,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfigWatchComponent final {
@@ -60559,7 +66191,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/env_overlay.hpp =====
 // @concept C-02
@@ -60567,7 +66199,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EnvOverlayComponent final {
@@ -60603,7 +66235,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/feature_flag.hpp =====
 // @concept C-02
@@ -60611,7 +66243,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FeatureFlagComponent final {
@@ -60647,7 +66279,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/profile.hpp =====
 // @concept C-02
@@ -60655,7 +66287,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ProfileComponent final {
@@ -60691,7 +66323,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/secrets.hpp =====
 // @concept C-02
@@ -60699,7 +66331,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SecretsComponent final {
@@ -60735,7 +66367,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/config/usage_gen.hpp =====
 // @concept C-02
@@ -60743,7 +66375,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_config {
+namespace termchart::kit::app::config {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class UsageGenComponent final {
@@ -60779,7 +66411,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_config
+}  // namespace termchart::kit::app::config
 
 // ===== include/termchart/app/diag/assertion.hpp =====
 // @concept C-12
@@ -60787,7 +66419,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AssertionComponent final {
@@ -60823,7 +66455,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/benchmark_harness.hpp =====
 // @concept C-12
@@ -60831,7 +66463,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BenchmarkHarnessComponent final {
@@ -60867,7 +66499,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/bug_report.hpp =====
 // @concept C-12
@@ -60875,7 +66507,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BugReportComponent final {
@@ -60911,7 +66543,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/dump_writer.hpp =====
 // @concept C-12
@@ -60919,7 +66551,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DumpWriterComponent final {
@@ -60955,7 +66587,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/event_log.hpp =====
 // @concept C-12
@@ -60963,7 +66595,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EventLogComponent final {
@@ -60999,7 +66631,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/frame_timeline.hpp =====
 // @concept C-12
@@ -61007,7 +66639,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FrameTimelineComponent final {
@@ -61043,7 +66675,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/health_check.hpp =====
 // @concept C-12
@@ -61051,7 +66683,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HealthCheckComponent final {
@@ -61087,7 +66719,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/heap_track.hpp =====
 // @concept C-12
@@ -61095,7 +66727,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HeapTrackComponent final {
@@ -61131,7 +66763,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/inspector.hpp =====
 // @concept C-12
@@ -61139,7 +66771,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class InspectorComponent final {
@@ -61175,7 +66807,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/layout_stats.hpp =====
 // @concept C-12
@@ -61183,7 +66815,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LayoutStatsComponent final {
@@ -61219,7 +66851,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/log.hpp =====
 // @concept C-12
@@ -61227,7 +66859,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LogComponent final {
@@ -61263,7 +66895,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/log_sink.hpp =====
 // @concept C-12
@@ -61271,7 +66903,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LogSinkComponent final {
@@ -61307,7 +66939,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/memory_snapshot.hpp =====
 // @concept C-12
@@ -61315,7 +66947,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MemorySnapshotComponent final {
@@ -61351,7 +66983,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/metrics.hpp =====
 // @concept C-12
@@ -61359,7 +66991,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MetricsComponent final {
@@ -61395,7 +67027,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/profiler_hook.hpp =====
 // @concept C-12
@@ -61403,7 +67035,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ProfilerHookComponent final {
@@ -61439,7 +67071,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/render_stats.hpp =====
 // @concept C-12
@@ -61447,7 +67079,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RenderStatsComponent final {
@@ -61483,7 +67115,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/replay.hpp =====
 // @concept C-12
@@ -61491,7 +67123,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ReplayComponent final {
@@ -61527,7 +67159,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/stack_trace.hpp =====
 // @concept C-12
@@ -61535,7 +67167,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StackTraceComponent final {
@@ -61571,7 +67203,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/symbol_resolve.hpp =====
 // @concept C-12
@@ -61579,7 +67211,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SymbolResolveComponent final {
@@ -61615,7 +67247,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/diag/trace.hpp =====
 // @concept C-12
@@ -61623,7 +67255,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_diag {
+namespace termchart::kit::app::diag {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TraceComponent final {
@@ -61659,7 +67291,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_diag
+}  // namespace termchart::kit::app::diag
 
 // ===== include/termchart/app/doc/autosave.hpp =====
 // @concept C-11
@@ -61667,7 +67299,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AutosaveComponent final {
@@ -61703,7 +67335,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/backend_embedded.hpp =====
 // @concept C-11
@@ -61711,7 +67343,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BackendEmbeddedComponent final {
@@ -61747,7 +67379,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/backend_file.hpp =====
 // @concept C-11
@@ -61755,7 +67387,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BackendFileComponent final {
@@ -61791,7 +67423,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/backend_remote.hpp =====
 // @concept C-11
@@ -61799,7 +67431,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BackendRemoteComponent final {
@@ -61835,7 +67467,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/close_guard.hpp =====
 // @concept C-11
@@ -61843,7 +67475,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CloseGuardComponent final {
@@ -61879,7 +67511,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/conflict_resolve.hpp =====
 // @concept C-11
@@ -61887,7 +67519,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConflictResolveComponent final {
@@ -61923,7 +67555,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/dirty_tracker.hpp =====
 // @concept C-11
@@ -61931,7 +67563,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DirtyTrackerComponent final {
@@ -61967,7 +67599,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/document.hpp =====
 // @concept C-11
@@ -61975,7 +67607,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DocumentComponent final {
@@ -62011,7 +67643,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/document_store.hpp =====
 // @concept C-11
@@ -62019,7 +67651,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DocumentStoreComponent final {
@@ -62055,7 +67687,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/document_type.hpp =====
 // @concept C-11
@@ -62063,7 +67695,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DocumentTypeComponent final {
@@ -62099,7 +67731,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/document_view.hpp =====
 // @concept C-11
@@ -62107,7 +67739,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DocumentViewComponent final {
@@ -62143,7 +67775,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/encoding_detect.hpp =====
 // @concept C-11
@@ -62151,7 +67783,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EncodingDetectComponent final {
@@ -62187,7 +67819,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/export_pipeline.hpp =====
 // @concept C-11
@@ -62195,7 +67827,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ExportPipelineComponent final {
@@ -62231,7 +67863,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/external_change.hpp =====
 // @concept C-11
@@ -62239,7 +67871,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ExternalChangeComponent final {
@@ -62275,7 +67907,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/file_watch.hpp =====
 // @concept C-11
@@ -62283,7 +67915,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FileWatchComponent final {
@@ -62319,7 +67951,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/format_detect.hpp =====
 // @concept C-11
@@ -62327,7 +67959,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FormatDetectComponent final {
@@ -62363,7 +67995,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/import_pipeline.hpp =====
 // @concept C-11
@@ -62371,7 +68003,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ImportPipelineComponent final {
@@ -62407,7 +68039,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/layout_state.hpp =====
 // @concept C-11
@@ -62415,7 +68047,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LayoutStateComponent final {
@@ -62451,7 +68083,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/migration.hpp =====
 // @concept C-11
@@ -62459,7 +68091,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MigrationComponent final {
@@ -62495,7 +68127,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/newline_detect.hpp =====
 // @concept C-11
@@ -62503,7 +68135,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class NewlineDetectComponent final {
@@ -62539,7 +68171,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/persist.hpp =====
 // @concept C-11
@@ -62547,7 +68179,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PersistComponent final {
@@ -62583,7 +68215,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/recents.hpp =====
 // @concept C-11
@@ -62591,7 +68223,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RecentsComponent final {
@@ -62627,7 +68259,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/reopen_closed.hpp =====
 // @concept C-11
@@ -62635,7 +68267,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ReopenClosedComponent final {
@@ -62671,7 +68303,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/save_pipeline.hpp =====
 // @concept C-11
@@ -62679,7 +68311,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SavePipelineComponent final {
@@ -62715,7 +68347,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/snapshot_history.hpp =====
 // @concept C-11
@@ -62723,7 +68355,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SnapshotHistoryComponent final {
@@ -62759,7 +68391,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/split_view.hpp =====
 // @concept C-11
@@ -62767,7 +68399,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SplitViewComponent final {
@@ -62803,7 +68435,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/doc/workspace.hpp =====
 // @concept C-11
@@ -62811,7 +68443,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_doc {
+namespace termchart::kit::app::doc {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WorkspaceComponent final {
@@ -62847,7 +68479,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_doc
+}  // namespace termchart::kit::app::doc
 
 // ===== include/termchart/app/i18n/catalog.hpp =====
 // @concept C-11 C-12
@@ -62855,7 +68487,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CatalogComponent final {
@@ -62891,7 +68523,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/collation.hpp =====
 // @concept C-11 C-12
@@ -62899,7 +68531,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CollationComponent final {
@@ -62935,7 +68567,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/fallback_chain.hpp =====
 // @concept C-11 C-12
@@ -62943,7 +68575,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FallbackChainComponent final {
@@ -62979,7 +68611,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/format.hpp =====
 // @concept C-11 C-12
@@ -62987,7 +68619,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FormatComponent final {
@@ -63023,7 +68655,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/i18n_lint.hpp =====
 // @concept C-11 C-12
@@ -63031,7 +68663,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class I18nLintComponent final {
@@ -63067,7 +68699,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/locale.hpp =====
 // @concept C-11 C-12
@@ -63075,7 +68707,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LocaleComponent final {
@@ -63111,7 +68743,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/message_extract.hpp =====
 // @concept C-11 C-12
@@ -63119,7 +68751,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MessageExtractComponent final {
@@ -63155,7 +68787,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/plural_rules.hpp =====
 // @concept C-11 C-12
@@ -63163,7 +68795,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PluralRulesComponent final {
@@ -63199,7 +68831,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/pseudo.hpp =====
 // @concept C-11 C-12
@@ -63207,7 +68839,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PseudoComponent final {
@@ -63243,7 +68875,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/relative_time.hpp =====
 // @concept C-11 C-12
@@ -63251,7 +68883,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RelativeTimeComponent final {
@@ -63287,7 +68919,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/rtl.hpp =====
 // @concept C-11 C-12
@@ -63295,7 +68927,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RtlComponent final {
@@ -63331,7 +68963,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/i18n/translator.hpp =====
 // @concept C-11 C-12
@@ -63339,7 +68971,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_i18n {
+namespace termchart::kit::app::i18n {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TranslatorComponent final {
@@ -63375,7 +69007,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_i18n
+}  // namespace termchart::kit::app::i18n
 
 // ===== include/termchart/app/runtime/actor.hpp =====
 // @concept C-07
@@ -63383,7 +69015,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ActorComponent final {
@@ -63419,7 +69051,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/backpressure.hpp =====
 // @concept C-07
@@ -63427,7 +69059,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BackpressureComponent final {
@@ -63463,7 +69095,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/cancellation.hpp =====
 // @concept C-07
@@ -63471,7 +69103,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CancellationComponent final {
@@ -63507,7 +69139,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/crash_guard.hpp =====
 // @concept C-07
@@ -63515,7 +69147,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CrashGuardComponent final {
@@ -63551,7 +69183,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/frame_budget.hpp =====
 // @concept C-07
@@ -63559,7 +69191,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FrameBudgetComponent final {
@@ -63595,7 +69227,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/headless.hpp =====
 // @concept C-07
@@ -63603,7 +69235,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HeadlessComponent final {
@@ -63639,7 +69271,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/hot_restart.hpp =====
 // @concept C-07
@@ -63647,7 +69279,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HotRestartComponent final {
@@ -63683,7 +69315,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/idle_task.hpp =====
 // @concept C-07
@@ -63691,7 +69323,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class IdleTaskComponent final {
@@ -63727,7 +69359,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/job_queue.hpp =====
 // @concept C-07
@@ -63735,7 +69367,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class JobQueueComponent final {
@@ -63771,7 +69403,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/lifecycle_hooks.hpp =====
 // @concept C-07
@@ -63779,7 +69411,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LifecycleHooksComponent final {
@@ -63815,7 +69447,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/loop.hpp =====
 // @concept C-07
@@ -63823,7 +69455,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LoopComponent final {
@@ -63859,7 +69491,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/mailbox.hpp =====
 // @concept C-07
@@ -63867,7 +69499,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MailboxComponent final {
@@ -63903,7 +69535,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/plugin_host.hpp =====
 // @concept C-07
@@ -63911,7 +69543,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PluginHostComponent final {
@@ -63947,7 +69579,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/priority_queue.hpp =====
 // @concept C-07
@@ -63955,7 +69587,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PriorityQueueComponent final {
@@ -63991,7 +69623,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/promise.hpp =====
 // @concept C-07
@@ -63999,7 +69631,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PromiseComponent final {
@@ -64035,7 +69667,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/resource_pool.hpp =====
 // @concept C-07
@@ -64043,7 +69675,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ResourcePoolComponent final {
@@ -64079,7 +69711,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/scheduler.hpp =====
 // @concept C-07
@@ -64087,7 +69719,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SchedulerComponent final {
@@ -64123,7 +69755,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/signal_bridge.hpp =====
 // @concept C-07
@@ -64131,7 +69763,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SignalBridgeComponent final {
@@ -64167,7 +69799,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/timer_wheel.hpp =====
 // @concept C-07
@@ -64175,7 +69807,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TimerWheelComponent final {
@@ -64211,7 +69843,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/watchdog.hpp =====
 // @concept C-07
@@ -64219,7 +69851,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WatchdogComponent final {
@@ -64255,7 +69887,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/runtime/worker.hpp =====
 // @concept C-07
@@ -64263,7 +69895,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_runtime {
+namespace termchart::kit::app::runtime {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WorkerComponent final {
@@ -64299,7 +69931,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_runtime
+}  // namespace termchart::kit::app::runtime
 
 // ===== include/termchart/app/security/audit_log.hpp =====
 // @concept C-08
@@ -64307,7 +69939,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_security {
+namespace termchart::kit::app::security {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AuditLogComponent final {
@@ -64343,7 +69975,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_security
+}  // namespace termchart::kit::app::security
 
 // ===== include/termchart/app/security/path_guard.hpp =====
 // @concept C-08
@@ -64351,7 +69983,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_security {
+namespace termchart::kit::app::security {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PathGuardComponent final {
@@ -64387,7 +70019,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_security
+}  // namespace termchart::kit::app::security
 
 // ===== include/termchart/app/security/permission_prompt.hpp =====
 // @concept C-08
@@ -64395,7 +70027,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_security {
+namespace termchart::kit::app::security {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PermissionPromptComponent final {
@@ -64431,7 +70063,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_security
+}  // namespace termchart::kit::app::security
 
 // ===== include/termchart/app/security/sandbox_policy.hpp =====
 // @concept C-08
@@ -64439,7 +70071,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_security {
+namespace termchart::kit::app::security {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SandboxPolicyComponent final {
@@ -64475,7 +70107,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_security
+}  // namespace termchart::kit::app::security
 
 // ===== include/termchart/app/security/secret_redaction.hpp =====
 // @concept C-08
@@ -64483,7 +70115,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_security {
+namespace termchart::kit::app::security {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SecretRedactionComponent final {
@@ -64519,7 +70151,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_security
+}  // namespace termchart::kit::app::security
 
 // ===== include/termchart/app/security/trust_store.hpp =====
 // @concept C-08
@@ -64527,7 +70159,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_security {
+namespace termchart::kit::app::security {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TrustStoreComponent final {
@@ -64563,7 +70195,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_security
+}  // namespace termchart::kit::app::security
 
 // ===== include/termchart/app/test/assertion_helpers.hpp =====
 // @concept C-12
@@ -64571,7 +70203,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AssertionHelpersComponent final {
@@ -64607,7 +70239,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/coverage_hooks.hpp =====
 // @concept C-12
@@ -64615,7 +70247,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CoverageHooksComponent final {
@@ -64651,7 +70283,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/fake_clock.hpp =====
 // @concept C-12
@@ -64659,7 +70291,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FakeClockComponent final {
@@ -64695,7 +70327,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/fixture.hpp =====
 // @concept C-12
@@ -64703,7 +70335,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FixtureComponent final {
@@ -64739,7 +70371,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/fuzz_driver.hpp =====
 // @concept C-12
@@ -64747,7 +70379,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FuzzDriverComponent final {
@@ -64783,7 +70415,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/fuzzy_compare.hpp =====
 // @concept C-12
@@ -64791,7 +70423,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FuzzyCompareComponent final {
@@ -64827,7 +70459,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/golden_manager.hpp =====
 // @concept C-12
@@ -64835,7 +70467,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class GoldenManagerComponent final {
@@ -64871,7 +70503,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/input_script.hpp =====
 // @concept C-12
@@ -64879,7 +70511,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class InputScriptComponent final {
@@ -64915,7 +70547,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/matrix_runner.hpp =====
 // @concept C-12
@@ -64923,7 +70555,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MatrixRunnerComponent final {
@@ -64959,7 +70591,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/record_replay.hpp =====
 // @concept C-12
@@ -64967,7 +70599,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RecordReplayComponent final {
@@ -65003,7 +70635,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/region_diff.hpp =====
 // @concept C-12
@@ -65011,7 +70643,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RegionDiffComponent final {
@@ -65047,7 +70679,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/scenario.hpp =====
 // @concept C-12
@@ -65055,7 +70687,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ScenarioComponent final {
@@ -65091,7 +70723,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/snapshot.hpp =====
 // @concept C-12
@@ -65099,7 +70731,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SnapshotComponent final {
@@ -65135,7 +70767,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/test/test_pilot.hpp =====
 // @concept C-12
@@ -65143,7 +70775,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_test {
+namespace termchart::kit::app::test {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TestPilotComponent final {
@@ -65179,7 +70811,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_test
+}  // namespace termchart::kit::app::test
 
 // ===== include/termchart/app/window/floating_window.hpp =====
 // @concept C-03 C-12
@@ -65187,7 +70819,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FloatingWindowComponent final {
@@ -65223,7 +70855,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/focus_router.hpp =====
 // @concept C-03 C-12
@@ -65231,7 +70863,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FocusRouterComponent final {
@@ -65267,7 +70899,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/fullscreen.hpp =====
 // @concept C-03 C-12
@@ -65275,7 +70907,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FullscreenComponent final {
@@ -65311,7 +70943,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/layout_persist_hook.hpp =====
 // @concept C-03 C-12
@@ -65319,7 +70951,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LayoutPersistHookComponent final {
@@ -65355,7 +70987,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/layout_preset.hpp =====
 // @concept C-03 C-12
@@ -65363,7 +70995,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LayoutPresetComponent final {
@@ -65399,7 +71031,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/overlay_stack.hpp =====
 // @concept C-03 C-12
@@ -65407,7 +71039,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class OverlayStackComponent final {
@@ -65443,7 +71075,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/pane.hpp =====
 // @concept C-03 C-12
@@ -65451,7 +71083,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PaneComponent final {
@@ -65487,7 +71119,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/pane_drag.hpp =====
 // @concept C-03 C-12
@@ -65495,7 +71127,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PaneDragComponent final {
@@ -65531,7 +71163,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/pane_resize.hpp =====
 // @concept C-03 C-12
@@ -65539,7 +71171,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PaneResizeComponent final {
@@ -65575,7 +71207,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/splitter_tree.hpp =====
 // @concept C-03 C-12
@@ -65583,7 +71215,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SplitterTreeComponent final {
@@ -65619,7 +71251,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/tab_group.hpp =====
 // @concept C-03 C-12
@@ -65627,7 +71259,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TabGroupComponent final {
@@ -65663,7 +71295,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/title_bar.hpp =====
 // @concept C-03 C-12
@@ -65671,7 +71303,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TitleBarComponent final {
@@ -65707,7 +71339,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/window.hpp =====
 // @concept C-03 C-12
@@ -65715,7 +71347,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WindowComponent final {
@@ -65751,7 +71383,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/window_manager.hpp =====
 // @concept C-03 C-12
@@ -65759,7 +71391,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WindowManagerComponent final {
@@ -65795,7 +71427,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/window_state.hpp =====
 // @concept C-03 C-12
@@ -65803,7 +71435,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WindowStateComponent final {
@@ -65839,7 +71471,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/app/window/zoom_level.hpp =====
 // @concept C-03 C-12
@@ -65847,7 +71479,7 @@ private:
 
 
 
-namespace termchart::gen_app::gen_window {
+namespace termchart::kit::app::window {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ZoomLevelComponent final {
@@ -65883,7 +71515,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_window
+}  // namespace termchart::kit::app::window
 
 // ===== include/termchart/widget/a11y/a11y_tree_export.hpp =====
 // @concept C-12
@@ -65891,7 +71523,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class A11yTreeExportComponent final {
@@ -65927,7 +71559,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/announce.hpp =====
 // @concept C-12
@@ -65935,7 +71567,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AnnounceComponent final {
@@ -65971,7 +71603,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/aria.hpp =====
 // @concept C-12
@@ -65979,7 +71611,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AriaComponent final {
@@ -66015,7 +71647,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/aria_describedby.hpp =====
 // @concept C-12
@@ -66023,7 +71655,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AriaDescribedbyComponent final {
@@ -66059,7 +71691,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/aria_live.hpp =====
 // @concept C-12
@@ -66067,7 +71699,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AriaLiveComponent final {
@@ -66103,7 +71735,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/cursor_visibility.hpp =====
 // @concept C-12
@@ -66111,7 +71743,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CursorVisibilityComponent final {
@@ -66147,7 +71779,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/focus_manager.hpp =====
 // @concept C-12
@@ -66155,7 +71787,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FocusManagerComponent final {
@@ -66191,7 +71823,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/focus_trap.hpp =====
 // @concept C-12
@@ -66199,7 +71831,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FocusTrapComponent final {
@@ -66235,7 +71867,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/forced_colors.hpp =====
 // @concept C-12
@@ -66243,7 +71875,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ForcedColorsComponent final {
@@ -66279,7 +71911,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/high_contrast.hpp =====
 // @concept C-12
@@ -66287,7 +71919,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HighContrastComponent final {
@@ -66323,7 +71955,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/hit_target.hpp =====
 // @concept C-12
@@ -66331,7 +71963,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HitTargetComponent final {
@@ -66367,7 +71999,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/keyboard_nav.hpp =====
 // @concept C-12
@@ -66375,7 +72007,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KeyboardNavComponent final {
@@ -66411,7 +72043,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/landmark.hpp =====
 // @concept C-12
@@ -66419,7 +72051,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LandmarkComponent final {
@@ -66455,7 +72087,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/reduced_motion.hpp =====
 // @concept C-12
@@ -66463,7 +72095,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ReducedMotionComponent final {
@@ -66499,7 +72131,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/roving_tabindex.hpp =====
 // @concept C-12
@@ -66507,7 +72139,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RovingTabindexComponent final {
@@ -66543,7 +72175,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/screen_reader_bridge.hpp =====
 // @concept C-12
@@ -66551,7 +72183,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ScreenReaderBridgeComponent final {
@@ -66587,7 +72219,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/skip_link.hpp =====
 // @concept C-12
@@ -66595,7 +72227,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SkipLinkComponent final {
@@ -66631,7 +72263,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/a11y/text_scale.hpp =====
 // @concept C-12
@@ -66639,7 +72271,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_a11y {
+namespace termchart::kit::widget::a11y {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TextScaleComponent final {
@@ -66675,7 +72307,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_a11y
+}  // namespace termchart::kit::widget::a11y
 
 // ===== include/termchart/widget/binding/async_binding.hpp =====
 // @concept C-02 C-07
@@ -66683,7 +72315,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_binding {
+namespace termchart::kit::widget::binding {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AsyncBindingComponent final {
@@ -66719,7 +72351,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_binding
+}  // namespace termchart::kit::widget::binding
 
 // ===== include/termchart/widget/binding/collection_binding.hpp =====
 // @concept C-02 C-07
@@ -66727,7 +72359,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_binding {
+namespace termchart::kit::widget::binding {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CollectionBindingComponent final {
@@ -66763,7 +72395,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_binding
+}  // namespace termchart::kit::widget::binding
 
 // ===== include/termchart/widget/binding/data_binding.hpp =====
 // @concept C-02 C-07
@@ -66771,7 +72403,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_binding {
+namespace termchart::kit::widget::binding {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DataBindingComponent final {
@@ -66807,7 +72439,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_binding
+}  // namespace termchart::kit::widget::binding
 
 // ===== include/termchart/widget/binding/format_binding.hpp =====
 // @concept C-02 C-07
@@ -66815,7 +72447,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_binding {
+namespace termchart::kit::widget::binding {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FormatBindingComponent final {
@@ -66851,7 +72483,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_binding
+}  // namespace termchart::kit::widget::binding
 
 // ===== include/termchart/widget/binding/refresh_policy.hpp =====
 // @concept C-02 C-07
@@ -66859,7 +72491,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_binding {
+namespace termchart::kit::widget::binding {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RefreshPolicyComponent final {
@@ -66895,7 +72527,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_binding
+}  // namespace termchart::kit::widget::binding
 
 // ===== include/termchart/widget/binding/validation_binding.hpp =====
 // @concept C-02 C-07
@@ -66903,7 +72535,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_binding {
+namespace termchart::kit::widget::binding {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ValidationBindingComponent final {
@@ -66939,7 +72571,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_binding
+}  // namespace termchart::kit::widget::binding
 
 // ===== include/termchart/widget/canvas/annotation_layer.hpp =====
 // @concept C-11
@@ -66947,7 +72579,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AnnotationLayerComponent final {
@@ -66983,7 +72615,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/axis_editor.hpp =====
 // @concept C-11
@@ -66991,7 +72623,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AxisEditorComponent final {
@@ -67027,7 +72659,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/brush_layer.hpp =====
 // @concept C-11
@@ -67035,7 +72667,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BrushLayerComponent final {
@@ -67071,7 +72703,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/chart_error_state.hpp =====
 // @concept C-11
@@ -67079,7 +72711,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartErrorStateComponent final {
@@ -67115,7 +72747,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/chart_export_menu.hpp =====
 // @concept C-11
@@ -67123,7 +72755,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartExportMenuComponent final {
@@ -67159,7 +72791,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/chart_loading_state.hpp =====
 // @concept C-11
@@ -67167,7 +72799,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartLoadingStateComponent final {
@@ -67203,7 +72835,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/chart_panel.hpp =====
 // @concept C-11
@@ -67211,7 +72843,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartPanelComponent final {
@@ -67247,7 +72879,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/chart_preset_picker.hpp =====
 // @concept C-11
@@ -67255,7 +72887,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartPresetPickerComponent final {
@@ -67291,7 +72923,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/chart_toolbar.hpp =====
 // @concept C-11
@@ -67299,7 +72931,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartToolbarComponent final {
@@ -67335,7 +72967,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/chart_widget.hpp =====
 // @concept C-11
@@ -67343,7 +72975,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartWidgetComponent final {
@@ -67379,7 +73011,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/crosshair_layer.hpp =====
 // @concept C-11
@@ -67387,7 +73019,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CrosshairLayerComponent final {
@@ -67423,7 +73055,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/dashboard_grid.hpp =====
 // @concept C-11
@@ -67431,7 +73063,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DashboardGridComponent final {
@@ -67467,7 +73099,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/data_probe.hpp =====
 // @concept C-11
@@ -67475,7 +73107,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DataProbeComponent final {
@@ -67511,7 +73143,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/legend_group.hpp =====
 // @concept C-11
@@ -67519,7 +73151,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LegendGroupComponent final {
@@ -67555,7 +73187,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/legend_widget.hpp =====
 // @concept C-11
@@ -67563,7 +73195,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LegendWidgetComponent final {
@@ -67599,7 +73231,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/link_layer.hpp =====
 // @concept C-11
@@ -67607,7 +73239,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LinkLayerComponent final {
@@ -67643,7 +73275,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/selection_sync.hpp =====
 // @concept C-11
@@ -67651,7 +73283,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SelectionSyncComponent final {
@@ -67687,7 +73319,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/canvas/tooltip_layer.hpp =====
 // @concept C-11
@@ -67695,7 +73327,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_canvas {
+namespace termchart::kit::widget::canvas {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TooltipLayerComponent final {
@@ -67731,7 +73363,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_canvas
+}  // namespace termchart::kit::widget::canvas
 
 // ===== include/termchart/widget/core/animation_driver.hpp =====
 // @concept C-01 C-03 C-12
@@ -67739,7 +73371,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AnimationDriverComponent final {
@@ -67775,7 +73407,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/composition.hpp =====
 // @concept C-01 C-03 C-12
@@ -67783,7 +73415,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CompositionComponent final {
@@ -67819,7 +73451,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/context.hpp =====
 // @concept C-01 C-03 C-12
@@ -67827,7 +73459,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ContextComponent final {
@@ -67863,7 +73495,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/controlled.hpp =====
 // @concept C-01 C-03 C-12
@@ -67871,7 +73503,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ControlledComponent final {
@@ -67907,7 +73539,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/devtools_hook.hpp =====
 // @concept C-01 C-03 C-12
@@ -67915,7 +73547,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DevtoolsHookComponent final {
@@ -67951,7 +73583,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/drag_layer.hpp =====
 // @concept C-01 C-03 C-12
@@ -67959,7 +73591,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DragLayerComponent final {
@@ -67995,7 +73627,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/drag_source.hpp =====
 // @concept C-01 C-03 C-12
@@ -68003,7 +73635,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DragSourceComponent final {
@@ -68039,7 +73671,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/drop_target.hpp =====
 // @concept C-01 C-03 C-12
@@ -68047,7 +73679,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DropTargetComponent final {
@@ -68083,7 +73715,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/error_boundary.hpp =====
 // @concept C-01 C-03 C-12
@@ -68091,7 +73723,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ErrorBoundaryComponent final {
@@ -68127,7 +73759,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/fragment.hpp =====
 // @concept C-01 C-03 C-12
@@ -68135,7 +73767,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FragmentComponent final {
@@ -68171,7 +73803,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/gesture.hpp =====
 // @concept C-01 C-03 C-12
@@ -68179,7 +73811,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class GestureComponent final {
@@ -68215,7 +73847,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/hotkey_scope.hpp =====
 // @concept C-01 C-03 C-12
@@ -68223,7 +73855,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HotkeyScopeComponent final {
@@ -68259,7 +73891,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/key.hpp =====
 // @concept C-01 C-03 C-12
@@ -68267,7 +73899,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KeyComponent final {
@@ -68303,7 +73935,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/lazy.hpp =====
 // @concept C-01 C-03 C-12
@@ -68311,7 +73943,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LazyComponent final {
@@ -68347,7 +73979,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/lifecycle.hpp =====
 // @concept C-01 C-03 C-12
@@ -68355,7 +73987,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LifecycleComponent final {
@@ -68391,7 +74023,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/memo.hpp =====
 // @concept C-01 C-03 C-12
@@ -68399,7 +74031,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MemoComponent final {
@@ -68435,7 +74067,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/mount.hpp =====
 // @concept C-01 C-03 C-12
@@ -68443,7 +74075,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MountComponent final {
@@ -68479,7 +74111,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/portal.hpp =====
 // @concept C-01 C-03 C-12
@@ -68487,7 +74119,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PortalComponent final {
@@ -68523,7 +74155,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/props.hpp =====
 // @concept C-01 C-03 C-12
@@ -68531,7 +74163,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PropsComponent final {
@@ -68567,7 +74199,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/reconcile.hpp =====
 // @concept C-01 C-03 C-12
@@ -68575,7 +74207,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ReconcileComponent final {
@@ -68611,7 +74243,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/ref.hpp =====
 // @concept C-01 C-03 C-12
@@ -68619,7 +74251,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RefComponent final {
@@ -68655,7 +74287,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/size_observer.hpp =====
 // @concept C-01 C-03 C-12
@@ -68663,7 +74295,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SizeObserverComponent final {
@@ -68699,7 +74331,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/slot.hpp =====
 // @concept C-01 C-03 C-12
@@ -68707,7 +74339,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SlotComponent final {
@@ -68743,7 +74375,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/state.hpp =====
 // @concept C-01 C-03 C-12
@@ -68751,7 +74383,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StateComponent final {
@@ -68787,7 +74419,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/suspense.hpp =====
 // @concept C-01 C-03 C-12
@@ -68795,7 +74427,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SuspenseComponent final {
@@ -68831,7 +74463,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/test_id.hpp =====
 // @concept C-01 C-03 C-12
@@ -68839,7 +74471,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TestIdComponent final {
@@ -68875,7 +74507,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/transition.hpp =====
 // @concept C-01 C-03 C-12
@@ -68883,7 +74515,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TransitionComponent final {
@@ -68919,7 +74551,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/core/visibility_observer.hpp =====
 // @concept C-01 C-03 C-12
@@ -68927,7 +74559,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_core {
+namespace termchart::kit::widget::core {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class VisibilityObserverComponent final {
@@ -68963,7 +74595,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_core
+}  // namespace termchart::kit::widget::core
 
 // ===== include/termchart/widget/data/accordion.hpp =====
 // @concept C-01 C-11
@@ -68971,7 +74603,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AccordionComponent final {
@@ -69007,7 +74639,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/back_forward.hpp =====
 // @concept C-01 C-11
@@ -69015,7 +74647,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BackForwardComponent final {
@@ -69051,7 +74683,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/breadcrumb.hpp =====
 // @concept C-01 C-11
@@ -69059,7 +74691,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BreadcrumbComponent final {
@@ -69095,7 +74727,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/command_bar.hpp =====
 // @concept C-01 C-11
@@ -69103,7 +74735,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CommandBarComponent final {
@@ -69139,7 +74771,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/filter_bar.hpp =====
 // @concept C-01 C-11
@@ -69147,7 +74779,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FilterBarComponent final {
@@ -69183,7 +74815,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/find_bar.hpp =====
 // @concept C-01 C-11
@@ -69191,7 +74823,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FindBarComponent final {
@@ -69227,7 +74859,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/link.hpp =====
 // @concept C-01 C-11
@@ -69235,7 +74867,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LinkComponent final {
@@ -69271,7 +74903,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/menu.hpp =====
 // @concept C-01 C-11
@@ -69279,7 +74911,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MenuComponent final {
@@ -69315,7 +74947,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/menu_bar.hpp =====
 // @concept C-01 C-11
@@ -69323,7 +74955,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MenuBarComponent final {
@@ -69359,7 +74991,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/nav_rail.hpp =====
 // @concept C-01 C-11
@@ -69367,7 +74999,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class NavRailComponent final {
@@ -69403,7 +75035,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/outline.hpp =====
 // @concept C-01 C-11
@@ -69411,7 +75043,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class OutlineComponent final {
@@ -69447,7 +75079,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/pagination.hpp =====
 // @concept C-01 C-11
@@ -69455,7 +75087,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PaginationComponent final {
@@ -69491,7 +75123,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/quick_open.hpp =====
 // @concept C-01 C-11
@@ -69499,7 +75131,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class QuickOpenComponent final {
@@ -69535,7 +75167,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/sidebar.hpp =====
 // @concept C-01 C-11
@@ -69543,7 +75175,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SidebarComponent final {
@@ -69579,7 +75211,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/status_bar.hpp =====
 // @concept C-01 C-11
@@ -69587,7 +75219,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StatusBarComponent final {
@@ -69623,7 +75255,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/stepper.hpp =====
 // @concept C-01 C-11
@@ -69631,7 +75263,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StepperComponent final {
@@ -69667,7 +75299,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/tab_bar.hpp =====
 // @concept C-01 C-11
@@ -69675,7 +75307,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TabBarComponent final {
@@ -69711,7 +75343,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/tab_drag.hpp =====
 // @concept C-01 C-11
@@ -69719,7 +75351,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TabDragComponent final {
@@ -69755,7 +75387,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/tabs.hpp =====
 // @concept C-01 C-11
@@ -69763,7 +75395,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TabsComponent final {
@@ -69799,7 +75431,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/toolbar.hpp =====
 // @concept C-01 C-11
@@ -69807,7 +75439,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ToolbarComponent final {
@@ -69843,7 +75475,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/tree_view.hpp =====
 // @concept C-01 C-11
@@ -69851,7 +75483,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TreeViewComponent final {
@@ -69887,7 +75519,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/data/workspace_tabs.hpp =====
 // @concept C-01 C-11
@@ -69895,7 +75527,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_data {
+namespace termchart::kit::widget::data {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WorkspaceTabsComponent final {
@@ -69931,7 +75563,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_data
+}  // namespace termchart::kit::widget::data
 
 // ===== include/termchart/widget/devtools/a11y.hpp =====
 // @concept C-12
@@ -69939,7 +75571,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class A11yComponent final {
@@ -69975,7 +75607,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/binding.hpp =====
 // @concept C-12
@@ -69983,7 +75615,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BindingComponent final {
@@ -70019,7 +75651,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/chart_embed.hpp =====
 // @concept C-12
@@ -70027,7 +75659,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ChartEmbedComponent final {
@@ -70063,7 +75695,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/core.hpp =====
 // @concept C-12
@@ -70071,7 +75703,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CoreComponent final {
@@ -70107,7 +75739,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/data.hpp =====
 // @concept C-12
@@ -70115,7 +75747,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DataComponent final {
@@ -70151,7 +75783,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/form.hpp =====
 // @concept C-12
@@ -70159,7 +75791,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FormComponent final {
@@ -70195,7 +75827,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/layout.hpp =====
 // @concept C-12
@@ -70203,7 +75835,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LayoutComponent final {
@@ -70239,7 +75871,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/nav.hpp =====
 // @concept C-12
@@ -70247,7 +75879,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class NavComponent final {
@@ -70283,7 +75915,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/overlay.hpp =====
 // @concept C-12
@@ -70291,7 +75923,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class OverlayComponent final {
@@ -70327,7 +75959,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/state.hpp =====
 // @concept C-12
@@ -70335,7 +75967,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StateComponent final {
@@ -70371,7 +76003,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/text.hpp =====
 // @concept C-12
@@ -70379,7 +76011,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TextComponent final {
@@ -70415,7 +76047,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/theme.hpp =====
 // @concept C-12
@@ -70423,7 +76055,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeComponent final {
@@ -70459,7 +76091,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/devtools/widget.hpp =====
 // @concept C-12
@@ -70467,7 +76099,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_devtools {
+namespace termchart::kit::widget::devtools {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WidgetComponent final {
@@ -70503,7 +76135,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_devtools
+}  // namespace termchart::kit::widget::devtools
 
 // ===== include/termchart/widget/form/autocomplete.hpp =====
 // @concept C-01 C-02 C-12
@@ -70511,7 +76143,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AutocompleteComponent final {
@@ -70548,7 +76180,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/button.hpp =====
 // @concept C-01 C-02 C-12
@@ -70556,7 +76188,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ButtonComponent final {
@@ -70593,7 +76225,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/cascader.hpp =====
 // @concept C-01 C-02 C-12
@@ -70601,7 +76233,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CascaderComponent final {
@@ -70638,7 +76270,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/checkbox.hpp =====
 // @concept C-01 C-02 C-12
@@ -70646,7 +76278,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CheckboxComponent final {
@@ -70683,7 +76315,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/checkbox_group.hpp =====
 // @concept C-01 C-02 C-12
@@ -70691,7 +76323,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CheckboxGroupComponent final {
@@ -70728,7 +76360,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/color_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -70736,7 +76368,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ColorPickerComponent final {
@@ -70773,7 +76405,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/combobox.hpp =====
 // @concept C-01 C-02 C-12
@@ -70781,7 +76413,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ComboboxComponent final {
@@ -70818,7 +76450,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/command_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -70826,7 +76458,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CommandInputComponent final {
@@ -70863,7 +76495,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/conditional_field.hpp =====
 // @concept C-01 C-02 C-12
@@ -70871,7 +76503,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConditionalFieldComponent final {
@@ -70908,7 +76540,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/currency_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -70916,7 +76548,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CurrencyInputComponent final {
@@ -70953,7 +76585,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/date_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -70961,7 +76593,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DatePickerComponent final {
@@ -70998,7 +76630,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/date_range_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -71006,7 +76638,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DateRangePickerComponent final {
@@ -71043,7 +76675,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/datetime_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -71051,7 +76683,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DatetimePickerComponent final {
@@ -71088,7 +76720,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/dropzone.hpp =====
 // @concept C-01 C-02 C-12
@@ -71096,7 +76728,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DropzoneComponent final {
@@ -71133,7 +76765,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/file_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -71141,7 +76773,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FilePickerComponent final {
@@ -71178,7 +76810,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/form_field.hpp =====
 // @concept C-01 C-02 C-12
@@ -71186,7 +76818,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FormFieldComponent final {
@@ -71223,7 +76855,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/form_group.hpp =====
 // @concept C-01 C-02 C-12
@@ -71231,7 +76863,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FormGroupComponent final {
@@ -71268,7 +76900,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/key_value_editor.hpp =====
 // @concept C-01 C-02 C-12
@@ -71276,7 +76908,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KeyValueEditorComponent final {
@@ -71313,7 +76945,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/masked_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -71321,7 +76953,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MaskedInputComponent final {
@@ -71358,7 +76990,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/mentions.hpp =====
 // @concept C-01 C-02 C-12
@@ -71366,7 +76998,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MentionsComponent final {
@@ -71403,7 +77035,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/month_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -71411,7 +77043,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MonthPickerComponent final {
@@ -71448,7 +77080,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/number_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -71456,7 +77088,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class NumberInputComponent final {
@@ -71493,7 +77125,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/otp_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -71501,7 +77133,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class OtpInputComponent final {
@@ -71538,7 +77170,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/password_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -71546,7 +77178,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PasswordInputComponent final {
@@ -71583,7 +77215,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/percent_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -71591,7 +77223,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PercentInputComponent final {
@@ -71628,7 +77260,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/quarter_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -71636,7 +77268,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class QuarterPickerComponent final {
@@ -71673,7 +77305,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/radio.hpp =====
 // @concept C-01 C-02 C-12
@@ -71681,7 +77313,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RadioComponent final {
@@ -71718,7 +77350,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/radio_group.hpp =====
 // @concept C-01 C-02 C-12
@@ -71726,7 +77358,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RadioGroupComponent final {
@@ -71763,7 +77395,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/range_slider.hpp =====
 // @concept C-01 C-02 C-12
@@ -71771,7 +77403,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RangeSliderComponent final {
@@ -71808,7 +77440,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/rating.hpp =====
 // @concept C-01 C-02 C-12
@@ -71816,7 +77448,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RatingComponent final {
@@ -71853,7 +77485,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/repeatable_group.hpp =====
 // @concept C-01 C-02 C-12
@@ -71861,7 +77493,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RepeatableGroupComponent final {
@@ -71898,7 +77530,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/select.hpp =====
 // @concept C-01 C-02 C-12
@@ -71906,7 +77538,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SelectComponent final {
@@ -71943,7 +77575,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/slider.hpp =====
 // @concept C-01 C-02 C-12
@@ -71951,7 +77583,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SliderComponent final {
@@ -71988,7 +77620,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/switch.hpp =====
 // @concept C-01 C-02 C-12
@@ -71996,7 +77628,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SwitchComponent final {
@@ -72033,7 +77665,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/tag_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -72041,7 +77673,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TagInputComponent final {
@@ -72078,7 +77710,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/text_area.hpp =====
 // @concept C-01 C-02 C-12
@@ -72086,7 +77718,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TextAreaComponent final {
@@ -72123,7 +77755,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/text_input.hpp =====
 // @concept C-01 C-02 C-12
@@ -72131,7 +77763,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TextInputComponent final {
@@ -72168,7 +77800,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/time_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -72176,7 +77808,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TimePickerComponent final {
@@ -72213,7 +77845,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/toggle.hpp =====
 // @concept C-01 C-02 C-12
@@ -72221,7 +77853,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ToggleComponent final {
@@ -72258,7 +77890,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/transfer.hpp =====
 // @concept C-01 C-02 C-12
@@ -72266,7 +77898,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TransferComponent final {
@@ -72303,7 +77935,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/tree_select.hpp =====
 // @concept C-01 C-02 C-12
@@ -72311,7 +77943,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TreeSelectComponent final {
@@ -72348,7 +77980,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/upload.hpp =====
 // @concept C-01 C-02 C-12
@@ -72356,7 +77988,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class UploadComponent final {
@@ -72393,7 +78025,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/validation.hpp =====
 // @concept C-01 C-02 C-12
@@ -72401,7 +78033,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ValidationComponent final {
@@ -72438,7 +78070,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/form/week_picker.hpp =====
 // @concept C-01 C-02 C-12
@@ -72446,7 +78078,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_form {
+namespace termchart::kit::widget::form {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WeekPickerComponent final {
@@ -72483,7 +78115,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_form
+}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/input/a11y_audit_panel.hpp =====
 // @concept C-03 C-07
@@ -72491,7 +78123,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class A11yAuditPanelComponent final {
@@ -72528,7 +78160,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/input/catalog.hpp =====
 // @concept C-03 C-07
@@ -72536,7 +78168,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CatalogComponent final {
@@ -72573,7 +78205,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/input/interaction_recorder.hpp =====
 // @concept C-03 C-07
@@ -72581,7 +78213,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class InteractionRecorderComponent final {
@@ -72618,7 +78250,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/input/matrix_preview.hpp =====
 // @concept C-03 C-07
@@ -72626,7 +78258,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MatrixPreviewComponent final {
@@ -72663,7 +78295,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/input/prop_editor.hpp =====
 // @concept C-03 C-07
@@ -72671,7 +78303,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PropEditorComponent final {
@@ -72708,7 +78340,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/input/screenshot_runner.hpp =====
 // @concept C-03 C-07
@@ -72716,7 +78348,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ScreenshotRunnerComponent final {
@@ -72753,7 +78385,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/input/story.hpp =====
 // @concept C-03 C-07
@@ -72761,7 +78393,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StoryComponent final {
@@ -72798,7 +78430,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/input/token_inspector.hpp =====
 // @concept C-03 C-07
@@ -72806,7 +78438,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_input {
+namespace termchart::kit::widget::input {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TokenInspectorComponent final {
@@ -72843,7 +78475,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_input
+}  // namespace termchart::kit::widget::input
 
 // ===== include/termchart/widget/interaction/pointer.hpp =====
 // @concept C-03 C-12
@@ -72990,7 +78622,7 @@ enum class OverscrollPolicy : std::uint8_t { Contain, ChainToParent };
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AbsoluteComponent final {
@@ -73026,7 +78658,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/align.hpp =====
 // @concept C-09
@@ -73034,7 +78666,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AlignComponent final {
@@ -73070,7 +78702,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/aspect_ratio.hpp =====
 // @concept C-09
@@ -73078,7 +78710,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AspectRatioComponent final {
@@ -73114,7 +78746,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/baseline_align.hpp =====
 // @concept C-09
@@ -73122,7 +78754,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BaselineAlignComponent final {
@@ -73158,7 +78790,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/box_model.hpp =====
 // @concept C-09
@@ -73166,7 +78798,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BoxModelComponent final {
@@ -73202,7 +78834,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/breakpoint.hpp =====
 // @concept C-09
@@ -73210,7 +78842,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BreakpointComponent final {
@@ -73246,7 +78878,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/center.hpp =====
 // @concept C-09
@@ -73254,7 +78886,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CenterComponent final {
@@ -73290,7 +78922,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/constraint.hpp =====
 // @concept C-09
@@ -73298,7 +78930,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConstraintComponent final {
@@ -73334,7 +78966,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/container_query.hpp =====
 // @concept C-09
@@ -73342,7 +78974,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ContainerQueryComponent final {
@@ -73378,7 +79010,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/dock_layout.hpp =====
 // @concept C-09
@@ -73386,7 +79018,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DockLayoutComponent final {
@@ -73422,7 +79054,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/flex.hpp =====
 // @concept C-09
@@ -73430,7 +79062,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FlexComponent final {
@@ -73466,7 +79098,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/grid.hpp =====
 // @concept C-09
@@ -73474,7 +79106,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class GridComponent final {
@@ -73510,7 +79142,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/inset.hpp =====
 // @concept C-09
@@ -73518,7 +79150,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class InsetComponent final {
@@ -73554,7 +79186,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/intrinsic_size.hpp =====
 // @concept C-09
@@ -73562,7 +79194,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class IntrinsicSizeComponent final {
@@ -73598,7 +79230,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/layout_cache.hpp =====
 // @concept C-09
@@ -73606,7 +79238,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LayoutCacheComponent final {
@@ -73642,7 +79274,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/masonry.hpp =====
 // @concept C-09
@@ -73650,7 +79282,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MasonryComponent final {
@@ -73686,7 +79318,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/measure.hpp =====
 // @concept C-09
@@ -73694,7 +79326,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MeasureComponent final {
@@ -73730,7 +79362,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/overflow.hpp =====
 // @concept C-09
@@ -73738,7 +79370,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class OverflowComponent final {
@@ -73774,7 +79406,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/resize_observer_layout.hpp =====
 // @concept C-09
@@ -73782,7 +79414,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ResizeObserverLayoutComponent final {
@@ -73818,7 +79450,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/scroll_view.hpp =====
 // @concept C-09
@@ -73826,7 +79458,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ScrollViewComponent final {
@@ -73862,7 +79494,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/spacer.hpp =====
 // @concept C-09
@@ -73870,7 +79502,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SpacerComponent final {
@@ -73906,7 +79538,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/splitter.hpp =====
 // @concept C-09
@@ -73914,7 +79546,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SplitterComponent final {
@@ -73950,7 +79582,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/stack.hpp =====
 // @concept C-09
@@ -73958,7 +79590,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StackComponent final {
@@ -73994,7 +79626,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/sticky.hpp =====
 // @concept C-09
@@ -74002,7 +79634,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StickyComponent final {
@@ -74038,7 +79670,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/table_layout.hpp =====
 // @concept C-09
@@ -74046,7 +79678,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableLayoutComponent final {
@@ -74082,7 +79714,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/layout/wrap_flow.hpp =====
 // @concept C-09
@@ -74090,7 +79722,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_layout {
+namespace termchart::kit::widget::layout {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WrapFlowComponent final {
@@ -74126,7 +79758,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_layout
+}  // namespace termchart::kit::widget::layout
 
 // ===== include/termchart/widget/media/badge.hpp =====
 // @concept C-11
@@ -74134,7 +79766,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BadgeComponent final {
@@ -74170,7 +79802,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/card.hpp =====
 // @concept C-11
@@ -74178,7 +79810,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CardComponent final {
@@ -74214,7 +79846,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/cell_editor.hpp =====
 // @concept C-11
@@ -74222,7 +79854,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CellEditorComponent final {
@@ -74258,7 +79890,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/cell_renderer.hpp =====
 // @concept C-11
@@ -74266,7 +79898,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CellRendererComponent final {
@@ -74302,7 +79934,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/column_pin.hpp =====
 // @concept C-11
@@ -74310,7 +79942,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ColumnPinComponent final {
@@ -74346,7 +79978,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/column_reorder.hpp =====
 // @concept C-11
@@ -74354,7 +79986,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ColumnReorderComponent final {
@@ -74390,7 +80022,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/column_resize.hpp =====
 // @concept C-11
@@ -74398,7 +80030,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ColumnResizeComponent final {
@@ -74434,7 +80066,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/comparison_view.hpp =====
 // @concept C-11
@@ -74442,7 +80074,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ComparisonViewComponent final {
@@ -74478,7 +80110,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/csv_viewer.hpp =====
 // @concept C-11
@@ -74486,7 +80118,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CsvViewerComponent final {
@@ -74522,7 +80154,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/data_table.hpp =====
 // @concept C-11
@@ -74530,7 +80162,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DataTableComponent final {
@@ -74566,7 +80198,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/detail_panel.hpp =====
 // @concept C-11
@@ -74574,7 +80206,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DetailPanelComponent final {
@@ -74610,7 +80242,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/empty_state.hpp =====
 // @concept C-11
@@ -74618,7 +80250,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EmptyStateComponent final {
@@ -74654,7 +80286,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/gauge.hpp =====
 // @concept C-11
@@ -74662,7 +80294,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class GaugeComponent final {
@@ -74698,7 +80330,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/heatmap_matrix.hpp =====
 // @concept C-11
@@ -74706,7 +80338,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HeatmapMatrixComponent final {
@@ -74742,7 +80374,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/hex_viewer.hpp =====
 // @concept C-11
@@ -74750,7 +80382,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HexViewerComponent final {
@@ -74786,7 +80418,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/json_viewer.hpp =====
 // @concept C-11
@@ -74794,7 +80426,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class JsonViewerComponent final {
@@ -74830,7 +80462,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/kpi_board.hpp =====
 // @concept C-11
@@ -74838,7 +80470,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KpiBoardComponent final {
@@ -74874,7 +80506,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/kv_list.hpp =====
 // @concept C-11
@@ -74882,7 +80514,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KvListComponent final {
@@ -74918,7 +80550,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/log_stream.hpp =====
 // @concept C-11
@@ -74926,7 +80558,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LogStreamComponent final {
@@ -74962,7 +80594,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/log_view.hpp =====
 // @concept C-11
@@ -74970,7 +80602,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LogViewComponent final {
@@ -75006,7 +80638,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/master_detail.hpp =====
 // @concept C-11
@@ -75014,7 +80646,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MasterDetailComponent final {
@@ -75050,7 +80682,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/media_view.hpp =====
 // @concept C-11
@@ -75058,7 +80690,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MediaViewComponent final {
@@ -75094,7 +80726,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/metric_tile.hpp =====
 // @concept C-11
@@ -75102,7 +80734,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MetricTileComponent final {
@@ -75138,7 +80770,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/progress.hpp =====
 // @concept C-11
@@ -75146,7 +80778,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ProgressComponent final {
@@ -75182,7 +80814,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/property_grid.hpp =====
 // @concept C-11
@@ -75190,7 +80822,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PropertyGridComponent final {
@@ -75226,7 +80858,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/row_drag.hpp =====
 // @concept C-11
@@ -75234,7 +80866,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RowDragComponent final {
@@ -75270,7 +80902,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/skeleton.hpp =====
 // @concept C-11
@@ -75278,7 +80910,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SkeletonComponent final {
@@ -75314,7 +80946,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/sparkline.hpp =====
 // @concept C-11
@@ -75322,7 +80954,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SparklineComponent final {
@@ -75358,7 +80990,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/stat.hpp =====
 // @concept C-11
@@ -75366,7 +80998,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StatComponent final {
@@ -75402,7 +81034,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/table_aggregate.hpp =====
 // @concept C-11
@@ -75410,7 +81042,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableAggregateComponent final {
@@ -75446,7 +81078,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/table_editable.hpp =====
 // @concept C-11
@@ -75454,7 +81086,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableEditableComponent final {
@@ -75490,7 +81122,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/table_filter_builder.hpp =====
 // @concept C-11
@@ -75498,7 +81130,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableFilterBuilderComponent final {
@@ -75534,7 +81166,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/table_frozen.hpp =====
 // @concept C-11
@@ -75542,7 +81174,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableFrozenComponent final {
@@ -75578,7 +81210,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/table_group.hpp =====
 // @concept C-11
@@ -75586,7 +81218,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableGroupComponent final {
@@ -75622,7 +81254,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/table_tree.hpp =====
 // @concept C-11
@@ -75630,7 +81262,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableTreeComponent final {
@@ -75666,7 +81298,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/table_virtual.hpp =====
 // @concept C-11
@@ -75674,7 +81306,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TableVirtualComponent final {
@@ -75710,7 +81342,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/tag.hpp =====
 // @concept C-11
@@ -75718,7 +81350,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TagComponent final {
@@ -75754,7 +81386,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/thumbnail_grid.hpp =====
 // @concept C-11
@@ -75762,7 +81394,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThumbnailGridComponent final {
@@ -75798,7 +81430,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/timeline.hpp =====
 // @concept C-11
@@ -75806,7 +81438,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TimelineComponent final {
@@ -75842,7 +81474,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/tree_table.hpp =====
 // @concept C-11
@@ -75850,7 +81482,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TreeTableComponent final {
@@ -75886,7 +81518,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/virtual_grid.hpp =====
 // @concept C-11
@@ -75894,7 +81526,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class VirtualGridComponent final {
@@ -75930,7 +81562,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/virtual_list.hpp =====
 // @concept C-11
@@ -75938,7 +81570,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class VirtualListComponent final {
@@ -75974,7 +81606,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/xml_viewer.hpp =====
 // @concept C-11
@@ -75982,7 +81614,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class XmlViewerComponent final {
@@ -76018,7 +81650,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/media/yaml_viewer.hpp =====
 // @concept C-11
@@ -76026,7 +81658,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class YamlViewerComponent final {
@@ -76062,7 +81694,7 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
 // ===== include/termchart/widget/overlay/alert_dialog.hpp =====
 // @concept C-03 C-12
@@ -76070,7 +81702,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AlertDialogComponent final {
@@ -76106,7 +81738,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/anchor.hpp =====
 // @concept C-03 C-12
@@ -76114,7 +81746,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AnchorComponent final {
@@ -76150,7 +81782,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/confirm.hpp =====
 // @concept C-03 C-12
@@ -76158,7 +81790,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ConfirmComponent final {
@@ -76194,7 +81826,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/context_menu.hpp =====
 // @concept C-03 C-12
@@ -76202,7 +81834,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ContextMenuComponent final {
@@ -76238,7 +81870,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/dialog.hpp =====
 // @concept C-03 C-12
@@ -76246,7 +81878,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DialogComponent final {
@@ -76282,7 +81914,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/drawer.hpp =====
 // @concept C-03 C-12
@@ -76290,7 +81922,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DrawerComponent final {
@@ -76326,7 +81958,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/dropdown.hpp =====
 // @concept C-03 C-12
@@ -76334,7 +81966,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DropdownComponent final {
@@ -76370,7 +82002,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/floating_panel.hpp =====
 // @concept C-03 C-12
@@ -76378,7 +82010,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class FloatingPanelComponent final {
@@ -76414,7 +82046,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/hover_card.hpp =====
 // @concept C-03 C-12
@@ -76422,7 +82054,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class HoverCardComponent final {
@@ -76458,7 +82090,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/lightbox.hpp =====
 // @concept C-03 C-12
@@ -76466,7 +82098,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class LightboxComponent final {
@@ -76502,7 +82134,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/notification_center.hpp =====
 // @concept C-03 C-12
@@ -76510,7 +82142,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class NotificationCenterComponent final {
@@ -76546,7 +82178,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/overlay_router.hpp =====
 // @concept C-03 C-12
@@ -76554,7 +82186,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class OverlayRouterComponent final {
@@ -76590,7 +82222,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/popconfirm.hpp =====
 // @concept C-03 C-12
@@ -76598,7 +82230,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PopconfirmComponent final {
@@ -76634,7 +82266,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/popover.hpp =====
 // @concept C-03 C-12
@@ -76642,7 +82274,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PopoverComponent final {
@@ -76678,7 +82310,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/prompt.hpp =====
 // @concept C-03 C-12
@@ -76686,7 +82318,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PromptComponent final {
@@ -76722,7 +82354,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/sheet.hpp =====
 // @concept C-03 C-12
@@ -76730,7 +82362,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SheetComponent final {
@@ -76766,7 +82398,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/snackbar_queue.hpp =====
 // @concept C-03 C-12
@@ -76774,7 +82406,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SnackbarQueueComponent final {
@@ -76810,7 +82442,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/submenu.hpp =====
 // @concept C-03 C-12
@@ -76818,7 +82450,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SubmenuComponent final {
@@ -76854,7 +82486,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/toast.hpp =====
 // @concept C-03 C-12
@@ -76862,7 +82494,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ToastComponent final {
@@ -76898,7 +82530,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/tooltip.hpp =====
 // @concept C-03 C-12
@@ -76906,7 +82538,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TooltipComponent final {
@@ -76942,7 +82574,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/tooltip_group.hpp =====
 // @concept C-03 C-12
@@ -76950,7 +82582,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TooltipGroupComponent final {
@@ -76986,7 +82618,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/overlay/tour.hpp =====
 // @concept C-03 C-12
@@ -76994,7 +82626,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TourComponent final {
@@ -77030,7 +82662,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
 // ===== include/termchart/widget/sparkline.hpp =====
 // sparkline.hpp —— 无状态即时迷你折线
@@ -77055,7 +82687,7 @@ void sparkline(canvas::Canvas& canvas, Rect rect, std::span<const double> values
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class AtomComponent final {
@@ -77091,7 +82723,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state/computed.hpp =====
 // @concept C-02
@@ -77099,7 +82731,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ComputedComponent final {
@@ -77135,7 +82767,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state/devtools_hook.hpp =====
 // @concept C-02
@@ -77143,7 +82775,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DevtoolsHookComponent final {
@@ -77179,7 +82811,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state/effect.hpp =====
 // @concept C-02
@@ -77187,7 +82819,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EffectComponent final {
@@ -77223,7 +82855,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state/reducer.hpp =====
 // @concept C-02
@@ -77231,7 +82863,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ReducerComponent final {
@@ -77267,7 +82899,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state/selector.hpp =====
 // @concept C-02
@@ -77275,7 +82907,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SelectorComponent final {
@@ -77311,7 +82943,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state/store.hpp =====
 // @concept C-02
@@ -77319,7 +82951,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class StoreComponent final {
@@ -77355,7 +82987,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state/subscription.hpp =====
 // @concept C-02
@@ -77363,7 +82995,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_state {
+namespace termchart::kit::widget::state {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SubscriptionComponent final {
@@ -77399,7 +83031,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_state
+}  // namespace termchart::kit::widget::state
 
 // ===== include/termchart/widget/state_slot.hpp =====
 // @concept C-02 C-07
@@ -78049,7 +83681,7 @@ enum class ThemeSwitchPath : std::uint8_t { GlobalGeneration, ScopeDelta, NodeOv
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class BidiEngineComponent final {
@@ -78086,7 +83718,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/clipboard_bridge.hpp =====
 // @concept C-10 C-11
@@ -78094,7 +83726,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ClipboardBridgeComponent final {
@@ -78131,7 +83763,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/code_view.hpp =====
 // @concept C-10 C-11
@@ -78139,7 +83771,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class CodeViewComponent final {
@@ -78176,7 +83808,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/diff_view.hpp =====
 // @concept C-10 C-11
@@ -78184,7 +83816,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DiffViewComponent final {
@@ -78221,7 +83853,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor.hpp =====
 // @concept C-10 C-11
@@ -78229,7 +83861,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorComponent final {
@@ -78266,7 +83898,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_bracket.hpp =====
 // @concept C-10 C-11
@@ -78274,7 +83906,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorBracketComponent final {
@@ -78311,7 +83943,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_command.hpp =====
 // @concept C-10 C-11
@@ -78319,7 +83951,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorCommandComponent final {
@@ -78356,7 +83988,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_completion.hpp =====
 // @concept C-10 C-11
@@ -78364,7 +83996,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorCompletionComponent final {
@@ -78401,7 +84033,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_diagnostics.hpp =====
 // @concept C-10 C-11
@@ -78409,7 +84041,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorDiagnosticsComponent final {
@@ -78446,7 +84078,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_find.hpp =====
 // @concept C-10 C-11
@@ -78454,7 +84086,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorFindComponent final {
@@ -78491,7 +84123,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_fold.hpp =====
 // @concept C-10 C-11
@@ -78499,7 +84131,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorFoldComponent final {
@@ -78536,7 +84168,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_history.hpp =====
 // @concept C-10 C-11
@@ -78544,7 +84176,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorHistoryComponent final {
@@ -78581,7 +84213,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_hover.hpp =====
 // @concept C-10 C-11
@@ -78589,7 +84221,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorHoverComponent final {
@@ -78626,7 +84258,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_indent.hpp =====
 // @concept C-10 C-11
@@ -78634,7 +84266,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorIndentComponent final {
@@ -78671,7 +84303,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_inline_hint.hpp =====
 // @concept C-10 C-11
@@ -78679,7 +84311,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorInlineHintComponent final {
@@ -78716,7 +84348,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_minimap.hpp =====
 // @concept C-10 C-11
@@ -78724,7 +84356,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorMinimapComponent final {
@@ -78761,7 +84393,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_multi_cursor.hpp =====
 // @concept C-10 C-11
@@ -78769,7 +84401,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorMultiCursorComponent final {
@@ -78806,7 +84438,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_replace.hpp =====
 // @concept C-10 C-11
@@ -78814,7 +84446,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorReplaceComponent final {
@@ -78851,7 +84483,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/editor_selection.hpp =====
 // @concept C-10 C-11
@@ -78859,7 +84491,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorSelectionComponent final {
@@ -78896,7 +84528,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/grapheme.hpp =====
 // @concept C-10 C-11
@@ -78904,7 +84536,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class GraphemeComponent final {
@@ -78941,7 +84573,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/inline_code.hpp =====
 // @concept C-10 C-11
@@ -78949,7 +84581,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class InlineCodeComponent final {
@@ -78986,7 +84618,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/markdown_view.hpp =====
 // @concept C-10 C-11
@@ -78994,7 +84626,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MarkdownViewComponent final {
@@ -79031,7 +84663,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/rich_text.hpp =====
 // @concept C-10 C-11
@@ -79039,7 +84671,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RichTextComponent final {
@@ -79076,7 +84708,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/search_bar.hpp =====
 // @concept C-10 C-11
@@ -79084,7 +84716,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SearchBarComponent final {
@@ -79121,7 +84753,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/tab_stops.hpp =====
 // @concept C-10 C-11
@@ -79129,7 +84761,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TabStopsComponent final {
@@ -79166,7 +84798,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/text_block.hpp =====
 // @concept C-10 C-11
@@ -79174,7 +84806,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TextBlockComponent final {
@@ -79211,7 +84843,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/text_layout_cache.hpp =====
 // @concept C-10 C-11
@@ -79219,7 +84851,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TextLayoutCacheComponent final {
@@ -79256,7 +84888,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/text/wrap_engine.hpp =====
 // @concept C-10 C-11
@@ -79264,7 +84896,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class WrapEngineComponent final {
@@ -79301,7 +84933,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
 // ===== include/termchart/widget/theme/color_scheme_derive.hpp =====
 // @concept C-06 C-09
@@ -79309,7 +84941,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ColorSchemeDeriveComponent final {
@@ -79345,7 +84977,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/contrast_audit.hpp =====
 // @concept C-06 C-09
@@ -79353,7 +84985,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ContrastAuditComponent final {
@@ -79389,7 +85021,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/density.hpp =====
 // @concept C-06 C-09
@@ -79397,7 +85029,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DensityComponent final {
@@ -79433,7 +85065,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/density_map.hpp =====
 // @concept C-06 C-09
@@ -79441,7 +85073,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class DensityMapComponent final {
@@ -79477,7 +85109,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/elevation.hpp =====
 // @concept C-06 C-09
@@ -79485,7 +85117,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ElevationComponent final {
@@ -79521,7 +85153,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/icon_set.hpp =====
 // @concept C-06 C-09
@@ -79529,7 +85161,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class IconSetComponent final {
@@ -79565,7 +85197,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/motion_curve.hpp =====
 // @concept C-06 C-09
@@ -79573,7 +85205,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class MotionCurveComponent final {
@@ -79609,7 +85241,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/palette_bridge.hpp =====
 // @concept C-06 C-09
@@ -79617,7 +85249,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class PaletteBridgeComponent final {
@@ -79653,7 +85285,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/radius_scale.hpp =====
 // @concept C-06 C-09
@@ -79661,7 +85293,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class RadiusScaleComponent final {
@@ -79697,7 +85329,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/spacing_scale.hpp =====
 // @concept C-06 C-09
@@ -79705,7 +85337,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SpacingScaleComponent final {
@@ -79741,7 +85373,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme.hpp =====
 // @concept C-06 C-09
@@ -79749,7 +85381,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeComponent final {
@@ -79785,7 +85417,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme_compose.hpp =====
 // @concept C-06 C-09
@@ -79793,7 +85425,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeComposeComponent final {
@@ -79829,7 +85461,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme_dark.hpp =====
 // @concept C-06 C-09
@@ -79837,7 +85469,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeDarkComponent final {
@@ -79873,7 +85505,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme_light.hpp =====
 // @concept C-06 C-09
@@ -79881,7 +85513,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeLightComponent final {
@@ -79917,7 +85549,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme_loader.hpp =====
 // @concept C-06 C-09
@@ -79925,7 +85557,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeLoaderComponent final {
@@ -79961,7 +85593,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme_mono.hpp =====
 // @concept C-06 C-09
@@ -79969,7 +85601,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeMonoComponent final {
@@ -80005,7 +85637,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme_snapshot.hpp =====
 // @concept C-06 C-09
@@ -80013,7 +85645,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeSnapshotComponent final {
@@ -80049,7 +85681,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/theme_variant.hpp =====
 // @concept C-06 C-09
@@ -80057,7 +85689,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ThemeVariantComponent final {
@@ -80093,7 +85725,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/token.hpp =====
 // @concept C-06 C-09
@@ -80101,7 +85733,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TokenComponent final {
@@ -80137,7 +85769,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/token_inheritance.hpp =====
 // @concept C-06 C-09
@@ -80145,7 +85777,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TokenInheritanceComponent final {
@@ -80181,7 +85813,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/token_resolver.hpp =====
 // @concept C-06 C-09
@@ -80189,7 +85821,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TokenResolverComponent final {
@@ -80225,7 +85857,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme/typography_scale.hpp =====
 // @concept C-06 C-09
@@ -80233,7 +85865,7 @@ private:
 
 
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TypographyScaleComponent final {
@@ -80269,7 +85901,7 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
 // ===== include/termchart/widget/theme_dark.hpp =====
 // theme_dark.hpp —— 深色主题（转发到 color/，既有 include 路径继续可用）

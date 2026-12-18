@@ -1,14 +1,14 @@
 // @concept C-10 C-11
 // editor_multi_cursor.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S11_5_EDITOR_MULTI_CURSOR_HPP
-#define TERMCHART_GEN_S11_5_EDITOR_MULTI_CURSOR_HPP
+#ifndef TERMCHART_KIT_S11_5_EDITOR_MULTI_CURSOR_HPP
+#define TERMCHART_KIT_S11_5_EDITOR_MULTI_CURSOR_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_widget::gen_text {
+namespace termchart::kit::widget::text {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class EditorMultiCursorComponent final {
@@ -45,6 +45,6 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_text
+}  // namespace termchart::kit::widget::text
 
-#endif  // TERMCHART_GEN_S11_5_EDITOR_MULTI_CURSOR_HPP
+#endif  // TERMCHART_KIT_S11_5_EDITOR_MULTI_CURSOR_HPP

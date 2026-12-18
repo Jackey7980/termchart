@@ -1,0 +1,20 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 14,
+ "names": [
+  "host",
+  "capability",
+  "surface",
+  "input_source",
+  "clock",
+  "clipboard",
+  "a11y_sink",
+  "file_dialog",
+  "negotiate",
+  "degrade",
+  "target_matrix",
+  "adapter_ansi",
+  "adapter_tk",
+  "adapter_headless"
+ ]
+}

@@ -1,14 +1,14 @@
 // @concept C-06 C-09
 // spacing_scale.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S11_6_SPACING_SCALE_HPP
-#define TERMCHART_GEN_S11_6_SPACING_SCALE_HPP
+#ifndef TERMCHART_KIT_S11_6_SPACING_SCALE_HPP
+#define TERMCHART_KIT_S11_6_SPACING_SCALE_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_widget::gen_theme {
+namespace termchart::kit::widget::theme {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class SpacingScaleComponent final {
@@ -44,6 +44,6 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_theme
+}  // namespace termchart::kit::widget::theme
 
-#endif  // TERMCHART_GEN_S11_6_SPACING_SCALE_HPP
+#endif  // TERMCHART_KIT_S11_6_SPACING_SCALE_HPP
