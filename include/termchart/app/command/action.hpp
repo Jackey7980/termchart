@@ -1,14 +1,14 @@
 // @concept C-07
 // action.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S12_2_ACTION_HPP
-#define TERMCHART_GEN_S12_2_ACTION_HPP
+#ifndef TERMCHART_KIT_S12_2_ACTION_HPP
+#define TERMCHART_KIT_S12_2_ACTION_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_app::gen_command {
+namespace termchart::kit::app::command {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class ActionComponent final {
@@ -44,6 +44,6 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_app::gen_command
+}  // namespace termchart::kit::app::command
 
-#endif  // TERMCHART_GEN_S12_2_ACTION_HPP
+#endif  // TERMCHART_KIT_S12_2_ACTION_HPP

@@ -15,7 +15,7 @@ import gen_components  # noqa: E402
 class ComponentGenerationTest(unittest.TestCase):
     def test_all_registered_components_have_headers(self) -> None:
         files = gen_components.outputs()
-        self.assertGreaterEqual(len(files), 450)
+        self.assertGreaterEqual(len(files), 700)  # S11–S14 全量组件壳
         for path in files:
             self.assertTrue(path.is_file(), f"缺组件头：{path}")
         self.assertEqual(gen_components.main(["gen_components.py", "--check"]), 0)

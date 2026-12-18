@@ -68,15 +68,55 @@ def signature(section: str, name: str) -> str:
     return ("layout,paint" if tier == "A" else "measure,hit,paint" if tier == "B" else "size")
 
 
+def render_face(section: str, name: str) -> str:
+    """端口/基建组的分组壳：零 widget 依赖，供 backend(16)/util(1) 等低层使用。"""
+    subdir, _, concepts, _, _ = GROUPS[section]
+    ns = "::".join(("kit", *subdir.split("/")))
+    guard = "TERMCHART_KIT_" + re.sub(r"[^A-Za-z0-9]", "_", f"{section}_{name}").upper() + "_HPP"
+    cls = camel(name)
+    return f"""// @concept {concepts}
+// {name}.hpp —— {section} 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+#ifndef {guard}
+#define {guard}
+
+#include "termchart/core/node_handle.hpp"
+
+namespace termchart::{ns} {{
+
+// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+class {cls} final {{
+public:
+    explicit constexpr {cls}(::termchart::NodeHandle handle) noexcept : handle_(handle) {{}}  // 以节点句柄构造
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept {{ return handle_; }}  // 节点句柄
+    [[nodiscard]] static constexpr const char* registered_name() noexcept {{ return "{name}"; }}  // 稳定注册名
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept {{ return "{concepts}"; }}  // 概念标记
+    void reset_transient() noexcept {{}}  // 无瞬时状态
+
+private:
+    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+}};
+
+}}  // namespace termchart::{ns}
+
+#endif  // {guard}
+"""
+
+
+# S13/S14 端口与基建分组不是 widget 组件，走零 widget 依赖的端口壳。
+FACE_SECTIONS = {section for section in GROUPS if section.startswith(("S13.", "S14."))}
+
+
 def render(section: str, name: str) -> str:
     subdir, _, concepts, tier, role = GROUPS[section]
     # 命名空间跟随子目录：跨节同名组件（state/theme/devtools_hook）不会在
     # single_include 拼接时撞成一个 namespace 里的重定义。
-    # gen_ 前缀避免遮蔽既有 termchart::<sub> 命名空间（如 termchart::canvas），
+    # kit 前缀避免遮蔽既有 termchart::<sub> 命名空间（如 termchart::canvas），
     # 否则单头拼接后既有的相对限定会被重解析成生成命名空间。
-    ns = "::".join("gen_" + part for part in subdir.split("/"))
-    guard = "TERMCHART_GEN_" + re.sub(r"[^A-Za-z0-9]", "_", f"{section}_{name}").upper() + "_HPP"
+    ns = "::".join(("kit", *subdir.split("/")))
+    guard = "TERMCHART_KIT_" + re.sub(r"[^A-Za-z0-9]", "_", f"{section}_{name}").upper() + "_HPP"
     cls = camel(name)
+    if section in FACE_SECTIONS:
+        return render_face(section, name)
     # C 档（叶子/手写档）不能进 Component 壳——构造期就拒绝非法契约。
     # 按规格 3.0.3 走 CompositeWidget 驱动，契约由它自己 validate。
     if tier == "B":

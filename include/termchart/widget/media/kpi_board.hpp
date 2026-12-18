@@ -1,14 +1,14 @@
 // @concept C-11
 // kpi_board.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S11_11_KPI_BOARD_HPP
-#define TERMCHART_GEN_S11_11_KPI_BOARD_HPP
+#ifndef TERMCHART_KIT_S11_11_KPI_BOARD_HPP
+#define TERMCHART_KIT_S11_11_KPI_BOARD_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_widget::gen_media {
+namespace termchart::kit::widget::media {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class KpiBoardComponent final {
@@ -44,6 +44,6 @@ private:
     termchart::widget::CompositeWidget shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_media
+}  // namespace termchart::kit::widget::media
 
-#endif  // TERMCHART_GEN_S11_11_KPI_BOARD_HPP
+#endif  // TERMCHART_KIT_S11_11_KPI_BOARD_HPP

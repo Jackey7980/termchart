@@ -1,7 +1,7 @@
 # 模块依赖矩阵
 
 > **本文件由 `tools/gen_module_graph.py` 从 `cmake/TermchartModules.cmake` 生成，禁手改。**
-> 内容同 `结构.md` 附一。
+> 内容同 `structure.md` 附一。
 
 | 层号 | 模块 | 允许 include（层号更低的全部模块） |
 | --- | --- | --- |
@@ -37,5 +37,5 @@
 | 21 | autoviz | ≤20 |
 | 22 | gui | ≤21 |
 
-判定顺序：禁止边（`结构.md` 附三）→ 收窄边（`结构.md` 附二）→ 层号（本表）。
+判定顺序：禁止边（`structure.md` 附三）→ 收窄边（`structure.md` 附二）→ 层号（本表）。
 由 `tools/check_layers.py` 逐条 `#include` 执行。

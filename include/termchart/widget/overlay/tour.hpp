@@ -1,14 +1,14 @@
 // @concept C-03 C-12
 // tour.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_GEN_S11_9_TOUR_HPP
-#define TERMCHART_GEN_S11_9_TOUR_HPP
+#ifndef TERMCHART_KIT_S11_9_TOUR_HPP
+#define TERMCHART_KIT_S11_9_TOUR_HPP
 
 #include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
-namespace termchart::gen_widget::gen_overlay {
+namespace termchart::kit::widget::overlay {
 
 // 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
 class TourComponent final {
@@ -44,6 +44,6 @@ private:
     termchart::widget::core::Component shell_;
 };
 
-}  // namespace termchart::gen_widget::gen_overlay
+}  // namespace termchart::kit::widget::overlay
 
-#endif  // TERMCHART_GEN_S11_9_TOUR_HPP
+#endif  // TERMCHART_KIT_S11_9_TOUR_HPP

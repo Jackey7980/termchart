@@ -64,7 +64,13 @@ run_staged() {
     done <<< "$staged_list"
     if [ "${#files[@]}" -gt 0 ]; then
         echo "── $script（暂存区 ${#files[@]} 个文件）"
-        "$python_bin" "tools/$script" --files "${files[@]}"
+        # Windows CreateProcess 命令行上限约 32KB；一次传 700+ 路径会
+        # "Argument list too long"，按批调用保持原有的逐文件校验语义。
+        local batch=128
+        local i
+        for ((i = 0; i < ${#files[@]}; i += batch)); do
+            "$python_bin" "tools/$script" --files "${files[@]:i:batch}"
+        done
     fi
 }
 
