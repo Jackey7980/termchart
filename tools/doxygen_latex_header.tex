@@ -61,6 +61,20 @@
   \usepackage[nointegrals]{wasysym}
   \usepackage{ifxetex}
 
+  % _SOURCE 注释里的图形符号（─ ≤ ↔ ≠ █ ░ ▀ ● 等）由拉丁字体 lmroman 排版时
+  % 触发 "Missing character"；WARN_AS_ERROR 会把这些告警放大成 LaTeX 构建失败。
+  % newunicodechar 把码点映射到 LaTeX 已有命令，语义不变且不依赖字体覆盖。
+  \usepackage{newunicodechar}
+  \newunicodechar{─}{\textemdash}
+  \newunicodechar{≤}{$\leq$}
+  \newunicodechar{≥}{$\geq$}
+  \newunicodechar{↔}{$\leftrightarrow$}
+  \newunicodechar{≠}{$\neq$}
+  \newunicodechar{●}{$\bullet$}
+  \newunicodechar{█}{\rule{0.8em}{0.8em}}
+  \newunicodechar{░}{\rule{0.8em}{0.2em}}
+  \newunicodechar{▀}{\rule{0.8em}{0.4em}}
+
     % NLS support packages：xelatex 用 xeCJK（CJKutf8 在 xelatex 下不可用，且其 gbsn 子字体在 Debian 分级包中缺字）, pdflatex 仍回退 CJKutf8。
   \iftutex
     \usepackage{xeCJK}
