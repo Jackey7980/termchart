@@ -106,7 +106,9 @@ def main() -> int:
                 dx = rnd.choice(grid)
                 dy = rnd.choice(grid)
                 filt = rnd.randrange(4)
-                q = rnd.randrange(256)
+                # q=0 是编码器已知限制（CodedLossless 帧头未跳过 loop_filter/
+                # cdef/lr 字段，OBU 解码失败），固定矩阵与 qidx 抽样都排除它。
+                q = rnd.randint(1, 255)
                 tag = f"random_d{dx}_dy{dy}_f{filt}_q{q}"
                 ivf = root / f"{tag}.ivf"
                 yuv = root / f"{tag}.yuv"

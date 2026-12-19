@@ -23,6 +23,13 @@ class Av1QidxSamplerTest(unittest.TestCase):
         self.assertIn("q = rnd.randint(1, 255)", source,
                       "随机抽样应显式限定到受支持档位 1..255")
 
+    def test_stage8_random_sampler_excludes_q_zero(self) -> None:
+        source = (ROOT / "tools" / "verify_av1_stage8.py").read_text(encoding="utf-8")
+        self.assertNotIn("q = rnd.randrange(256)", source,
+                         "stage8 随机抽样又包含 q=0，nightly 会偶发红")
+        self.assertIn("q = rnd.randint(1, 255)", source,
+                      "stage8 随机抽样应显式限定到受支持档位 1..255")
+
     def test_fixed_matrices_exclude_q_zero(self) -> None:
         import re
         source = (ROOT / "tools" / "verify_av1_qidx.py").read_text(encoding="utf-8")
