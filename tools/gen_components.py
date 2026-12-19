@@ -71,32 +71,113 @@ def signature(section: str, name: str) -> str:
     return ("layout,paint" if tier == "A" else "measure,hit,paint" if tier == "B" else "size")
 
 
+# 结构语义按名字/分组推导（不是每组件手写一份）：内容节点只认内容提示，
+# 容器节点带一个 Text 孩子满足 valid_desc #6，内容节点不带孩子满足 #5。
+CONTENT_HINTS = {
+    "text": "Text", "label": "Text", "title": "Text", "code": "Text",
+    "markdown": "Text", "log": "Text", "note": "Text", "message": "Text",
+    "editor": "Text", "input": "Text", "value": "Text", "hint": "Text",
+    "icon": "Glyph", "glyph": "Glyph", "image": "Glyph", "emoji": "Glyph",
+    "avatar": "Glyph", "chart": "Glyph", "plot": "Glyph", "graph": "Glyph",
+    "sparkline": "Glyph", "canvas": "Glyph", "path": "Path", "connector": "Path",
+    "spacer": "Spacer", "divider": "Spacer", "separator": "Spacer",
+}
+LAYOUT_HINTS = {
+    "grid": "Grid", "table": "Grid", "matrix": "Grid", "calendar": "Grid",
+    "list": "Column", "tree": "Column", "menu": "Column", "tabs": "Column",
+    "stack": "Stack", "scroll": "Scroll", "virtual": "Scroll",
+    "overlay": "Overlay", "portal": "Overlay", "dialog": "Overlay",
+    "tooltip": "Overlay", "toast": "Overlay", "popup": "Overlay",
+    "row": "Row", "hbox": "Row", "toolbar": "Row", "header": "Row", "footer": "Row",
+    "column": "Column", "vbox": "Column", "sidebar": "Column", "slot": "Slot",
+}
+GROUP_DEFAULT = {
+    "text": "Text", "form": "Text", "data": "Column", "a11y": "Text",
+    "canvas": "Glyph", "media": "Glyph", "chart_embed": "Glyph",
+    "layout": "Row", "overlay": "Overlay", "core": "Row", "state": "Row",
+    "binding": "Row", "theme": "Row", "devtools": "Row", "input": "Text",
+}
+
+
+def node_type(section: str, name: str) -> str:
+    """按名字关键词优先、分组默认值兜底推导节点类型。"""
+    for hint, kind in (*CONTENT_HINTS.items(), *LAYOUT_HINTS.items()):
+        if hint in name:
+            return kind
+    subdir = GROUPS[section][0]
+    leaf = subdir.rsplit("/", 1)[-1]
+    return GROUP_DEFAULT.get(leaf, "Row")
+
+
+def is_content_type(kind: str) -> bool:
+    return kind in {"Text", "Glyph", "Raster", "Path", "Spacer"}
+
+
+# 端能力位来自 host.hpp::CapabilityBit（Color=1 Mouse=2 Clipboard=4 Cpr=8 Timer=16）；
+# 降级字符串来自 host.hpp::fallback_for。端口壳只读这两个真源，不另立能力表。
+CAP_BITS = {
+    "backend/host": (0x1F, "sgr-bold-reverse"),
+    "backend/adapter/ansi": (0x1F, "sgr-bold-reverse"),
+    "backend/adapter/tk": (0x17, "keyboard-navigation"),
+    "backend/adapter/web": (0x17, "keyboard-navigation"),
+    "backend/adapter/png": (0x11, "cell-exact-only"),
+    "backend/adapter/headless": (0x11, "external-pump"),
+    "backend/web": (0x11, "keyboard-navigation"),
+    "plugin": (0x00, "unsupported"),
+    "util/polymorph": (0x00, "unsupported"),
+}
+
+
+def port_profile(section: str) -> tuple[str, int, str]:
+    subdir = GROUPS[section][0]
+    bits, fallback = CAP_BITS.get(subdir, (0x00, "unsupported"))
+    kind = subdir.rsplit("/", 1)[-1]
+    return kind, bits, fallback
+
+
 def render_face(section: str, name: str) -> str:
-    """端口/基建组的分组壳：零 widget 依赖，供 backend(16)/util(1) 等低层使用。"""
+    """端口/基建组件：零 widget 依赖，但带真实能力位/降级/生命周期语义。"""
     subdir, _, concepts, _, _ = GROUPS[section]
     ns = "::".join(("kit", *subdir.split("/")))
     guard = "TERMCHART_KIT_" + re.sub(r"[^A-Za-z0-9]", "_", f"{section}_{name}").upper() + "_HPP"
     cls = camel(name)
+    kind, bits, fallback = port_profile(section)
     return f"""// @concept {concepts}
-// {name}.hpp —— {section} 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+// {name}.hpp —— {section} 端口组件（由 tools/gen_components.py 生成，禁手改）
 #ifndef {guard}
 #define {guard}
+
+#include <cstdint>
 
 #include "termchart/core/node_handle.hpp"
 
 namespace termchart::{ns} {{
 
-// 端口壳：不依赖 widget 层，只持 NodeHandle 并暴露注册名与概念标记。
+// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
 class {cls} final {{
 public:
+    enum class State : std::uint8_t {{ Unbound, Active, Degraded }};  // 端口生命周期三态
+
     explicit constexpr {cls}(::termchart::NodeHandle handle) noexcept : handle_(handle) {{}}  // 以节点句柄构造
     [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept {{ return handle_; }}  // 节点句柄
     [[nodiscard]] static constexpr const char* registered_name() noexcept {{ return "{name}"; }}  // 稳定注册名
     [[nodiscard]] static constexpr const char* concept_tag() noexcept {{ return "{concepts}"; }}  // 概念标记
-    void reset_transient() noexcept {{}}  // 无瞬时状态
+    [[nodiscard]] static constexpr const char* endpoint() noexcept {{ return "{kind}"; }}  // 所属端
+
+    // 能力位来自 host.hpp::CapabilityBit，0x{bits:02x} 表示本端声明支持的能力集合。
+    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept {{ return 0x{bits:02x}; }}
+    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
+    [[nodiscard]] static constexpr const char* fallback() noexcept {{ return "{fallback}"; }}
+    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept {{ return (capabilities() & bit) != 0; }}  // 能力位查询
+
+    [[nodiscard]] constexpr State state() const noexcept {{ return state_; }}  // 当前生命周期状态
+    constexpr void activate() noexcept {{ state_ = State::Active; }}  // 绑定完成后转活跃
+    constexpr void degrade() noexcept {{ state_ = State::Degraded; }}  // 能力缺失走降级
+    void reset_transient() noexcept {{ state_ = State::Unbound; }}  // 复位到未绑定
 
 private:
     ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
+    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
 }};
 
 }}  // namespace termchart::{ns}
@@ -132,6 +213,48 @@ def render(section: str, name: str) -> str:
     else:
         impl = "termchart::widget::core::Component"
         ctor = f'shell_(handle, "{name}", default_contract(), descriptions())'
+
+    # 描述树按节点类型填真值：内容节点不带孩子（#5）；容器/Slot 带一个
+    # 文本孩子（#6），Scroll 恰好一个（#2）；Slot/可聚焦节点必有 key/role（#1/#11）。
+    kind = node_type(section, name)
+    content = is_content_type(kind)
+    focusable = tier == "B" and role != "None"
+    flags = ("::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | "
+             "::termchart::widget::kFlagPointerEvents")
+    if focusable:
+        flags += " | ::termchart::widget::kFlagFocusable"
+    key = f'"{name}"'
+    if content:
+        desc = (
+            "        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {\n"
+            "            ::termchart::widget::NodeDesc d;\n"
+            f"            d.type = ::termchart::widget::NodeType::{kind};\n"
+            f"            d.key = {key};\n"
+            f"            d.flags = {flags};\n"
+            f"            d.a11y.role = ::termchart::widget::Role::{role};\n"
+            "            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;\n"
+            "            return d;\n"
+            "        }()};\n"
+        )
+    else:
+        desc = (
+            "        static const ::termchart::widget::NodeDesc leaf[1] = {[] {\n"
+            "            ::termchart::widget::NodeDesc d;\n"
+            "            d.type = ::termchart::widget::NodeType::Text;\n"
+            f'            d.key = "{name}_child";\n'
+            "            return d;\n"
+            "        }()};\n"
+            "        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {\n"
+            "            ::termchart::widget::NodeDesc d;\n"
+            f"            d.type = ::termchart::widget::NodeType::{kind};\n"
+            f"            d.key = {key};\n"
+            f"            d.flags = {flags};\n"
+            "            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);\n"
+            f"            d.a11y.role = ::termchart::widget::Role::{role};\n"
+            "            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;\n"
+            "            return d;\n"
+            "        }()};\n"
+        )
     return f"""// @concept {concepts}
 // {name}.hpp —— {section} 组件（由 tools/gen_components.py 生成，禁手改）
 #ifndef {guard}
@@ -172,8 +295,7 @@ public:
 
 private:
     static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {{
-        static const ::termchart::widget::NodeDesc kDesc[1] = {{ ::termchart::widget::NodeDesc() }};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
+{desc}        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
     }}
     {impl} shell_;
 }};

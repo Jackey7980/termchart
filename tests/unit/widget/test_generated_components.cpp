@@ -41,6 +41,25 @@ TEST_CASE("widget/generated: 每个组件是组合式真身，可构建 Node IR"
     CHECK(std::string(kit::widget::layout::FlexComponent::default_contract().containment) == "layout,paint");
 }
 
+TEST_CASE("widget/generated: 填实后的描述树产出非空语义 Node IR") {
+    kit::widget::form::ButtonComponent button(NodeHandle{31, 1});
+    kit::widget::form::TextInputComponent input(NodeHandle{32, 1});
+
+    widget::Node out;
+    widget::BuildContext ctx;
+    button.build(ctx, out);
+    CHECK(out.role == widget::Role::Button);
+    CHECK(out.children.size() == 1);  // 壳把描述树转成一个子节点
+    CHECK(out.children[0].content == widget::ContentKind::Text);  // 内容节点真身
+    CHECK(out.children[0].content_version != 0);  // 结构指纹非空壳
+
+    widget::Node input_node;
+    input.build(ctx, input_node);
+    CHECK(input_node.children.size() == 1);
+    CHECK(input_node.children[0].role == kit::widget::form::TextInputComponent::default_contract().role);
+    CHECK(input_node.children[0].content_version != 0);
+}
+
 TEST_CASE("S13/S14 端口组件：零 widget 依赖的端口壳") {
     kit::backend::host::CapabilityComponent capability(NodeHandle{10, 1});
     kit::backend::adapter::ansi::SgrComponent sgr(NodeHandle{11, 1});
@@ -65,6 +84,17 @@ TEST_CASE("S13/S14 端口组件：零 widget 依赖的端口壳") {
     CHECK(capability.handle() == NodeHandle{10, 1});
     CHECK(small_any.handle() == NodeHandle{18, 1});
     CHECK(std::string(kit::backend::adapter::ansi::SgrComponent::concept_tag()) == "C-08 C-09");
+    CHECK(kit::backend::adapter::ansi::SgrComponent::capabilities() == 0x1F);
+    CHECK(sgr.has(0x01));  // Color
+    CHECK(std::string(kit::backend::adapter::ansi::SgrComponent::fallback()) == "sgr-bold-reverse");
+    CHECK(std::string(kit::backend::adapter::png::PngEncodeComponent::endpoint()) == "png");
+    CHECK(sgr.state() == kit::backend::adapter::ansi::SgrComponent::State::Unbound);
+    sgr.activate();
+    CHECK(sgr.state() == kit::backend::adapter::ansi::SgrComponent::State::Active);
+    sgr.degrade();
+    CHECK(sgr.state() == kit::backend::adapter::ansi::SgrComponent::State::Degraded);
+    sgr.reset_transient();
+    CHECK(sgr.state() == kit::backend::adapter::ansi::SgrComponent::State::Unbound);
     capability.reset_transient();
     sgr.reset_transient();
     CHECK(canvas.handle() == NodeHandle{12, 1});
