@@ -2,8 +2,8 @@
 //
 // 与现有 encode_png / encode_jpeg 同哲学：零外部依赖，每个编码器把 Bitmap 编码成
 // 完整文件字节流（std::string）。本文件只提供一个按格式分流的薄入口，新增格式
-// （WebP / GIF / MP4 / AVIF）只需：① 在 ImageFormat 追加枚举值；② 实现对应的
-// encode_* 函数（返回字节流）；③ 在 encode() 里加一个 case。既有 encode_png /
+// （WebP / GIF / MP4 / AVIF）只需：(1) 在 ImageFormat 追加枚举值；(2) 实现对应的
+// encode_* 函数（返回字节流）；(3) 在 encode() 里加一个 case。既有 encode_png /
 // encode_jpeg 保持不变，对外契约不动。
 //
 // 视频/动画格式（GIF / MP4 / AVIF）走多帧重载 encode(std::span<const Bitmap>)，单帧

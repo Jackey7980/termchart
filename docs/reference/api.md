@@ -4001,8 +4001,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 >
 > 与现有 encode_png / encode_jpeg 同哲学：零外部依赖，每个编码器把 Bitmap 编码成
 > 完整文件字节流（std::string）。本文件只提供一个按格式分流的薄入口，新增格式
-> （WebP / GIF / MP4 / AVIF）只需：① 在 ImageFormat 追加枚举值；② 实现对应的
-> encode_* 函数（返回字节流）；③ 在 encode() 里加一个 case。既有 encode_png /
+> （WebP / GIF / MP4 / AVIF）只需：(1) 在 ImageFormat 追加枚举值；(2) 实现对应的
+> encode_* 函数（返回字节流）；(3) 在 encode() 里加一个 case。既有 encode_png /
 > encode_jpeg 保持不变，对外契约不动。
 >
 > 视频/动画格式（GIF / MP4 / AVIF）走多帧重载 encode(std::span<const Bitmap>)，单帧
@@ -7676,8 +7676,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 >
 > 在 layout_layered 的"分层 + 坐标分配"之上补上第二步"同层顺序交叉最小化"
 > （median / barycenter 启发式），让复杂 DAG 的同层节点不再按登记顺序简单堆叠
-> 而交叉凌乱。四步：① 最长路径分层（含破环）② 同层交叉最小化 ③ 坐标分配
-> ④ 边路由（由调用方在布局后调用 route，本函数只做几何）。
+> 而交叉凌乱。四步：(1) 最长路径分层（含破环）(2) 同层交叉最小化 (3) 坐标分配
+> (4) 边路由（由调用方在布局后调用 route，本函数只做几何）。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 

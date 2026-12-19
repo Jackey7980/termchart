@@ -4,9 +4,9 @@
 // 的 IChartRenderer。复用 ChartWidget 的动画/缓存/降分辨率/淡入/悬停十字轴——即把同一套
 // "插座"同时驱动 combo 与 K 线。
 //
-// 本版新增：① 全色走 current_theme()（一键 Dark/Light，默认深色，与 GitHubDark 预设配套）；
-// ② ViewWindow 支持——ChartWidget 滚轮缩放 / 拖拽平移时限制可见区间与 y 量纲；
-// ③ 底部成交量副图（与 K 线联动同一视图窗口）。
+// 本版新增：(1) 全色走 current_theme()（一键 Dark/Light，默认深色，与 GitHubDark 预设配套）；
+// (2) ViewWindow 支持——ChartWidget 滚轮缩放 / 拖拽平移时限制可见区间与 y 量纲；
+// (3) 底部成交量副图（与 K 线联动同一视图窗口）。
 #ifndef TERMCHART_GUI_WIDGET_TREE_HSI_KLINE_RENDERER_HPP
 #define TERMCHART_GUI_WIDGET_TREE_HSI_KLINE_RENDERER_HPP
 
@@ -130,7 +130,7 @@ public:
         return g;
     }
 
-    // ① 顶部价格头（MSN）② 网格+刻度 ③ 蜡烛 ④ x 日期标签 ⑤ 成交量副图 ⑥ 底部统计条。
+    // (1) 顶部价格头（MSN）(2) 网格+刻度 (3) 蜡烛 (4) x 日期标签 (5) 成交量副图 (6) 底部统计条。
     void build_base_scene(termchart::scene::SceneBuilder& b, const ChartGeom& g, double /*glow*/,
                           bool /*dragging*/) const override {
         const int N = g.n;
@@ -150,7 +150,7 @@ public:
         ink.set_fg(col(th.foreground));
         muted.set_fg(col(th.text_dim));
 
-        // ① 顶部价格头：标题 + 日期范围；最新价 + 涨跌额/幅（带色）。
+        // (1) 顶部价格头：标题 + 日期范围；最新价 + 涨跌额/幅（带色）。
         const Candle& last = candles_[static_cast<std::size_t>(N - 1)];
         const Candle& prev = candles_[static_cast<std::size_t>(N - 2)];
         const double chg = last.close - prev.close;
@@ -173,7 +173,7 @@ public:
             b.text(Point{px, 26.0}, chgs, chgstyle);
         }
 
-        // ② 横向网格 + 价格刻度（圆整）。
+        // (2) 横向网格 + 价格刻度（圆整）。
         b.stroke(col(th.grid), 1.0);
         for (double v = ymin_; v <= g.ytop + 1e-6; v += g.step) {
             const double y = to_y(v);
@@ -186,7 +186,7 @@ public:
         b.stroke(col(th.axis), 1.0);
         b.rect(Rect{g.pl, g.pt, g.pr - g.pl, g.pb - g.pt});
 
-        // ③ 蜡烛：影线 + 实体，绿涨红跌（实心）。
+        // (3) 蜡烛：影线 + 实体，绿涨红跌（实心）。
         const double bw = (g.pr - g.pl) / static_cast<double>(visible_count()) * 0.6;
         const double wick = std::max(1.0, bw * 0.12);
         for (int i = view_.lo; i < view_.lo + visible_count(); ++i) {
@@ -206,7 +206,7 @@ public:
             b.rect(Rect{x - bw / 2.0, top, bw, std::max(1.0, bot - top)});  // 实体（实心）
         }
 
-        // ④ x 日期标签（按可用宽度抽稀）。
+        // (4) x 日期标签（按可用宽度抽稀）。
         const double slot = (g.pr - g.pl) / static_cast<double>(visible_count());
         const int lstep =
             std::max(1, static_cast<int>(std::ceil(44.0 / (slot > 1.0 ? slot : 1.0))));
@@ -219,7 +219,7 @@ public:
             b.text(Point{cx(i) - w / 2.0, g.pb + 6.0}, lab, muted);
         }
 
-        // ⑤ 成交量副图（与 K 线联动同一视图窗口，绿涨红跌）。
+        // (5) 成交量副图（与 K 线联动同一视图窗口，绿涨红跌）。
         if (volumes_.size() == candles_.size() && vol_bottom_ > vol_top_) {
             double vmax = 0.0;
             for (int i = view_.lo; i < view_.lo + visible_count(); ++i) {
@@ -244,7 +244,7 @@ public:
             b.text(Point{g.pl - 4.0, vol_top_ - 14.0}, "Volume", muted);
         }
 
-        // ⑥ 底部统计条（MSN）：前收 / 当日高 / 当日低。
+        // (6) 底部统计条（MSN）：前收 / 当日高 / 当日低。
         {
             const double sy = (vol_bottom_ > vol_top_) ? vol_bottom_ + 6.0 : g.pb + 20.0;
             const std::string s = "Prev " + fmt_price(prev.close) + "    High " +

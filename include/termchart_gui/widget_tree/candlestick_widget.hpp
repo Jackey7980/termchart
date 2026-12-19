@@ -184,7 +184,7 @@ private:
         ink.set_fg(col(kInk));
         muted.set_fg(col(kMuted));
 
-        // ① 顶部价格头（MSN）：标题 + 日期范围；最新价 + 涨跌额/幅（带色）。
+        // (1) 顶部价格头（MSN）：标题 + 日期范围；最新价 + 涨跌额/幅（带色）。
         const Candle& last = candles_[static_cast<std::size_t>(N - 1)];
         const Candle& prev = candles_[static_cast<std::size_t>(N - 2)];
         const double chg = last.close - prev.close;
@@ -207,7 +207,7 @@ private:
             b.text(Point{px, 26.0}, chgs, chgstyle);
         }
 
-        // ② 横向网格 + 价格刻度（圆整）。
+        // (2) 横向网格 + 价格刻度（圆整）。
         b.stroke(termchart::Color::rgb(228, 231, 236), 1.0);
         for (double v = y0; v <= y1 + 1e-6; v += step) {
             const double y = to_y(v);
@@ -220,7 +220,7 @@ private:
         b.stroke(termchart::Color::rgb(208, 213, 221), 1.0);
         b.rect(Rect{pl_, pt_, pr_ - pl_, pb_ - pt_});
 
-        // ③ 蜡烛：影线 + 实体，绿涨红跌（实心）。
+        // (3) 蜡烛：影线 + 实体，绿涨红跌（实心）。
         const double bw = (pr_ - pl_) / static_cast<double>(N) * 0.6;
         const double wick = std::max(1.0, bw * 0.12);
         for (int i = 0; i < N; ++i) {
@@ -239,7 +239,7 @@ private:
             b.rect(Rect{x - bw / 2.0, top, bw, std::max(1.0, bot - top)});  // 实体（实心）
         }
 
-        // ④ x 日期标签（按可用宽度抽稀）。
+        // (4) x 日期标签（按可用宽度抽稀）。
         const double slot = (pr_ - pl_) / static_cast<double>(N);
         const int lstep =
             std::max(1, static_cast<int>(std::ceil(44.0 / (slot > 1.0 ? slot : 1.0))));
@@ -252,7 +252,7 @@ private:
             b.text(Point{cx(i) - w / 2.0, pb_ + 6.0}, lab, muted);
         }
 
-        // ⑤ 底部统计条（MSN）：前收 / 当日高 / 当日低。
+        // (5) 底部统计条（MSN）：前收 / 当日高 / 当日低。
         {
             const std::string s = "Prev " + fmt_price(prev.close) + "    High " +
                                   fmt_price(last.high) + "    Low " + fmt_price(last.low);
