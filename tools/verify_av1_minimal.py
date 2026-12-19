@@ -757,7 +757,11 @@ def main() -> int:
     # 每个用例都重新生成 ivf/expected/yuv，避免上一例的残留文件造成假通过。
     rand_failures = []
     for _ in range(opts.random_cases):
-        yuv.unlink(missing_ok=True)
+        # ivf/expected/yuv 必须全部先清：某些 family 的 probe 对当前参数组合
+        # 会失败而不写新文件，残留的上一例产物会被当成"本次输出"参与比较，
+        # 造成整帧 mismatches 的假失败（seed=17368073061402838598 曾踩中）。
+        for stale in (ivf, expected, yuv):
+            stale.unlink(missing_ok=True)
         family = rnd.randrange(6)
         if family == 0:
             mode = rnd.randrange(13)
@@ -768,8 +772,15 @@ def main() -> int:
         elif family == 1:
             mx, my = rnd.randrange(-15, 16), rnd.randrange(-15, 16)
             filt = rnd.randrange(4)
-            r = decode(inter_probe, ivf, expected, yuv,
-                       [str(mx), str(my), "0", str(filt)], "ffmpeg")
+            # 参数顺序须与固定矩阵一致：mx/my 在 ivf/expected 之前，
+            # newmv_probe/filter 在其后。decode() 只支持 extra 全前或全后，
+            # 这里直接在中间插入，故手写成两段调用。
+            r = run([str(inter_probe), str(mx), str(my), str(ivf),
+                     str(expected), "0", str(filt)])
+            if r.returncode == 0:
+                r = run(["ffmpeg", "-hide_banner", "-loglevel", "error",
+                         "-i", str(ivf), "-f", "rawvideo", "-pix_fmt", "yuv420p",
+                         "-y", str(yuv)])
             limit = FRAME_BYTES_8X16
             tag = f"subpel mv({mx},{my}) f{filt}"
         elif family == 2:

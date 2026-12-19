@@ -236,6 +236,11 @@ def encode_decode(probe: Path, ff: str, tmp: Path, shape: str, qp: int, tu: int,
     f265 = tmp / (stem + ".265")
     # 每条码流用独立前缀，避免 dump 的 "ab" 追加把上一帧带进来。
     prefix = tmp / (stem + "_recon")
+    # 固定矩阵与种子化随机用例共用 stem；若某组合编码端没写 dump，残留的
+    # 上一份会被当成"本次重建"读到，产生整帧 neq=4096 的假失败。编码前先
+    # 清掉旧 dump，让"dump 缺失"走 -1 的真失败路径。
+    for suffix in (".yuv", ".chroma.yuv"):
+        Path(str(prefix) + suffix).unlink(missing_ok=True)
     e = dict(env, TERMCHART_HEVC_RECON_PATH=str(prefix))
     if dblock_on:
         e.pop("TERMCHART_HEVC_NO_DBLOCK", None)  # 编码端开 DBF
@@ -292,6 +297,8 @@ def sao_case(probe: Path, ff: str, tmp: Path, env, shape: str, qp: int, tu: int,
     stem = f"sao_{tag}{suffix}_{shape}_{qp}_{tu}"
     f265 = tmp / (stem + ".265")
     prefix = tmp / (stem + "_recon")
+    for ext in (".yuv", ".chroma.yuv"):
+        Path(str(prefix) + ext).unlink(missing_ok=True)
     e = dict(env, TERMCHART_HEVC_RECON_PATH=str(prefix))
     argv = [str(probe), str(qp), str(w), str(h), shape, str(f265), str(tu), "0"]
     if sao is not None:
@@ -441,6 +448,8 @@ def rdo_case(probe: Path, ff: str, tmp: Path, env, shape: str, qp: int, tu: int,
     stem = f"rdo_{tag}_{shape}_{qp}_{tu}"
     f265 = tmp / (stem + ".265")
     prefix = tmp / (stem + "_recon")
+    for ext in (".yuv", ".chroma.yuv"):
+        Path(str(prefix) + ext).unlink(missing_ok=True)
     e = dict(env, TERMCHART_HEVC_RECON_PATH=str(prefix))
     argv = [str(probe), str(qp), str(W), str(H), shape, str(f265), str(tu),
             "1" if skip else "0"]
