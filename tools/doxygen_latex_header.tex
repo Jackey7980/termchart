@@ -96,6 +96,14 @@
 
   % set main and monospaced font
   $latexfont
+  % Noto Sans CJK SC 覆盖 CJK + 数学/制表/几何符号；API 手册的源码注释里有
+  % 100+ 个这类符号（∈ π ▄ ┤ ✅ 等），拉丁字体 lmroman 缺字在 LaTeX 编译期
+  % 会触发 "Missing character"。CI 已装 fonts-noto-cjk，用它作全局兜底。
+  \iftutex
+    \setmainfont{Noto Sans CJK SC}
+    \setsansfont{Noto Sans CJK SC}
+    \setmonofont{Noto Sans CJK SC}
+  \fi
 
   \doxyallsectionsfont{%
     \fontseries{bc}\selectfont%
