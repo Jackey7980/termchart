@@ -223,12 +223,48 @@ def normalize_platform_text(text: str, binary: Path) -> str:
                   lambda m: f"{m.group(1)}<tmp>/{Path(m.group(2)).name}{m.group(3)}", text)
     # JPEG 字节数（83）：场景文本栅格化随平台/工具链字体抗锯齿与浮点运算漂移。
     text = re.sub(r"^(encoded JPEG: )\d+( bytes)", r"\1<N>\2", text, flags=re.MULTILINE)
+    # 32_quick_text 用 ApiOptions.width(40) 打印短文本，某些平台会在行尾补空格
+    # 到 40 列；快照以"去掉行尾空白"为准（终端语义里行尾空白不可见）。
+    if binary.stem == "32_quick_text":
+        text = "\n".join(line.rstrip() for line in text.splitlines()) + "\n"
     return text
 
 
 def run_example_text(binary: Path) -> str:
     raw = strip_ansi(run_example(binary).decode("utf-8", errors="replace"))
     return normalize_platform_text(raw, binary)
+
+
+def emit_snapshot(path: Path, content: str, verify: bool) -> bool:
+    """快照写入/校验：统一 CRLF/LF，避免 Windows 与 CI 的行尾误判。
+
+    .gitattributes 规定 eol=lf，git blob 与 CI 检出都是 LF；Windows 工作树
+    却是 CRLF。直接用 _genutil.emit 按原始字符串比较会把同一份文本判成过期
+    （32_quick_text 在 CI 曾因此红）。生成时按 LF 落盘，校验时两端归一。
+    """
+    import difflib
+    canonical = content.replace("\r\n", "\n")
+    rel = path.relative_to(ROOT).as_posix()
+    if not verify:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file() and path.read_text(encoding="utf-8").replace("\r\n", "\n") == canonical:
+            print(f"无变化：{rel}")
+            return False
+        path.write_text(canonical, encoding="utf-8", newline="")
+        print(f"已生成：{rel}")
+        return True
+    if not path.is_file():
+        print(f"[缺少生成物] {rel}", file=sys.stderr)
+        return True
+    existing = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if existing == canonical:
+        print(f"一致：{rel}")
+        return False
+    diff = difflib.unified_diff(existing.splitlines(keepends=True),
+                                canonical.splitlines(keepends=True),
+                                fromfile=f"{rel} (仓库内)", tofile=f"{rel} (重新生成)", n=2)
+    print(f"[生成物过期] {rel}\n" + "".join(list(diff)[:80]), file=sys.stderr)
+    return True
 
 
 def gallery_index(entries: list[tuple[str, str]]) -> str:
@@ -532,10 +568,10 @@ def main(argv: list[str]) -> int:
     entries: list[tuple[str, str]] = []
     for name in example_list():
         out = run_example_text(find_binary(build_dir, name))
-        changed |= emit(GALLERY_DIR / f"{name}.txt", out, verify_build)
+        changed |= emit_snapshot(GALLERY_DIR / f"{name}.txt", out, verify_build)
         entries.append((name, description_of(name)))
 
-    changed |= emit(ROOT / "docs" / "gallery.md", gallery_index(entries), verify_build)
+    changed |= emit_snapshot(ROOT / "docs" / "gallery.md", gallery_index(entries), verify_build)
     if verify_build:
         if changed:
             print("[构建后校验失败] 示例快照/画廊索引与当前构建输出不一致", file=sys.stderr)
