@@ -98,7 +98,11 @@ jobs:
           sudo bash -c 'cfg=$(kpsewhich texmf.cnf); printf "main_memory = 20000000\npool_size = 20000000\n" >> "$cfg"'
           sudo fmtutil-sys --byfmt xelatex >/dev/null
           cd build/doxygen-latex/latex
-          latexmk -xelatex -interaction=nonstopmode -halt-on-error refman.tex
+          # 源码注释含 100+ 个图形/emoji 符号，字体不一定全覆盖；缺字在 PDF 里
+          # 显示为空洞但不影响正文与目录。去掉 -halt-on-error：真正的结构错误
+          # （capacity exceeded / 缺文件）仍会让 latexmk 返回非 0。
+          latexmk -xelatex -interaction=nonstopmode refman.tex
+          test -s refman.pdf
           cp refman.pdf ../termchart-api.pdf
       - name: 上传 PDF
         uses: actions/upload-artifact@v4
