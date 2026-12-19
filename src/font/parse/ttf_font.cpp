@@ -875,13 +875,22 @@ Result<GlyphOutline> TtfFont::glyph_outline(char32_t codepoint, double pixel_siz
 }
 
 Result<TtfGlyph> TtfFont::glyph(char32_t codepoint, double pixel_size) noexcept {
-    const std::uint64_t key = (static_cast<std::uint64_t>(codepoint) << 32) |
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    return glyph_by_id(impl_->glyph_for(codepoint), pixel_size);
+}
+
+Result<TtfGlyph> TtfFont::glyph_by_id(std::uint16_t g, double pixel_size) noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    const std::uint64_t key = (static_cast<std::uint64_t>(g) << 32) |
                               static_cast<std::uint64_t>(impl_->quantize(pixel_size));
     if (const auto it = impl_->cache.find(key); it != impl_->cache.end()) {
         return it->second;
     }
 
-    const std::uint16_t g = impl_->glyph_for(codepoint);
     std::vector<Contour> contours;
     const ErrorCode ec = impl_->outline(g, contours);
     if (ec != ErrorCode::Ok) {
