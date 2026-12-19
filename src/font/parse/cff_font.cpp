@@ -819,13 +819,16 @@ Result<std::vector<std::vector<Point>>> CffBackend::contours(std::uint16_t glyph
 }
 
 Result<TtfGlyph> CffBackend::glyph(char32_t cp, double pixel_size) const noexcept {
-    const std::uint64_t key = (static_cast<std::uint64_t>(glyph_index(cp)) << 32) |
+    return glyph_id(glyph_index(cp), pixel_size);
+}
+
+Result<TtfGlyph> CffBackend::glyph_id(std::uint16_t gid, double pixel_size) const noexcept {
+    const std::uint64_t key = (static_cast<std::uint64_t>(gid) << 32) |
                               (static_cast<std::uint64_t>(static_cast<std::uint32_t>(pixel_size * 4.0 + 0.5)));
     const auto cached = bitmap_cache_.find(key);
     if (cached != bitmap_cache_.end()) {
         return cached->second;
     }
-    const std::uint16_t gid = glyph_index(cp);
     auto path = contours(gid);
     if (!path) {
         return Unexpected<ErrorCode>(path.error());

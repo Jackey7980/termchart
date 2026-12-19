@@ -1,10 +1,13 @@
 // font_loader.cpp —— 格式嗅探与 TtfBackend（P0 底座）
 #include "src/font/parse/font_loader.hpp"
 
+#include <cstring>
 #include <memory>
 #include <utility>
 
+#include "src/font/parse/bdf_font.hpp"
 #include "src/font/parse/cff_font.hpp"
+#include "src/font/parse/color_font.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
 #include "src/font/parse/woff_font.hpp"
 
@@ -30,6 +33,10 @@ public:
     }
     [[nodiscard]] Result<TtfGlyph> glyph(char32_t cp, double pixel_size) const noexcept override {
         return font_.valid() ? font_.glyph(cp, pixel_size)
+                             : Result<TtfGlyph>(TtfGlyph{});
+    }
+    [[nodiscard]] Result<TtfGlyph> glyph_id(std::uint16_t gid, double pixel_size) const noexcept override {
+        return font_.valid() ? font_.glyph_by_id(gid, pixel_size)
                              : Result<TtfGlyph>(TtfGlyph{});
     }
     [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t cp,
@@ -80,6 +87,19 @@ private:
     std::string name_;
 };
 
+FontBackendPtr wrap_color(const std::uint8_t* data, std::size_t size,
+                          const LoadOptions& options, FontBackendPtr inner) noexcept {
+    if (!inner || inner->format_name() == "colr") {
+        return inner;
+    }
+    auto reader = SfntReader::open(data, size, options.face_index);
+    if (!reader || !reader->has(0x434F4C52u /* COLR */) ||
+        !reader->has(0x4350414Cu /* CPAL */)) {
+        return inner;
+    }
+    return std::make_shared<ColorBackend>(inner, *reader);
+}
+
 }  // namespace
 
 Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
@@ -90,6 +110,15 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
     // 不足一个 sfnt offset table：与既有 FontFace 契约一致，按坏字体而非未知格式处理。
     if (size < 12) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    if (size >= 9 && std::memcmp(data, "STARTFONT", 9) == 0) {
+        auto backend = std::make_shared<BdfBackend>(std::vector<std::uint8_t>(data, data + size));
+        if (!backend->valid()) {
+            return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        }
+        FontLoadResult out;
+        out.backend = std::move(backend);
+        return out;
     }
     const std::uint32_t magic = be32(data);
     const bool collection = magic == 0x74746366u /* ttcf */;
@@ -119,7 +148,7 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
             return Unexpected<ErrorCode>(backend->last_error());
         }
         FontLoadResult out;
-        out.backend = std::move(backend);
+        out.backend = wrap_color(data, size, options, std::move(backend));
         return out;
     }
     if (collection || true_type) {
@@ -128,7 +157,7 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
             return Unexpected<ErrorCode>(font.error());
         }
         FontLoadResult out;
-        out.backend = std::make_shared<TtfBackend>(font.value());
+        out.backend = wrap_color(data, size, options, std::make_shared<TtfBackend>(font.value()));
         out.ttf = font.value();
         out.has_ttf = true;
         return out;

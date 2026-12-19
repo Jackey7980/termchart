@@ -36,6 +36,7 @@ public:
     }
     [[nodiscard]] TtfMetrics metrics(double pixel_size) const noexcept override;
     [[nodiscard]] Result<TtfGlyph> glyph(char32_t cp, double pixel_size) const noexcept override;
+    [[nodiscard]] Result<TtfGlyph> glyph_id(std::uint16_t gid, double pixel_size) const noexcept override;
     [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t cp,
                                                      double pixel_size) const noexcept override;
     [[nodiscard]] std::string format_name() const noexcept override {

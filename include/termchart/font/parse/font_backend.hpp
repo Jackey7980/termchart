@@ -55,6 +55,10 @@ public:
     [[nodiscard]] virtual TtfMetrics metrics(double pixel_size) const noexcept = 0;
     /// 码点对应位图（带缓存；缺失回退 .notdef，再不行空白位图）。
     [[nodiscard]] virtual Result<TtfGlyph> glyph(char32_t codepoint, double pixel_size) const noexcept = 0;
+    /// 按字形 ID 取位图（COLR 图层等需要直接引用 glyph ID）；默认不支持。
+    [[nodiscard]] virtual Result<TtfGlyph> glyph_id(std::uint16_t, double) const noexcept {
+        return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+    }
     /// 码点对应轮廓（像素空间折线；位图字体返回 Unsupported）。
     [[nodiscard]] virtual Result<GlyphOutline> glyph_outline(char32_t codepoint,
                                                              double pixel_size) const noexcept = 0;

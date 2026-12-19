@@ -42251,6 +42251,8 @@ public:
     // 取字形位图（带 cache；码点缺失回退 .notdef，再不行回退空白位图）。
     // 按值返回（Result 不能承载引用）；pixel_size 按 0.25px 量化后查 cache。
     [[nodiscard]] Result<TtfGlyph> glyph(char32_t codepoint, double pixel_size) noexcept;
+    /// 按字形 ID 取位图（码点无关，供 COLR 图层使用）。
+    [[nodiscard]] Result<TtfGlyph> glyph_by_id(std::uint16_t glyph, double pixel_size) noexcept;
 
     // 步进宽度（像素），不生成位图——文本测量/排版用。
     [[nodiscard]] double advance(char32_t codepoint, double pixel_size) const noexcept;
@@ -42330,6 +42332,10 @@ public:
     [[nodiscard]] virtual TtfMetrics metrics(double pixel_size) const noexcept = 0;
     /// 码点对应位图（带缓存；缺失回退 .notdef，再不行空白位图）。
     [[nodiscard]] virtual Result<TtfGlyph> glyph(char32_t codepoint, double pixel_size) const noexcept = 0;
+    /// 按字形 ID 取位图（COLR 图层等需要直接引用 glyph ID）；默认不支持。
+    [[nodiscard]] virtual Result<TtfGlyph> glyph_id(std::uint16_t, double) const noexcept {
+        return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+    }
     /// 码点对应轮廓（像素空间折线；位图字体返回 Unsupported）。
     [[nodiscard]] virtual Result<GlyphOutline> glyph_outline(char32_t codepoint,
                                                              double pixel_size) const noexcept = 0;
