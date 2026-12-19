@@ -108,10 +108,12 @@ add_executable(termchart_tests
     # ── font / text_shaping ──
     unit/font/test_font_backend_p0.cpp
     unit/font/test_font_cff.cpp
+    unit/font/test_font_cff2.cpp
     unit/font/test_font_face.cpp
     unit/font/test_font_set.cpp
     unit/font/test_font_woff.cpp
     unit/font/test_glyph_rasterizer.cpp
+    unit/font/test_font_variable.cpp
     unit/font/test_ttf_font.cpp
     unit/font/test_ttf_font_outline.cpp
     unit/text_shaping/test_script_analyzer.cpp

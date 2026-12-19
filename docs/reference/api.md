@@ -4229,6 +4229,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
 > 复合轮廓过深或表长度声明溢出 → OutOfRange。
 
+- `struct LoadOptions`
 - `struct TtfMetrics`
 - `struct TtfGlyph`
 - `struct GlyphOutline`

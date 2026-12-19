@@ -42177,6 +42177,8 @@ using termchart::core::Bitmap;
 
 namespace termchart::font::parse {
 
+struct LoadOptions;  // 定义在 font_backend.hpp，避免公开头循环包含。
+
 // 行高度量（像素单位，按 pixel_size 从字体单位缩放）。
 struct TtfMetrics {
     double ascent = 0.0;
@@ -42225,6 +42227,9 @@ public:
     // 字体集合（'ttcf'）按 face_index 选择；非集合字体只有 face 0，其余 OutOfRange。
     static Result<TtfFont> load(const std::uint8_t* data, std::size_t size,
                                 std::uint32_t face_index) noexcept;
+    // 可变字体实例加载（face 索引 + 轴坐标）；非可变字体等价于 face_index 重载。
+    static Result<TtfFont> load(const std::uint8_t* data, std::size_t size,
+                                const LoadOptions& options) noexcept;
     static Result<TtfFont> load(std::string_view bytes) noexcept;
     static Result<TtfFont> load(const std::vector<std::uint8_t>& bytes) noexcept {
         return load(bytes.data(), bytes.size());

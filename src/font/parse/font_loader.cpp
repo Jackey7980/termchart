@@ -114,7 +114,7 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         if (!reader) {
             return Unexpected<ErrorCode>(reader.error());
         }
-        auto backend = std::make_shared<CffBackend>(std::move(*reader));
+        auto backend = std::make_shared<CffBackend>(std::move(*reader), options);
         if (!backend->valid()) {
             return Unexpected<ErrorCode>(backend->last_error());
         }
@@ -123,7 +123,7 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         return out;
     }
     if (collection || true_type) {
-        auto font = TtfFont::load(data, size, options.face_index);
+        auto font = TtfFont::load(data, size, options);
         if (!font) {
             return Unexpected<ErrorCode>(font.error());
         }
