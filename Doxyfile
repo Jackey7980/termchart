@@ -182,7 +182,7 @@ CALL_GRAPH             = NO
 CALLER_GRAPH           = NO
 # 默认阈值 50 对大型伞形头（termchart_full.hpp 达 548 个节点）会跳过包含图并告警；
 # 调高阈值保证包含图完整生成、告警日志保持为空（CI 用空日志作为零告警门禁）。
-DOT_GRAPH_MAX_NODES    = 600
+DOT_GRAPH_MAX_NODES    = 1200
 
 # ── 告警 ──────────────────────────────────────────────────────────────────
 QUIET                  = YES
