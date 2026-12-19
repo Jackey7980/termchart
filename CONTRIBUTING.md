@@ -1,7 +1,7 @@
 # Contributing to termchart
 
 谢谢参与。本项目有一套**机器强制**的护栏，贡献流程围绕它展开；
-先读 [`ROADMAP.md`](ROADMAP.md)（唯一进度口径）与 [`docs/结构.md`](docs/结构.md)（规格）。
+先读 [`ROADMAP.md`](ROADMAP.md)（唯一进度口径）与 [`docs/structure.md`](docs/structure.md)（规格）。
 
 ## 开发环境
 
@@ -38,7 +38,7 @@ cmake --build --preset ninja --target check_all
 ## 生成物禁手改
 
 以下全部由脚本产出，手改会被 `check_generated` 拦下：
-`include/termchart/detail/*.hpp`、`结构.md` 附一/附四、
+`include/termchart/detail/*.hpp`、`structure.md` 附一/附四、
 `docs/reference/module_matrix.md`、`single_include/`、`tests/golden/`。
 需要更新时重跑生成器：
 

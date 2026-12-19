@@ -382,7 +382,7 @@ G5 出现硬解回退或 Y 平面 maxdiff>0 / 生成物需手改才能过门禁�
 ## 6. 提交规范（CONTRIBUTING）
 
 - 一行主题 + 空行 + 必要说明；主题用祈使句。
-- **生成物独立提交**：`single_include/termchart.hpp`、`结构.md` 附一/附四、
+- **生成物独立提交**：`single_include/termchart.hpp`、`structure.md` 附一/附四、
   `docs/reference/module_matrix.md` 由生成器产出，须与源码改动分开提交，
   并在提交信息里注明生成器与命令（如 `tools/gen_single_header.py`）。
 - 牵涉进度计划的改动：`ROADMAP.md` 顶部「修订记录」加一行。

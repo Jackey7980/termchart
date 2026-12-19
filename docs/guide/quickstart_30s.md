@@ -9,16 +9,27 @@ cmake --preset ninja && cmake --build --preset ninja
 ## 2. 一行出图
 
 ```cpp
+#include <vector>
 #include "termchart/api/quick.hpp"
+
 int main() {
-    termchart::api::init_core();
-    termchart::api::hello();     // 零配置彩色输出
+    const std::vector<double> x{0, 1, 2, 3, 4};
+    const std::vector<double> y{0, 1, 4, 9, 16};
+    termchart::api::plot(x, y);          // 折线
+    // termchart::api::bar({3, 5, 2, 8}, {"a", "b", "c", "d"});  // 柱状
+    // termchart::api::scatter(x, y);                            // 散点
 }
 ```
 
-## 3. 常用变体
+完整可运行版本见 `examples/59_quick_plot.cpp`：
+backend 选择、颜色降级、坐标轴/网格/标题全藏在壳里，新手入口零配置。
+
+## 3. 纯文本与常用变体
 
 ```cpp
+termchart::api::init_core();
+termchart::api::hello();                           // 零配置彩色文本输出
+
 termchart::api::Opts o;
 o.width(40).ascii_only();                          // 40 列、纯 ASCII
 termchart::api::print_line("hello", {}, o);        // 渲染 + 写 stdout
@@ -28,7 +39,9 @@ termchart::api::print_line("hello", {}, o);        // 渲染 + 写 stdout
 auto s = termchart::api::render_line("hello", {}, {});  // 只要字节、不写 stdout
 ```
 
-## 3.5 一行出图（**给图表**，不只是给文本）
+文本输出示例见 `examples/32_quick_text.cpp`（它不画图）。
+
+## 3.5 多序列 / 自定义 Chart API
 
 ```cpp
 #include "termchart/api/chart.hpp"
@@ -63,12 +76,13 @@ termchart::api::print_chart(chart, o);   // 渲染 + 写 stdout
 | 想要 | API |
 | --- | --- |
 | 幂等初始化 | `api::init_core()` |
+| **一行图表** | `api::plot / api::bar / api::scatter` |
 | 字节流（headless/测试） | `api::render_line(text, style, opts)` |
 | 渲染并写出 | `api::print_line(text, style, opts)` |
 | **图表 → 字节流** | `api::render_chart(chart, opts)` |
 | **图表 → 渲染并写出** | `api::print_chart(chart, opts)` |
 | 写字节流 | `api::write_stdout / write_to / flush_stdout` |
-| 零配置演示 | `api::hello(opts)` |
+| 零配置文本演示 | `api::hello(opts)` |
 
 `Opts`（全库统一叫 `*Options`，`api::Opts` 是 `ApiOptions` 的兼容别名）：
 `width/height/color_depth/unicode/ascii_only/newline/reset_at_end`，
@@ -79,4 +93,5 @@ termchart::api::print_chart(chart, o);   // 渲染 + 写 stdout
 
 - 画真图表 → guide/first_chart.md
 - Windows 下乱码 → reference/faq.md
-- 完整示例 → examples/32_quick_one_liner.cpp
+- 一行出图完整示例 → examples/59_quick_plot.cpp
+- 纯文本输出示例 → examples/32_quick_text.cpp

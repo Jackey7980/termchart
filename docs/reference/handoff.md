@@ -36,7 +36,7 @@
 - `python tools/check_layers.py` → **通过**（network 层已登记，无 KeyError）。
 - `python tools/check_header_only.py` → **通过**（350 头 / 302 实现）。
 - `python tools/gen_single_header.py --check` → **在移走 BMP 未提交文件后通过**（即已提交主干的单头是自洽的）。
-- `python tools/check_generated`（或 `cmake --build --preset ninja --target check_all`）同构：`detail/*.hpp`、`结构.md`、module_matrix 等生成物未被手改。
+- `python tools/check_generated`（或 `cmake --build --preset ninja --target check_all`）同构：`detail/*.hpp`、`structure.md`、module_matrix 等生成物未被手改。
 - 全量测试与 ctest：per 提交历史为绿（TTF/WIDGET 提交均报告全量零回归、ctest 74/74；network 后可能 +1）。**接手者第一验证建议仍跑 `ctest --preset ninja` 确认本机环境**。
 
 ## 3. 未提交 WIP：BMP 解码器（image 模块，原生零依赖实现）
@@ -83,7 +83,7 @@
 
 1. **分层强制**：模块 = `include/termchart/` 一级目录，层号在 `cmake/TermchartModules.cmake`（`TERMCHART_MODULE_LAYERS` / `NARROW_EDGES` / `FORBIDDEN_EDGES`）。改/加一级目录必须登记。`tools/check_layers.py` 执行，判定顺序：禁止边 → 收窄边 → 层号。禁止边含 `backend>chart`、`chart>render`、`render>interaction`。
 2. **每头独立编译**：`tools/check_header_only.py`。新增公开头必须带 `src/` 同名 `.cpp`（基类也要虚拟表锚点）或登记进 `cmake/header_only.txt`；GUI 平行栈会把头单独 include。
-3. **生成物禁手改**：`include/termchart/detail/*.hpp`、`结构.md` 附一/附四、`docs/reference/module_matrix.md`、`single_include/termchart.hpp`、`tests/golden/*`。只能跑生成器（`tools/gen_*.py`）；`--check` 非零即不一致。改动 `#include` 必跑分层校验。
+3. **生成物禁手改**：`include/termchart/detail/*.hpp`、`structure.md` 附一/附四、`docs/reference/module_matrix.md`、`single_include/termchart.hpp`、`tests/golden/*`。只能跑生成器（`tools/gen_*.py`）；`--check` 非零即不一致。改动 `#include` 必跑分层校验。
 4. **零强制依赖**：可选依赖走 CMake option，默认 OFF，缺失只降级不失败（libpng/zlib/utf8proc 现状）。vendored 第三方（如 stb_image）放 `third_party/`，保持可关闭。
 5. **fail-loud（用户明确取向）**：可选扩展缺失显式报错 `Unsupported` / `ParseError`，**不静默降级**（仅针对可选扩展；核心库零依赖永不失败）。
 6. **中文路径陷阱**：工作区路径含中文时，MinGW 下别把构建目录外的绝对路径源文件交给 Ninja（会生成带中文的嵌套 obj 名，GCC 写不出 `.obj`）。一律用 ninja 预设 + 仓库内相对路径登记。

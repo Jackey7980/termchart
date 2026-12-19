@@ -4,13 +4,16 @@
 
 ```cpp
 #include "termchart/api/quick.hpp"
+#include <vector>
 int main() {
     termchart::api::init_core();
-    termchart::api::hello();
+    std::vector<double> x{0, 1, 2, 3, 4}, y{0, 1, 4, 9, 16};
+    termchart::api::plot(x, y);          // 零配置一行出图（examples/59_quick_plot.cpp）
 }
 ```
 
-编译链接 `src/**.cpp`（或按 installation.md 集成），跑起来即见彩色输出。
+编译链接 `src/**.cpp`（或按 installation.md 集成），跑起来即见折线图。
+只想打印彩色文字而不画图时用 `termchart::api::hello()`（examples/32_quick_text.cpp）。
 
 ## 折线图（完整链路）
 

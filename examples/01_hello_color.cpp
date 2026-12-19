@@ -1,8 +1,8 @@
-// 01_hello_color.cpp —— 终端上色并正常退出
+// 01_hello_color.cpp —— 终端底层上色管线并正常退出（不画图）
 //
 // 阶段 1 的第一个出口条件：证明"上色 + 恢复"这条最短链路成立。
 // 演示的是**显式**用法：自己搭 CellBuffer、自己选样式、自己交给 Renderer。
-// 零配置版本见 32_quick_one_liner.cpp。
+// 零配置图表一行式见 59_quick_plot.cpp；纯文本输出见 32_quick_text.cpp。
 #include <cstdio>
 #include <string>
 
@@ -37,7 +37,7 @@ termchart::CellBuffer build_buffer(termchart::ColorDepth depth) {
     // 前景取背景色再叠 Reverse：字形在混合色块上镂空，同时演示属性位叠加。
     hint.set_bg(termchart::Color::rgb(flat))
         .set_fg(termchart::Color::rgb(bg))
-        .set_attrs(termchart::Attr::Bold | termchart::Attr::Reverse | termchart::Attr::Underline);
+        .set_attrs(termchart::Attr::Bold | termchart::Attr::Reverse | termchart::Attr::Underline | termchart::Attr::Italic);
     const std::string second = "hello, colored terminal";
     for (std::size_t i = 0; i < second.size(); ++i) {
         buffer.at(static_cast<std::uint32_t>(i), 1) =

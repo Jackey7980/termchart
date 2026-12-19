@@ -89,5 +89,5 @@ GUI 栈只复用 L0–L4（`scene` 及以下，含 `scene`/`style`/`dataset`/`co
 ## 文档与真值
 
 - 进度：`ROADMAP.md`（唯一口径）；能力差距：`docs/reference/capability_matrix.md`（手写）。
-- 生成物（勿手改）：`docs/reference/module_matrix.md`、`docs/结构.md` 附一/附四、
+- 生成物（勿手改）：`docs/reference/module_matrix.md`、`docs/structure.md` 附一/附四、
   `include/termchart/detail/*.hpp`、`single_include/`、`tests/golden/`。

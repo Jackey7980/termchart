@@ -27,7 +27,7 @@
 ## 纯头登记的连环约束
 
 新增 header-only 文件必须写进 `cmake/header_only.txt`；该清单同时是生成物
-`结构.md` 附四的输入，所以**改完必须重跑 `generate_all`**：
+`structure.md` 附四的输入，所以**改完必须重跑 `generate_all`**：
 
 - 只加清单不改生成物 → `check_generated` 失败；
 - 手改生成物 → 更失败（生成物禁手改）。

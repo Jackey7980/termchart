@@ -20,14 +20,27 @@ ctest --preset ninja          # 全量测试
 
 ```cpp
 #include "termchart/api/quick.hpp"
+#include <vector>
 
 int main() {
     termchart::api::init_core();                    // 幂等；进程内一次性初始化
-    termchart::api::hello();                        // 零配置彩色输出（examples/32）
+    std::vector<double> x{0, 1, 2, 3, 4}, y{0, 1, 4, 9, 16};
+    termchart::api::plot(x, y);                     // 零配置一行出图（examples/59_quick_plot.cpp）
 }
 ```
 
-## 自定义一行输出
+同壳还有 `api::bar` / `api::scatter`，以及不写 stdout 的 `render_plot / render_bar / render_scatter`
+（`PlotOpts` 全部有默认值，见 `api/quick.hpp`；更多用法见 guide/quickstart_30s.md）。
+
+## 纯文本输出（不画图）
+
+```cpp
+#include "termchart/api/quick.hpp"
+
+termchart::api::hello();                            // 零配置彩色文本（examples/32_quick_text.cpp）
+```
+
+## 自定义文本输出
 
 ```cpp
 #include "termchart/api/quick.hpp"
@@ -63,6 +76,8 @@ chart.draw({canvas});                    // DrawContext{canvas}，开关默认�
 
 | 示例 | 内容 |
 | --- | --- |
+| 59_quick_plot | 零配置一行出图（api::plot / bar / scatter） |
+| 32_quick_text | 零配置纯文本输出（不画图） |
 | 03_function_plot / 04_bar_chart | 带坐标轴的折线 / 柱状 |
 | 09_radar / 10_gauge | 极坐标 |
 | 14_flowchart / 15_state_machine / 16_mindmap | 图可视化 |

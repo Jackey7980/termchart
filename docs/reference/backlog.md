@@ -86,7 +86,7 @@
   **定位是"编辑器与增量改动用"，不进 CI 强制**——310 头全量格式化会产出上万行无关 diff。
 - [x] `scripts/check_headers.sh` / `check_generated.sh` / `check_license.sh` 封装（2026-10-13）：
   三份已建并各自跑通（`check_license` 通过；`check_generated` 暴露出 `single_include` 与
-  `结构.md` 两份产物过期，已重跑生成器修复）。
+  `structure.md` 两份产物过期，已重跑生成器修复）。
 - [x] **sanitizer / coverage 确权**（2026-10-13）：结论分两半——
   * **本机（MinGW-w64 GCC 15.2）跑不了 ASan/UBSan/TSan**：该工具链**不带
     `libasan` / `libubsan` / `libtsan`**（链接期 `cannot find -lasan` 实证），这是平台限制

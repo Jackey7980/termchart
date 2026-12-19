@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# 审计 v2：结构.md 规划 vs 磁盘实际（目录级文件数对比 + 库文件缺失 + 极短文件）
+# 审计 v2：structure.md 规划 vs 磁盘实际（目录级文件数对比 + 库文件缺失 + 极短文件）
 import os, re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STRUCT = os.path.join(ROOT, "docs", "结构.md")
+STRUCT = os.path.join(ROOT, "docs", "structure.md")
 INC = os.path.join(ROOT, "include", "termchart")
 
 text = open(STRUCT, encoding="utf-8").read()
 
-# ---- A. 目录级：结构.md 用 "###### dir/(N)" 标记的子目录 ----
+# ---- A. 目录级：structure.md 用 "###### dir/(N)" 标记的子目录 ----
 planned_dirs = {}
 for m in re.finditer(r'######\s+([A-Za-z0-9_]+)/\s*[（(]\s*(\d+)\s*[）)]', text):
     planned_dirs[m.group(1)] = int(m.group(2))
@@ -70,11 +70,11 @@ for f, rel in sorted(actual_hpp.items()):
 
 # ---- 输出 ----
 L = []
-L.append("########## A. 目录级文件数对比（结构.md ###### dir/(N) 标记）##########")
+L.append("########## A. 目录级文件数对比（structure.md ###### dir/(N) 标记）##########")
 for name, N, cnt, flag, ad in rows:
     L.append(f"  {name:14} 规划{N:3} 实际{cnt:3}  {flag}   {ad or '(目录未找到)'}")
 L.append("")
-L.append("########## B. 库头文件缺失（结构.md 规划但 include/termchart 无同名，已排除 examples/tests/bench/fuzz 等）##########")
+L.append("########## B. 库头文件缺失（structure.md 规划但 include/termchart 无同名，已排除 examples/tests/bench/fuzz 等）##########")
 L.append("\n".join(missing_hpp) or "(无)")
 L.append("")
 L.append("########## C. GUI 平行栈（include/termchart_gui）##########")

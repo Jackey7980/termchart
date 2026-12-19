@@ -22,7 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <map>
+
 #include <string>
 #include <utility>
 #include <vector>
@@ -162,171 +162,6 @@ std::size_t count_by_kind(const std::vector<EdgeKind>& kinds, EdgeKind kind) noe
 }
 
 // ── 绘制 ────────────────────────────────────────────────────────────────
-// 正交段按方向位累积到格上（位序与 junction_char 一致：上 1 / 下 2 / 左 4 / 右 8），
-// 走线总长度（曼哈顿格数）：Σ 每段 |dx| + |dy|。降交叉只盯交叉数会奖励"把长边
-// 甩到很远的行位"，所以这个数必须能打印出来，否则改进只看肉眼。
-double total_route_length(const graph::Graph& graph) {
-    double sum = 0.0;
-    for (const graph::Edge& edge : graph.edges()) {
-        const std::vector<Point>& path = edge.route();
-        for (std::size_t i = 1; i < path.size(); ++i) {
-            sum += std::abs(path[i].x - path[i - 1].x) + std::abs(path[i].y - path[i - 1].y);
-        }
-    }
-    return sum;
-}
-
-// 节点高度分布：验证"不等高"是否真的生效（若全是一档，说明场景没建立起来）。
-std::string height_histogram(const graph::Graph& graph, const graph::LayoutOptions& opts) {
-    std::map<int, int> hist;
-    for (const graph::Node& node : graph.nodes()) {
-        hist[static_cast<int>(std::lround(node_box_for(node, opts).h))] += 1;
-    }
-    std::string out;
-    for (const auto& entry : hist) {
-        out += "h" + std::to_string(entry.first) + "×" + std::to_string(entry.second) + "  ";
-    }
-    return out;
-}
-
-// 平均拐角数：每条边的拐角 = 折线点数 - 2（直线 0、标准 Z 形 2）。
-double bend_ratio(const graph::Graph& graph) {
-    std::size_t bends = 0;
-    for (const graph::Edge& edge : graph.edges()) {
-        if (edge.route().size() >= 2) {
-            bends += edge.route().size() - 2;
-        }
-    }
-    return static_cast<double>(bends) /
-           static_cast<double>(std::max<std::size_t>(graph.edge_count(), 1));
-}
-
-// 平均对齐误差：每条边两端中心行位的平均绝对差。
-double align_error(const graph::Graph& graph) {
-    double sum = 0.0;
-    for (const graph::Edge& edge : graph.edges()) {
-        const graph::Node* from = graph.find(edge.from());
-        const graph::Node* to = graph.find(edge.to());
-        if (from == nullptr || to == nullptr) {
-            continue;
-        }
-        sum += std::abs((from->box().y + from->box().h / 2.0) -
-                        (to->box().y + to->box().h / 2.0));
-    }
-    return sum / static_cast<double>(std::max<std::size_t>(graph.edge_count(), 1));
-}
-
-// 两端中心行位**完全相同**（能一条水平线走完）的边占比。这是"边直不直"最直接的
-// 度量：平均对齐误差小并不等于很多边真的直（每边都差一点，路由照样每条拐两次）。
-double aligned_ratio(const graph::Graph& graph) {
-    std::size_t aligned = 0;
-    std::size_t total = 0;
-    for (const graph::Edge& edge : graph.edges()) {
-        const graph::Node* from = graph.find(edge.from());
-        const graph::Node* to = graph.find(edge.to());
-        if (from == nullptr || to == nullptr) {
-            continue;
-        }
-        ++total;
-        if (std::lround(from->box().y + from->box().h / 2.0) ==
-            std::lround(to->box().y + to->box().h / 2.0)) {
-            ++aligned;
-        }
-    }
-    return total == 0 ? 0.0 : static_cast<double>(aligned) / static_cast<double>(total);
-}
-
-// 拐点数：折线里方向改变的次数。层内 y 对齐做得好时，更多边可以一条直线走完，
-// 这个数比"总长度"更贴近"看起来直不直"。
-std::size_t total_turns(const graph::Graph& graph) {
-    std::size_t turns = 0;
-    for (const graph::Edge& edge : graph.edges()) {
-        const std::vector<Point>& path = edge.route();
-        for (std::size_t i = 2; i < path.size(); ++i) {
-            const bool prev_h = std::lround(path[i - 1].y) == std::lround(path[i - 2].y);
-            const bool cur_h = std::lround(path[i].y) == std::lround(path[i - 1].y);
-            if (prev_h != cur_h) {
-                ++turns;
-            }
-        }
-    }
-    return turns;
-}
-
-// 长边骨架的"上下折返"次数：沿路径取水平段的 y 序列，方向反转即记一次。
-// 只作观测：两条长边互相穿插时 dummy 合法地需要折返，所以这不是硬断言。
-std::size_t long_edge_y_reversals(const graph::Graph& graph) {
-    std::size_t bad = 0;
-    for (const graph::Edge& edge : graph.edges()) {
-        const std::vector<Point>& path = edge.route();
-        if (path.size() < 4) {
-            continue;  // 非长边骨架
-        }
-        std::vector<double> rows;
-        for (std::size_t i = 1; i < path.size(); ++i) {
-            if (std::lround(path[i].y) == std::lround(path[i - 1].y)) {
-                rows.push_back(path[i].y);
-            }
-        }
-        int dir = 0;
-        for (std::size_t i = 1; i < rows.size(); ++i) {
-            const double delta = rows[i] - rows[i - 1];
-            if (std::abs(delta) < 1.0e-9) {
-                continue;
-            }
-            const int sign = delta > 0.0 ? 1 : -1;
-            if (dir == 0) {
-                dir = sign;
-            } else if (sign != dir) {
-                ++bad;
-                break;
-            }
-        }
-    }
-    return bad;
-}
-
-// 长边穿过中间列实节点框的格数（沿折线逐格采样；端点框不算）。dummy 生效后
-// 应为 0——长边横穿中间列时走的是 dummy 的槽位行，那一行没有实节点框。
-std::size_t count_through_boxes(const graph::Graph& graph) {
-    std::size_t hits = 0;
-    for (const graph::Edge& edge : graph.edges()) {
-        const graph::Node* from = graph.find(edge.from());
-        const graph::Node* to = graph.find(edge.to());
-        if (from == nullptr || to == nullptr) {
-            continue;
-        }
-        const std::vector<Point>& path = edge.route();
-        bool hit = false;
-        for (std::size_t i = 1; i < path.size() && !hit; ++i) {
-            const long ax = std::lround(path[i - 1].x);
-            const long ay = std::lround(path[i - 1].y);
-            const long bx = std::lround(path[i].x);
-            const long by = std::lround(path[i].y);
-            const long steps = std::max(std::labs(bx - ax), std::labs(by - ay));
-            for (long s = 1; s < steps && !hit; ++s) {
-                const long x = ax + (bx - ax) * s / steps;
-                const long y = ay + (by - ay) * s / steps;
-                for (const graph::Node& n : graph.nodes()) {
-                    if (&n == from || &n == to || n.box().w <= 0.0) {
-                        continue;
-                    }
-                    const Rect& b = n.box();
-                    if (static_cast<double>(x) > b.x && static_cast<double>(x) < b.right() &&
-                        static_cast<double>(y) > b.y && static_cast<double>(y) < b.bottom()) {
-                        hit = true;
-                        break;
-                    }
-                }
-            }
-        }
-        if (hit) {
-            ++hits;  // 一条边只记一次
-        }
-    }
-    return hits;
-}
-
 // 交汇口由 junction_char 合成；冲突时颜色取最后写入的那条边。
 void draw_edges(canvas::Canvas& canvas, const graph::Graph& graph,
                 const std::vector<EdgeKind>& kinds, std::size_t& diagonal_segments) {
@@ -569,27 +404,6 @@ bool write_png(const scene::Scene& scene, const std::string& path) {
     return static_cast<bool>(out);
 }
 
-// 布局后按 x 分组还原真实分层（x 才是层，nodes() 的遍历顺序是登记顺序）。
-std::string layer_report(const graph::Graph& graph) {
-    std::map<double, std::vector<std::pair<double, std::string>>> by_x;
-    for (const graph::Node& node : graph.nodes()) {
-        by_x[node.box().x].emplace_back(node.box().y, node.label());
-    }
-    std::string out;
-    std::size_t layer = 0;
-    for (auto& entry : by_x) {
-        std::sort(entry.second.begin(), entry.second.end(),
-                  [](const auto& a, const auto& b) { return a.first < b.first; });
-        out += "  L" + std::to_string(layer++) + " (" + std::to_string(entry.second.size()) + "):";
-        for (const auto& placed : entry.second) {
-            out += " ";
-            out += placed.second;
-        }
-        out += "\n";
-    }
-    return out;
-}
-
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -712,17 +526,6 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "已写出：%s %s\n", svg_path.c_str(), png_path.c_str());
     }
 
-    const std::size_t through_boxes = count_through_boxes(graph);
-    const long total_length = std::lround(total_route_length(graph));
-    const std::size_t y_reversals = long_edge_y_reversals(graph);
-    const std::size_t turn_count = total_turns(graph);
-    char bend_buf[32];
-    std::snprintf(bend_buf, sizeof(bend_buf), "%.2f", bend_ratio(graph));
-    char align_buf[32];
-    std::snprintf(align_buf, sizeof(align_buf), "%.2f", align_error(graph));
-    char straight_buf[32];
-    std::snprintf(straight_buf, sizeof(straight_buf), "%.2f", aligned_ratio(graph));
-
     std::size_t diagonal_segments = 0;
     draw_edges(canvas, graph, built.kinds, diagonal_segments);
     draw_nodes(canvas, graph, Style{}.set_fg(Color::rgb(86, 197, 154)));
@@ -739,20 +542,12 @@ int main(int argc, char** argv) {
                           std::to_string(count_by_kind(built.kinds, EdgeKind::Adjacent)) +
                           "、跨层 " + std::to_string(count_by_kind(built.kinds, EdgeKind::Long)) +
                           "、回边 " + std::to_string(count_by_kind(built.kinds, EdgeKind::Back)) +
-                          "）\n" + "交叉数（节点中心连线段，O(E^2) 精确计数）：" +
+                          "）\n" + "交叉数（O(E^2) 精确计数）：" +
                           std::to_string(crossings_before) + " → " +
                           std::to_string(crossings_after) + "\nmedian 扫描轮数收敛：\n" +
                           convergence + "正交路由退化成斜线的段数：" +
-                          std::to_string(diagonal_segments) + "\n长边穿过中间列节点框的条数：" +
-                          std::to_string(through_boxes) + "\n走线总长度（曼哈顿格）：" +
-                          std::to_string(total_length) + "\n折线拐点总数：" +
-                          std::to_string(turn_count) + "\n平均拐角数（bend_ratio）：" + bend_buf +
-                          "\n平均对齐误差（align_error）：" + align_buf +
-                          "\n能一条直线走完的边占比：" + straight_buf +
-                          "\n长边骨架上下折返次数：" +
-                          std::to_string(y_reversals) + "\n节点高度分布：" +
-                          height_histogram(graph, layout) + "\n" + "层内顺序（布局后）：\n" +
-                          layer_report(graph);
+                          std::to_string(diagonal_segments) +
+                          "\n（更细的走线长度/对齐误差/穿框指标由 tests/unit/graph/test_graph_sugiyama.cpp 回归）";
     if (clipped) {
         summary += "\n（图比终端可视区大，已裁剪显示；用 --full 输出完整图）\n";
     }

@@ -4,7 +4,7 @@
 它由人手维护；`docs/reference/module_matrix.md` 是生成物（`tools/gen_module_matrix.py`），
 两者不要互相抄。
 
-- 规格（做成什么样）：`结构.md`
+- 规格（做成什么样）：`structure.md`
 - 计划（什么时候做）：`ROADMAP.md`
 - 本文件（当前真实能力与缺口）：这里
 
@@ -98,7 +98,7 @@ cmake --build --preset ninja --target check_all # 分层 + 自洽 + 生成物 + 
 | `19_metro_map` | 终端 | `graph/route/junction` + `layout::place_labels` | 示意式线路图（环线 + 横线 + 竖线 + 2:1 斜线，13 站 9 换乘）：交汇口用**公共规则**、站名批量交给**公共避让**；标题统计与正文同源计算（不硬编码） |
 | `21_hover_tooltip` | 终端 | `interaction::Tooltip` + `Crosshair` | 悬停读数：准线（背景高亮、保留数据字符）+ 浮层（自动翻边、宽字符按 2 列、超长截断）；**末尾自带对照帧**——`clear()` 后与"从未悬停"逐格一致，不一致即退出码 1 |
 | `22_zoom_pan` | 终端 | `interaction::Viewport` + `PanGesture` | 滚轮缩放（锚点不动）+ 拖拽平移（内容跟随指针、贴边夹取）；**脚本/交互两模式共用同一条事件链**，故能进 ctest 冒烟 |
-| `32_quick_one_liner` | 终端 | `api/quick` | 一行式 API |
+| `32_quick_text` | 终端 | `api/quick` | 零配置文本输出 |
 | `34_export_svg` | 文件 | `scene::Scene` → `vector/svg` | 同一份 Scene 亦可用 `render_scene` 出终端图 |
 | `35_export_html` | 文件 | `document` → `structured/html` | |
 | `36_export_json` | 文件 | `CellBuffer` → `snapshot/json` | 逐格 cp/颜色/属性 |
@@ -157,7 +157,7 @@ build/ninja/bench/bench_<name> --quick    # ctest 冒烟档
 
 ## 五、规格差距总览（由代码清点得出，非估计）
 
-- 按 `结构.md` 的具名文件表核对（2026-12-13 重数）：`include/termchart/` 现有 **760 头**，
+- 按 `structure.md` 的具名文件表核对（2026-12-13 重数）：`include/termchart/` 现有 **760 头**，
   `src/` **445 个 `.cpp`**（另有并列 `termchart_gui` 37 头，`include/termchart/gui/` 4 头复用核心）。
   规格具名头文件约 336–338 个，**经 `math/spatial3d`/`math/spatial4d`/`chart/spatial3d`/`chart/spatial4d`/`network`/`math`/`io`/`data`/
   `autoviz`/`media`/`font`/`text_shaping` 扩展后已远超规格（760 > 338），缺口由负转正**；
@@ -195,10 +195,10 @@ build/ninja/bench/bench_<name> --quick    # ctest 冒烟档
 
 ## 六、GUI 接入基础（层号 0–4）
 
-`结构.md` 第二十八节定死了 GUI 栈的复用边界：GUI 复用 **`scene` 及以下**
+`structure.md` 第二十八节定死了 GUI 栈的复用边界：GUI 复用 **`scene` 及以下**
 （`layout / widget / interaction / app` 在 GUI 下**重写**，这是设计选择、不是待解耦项）。
 按 `cmake/TermchartModules.cmake` 的权威层号，这条边界就是 **L0–L4**：
-`core(0) util(1) color(2) scale(3) scene(4)` —— 注意 `结构.md` 正文里写的
+`core(0) util(1) color(2) scale(3) scene(4)` —— 注意 `structure.md` 正文里写的
 "scene（L2）"是**章节号**而不是层号（该文档每个模块的小节标题用的是章节序号），
 真正的层号只在 `TermchartModules.cmake` 里定义，`check_layers.py` 按它校验。
 本仓在这一边界内的准备情况：

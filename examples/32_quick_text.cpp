@@ -1,24 +1,25 @@
-// 32_quick_one_liner.cpp —— 零配置一行出图
+// 32_quick_text.cpp —— 零配置文本输出（不画图）
 //
-// 展示 api/quick.hpp 的定位：不需要了解 CellBuffer、Renderer、SGR，
-// 一行调用即得到正确（且按终端能力降级过的）输出。
+// 展示 api::hello / print_line：无需了解 CellBuffer、Renderer、SGR。
+// 真正的图表一行式（api::plot / bar / scatter）见 59_quick_plot.cpp。
 #include <cstdio>
 
 #include "termchart/api/quick.hpp"
 #include "termchart/core/style.hpp"
+#include "termchart/api/opts.hpp"
 
 int main() {
-    // init_core() 内部由 std::call_once 守卫，重复调用无害。
-    termchart::api::init_core();
+    using namespace termchart;
+    api::init_core();  // call_once 守卫，重复调用无害
 
-    if (const termchart::Status status = termchart::api::hello();
-        status != termchart::ErrorCode::Ok) {
-        std::fprintf(stderr, "输出失败: %s\n", termchart::describe(status));
+    if (api::hello() != ErrorCode::Ok) {
+        std::fprintf(stderr, "文本输出失败\n");
         return 1;
     }
 
-    // 同一接口的"带样式"用法：只多一行 Style。
-    termchart::Style warning;
-    warning.set_fg(termchart::Color::rgb(246, 193, 90)).set_attr(termchart::Attr::Bold);
-    return termchart::api::print_line("one-liner done", warning) == termchart::ErrorCode::Ok ? 0 : 1;
+    Style warning;
+    warning.set_fg(Color::rgb(246, 193, 90)).set_attr(Attr::Bold);
+    api::ApiOptions opts;
+    opts.width(40).height(1).newline(true).reset_at_end(true);
+    return api::print_line("quick text done", warning, opts) == ErrorCode::Ok ? 0 : 1;
 }
