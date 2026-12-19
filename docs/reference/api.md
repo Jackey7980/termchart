@@ -2518,35 +2518,35 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `util/polymorph/any_props.hpp`
 
 > @concept C-07
-> any_props.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> any_props.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AnyPropsComponent final`
 
 ### `util/polymorph/component_ref.hpp`
 
 > @concept C-07
-> component_ref.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> component_ref.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ComponentRefComponent final`
 
 ### `util/polymorph/dispatch_policy.hpp`
 
 > @concept C-07
-> dispatch_policy.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> dispatch_policy.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DispatchPolicyComponent final`
 
 ### `util/polymorph/interface.hpp`
 
 > @concept C-07
-> interface.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> interface.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class InterfaceComponent final`
 
 ### `util/polymorph/small_any.hpp`
 
 > @concept C-07
-> small_any.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> small_any.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SmallAnyComponent final`
 
@@ -2560,7 +2560,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `util/polymorph/vtable.hpp`
 
 > @concept C-07
-> vtable.hpp —— S14.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> vtable.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class VtableComponent final`
 
@@ -8321,1141 +8321,1141 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/adapter/ansi/alter_screen.hpp`
 
 > @concept C-08 C-09
-> alter_screen.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> alter_screen.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AlterScreenComponent final`
 
 ### `backend/adapter/ansi/box_drawing.hpp`
 
 > @concept C-08 C-09
-> box_drawing.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> box_drawing.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class BoxDrawingComponent final`
 
 ### `backend/adapter/ansi/braille_canvas.hpp`
 
 > @concept C-08 C-09
-> braille_canvas.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> braille_canvas.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class BrailleCanvasComponent final`
 
 ### `backend/adapter/ansi/capability_probe.hpp`
 
 > @concept C-08 C-09
-> capability_probe.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> capability_probe.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CapabilityProbeComponent final`
 
 ### `backend/adapter/ansi/char_frame.hpp`
 
 > @concept C-08 C-09
-> char_frame.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> char_frame.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CharFrameComponent final`
 
 ### `backend/adapter/ansi/clipboard.hpp`
 
 > @concept C-08 C-09
-> clipboard.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> clipboard.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ClipboardComponent final`
 
 ### `backend/adapter/ansi/color_fallback.hpp`
 
 > @concept C-08 C-09
-> color_fallback.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> color_fallback.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ColorFallbackComponent final`
 
 ### `backend/adapter/ansi/color_quantize.hpp`
 
 > @concept C-08 C-09
-> color_quantize.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> color_quantize.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ColorQuantizeComponent final`
 
 ### `backend/adapter/ansi/cursor.hpp`
 
 > @concept C-08 C-09
-> cursor.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> cursor.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CursorComponent final`
 
 ### `backend/adapter/ansi/damage_flush.hpp`
 
 > @concept C-08 C-09
-> damage_flush.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> damage_flush.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DamageFlushComponent final`
 
 ### `backend/adapter/ansi/double_buffer.hpp`
 
 > @concept C-08 C-09
-> double_buffer.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> double_buffer.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DoubleBufferComponent final`
 
 ### `backend/adapter/ansi/draw_fill.hpp`
 
 > @concept C-08 C-09
-> draw_fill.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> draw_fill.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DrawFillComponent final`
 
 ### `backend/adapter/ansi/draw_line.hpp`
 
 > @concept C-08 C-09
-> draw_line.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> draw_line.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DrawLineComponent final`
 
 ### `backend/adapter/ansi/draw_text.hpp`
 
 > @concept C-08 C-09
-> draw_text.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> draw_text.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DrawTextComponent final`
 
 ### `backend/adapter/ansi/focus_report.hpp`
 
 > @concept C-08 C-09
-> focus_report.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> focus_report.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FocusReportComponent final`
 
 ### `backend/adapter/ansi/halfblock.hpp`
 
 > @concept C-08 C-09
-> halfblock.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> halfblock.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HalfblockComponent final`
 
 ### `backend/adapter/ansi/hyperlink.hpp`
 
 > @concept C-08 C-09
-> hyperlink.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> hyperlink.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HyperlinkComponent final`
 
 ### `backend/adapter/ansi/image_fallback.hpp`
 
 > @concept C-08 C-09
-> image_fallback.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> image_fallback.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ImageFallbackComponent final`
 
 ### `backend/adapter/ansi/input_parser.hpp`
 
 > @concept C-08 C-09
-> input_parser.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> input_parser.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class InputParserComponent final`
 
 ### `backend/adapter/ansi/iterm2.hpp`
 
 > @concept C-08 C-09
-> iterm2.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> iterm2.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class Iterm2Component final`
 
 ### `backend/adapter/ansi/keymap_ansi.hpp`
 
 > @concept C-08 C-09
-> keymap_ansi.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> keymap_ansi.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class KeymapAnsiComponent final`
 
 ### `backend/adapter/ansi/kitty.hpp`
 
 > @concept C-08 C-09
-> kitty.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> kitty.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class KittyComponent final`
 
 ### `backend/adapter/ansi/mouse_mode.hpp`
 
 > @concept C-08 C-09
-> mouse_mode.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> mouse_mode.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class MouseModeComponent final`
 
 ### `backend/adapter/ansi/mouse_report.hpp`
 
 > @concept C-08 C-09
-> mouse_report.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> mouse_report.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class MouseReportComponent final`
 
 ### `backend/adapter/ansi/paste_bracket.hpp`
 
 > @concept C-08 C-09
-> paste_bracket.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> paste_bracket.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PasteBracketComponent final`
 
 ### `backend/adapter/ansi/protocol_detect.hpp`
 
 > @concept C-08 C-09
-> protocol_detect.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol_detect.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolDetectComponent final`
 
 ### `backend/adapter/ansi/protocol_fallback.hpp`
 
 > @concept C-08 C-09
-> protocol_fallback.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol_fallback.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolFallbackComponent final`
 
 ### `backend/adapter/ansi/protocol_halfblock_image.hpp`
 
 > @concept C-08 C-09
-> protocol_halfblock_image.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol_halfblock_image.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolHalfblockImageComponent final`
 
 ### `backend/adapter/ansi/protocol_iterm2_inline.hpp`
 
 > @concept C-08 C-09
-> protocol_iterm2_inline.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol_iterm2_inline.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolIterm2InlineComponent final`
 
 ### `backend/adapter/ansi/protocol_kitty_graphics.hpp`
 
 > @concept C-08 C-09
-> protocol_kitty_graphics.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol_kitty_graphics.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolKittyGraphicsComponent final`
 
 ### `backend/adapter/ansi/protocol_protocol.hpp`
 
 > @concept C-08 C-09
-> protocol_protocol.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol_protocol.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolProtocolComponent final`
 
 ### `backend/adapter/ansi/protocol_sixel.hpp`
 
 > @concept C-08 C-09
-> protocol_sixel.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol_sixel.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolSixelComponent final`
 
 ### `backend/adapter/ansi/raw_mode.hpp`
 
 > @concept C-08 C-09
-> raw_mode.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> raw_mode.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RawModeComponent final`
 
 ### `backend/adapter/ansi/refresh_policy.hpp`
 
 > @concept C-08 C-09
-> refresh_policy.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> refresh_policy.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RefreshPolicyComponent final`
 
 ### `backend/adapter/ansi/render_sgr.hpp`
 
 > @concept C-08 C-09
-> render_sgr.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> render_sgr.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RenderSgrComponent final`
 
 ### `backend/adapter/ansi/resize_handler.hpp`
 
 > @concept C-08 C-09
-> resize_handler.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> resize_handler.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ResizeHandlerComponent final`
 
 ### `backend/adapter/ansi/sgr.hpp`
 
 > @concept C-08 C-09
-> sgr.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> sgr.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SgrComponent final`
 
 ### `backend/adapter/ansi/signal_bridge.hpp`
 
 > @concept C-08 C-09
-> signal_bridge.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> signal_bridge.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SignalBridgeComponent final`
 
 ### `backend/adapter/ansi/sixel.hpp`
 
 > @concept C-08 C-09
-> sixel.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> sixel.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SixelComponent final`
 
 ### `backend/adapter/ansi/size_probe.hpp`
 
 > @concept C-08 C-09
-> size_probe.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> size_probe.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SizeProbeComponent final`
 
 ### `backend/adapter/ansi/surface.hpp`
 
 > @concept C-08 C-09
-> surface.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/ansi/term_capability_probe.hpp`
 
 > @concept C-08 C-09
-> term_capability_probe.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_capability_probe.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermCapabilityProbeComponent final`
 
 ### `backend/adapter/ansi/term_clipboard.hpp`
 
 > @concept C-08 C-09
-> term_clipboard.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_clipboard.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermClipboardComponent final`
 
 ### `backend/adapter/ansi/term_color_fallback.hpp`
 
 > @concept C-08 C-09
-> term_color_fallback.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_color_fallback.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermColorFallbackComponent final`
 
 ### `backend/adapter/ansi/term_daemon_safe.hpp`
 
 > @concept C-08 C-09
-> term_daemon_safe.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_daemon_safe.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermDaemonSafeComponent final`
 
 ### `backend/adapter/ansi/term_hyperlink.hpp`
 
 > @concept C-08 C-09
-> term_hyperlink.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_hyperlink.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermHyperlinkComponent final`
 
 ### `backend/adapter/ansi/term_mouse_mode.hpp`
 
 > @concept C-08 C-09
-> term_mouse_mode.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_mouse_mode.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermMouseModeComponent final`
 
 ### `backend/adapter/ansi/term_raw_mode.hpp`
 
 > @concept C-08 C-09
-> term_raw_mode.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_raw_mode.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermRawModeComponent final`
 
 ### `backend/adapter/ansi/term_signal.hpp`
 
 > @concept C-08 C-09
-> term_signal.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_signal.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermSignalComponent final`
 
 ### `backend/adapter/ansi/term_suspend.hpp`
 
 > @concept C-08 C-09
-> term_suspend.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_suspend.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermSuspendComponent final`
 
 ### `backend/adapter/ansi/term_terminal.hpp`
 
 > @concept C-08 C-09
-> term_terminal.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_terminal.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermTerminalComponent final`
 
 ### `backend/adapter/ansi/term_waker.hpp`
 
 > @concept C-08 C-09
-> term_waker.hpp —— S13.7 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> term_waker.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TermWakerComponent final`
 
 ### `backend/adapter/ansi/title.hpp`
 
 > @concept C-08 C-09
-> title.hpp —— S13.2 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> title.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TitleComponent final`
 
 ### `backend/adapter/headless/assert_hooks.hpp`
 
 > @concept C-08
-> assert_hooks.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> assert_hooks.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AssertHooksComponent final`
 
 ### `backend/adapter/headless/caps_override.hpp`
 
 > @concept C-08
-> caps_override.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> caps_override.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CapsOverrideComponent final`
 
 ### `backend/adapter/headless/diff_hook.hpp`
 
 > @concept C-08
-> diff_hook.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> diff_hook.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DiffHookComponent final`
 
 ### `backend/adapter/headless/fake_clock_bridge.hpp`
 
 > @concept C-08
-> fake_clock_bridge.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> fake_clock_bridge.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FakeClockBridgeComponent final`
 
 ### `backend/adapter/headless/fake_input.hpp`
 
 > @concept C-08
-> fake_input.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> fake_input.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FakeInputComponent final`
 
 ### `backend/adapter/headless/frame_capture.hpp`
 
 > @concept C-08
-> frame_capture.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> frame_capture.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FrameCaptureComponent final`
 
 ### `backend/adapter/headless/golden_writer.hpp`
 
 > @concept C-08
-> golden_writer.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> golden_writer.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class GoldenWriterComponent final`
 
 ### `backend/adapter/headless/locale_fix.hpp`
 
 > @concept C-08
-> locale_fix.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> locale_fix.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class LocaleFixComponent final`
 
 ### `backend/adapter/headless/matrix_runner.hpp`
 
 > @concept C-08
-> matrix_runner.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> matrix_runner.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class MatrixRunnerComponent final`
 
 ### `backend/adapter/headless/report.hpp`
 
 > @concept C-08
-> report.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> report.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ReportComponent final`
 
 ### `backend/adapter/headless/seed_fix.hpp`
 
 > @concept C-08
-> seed_fix.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> seed_fix.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SeedFixComponent final`
 
 ### `backend/adapter/headless/surface.hpp`
 
 > @concept C-08
-> surface.hpp —— S13.6 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/png/antialias.hpp`
 
 > @concept C-08 C-11
-> antialias.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> antialias.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AntialiasComponent final`
 
 ### `backend/adapter/png/blend.hpp`
 
 > @concept C-08 C-11
-> blend.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> blend.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class BlendComponent final`
 
 ### `backend/adapter/png/clip_mask.hpp`
 
 > @concept C-08 C-11
-> clip_mask.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> clip_mask.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ClipMaskComponent final`
 
 ### `backend/adapter/png/colormap.hpp`
 
 > @concept C-08 C-11
-> colormap.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> colormap.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ColormapComponent final`
 
 ### `backend/adapter/png/dither.hpp`
 
 > @concept C-08 C-11
-> dither.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> dither.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DitherComponent final`
 
 ### `backend/adapter/png/dpi.hpp`
 
 > @concept C-08 C-11
-> dpi.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> dpi.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DpiComponent final`
 
 ### `backend/adapter/png/font_resolve.hpp`
 
 > @concept C-08 C-11
-> font_resolve.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> font_resolve.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FontResolveComponent final`
 
 ### `backend/adapter/png/gamma.hpp`
 
 > @concept C-08 C-11
-> gamma.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> gamma.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class GammaComponent final`
 
 ### `backend/adapter/png/glyph_raster.hpp`
 
 > @concept C-08 C-11
-> glyph_raster.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> glyph_raster.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class GlyphRasterComponent final`
 
 ### `backend/adapter/png/hinting.hpp`
 
 > @concept C-08 C-11
-> hinting.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> hinting.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HintingComponent final`
 
 ### `backend/adapter/png/line_raster.hpp`
 
 > @concept C-08 C-11
-> line_raster.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> line_raster.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class LineRasterComponent final`
 
 ### `backend/adapter/png/painter.hpp`
 
 > @concept C-08 C-11
-> painter.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> painter.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PainterComponent final`
 
 ### `backend/adapter/png/path_fill.hpp`
 
 > @concept C-08 C-11
-> path_fill.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> path_fill.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PathFillComponent final`
 
 ### `backend/adapter/png/png_encode.hpp`
 
 > @concept C-08 C-11
-> png_encode.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> png_encode.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PngEncodeComponent final`
 
 ### `backend/adapter/png/scale.hpp`
 
 > @concept C-08 C-11
-> scale.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> scale.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ScaleComponent final`
 
 ### `backend/adapter/png/snapshot_hook.hpp`
 
 > @concept C-08 C-11
-> snapshot_hook.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> snapshot_hook.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SnapshotHookComponent final`
 
 ### `backend/adapter/png/surface.hpp`
 
 > @concept C-08 C-11
-> surface.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/png/text_layout.hpp`
 
 > @concept C-08 C-11
-> text_layout.hpp —— S13.5 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> text_layout.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TextLayoutComponent final`
 
 ### `backend/adapter/tk/native_surface.hpp`
 
 > @concept C-08 C-09
-> native_surface.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> native_surface.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class NativeSurfaceComponent final`
 
 ### `backend/adapter/tk/surface.hpp`
 
 > @concept C-08 C-09
-> surface.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/tk/tk_canvas.hpp`
 
 > @concept C-08 C-09
-> tk_canvas.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_canvas.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkCanvasComponent final`
 
 ### `backend/adapter/tk/tk_clipboard.hpp`
 
 > @concept C-08 C-09
-> tk_clipboard.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_clipboard.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkClipboardComponent final`
 
 ### `backend/adapter/tk/tk_cursor.hpp`
 
 > @concept C-08 C-09
-> tk_cursor.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_cursor.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkCursorComponent final`
 
 ### `backend/adapter/tk/tk_dialog.hpp`
 
 > @concept C-08 C-09
-> tk_dialog.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_dialog.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkDialogComponent final`
 
 ### `backend/adapter/tk/tk_dispatch.hpp`
 
 > @concept C-08 C-09
-> tk_dispatch.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_dispatch.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkDispatchComponent final`
 
 ### `backend/adapter/tk/tk_dnd.hpp`
 
 > @concept C-08 C-09
-> tk_dnd.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_dnd.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkDndComponent final`
 
 ### `backend/adapter/tk/tk_dpi.hpp`
 
 > @concept C-08 C-09
-> tk_dpi.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_dpi.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkDpiComponent final`
 
 ### `backend/adapter/tk/tk_draw.hpp`
 
 > @concept C-08 C-09
-> tk_draw.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_draw.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkDrawComponent final`
 
 ### `backend/adapter/tk/tk_event_map.hpp`
 
 > @concept C-08 C-09
-> tk_event_map.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_event_map.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkEventMapComponent final`
 
 ### `backend/adapter/tk/tk_focus.hpp`
 
 > @concept C-08 C-09
-> tk_focus.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_focus.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkFocusComponent final`
 
 ### `backend/adapter/tk/tk_font.hpp`
 
 > @concept C-08 C-09
-> tk_font.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_font.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkFontComponent final`
 
 ### `backend/adapter/tk/tk_graphics.hpp`
 
 > @concept C-08 C-09
-> tk_graphics.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_graphics.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkGraphicsComponent final`
 
 ### `backend/adapter/tk/tk_icon.hpp`
 
 > @concept C-08 C-09
-> tk_icon.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_icon.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkIconComponent final`
 
 ### `backend/adapter/tk/tk_idle.hpp`
 
 > @concept C-08 C-09
-> tk_idle.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_idle.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkIdleComponent final`
 
 ### `backend/adapter/tk/tk_image.hpp`
 
 > @concept C-08 C-09
-> tk_image.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_image.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkImageComponent final`
 
 ### `backend/adapter/tk/tk_ime.hpp`
 
 > @concept C-08 C-09
-> tk_ime.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_ime.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkImeComponent final`
 
 ### `backend/adapter/tk/tk_key.hpp`
 
 > @concept C-08 C-09
-> tk_key.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_key.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkKeyComponent final`
 
 ### `backend/adapter/tk/tk_layout.hpp`
 
 > @concept C-08 C-09
-> tk_layout.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_layout.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkLayoutComponent final`
 
 ### `backend/adapter/tk/tk_loop.hpp`
 
 > @concept C-08 C-09
-> tk_loop.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_loop.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkLoopComponent final`
 
 ### `backend/adapter/tk/tk_measure.hpp`
 
 > @concept C-08 C-09
-> tk_measure.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_measure.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkMeasureComponent final`
 
 ### `backend/adapter/tk/tk_menu.hpp`
 
 > @concept C-08 C-09
-> tk_menu.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_menu.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkMenuComponent final`
 
 ### `backend/adapter/tk/tk_notify.hpp`
 
 > @concept C-08 C-09
-> tk_notify.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_notify.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkNotifyComponent final`
 
 ### `backend/adapter/tk/tk_pixmap.hpp`
 
 > @concept C-08 C-09
-> tk_pixmap.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_pixmap.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkPixmapComponent final`
 
 ### `backend/adapter/tk/tk_pointer.hpp`
 
 > @concept C-08 C-09
-> tk_pointer.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_pointer.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkPointerComponent final`
 
 ### `backend/adapter/tk/tk_scrollbar.hpp`
 
 > @concept C-08 C-09
-> tk_scrollbar.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_scrollbar.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkScrollbarComponent final`
 
 ### `backend/adapter/tk/tk_session.hpp`
 
 > @concept C-08 C-09
-> tk_session.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_session.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkSessionComponent final`
 
 ### `backend/adapter/tk/tk_shortcut.hpp`
 
 > @concept C-08 C-09
-> tk_shortcut.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_shortcut.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkShortcutComponent final`
 
 ### `backend/adapter/tk/tk_style.hpp`
 
 > @concept C-08 C-09
-> tk_style.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_style.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkStyleComponent final`
 
 ### `backend/adapter/tk/tk_text.hpp`
 
 > @concept C-08 C-09
-> tk_text.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_text.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkTextComponent final`
 
 ### `backend/adapter/tk/tk_theme.hpp`
 
 > @concept C-08 C-09
-> tk_theme.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_theme.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkThemeComponent final`
 
 ### `backend/adapter/tk/tk_timer.hpp`
 
 > @concept C-08 C-09
-> tk_timer.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_timer.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkTimerComponent final`
 
 ### `backend/adapter/tk/tk_titlebar.hpp`
 
 > @concept C-08 C-09
-> tk_titlebar.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_titlebar.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkTitlebarComponent final`
 
 ### `backend/adapter/tk/tk_tray.hpp`
 
 > @concept C-08 C-09
-> tk_tray.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_tray.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkTrayComponent final`
 
 ### `backend/adapter/tk/tk_wheel.hpp`
 
 > @concept C-08 C-09
-> tk_wheel.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_wheel.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkWheelComponent final`
 
 ### `backend/adapter/tk/tk_widget.hpp`
 
 > @concept C-08 C-09
-> tk_widget.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> tk_widget.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TkWidgetComponent final`
 
 ### `backend/adapter/tk/window.hpp`
 
 > @concept C-08 C-09
-> window.hpp —— S13.3 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> window.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class WindowComponent final`
 
 ### `backend/adapter/web/a11y_inject.hpp`
 
 > @concept C-08 C-09
-> a11y_inject.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> a11y_inject.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class A11yInjectComponent final`
 
 ### `backend/adapter/web/animation_frame.hpp`
 
 > @concept C-08 C-09
-> animation_frame.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> animation_frame.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AnimationFrameComponent final`
 
 ### `backend/adapter/web/aria_map.hpp`
 
 > @concept C-08 C-09
-> aria_map.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> aria_map.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AriaMapComponent final`
 
 ### `backend/adapter/web/canvas_paint.hpp`
 
 > @concept C-08 C-09
-> canvas_paint.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> canvas_paint.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CanvasPaintComponent final`
 
 ### `backend/adapter/web/clipboard.hpp`
 
 > @concept C-08 C-09
-> clipboard.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> clipboard.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ClipboardComponent final`
 
 ### `backend/adapter/web/console_bridge.hpp`
 
 > @concept C-08 C-09
-> console_bridge.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> console_bridge.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ConsoleBridgeComponent final`
 
 ### `backend/adapter/web/css_vars.hpp`
 
 > @concept C-08 C-09
-> css_vars.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> css_vars.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CssVarsComponent final`
 
 ### `backend/adapter/web/cursor_style.hpp`
 
 > @concept C-08 C-09
-> cursor_style.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> cursor_style.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CursorStyleComponent final`
 
 ### `backend/adapter/web/deeplink.hpp`
 
 > @concept C-08 C-09
-> deeplink.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> deeplink.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DeeplinkComponent final`
 
 ### `backend/adapter/web/dom_patch.hpp`
 
 > @concept C-08 C-09
-> dom_patch.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> dom_patch.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DomPatchComponent final`
 
 ### `backend/adapter/web/drag.hpp`
 
 > @concept C-08 C-09
-> drag.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> drag.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DragComponent final`
 
 ### `backend/adapter/web/drop.hpp`
 
 > @concept C-08 C-09
-> drop.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> drop.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DropComponent final`
 
 ### `backend/adapter/web/error_overlay.hpp`
 
 > @concept C-08 C-09
-> error_overlay.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> error_overlay.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ErrorOverlayComponent final`
 
 ### `backend/adapter/web/export_hooks.hpp`
 
 > @concept C-08 C-09
-> export_hooks.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> export_hooks.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ExportHooksComponent final`
 
 ### `backend/adapter/web/focus.hpp`
 
 > @concept C-08 C-09
-> focus.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> focus.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FocusComponent final`
 
 ### `backend/adapter/web/font_metrics.hpp`
 
 > @concept C-08 C-09
-> font_metrics.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> font_metrics.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FontMetricsComponent final`
 
 ### `backend/adapter/web/grapheme_map.hpp`
 
 > @concept C-08 C-09
-> grapheme_map.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> grapheme_map.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class GraphemeMapComponent final`
 
 ### `backend/adapter/web/history_sync.hpp`
 
 > @concept C-08 C-09
-> history_sync.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> history_sync.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HistorySyncComponent final`
 
 ### `backend/adapter/web/hit_test.hpp`
 
 > @concept C-08 C-09
-> hit_test.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> hit_test.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HitTestComponent final`
 
 ### `backend/adapter/web/hydration.hpp`
 
 > @concept C-08 C-09
-> hydration.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> hydration.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HydrationComponent final`
 
 ### `backend/adapter/web/idle.hpp`
 
 > @concept C-08 C-09
-> idle.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> idle.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class IdleComponent final`
 
 ### `backend/adapter/web/ime.hpp`
 
 > @concept C-08 C-09
-> ime.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> ime.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ImeComponent final`
 
 ### `backend/adapter/web/intersection.hpp`
 
 > @concept C-08 C-09
-> intersection.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> intersection.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class IntersectionComponent final`
 
 ### `backend/adapter/web/keyboard.hpp`
 
 > @concept C-08 C-09
-> keyboard.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> keyboard.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class KeyboardComponent final`
 
 ### `backend/adapter/web/measure.hpp`
 
 > @concept C-08 C-09
-> measure.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> measure.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class MeasureComponent final`
 
 ### `backend/adapter/web/perf_marks.hpp`
 
 > @concept C-08 C-09
-> perf_marks.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> perf_marks.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PerfMarksComponent final`
 
 ### `backend/adapter/web/pointer.hpp`
 
 > @concept C-08 C-09
-> pointer.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> pointer.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PointerComponent final`
 
 ### `backend/adapter/web/portal.hpp`
 
 > @concept C-08 C-09
-> portal.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> portal.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PortalComponent final`
 
 ### `backend/adapter/web/print.hpp`
 
 > @concept C-08 C-09
-> print.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> print.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PrintComponent final`
 
 ### `backend/adapter/web/resize_observe.hpp`
 
 > @concept C-08 C-09
-> resize_observe.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> resize_observe.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ResizeObserveComponent final`
 
 ### `backend/adapter/web/router_sync.hpp`
 
 > @concept C-08 C-09
-> router_sync.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> router_sync.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RouterSyncComponent final`
 
 ### `backend/adapter/web/scroll.hpp`
 
 > @concept C-08 C-09
-> scroll.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> scroll.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ScrollComponent final`
 
 ### `backend/adapter/web/selection.hpp`
 
 > @concept C-08 C-09
-> selection.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> selection.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SelectionComponent final`
 
 ### `backend/adapter/web/surface.hpp`
 
 > @concept C-08 C-09
-> surface.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/web/suspense.hpp`
 
 > @concept C-08 C-09
-> suspense.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> suspense.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SuspenseComponent final`
 
 ### `backend/adapter/web/svg_paint.hpp`
 
 > @concept C-08 C-09
-> svg_paint.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> svg_paint.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SvgPaintComponent final`
 
 ### `backend/adapter/web/text_wrap.hpp`
 
 > @concept C-08 C-09
-> text_wrap.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> text_wrap.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TextWrapComponent final`
 
 ### `backend/adapter/web/theme_vars.hpp`
 
 > @concept C-08 C-09
-> theme_vars.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> theme_vars.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ThemeVarsComponent final`
 
 ### `backend/adapter/web/touch.hpp`
 
 > @concept C-08 C-09
-> touch.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> touch.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TouchComponent final`
 
 ### `backend/adapter/web/virtual_scroll.hpp`
 
 > @concept C-08 C-09
-> virtual_scroll.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> virtual_scroll.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class VirtualScrollComponent final`
 
 ### `backend/adapter/web/visibility.hpp`
 
 > @concept C-08 C-09
-> visibility.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> visibility.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class VisibilityComponent final`
 
 ### `backend/adapter/web/wheel.hpp`
 
 > @concept C-08 C-09
-> wheel.hpp —— S13.4 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> wheel.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class WheelComponent final`
 
@@ -9475,56 +9475,56 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/host/a11y_sink.hpp`
 
 > @concept C-08
-> a11y_sink.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> a11y_sink.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class A11ySinkComponent final`
 
 ### `backend/host/adapter_ansi.hpp`
 
 > @concept C-08
-> adapter_ansi.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> adapter_ansi.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AdapterAnsiComponent final`
 
 ### `backend/host/adapter_headless.hpp`
 
 > @concept C-08
-> adapter_headless.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> adapter_headless.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AdapterHeadlessComponent final`
 
 ### `backend/host/adapter_tk.hpp`
 
 > @concept C-08
-> adapter_tk.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> adapter_tk.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AdapterTkComponent final`
 
 ### `backend/host/capability.hpp`
 
 > @concept C-08
-> capability.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> capability.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CapabilityComponent final`
 
 ### `backend/host/clipboard.hpp`
 
 > @concept C-08
-> clipboard.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> clipboard.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ClipboardComponent final`
 
 ### `backend/host/clock.hpp`
 
 > @concept C-08
-> clock.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> clock.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ClockComponent final`
 
 ### `backend/host/degrade.hpp`
 
 > @concept C-08
-> degrade.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> degrade.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DegradeComponent final`
 
@@ -9543,7 +9543,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/host/file_dialog.hpp`
 
 > @concept C-08
-> file_dialog.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> file_dialog.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FileDialogComponent final`
 
@@ -9563,28 +9563,28 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/host/input_source.hpp`
 
 > @concept C-08
-> input_source.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> input_source.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class InputSourceComponent final`
 
 ### `backend/host/negotiate.hpp`
 
 > @concept C-08
-> negotiate.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> negotiate.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class NegotiateComponent final`
 
 ### `backend/host/surface.hpp`
 
 > @concept C-08
-> surface.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SurfaceComponent final`
 
 ### `backend/host/target_matrix.hpp`
 
 > @concept C-08
-> target_matrix.hpp —— S13.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> target_matrix.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TargetMatrixComponent final`
 
@@ -9766,525 +9766,525 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/web/abort.hpp`
 
 > @concept C-08
-> abort.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> abort.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AbortComponent final`
 
 ### `backend/web/ack.hpp`
 
 > @concept C-08
-> ack.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> ack.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AckComponent final`
 
 ### `backend/web/animation_scheduler.hpp`
 
 > @concept C-08
-> animation_scheduler.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> animation_scheduler.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AnimationSchedulerComponent final`
 
 ### `backend/web/asset_cache.hpp`
 
 > @concept C-08
-> asset_cache.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> asset_cache.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class AssetCacheComponent final`
 
 ### `backend/web/backpressure.hpp`
 
 > @concept C-08
-> backpressure.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> backpressure.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class BackpressureComponent final`
 
 ### `backend/web/batch.hpp`
 
 > @concept C-08
-> batch.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> batch.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class BatchComponent final`
 
 ### `backend/web/canvas_renderer.hpp`
 
 > @concept C-08
-> canvas_renderer.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> canvas_renderer.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CanvasRendererComponent final`
 
 ### `backend/web/channel.hpp`
 
 > @concept C-08
-> channel.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> channel.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ChannelComponent final`
 
 ### `backend/web/clipboard_export.hpp`
 
 > @concept C-08
-> clipboard_export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> clipboard_export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ClipboardExportComponent final`
 
 ### `backend/web/clipboard_import.hpp`
 
 > @concept C-08
-> clipboard_import.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> clipboard_import.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ClipboardImportComponent final`
 
 ### `backend/web/codec.hpp`
 
 > @concept C-08
-> codec.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> codec.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CodecComponent final`
 
 ### `backend/web/correlation.hpp`
 
 > @concept C-08
-> correlation.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> correlation.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CorrelationComponent final`
 
 ### `backend/web/crypto.hpp`
 
 > @concept C-08
-> crypto.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> crypto.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CryptoComponent final`
 
 ### `backend/web/csp.hpp`
 
 > @concept C-08
-> csp.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> csp.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CspComponent final`
 
 ### `backend/web/csrf.hpp`
 
 > @concept C-08
-> csrf.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> csrf.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class CsrfComponent final`
 
 ### `backend/web/deeplink.hpp`
 
 > @concept C-08
-> deeplink.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> deeplink.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DeeplinkComponent final`
 
 ### `backend/web/deserialize.hpp`
 
 > @concept C-08
-> deserialize.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> deserialize.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DeserializeComponent final`
 
 ### `backend/web/dispatch.hpp`
 
 > @concept C-08
-> dispatch.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> dispatch.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DispatchComponent final`
 
 ### `backend/web/dom_bridge.hpp`
 
 > @concept C-08
-> dom_bridge.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> dom_bridge.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DomBridgeComponent final`
 
 ### `backend/web/download_mgr.hpp`
 
 > @concept C-08
-> download_mgr.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> download_mgr.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DownloadMgrComponent final`
 
 ### `backend/web/embed_code.hpp`
 
 > @concept C-08
-> embed_code.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> embed_code.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class EmbedCodeComponent final`
 
 ### `backend/web/envelope.hpp`
 
 > @concept C-08
-> envelope.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> envelope.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class EnvelopeComponent final`
 
 ### `backend/web/error_frame.hpp`
 
 > @concept C-08
-> error_frame.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> error_frame.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ErrorFrameComponent final`
 
 ### `backend/web/export.hpp`
 
 > @concept C-08
-> export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ExportComponent final`
 
 ### `backend/web/flush.hpp`
 
 > @concept C-08
-> flush.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> flush.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FlushComponent final`
 
 ### `backend/web/framing.hpp`
 
 > @concept C-08
-> framing.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> framing.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class FramingComponent final`
 
 ### `backend/web/handshake.hpp`
 
 > @concept C-08
-> handshake.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> handshake.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HandshakeComponent final`
 
 ### `backend/web/heartbeat.hpp`
 
 > @concept C-08
-> heartbeat.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> heartbeat.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HeartbeatComponent final`
 
 ### `backend/web/history.hpp`
 
 > @concept C-08
-> history.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> history.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HistoryComponent final`
 
 ### `backend/web/html_snapshot.hpp`
 
 > @concept C-08
-> html_snapshot.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> html_snapshot.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HtmlSnapshotComponent final`
 
 ### `backend/web/hydration.hpp`
 
 > @concept C-08
-> hydration.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> hydration.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HydrationComponent final`
 
 ### `backend/web/inbox.hpp`
 
 > @concept C-08
-> inbox.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> inbox.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class InboxComponent final`
 
 ### `backend/web/incremental.hpp`
 
 > @concept C-08
-> incremental.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> incremental.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class IncrementalComponent final`
 
 ### `backend/web/json_state.hpp`
 
 > @concept C-08
-> json_state.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> json_state.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class JsonStateComponent final`
 
 ### `backend/web/layout_measure.hpp`
 
 > @concept C-08
-> layout_measure.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> layout_measure.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class LayoutMeasureComponent final`
 
 ### `backend/web/memory_bridge.hpp`
 
 > @concept C-08
-> memory_bridge.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> memory_bridge.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class MemoryBridgeComponent final`
 
 ### `backend/web/message.hpp`
 
 > @concept C-08
-> message.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> message.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class MessageComponent final`
 
 ### `backend/web/module_loader.hpp`
 
 > @concept C-08
-> module_loader.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> module_loader.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ModuleLoaderComponent final`
 
 ### `backend/web/multiplex.hpp`
 
 > @concept C-08
-> multiplex.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> multiplex.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class MultiplexComponent final`
 
 ### `backend/web/nack.hpp`
 
 > @concept C-08
-> nack.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> nack.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class NackComponent final`
 
 ### `backend/web/offscreen_canvas.hpp`
 
 > @concept C-08
-> offscreen_canvas.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> offscreen_canvas.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class OffscreenCanvasComponent final`
 
 ### `backend/web/origin_check.hpp`
 
 > @concept C-08
-> origin_check.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> origin_check.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class OriginCheckComponent final`
 
 ### `backend/web/outbox.hpp`
 
 > @concept C-08
-> outbox.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> outbox.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class OutboxComponent final`
 
 ### `backend/web/pdf_stub.hpp`
 
 > @concept C-08
-> pdf_stub.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> pdf_stub.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PdfStubComponent final`
 
 ### `backend/web/permission_prompt.hpp`
 
 > @concept C-08
-> permission_prompt.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> permission_prompt.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PermissionPromptComponent final`
 
 ### `backend/web/png_export.hpp`
 
 > @concept C-08
-> png_export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> png_export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PngExportComponent final`
 
 ### `backend/web/portal.hpp`
 
 > @concept C-08
-> portal.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> portal.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PortalComponent final`
 
 ### `backend/web/protocol.hpp`
 
 > @concept C-08
-> protocol.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> protocol.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ProtocolComponent final`
 
 ### `backend/web/publish.hpp`
 
 > @concept C-08
-> publish.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> publish.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PublishComponent final`
 
 ### `backend/web/queue.hpp`
 
 > @concept C-08
-> queue.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> queue.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class QueueComponent final`
 
 ### `backend/web/reconnect.hpp`
 
 > @concept C-08
-> reconnect.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> reconnect.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ReconnectComponent final`
 
 ### `backend/web/retry.hpp`
 
 > @concept C-08
-> retry.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> retry.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RetryComponent final`
 
 ### `backend/web/route.hpp`
 
 > @concept C-08
-> route.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> route.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RouteComponent final`
 
 ### `backend/web/router.hpp`
 
 > @concept C-08
-> router.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> router.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RouterComponent final`
 
 ### `backend/web/runtime.hpp`
 
 > @concept C-08
-> runtime.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> runtime.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RuntimeComponent final`
 
 ### `backend/web/sandbox_origin.hpp`
 
 > @concept C-08
-> sandbox_origin.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> sandbox_origin.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SandboxOriginComponent final`
 
 ### `backend/web/schema.hpp`
 
 > @concept C-08
-> schema.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> schema.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SchemaComponent final`
 
 ### `backend/web/scroll_observer.hpp`
 
 > @concept C-08
-> scroll_observer.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> scroll_observer.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ScrollObserverComponent final`
 
 ### `backend/web/secure_storage.hpp`
 
 > @concept C-08
-> secure_storage.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> secure_storage.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SecureStorageComponent final`
 
 ### `backend/web/security.hpp`
 
 > @concept C-08
-> security.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> security.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SecurityComponent final`
 
 ### `backend/web/serialize.hpp`
 
 > @concept C-08
-> serialize.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> serialize.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SerializeComponent final`
 
 ### `backend/web/session_token.hpp`
 
 > @concept C-08
-> session_token.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> session_token.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SessionTokenComponent final`
 
 ### `backend/web/share_link.hpp`
 
 > @concept C-08
-> share_link.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> share_link.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ShareLinkComponent final`
 
 ### `backend/web/shim.hpp`
 
 > @concept C-08
-> shim.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> shim.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ShimComponent final`
 
 ### `backend/web/storage_quota.hpp`
 
 > @concept C-08
-> storage_quota.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> storage_quota.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class StorageQuotaComponent final`
 
 ### `backend/web/stream.hpp`
 
 > @concept C-08
-> stream.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> stream.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class StreamComponent final`
 
 ### `backend/web/subscribe.hpp`
 
 > @concept C-08
-> subscribe.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> subscribe.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SubscribeComponent final`
 
 ### `backend/web/svg_export.hpp`
 
 > @concept C-08
-> svg_export.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> svg_export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SvgExportComponent final`
 
 ### `backend/web/svg_renderer.hpp`
 
 > @concept C-08
-> svg_renderer.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> svg_renderer.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SvgRendererComponent final`
 
 ### `backend/web/transport.hpp`
 
 > @concept C-08
-> transport.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> transport.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TransportComponent final`
 
 ### `backend/web/trust_policy.hpp`
 
 > @concept C-08
-> trust_policy.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> trust_policy.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TrustPolicyComponent final`
 
 ### `backend/web/versioned.hpp`
 
 > @concept C-08
-> versioned.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> versioned.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class VersionedComponent final`
 
 ### `backend/web/virtual_scroll.hpp`
 
 > @concept C-08
-> virtual_scroll.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> virtual_scroll.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class VirtualScrollComponent final`
 
 ### `backend/web/wire_format.hpp`
 
 > @concept C-08
-> wire_format.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> wire_format.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class WireFormatComponent final`
 
 ### `backend/web/worker_bridge.hpp`
 
 > @concept C-08
-> worker_bridge.hpp —— S13.8 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> worker_bridge.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class WorkerBridgeComponent final`
 
@@ -13432,35 +13432,35 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/api_abi.hpp`
 
 > @concept C-07
-> api_abi.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> api_abi.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ApiAbiComponent final`
 
 ### `plugin/conformance.hpp`
 
 > @concept C-07
-> conformance.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> conformance.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ConformanceComponent final`
 
 ### `plugin/dependency.hpp`
 
 > @concept C-07
-> dependency.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> dependency.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DependencyComponent final`
 
 ### `plugin/descriptor.hpp`
 
 > @concept C-07
-> descriptor.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> descriptor.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DescriptorComponent final`
 
 ### `plugin/discovery.hpp`
 
 > @concept C-07
-> discovery.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> discovery.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class DiscoveryComponent final`
 
@@ -13482,28 +13482,28 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/error.hpp`
 
 > @concept C-07
-> error.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> error.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ErrorComponent final`
 
 ### `plugin/extension_point.hpp`
 
 > @concept C-07
-> extension_point.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> extension_point.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class ExtensionPointComponent final`
 
 ### `plugin/hot_reload.hpp`
 
 > @concept C-07
-> hot_reload.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> hot_reload.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class HotReloadComponent final`
 
 ### `plugin/lifecycle.hpp`
 
 > @concept C-07
-> lifecycle.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> lifecycle.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class LifecycleComponent final`
 
@@ -13533,14 +13533,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/loader_shared.hpp`
 
 > @concept C-07
-> loader_shared.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> loader_shared.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class LoaderSharedComponent final`
 
 ### `plugin/loader_static.hpp`
 
 > @concept C-07
-> loader_static.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> loader_static.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class LoaderStaticComponent final`
 
@@ -13556,7 +13556,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/permissions.hpp`
 
 > @concept C-07
-> permissions.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> permissions.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class PermissionsComponent final`
 
@@ -13581,21 +13581,21 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/quarantine.hpp`
 
 > @concept C-07
-> quarantine.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> quarantine.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class QuarantineComponent final`
 
 ### `plugin/registry.hpp`
 
 > @concept C-07
-> registry.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> registry.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class RegistryComponent final`
 
 ### `plugin/sandbox.hpp`
 
 > @concept C-07
-> sandbox.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> sandbox.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SandboxComponent final`
 
@@ -13621,21 +13621,21 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/signature.hpp`
 
 > @concept C-07
-> signature.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> signature.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class SignatureComponent final`
 
 ### `plugin/telemetry.hpp`
 
 > @concept C-07
-> telemetry.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> telemetry.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class TelemetryComponent final`
 
 ### `plugin/version.hpp`
 
 > @concept C-07
-> version.hpp —— S14.1 端口组件壳（由 tools/gen_components.py 生成，禁手改）
+> version.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
 
 - `class VersionComponent final`
 

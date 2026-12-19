@@ -39,7 +39,15 @@ public:
 
 private:
     static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() };
+        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
+            ::termchart::widget::NodeDesc d;
+            d.type = ::termchart::widget::NodeType::Text;
+            d.key = "masked_input";
+            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents | ::termchart::widget::kFlagFocusable;
+            d.a11y.role = ::termchart::widget::Role::Button;
+            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
+            return d;
+        }()};
         return std::span<const ::termchart::widget::NodeDesc>(kDesc);
     }
     termchart::widget::core::Component shell_;
