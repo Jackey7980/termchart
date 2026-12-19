@@ -79,7 +79,7 @@ struct ResolvedTheme {
             out.e.set(key, value);
         }
     }
-    // 补丁①派生 token 按 DAG 在 resolve 末尾求值，不存储。
+    // 补丁(1)派生 token 按 DAG 在 resolve 末尾求值，不存储。
     const termchart::Rgb accent = flatten(out.p.accent, out.p.bg.to_rgb());
     const termchart::Rgb on = flatten(out.p.accent_fg, accent);
     out.on_accent = color::Rgba{on.r, on.g, on.b};
@@ -92,7 +92,7 @@ struct ResolvedTheme {
     return out;
 }
 
-// 补丁②对比度审计：正文 ≥4.5、大字 ≥3.0、禁用态 ≥3.0。
+// 补丁(2)对比度审计：正文 ≥4.5、大字 ≥3.0、禁用态 ≥3.0。
 enum class AuditLevel : std::uint8_t { Body, Large, Disabled };
 [[nodiscard]] constexpr double required_contrast(AuditLevel level) noexcept {
     return level == AuditLevel::Body ? 4.5 : 3.0;
@@ -101,8 +101,8 @@ enum class AuditLevel : std::uint8_t { Body, Large, Disabled };
     return contrast_ratio(fg, bg) >= required_contrast(level);
 }
 
-// 补丁③生命周期：Scope 放 ThemeArena，按 generation 批量回收，不逐个 delete。
-// 补丁④切换整帧原子：帧开始捕获 generation，下一帧整体生效。
+// 补丁(3)生命周期：Scope 放 ThemeArena，按 generation 批量回收，不逐个 delete。
+// 补丁(4)切换整帧原子：帧开始捕获 generation，下一帧整体生效。
 class ThemeArena {
 public:
     termchart::NodeHandle create_scope(termchart::NodeHandle parent, ThemeScope delta) noexcept {

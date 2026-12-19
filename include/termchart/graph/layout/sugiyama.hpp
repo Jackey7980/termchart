@@ -2,8 +2,8 @@
 //
 // 在 layout_layered 的"分层 + 坐标分配"之上补上第二步"同层顺序交叉最小化"
 // （median / barycenter 启发式），让复杂 DAG 的同层节点不再按登记顺序简单堆叠
-// 而交叉凌乱。四步：① 最长路径分层（含破环）② 同层交叉最小化 ③ 坐标分配
-// ④ 边路由（由调用方在布局后调用 route，本函数只做几何）。
+// 而交叉凌乱。四步：(1) 最长路径分层（含破环）(2) 同层交叉最小化 (3) 坐标分配
+// (4) 边路由（由调用方在布局后调用 route，本函数只做几何）。
 #ifndef TERMCHART_GRAPH_LAYOUT_SUGIYAMA_HPP
 #define TERMCHART_GRAPH_LAYOUT_SUGIYAMA_HPP
 

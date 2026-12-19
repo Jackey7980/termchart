@@ -2,8 +2,8 @@
 //
 // 解决 GUI 平行栈"颜色硬编码、无一键 Dark/Light、默认不好看"的痛点。所有渲染器
 // （HsiKLineRenderer / ComboRenderer）与控件（Button / Slider / ChartWidget 十字轴）
-// 都从 current_theme() 取色，做到：① 默认主题 DefaultDark() 像素等价改动前的硬色
-// （既有 gui 像素测试零破坏）；② 提供 GitHubDark()/AppleLight() 杀手预设；③ 运行期
+// 都从 current_theme() 取色，做到：(1) 默认主题 DefaultDark() 像素等价改动前的硬色
+// （既有 gui 像素测试零破坏）；(2) 提供 GitHubDark()/AppleLight() 杀手预设；(3) 运行期
 // set_theme()/cycle_theme() 一键换肤。theme 是 header-only，无 .cpp。
 #ifndef TERMCHART_GUI_THEME_HPP
 #define TERMCHART_GUI_THEME_HPP
