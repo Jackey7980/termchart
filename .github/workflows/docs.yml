@@ -92,9 +92,10 @@ jobs:
           test ! -s build/doxygen-latex/warnings.log
       - name: 编译 PDF
         run: |
-          # TeX Live 默认 main_memory 为 5M，4000+ 页 API 手册第二轮 xelatex 展开
-          # etoc 目录时会触发 TeX capacity exceeded；提高上限并重建 xelatex 格式。
-          sudo bash -c 'cfg=$(kpsewhich texmf.cnf); echo "main_memory = 20000000" >> "$cfg"'
+          # TeX Live 默认 main_memory / pool_size 均为 5M。741 个生成组件把 API
+          # 手册推到 5000+ 页，第二轮 xelatex 展开 etoc 与交叉引用时两个上限都会
+          # 触发 TeX capacity exceeded；同时提高并重建 xelatex 格式。
+          sudo bash -c 'cfg=$(kpsewhich texmf.cnf); printf "main_memory = 20000000\npool_size = 20000000\n" >> "$cfg"'
           sudo fmtutil-sys --byfmt xelatex >/dev/null
           cd build/doxygen-latex/latex
           latexmk -xelatex -interaction=nonstopmode -halt-on-error refman.tex
