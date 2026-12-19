@@ -3,8 +3,11 @@
 // sfnt 全大端。load 时整份数据拷进 Impl，各表指针直接指进去（调用方释放原
 // 缓冲无影响）。所有读取做边界检查：畸形字体返回 ParseError，不越界读。
 #include "termchart/font/parse/ttf_font.hpp"
+#include "termchart/font/parse/font_backend.hpp"
 #include "termchart/math/interpolate/interpolate.hpp"  // 二次贝塞尔求值（与 canvas/Path 共用唯一真源）
 #include "src/font/parse/glyph_rasterizer.hpp"
+#include "src/font/parse/variation_font.hpp"
+#include "src/font/parse/sfnt_reader.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -12,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -196,7 +200,8 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcep
 // ── glyf：简单轮廓 ───────────────────────────────────────────────────────────
 // 解析到"标准二次贝塞尔序列"（隐中点补齐）。cursor 前进到轮廓数据末尾。
 bool load_simple_glyph(const std::uint8_t* p, std::size_t len, std::size_t& cursor,
-                       std::vector<Contour>& out) noexcept {
+                       std::vector<Contour>& out, std::uint16_t glyph_index,
+                       const detail::VariationStore* variation) noexcept {
     if (cursor + 10 > len) {
         return false;
     }
@@ -284,6 +289,29 @@ bool load_simple_glyph(const std::uint8_t* p, std::size_t len, std::size_t& curs
         ys[k] = y;
     }
     cursor = i;
+
+    // gvar 的点号指向原始 glyf 点；必须在 on/off 展开之前施加增量。
+    if (variation != nullptr && variation->variable()) {
+        std::vector<detail::VarPoint> points(total);
+        for (std::size_t k = 0; k < total; ++k) {
+            points[k] = {static_cast<double>(xs[k]), static_cast<double>(ys[k])};
+        }
+        std::vector<std::size_t> contour_ends;
+        for (std::size_t c = 0; c < nc; ++c) {
+            const std::size_t end = u16at(p + end_pts_begin + c * 2);
+            if (end >= total) {
+                return false;
+            }
+            contour_ends.push_back(end);
+        }
+        if (!variation->apply_gvar(glyph_index, points, contour_ends)) {
+            return false;
+        }
+        for (std::size_t k = 0; k < total; ++k) {
+            xs[k] = static_cast<std::int32_t>(points[k].x + (points[k].x >= 0 ? 0.5 : -0.5));
+            ys[k] = static_cast<std::int32_t>(points[k].y + (points[k].y >= 0 ? 0.5 : -0.5));
+        }
+    }
 
     std::size_t begin = 0;
     for (std::size_t c = 0; c < nc; ++c) {
@@ -384,6 +412,7 @@ struct TtfFont::Impl {
     std::uint16_t num_glyphs = 0;
     bool loca_long = false;
     std::unordered_map<std::uint64_t, TtfGlyph> cache;
+    std::unique_ptr<detail::VariationStore> variation{};
 
     // 取表体指针（越界声明返回 nullptr）；length 出参。
     [[nodiscard]] const std::uint8_t* table_ptr(std::uint32_t tag, std::uint32_t& length)
@@ -463,10 +492,15 @@ struct TtfFont::Impl {
             return ErrorCode::Ok;  // 空字形（SPACE 等）——不是复合轮廓！
         }
         if (num_contours > 0) {
-            return load_simple_glyph(glyf, glyf_len, cursor, out) ? ErrorCode::Ok
-                                                                 : ErrorCode::ParseError;
+            return load_simple_glyph(glyf, glyf_len, cursor, out, glyph_index, variation.get())
+                       ? ErrorCode::Ok
+                       : ErrorCode::ParseError;
         }
 
+        // 复合轮廓：可变字体的分量偏移增量尚未建模，明确失败，避免画错。
+        if (variation != nullptr && depth == 0) {
+            return ErrorCode::Unsupported;
+        }
         // 复合轮廓：逐分量解析 + 变换叠加。MORE_COMPONENTS 循环，guard 兜底。
         cursor += 10;
         for (int guard = 0; guard < 512; ++guard) {
@@ -676,6 +710,28 @@ Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size,
     return TtfFont{std::move(impl)};
 }
 
+Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size,
+                              const LoadOptions& options) noexcept {
+    auto font = load(data, size, options.face_index);
+    if (!font) {
+        return font;
+    }
+    auto reader = detail::SfntReader::open(data, size, options.face_index);
+    if (!reader) {
+        return Unexpected<ErrorCode>(reader.error());
+    }
+    auto variation = detail::VariationStore::load(*reader, options);
+    if (!variation) {
+        return Unexpected<ErrorCode>(variation.error());
+    }
+    if (variation->variable()) {
+        TtfFont& loaded = font.value();
+        loaded.impl_->variation = std::make_unique<detail::VariationStore>(std::move(*variation));
+        loaded.impl_->id = detail::next_backend_identity();
+    }
+    return font;
+}
+
 Result<TtfFont> TtfFont::load(std::string_view bytes) noexcept {
     return load(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
@@ -710,7 +766,9 @@ std::uint16_t TtfFont::advance_units(std::uint16_t glyph_index) const noexcept {
     if (impl_ == nullptr || glyph_index >= impl_->advances.size()) {
         return 0;
     }
-    return impl_->advances[glyph_index];
+    const double delta = impl_->variation ? impl_->variation->advance_delta(glyph_index) : 0.0;
+    const double value = static_cast<double>(impl_->advances[glyph_index]) + delta;
+    return static_cast<std::uint16_t>(std::clamp(value, 0.0, 65535.0));
 }
 
 std::uint64_t TtfFont::identity() const noexcept { return impl_ != nullptr ? impl_->id : 0; }
@@ -792,7 +850,7 @@ Result<GlyphOutline> TtfFont::glyph_outline(char32_t codepoint, double pixel_siz
     GlyphOutline out;
     const double s = impl_->scale(pixel_size);
     if (g < impl_->advances.size()) {
-        out.advance_x = static_cast<double>(impl_->advances[g]) * s;
+        out.advance_x = static_cast<double>(advance_units(g)) * s;
     }
     if (contours.empty()) {
         return out;  // 空字形（空格等）：无轮廓，advance 仍有效
@@ -832,7 +890,7 @@ Result<TtfGlyph> TtfFont::glyph(char32_t codepoint, double pixel_size) noexcept 
     TtfGlyph entry;
     const double s = impl_->scale(pixel_size);
     if (g < impl_->advances.size()) {
-        entry.advance_x = static_cast<double>(impl_->advances[g]) * s;
+        entry.advance_x = static_cast<double>(advance_units(g)) * s;
     }
     if (contours.empty()) {
         impl_->cache.emplace(key, entry);

@@ -13,6 +13,7 @@
 #include "termchart/core/point.hpp"
 #include "termchart/font/parse/font_backend.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
+#include "src/font/parse/variation_font.hpp"
 
 namespace termchart::font::parse::detail {
 
@@ -20,7 +21,7 @@ namespace termchart::font::parse::detail {
 class CffBackend final : public FontBackend {
 public:
     /// 从已解析的 sfnt face 构造；失败原因通过 CffBackend::last_error() 检查。
-    explicit CffBackend(SfntReader reader) noexcept;
+    explicit CffBackend(SfntReader reader, const LoadOptions& options = {}) noexcept;
 
     [[nodiscard]] bool valid() const noexcept override { return valid_; }
     [[nodiscard]] ErrorCode last_error() const noexcept { return error_; }
@@ -38,6 +39,7 @@ public:
     [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t cp,
                                                      double pixel_size) const noexcept override;
     [[nodiscard]] std::string format_name() const noexcept override {
+        if (cff2_) return "cff2";
         return cid_keyed_ ? "cff-cid" : "cff";
     }
 
@@ -47,12 +49,17 @@ private:
     SfntReader reader_;
     bool valid_ = false;
     bool cid_keyed_ = false;
+    bool cff2_ = false;
     ErrorCode error_ = ErrorCode::Ok;
     std::uint64_t identity_ = 0;
     std::vector<std::vector<std::uint8_t>> charstrings_{};
     std::vector<std::vector<std::vector<std::uint8_t>>> local_subrs_{};
     std::vector<std::vector<std::uint8_t>> global_subrs_{};
     std::vector<std::uint8_t> fd_select_{};
+    std::vector<std::uint32_t> fd_vsindex_{};
+    ItemVariationStore var_store_{};
+    std::vector<double> coords_{};
+    std::uint32_t vsindex_ = 0;
     mutable std::unordered_map<std::uint16_t, std::vector<std::vector<Point>>> outline_cache_{};
     mutable std::unordered_map<std::uint64_t, TtfGlyph> bitmap_cache_{};
 };
