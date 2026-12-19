@@ -10,7 +10,7 @@
 
 | 示例 | 职责 | 运行 | 快照 |
 | --- | --- | --- | --- |
-| `01_hello_color` | 终端上色并正常退出 | [在浏览器里运行](editor.html?example=01_hello_color) | [文本快照](gallery/01_hello_color.txt) |
+| `01_hello_color` | 终端底层上色管线并正常退出（不画图） | [在浏览器里运行](editor.html?example=01_hello_color) | [文本快照](gallery/01_hello_color.txt) |
 | `02_sine_wave` | 浮点画布 → 盲文子像素 → CellBuffer → 终端（阶段 2 出口示例） | [在浏览器里运行](editor.html?example=02_sine_wave) | [文本快照](gallery/02_sine_wave.txt) |
 | `05_showcase` | 子像素光栅 + 真彩旗舰展示 | [在浏览器里运行](editor.html?example=05_showcase) | [文本快照](gallery/05_showcase.txt) |
 | `06_dashboard` | 画图能力展示台（line · bar · heatmap） | [在浏览器里运行](editor.html?example=06_dashboard) | [文本快照](gallery/06_dashboard.txt) |
@@ -37,7 +37,7 @@
 | `21_hover_tooltip` | 悬停数据标签 + 十字准线（规格示例） | [在浏览器里运行](editor.html?example=21_hover_tooltip) | [文本快照](gallery/21_hover_tooltip.txt) |
 | `22_zoom_pan` | 滚轮缩放 + 拖拽平移（规格示例） | [在浏览器里运行](editor.html?example=22_zoom_pan) | [文本快照](gallery/22_zoom_pan.txt) |
 | `30_legend_toggle` | 图例点击切换（规格示例，阶段 5 出口条件之一） | [在浏览器里运行](editor.html?example=30_legend_toggle) | [文本快照](gallery/30_legend_toggle.txt) |
-| `32_quick_one_liner` | 零配置一行出图 | [在浏览器里运行](editor.html?example=32_quick_one_liner) | [文本快照](gallery/32_quick_one_liner.txt) |
+| `32_quick_text` | 零配置文本输出（不画图） | [在浏览器里运行](editor.html?example=32_quick_text) | [文本快照](gallery/32_quick_text.txt) |
 | `33_mermaid_flowchart` | Mermaid 文本 → 流程图（阶段 5 出口条件之一） | [在浏览器里运行](editor.html?example=33_mermaid_flowchart) | [文本快照](gallery/33_mermaid_flowchart.txt) |
 | `42_single_header_usage` | 单头产物自包含验证（阶段 7） | [在浏览器里运行](editor.html?example=42_single_header_usage) | [文本快照](gallery/42_single_header_usage.txt) |
 | `23_multi_chart_dashboard` | 多图联动仪表盘：多个面板共享同一个 Viewport | [在浏览器里运行](editor.html?example=23_multi_chart_dashboard) | [文本快照](gallery/23_multi_chart_dashboard.txt) |

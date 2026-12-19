@@ -49,5 +49,5 @@ AstGraph，这是刻意的，见 design 与 dsl_reference.md）。
 
 ## 未做
 
-- 组件图 / 部署图 / 对象图 / 包图（结构.md 的 UML 全集中未列出的剩余图种）；
+- 组件图 / 部署图 / 对象图 / 包图（structure.md 的 UML 全集中未列出的剩余图种）；
 - PlantUML 方言对 UML 的覆盖度以 `dsl/plantuml.hpp` 为准。

@@ -3,9 +3,9 @@
 ## 现状
 
 `app/` 与 `widget/` 两个模块目录在 `include/termchart/` 下**尚不存在**
-（结构.md 规划的 L18/L20）。本篇说明规格意图与"今天能组到什么程度"。
+（structure.md 规划的 L18/L20）。本篇说明规格意图与"今天能组到什么程度"。
 
-## 规格意图（结构.md）
+## 规格意图（structure.md）
 
 - `widget/`（L18）：可组合的界面控件（图表控件、图例控件、输入框…），
   建立在 layout 与 interaction 之上；

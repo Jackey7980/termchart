@@ -1,7 +1,10 @@
 # termchart 示例索引
 
 `examples/` 里每个 `.cpp` 都是能独立编译运行的程序。全部示例都在构建后生成到
-`build/ninja/examples/`，例如：
+`build/ninja/examples/`。
+
+> **新手先看**：[59_quick_plot.cpp](59_quick_plot.cpp) —— 真正的 matplotlib 式一行出图（`api::plot` / `api::bar` / `api::scatter`）。
+> [01_hello_color.cpp](01_hello_color.cpp) 只演示底层 `CellBuffer` 上色管线，不画图；[32_quick_text.cpp](32_quick_text.cpp) 只演示文本输出。
 
 ```bash
 cmake --preset ninja
@@ -13,7 +16,7 @@ cmake --build --preset ninja
 
 | 示例 | 内容 |
 | --- | --- |
-| [01_hello_color.cpp](01_hello_color.cpp) | 终端上色并正常退出 |
+| [01_hello_color.cpp](01_hello_color.cpp) | 底层 `CellBuffer` 上色管线（不画图；图表一行式见 59） |
 | [02_sine_wave.cpp](02_sine_wave.cpp) | 浮点画布 → 盲文子像素 → CellBuffer → 终端（阶段 2 出口示例） |
 | [03_function_plot.cpp](03_function_plot.cpp) | 高级示例：多曲线 + 图例 + 坐标刻度（阶段 2 能力上限演示） |
 | [03_line_chart.cpp](03_line_chart.cpp) | 带坐标轴的折线图（阶段出口条件） |
@@ -46,7 +49,7 @@ cmake --build --preset ninja
 | [29_256color_mode.cpp](29_256color_mode.cpp) | 256 色降级（规格示例） |
 | [30_legend_toggle.cpp](30_legend_toggle.cpp) | 图例点击切换（规格示例，阶段 5 出口条件之一） |
 | [31_plugin_custom_chart.cpp](31_plugin_custom_chart.cpp) | 注册自定义图表：自定义 Chart 子类注册进注册表 |
-| [32_quick_one_liner.cpp](32_quick_one_liner.cpp) | 零配置一行出图 |
+| [32_quick_text.cpp](32_quick_text.cpp) | 零配置文本输出（`api::hello` / `print_line`，不画图） |
 | [33_mermaid_flowchart.cpp](33_mermaid_flowchart.cpp) | Mermaid 文本 → 流程图（阶段 5 出口条件之一） |
 | [34_export_svg.cpp](34_export_svg.cpp) | 矢量导出：Scene → SVG（写 stdout） |
 | [35_export_html.cpp](35_export_html.cpp) | 结构化导出：Document → HTML（写 stdout） |

@@ -2,9 +2,9 @@
 """
 gen_module_graph.py —— 读 cmake/TermchartModules.cmake，生成：
 
-  1. docs/结构.md 的「附一、模块层号表」（原地幂等替换）
+  1. docs/structure.md 的「附一、模块层号表」（原地幂等替换）
   2. docs/reference/module_matrix.md（整篇覆盖）
-  3. docs/结构.md 的「附四、header-only 清单」（原地幂等替换，读 cmake/header_only.txt）
+  3. docs/structure.md 的「附四、header-only 清单」（原地幂等替换，读 cmake/header_only.txt）
 
 产物禁手改：改了 cmake 或本脚本后必须重跑，并由 check_generated.sh 校验无 diff。
 """
@@ -17,7 +17,7 @@ from _genutil import ROOT, emit, wants_check
 
 CMAKE_FILE = ROOT / "cmake" / "TermchartModules.cmake"
 HEADER_ONLY_TXT = ROOT / "cmake" / "header_only.txt"
-SPEC = ROOT / "docs" / "结构.md"
+SPEC = ROOT / "docs" / "structure.md"
 MATRIX = ROOT / "docs" / "reference" / "module_matrix.md"
 
 # ── 附一 ────────────────────────────────────────────────────────────────
@@ -59,9 +59,9 @@ def render_matrix(layers: list[tuple[str, int]]) -> str:
     return (
         "# 模块依赖矩阵\n\n"
         "> **本文件由 `tools/gen_module_graph.py` 从 `cmake/TermchartModules.cmake` 生成，禁手改。**\n"
-        "> 内容同 `结构.md` 附一。\n\n"
+        "> 内容同 `structure.md` 附一。\n\n"
         f"{render_table(layers)}\n\n"
-        "判定顺序：禁止边（`结构.md` 附三）→ 收窄边（`结构.md` 附二）→ 层号（本表）。\n"
+        "判定顺序：禁止边（`structure.md` 附三）→ 收窄边（`structure.md` 附二）→ 层号（本表）。\n"
         "由 `tools/check_layers.py` 逐条 `#include` 执行。\n"
     )
 

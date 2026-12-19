@@ -32,7 +32,7 @@ foreach(example
         21_hover_tooltip
         22_zoom_pan
         30_legend_toggle
-        32_quick_one_liner
+        32_quick_text
         33_mermaid_flowchart
         42_single_header_usage
         23_multi_chart_dashboard
@@ -164,7 +164,7 @@ if(TERMCHART_BUILD_TESTS)
                     28_ascii_mode 29_256color_mode
                     14_flowchart 15_state_machine
                     16_mindmap 17_uml_class 19_metro_map 20_force_graph 21_hover_tooltip 22_zoom_pan
-                    30_legend_toggle 32_quick_one_liner 33_mermaid_flowchart
+                    30_legend_toggle 32_quick_text 33_mermaid_flowchart
                     42_single_header_usage
                     23_multi_chart_dashboard 24_theme_switching 25_animation
                     26_realtime_stream 27_background_thread 31_plugin_custom_chart
