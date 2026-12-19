@@ -88,6 +88,16 @@ def render() -> str:
     lines += [f"| `{key}` | {value} |" for key, value in sorted(concepts.items())]
     lines += ["", "### 角色分布", "", "| 角色 | 组件数 |", "| --- | ---: |"]
     lines += [f"| `{key}` | {value} |" for key, value in sorted(roles.items())]
+    lines += [
+        "",
+        "## 填实层级（语义层，不是像素层）",
+        "",
+        "> 本表登记的组件在 IR 里已有身份：`NodeDesc` 带 type / key / flags / role，",
+        "> 结构指纹非零，可参与语义树对拍、布局与组合；端口组件带能力位、降级路径与",
+        "> `Unbound → Active → Degraded` 生命周期。它们**不产出字符或像素**——落笔",
+        "> 由 `backend/adapter/*` 唯一负责，容器节点的 `Text` 孩子只是结构占位，",
+        "> 不是真实图表内容。从「能站住」到「能住人」还差绘制实现那一层。",
+    ]
 
     for section, rows in cards:
         subdir = GROUPS[section][0]
