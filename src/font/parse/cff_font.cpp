@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -116,16 +118,47 @@ bool read_number(const std::uint8_t* d, std::size_t size, std::size_t& pos,
         return true;
     }
     if (b >= 247 && b <= 250) {
-        if (pos + 2 > size) return false;
-        out = static_cast<double>((static_cast<int>(b) - 247) * 256 + d[pos] + 139);
-        pos += 2;
+        if (pos + 1 > size) return false;
+        out = static_cast<double>((static_cast<int>(b) - 247) * 256 + d[pos] + 108);
+        pos += 1;
         return true;
     }
     if (b >= 251 && b <= 254) {
-        if (pos + 2 > size) return false;
+        if (pos + 1 > size) return false;
         out = static_cast<double>(-(static_cast<int>(b) - 251) * 256 - d[pos] - 108);
-        pos += 2;
+        pos += 1;
         return true;
+    }
+    if (b == 30) {  // real number：nibble 编码，0x0F 结束
+        std::string text;
+        bool done = false;
+        while (pos < size && !done) {
+            const std::uint8_t byte = d[pos++];
+            for (int half = 0; half < 2 && !done; ++half) {
+                const std::uint8_t nib = half == 0 ? static_cast<std::uint8_t>(byte >> 4)
+                                                   : static_cast<std::uint8_t>(byte & 0x0Fu);
+                if (nib <= 9) {
+                    text.push_back(static_cast<char>('0' + nib));
+                } else if (nib == 0x0A) {
+                    text.push_back('.');
+                } else if (nib == 0x0B) {
+                    text.push_back('E');
+                } else if (nib == 0x0C) {
+                    text += "E-";
+                } else if (nib == 0x0E) {
+                    text.push_back('-');
+                } else if (nib == 0x0F) {
+                    done = true;
+                }
+                // 0x0D 保留，忽略。
+            }
+        }
+        if (!done || text.empty() || text == "-" || text == "E" || text == "E-") {
+            return false;
+        }
+        char* end = nullptr;
+        out = std::strtod(text.c_str(), &end);
+        return end != nullptr && *end == '\0';
     }
     if (b == 28) {
         if (pos + 2 > size) return false;
@@ -410,7 +443,10 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                 }
                 case 11:
                     return true;
-                case 14:  // endchar
+                case 14:  // endchar；4/5 个操作数是旧 seac 组合字形，本层不静默吞掉
+                    if (stack.size() == 4 || stack.size() == 5) {
+                        return false;
+                    }
                     return true;
                 case 15:  // CFF2 vsindex
                     if (!cff2) return false;
@@ -697,7 +733,8 @@ CffBackend::CffBackend(SfntReader reader, const LoadOptions& options) noexcept
         }
         double subrs_off = 0.0;
         if (dict_value(*priv, 19, 0, subrs_off)) {
-            auto subrs_index = parse_index(d + off, len, static_cast<std::size_t>(subrs_off));
+            // Local Subrs INDEX 位于 Private DICT 之后，上界必须是整个 CFF 表剩余空间。
+            auto subrs_index = parse_index(d + off, size - off, static_cast<std::size_t>(subrs_off));
             if (!subrs_index) {
                 return false;
             }
@@ -814,6 +851,11 @@ Result<std::vector<std::vector<Point>>> CffBackend::contours(std::uint16_t glyph
     out.erase(std::remove_if(out.begin(), out.end(),
                              [](const std::vector<Point>& c) { return c.empty(); }),
               out.end());
+    // 非空 CharString 却零轮廓：几乎总是 seac / 未实现算子被静默吞掉。
+    // 宁可 Unsupported 也不要假装空格，避免"加载成功但整页空白"。
+    if (!charstrings_[glyph].empty() && out.empty()) {
+        return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+    }
     outline_cache_[glyph] = out;
     return out;
 }

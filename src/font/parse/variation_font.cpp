@@ -426,42 +426,41 @@ Result<VariationStore> VariationStore::load(const SfntReader& reader,
         if (!in_bounds(0, 8, avar.length) || rd16(avar.data) != 1) {
             return Unexpected<ErrorCode>(ErrorCode::ParseError);
         }
-        const std::uint32_t maps_off = rd32(avar.data + 6);
-        const std::uint16_t avar_axis_count = rd16(avar.data + 10);
-        if (!in_bounds(maps_off, 2ULL * avar_axis_count, avar.length) || avar_axis_count != axis_count) {
+        // avar 1.0：major/minor/reserved/axisCount 共 8 字节，随后直接是
+        // axisSegmentMaps[axisCount]，没有偏移表；每个 map 为 count + 交错
+        // 的 (fromCoordinate,toCoordinate) F2Dot14 对。
+        const std::uint16_t avar_axis_count = rd16(avar.data + 6);
+        if (avar_axis_count != axis_count) {
             return Unexpected<ErrorCode>(ErrorCode::ParseError);
         }
+        std::size_t avar_at = 8;
         for (std::uint32_t a = 0; a < avar_axis_count; ++a) {
-            const std::uint16_t map_off = rd16(avar.data + maps_off + 2 * a);
-            if (map_off == 0) {
-                continue;
-            }
-            const std::size_t at = maps_off + map_off;
-            if (!in_bounds(at, 2, avar.length)) {
+            if (!in_bounds(avar_at, 2, avar.length)) {
                 return Unexpected<ErrorCode>(ErrorCode::ParseError);
             }
-            const std::uint16_t count = rd16(avar.data + at);
-            if (count == 0 || !in_bounds(at, 2ULL + 4ULL * count, avar.length)) {
+            const std::uint16_t count = rd16(avar.data + avar_at);
+            if (count == 0 || !in_bounds(avar_at, 2ULL + 4ULL * count, avar.length)) {
                 return Unexpected<ErrorCode>(ErrorCode::ParseError);
             }
-            const std::uint8_t* maps = avar.data + at + 2;
-            if (f2dot14(maps) != -1.0 || f2dot14(maps + 2 * (count - 1)) != 1.0) {
+            const std::uint8_t* maps = avar.data + avar_at + 2;
+            if (f2dot14(maps) != -1.0 || f2dot14(maps + 4ULL * (count - 1)) != 1.0) {
                 return Unexpected<ErrorCode>(ErrorCode::ParseError);
             }
             const double c = store.coords_[a];
             double mapped = c;
             for (std::uint32_t k = 0; k + 1 < count; ++k) {
-                const double from0 = f2dot14(maps + 2 * k);
-                const double from1 = f2dot14(maps + 2 * (k + 1));
+                const double from0 = f2dot14(maps + 4ULL * k);
+                const double from1 = f2dot14(maps + 4ULL * (k + 1));
                 if (c < from0 || c > from1) {
                     continue;
                 }
-                const double to0 = f2dot14(maps + 2 * count + 2 * k);
-                const double to1 = f2dot14(maps + 2 * count + 2 * (k + 1));
+                const double to0 = f2dot14(maps + 4ULL * k + 2);
+                const double to1 = f2dot14(maps + 4ULL * (k + 1) + 2);
                 mapped = from1 == from0 ? to1 : lerp(to0, to1, (c - from0) / (from1 - from0));
                 break;
             }
             store.coords_[a] = std::clamp(mapped, -1.0, 1.0);
+            avar_at += 2ULL + 4ULL * count;
         }
     }
     if (reader.has(kHvar)) {
@@ -554,13 +553,14 @@ Result<VariationStore> VariationStore::load(const SfntReader& reader,
             }
             std::vector<std::uint16_t> shared_points_numbers;
             bool shared_all = false;
-            std::size_t shared_at = base + data_offset;
+            std::size_t serial_at = base + data_offset;
             if (shared_points) {
-                if (!parse_point_numbers(gvar.data, base + size, shared_at, shared_points_numbers,
+                if (!parse_point_numbers(gvar.data, gvar.length, serial_at, shared_points_numbers,
                                          shared_all)) {
                     return Unexpected<ErrorCode>(ErrorCode::ParseError);
                 }
             }
+            const std::size_t serialized_data_start = serial_at;
             std::size_t header_at = base + 4;
             for (std::uint32_t t = 0; t < tuple_count; ++t) {
                 if (!in_bounds(header_at, 4, base + size)) {
@@ -579,12 +579,12 @@ Result<VariationStore> VariationStore::load(const SfntReader& reader,
                 Tuple tuple;
                 tuple.intermediate = intermediate;
                 tuple.private_points = private_points;
-                if (embedded_peak && !parse_coord_tuple(gvar.data, base + size, h, axis_count, tuple.peak)) {
+                if (embedded_peak && !parse_coord_tuple(gvar.data, gvar.length, h, axis_count, tuple.peak)) {
                     return Unexpected<ErrorCode>(ErrorCode::ParseError);
                 }
                 if (intermediate) {
-                    if (!parse_coord_tuple(gvar.data, base + size, h, axis_count, tuple.start) ||
-                        !parse_coord_tuple(gvar.data, base + size, h, axis_count, tuple.end)) {
+                    if (!parse_coord_tuple(gvar.data, gvar.length, h, axis_count, tuple.start) ||
+                        !parse_coord_tuple(gvar.data, gvar.length, h, axis_count, tuple.end)) {
                         return Unexpected<ErrorCode>(ErrorCode::ParseError);
                     }
                 }
@@ -600,12 +600,17 @@ Result<VariationStore> VariationStore::load(const SfntReader& reader,
                         return Unexpected<ErrorCode>(ErrorCode::ParseError);
                     }
                 }
-                std::size_t serial_at = base + data_offset + (private_points ? 0 : 0);
-                // private point numbers 位于本 tuple 的 serialized data 开头。
+                // 每个 tuple 的 serialized data 从 shared point numbers 之后开始，
+                // 并按 data_size 顺序排列；之前错误地让所有 tuple 都从同一偏移开始。
+                std::size_t tuple_at = serial_at;
+                if (tuple_at > base + size || data_size > base + size - tuple_at) {
+                    return Unexpected<ErrorCode>(ErrorCode::ParseError);
+                }
+                std::size_t cursor = tuple_at;  // 解析游标；tuple_at 必须保持为本 tuple 数据起点
                 std::vector<std::uint16_t> points;
                 bool all = false;
                 if (private_points) {
-                    if (!parse_point_numbers(gvar.data, base + size, serial_at, points, all)) {
+                    if (!parse_point_numbers(gvar.data, gvar.length, cursor, points, all)) {
                         return Unexpected<ErrorCode>(ErrorCode::ParseError);
                     }
                 } else {
@@ -618,15 +623,19 @@ Result<VariationStore> VariationStore::load(const SfntReader& reader,
                     if (tuple.point_numbers.size() * 2 > kMaxPoints) {
                         return Unexpected<ErrorCode>(ErrorCode::ParseError);
                     }
-                    if (!parse_packed_deltas(gvar.data, base + size, serial_at,
+                    if (!parse_packed_deltas(gvar.data, gvar.length, cursor,
                                              tuple.point_numbers.size() * 2, tuple.deltas)) {
                         return Unexpected<ErrorCode>(ErrorCode::ParseError);
                     }
+                } else {
+                    // all_points 的 delta 数量依赖调用方点数，保留原始字节供 apply 解析。
+                    const std::size_t tuple_end = tuple_at + data_size;
+                    if (tuple_end > base + size || tuple_at > tuple_end) {
+                        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+                    }
+                    tuple.raw_deltas.assign(gvar.data + tuple_at, gvar.data + tuple_end);
                 }
-                if (tuple.all_points) {
-                    // all_points 的 delta 数量由字形点数决定，延迟到 apply_gvar 解析。
-                    tuple.deltas.clear();
-                }
+                serial_at = tuple_at + data_size;
                 tuple.scalar = 1.0;
                 for (std::size_t a = 0; a < axis_count && a < tuple.peak.size(); ++a) {
                     std::array<double, 3> axis{};
@@ -688,15 +697,17 @@ bool VariationStore::apply_gvar(std::uint16_t glyph, std::vector<VarPoint>& poin
         std::vector<std::uint16_t> numbers = tuple.point_numbers;
         std::vector<double> deltas = tuple.deltas;
         if (tuple.all_points) {
-            const std::size_t count = points.size() + 4;
+            const std::size_t count = points.size() + 4;  // 含 4 个 phantom points
             numbers.clear();
             numbers.reserve(count);
             for (std::size_t i = 0; i < count; ++i) {
                 numbers.push_back(static_cast<std::uint16_t>(i));
             }
-            deltas.assign(count * 2, 0.0);
-            // all_points 的 delta 尚未解析：本实现要求显式 point numbers，保持 fail-loud。
-            return false;
+            std::size_t at = 0;
+            if (!parse_packed_deltas(tuple.raw_deltas.data(), tuple.raw_deltas.size(), at,
+                                     count * 2, deltas)) {
+                return false;
+            }
         }
         if (numbers.size() * 2 != deltas.size()) {
             return false;
