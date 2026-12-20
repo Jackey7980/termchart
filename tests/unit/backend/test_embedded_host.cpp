@@ -1,27 +1,13 @@
-// test_embedded_host.cpp —— S13.7 迁移端口壳 + S13.10 嵌入宿主五坑
+// test_embedded_host.cpp —— S13.10 嵌入宿主五坑
+// S13.7 的 19 个 term_*/protocol_* 端口壳已按位置审查删除（与手写 term/、
+// protocol/、render/ 重复），对应用例随之移除。
 #include <doctest.h>
 
 #include <string>
 
-#include "termchart/backend/adapter/ansi/term_raw_mode.hpp"
-#include "termchart/backend/adapter/ansi/protocol_sixel.hpp"
-#include "termchart/backend/adapter/ansi/render_sgr.hpp"
 #include "termchart/backend/host/embedded.hpp"
 
 using namespace termchart;
-
-TEST_CASE("S13.7: term/protocol/render 迁移端口壳保留注册名与句柄") {
-    kit::backend::adapter::ansi::TermRawModeComponent raw(NodeHandle{21, 1});
-    kit::backend::adapter::ansi::ProtocolSixelComponent sixel(NodeHandle{22, 1});
-    kit::backend::adapter::ansi::RenderSgrComponent sgr(NodeHandle{23, 1});
-
-    CHECK(std::string(raw.registered_name()) == "term_raw_mode");
-    CHECK(std::string(sixel.registered_name()) == "protocol_sixel");
-    CHECK(std::string(sgr.registered_name()) == "render_sgr");
-    CHECK(raw.handle() == NodeHandle{21, 1});
-    CHECK(std::string(raw.concept_tag()) == "C-08 C-09");
-    raw.reset_transient();
-}
 
 TEST_CASE("S13.10: 宿主先销毁——弱 token 失效，回调不再触达") {
     backend::EmbeddedHost::DetachToken token;

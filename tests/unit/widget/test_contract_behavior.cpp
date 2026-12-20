@@ -10,7 +10,7 @@
 
 #include "termchart/widget/form/button.hpp"
 #include "termchart/widget/form/text_input.hpp"
-#include "termchart/widget/layout/flex.hpp"
+#include "termchart/widget/form/form_group.hpp"
 #include "termchart/widget/focus_order.hpp"
 #include "termchart/widget/overlay/overlay_router.hpp"
 #include "termchart/widget/core/component.hpp"
@@ -20,18 +20,18 @@
 #include "termchart/backend/adapter/ansi/surface.hpp"
 #include "termchart/backend/adapter/tk/tk_canvas.hpp"
 #include "termchart/backend/adapter/web/dom_patch.hpp"
-#include "termchart/backend/adapter/png/png_encode.hpp"
+#include "termchart/backend/adapter/png/surface.hpp"
 #include "termchart/backend/adapter/headless/matrix_runner.hpp"
 
 using namespace termchart;
 using kit::backend::adapter::ansi::SurfaceComponent;
 using kit::backend::adapter::headless::MatrixRunnerComponent;
-using kit::backend::adapter::png::PngEncodeComponent;
+using PngSurface = kit::backend::adapter::png::SurfaceComponent;
 using kit::backend::adapter::tk::TkCanvasComponent;
 using kit::backend::adapter::web::DomPatchComponent;
 using kit::widget::form::ButtonComponent;
 using kit::widget::form::TextInputComponent;
-using kit::widget::layout::FlexComponent;
+using FormGroup = kit::widget::form::FormGroupComponent;
 
 namespace {
 
@@ -68,7 +68,7 @@ TEST_CASE("S15.2: 行为卡 A —— 五态 × 两尺寸：渲染两次同构，
         for (int height : {24, 40}) {
             ButtonComponent button(NodeHandle{1, 1});
             TextInputComponent input(NodeHandle{2, 1});
-            FlexComponent flex(NodeHandle{3, 1});
+            FormGroup flex(NodeHandle{3, 1});
 
             widget::BuildContext ctx;
             ctx.inherited_state = state;
@@ -106,7 +106,7 @@ TEST_CASE("S15.2: 行为卡 B —— 40/80/120/200 四档宽度不溢出、measu
         layout::core::Constraints c(w, w, core::CellLength{}, layout::core::infinite_extent());
         ButtonComponent button(NodeHandle{10, 1});
         TextInputComponent input(NodeHandle{11, 1});
-        FlexComponent flex(NodeHandle{12, 1});
+        FormGroup flex(NodeHandle{12, 1});
         const auto a = button.measure(c);
         const auto b = input.measure(c);
         const auto d = flex.measure(c);
@@ -149,7 +149,7 @@ TEST_CASE("S15.3: 跨端只比语义树与布局矩形，不比像素") {
     SurfaceComponent ansi(NodeHandle{20, 1});
     TkCanvasComponent tk(NodeHandle{21, 1});
     DomPatchComponent web(NodeHandle{22, 1});
-    PngEncodeComponent png(NodeHandle{23, 1});
+    PngSurface png(NodeHandle{23, 1});
     MatrixRunnerComponent headless(NodeHandle{24, 1});
 
     const std::array<const char*, 5> names{
@@ -161,11 +161,13 @@ TEST_CASE("S15.3: 跨端只比语义树与布局矩形，不比像素") {
         CHECK(std::string(names[i]).empty() == false);
         CHECK(ids[i] > 0);
     }
-    CHECK(std::string(ansi.concept_tag()) == "C-08 C-09");
-    CHECK(std::string(tk.concept_tag()) == "C-08 C-09");
-    CHECK(std::string(web.concept_tag()) == "C-08 C-09");
-    CHECK(std::string(png.concept_tag()) == "C-08 C-11");
-    CHECK(std::string(headless.concept_tag()) == "C-08");
+    // 端组件填实后统一用契约卡（tier/containment/role）表达语义，
+    // 概念标记改由源码 @concept 注释承载（check_concept_alignment 守）。
+    CHECK(ansi.tier() == 'A');
+    CHECK(tk.tier() == 'A');
+    CHECK(web.tier() == 'A');
+    CHECK(png.tier() == 'A');
+    CHECK(headless.tier() == 'A');
 
     // 同一个 NodeDesc 在五端只产生同一份语义树：这里以统一壳为准，
     // 端组件只提供落笔能力，不参与结构生成（6.27 / 6.34）。

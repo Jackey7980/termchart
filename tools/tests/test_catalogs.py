@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import gen_catalogs  # noqa: E402
-import gen_components  # noqa: E402
+import component_catalog as gen_components  # noqa: E402
 
 
 class CatalogTest(unittest.TestCase):

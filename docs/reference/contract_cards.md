@@ -1,197 +1,157 @@
 # 组件契约卡（生成物，禁手改）
 
-> 由 `tools/gen_contract_cards.py` 从 `devtools/catalog/*.json` 与
-> `tools/gen_components.py::GROUPS` 展开；名单、tier、role、containment、
-> concept 标记均来自唯一真源。新增组件只改清单后重跑生成器，不手改本表。
-> 跨端语义对拍只比本表的注册名/概念标记与布局矩形，不比字符或像素。
+> 由 `tools/gen_contract_cards.py` 从 `devtools/component_plan.json` 与
+> `component_catalog.py` 展开；只含位置审查后留下并手工填实的组件。
+> 名单依据 `termchart-741组件位置审查与物理todo.md`：删 61 / 搬 138 /
+> 降级 226 / 改名 11 / 留 305。概念与契约从落盘头反读，不另立第二份。
 
 ## 汇总
 
 | 口径 | 数量 |
 | --- | ---: |
-| 登记分组 | 35 |
-| 生成组件头 | 741 |
-| A 档（纯组合） | 448 |
-| B 档（定制测量） | 80 |
-| C 档（叶子/端口） | 213 |
+| 填实组件（真实现） | 445 |
+| A 档（组合） | 190 |
+| B 档（定制测量） | 77 |
+| C 档（叶子/端口） | 178 |
 
 ### 概念标记分布
 
 | 概念 | 组件数 |
 | --- | ---: |
-| `C-01` | 94 |
-| `C-02` | 78 |
-| `C-03` | 74 |
-| `C-06` | 22 |
-| `C-07` | 78 |
-| `C-08` | 257 |
-| `C-09` | 181 |
-| `C-10` | 28 |
-| `C-11` | 175 |
-| `C-12` | 191 |
-
-### 角色分布
-
-| 角色 | 组件数 |
-| --- | ---: |
-| `Button` | 44 |
-| `Generic` | 661 |
-| `TextBox` | 36 |
+| `C-01` | 65 |
+| `C-02` | 42 |
+| `C-03` | 43 |
+| `C-06` | 1 |
+| `C-07` | 15 |
+| `C-08` | 207 |
+| `C-09` | 123 |
+| `C-10` | 27 |
+| `C-11` | 126 |
+| `C-12` | 92 |
 
 ## 填实层级（语义层，不是像素层）
 
-> 本表登记的组件在 IR 里已有身份：`NodeDesc` 带 type / key / flags / role，
-> 结构指纹非零，可参与语义树对拍、布局与组合；端口组件带能力位、降级路径与
-> `Unbound → Active → Degraded` 生命周期。它们**不产出字符或像素**——落笔
-> 由 `backend/adapter/*` 唯一负责，容器节点的 `Text` 孩子只是结构占位，
-> 不是真实图表内容。从「能站住」到「能住人」还差绘制实现那一层。
+> 组件持有统一壳、产出唯一语义的 Node IR（type/key/flags/role，结构指纹
+> 非零），可参与语义树对拍、布局与组合；端口组件带端语义。落笔由
+> `backend/adapter/*` 唯一负责，容器节点的 Text 孩子只是结构占位。
 
-## S11.1 · `widget/core`（28）
+## S11.1（1）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `props` | `widget/core/props.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `props` |
-| `state` | `widget/core/state.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `state` |
-| `context` | `widget/core/context.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `context` |
-| `key` | `widget/core/key.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `key` |
-| `reconcile` | `widget/core/reconcile.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `reconcile` |
-| `mount` | `widget/core/mount.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `mount` |
-| `lifecycle` | `widget/core/lifecycle.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `lifecycle` |
-| `slot` | `widget/core/slot.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `slot` |
-| `memo` | `widget/core/memo.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `memo` |
-| `error_boundary` | `widget/core/error_boundary.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `error_boundary` |
-| `portal` | `widget/core/portal.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `portal` |
-| `fragment` | `widget/core/fragment.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `fragment` |
-| `suspense` | `widget/core/suspense.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `suspense` |
-| `lazy` | `widget/core/lazy.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `lazy` |
-| `transition` | `widget/core/transition.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `transition` |
-| `animation_driver` | `widget/core/animation_driver.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `animation_driver` |
-| `gesture` | `widget/core/gesture.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `gesture` |
-| `drag_source` | `widget/core/drag_source.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `drag_source` |
-| `drop_target` | `widget/core/drop_target.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `drop_target` |
-| `drag_layer` | `widget/core/drag_layer.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `drag_layer` |
-| `size_observer` | `widget/core/size_observer.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `size_observer` |
-| `visibility_observer` | `widget/core/visibility_observer.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `visibility_observer` |
-| `ref` | `widget/core/ref.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `ref` |
-| `controlled` | `widget/core/controlled.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `controlled` |
-| `hotkey_scope` | `widget/core/hotkey_scope.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `hotkey_scope` |
-| `test_id` | `widget/core/test_id.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `test_id` |
-| `devtools_hook` | `widget/core/devtools_hook.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `devtools_hook` |
 | `composition` | `widget/core/composition.hpp` | `termchart::kit::widget::core` | A | Generic | `C-01 C-03 C-12` | `composition` |
 
-## S11.10 · `widget/data`（22）
+## S11.10（22）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `tabs` | `widget/data/tabs.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `tabs` |
-| `tab_bar` | `widget/data/tab_bar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `tab_bar` |
-| `tab_drag` | `widget/data/tab_drag.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `tab_drag` |
-| `workspace_tabs` | `widget/data/workspace_tabs.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `workspace_tabs` |
-| `breadcrumb` | `widget/data/breadcrumb.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `breadcrumb` |
-| `accordion` | `widget/data/accordion.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `accordion` |
-| `tree_view` | `widget/data/tree_view.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `tree_view` |
-| `outline` | `widget/data/outline.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `outline` |
-| `menu_bar` | `widget/data/menu_bar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `menu_bar` |
-| `menu` | `widget/data/menu.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `menu` |
-| `toolbar` | `widget/data/toolbar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `toolbar` |
-| `status_bar` | `widget/data/status_bar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `status_bar` |
-| `sidebar` | `widget/data/sidebar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `sidebar` |
-| `nav_rail` | `widget/data/nav_rail.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `nav_rail` |
-| `pagination` | `widget/data/pagination.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `pagination` |
-| `stepper` | `widget/data/stepper.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `stepper` |
-| `link` | `widget/data/link.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `link` |
-| `back_forward` | `widget/data/back_forward.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `back_forward` |
-| `quick_open` | `widget/data/quick_open.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `quick_open` |
-| `find_bar` | `widget/data/find_bar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `find_bar` |
-| `filter_bar` | `widget/data/filter_bar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `filter_bar` |
-| `command_bar` | `widget/data/command_bar.hpp` | `termchart::kit::widget::data` | A | Generic | `C-01 C-11` | `command_bar` |
+| `tabs` | `widget/nav/tabs.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `tabs` |
+| `tab_bar` | `widget/nav/tab_bar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `tab_bar` |
+| `tab_drag` | `widget/nav/tab_drag.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `tab_drag` |
+| `workspace_tabs` | `widget/nav/workspace_tabs.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `workspace_tabs` |
+| `breadcrumb` | `widget/nav/breadcrumb.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `breadcrumb` |
+| `accordion` | `widget/nav/accordion.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `accordion` |
+| `tree_view` | `widget/nav/tree_view.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `tree_view` |
+| `outline` | `widget/nav/outline.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `outline` |
+| `menu_bar` | `widget/nav/menu_bar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `menu_bar` |
+| `menu` | `widget/nav/menu.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `menu` |
+| `toolbar` | `widget/nav/toolbar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `toolbar` |
+| `status_bar` | `widget/nav/status_bar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `status_bar` |
+| `sidebar` | `widget/nav/sidebar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `sidebar` |
+| `nav_rail` | `widget/nav/nav_rail.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `nav_rail` |
+| `pagination` | `widget/nav/pagination.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `pagination` |
+| `stepper` | `widget/nav/stepper.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `stepper` |
+| `link` | `widget/nav/link.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `link` |
+| `back_forward` | `widget/nav/back_forward.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `back_forward` |
+| `quick_open` | `widget/nav/quick_open.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `quick_open` |
+| `find_bar` | `widget/nav/find_bar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `find_bar` |
+| `filter_bar` | `widget/nav/filter_bar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `filter_bar` |
+| `command_bar` | `widget/nav/command_bar.hpp` | `termchart::kit::widget::nav` | A | Generic | `C-01 C-11` | `command_bar` |
 
-## S11.11 · `widget/media`（44）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `data_table` | `widget/media/data_table.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `data_table` |
-| `table_virtual` | `widget/media/table_virtual.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `table_virtual` |
-| `table_frozen` | `widget/media/table_frozen.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `table_frozen` |
-| `table_tree` | `widget/media/table_tree.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `table_tree` |
-| `table_editable` | `widget/media/table_editable.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `table_editable` |
-| `table_group` | `widget/media/table_group.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `table_group` |
-| `table_aggregate` | `widget/media/table_aggregate.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `table_aggregate` |
-| `table_filter_builder` | `widget/media/table_filter_builder.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `table_filter_builder` |
-| `column_resize` | `widget/media/column_resize.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `column_resize` |
-| `column_reorder` | `widget/media/column_reorder.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `column_reorder` |
-| `column_pin` | `widget/media/column_pin.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `column_pin` |
-| `row_drag` | `widget/media/row_drag.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `row_drag` |
-| `cell_renderer` | `widget/media/cell_renderer.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `cell_renderer` |
-| `cell_editor` | `widget/media/cell_editor.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `cell_editor` |
-| `virtual_list` | `widget/media/virtual_list.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `virtual_list` |
-| `virtual_grid` | `widget/media/virtual_grid.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `virtual_grid` |
-| `kv_list` | `widget/media/kv_list.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `kv_list` |
-| `tree_table` | `widget/media/tree_table.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `tree_table` |
-| `master_detail` | `widget/media/master_detail.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `master_detail` |
-| `detail_panel` | `widget/media/detail_panel.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `detail_panel` |
-| `property_grid` | `widget/media/property_grid.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `property_grid` |
-| `json_viewer` | `widget/media/json_viewer.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `json_viewer` |
-| `yaml_viewer` | `widget/media/yaml_viewer.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `yaml_viewer` |
-| `xml_viewer` | `widget/media/xml_viewer.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `xml_viewer` |
-| `csv_viewer` | `widget/media/csv_viewer.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `csv_viewer` |
-| `hex_viewer` | `widget/media/hex_viewer.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `hex_viewer` |
-| `log_stream` | `widget/media/log_stream.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `log_stream` |
-| `log_view` | `widget/media/log_view.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `log_view` |
-| `badge` | `widget/media/badge.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `badge` |
-| `tag` | `widget/media/tag.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `tag` |
-| `card` | `widget/media/card.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `card` |
-| `metric_tile` | `widget/media/metric_tile.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `metric_tile` |
-| `kpi_board` | `widget/media/kpi_board.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `kpi_board` |
-| `stat` | `widget/media/stat.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `stat` |
-| `timeline` | `widget/media/timeline.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `timeline` |
-| `empty_state` | `widget/media/empty_state.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `empty_state` |
-| `skeleton` | `widget/media/skeleton.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `skeleton` |
-| `progress` | `widget/media/progress.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `progress` |
-| `gauge` | `widget/media/gauge.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `gauge` |
-| `heatmap_matrix` | `widget/media/heatmap_matrix.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `heatmap_matrix` |
-| `sparkline` | `widget/media/sparkline.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `sparkline` |
-| `media_view` | `widget/media/media_view.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `media_view` |
-| `thumbnail_grid` | `widget/media/thumbnail_grid.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `thumbnail_grid` |
-| `comparison_view` | `widget/media/comparison_view.hpp` | `termchart::kit::widget::media` | C | Generic | `C-11` | `comparison_view` |
-
-## S11.12 · `widget/canvas`（18）
+## S11.11（42）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `chart_widget` | `widget/canvas/chart_widget.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `chart_widget` |
-| `chart_panel` | `widget/canvas/chart_panel.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `chart_panel` |
-| `chart_toolbar` | `widget/canvas/chart_toolbar.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `chart_toolbar` |
-| `chart_export_menu` | `widget/canvas/chart_export_menu.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `chart_export_menu` |
-| `legend_widget` | `widget/canvas/legend_widget.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `legend_widget` |
-| `legend_group` | `widget/canvas/legend_group.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `legend_group` |
-| `tooltip_layer` | `widget/canvas/tooltip_layer.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `tooltip_layer` |
-| `data_probe` | `widget/canvas/data_probe.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `data_probe` |
-| `crosshair_layer` | `widget/canvas/crosshair_layer.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `crosshair_layer` |
-| `brush_layer` | `widget/canvas/brush_layer.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `brush_layer` |
-| `link_layer` | `widget/canvas/link_layer.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `link_layer` |
-| `annotation_layer` | `widget/canvas/annotation_layer.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `annotation_layer` |
-| `selection_sync` | `widget/canvas/selection_sync.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `selection_sync` |
-| `axis_editor` | `widget/canvas/axis_editor.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `axis_editor` |
-| `dashboard_grid` | `widget/canvas/dashboard_grid.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `dashboard_grid` |
-| `chart_preset_picker` | `widget/canvas/chart_preset_picker.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `chart_preset_picker` |
-| `chart_error_state` | `widget/canvas/chart_error_state.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `chart_error_state` |
-| `chart_loading_state` | `widget/canvas/chart_loading_state.hpp` | `termchart::kit::widget::canvas` | C | Generic | `C-11` | `chart_loading_state` |
+| `table_virtual` | `widget/data/table_virtual.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `table_virtual` |
+| `table_frozen` | `widget/data/table_frozen.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `table_frozen` |
+| `table_tree` | `widget/data/table_tree.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `table_tree` |
+| `table_editable` | `widget/data/table_editable.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `table_editable` |
+| `table_group` | `widget/data/table_group.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `table_group` |
+| `table_aggregate` | `widget/data/table_aggregate.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `table_aggregate` |
+| `table_filter_builder` | `widget/data/table_filter_builder.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `table_filter_builder` |
+| `column_resize` | `widget/data/column_resize.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `column_resize` |
+| `column_reorder` | `widget/data/column_reorder.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `column_reorder` |
+| `column_pin` | `widget/data/column_pin.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `column_pin` |
+| `row_drag` | `widget/data/row_drag.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `row_drag` |
+| `cell_renderer` | `widget/data/cell_renderer.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `cell_renderer` |
+| `cell_editor` | `widget/data/cell_editor.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `cell_editor` |
+| `virtual_list` | `widget/data/virtual_list.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `virtual_list` |
+| `virtual_grid` | `widget/data/virtual_grid.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `virtual_grid` |
+| `kv_list` | `widget/data/kv_list.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `kv_list` |
+| `tree_table` | `widget/data/tree_table.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `tree_table` |
+| `master_detail` | `widget/data/master_detail.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `master_detail` |
+| `detail_panel` | `widget/data/detail_panel.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `detail_panel` |
+| `property_grid` | `widget/data/property_grid.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `property_grid` |
+| `json_viewer` | `widget/data/json_viewer.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `json_viewer` |
+| `yaml_viewer` | `widget/data/yaml_viewer.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `yaml_viewer` |
+| `xml_viewer` | `widget/data/xml_viewer.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `xml_viewer` |
+| `csv_viewer` | `widget/data/csv_viewer.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `csv_viewer` |
+| `hex_viewer` | `widget/data/hex_viewer.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `hex_viewer` |
+| `log_stream` | `widget/data/log_stream.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `log_stream` |
+| `badge` | `widget/atom/badge.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `badge` |
+| `tag` | `widget/atom/tag.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `tag` |
+| `card` | `widget/data/card.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `card` |
+| `metric_tile` | `widget/atom/metric_tile.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `metric_tile` |
+| `kpi_board` | `widget/data/kpi_board.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `kpi_board` |
+| `stat` | `widget/atom/stat.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `stat` |
+| `timeline` | `widget/data/timeline.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `timeline` |
+| `empty_state` | `widget/atom/empty_state.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `empty_state` |
+| `skeleton` | `widget/atom/skeleton.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `skeleton` |
+| `progress` | `widget/atom/progress.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `progress` |
+| `gauge` | `widget/atom/gauge.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `gauge` |
+| `heatmap_matrix` | `widget/data/heatmap_matrix.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `heatmap_matrix` |
+| `sparkline` | `widget/atom/sparkline.hpp` | `termchart::kit::widget::atom` | C | Generic | `C-11` | `sparkline` |
+| `media_view` | `widget/data/media_view.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `media_view` |
+| `thumbnail_grid` | `widget/data/thumbnail_grid.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `thumbnail_grid` |
+| `comparison_view` | `widget/data/comparison_view.hpp` | `termchart::kit::widget::data` | C | Generic | `C-11` | `comparison_view` |
 
-## S11.13 · `widget/input`（8）
+## S11.12（18）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `catalog` | `widget/input/catalog.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `catalog` |
-| `story` | `widget/input/story.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `story` |
-| `matrix_preview` | `widget/input/matrix_preview.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `matrix_preview` |
-| `prop_editor` | `widget/input/prop_editor.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `prop_editor` |
-| `screenshot_runner` | `widget/input/screenshot_runner.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `screenshot_runner` |
-| `interaction_recorder` | `widget/input/interaction_recorder.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `interaction_recorder` |
-| `a11y_audit_panel` | `widget/input/a11y_audit_panel.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `a11y_audit_panel` |
-| `token_inspector` | `widget/input/token_inspector.hpp` | `termchart::kit::widget::input` | B | TextBox | `C-03 C-07` | `token_inspector` |
+| `chart_widget` | `widget/chart/chart_widget.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `chart_widget` |
+| `chart_panel` | `widget/chart/chart_panel.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `chart_panel` |
+| `chart_toolbar` | `widget/chart/chart_toolbar.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `chart_toolbar` |
+| `chart_export_menu` | `widget/chart/chart_export_menu.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `chart_export_menu` |
+| `legend_widget` | `widget/chart/legend_widget.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `legend_widget` |
+| `legend_group` | `widget/chart/legend_group.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `legend_group` |
+| `tooltip_layer` | `widget/chart/tooltip_layer.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `tooltip_layer` |
+| `data_probe` | `widget/chart/data_probe.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `data_probe` |
+| `crosshair_layer` | `widget/chart/crosshair_layer.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `crosshair_layer` |
+| `brush_layer` | `widget/chart/brush_layer.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `brush_layer` |
+| `link_layer` | `widget/chart/link_layer.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `link_layer` |
+| `annotation_layer` | `widget/chart/annotation_layer.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `annotation_layer` |
+| `selection_sync` | `widget/chart/selection_sync.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `selection_sync` |
+| `axis_editor` | `widget/chart/axis_editor.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `axis_editor` |
+| `dashboard_grid` | `widget/chart/dashboard_grid.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `dashboard_grid` |
+| `chart_preset_picker` | `widget/chart/chart_preset_picker.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `chart_preset_picker` |
+| `chart_error_state` | `widget/chart/chart_error_state.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `chart_error_state` |
+| `chart_loading_state` | `widget/chart/chart_loading_state.hpp` | `termchart::kit::widget::chart` | C | Generic | `C-11` | `chart_loading_state` |
 
-## S11.14 · `widget/devtools`（13）
+## S11.13（8）
+
+| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
+| --- | --- | --- | :---: | --- | --- | --- |
+| `catalog` | `widget/devtools/catalog.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `catalog` |
+| `story` | `widget/devtools/story.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `story` |
+| `matrix_preview` | `widget/devtools/matrix_preview.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `matrix_preview` |
+| `prop_editor` | `widget/devtools/prop_editor.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `prop_editor` |
+| `screenshot_runner` | `widget/devtools/screenshot_runner.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `screenshot_runner` |
+| `interaction_recorder` | `widget/devtools/interaction_recorder.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `interaction_recorder` |
+| `a11y_audit_panel` | `widget/devtools/a11y_audit_panel.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `a11y_audit_panel` |
+| `token_inspector` | `widget/devtools/token_inspector.hpp` | `termchart::kit::widget::devtools` | B | TextBox | `C-03 C-07` | `token_inspector` |
+
+## S11.14（13）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -209,20 +169,15 @@
 | `theme` | `widget/devtools/theme.hpp` | `termchart::kit::widget::devtools` | A | Generic | `C-12` | `theme` |
 | `a11y` | `widget/devtools/a11y.hpp` | `termchart::kit::widget::devtools` | A | Generic | `C-12` | `a11y` |
 
-## S11.2 · `widget/layout`（26）
+## S11.2（21）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `box_model` | `widget/layout/box_model.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `box_model` |
-| `constraint` | `widget/layout/constraint.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `constraint` |
-| `flex` | `widget/layout/flex.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `flex` |
-| `grid` | `widget/layout/grid.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `grid` |
+| `constraint` | `layout/core/constraint.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `constraint` |
+| `flex` | `layout/core/flex.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `flex` |
 | `stack` | `widget/layout/stack.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `stack` |
-| `measure` | `widget/layout/measure.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `measure` |
-| `overflow` | `widget/layout/overflow.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `overflow` |
+| `measure` | `layout/core/measure.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `measure` |
 | `splitter` | `widget/layout/splitter.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `splitter` |
-| `scroll_view` | `widget/layout/scroll_view.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `scroll_view` |
-| `dock_layout` | `widget/layout/dock_layout.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `dock_layout` |
 | `aspect_ratio` | `widget/layout/aspect_ratio.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `aspect_ratio` |
 | `spacer` | `widget/layout/spacer.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `spacer` |
 | `center` | `widget/layout/center.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `center` |
@@ -233,38 +188,14 @@
 | `absolute` | `widget/layout/absolute.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `absolute` |
 | `inset` | `widget/layout/inset.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `inset` |
 | `sticky` | `widget/layout/sticky.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `sticky` |
-| `breakpoint` | `widget/layout/breakpoint.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `breakpoint` |
-| `container_query` | `widget/layout/container_query.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `container_query` |
-| `intrinsic_size` | `widget/layout/intrinsic_size.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `intrinsic_size` |
-| `baseline_align` | `widget/layout/baseline_align.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `baseline_align` |
+| `breakpoint` | `layout/core/breakpoint.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `breakpoint` |
+| `container_query` | `layout/core/container_query.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `container_query` |
+| `intrinsic_size` | `layout/core/intrinsic_size.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `intrinsic_size` |
+| `baseline_align` | `layout/core/baseline_align.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `baseline_align` |
 | `resize_observer_layout` | `widget/layout/resize_observer_layout.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `resize_observer_layout` |
-| `layout_cache` | `widget/layout/layout_cache.hpp` | `termchart::kit::widget::layout` | A | Generic | `C-09` | `layout_cache` |
+| `layout_cache` | `layout/core/layout_cache.hpp` | `termchart::kit::layout::core` | A | Generic | `C-09` | `layout_cache` |
 
-## S11.3 · `widget/state`（8）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `store` | `widget/state/store.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `store` |
-| `selector` | `widget/state/selector.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `selector` |
-| `subscription` | `widget/state/subscription.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `subscription` |
-| `reducer` | `widget/state/reducer.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `reducer` |
-| `effect` | `widget/state/effect.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `effect` |
-| `atom` | `widget/state/atom.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `atom` |
-| `computed` | `widget/state/computed.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `computed` |
-| `devtools_hook` | `widget/state/devtools_hook.hpp` | `termchart::kit::widget::state` | A | Generic | `C-02` | `devtools_hook` |
-
-## S11.4 · `widget/binding`（6）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `data_binding` | `widget/binding/data_binding.hpp` | `termchart::kit::widget::binding` | A | Generic | `C-02 C-07` | `data_binding` |
-| `format_binding` | `widget/binding/format_binding.hpp` | `termchart::kit::widget::binding` | A | Generic | `C-02 C-07` | `format_binding` |
-| `validation_binding` | `widget/binding/validation_binding.hpp` | `termchart::kit::widget::binding` | A | Generic | `C-02 C-07` | `validation_binding` |
-| `async_binding` | `widget/binding/async_binding.hpp` | `termchart::kit::widget::binding` | A | Generic | `C-02 C-07` | `async_binding` |
-| `collection_binding` | `widget/binding/collection_binding.hpp` | `termchart::kit::widget::binding` | A | Generic | `C-02 C-07` | `collection_binding` |
-| `refresh_policy` | `widget/binding/refresh_policy.hpp` | `termchart::kit::widget::binding` | A | Generic | `C-02 C-07` | `refresh_policy` |
-
-## S11.5 · `widget/text`（28）
+## S11.5（27）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -273,7 +204,6 @@
 | `wrap_engine` | `widget/text/wrap_engine.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `wrap_engine` |
 | `tab_stops` | `widget/text/tab_stops.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `tab_stops` |
 | `bidi_engine` | `widget/text/bidi_engine.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `bidi_engine` |
-| `grapheme` | `widget/text/grapheme.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `grapheme` |
 | `rich_text` | `widget/text/rich_text.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `rich_text` |
 | `inline_code` | `widget/text/inline_code.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `inline_code` |
 | `markdown_view` | `widget/text/markdown_view.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `markdown_view` |
@@ -297,57 +227,20 @@
 | `clipboard_bridge` | `widget/text/clipboard_bridge.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `clipboard_bridge` |
 | `search_bar` | `widget/text/search_bar.hpp` | `termchart::kit::widget::text` | B | TextBox | `C-10 C-11` | `search_bar` |
 
-## S11.6 · `widget/theme`（22）
+## S11.6（1）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `token` | `widget/theme/token.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `token` |
-| `token_resolver` | `widget/theme/token_resolver.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `token_resolver` |
-| `token_inheritance` | `widget/theme/token_inheritance.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `token_inheritance` |
-| `theme` | `widget/theme/theme.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme` |
-| `theme_compose` | `widget/theme/theme_compose.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme_compose` |
-| `theme_variant` | `widget/theme/theme_variant.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme_variant` |
-| `palette_bridge` | `widget/theme/palette_bridge.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `palette_bridge` |
-| `color_scheme_derive` | `widget/theme/color_scheme_derive.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `color_scheme_derive` |
-| `contrast_audit` | `widget/theme/contrast_audit.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `contrast_audit` |
-| `density` | `widget/theme/density.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `density` |
-| `density_map` | `widget/theme/density_map.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `density_map` |
-| `spacing_scale` | `widget/theme/spacing_scale.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `spacing_scale` |
-| `typography_scale` | `widget/theme/typography_scale.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `typography_scale` |
-| `motion_curve` | `widget/theme/motion_curve.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `motion_curve` |
-| `elevation` | `widget/theme/elevation.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `elevation` |
-| `radius_scale` | `widget/theme/radius_scale.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `radius_scale` |
-| `icon_set` | `widget/theme/icon_set.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `icon_set` |
-| `theme_loader` | `widget/theme/theme_loader.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme_loader` |
-| `theme_snapshot` | `widget/theme/theme_snapshot.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme_snapshot` |
-| `theme_dark` | `widget/theme/theme_dark.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme_dark` |
-| `theme_light` | `widget/theme/theme_light.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme_light` |
-| `theme_mono` | `widget/theme/theme_mono.hpp` | `termchart::kit::widget::theme` | A | Generic | `C-06 C-09` | `theme_mono` |
+| `motion_curve` | `math/motion_curve.hpp` | `termchart::kit::math` | A | Generic | `C-06 C-09` | `motion_curve` |
 
-## S11.7 · `widget/a11y`（18）
+## S11.7（2）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `focus_manager` | `widget/a11y/focus_manager.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `focus_manager` |
-| `focus_trap` | `widget/a11y/focus_trap.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `focus_trap` |
-| `keyboard_nav` | `widget/a11y/keyboard_nav.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `keyboard_nav` |
-| `roving_tabindex` | `widget/a11y/roving_tabindex.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `roving_tabindex` |
-| `aria` | `widget/a11y/aria.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `aria` |
-| `aria_live` | `widget/a11y/aria_live.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `aria_live` |
-| `aria_describedby` | `widget/a11y/aria_describedby.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `aria_describedby` |
-| `landmark` | `widget/a11y/landmark.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `landmark` |
 | `skip_link` | `widget/a11y/skip_link.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `skip_link` |
 | `announce` | `widget/a11y/announce.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `announce` |
-| `screen_reader_bridge` | `widget/a11y/screen_reader_bridge.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `screen_reader_bridge` |
-| `high_contrast` | `widget/a11y/high_contrast.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `high_contrast` |
-| `forced_colors` | `widget/a11y/forced_colors.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `forced_colors` |
-| `reduced_motion` | `widget/a11y/reduced_motion.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `reduced_motion` |
-| `text_scale` | `widget/a11y/text_scale.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `text_scale` |
-| `hit_target` | `widget/a11y/hit_target.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `hit_target` |
-| `cursor_visibility` | `widget/a11y/cursor_visibility.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `cursor_visibility` |
-| `a11y_tree_export` | `widget/a11y/a11y_tree_export.hpp` | `termchart::kit::widget::a11y` | A | Generic | `C-12` | `a11y_tree_export` |
 
-## S11.8 · `widget/form`（44）
+## S11.8（42）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -359,14 +252,12 @@
 | `radio_group` | `widget/form/radio_group.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `radio_group` |
 | `checkbox_group` | `widget/form/checkbox_group.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `checkbox_group` |
 | `text_input` | `widget/form/text_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `text_input` |
-| `text_area` | `widget/form/text_area.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `text_area` |
 | `number_input` | `widget/form/number_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `number_input` |
 | `currency_input` | `widget/form/currency_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `currency_input` |
 | `percent_input` | `widget/form/percent_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `percent_input` |
 | `masked_input` | `widget/form/masked_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `masked_input` |
 | `otp_input` | `widget/form/otp_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `otp_input` |
 | `password_input` | `widget/form/password_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `password_input` |
-| `select` | `widget/form/select.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `select` |
 | `combobox` | `widget/form/combobox.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `combobox` |
 | `autocomplete` | `widget/form/autocomplete.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `autocomplete` |
 | `tree_select` | `widget/form/tree_select.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `tree_select` |
@@ -396,7 +287,7 @@
 | `command_input` | `widget/form/command_input.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `command_input` |
 | `key_value_editor` | `widget/form/key_value_editor.hpp` | `termchart::kit::widget::form` | B | Button | `C-01 C-02 C-12` | `key_value_editor` |
 
-## S11.9 · `widget/overlay`（22）
+## S11.9（21）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -412,7 +303,6 @@
 | `prompt` | `widget/overlay/prompt.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `prompt` |
 | `sheet` | `widget/overlay/sheet.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `sheet` |
 | `drawer` | `widget/overlay/drawer.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `drawer` |
-| `toast` | `widget/overlay/toast.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `toast` |
 | `snackbar_queue` | `widget/overlay/snackbar_queue.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `snackbar_queue` |
 | `tooltip` | `widget/overlay/tooltip.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `tooltip` |
 | `tooltip_group` | `widget/overlay/tooltip_group.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `tooltip_group` |
@@ -423,118 +313,26 @@
 | `tour` | `widget/overlay/tour.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `tour` |
 | `overlay_router` | `widget/overlay/overlay_router.hpp` | `termchart::kit::widget::overlay` | A | Generic | `C-03 C-12` | `overlay_router` |
 
-## S12.1 · `app/runtime`（21）
+## S12.2（7）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `loop` | `app/runtime/loop.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `loop` |
-| `scheduler` | `app/runtime/scheduler.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `scheduler` |
-| `worker` | `app/runtime/worker.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `worker` |
-| `job_queue` | `app/runtime/job_queue.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `job_queue` |
-| `headless` | `app/runtime/headless.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `headless` |
-| `signal_bridge` | `app/runtime/signal_bridge.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `signal_bridge` |
-| `crash_guard` | `app/runtime/crash_guard.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `crash_guard` |
-| `watchdog` | `app/runtime/watchdog.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `watchdog` |
-| `actor` | `app/runtime/actor.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `actor` |
-| `mailbox` | `app/runtime/mailbox.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `mailbox` |
-| `promise` | `app/runtime/promise.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `promise` |
-| `cancellation` | `app/runtime/cancellation.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `cancellation` |
-| `backpressure` | `app/runtime/backpressure.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `backpressure` |
-| `resource_pool` | `app/runtime/resource_pool.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `resource_pool` |
-| `timer_wheel` | `app/runtime/timer_wheel.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `timer_wheel` |
-| `frame_budget` | `app/runtime/frame_budget.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `frame_budget` |
-| `priority_queue` | `app/runtime/priority_queue.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `priority_queue` |
-| `idle_task` | `app/runtime/idle_task.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `idle_task` |
-| `lifecycle_hooks` | `app/runtime/lifecycle_hooks.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `lifecycle_hooks` |
-| `plugin_host` | `app/runtime/plugin_host.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `plugin_host` |
-| `hot_restart` | `app/runtime/hot_restart.hpp` | `termchart::kit::app::runtime` | A | Generic | `C-07` | `hot_restart` |
-
-## S12.10 · `app/session`（6）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `session_store` | `app/session/session_store.hpp` | `termchart::kit::app::session` | A | Generic | `C-02 C-11` | `session_store` |
-| `session_restore` | `app/session/session_restore.hpp` | `termchart::kit::app::session` | A | Generic | `C-02 C-11` | `session_restore` |
-| `crash_session` | `app/session/crash_session.hpp` | `termchart::kit::app::session` | A | Generic | `C-02 C-11` | `crash_session` |
-| `multi_session` | `app/session/multi_session.hpp` | `termchart::kit::app::session` | A | Generic | `C-02 C-11` | `multi_session` |
-| `session_sync` | `app/session/session_sync.hpp` | `termchart::kit::app::session` | A | Generic | `C-02 C-11` | `session_sync` |
-| `session_catalog` | `app/session/session_catalog.hpp` | `termchart::kit::app::session` | A | Generic | `C-02 C-11` | `session_catalog` |
-
-## S12.11 · `app/telemetry`（4）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `opt_in` | `app/telemetry/opt_in.hpp` | `termchart::kit::app::telemetry` | A | Generic | `C-12` | `opt_in` |
-| `anonymize` | `app/telemetry/anonymize.hpp` | `termchart::kit::app::telemetry` | A | Generic | `C-12` | `anonymize` |
-| `batch` | `app/telemetry/batch.hpp` | `termchart::kit::app::telemetry` | A | Generic | `C-12` | `batch` |
-| `endpoint` | `app/telemetry/endpoint.hpp` | `termchart::kit::app::telemetry` | A | Generic | `C-12` | `endpoint` |
-
-## S12.2 · `app/command`（19）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `command` | `app/command/command.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `command` |
-| `action` | `app/command/action.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `action` |
-| `undo_stack` | `app/command/undo_stack.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `undo_stack` |
-| `keymap` | `app/command/keymap.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `keymap` |
-| `key_chord` | `app/command/key_chord.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `key_chord` |
+| `keymap` | `interaction/keymap.hpp` | `termchart::kit::interaction` | A | Generic | `C-07` | `keymap` |
+| `key_chord` | `interaction/key_chord.hpp` | `termchart::kit::interaction` | A | Generic | `C-07` | `key_chord` |
 | `palette` | `app/command/palette.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `palette` |
-| `macro` | `app/command/macro.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `macro` |
-| `args_schema` | `app/command/args_schema.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `args_schema` |
-| `completion` | `app/command/completion.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `completion` |
-| `history` | `app/command/history.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `history` |
-| `alias` | `app/command/alias.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `alias` |
-| `scope` | `app/command/scope.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `scope` |
-| `guard` | `app/command/guard.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `guard` |
-| `serialization` | `app/command/serialization.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `serialization` |
-| `keymap_presets` | `app/command/keymap_presets.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `keymap_presets` |
-| `chord_timeout` | `app/command/chord_timeout.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `chord_timeout` |
-| `repeat_last` | `app/command/repeat_last.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `repeat_last` |
+| `keymap_presets` | `interaction/keymap_presets.hpp` | `termchart::kit::interaction` | A | Generic | `C-07` | `keymap_presets` |
+| `chord_timeout` | `interaction/chord_timeout.hpp` | `termchart::kit::interaction` | A | Generic | `C-07` | `chord_timeout` |
+| `repeat_last` | `interaction/repeat_last.hpp` | `termchart::kit::interaction` | A | Generic | `C-07` | `repeat_last` |
 | `which_key` | `app/command/which_key.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `which_key` |
-| `script_runner` | `app/command/script_runner.hpp` | `termchart::kit::app::command` | A | Generic | `C-07` | `script_runner` |
 
-## S12.3 · `app/doc`（27）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `document` | `app/doc/document.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `document` |
-| `document_store` | `app/doc/document_store.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `document_store` |
-| `persist` | `app/doc/persist.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `persist` |
-| `layout_state` | `app/doc/layout_state.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `layout_state` |
-| `recents` | `app/doc/recents.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `recents` |
-| `autosave` | `app/doc/autosave.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `autosave` |
-| `migration` | `app/doc/migration.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `migration` |
-| `workspace` | `app/doc/workspace.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `workspace` |
-| `document_type` | `app/doc/document_type.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `document_type` |
-| `document_view` | `app/doc/document_view.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `document_view` |
-| `split_view` | `app/doc/split_view.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `split_view` |
-| `dirty_tracker` | `app/doc/dirty_tracker.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `dirty_tracker` |
-| `save_pipeline` | `app/doc/save_pipeline.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `save_pipeline` |
-| `format_detect` | `app/doc/format_detect.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `format_detect` |
-| `encoding_detect` | `app/doc/encoding_detect.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `encoding_detect` |
-| `newline_detect` | `app/doc/newline_detect.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `newline_detect` |
-| `file_watch` | `app/doc/file_watch.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `file_watch` |
-| `external_change` | `app/doc/external_change.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `external_change` |
-| `conflict_resolve` | `app/doc/conflict_resolve.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `conflict_resolve` |
-| `snapshot_history` | `app/doc/snapshot_history.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `snapshot_history` |
-| `export_pipeline` | `app/doc/export_pipeline.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `export_pipeline` |
-| `import_pipeline` | `app/doc/import_pipeline.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `import_pipeline` |
-| `reopen_closed` | `app/doc/reopen_closed.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `reopen_closed` |
-| `close_guard` | `app/doc/close_guard.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `close_guard` |
-| `backend_file` | `app/doc/backend_file.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `backend_file` |
-| `backend_remote` | `app/doc/backend_remote.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `backend_remote` |
-| `backend_embedded` | `app/doc/backend_embedded.hpp` | `termchart::kit::app::doc` | A | Generic | `C-11` | `backend_embedded` |
-
-## S12.4 · `app/window`（16）
+## S12.4（13）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
 | `window` | `app/window/window.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `window` |
 | `window_manager` | `app/window/window_manager.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `window_manager` |
 | `pane` | `app/window/pane.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `pane` |
-| `focus_router` | `app/window/focus_router.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `focus_router` |
 | `overlay_stack` | `app/window/overlay_stack.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `overlay_stack` |
-| `layout_persist_hook` | `app/window/layout_persist_hook.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `layout_persist_hook` |
 | `splitter_tree` | `app/window/splitter_tree.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `splitter_tree` |
 | `tab_group` | `app/window/tab_group.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `tab_group` |
 | `floating_window` | `app/window/floating_window.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `floating_window` |
@@ -543,101 +341,9 @@
 | `pane_resize` | `app/window/pane_resize.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `pane_resize` |
 | `pane_drag` | `app/window/pane_drag.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `pane_drag` |
 | `layout_preset` | `app/window/layout_preset.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `layout_preset` |
-| `window_state` | `app/window/window_state.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `window_state` |
 | `title_bar` | `app/window/title_bar.hpp` | `termchart::kit::app::window` | A | Generic | `C-03 C-12` | `title_bar` |
 
-## S12.5 · `app/i18n`（12）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `locale` | `app/i18n/locale.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `locale` |
-| `catalog` | `app/i18n/catalog.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `catalog` |
-| `format` | `app/i18n/format.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `format` |
-| `rtl` | `app/i18n/rtl.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `rtl` |
-| `translator` | `app/i18n/translator.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `translator` |
-| `pseudo` | `app/i18n/pseudo.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `pseudo` |
-| `message_extract` | `app/i18n/message_extract.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `message_extract` |
-| `plural_rules` | `app/i18n/plural_rules.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `plural_rules` |
-| `relative_time` | `app/i18n/relative_time.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `relative_time` |
-| `collation` | `app/i18n/collation.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `collation` |
-| `fallback_chain` | `app/i18n/fallback_chain.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `fallback_chain` |
-| `i18n_lint` | `app/i18n/i18n_lint.hpp` | `termchart::kit::app::i18n` | A | Generic | `C-11 C-12` | `i18n_lint` |
-
-## S12.6 · `app/diag`（20）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `log` | `app/diag/log.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `log` |
-| `log_sink` | `app/diag/log_sink.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `log_sink` |
-| `metrics` | `app/diag/metrics.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `metrics` |
-| `trace` | `app/diag/trace.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `trace` |
-| `profiler_hook` | `app/diag/profiler_hook.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `profiler_hook` |
-| `inspector` | `app/diag/inspector.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `inspector` |
-| `replay` | `app/diag/replay.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `replay` |
-| `assertion` | `app/diag/assertion.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `assertion` |
-| `heap_track` | `app/diag/heap_track.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `heap_track` |
-| `stack_trace` | `app/diag/stack_trace.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `stack_trace` |
-| `symbol_resolve` | `app/diag/symbol_resolve.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `symbol_resolve` |
-| `frame_timeline` | `app/diag/frame_timeline.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `frame_timeline` |
-| `event_log` | `app/diag/event_log.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `event_log` |
-| `render_stats` | `app/diag/render_stats.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `render_stats` |
-| `layout_stats` | `app/diag/layout_stats.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `layout_stats` |
-| `memory_snapshot` | `app/diag/memory_snapshot.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `memory_snapshot` |
-| `dump_writer` | `app/diag/dump_writer.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `dump_writer` |
-| `bug_report` | `app/diag/bug_report.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `bug_report` |
-| `health_check` | `app/diag/health_check.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `health_check` |
-| `benchmark_harness` | `app/diag/benchmark_harness.hpp` | `termchart::kit::app::diag` | A | Generic | `C-12` | `benchmark_harness` |
-
-## S12.7 · `app/config`（14）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `config_schema` | `app/config/config_schema.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_schema` |
-| `config_loader` | `app/config/config_loader.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_loader` |
-| `config_validate` | `app/config/config_validate.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_validate` |
-| `profile` | `app/config/profile.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `profile` |
-| `feature_flag` | `app/config/feature_flag.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `feature_flag` |
-| `secrets` | `app/config/secrets.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `secrets` |
-| `config_merge` | `app/config/config_merge.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_merge` |
-| `config_migration` | `app/config/config_migration.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_migration` |
-| `config_diff` | `app/config/config_diff.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_diff` |
-| `env_overlay` | `app/config/env_overlay.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `env_overlay` |
-| `cli_parser` | `app/config/cli_parser.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `cli_parser` |
-| `usage_gen` | `app/config/usage_gen.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `usage_gen` |
-| `config_watch` | `app/config/config_watch.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_watch` |
-| `config_scope` | `app/config/config_scope.hpp` | `termchart::kit::app::config` | A | Generic | `C-02` | `config_scope` |
-
-## S12.8 · `app/test`（14）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `test_pilot` | `app/test/test_pilot.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `test_pilot` |
-| `snapshot` | `app/test/snapshot.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `snapshot` |
-| `fixture` | `app/test/fixture.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `fixture` |
-| `fake_clock` | `app/test/fake_clock.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `fake_clock` |
-| `input_script` | `app/test/input_script.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `input_script` |
-| `golden_manager` | `app/test/golden_manager.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `golden_manager` |
-| `region_diff` | `app/test/region_diff.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `region_diff` |
-| `fuzzy_compare` | `app/test/fuzzy_compare.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `fuzzy_compare` |
-| `record_replay` | `app/test/record_replay.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `record_replay` |
-| `scenario` | `app/test/scenario.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `scenario` |
-| `assertion_helpers` | `app/test/assertion_helpers.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `assertion_helpers` |
-| `matrix_runner` | `app/test/matrix_runner.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `matrix_runner` |
-| `coverage_hooks` | `app/test/coverage_hooks.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `coverage_hooks` |
-| `fuzz_driver` | `app/test/fuzz_driver.hpp` | `termchart::kit::app::test` | A | Generic | `C-12` | `fuzz_driver` |
-
-## S12.9 · `app/security`（6）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `sandbox_policy` | `app/security/sandbox_policy.hpp` | `termchart::kit::app::security` | A | Generic | `C-08` | `sandbox_policy` |
-| `permission_prompt` | `app/security/permission_prompt.hpp` | `termchart::kit::app::security` | A | Generic | `C-08` | `permission_prompt` |
-| `audit_log` | `app/security/audit_log.hpp` | `termchart::kit::app::security` | A | Generic | `C-08` | `audit_log` |
-| `path_guard` | `app/security/path_guard.hpp` | `termchart::kit::app::security` | A | Generic | `C-08` | `path_guard` |
-| `secret_redaction` | `app/security/secret_redaction.hpp` | `termchart::kit::app::security` | A | Generic | `C-08` | `secret_redaction` |
-| `trust_store` | `app/security/trust_store.hpp` | `termchart::kit::app::security` | A | Generic | `C-08` | `trust_store` |
-
-## S13.1 · `backend/host`（13）
+## S13.1（10）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -645,17 +351,14 @@
 | `surface` | `backend/host/surface.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `surface` |
 | `input_source` | `backend/host/input_source.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `input_source` |
 | `clock` | `backend/host/clock.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `clock` |
-| `clipboard` | `backend/host/clipboard.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `clipboard` |
+| `clipboard_port` | `backend/host/clipboard_port.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `clipboard_port` |
 | `a11y_sink` | `backend/host/a11y_sink.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `a11y_sink` |
 | `file_dialog` | `backend/host/file_dialog.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `file_dialog` |
 | `negotiate` | `backend/host/negotiate.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `negotiate` |
 | `degrade` | `backend/host/degrade.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `degrade` |
 | `target_matrix` | `backend/host/target_matrix.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `target_matrix` |
-| `adapter_ansi` | `backend/host/adapter_ansi.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `adapter_ansi` |
-| `adapter_tk` | `backend/host/adapter_tk.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `adapter_tk` |
-| `adapter_headless` | `backend/host/adapter_headless.hpp` | `termchart::kit::backend::host` | A | Generic | `C-08` | `adapter_headless` |
 
-## S13.2 · `backend/adapter/ansi`（34）
+## S13.2（21）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -665,36 +368,23 @@
 | `draw_fill` | `backend/adapter/ansi/draw_fill.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `draw_fill` |
 | `draw_line` | `backend/adapter/ansi/draw_line.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `draw_line` |
 | `box_drawing` | `backend/adapter/ansi/box_drawing.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `box_drawing` |
-| `sgr` | `backend/adapter/ansi/sgr.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `sgr` |
 | `cursor` | `backend/adapter/ansi/cursor.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `cursor` |
-| `color_fallback` | `backend/adapter/ansi/color_fallback.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `color_fallback` |
 | `color_quantize` | `backend/adapter/ansi/color_quantize.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `color_quantize` |
-| `hyperlink` | `backend/adapter/ansi/hyperlink.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `hyperlink` |
-| `mouse_mode` | `backend/adapter/ansi/mouse_mode.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `mouse_mode` |
-| `raw_mode` | `backend/adapter/ansi/raw_mode.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `raw_mode` |
 | `alter_screen` | `backend/adapter/ansi/alter_screen.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `alter_screen` |
 | `resize_handler` | `backend/adapter/ansi/resize_handler.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `resize_handler` |
-| `signal_bridge` | `backend/adapter/ansi/signal_bridge.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `signal_bridge` |
-| `clipboard` | `backend/adapter/ansi/clipboard.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `clipboard` |
 | `size_probe` | `backend/adapter/ansi/size_probe.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `size_probe` |
-| `capability_probe` | `backend/adapter/ansi/capability_probe.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `capability_probe` |
-| `sixel` | `backend/adapter/ansi/sixel.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `sixel` |
-| `kitty` | `backend/adapter/ansi/kitty.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `kitty` |
-| `iterm2` | `backend/adapter/ansi/iterm2.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `iterm2` |
-| `halfblock` | `backend/adapter/ansi/halfblock.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `halfblock` |
 | `image_fallback` | `backend/adapter/ansi/image_fallback.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `image_fallback` |
 | `braille_canvas` | `backend/adapter/ansi/braille_canvas.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `braille_canvas` |
 | `refresh_policy` | `backend/adapter/ansi/refresh_policy.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `refresh_policy` |
 | `damage_flush` | `backend/adapter/ansi/damage_flush.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `damage_flush` |
 | `double_buffer` | `backend/adapter/ansi/double_buffer.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `double_buffer` |
-| `input_parser` | `backend/adapter/ansi/input_parser.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `input_parser` |
 | `keymap_ansi` | `backend/adapter/ansi/keymap_ansi.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `keymap_ansi` |
 | `paste_bracket` | `backend/adapter/ansi/paste_bracket.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `paste_bracket` |
 | `focus_report` | `backend/adapter/ansi/focus_report.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `focus_report` |
 | `mouse_report` | `backend/adapter/ansi/mouse_report.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `mouse_report` |
 | `title` | `backend/adapter/ansi/title.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `title` |
 
-## S13.3 · `backend/adapter/tk`（38）
+## S13.3（38）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -737,7 +427,7 @@
 | `tk_icon` | `backend/adapter/tk/tk_icon.hpp` | `termchart::kit::backend::adapter::tk` | C | Generic | `C-08 C-09` | `tk_icon` |
 | `tk_session` | `backend/adapter/tk/tk_session.hpp` | `termchart::kit::backend::adapter::tk` | C | Generic | `C-08 C-09` | `tk_session` |
 
-## S13.4 · `backend/adapter/web`（42）
+## S13.4（42）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -784,7 +474,7 @@
 | `console_bridge` | `backend/adapter/web/console_bridge.hpp` | `termchart::kit::backend::adapter::web` | C | Generic | `C-08 C-09` | `console_bridge` |
 | `perf_marks` | `backend/adapter/web/perf_marks.hpp` | `termchart::kit::backend::adapter::web` | C | Generic | `C-08 C-09` | `perf_marks` |
 
-## S13.5 · `backend/adapter/png`（18）
+## S13.5（17）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -794,20 +484,19 @@
 | `antialias` | `backend/adapter/png/antialias.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `antialias` |
 | `blend` | `backend/adapter/png/blend.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `blend` |
 | `dither` | `backend/adapter/png/dither.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `dither` |
-| `colormap` | `backend/adapter/png/colormap.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `colormap` |
+| `png_colormap` | `backend/adapter/png/png_colormap.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `png_colormap` |
 | `text_layout` | `backend/adapter/png/text_layout.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `text_layout` |
 | `line_raster` | `backend/adapter/png/line_raster.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `line_raster` |
 | `path_fill` | `backend/adapter/png/path_fill.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `path_fill` |
 | `clip_mask` | `backend/adapter/png/clip_mask.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `clip_mask` |
-| `png_encode` | `backend/adapter/png/png_encode.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `png_encode` |
 | `dpi` | `backend/adapter/png/dpi.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `dpi` |
-| `scale` | `backend/adapter/png/scale.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `scale` |
+| `png_scale` | `backend/adapter/png/png_scale.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `png_scale` |
 | `snapshot_hook` | `backend/adapter/png/snapshot_hook.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `snapshot_hook` |
 | `font_resolve` | `backend/adapter/png/font_resolve.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `font_resolve` |
 | `hinting` | `backend/adapter/png/hinting.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `hinting` |
 | `gamma` | `backend/adapter/png/gamma.hpp` | `termchart::kit::backend::adapter::png` | C | Generic | `C-08 C-11` | `gamma` |
 
-## S13.6 · `backend/adapter/headless`（12）
+## S13.6（12）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
@@ -824,79 +513,47 @@
 | `locale_fix` | `backend/adapter/headless/locale_fix.hpp` | `termchart::kit::backend::adapter::headless` | A | Generic | `C-08` | `locale_fix` |
 | `seed_fix` | `backend/adapter/headless/seed_fix.hpp` | `termchart::kit::backend::adapter::headless` | A | Generic | `C-08` | `seed_fix` |
 
-## S13.7 · `backend/adapter/ansi`（19）
+## S13.8（67）
 
 | 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
 | --- | --- | --- | :---: | --- | --- | --- |
-| `term_capability_probe` | `backend/adapter/ansi/term_capability_probe.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_capability_probe` |
-| `term_clipboard` | `backend/adapter/ansi/term_clipboard.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_clipboard` |
-| `term_color_fallback` | `backend/adapter/ansi/term_color_fallback.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_color_fallback` |
-| `term_daemon_safe` | `backend/adapter/ansi/term_daemon_safe.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_daemon_safe` |
-| `term_hyperlink` | `backend/adapter/ansi/term_hyperlink.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_hyperlink` |
-| `term_mouse_mode` | `backend/adapter/ansi/term_mouse_mode.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_mouse_mode` |
-| `term_raw_mode` | `backend/adapter/ansi/term_raw_mode.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_raw_mode` |
-| `term_signal` | `backend/adapter/ansi/term_signal.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_signal` |
-| `term_suspend` | `backend/adapter/ansi/term_suspend.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_suspend` |
-| `term_terminal` | `backend/adapter/ansi/term_terminal.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_terminal` |
-| `term_waker` | `backend/adapter/ansi/term_waker.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `term_waker` |
-| `protocol_detect` | `backend/adapter/ansi/protocol_detect.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `protocol_detect` |
-| `protocol_fallback` | `backend/adapter/ansi/protocol_fallback.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `protocol_fallback` |
-| `protocol_halfblock_image` | `backend/adapter/ansi/protocol_halfblock_image.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `protocol_halfblock_image` |
-| `protocol_iterm2_inline` | `backend/adapter/ansi/protocol_iterm2_inline.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `protocol_iterm2_inline` |
-| `protocol_kitty_graphics` | `backend/adapter/ansi/protocol_kitty_graphics.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `protocol_kitty_graphics` |
-| `protocol_protocol` | `backend/adapter/ansi/protocol_protocol.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `protocol_protocol` |
-| `protocol_sixel` | `backend/adapter/ansi/protocol_sixel.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `protocol_sixel` |
-| `render_sgr` | `backend/adapter/ansi/render_sgr.hpp` | `termchart::kit::backend::adapter::ansi` | C | Generic | `C-08 C-09` | `render_sgr` |
-
-## S13.8 · `backend/web`（75）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `transport` | `backend/web/transport.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `transport` |
-| `stream` | `backend/web/stream.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `stream` |
-| `framing` | `backend/web/framing.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `framing` |
-| `reconnect` | `backend/web/reconnect.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `reconnect` |
-| `heartbeat` | `backend/web/heartbeat.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `heartbeat` |
-| `backpressure` | `backend/web/backpressure.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `backpressure` |
-| `flush` | `backend/web/flush.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `flush` |
-| `retry` | `backend/web/retry.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `retry` |
-| `outbox` | `backend/web/outbox.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `outbox` |
-| `inbox` | `backend/web/inbox.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `inbox` |
-| `queue` | `backend/web/queue.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `queue` |
-| `batch` | `backend/web/batch.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `batch` |
-| `multiplex` | `backend/web/multiplex.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `multiplex` |
-| `abort` | `backend/web/abort.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `abort` |
-| `protocol` | `backend/web/protocol.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `protocol` |
-| `message` | `backend/web/message.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `message` |
-| `envelope` | `backend/web/envelope.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `envelope` |
-| `serialize` | `backend/web/serialize.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `serialize` |
-| `deserialize` | `backend/web/deserialize.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `deserialize` |
-| `codec` | `backend/web/codec.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `codec` |
-| `versioned` | `backend/web/versioned.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `versioned` |
-| `schema` | `backend/web/schema.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `schema` |
-| `handshake` | `backend/web/handshake.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `handshake` |
-| `session_token` | `backend/web/session_token.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `session_token` |
-| `correlation` | `backend/web/correlation.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `correlation` |
-| `ack` | `backend/web/ack.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `ack` |
-| `nack` | `backend/web/nack.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `nack` |
-| `subscribe` | `backend/web/subscribe.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `subscribe` |
-| `publish` | `backend/web/publish.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `publish` |
-| `channel` | `backend/web/channel.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `channel` |
-| `route` | `backend/web/route.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `route` |
-| `dispatch` | `backend/web/dispatch.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `dispatch` |
-| `error_frame` | `backend/web/error_frame.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `error_frame` |
-| `wire_format` | `backend/web/wire_format.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `wire_format` |
+| `transport` | `network/transport.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `transport` |
+| `stream` | `network/stream.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `stream` |
+| `framing` | `network/framing.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `framing` |
+| `reconnect` | `network/reconnect.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `reconnect` |
+| `heartbeat` | `network/heartbeat.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `heartbeat` |
+| `backpressure` | `network/backpressure.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `backpressure` |
+| `flush` | `network/flush.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `flush` |
+| `retry` | `network/retry.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `retry` |
+| `outbox` | `network/outbox.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `outbox` |
+| `inbox` | `network/inbox.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `inbox` |
+| `queue` | `network/queue.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `queue` |
+| `batch` | `network/batch.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `batch` |
+| `multiplex` | `network/multiplex.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `multiplex` |
+| `abort` | `network/abort.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `abort` |
+| `protocol` | `network/protocol.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `protocol` |
+| `message` | `network/message.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `message` |
+| `envelope` | `network/envelope.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `envelope` |
+| `serialize` | `network/serialize.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `serialize` |
+| `deserialize` | `network/deserialize.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `deserialize` |
+| `codec` | `network/codec.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `codec` |
+| `versioned` | `network/versioned.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `versioned` |
+| `schema` | `network/schema.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `schema` |
+| `handshake` | `network/handshake.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `handshake` |
+| `session_token` | `network/session_token.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `session_token` |
+| `correlation` | `network/correlation.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `correlation` |
+| `ack` | `network/ack.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `ack` |
+| `nack` | `network/nack.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `nack` |
+| `subscribe` | `network/subscribe.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `subscribe` |
+| `publish` | `network/publish.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `publish` |
+| `channel` | `network/channel.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `channel` |
+| `route` | `network/route.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `route` |
+| `dispatch` | `network/dispatch.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `dispatch` |
+| `error_frame` | `network/error_frame.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `error_frame` |
+| `wire_format` | `network/wire_format.hpp` | `termchart::kit::network` | A | Generic | `C-08` | `wire_format` |
 | `runtime` | `backend/web/runtime.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `runtime` |
 | `dom_bridge` | `backend/web/dom_bridge.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `dom_bridge` |
 | `incremental` | `backend/web/incremental.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `incremental` |
-| `hydration` | `backend/web/hydration.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `hydration` |
-| `router` | `backend/web/router.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `router` |
-| `history` | `backend/web/history.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `history` |
-| `deeplink` | `backend/web/deeplink.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `deeplink` |
-| `portal` | `backend/web/portal.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `portal` |
-| `virtual_scroll` | `backend/web/virtual_scroll.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `virtual_scroll` |
-| `canvas_renderer` | `backend/web/canvas_renderer.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `canvas_renderer` |
-| `svg_renderer` | `backend/web/svg_renderer.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `svg_renderer` |
 | `layout_measure` | `backend/web/layout_measure.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `layout_measure` |
 | `scroll_observer` | `backend/web/scroll_observer.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `scroll_observer` |
 | `animation_scheduler` | `backend/web/animation_scheduler.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `animation_scheduler` |
@@ -927,37 +584,3 @@
 | `module_loader` | `backend/web/module_loader.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `module_loader` |
 | `memory_bridge` | `backend/web/memory_bridge.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `memory_bridge` |
 | `shim` | `backend/web/shim.hpp` | `termchart::kit::backend::web` | A | Generic | `C-08` | `shim` |
-
-## S14.1 · `plugin`（18）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `api_abi` | `plugin/api_abi.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `api_abi` |
-| `descriptor` | `plugin/descriptor.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `descriptor` |
-| `registry` | `plugin/registry.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `registry` |
-| `discovery` | `plugin/discovery.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `discovery` |
-| `loader_static` | `plugin/loader_static.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `loader_static` |
-| `loader_shared` | `plugin/loader_shared.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `loader_shared` |
-| `version` | `plugin/version.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `version` |
-| `dependency` | `plugin/dependency.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `dependency` |
-| `extension_point` | `plugin/extension_point.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `extension_point` |
-| `lifecycle` | `plugin/lifecycle.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `lifecycle` |
-| `sandbox` | `plugin/sandbox.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `sandbox` |
-| `permissions` | `plugin/permissions.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `permissions` |
-| `signature` | `plugin/signature.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `signature` |
-| `hot_reload` | `plugin/hot_reload.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `hot_reload` |
-| `conformance` | `plugin/conformance.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `conformance` |
-| `quarantine` | `plugin/quarantine.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `quarantine` |
-| `telemetry` | `plugin/telemetry.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `telemetry` |
-| `error` | `plugin/error.hpp` | `termchart::kit::plugin` | A | Generic | `C-07` | `error` |
-
-## S14.2 · `util/polymorph`（6）
-
-| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |
-| --- | --- | --- | :---: | --- | --- | --- |
-| `vtable` | `util/polymorph/vtable.hpp` | `termchart::kit::util::polymorph` | A | Generic | `C-07` | `vtable` |
-| `small_any` | `util/polymorph/small_any.hpp` | `termchart::kit::util::polymorph` | A | Generic | `C-07` | `small_any` |
-| `component_ref` | `util/polymorph/component_ref.hpp` | `termchart::kit::util::polymorph` | A | Generic | `C-07` | `component_ref` |
-| `any_props` | `util/polymorph/any_props.hpp` | `termchart::kit::util::polymorph` | A | Generic | `C-07` | `any_props` |
-| `interface` | `util/polymorph/interface.hpp` | `termchart::kit::util::polymorph` | A | Generic | `C-07` | `interface` |
-| `dispatch_policy` | `util/polymorph/dispatch_policy.hpp` | `termchart::kit::util::polymorph` | A | Generic | `C-07` | `dispatch_policy` |

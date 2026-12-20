@@ -80,7 +80,7 @@ GROUPS: dict[str, list[tuple[str, str, object]]] = {
         ("7", "退出顺序固定", lambda: _has(A + "runtime/lifecycle.hpp", r"enum class AppPhase")),
         ("8", "可测试性内建", lambda: _exists(A + "test_pilot.hpp")),
         ("9", "文档与视图分离", lambda: _exists(A + "doc/document_view.hpp")),
-        ("10", "诊断常开零成本", lambda: _exists(A + "diag/log.hpp")),
+        ("10", "诊断常开零成本", lambda: _exists(A + "diag/diag_log.hpp")),
     ],
     "5.3 web（8）": [
         ("1", "复用 Scene IR", lambda: _has("include/termchart/backend/vector/svg_backend.hpp", r"Scene")),
@@ -90,7 +90,7 @@ GROUPS: dict[str, list[tuple[str, str, object]]] = {
         ("5", "严格 CSP + nonce", lambda: _exists(WEB + "csp.hpp")),
         ("6", "语义差异显式化", lambda: _exists("include/termchart/backend/adapter/web/font_metrics.hpp")),
         ("7", "路由单向同步", lambda: _exists("include/termchart/backend/adapter/web/router_sync.hpp")),
-        ("8", "首屏与联接分离", lambda: _exists(WEB + "hydration.hpp")),
+        ("8", "首屏与联接分离", lambda: _exists(WEB + "html_snapshot.hpp")),
     ],
     "5.4 多态": [
         ("1", "静态档", lambda: _exists("include/termchart/util/polymorph/vtable.hpp")),
@@ -116,7 +116,7 @@ GROUPS: dict[str, list[tuple[str, str, object]]] = {
     "5.7 爆炸半径": [
         ("1", "内核不 include adapter", lambda: _gate("check_disciplines.py")),
         ("2", "端名词只在 adapter", lambda: _gate("check_disciplines.py")),
-        ("3", "迁移端口壳在 adapter", lambda: _exists("include/termchart/backend/adapter/ansi/term_raw_mode.hpp")),
+        ("3", "迁移端口壳在 adapter", lambda: _exists("include/termchart/backend/adapter/ansi/surface.hpp")),
         ("4", "插件清单闭合", lambda: _gate("gen_catalogs.py")),
     ],
 }
