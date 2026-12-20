@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_CONFIG_SECRETS_HPP
 #define TERMCHART_APP_CONFIG_SECRETS_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

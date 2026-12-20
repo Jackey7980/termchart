@@ -4,6 +4,8 @@
 #ifndef TERMCHART_PLUGIN_QUARANTINE_HPP
 #define TERMCHART_PLUGIN_QUARANTINE_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

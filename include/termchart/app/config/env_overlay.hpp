@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
 #define TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

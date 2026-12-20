@@ -4,6 +4,8 @@
 #ifndef TERMCHART_BACKEND_HOST_ADAPTER_ANSI_HPP
 #define TERMCHART_BACKEND_HOST_ADAPTER_ANSI_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

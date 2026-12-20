@@ -4,6 +4,8 @@
 #ifndef TERMCHART_PLUGIN_LOADER_SHARED_HPP
 #define TERMCHART_PLUGIN_LOADER_SHARED_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
 #define TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

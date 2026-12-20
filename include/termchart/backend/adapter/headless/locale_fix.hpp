@@ -4,6 +4,14 @@
 #ifndef TERMCHART_BACKEND_ADAPTER_HEADLESS_LOCALE_FIX_HPP
 #define TERMCHART_BACKEND_ADAPTER_HEADLESS_LOCALE_FIX_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <string_view>
 

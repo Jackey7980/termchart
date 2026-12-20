@@ -4,6 +4,14 @@
 #ifndef TERMCHART_NETWORK_ERROR_FRAME_HPP
 #define TERMCHART_NETWORK_ERROR_FRAME_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <string_view>
 

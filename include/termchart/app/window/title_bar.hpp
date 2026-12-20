@@ -4,6 +4,14 @@
 #ifndef TERMCHART_APP_WINDOW_TITLE_BAR_HPP
 #define TERMCHART_APP_WINDOW_TITLE_BAR_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <string_view>
 

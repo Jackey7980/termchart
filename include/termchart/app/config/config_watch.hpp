@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

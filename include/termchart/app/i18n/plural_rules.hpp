@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_I18N_PLURAL_RULES_HPP
 #define TERMCHART_APP_I18N_PLURAL_RULES_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

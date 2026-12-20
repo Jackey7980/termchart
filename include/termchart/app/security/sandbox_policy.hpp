@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP
 #define TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_CONFIG_CLI_PARSER_HPP
 #define TERMCHART_APP_CONFIG_CLI_PARSER_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

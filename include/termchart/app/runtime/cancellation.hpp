@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_RUNTIME_CANCELLATION_HPP
 #define TERMCHART_APP_RUNTIME_CANCELLATION_HPP
 
+#include <algorithm>
+#include <unordered_map>
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>

@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_SECURITY_AUDIT_LOG_HPP
 #define TERMCHART_APP_SECURITY_AUDIT_LOG_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

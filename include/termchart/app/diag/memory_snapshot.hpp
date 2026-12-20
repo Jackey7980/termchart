@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DIAG_MEMORY_SNAPSHOT_HPP
 #define TERMCHART_APP_DIAG_MEMORY_SNAPSHOT_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_SESSION_SESSION_SYNC_HPP
 #define TERMCHART_APP_SESSION_SESSION_SYNC_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DOC_LAYOUT_STATE_HPP
 #define TERMCHART_APP_DOC_LAYOUT_STATE_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

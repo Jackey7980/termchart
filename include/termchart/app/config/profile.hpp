@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_CONFIG_PROFILE_HPP
 #define TERMCHART_APP_CONFIG_PROFILE_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
 #define TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

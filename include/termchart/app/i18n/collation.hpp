@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_I18N_COLLATION_HPP
 #define TERMCHART_APP_I18N_COLLATION_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
