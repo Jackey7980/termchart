@@ -44,13 +44,25 @@ public:
                       : Result<GlyphOutline>(GlyphOutline{});
     }
     [[nodiscard]] std::string format_name() const noexcept override {
-        return has_color_ ? "colr" : (inner_ ? inner_->format_name() : "unknown");
+        if (has_color_) return "colr";
+        if (has_sbix_) return "sbix";
+        return inner_ ? inner_->format_name() : "unknown";
     }
 
 private:
+    [[nodiscard]] Result<TtfGlyph> sbix_glyph(std::uint16_t gid, double px) const noexcept;
+
     using Color = std::array<std::uint8_t, 4>;
+    struct SbixStrike {
+        std::uint16_t ppem = 0;
+        std::uint16_t ppi = 0;
+        std::vector<std::uint32_t> offsets{};  // 相对 strike 起点，长度 numGlyphs+1
+    };
     FontBackendPtr inner_{};
     bool has_color_ = false;
+    bool has_sbix_ = false;
+    std::vector<std::uint8_t> sbix_bytes_{};
+    std::vector<SbixStrike> strikes_{};
     std::unordered_map<std::uint16_t, std::vector<std::pair<std::uint16_t, Color>>> layers_{};
 };
 

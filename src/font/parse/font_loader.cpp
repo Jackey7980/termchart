@@ -93,8 +93,13 @@ FontBackendPtr wrap_color(const std::uint8_t* data, std::size_t size,
         return inner;
     }
     auto reader = SfntReader::open(data, size, options.face_index);
-    if (!reader || !reader->has(0x434F4C52u /* COLR */) ||
-        !reader->has(0x4350414Cu /* CPAL */)) {
+    if (!reader) {
+        return inner;
+    }
+    const bool colored = reader->has(0x434F4C52u /* COLR */) &&
+                         reader->has(0x4350414Cu /* CPAL */);
+    const bool sbix = reader->has(0x73626978u /* sbix */);
+    if (!colored && !sbix) {
         return inner;
     }
     return std::make_shared<ColorBackend>(inner, *reader);
