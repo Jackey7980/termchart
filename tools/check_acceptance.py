@@ -33,7 +33,7 @@ CASES: dict[int, tuple[str, tuple[str, ...]]] = {
         "py:tools/gen_contract_cards.py --check")),
     2: ("组件级", (
         "case:S15.2*",
-        "case:widget/generated*",
+        "case:widget/components*",
         "py:tools/check_widget_contract.py --verify-style")),
     3: ("应用级", (
         "case:widget/runtime*",
@@ -46,7 +46,7 @@ CASES: dict[int, tuple[str, tuple[str, ...]]] = {
         "case:widget/ext*",
         "case:app/App*")),
     6: ("多端级", (
-        "case:S13.7*",
+        "case:S13.10*",
         "case:S13.10*",
         "case:backend/snapshot*")),
     7: ("编译开销级", (
@@ -65,7 +65,7 @@ CASES: dict[int, tuple[str, tuple[str, ...]]] = {
         "py:tools/gen_golden_meta.py --check",
         "py:tools/tests/test_golden_relock.py")),
     11: ("组件构成级", (
-        "case:widget/generated*",
+        "case:widget/components*",
         "case:S15.2*",
         "py:tools/check_widget_contract.py")),
     12: ("呈现级", (
