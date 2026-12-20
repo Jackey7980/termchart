@@ -92,6 +92,7 @@ private:
         bool all_points = false;
         std::vector<std::uint16_t> point_numbers{};
         std::vector<double> deltas{};  // 2 * point_numbers
+        std::vector<std::uint8_t> raw_deltas{};  // all_points 的 packed delta 原始字节
         double scalar = 0.0;
     };
     struct GlyphData {

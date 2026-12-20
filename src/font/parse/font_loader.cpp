@@ -152,6 +152,21 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         return out;
     }
     if (collection || true_type) {
+        // TTC/OTC 必须按 face 内的真实轮廓表二次嗅探：NotoSansCJK-*.ttc 的 face
+        // 只有 CFF 表，绝不能塞进 TtfFont 变成"加载成功但每字形 Unsupported"。
+        auto reader = SfntReader::open(data, size, options.face_index);
+        if (!reader) {
+            return Unexpected<ErrorCode>(reader.error());
+        }
+        if (reader->has(0x43464632u /* CFF2 */) || reader->has(0x43464620u /* CFF  */)) {
+            auto backend = std::make_shared<CffBackend>(std::move(*reader), options);
+            if (!backend->valid()) {
+                return Unexpected<ErrorCode>(backend->last_error());
+            }
+            FontLoadResult out;
+            out.backend = wrap_color(data, size, options, std::move(backend));
+            return out;
+        }
         auto font = TtfFont::load(data, size, options);
         if (!font) {
             return Unexpected<ErrorCode>(font.error());

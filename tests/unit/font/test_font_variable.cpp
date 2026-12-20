@@ -51,32 +51,34 @@ std::vector<std::uint8_t> build_fvar() {
 
 std::vector<std::uint8_t> build_avar() {
     std::vector<std::uint8_t> t;
-    put_u16(t, 1); put_u16(t, 0); put_u16(t, 0);
-    put_u32(t, 12);     // axisSegmentMapsOffset
-    put_u16(t, 1);      // axisCount
-    put_u16(t, 2);      // offset of map relative to axisSegmentMapsOffset
-    put_u16(t, 3);      // positionMapCount
-    put_i16(t, -16384); put_i16(t, 0); put_i16(t, 16384);
-    put_i16(t, -16384); put_i16(t, 0); put_i16(t, 16384);
+    put_u16(t, 1); put_u16(t, 0); put_u16(t, 0);  // major/minor/reserved
+    put_u16(t, 1);                               // axisCount
+    put_u16(t, 3);                               // positionMapCount
+    put_i16(t, -16384); put_i16(t, -16384);
+    put_i16(t, 0); put_i16(t, 0);
+    put_i16(t, 16384); put_i16(t, 16384);
     return t;
 }
 
 std::vector<std::uint8_t> build_gvar() {
+    // 共享点号 + 两个 tuple：第二个 tuple 全零，专门锁定"游标被 delta 解析
+    // 前移后又被重复计入 tuple 起点"的回归（真实 Cascadia/Bahnschrift 触发）。
     std::vector<std::uint8_t> serial;
-    serial.push_back(4);        // point count = 4
+    serial.push_back(4);        // shared point count = 4
     serial.push_back(0x03);     // one run of 4 uint8 point deltas
     serial.push_back(0); serial.push_back(1); serial.push_back(1); serial.push_back(1);
-    serial.push_back(0x43);     // 4 int16 deltas
-    for (int i = 0; i < 4; ++i) put_i16(serial, i < 2 ? 100 : 0);  // X deltas
-    serial.push_back(0x43);     // 4 int16 deltas
-    for (int i = 0; i < 4; ++i) put_i16(serial, 0);                 // Y deltas
+    serial.push_back(0x43);     // 4 int16 X deltas
+    for (int i = 0; i < 4; ++i) put_i16(serial, i < 2 ? 100 : 0);
+    serial.push_back(0x43);     // 4 int16 Y deltas
+    for (int i = 0; i < 4; ++i) put_i16(serial, 0);
+    serial.push_back(0x83);     // tuple1: 4 zero X deltas
+    serial.push_back(0x83);     // tuple1: 4 zero Y deltas
 
     std::vector<std::uint8_t> glyph;
-    put_u16(glyph, 1);                       // tupleVariationCount
-    put_u16(glyph, 10);                      // dataOffset = 4 + header(6)
-    put_u16(glyph, static_cast<std::uint16_t>(serial.size()));
-    put_u16(glyph, 0xA000);                  // embedded peak + private points
-    put_i16(glyph, 16384);                   // peak = 1.0 (F2DOT14)
+    put_u16(glyph, 0x8002);                  // SHARED_POINT_NUMBERS + 2 tuples
+    put_u16(glyph, 16);                      // dataOffset = 4 + 2 * header(6)
+    put_u16(glyph, 18); put_u16(glyph, 0x8000); put_i16(glyph, 16384);
+    put_u16(glyph, 2);  put_u16(glyph, 0x8000); put_i16(glyph, 16384);
     glyph.insert(glyph.end(), serial.begin(), serial.end());
 
     std::vector<std::uint8_t> t;

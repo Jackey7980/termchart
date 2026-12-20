@@ -637,6 +637,12 @@ Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size,
             const std::uint8_t* e = d.data() + dir_begin + static_cast<std::uint64_t>(i) * 16;
             impl->tables[u32at(e)] = {u32at(e + 8), u32at(e + 12)};
         }
+        // CFF/OTC 没有 glyf/loca：TtfFont 不能构造空壳，否则上层会把每个字形
+        // 都当成 Unsupported 但 load 成功，渲染整页空白且无报错。
+        if (impl->tables.find(0x676C7966u /* glyf */) == impl->tables.end() ||
+            impl->tables.find(0x6C6F6361u /* loca */) == impl->tables.end()) {
+            return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+        }
         // TTC 目录里的表偏移是从整个文件头算起的绝对偏移（不是相对 sfnt 子表头），
         // 故这里只把 base 用于定位目录；取表时不能再加一次 base。
         impl->sfnt_base = 0;
