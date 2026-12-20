@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_I18N_PSEUDO_HPP
 #define TERMCHART_APP_I18N_PSEUDO_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

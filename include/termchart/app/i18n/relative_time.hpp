@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_I18N_RELATIVE_TIME_HPP
 #define TERMCHART_APP_I18N_RELATIVE_TIME_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

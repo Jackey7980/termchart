@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
 #define TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

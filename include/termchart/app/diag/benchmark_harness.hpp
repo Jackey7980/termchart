@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
 #define TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
 
+#include <functional>
+
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>

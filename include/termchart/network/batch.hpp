@@ -4,6 +4,14 @@
 #ifndef TERMCHART_NETWORK_BATCH_HPP
 #define TERMCHART_NETWORK_BATCH_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <string_view>
 

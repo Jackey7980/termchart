@@ -4,6 +4,14 @@
 #ifndef TERMCHART_LAYOUT_CORE_LAYOUT_CACHE_HPP
 #define TERMCHART_LAYOUT_CORE_LAYOUT_CACHE_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <string_view>
 

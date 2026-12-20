@@ -4,6 +4,8 @@
 #ifndef TERMCHART_PLUGIN_SANDBOX_HPP
 #define TERMCHART_PLUGIN_SANDBOX_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

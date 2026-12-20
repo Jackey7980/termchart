@@ -4,6 +4,8 @@
 #ifndef TERMCHART_PLUGIN_DEPENDENCY_HPP
 #define TERMCHART_PLUGIN_DEPENDENCY_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

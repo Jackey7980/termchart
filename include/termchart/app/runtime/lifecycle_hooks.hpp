@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
 #define TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
 
+#include <algorithm>
+#include <unordered_map>
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>

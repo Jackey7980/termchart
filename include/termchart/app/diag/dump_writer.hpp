@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DIAG_DUMP_WRITER_HPP
 #define TERMCHART_APP_DIAG_DUMP_WRITER_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

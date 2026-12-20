@@ -5058,6 +5058,8 @@ struct LuFactors {
 // motion_curve.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：motion_curve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
+#include <string>
+
 
 
 namespace termchart::kit::math {
@@ -9683,7 +9685,6 @@ struct Mesh {
 // 失败形态：返回 MeshLoad，error 为空即成功；解析中途失败返回已读到的部分网格 + 错误串。
 
 #include <cstdlib>
-#include <string>
 
 
 namespace termchart::math::mesh {
@@ -26046,6 +26047,7 @@ constexpr bool is_finite(T v) noexcept {
 // 手工填实：按名字保存任意属性标记。
 
 
+
 namespace termchart::kit::util::polymorph {
 
 // 任意属性表：名字到存在标记。
@@ -26069,6 +26071,7 @@ private:
 // @concept C-07
 // component_ref.hpp.hpp —— 组件引用
 // 手工填实：以 64 位 id 表示组件引用。
+
 
 
 namespace termchart::kit::util::polymorph {
@@ -26096,6 +26099,7 @@ private:
 // 手工填实：决定事件分发是冒泡还是捕获。
 
 
+
 namespace termchart::kit::util::polymorph {
 
 // 分发策略：捕获阶段、冒泡阶段或直通。
@@ -26107,6 +26111,7 @@ enum class DispatchPolicy : std::uint8_t { Capture, Bubble, Direct };
 // @concept C-07
 // interface.hpp.hpp —— 接口擦除槽
 // 手工填实：保存类型 id 与函数指针。
+
 
 
 namespace termchart::kit::util::polymorph {
@@ -26123,6 +26128,7 @@ struct Interface {
 // @concept C-07
 // small_any.hpp.hpp —— 小型任意值
 // 手工填实：固定容量内联存储的小型任意值。
+
 
 
 namespace termchart::kit::util::polymorph {
@@ -26189,6 +26195,7 @@ private:
 // @concept C-07
 // vtable.hpp.hpp —— 手写虚表
 // 手工填实：构造/析构/调用三个函数指针。
+
 
 
 namespace termchart::kit::util::polymorph {
@@ -29354,6 +29361,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::command {
 
 // palette：低层语义组件，注册名 palette，tier A，角色 Group。
@@ -29546,6 +29554,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::command {
 
 // which_key：低层语义组件，注册名 which_key，tier A，角色 Group。
@@ -29635,6 +29644,7 @@ TERMCHART_API void set_config(std::string_view key, ConfigValue value);
 // 手工填实：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
 
 
+
 namespace termchart::kit::app::config {
 
 // 解析结果：选项名到值的映射，加非选项的位置参数序列。
@@ -29679,6 +29689,7 @@ public:
 // 手工填实：逐键比较两个配置表，产出增/删/改三类变更。
 
 
+
 namespace termchart::kit::app::config {
 
 // 一条配置变更：路径、旧值、新值。空旧值表示新增，空新值表示删除。
@@ -29714,6 +29725,7 @@ public:
 // @concept C-02
 // config_loader.hpp —— 配置文本加载器
 // 手工填实：把 key=value 文本载入配置表，跳过注释与空行。
+
 
 
 namespace termchart::kit::app::config {
@@ -29762,6 +29774,7 @@ private:
 // 手工填实：按 overlay 优先合并两张配置表。
 
 
+
 namespace termchart::kit::app::config {
 
 // 配置合并：overlay 的同名键覆盖 base，其余键保留。
@@ -29783,6 +29796,7 @@ public:
 // @concept C-02
 // config_migration.hpp —— 配置版本迁移
 // 手工填实：按版本序列把旧配置升级到新版本。
+
 
 
 namespace termchart::kit::app::config {
@@ -29815,6 +29829,7 @@ public:
 // @concept C-02
 // config_schema.hpp —— 配置字段模式
 // 手工填实：声明一个配置字段的类型与是否必填。
+
 
 
 namespace termchart::kit::app::config {
@@ -29859,6 +29874,7 @@ private:
 // 手工填实：按词法作用域读写配置，内层遮蔽外层。
 
 
+
 namespace termchart::kit::app::config {
 
 // 配置作用域栈：push 开新层，pop 退回上层；查询自顶向下。
@@ -29893,6 +29909,7 @@ private:
 // @concept C-02
 // config_validate.hpp —— 配置校验器
 // 手工填实：按模式检查配置表，产出缺失与类型错误。
+
 
 
 namespace termchart::kit::app::config {
@@ -29930,6 +29947,7 @@ public:
 // 手工填实：登记基线快照并检测变化的键。
 
 
+
 namespace termchart::kit::app::config {
 
 // 配置监听器：记录上次快照，detect 时通知变化的键。
@@ -29963,6 +29981,7 @@ private:
 // 手工填实：把环境变量按前缀映射为配置键并覆盖。
 
 
+
 namespace termchart::kit::app::config {
 
 // 环境变量覆盖器：只接受带指定前缀的变量，前缀之后的部分作为键。
@@ -29992,6 +30011,7 @@ private:
 // 手工填实：登记并查询布尔特性开关。
 
 
+
 namespace termchart::kit::app::config {
 
 // 特性开关：默认关闭，可显式打开。
@@ -30018,6 +30038,7 @@ private:
 // @concept C-02
 // profile.hpp —— 配置档
 // 手工填实：保存命名的配置快照并可切换。
+
 
 
 namespace termchart::kit::app::config {
@@ -30057,6 +30078,7 @@ private:
 // 手工填实：登记敏感键并把其值替换为掩码。
 
 
+
 namespace termchart::kit::app::config {
 
 // 密钥脱敏器：记录需要脱敏的键，输出时以固定掩码替代。
@@ -30084,6 +30106,7 @@ private:
 // @concept C-02
 // usage_gen.hpp —— 用法文本生成器
 // 手工填实：把选项说明表拼成对齐的用法文本。
+
 
 
 namespace termchart::kit::app::config {
@@ -30120,6 +30143,7 @@ public:
 // 手工填实：记录断言结果与位置。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 一条断言结果。
@@ -30146,6 +30170,7 @@ private:
 // 手工填实：记录多次运行的耗时样本。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 基准测试骨架：保存耗时样本并求最小/最大值。
@@ -30169,6 +30194,7 @@ private:
 // @concept C-12
 // bug_report.hpp.hpp —— 错误报告
 // 手工填实：汇总标题、描述与附加上下文。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30197,6 +30223,7 @@ private:
 // @concept C-12
 // log.hpp.hpp —— 日志环形缓冲
 // 手工填实：固定容量环形缓冲，写满覆盖最旧。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30231,6 +30258,7 @@ private:
 // 手工填实：按名字累计整数指标。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 指标表：按名字累计计数。
@@ -30257,6 +30285,7 @@ private:
 // 手工填实：把键值表拼成可落盘的转储文本。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 转储写入器：把键值表拼成文本。
@@ -30276,6 +30305,7 @@ public:
 // @concept C-12
 // event_log.hpp.hpp —— 事件日志
 // 手工填实：记录带序号的事件。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30299,6 +30329,7 @@ private:
 // @concept C-12
 // frame_timeline.hpp.hpp —— 帧时间线
 // 手工填实：记录每帧耗时。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30328,6 +30359,7 @@ private:
 // 手工填实：汇总多项健康状态。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 健康检查：按名字记录健康状态。
@@ -30349,6 +30381,7 @@ private:
 // @concept C-12
 // heap_track.hpp.hpp —— 堆分配跟踪
 // 手工填实：记录分配与释放次数。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30378,6 +30411,7 @@ private:
 // 手工填实：按名字登记可检查的状态快照。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 状态检查器：名字到状态文本的映射。
@@ -30402,6 +30436,7 @@ private:
 // @concept C-12
 // layout_stats.hpp.hpp —— 布局统计
 // 手工填实：统计测量与排列次数。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30429,6 +30464,7 @@ private:
 // 手工填实：把日志行转发到回调。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 日志接收器：把行交给回调处理。
@@ -30452,6 +30488,7 @@ private:
 // 手工填实：记录某时刻的堆栈用量。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 内存快照：某时刻的用量数值。
@@ -30466,6 +30503,7 @@ struct MemorySnapshot {
 // @concept C-12
 // profiler_hook.hpp.hpp —— 性能分析钩子
 // 手工填实：登记进入/退出回调供采样。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30494,6 +30532,7 @@ private:
 // 手工填实：统计绘制的原语数。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 渲染统计：按原语类型计数。
@@ -30518,6 +30557,7 @@ private:
 // @concept C-12
 // replay.hpp.hpp —— 回放记录
 // 手工填实：记录用于回放的输入序列。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30545,6 +30585,7 @@ private:
 // 手工填实：保存符号化前的栈帧地址。
 
 
+
 namespace termchart::kit::app::diag {
 
 // 栈帧记录：保存帧名。
@@ -30566,6 +30607,7 @@ private:
 // @concept C-12
 // symbol_resolve.hpp.hpp —— 符号解析缓存
 // 手工填实：把地址缓存为符号名。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30590,6 +30632,7 @@ private:
 // @concept C-12
 // trace.hpp.hpp —— 事件轨迹
 // 手工填实：记录带时间戳的事件名。
+
 
 
 namespace termchart::kit::app::diag {
@@ -30618,6 +30661,7 @@ private:
 // 手工填实：记录脏标记与上次保存时刻。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 自动保存状态：跟踪是否需要保存与上次保存时间。
@@ -30642,6 +30686,7 @@ private:
 // @concept C-11
 // backend_embedded.hpp.hpp —— 嵌入后端
 // 手工填实：把文档内容嵌入内存配置。
+
 
 
 namespace termchart::kit::app::doc {
@@ -30670,6 +30715,7 @@ private:
 // 手工填实：把路径映射为可用状态。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 文件后端：记录根目录与是否可写。
@@ -30694,6 +30740,7 @@ private:
 // @concept C-11
 // backend_remote.hpp.hpp —— 远端后端
 // 手工填实：保存远端地址与连接标记。
+
 
 
 namespace termchart::kit::app::doc {
@@ -30724,6 +30771,7 @@ private:
 // 手工填实：按脏标记决定是否允许关闭。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 关闭守卫：统计阻塞关闭的原因数。
@@ -30747,6 +30795,7 @@ private:
 // @concept C-11
 // conflict_resolve.hpp.hpp —— 冲突解决策略
 // 手工填实：按策略选择本地或远端版本。
+
 
 
 namespace termchart::kit::app::doc {
@@ -30779,6 +30828,7 @@ private:
 // 手工填实：按文档 id 跟踪未保存状态。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 脏标记跟踪：按 id 记录哪些文档被修改过。
@@ -30802,6 +30852,7 @@ private:
 // @concept C-11
 // document.hpp.hpp —— 文档对象
 // 手工填实：持有 id 与有序段落列表的文档模型。
+
 
 
 namespace termchart::kit::app::doc {
@@ -30834,6 +30885,7 @@ private:
 // 手工填实：按 id 登记与检索文档。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 文档存储：id 到文档的映射，只存指针不拥有。
@@ -30864,6 +30916,7 @@ private:
 // 手工填实：按扩展名推断文档类型。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 文档类型：纯文本、Markdown、CSV。
@@ -30890,6 +30943,7 @@ public:
 // 手工填实：把文档 id 与滚动状态绑定成一个视图。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 文档视图：指向一个文档 id，带独立滚动位置。
@@ -30905,6 +30959,7 @@ struct DocumentView {
 // @concept C-11
 // encoding_detect.hpp.hpp —— 编码检测
 // 手工填实：识别 UTF-8 BOM 与 ASCII。
+
 
 
 namespace termchart::kit::app::doc {
@@ -30935,6 +30990,7 @@ public:
 // 手工填实：把文档段落按分隔符导出。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 导出管线：按分隔符把段落拼成文本。
@@ -30961,6 +31017,7 @@ private:
 // @concept C-11
 // external_change.hpp.hpp —— 外部变更记录
 // 手工填实：记录外部编辑的路径与检测时刻。
+
 
 
 namespace termchart::kit::app::doc {
@@ -30994,6 +31051,7 @@ private:
 // 手工填实：记录被监视路径及其版本戳。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 文件监视：路径到版本戳的映射。
@@ -31020,6 +31078,7 @@ private:
 // 手工填实：按文件头几个字节推断文本格式。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 格式检测：按内容前缀判断是否为 JSON/CSV。
@@ -31040,6 +31099,7 @@ public:
 // @concept C-11
 // import_pipeline.hpp.hpp —— 导入管线
 // 手工填实：按分隔符把文本拆成段落。
+
 
 
 namespace termchart::kit::app::doc {
@@ -31073,6 +31133,7 @@ private:
 // 手工填实：保存文档的滚动位置与光标段落索引。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 布局状态：文档视图的可持久化几何状态。
@@ -31088,6 +31149,7 @@ struct LayoutState {
 // @concept C-11
 // migration.hpp.hpp —— 文档迁移
 // 手工填实：把旧版本文档文本升级到新版本。
+
 
 
 namespace termchart::kit::app::doc {
@@ -31123,6 +31185,7 @@ private:
 // 手工填实：识别文本使用的换行符。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 换行符类型：LF、CRLF、未知。
@@ -31149,6 +31212,7 @@ public:
 // 手工填实：把文档段落序列化为可写文本。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 文档持久化：段落拼成带 id 头的文本。
@@ -31170,6 +31234,7 @@ public:
 // @concept C-11
 // recents.hpp.hpp —— 最近文件列表
 // 手工填实：保存最近打开的文档路径，容量受限。
+
 
 
 namespace termchart::kit::app::doc {
@@ -31206,6 +31271,7 @@ private:
 // 手工填实：保存最近关闭的文档 id 供重开。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 重开记录：最近关闭的文档 id 栈。
@@ -31234,6 +31300,7 @@ private:
 // 手工填实：按顺序执行保存步骤并汇总结果。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 保存管线：依次执行各保存步骤。
@@ -31258,6 +31325,7 @@ private:
 // @concept C-11
 // snapshot_history.hpp.hpp —— 快照历史
 // 手工填实：按版本保存文档文本快照。
+
 
 
 namespace termchart::kit::app::doc {
@@ -31286,6 +31354,7 @@ private:
 // 手工填实：保存左右两个视图的分割比例。
 
 
+
 namespace termchart::kit::app::doc {
 
 // 分屏视图：左右两个视图 id 与分界线比例。
@@ -31301,6 +31370,7 @@ struct SplitView {
 // @concept C-11
 // workspace.hpp.hpp —— 工作区
 // 手工填实：按名字登记文档 id 集合。
+
 
 
 namespace termchart::kit::app::doc {
@@ -31492,6 +31562,7 @@ private:
 // 手工填实：按 msgid 保存译文。
 
 
+
 namespace termchart::kit::app::i18n {
 
 // 翻译目录：msgid 到译文的映射。
@@ -31518,6 +31589,7 @@ private:
 // 手工填实：按区域比较字符串。
 
 
+
 namespace termchart::kit::app::i18n {
 
 // 排序规则：默认按字节序比较。
@@ -31537,6 +31609,7 @@ public:
 // @concept C-12
 // fallback_chain.hpp.hpp —— 语言回退链
 // 手工填实：按优先级生成语言回退序列。
+
 
 
 namespace termchart::kit::app::i18n {
@@ -31560,6 +31633,7 @@ public:
 // @concept C-12
 // format.hpp.hpp —— 消息格式化
 // 手工填实：把 {0} 占位符替换为参数。
+
 
 
 namespace termchart::kit::app::i18n {
@@ -31591,6 +31665,7 @@ public:
 // 手工填实：检查模板占位符编号是否连续。
 
 
+
 namespace termchart::kit::app::i18n {
 
 // 国际化检查：校验占位符从 0 连续。
@@ -31620,6 +31695,7 @@ public:
 // 手工填实：保存语言与地区字符串。
 
 
+
 namespace termchart::kit::app::i18n {
 
 // 区域设置：语言与地区。
@@ -31634,6 +31710,7 @@ struct Locale {
 // @concept C-12
 // message_extract.hpp.hpp —— 消息抽取
 // 手工填实：按模式从文本抽取 msgid。
+
 
 
 namespace termchart::kit::app::i18n {
@@ -31665,6 +31742,7 @@ public:
 // 手工填实：按数量选择单数或复数形式。
 
 
+
 namespace termchart::kit::app::i18n {
 
 // 复数规则：按数量返回单/复数。
@@ -31684,6 +31762,7 @@ public:
 // 手工填实：把消息包裹标记以测试国际化通路。
 
 
+
 namespace termchart::kit::app::i18n {
 
 // 伪本地化：给消息加前后标记。
@@ -31701,6 +31780,7 @@ public:
 // @concept C-12
 // relative_time.hpp.hpp —— 相对时间
 // 手工填实：把秒差格式化为相对时间文本。
+
 
 
 namespace termchart::kit::app::i18n {
@@ -31725,6 +31805,7 @@ public:
 // 手工填实：按语言码判断是否为从右到左。
 
 
+
 namespace termchart::kit::app::i18n {
 
 // RTL 方向判定：按语言码。
@@ -31744,7 +31825,10 @@ public:
 // 手工填实：按区域与目录翻译消息。
 
 
+
+
 namespace termchart::kit::app::i18n {
+
 
 // 翻译器：持有区域与目录引用。
 class Translator {
@@ -32009,6 +32093,7 @@ private:
 // 手工填实：持有邮箱与处理函数，逐个处理消息。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // Actor：封装一个消息处理函数与待处理队列。
@@ -32039,6 +32124,7 @@ private:
 // @concept C-07
 // backpressure.hpp —— 背压水位计
 // 手工填实：按高/低水位在生产者与消费者间施加背压。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32073,6 +32159,7 @@ private:
 // 手工填实：协作式取消：一端请求，多端查询。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 取消令牌：轻量共享标志，可被多处查询。
@@ -32094,6 +32181,7 @@ private:
 // @concept C-07
 // crash_guard.hpp —— 崩溃防护
 // 手工填实：记录未捕获异常信息供退出前落盘。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32129,6 +32217,7 @@ private:
 // 手工填实：跟踪一帧内已用时间与剩余预算。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 帧预算：以抽象时间单位跟踪单帧开销。
@@ -32160,6 +32249,7 @@ private:
 // 手工填实：记录重启次数与待恢复标记。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 热重启状态：追踪重启代际与恢复进度。
@@ -32184,6 +32274,7 @@ private:
 // @concept C-07
 // idle_task.hpp —— 空闲任务
 // 手工填实：按优先级排队只在空闲期执行的任务。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32223,6 +32314,7 @@ private:
 // @concept C-07
 // job_queue.hpp —— 作业队列
 // 手工填实：FIFO 作业队列，支持批量取走。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32335,6 +32427,7 @@ private:
 // 手工填实：按阶段登记并触发回调。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 生命周期阶段：构造、启动、停止、销毁。
@@ -32360,6 +32453,7 @@ private:
 // @concept C-07
 // mailbox.hpp —— 邮箱
 // 手工填实：单消费者邮箱，投递与取走分离。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32390,6 +32484,7 @@ private:
 // 手工填实：登记插件描述符并按名字查询。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 插件宿主：记录已加载插件名。
@@ -32413,6 +32508,7 @@ private:
 // @concept C-07
 // priority_queue.hpp —— 优先队列
 // 手工填实：按整数优先级排序的任务队列。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32453,6 +32549,7 @@ private:
 // 手工填实：记录异步计算的状态与结果。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 异步状态：待定、已完成、已失败。
@@ -32480,6 +32577,7 @@ private:
 // @concept C-07
 // resource_pool.hpp —— 资源池
 // 手工填实：按可用集合借出与归还资源。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32512,6 +32610,7 @@ private:
 // @concept C-07
 // scheduler.hpp —— 定时器调度器
 // 手工填实：按到期时间排序的定时任务。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32555,6 +32654,7 @@ private:
 // 手工填实：把外部信号名映射为处理回调。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 信号桥：信号名到回调的映射。
@@ -32581,6 +32681,7 @@ private:
 // @concept C-07
 // timer_wheel.hpp —— 时间轮
 // 手工填实：按槽位分桶管理超时任务。
+
 
 
 namespace termchart::kit::app::runtime {
@@ -32620,6 +32721,7 @@ private:
 // 手工填实：记录喂狗时刻并检测超时。
 
 
+
 namespace termchart::kit::app::runtime {
 
 // 看门狗：以抽象时间单位检测是否超时未喂。
@@ -32645,6 +32747,7 @@ private:
 // @concept C-08
 // audit_log.hpp.hpp —— 审计日志
 // 手工填实：记录安全相关动作。
+
 
 
 namespace termchart::kit::app::security {
@@ -32673,6 +32776,7 @@ private:
 // 手工填实：检查路径是否在允许前缀内。
 
 
+
 namespace termchart::kit::app::security {
 
 // 路径守卫：只允许指定前缀下的路径。
@@ -32692,6 +32796,7 @@ private:
 // @concept C-08
 // permission_prompt.hpp.hpp —— 权限询问
 // 手工填实：记录权限询问的结果。
+
 
 
 namespace termchart::kit::app::security {
@@ -32721,6 +32826,7 @@ private:
 // 手工填实：按能力名记录允许/拒绝。
 
 
+
 namespace termchart::kit::app::security {
 
 // 沙箱策略：能力名到是否允许。
@@ -32747,6 +32853,7 @@ private:
 // 手工填实：按前缀识别并遮蔽密钥。
 
 
+
 namespace termchart::kit::app::security {
 
 // 密钥脱敏：以固定掩码替换敏感值。
@@ -32768,6 +32875,7 @@ public:
 // @concept C-08
 // trust_store.hpp.hpp —— 信任存储
 // 手工填实：登记受信任的实体。
+
 
 
 namespace termchart::kit::app::security {
@@ -32795,6 +32903,7 @@ private:
 // 手工填实：记录异常退出前的会话标记。
 
 
+
 namespace termchart::kit::app::session {
 
 // 崩溃会话：标记是否异常退出。
@@ -32816,6 +32925,7 @@ private:
 // @concept C-11
 // multi_session.hpp.hpp —— 多会话管理
 // 手工填实：管理多个会话 id。
+
 
 
 namespace termchart::kit::app::session {
@@ -32848,6 +32958,7 @@ private:
 // 手工填实：列出所有会话 id。
 
 
+
 namespace termchart::kit::app::session {
 
 // 会话目录：有序会话 id 列表。
@@ -32871,6 +32982,7 @@ private:
 // 手工填实：记录最近会话 id。
 
 
+
 namespace termchart::kit::app::session {
 
 // 会话恢复：记住上次会话 id。
@@ -32892,6 +33004,7 @@ private:
 // @concept C-11
 // session_store.hpp.hpp —— 会话存储
 // 手工填实：按 id 保存会话数据。
+
 
 
 namespace termchart::kit::app::session {
@@ -32920,6 +33033,7 @@ private:
 // 手工填实：按版本号同步会话状态。
 
 
+
 namespace termchart::kit::app::session {
 
 // 会话同步：带版本的状态标记。
@@ -32942,6 +33056,7 @@ private:
 // @concept C-12
 // anonymize.hpp.hpp —— 匿名化
 // 手工填实：把 id 映射为匿名编号。
+
 
 
 namespace termchart::kit::app::telemetry {
@@ -32967,6 +33082,7 @@ private:
 // @concept C-12
 // batch.hpp.hpp —— 遥测批处理
 // 手工填实：攒够一批后交给回调。
+
 
 
 namespace termchart::kit::app::telemetry {
@@ -32998,6 +33114,7 @@ private:
 // 手工填实：保存上传地址与可用性。
 
 
+
 namespace termchart::kit::app::telemetry {
 
 // 遥测端点：地址与可用性标记。
@@ -33024,6 +33141,7 @@ private:
 // @concept C-12
 // opt_in.hpp.hpp —— 遥测同意
 // 手工填实：记录用户是否同意遥测。
+
 
 
 namespace termchart::kit::app::telemetry {
@@ -33365,6 +33483,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::window {
 
 // floating_window：低层语义组件，注册名 floating_window，tier A，角色 Group。
@@ -33418,6 +33537,7 @@ private:
 // @concept C-03
 // fullscreen.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：fullscreen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -33477,6 +33597,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::window {
 
 // layout_preset：低层语义组件，注册名 layout_preset，tier A，角色 Group。
@@ -33507,6 +33628,7 @@ private:
 // @concept C-03
 // overlay_stack.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：overlay_stack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -33543,6 +33665,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::window {
 
 // pane：低层语义组件，注册名 pane，tier A，角色 Group。
@@ -33573,6 +33696,7 @@ private:
 // @concept C-03
 // pane_drag.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：pane_drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -33609,6 +33733,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::window {
 
 // pane_resize：低层语义组件，注册名 pane_resize，tier A，角色 Group。
@@ -33639,6 +33764,7 @@ private:
 // @concept C-03
 // splitter_tree.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：splitter_tree 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -33675,6 +33801,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::window {
 
 // tab_group：低层语义组件，注册名 tab_group，tier A，角色 Group。
@@ -33705,6 +33832,7 @@ private:
 // @concept C-03
 // title_bar.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：title_bar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -33741,6 +33869,7 @@ private:
 
 
 
+
 namespace termchart::kit::app::window {
 
 // window：低层语义组件，注册名 window，tier A，角色 Group。
@@ -33771,6 +33900,7 @@ private:
 // @concept C-03
 // window_manager.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：window_manager 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -33820,6 +33950,7 @@ struct WindowState {
 // @concept C-03
 // zoom_level.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：zoom_level 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -33991,6 +34122,7 @@ format_timestamp_short(double epoch, double span_seconds, double resolution_seco
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // alter_screen：低层语义组件，注册名 alter_screen，tier A，角色 Generic。
@@ -34021,6 +34153,7 @@ private:
 // @concept C-08 C-09
 // box_drawing.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：box_drawing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34057,6 +34190,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // braille_canvas：低层语义组件，注册名 braille_canvas，tier A，角色 Generic。
@@ -34087,6 +34221,7 @@ private:
 // @concept C-08 C-09
 // char_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：char_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34123,6 +34258,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // color_quantize：低层语义组件，注册名 color_quantize，tier A，角色 Generic。
@@ -34153,6 +34289,7 @@ private:
 // @concept C-08 C-09
 // cursor.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34189,6 +34326,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // damage_flush：低层语义组件，注册名 damage_flush，tier A，角色 Generic。
@@ -34219,6 +34357,7 @@ private:
 // @concept C-08 C-09
 // double_buffer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：double_buffer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34255,6 +34394,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // draw_fill：低层语义组件，注册名 draw_fill，tier A，角色 Generic。
@@ -34285,6 +34425,7 @@ private:
 // @concept C-08 C-09
 // draw_line.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：draw_line 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34321,6 +34462,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // draw_text：低层语义组件，注册名 draw_text，tier A，角色 Generic。
@@ -34351,6 +34493,7 @@ private:
 // @concept C-08 C-09
 // focus_report.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：focus_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34387,6 +34530,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // image_fallback：低层语义组件，注册名 image_fallback，tier A，角色 Generic。
@@ -34417,6 +34561,7 @@ private:
 // @concept C-08 C-09
 // keymap_ansi.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：keymap_ansi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34453,6 +34598,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // mouse_report：低层语义组件，注册名 mouse_report，tier A，角色 Generic。
@@ -34483,6 +34629,7 @@ private:
 // @concept C-08 C-09
 // paste_bracket.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：paste_bracket 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34519,6 +34666,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // refresh_policy：低层语义组件，注册名 refresh_policy，tier A，角色 Generic。
@@ -34549,6 +34697,7 @@ private:
 // @concept C-08 C-09
 // resize_handler.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：resize_handler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34585,6 +34734,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // size_probe：低层语义组件，注册名 size_probe，tier A，角色 Generic。
@@ -34615,6 +34765,7 @@ private:
 // @concept C-08 C-09
 // surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34651,6 +34802,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::ansi {
 
 // title：低层语义组件，注册名 title，tier A，角色 Generic。
@@ -34681,6 +34833,7 @@ private:
 // @concept C-08
 // assert_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：assert_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34717,6 +34870,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::headless {
 
 // caps_override：低层语义组件，注册名 caps_override，tier A，角色 Generic。
@@ -34747,6 +34901,7 @@ private:
 // @concept C-08
 // diff_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：diff_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34783,6 +34938,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::headless {
 
 // fake_clock_bridge：低层语义组件，注册名 fake_clock_bridge，tier A，角色 Generic。
@@ -34813,6 +34969,7 @@ private:
 // @concept C-08
 // fake_input.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：fake_input 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34849,6 +35006,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::headless {
 
 // frame_capture：低层语义组件，注册名 frame_capture，tier A，角色 Generic。
@@ -34879,6 +35037,7 @@ private:
 // @concept C-08
 // golden_writer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：golden_writer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34915,6 +35074,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::headless {
 
 // locale_fix：低层语义组件，注册名 locale_fix，tier A，角色 Generic。
@@ -34945,6 +35105,7 @@ private:
 // @concept C-08
 // matrix_runner.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：matrix_runner 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -34981,6 +35142,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::headless {
 
 // report：低层语义组件，注册名 report，tier A，角色 Generic。
@@ -35011,6 +35173,7 @@ private:
 // @concept C-08
 // seed_fix.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：seed_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35047,6 +35210,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::headless {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
@@ -35077,6 +35241,7 @@ private:
 // @concept C-08 C-11
 // antialias.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：antialias 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35113,6 +35278,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // blend：低层语义组件，注册名 blend，tier A，角色 Generic。
@@ -35143,6 +35309,7 @@ private:
 // @concept C-08 C-11
 // clip_mask.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：clip_mask 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35179,6 +35346,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // dither：低层语义组件，注册名 dither，tier A，角色 Generic。
@@ -35209,6 +35377,7 @@ private:
 // @concept C-08 C-11
 // dpi.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35245,6 +35414,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // font_resolve：低层语义组件，注册名 font_resolve，tier A，角色 Generic。
@@ -35275,6 +35445,7 @@ private:
 // @concept C-08 C-11
 // gamma.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：gamma 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35311,6 +35482,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // glyph_raster：低层语义组件，注册名 glyph_raster，tier A，角色 Generic。
@@ -35341,6 +35513,7 @@ private:
 // @concept C-08 C-11
 // hinting.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：hinting 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35377,6 +35550,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // line_raster：低层语义组件，注册名 line_raster，tier A，角色 Generic。
@@ -35407,6 +35581,7 @@ private:
 // @concept C-08 C-11
 // painter.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：painter 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35443,6 +35618,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // path_fill：低层语义组件，注册名 path_fill，tier A，角色 Generic。
@@ -35473,6 +35649,7 @@ private:
 // @concept C-08 C-11
 // png_colormap.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：png_colormap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35509,6 +35686,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // png_scale：低层语义组件，注册名 png_scale，tier A，角色 Generic。
@@ -35539,6 +35717,7 @@ private:
 // @concept C-08 C-11
 // snapshot_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：snapshot_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35575,6 +35754,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::png {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
@@ -35605,6 +35785,7 @@ private:
 // @concept C-08 C-11
 // text_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：text_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35641,6 +35822,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // native_surface：低层语义组件，注册名 native_surface，tier A，角色 Generic。
@@ -35671,6 +35853,7 @@ private:
 // @concept C-08 C-09
 // surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35707,6 +35890,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_canvas：低层语义组件，注册名 tk_canvas，tier A，角色 Generic。
@@ -35737,6 +35921,7 @@ private:
 // @concept C-08 C-09
 // tk_clipboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35773,6 +35958,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_cursor：低层语义组件，注册名 tk_cursor，tier A，角色 Generic。
@@ -35803,6 +35989,7 @@ private:
 // @concept C-08 C-09
 // tk_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35839,6 +36026,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_dispatch：低层语义组件，注册名 tk_dispatch，tier A，角色 Generic。
@@ -35869,6 +36057,7 @@ private:
 // @concept C-08 C-09
 // tk_dnd.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_dnd 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35905,6 +36094,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_dpi：低层语义组件，注册名 tk_dpi，tier A，角色 Generic。
@@ -35935,6 +36125,7 @@ private:
 // @concept C-08 C-09
 // tk_draw.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_draw 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -35971,6 +36162,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_event_map：低层语义组件，注册名 tk_event_map，tier A，角色 Generic。
@@ -36001,6 +36193,7 @@ private:
 // @concept C-08 C-09
 // tk_focus.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36037,6 +36230,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_font：低层语义组件，注册名 tk_font，tier A，角色 Generic。
@@ -36067,6 +36261,7 @@ private:
 // @concept C-08 C-09
 // tk_graphics.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_graphics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36103,6 +36298,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_icon：低层语义组件，注册名 tk_icon，tier A，角色 Generic。
@@ -36133,6 +36329,7 @@ private:
 // @concept C-08 C-09
 // tk_idle.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36169,6 +36366,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_image：低层语义组件，注册名 tk_image，tier A，角色 Generic。
@@ -36199,6 +36397,7 @@ private:
 // @concept C-08 C-09
 // tk_ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36235,6 +36434,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_key：低层语义组件，注册名 tk_key，tier A，角色 Generic。
@@ -36265,6 +36465,7 @@ private:
 // @concept C-08 C-09
 // tk_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36301,6 +36502,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_loop：低层语义组件，注册名 tk_loop，tier A，角色 Generic。
@@ -36331,6 +36533,7 @@ private:
 // @concept C-08 C-09
 // tk_measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36367,6 +36570,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_menu：低层语义组件，注册名 tk_menu，tier A，角色 Generic。
@@ -36397,6 +36601,7 @@ private:
 // @concept C-08 C-09
 // tk_notify.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_notify 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36433,6 +36638,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_pixmap：低层语义组件，注册名 tk_pixmap，tier A，角色 Generic。
@@ -36463,6 +36669,7 @@ private:
 // @concept C-08 C-09
 // tk_pointer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36499,6 +36706,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_scrollbar：低层语义组件，注册名 tk_scrollbar，tier A，角色 Generic。
@@ -36529,6 +36737,7 @@ private:
 // @concept C-08 C-09
 // tk_session.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_session 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36565,6 +36774,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_shortcut：低层语义组件，注册名 tk_shortcut，tier A，角色 Generic。
@@ -36595,6 +36805,7 @@ private:
 // @concept C-08 C-09
 // tk_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36631,6 +36842,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_text：低层语义组件，注册名 tk_text，tier A，角色 Generic。
@@ -36661,6 +36873,7 @@ private:
 // @concept C-08 C-09
 // tk_theme.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_theme 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36697,6 +36910,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_timer：低层语义组件，注册名 tk_timer，tier A，角色 Generic。
@@ -36727,6 +36941,7 @@ private:
 // @concept C-08 C-09
 // tk_titlebar.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_titlebar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36763,6 +36978,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_tray：低层语义组件，注册名 tk_tray，tier A，角色 Generic。
@@ -36793,6 +37009,7 @@ private:
 // @concept C-08 C-09
 // tk_wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：tk_wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36829,6 +37046,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_widget：低层语义组件，注册名 tk_widget，tier A，角色 Generic。
@@ -36859,6 +37077,7 @@ private:
 // @concept C-08 C-09
 // window.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36895,6 +37114,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // a11y_inject：低层语义组件，注册名 a11y_inject，tier A，角色 Generic。
@@ -36925,6 +37145,7 @@ private:
 // @concept C-08 C-09
 // animation_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：animation_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -36961,6 +37182,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // aria_map：低层语义组件，注册名 aria_map，tier A，角色 Generic。
@@ -36991,6 +37213,7 @@ private:
 // @concept C-08 C-09
 // canvas_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：canvas_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37027,6 +37250,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // clipboard：低层语义组件，注册名 clipboard，tier A，角色 Generic。
@@ -37057,6 +37281,7 @@ private:
 // @concept C-08 C-09
 // console_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：console_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37093,6 +37318,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // css_vars：低层语义组件，注册名 css_vars，tier A，角色 Generic。
@@ -37123,6 +37349,7 @@ private:
 // @concept C-08 C-09
 // cursor_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：cursor_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37159,6 +37386,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // deeplink：低层语义组件，注册名 deeplink，tier A，角色 Generic。
@@ -37189,6 +37417,7 @@ private:
 // @concept C-08 C-09
 // dom_patch.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：dom_patch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37225,6 +37454,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // drag：低层语义组件，注册名 drag，tier A，角色 Generic。
@@ -37255,6 +37485,7 @@ private:
 // @concept C-08 C-09
 // drop.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：drop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37291,6 +37522,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // error_overlay：低层语义组件，注册名 error_overlay，tier A，角色 Generic。
@@ -37321,6 +37553,7 @@ private:
 // @concept C-08 C-09
 // export_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：export_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37357,6 +37590,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // focus：低层语义组件，注册名 focus，tier A，角色 Generic。
@@ -37387,6 +37621,7 @@ private:
 // @concept C-08 C-09
 // font_metrics.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：font_metrics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37423,6 +37658,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // grapheme_map：低层语义组件，注册名 grapheme_map，tier A，角色 Generic。
@@ -37453,6 +37689,7 @@ private:
 // @concept C-08 C-09
 // history_sync.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：history_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37489,6 +37726,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // hit_test：低层语义组件，注册名 hit_test，tier A，角色 Generic。
@@ -37519,6 +37757,7 @@ private:
 // @concept C-08 C-09
 // hydration.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：hydration 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37555,6 +37794,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // idle：低层语义组件，注册名 idle，tier A，角色 Generic。
@@ -37585,6 +37825,7 @@ private:
 // @concept C-08 C-09
 // ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37621,6 +37862,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // intersection：低层语义组件，注册名 intersection，tier A，角色 Generic。
@@ -37651,6 +37893,7 @@ private:
 // @concept C-08 C-09
 // keyboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：keyboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37687,6 +37930,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // measure：低层语义组件，注册名 measure，tier A，角色 Generic。
@@ -37717,6 +37961,7 @@ private:
 // @concept C-08 C-09
 // perf_marks.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：perf_marks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37753,6 +37998,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // pointer：低层语义组件，注册名 pointer，tier A，角色 Generic。
@@ -37783,6 +38029,7 @@ private:
 // @concept C-08 C-09
 // portal.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：portal 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37819,6 +38066,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // print：低层语义组件，注册名 print，tier A，角色 Generic。
@@ -37849,6 +38097,7 @@ private:
 // @concept C-08 C-09
 // resize_observe.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：resize_observe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37885,6 +38134,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // router_sync：低层语义组件，注册名 router_sync，tier A，角色 Generic。
@@ -37915,6 +38165,7 @@ private:
 // @concept C-08 C-09
 // scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -37951,6 +38202,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // selection：低层语义组件，注册名 selection，tier A，角色 Generic。
@@ -37981,6 +38233,7 @@ private:
 // @concept C-08 C-09
 // surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38017,6 +38270,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // suspense：低层语义组件，注册名 suspense，tier A，角色 Generic。
@@ -38047,6 +38301,7 @@ private:
 // @concept C-08 C-09
 // svg_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：svg_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38083,6 +38338,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // text_wrap：低层语义组件，注册名 text_wrap，tier A，角色 Generic。
@@ -38113,6 +38369,7 @@ private:
 // @concept C-08 C-09
 // theme_vars.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：theme_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38149,6 +38406,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // touch：低层语义组件，注册名 touch，tier A，角色 Generic。
@@ -38179,6 +38437,7 @@ private:
 // @concept C-08 C-09
 // virtual_scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：virtual_scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38215,6 +38474,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::adapter::web {
 
 // visibility：低层语义组件，注册名 visibility，tier A，角色 Generic。
@@ -38245,6 +38505,7 @@ private:
 // @concept C-08 C-09
 // wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38309,6 +38570,7 @@ public:
 
 
 
+
 namespace termchart::kit::backend::host {
 
 // a11y_sink：低层语义组件，注册名 a11y_sink，tier A，角色 Generic。
@@ -38341,6 +38603,7 @@ private:
 // 手工填实：记录 ANSI 适配器是否已登记。
 
 
+
 namespace termchart::kit::backend::host {
 
 // ANSI 适配器登记项：端名与是否启用。
@@ -38355,6 +38618,7 @@ struct AdapterAnsi {
 // @concept C-08
 // adapter_headless.hpp.hpp —— 无头适配器登记
 // 手工填实：记录无头适配器是否已登记。
+
 
 
 namespace termchart::kit::backend::host {
@@ -38373,6 +38637,7 @@ struct AdapterHeadless {
 // 手工填实：记录 Tk 适配器是否已登记。
 
 
+
 namespace termchart::kit::backend::host {
 
 // Tk 适配器登记项：端名与是否启用。
@@ -38387,6 +38652,7 @@ struct AdapterTk {
 // @concept C-08
 // capability.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：capability 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38423,6 +38689,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::host {
 
 // clipboard_port：低层语义组件，注册名 clipboard_port，tier A，角色 Generic。
@@ -38453,6 +38720,7 @@ private:
 // @concept C-08
 // clock.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：clock 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38489,6 +38757,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::host {
 
 // degrade：低层语义组件，注册名 degrade，tier A，角色 Generic。
@@ -38519,6 +38788,7 @@ private:
 // @concept C-08
 // file_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：file_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38836,6 +39106,7 @@ inline void EmbeddedHost::on_dpi_changed(double scale) noexcept {
 
 
 
+
 namespace termchart::kit::backend::host {
 
 // input_source：低层语义组件，注册名 input_source，tier A，角色 Generic。
@@ -38866,6 +39137,7 @@ private:
 // @concept C-08
 // negotiate.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：negotiate 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -38902,6 +39174,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::host {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
@@ -38932,6 +39205,7 @@ private:
 // @concept C-08
 // target_matrix.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：target_matrix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39247,6 +39521,7 @@ inline std::string num(double value) {
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // animation_scheduler：低层语义组件，注册名 animation_scheduler，tier A，角色 Generic。
@@ -39277,6 +39552,7 @@ private:
 // @concept C-08
 // asset_cache.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：asset_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39313,6 +39589,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // clipboard_export：低层语义组件，注册名 clipboard_export，tier A，角色 Generic。
@@ -39343,6 +39620,7 @@ private:
 // @concept C-08
 // clipboard_import.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：clipboard_import 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39379,6 +39657,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // crypto：低层语义组件，注册名 crypto，tier A，角色 Generic。
@@ -39409,6 +39688,7 @@ private:
 // @concept C-08
 // csp.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：csp 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39445,6 +39725,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // csrf：低层语义组件，注册名 csrf，tier A，角色 Generic。
@@ -39475,6 +39756,7 @@ private:
 // @concept C-08
 // dom_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：dom_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39511,6 +39793,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // download_mgr：低层语义组件，注册名 download_mgr，tier A，角色 Generic。
@@ -39541,6 +39824,7 @@ private:
 // @concept C-08
 // embed_code.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：embed_code 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39577,6 +39861,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // export：低层语义组件，注册名 export，tier A，角色 Generic。
@@ -39607,6 +39892,7 @@ private:
 // @concept C-08
 // html_snapshot.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：html_snapshot 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39643,6 +39929,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // incremental：低层语义组件，注册名 incremental，tier A，角色 Generic。
@@ -39673,6 +39960,7 @@ private:
 // @concept C-08
 // json_state.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：json_state 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39709,6 +39997,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // layout_measure：低层语义组件，注册名 layout_measure，tier A，角色 Generic。
@@ -39739,6 +40028,7 @@ private:
 // @concept C-08
 // memory_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：memory_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39775,6 +40065,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // module_loader：低层语义组件，注册名 module_loader，tier A，角色 Generic。
@@ -39805,6 +40096,7 @@ private:
 // @concept C-08
 // offscreen_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：offscreen_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39841,6 +40133,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // origin_check：低层语义组件，注册名 origin_check，tier A，角色 Generic。
@@ -39871,6 +40164,7 @@ private:
 // @concept C-08
 // pdf_stub.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：pdf_stub 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39907,6 +40201,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // permission_prompt：低层语义组件，注册名 permission_prompt，tier A，角色 Generic。
@@ -39937,6 +40232,7 @@ private:
 // @concept C-08
 // png_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：png_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -39973,6 +40269,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // runtime：低层语义组件，注册名 runtime，tier A，角色 Generic。
@@ -40003,6 +40300,7 @@ private:
 // @concept C-08
 // sandbox_origin.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：sandbox_origin 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -40039,6 +40337,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // scroll_observer：低层语义组件，注册名 scroll_observer，tier A，角色 Generic。
@@ -40069,6 +40368,7 @@ private:
 // @concept C-08
 // secure_storage.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：secure_storage 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -40105,6 +40405,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // security：低层语义组件，注册名 security，tier A，角色 Generic。
@@ -40135,6 +40436,7 @@ private:
 // @concept C-08
 // share_link.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：share_link 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -40171,6 +40473,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // shim：低层语义组件，注册名 shim，tier A，角色 Generic。
@@ -40201,6 +40504,7 @@ private:
 // @concept C-08
 // storage_quota.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：storage_quota 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -40237,6 +40541,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // svg_export：低层语义组件，注册名 svg_export，tier A，角色 Generic。
@@ -40270,6 +40575,7 @@ private:
 
 
 
+
 namespace termchart::kit::backend::web {
 
 // trust_policy：低层语义组件，注册名 trust_policy，tier A，角色 Generic。
@@ -40300,6 +40606,7 @@ private:
 // @concept C-08
 // worker_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：worker_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -50281,6 +50588,7 @@ private:
 
 
 
+
 namespace termchart::kit::interaction {
 
 // chord_timeout：低层语义组件，注册名 chord_timeout，tier B，角色 Generic。
@@ -50759,6 +51067,7 @@ struct KeyEvent {
 
 
 
+
 namespace termchart::kit::interaction {
 
 // key_chord：低层语义组件，注册名 key_chord，tier B，角色 Generic。
@@ -50792,6 +51101,7 @@ private:
 
 
 
+
 namespace termchart::kit::interaction {
 
 // keymap：低层语义组件，注册名 keymap，tier B，角色 Generic。
@@ -50822,6 +51132,7 @@ private:
 // @concept C-03 C-07
 // keymap_presets.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：keymap_presets 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -51116,6 +51427,7 @@ private:
 // @concept C-03 C-07
 // repeat_last.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：repeat_last 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -51590,6 +51902,7 @@ private:
 
 
 
+
 namespace termchart::kit::layout::core {
 
 // baseline_align：低层语义组件，注册名 baseline_align，tier A，角色 Generic。
@@ -51623,6 +51936,7 @@ private:
 
 
 
+
 namespace termchart::kit::layout::core {
 
 // breakpoint：低层语义组件，注册名 breakpoint，tier A，角色 Generic。
@@ -51653,6 +51967,7 @@ private:
 // @concept C-09
 // constraint.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：constraint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -51831,6 +52146,7 @@ struct BoxModel {
 
 
 
+
 namespace termchart::kit::layout::core {
 
 // container_query：低层语义组件，注册名 container_query，tier A，角色 Generic。
@@ -51897,6 +52213,7 @@ enum class WritingMode { Ltr, Rtl };
 // @concept C-09
 // flex.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：flex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -52072,6 +52389,7 @@ private:
 
 
 
+
 namespace termchart::kit::layout::core {
 
 // intrinsic_size：低层语义组件，注册名 intrinsic_size，tier A，角色 Generic。
@@ -52105,6 +52423,7 @@ private:
 
 
 
+
 namespace termchart::kit::layout::core {
 
 // layout_cache：低层语义组件，注册名 layout_cache，tier A，角色 Generic。
@@ -52135,6 +52454,7 @@ private:
 // @concept C-09
 // measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54421,6 +54741,7 @@ void register_all_builtin_codecs();
 
 
 
+
 namespace termchart::kit::network {
 
 // abort：低层语义组件，注册名 abort，tier A，角色 Generic。
@@ -54451,6 +54772,7 @@ private:
 // @concept C-07
 // ack.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：ack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54487,6 +54809,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // backpressure：低层语义组件，注册名 backpressure，tier A，角色 Generic。
@@ -54517,6 +54840,7 @@ private:
 // @concept C-07
 // batch.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：batch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54553,6 +54877,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // channel：低层语义组件，注册名 channel，tier A，角色 Generic。
@@ -54583,6 +54908,7 @@ private:
 // @concept C-07
 // codec.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：codec 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54619,6 +54945,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // correlation：低层语义组件，注册名 correlation，tier A，角色 Generic。
@@ -54649,6 +54976,7 @@ private:
 // @concept C-07
 // deserialize.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：deserialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54685,6 +55013,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // dispatch：低层语义组件，注册名 dispatch，tier A，角色 Generic。
@@ -54715,6 +55044,7 @@ private:
 // @concept C-07
 // envelope.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：envelope 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54751,6 +55081,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // error_frame：低层语义组件，注册名 error_frame，tier A，角色 Generic。
@@ -54781,6 +55112,7 @@ private:
 // @concept C-07
 // flush.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54817,6 +55149,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // framing：低层语义组件，注册名 framing，tier A，角色 Generic。
@@ -54847,6 +55180,7 @@ private:
 // @concept C-07
 // handshake.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：handshake 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54883,6 +55217,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // heartbeat：低层语义组件，注册名 heartbeat，tier A，角色 Generic。
@@ -54913,6 +55248,7 @@ private:
 // @concept C-07
 // inbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：inbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -54949,6 +55285,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // message：低层语义组件，注册名 message，tier A，角色 Generic。
@@ -54979,6 +55316,7 @@ private:
 // @concept C-07
 // multiplex.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：multiplex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55015,6 +55353,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // nack：低层语义组件，注册名 nack，tier A，角色 Generic。
@@ -55045,6 +55384,7 @@ private:
 // @concept C-07
 // outbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：outbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55081,6 +55421,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // protocol：低层语义组件，注册名 protocol，tier A，角色 Generic。
@@ -55111,6 +55452,7 @@ private:
 // @concept C-07
 // publish.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：publish 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55147,6 +55489,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // queue：低层语义组件，注册名 queue，tier A，角色 Generic。
@@ -55177,6 +55520,7 @@ private:
 // @concept C-07
 // reconnect.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：reconnect 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55213,6 +55557,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // retry：低层语义组件，注册名 retry，tier A，角色 Generic。
@@ -55243,6 +55588,7 @@ private:
 // @concept C-07
 // route.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：route 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55279,6 +55625,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // schema：低层语义组件，注册名 schema，tier A，角色 Generic。
@@ -55312,6 +55659,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // serialize：低层语义组件，注册名 serialize，tier A，角色 Generic。
@@ -55342,6 +55690,7 @@ private:
 // @concept C-07
 // session_token.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：session_token 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55533,6 +55882,7 @@ struct HttpOptions {
 
 
 
+
 namespace termchart::kit::network {
 
 // stream：低层语义组件，注册名 stream，tier A，角色 Generic。
@@ -55563,6 +55913,7 @@ private:
 // @concept C-07
 // subscribe.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：subscribe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55736,6 +56087,7 @@ TERMCHART_API void register_backend() noexcept;
 
 
 
+
 namespace termchart::kit::network {
 
 // transport：低层语义组件，注册名 transport，tier A，角色 Generic。
@@ -55766,6 +56118,7 @@ private:
 // @concept C-07
 // versioned.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：versioned 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
 
 
 
@@ -55802,6 +56155,7 @@ private:
 
 
 
+
 namespace termchart::kit::network {
 
 // wire_format：低层语义组件，注册名 wire_format，tier A，角色 Generic。
@@ -55834,6 +56188,7 @@ private:
 // 手工填实：保存 ABI 主版本与结构大小。
 
 
+
 namespace termchart::kit::plugin {
 
 // ABI 版本描述：跨库边界的版本与结构大小。
@@ -55848,6 +56203,7 @@ struct ApiAbi {
 // @concept C-07
 // conformance.hpp.hpp —— 一致性检查
 // 手工填实：按名字记录能力是否通过一致性检查。
+
 
 
 namespace termchart::kit::plugin {
@@ -55874,6 +56230,7 @@ private:
 // 手工填实：记录插件名与版本约束。
 
 
+
 namespace termchart::kit::plugin {
 
 // 依赖声明：插件名与最低版本。
@@ -55888,6 +56245,7 @@ struct Dependency {
 // @concept C-07
 // descriptor.hpp.hpp —— 插件描述符
 // 手工填实：名字、版本与 ABI 信息的描述。
+
 
 
 namespace termchart::kit::plugin {
@@ -55905,6 +56263,7 @@ struct Descriptor {
 // @concept C-07
 // discovery.hpp.hpp —— 插件发现
 // 手工填实：按路径登记发现的插件描述。
+
 
 
 namespace termchart::kit::plugin {
@@ -55933,6 +56292,7 @@ private:
 // 手工填实：按扩展点名登记提供者。
 
 
+
 namespace termchart::kit::plugin {
 
 // 扩展点：扩展点名到提供者。
@@ -55957,6 +56317,7 @@ private:
 // 手工填实：记录模块文件的版本戳。
 
 
+
 namespace termchart::kit::plugin {
 
 // 热重载：按模块名记录版本戳。
@@ -55979,6 +56340,7 @@ private:
 // @concept C-07
 // lifecycle.hpp.hpp —— 插件生命周期
 // 手工填实：记录插件状态机。
+
 
 
 namespace termchart::kit::plugin {
@@ -56008,6 +56370,7 @@ private:
 // 手工填实：按路径登记已加载的共享库句柄。
 
 
+
 namespace termchart::kit::plugin {
 
 // 共享库加载器：路径到句柄（用整数表示）。
@@ -56032,6 +56395,7 @@ private:
 // @concept C-07
 // loader_static.hpp.hpp —— 静态加载器
 // 手工填实：登记静态注册的插件名。
+
 
 
 namespace termchart::kit::plugin {
@@ -56135,6 +56499,7 @@ private:
 // @concept C-07
 // permissions.hpp.hpp —— 插件权限
 // 手工填实：按插件名记录权限位。
+
 
 
 namespace termchart::kit::plugin {
@@ -56296,6 +56661,7 @@ private:
 // 手工填实：按插件名记录错误码。
 
 
+
 namespace termchart::kit::plugin {
 
 // 插件错误码。
@@ -56323,6 +56689,7 @@ private:
 // 手工填实：名字到描述符的注册表。
 
 
+
 namespace termchart::kit::plugin {
 
 // 插件注册表：名字到描述符。
@@ -56347,6 +56714,7 @@ private:
 // @concept C-07
 // quarantine.hpp.hpp —— 隔离区
 // 手工填实：记录被拉黑的插件名及原因。
+
 
 
 namespace termchart::kit::plugin {
@@ -56377,6 +56745,7 @@ private:
 // 手工填实：按插件名记录沙箱启用状态。
 
 
+
 namespace termchart::kit::plugin {
 
 // 插件沙箱：按名字记录是否启用。
@@ -56403,6 +56772,7 @@ private:
 // 手工填实：记录插件签名是否有效。
 
 
+
 namespace termchart::kit::plugin {
 
 // 签名校验：按插件名记录签名状态。
@@ -56427,6 +56797,7 @@ private:
 // 手工填实：按插件名累计调用次数。
 
 
+
 namespace termchart::kit::plugin {
 
 // 插件遥测：按名字累计调用次数。
@@ -56449,6 +56820,7 @@ private:
 // @concept C-07
 // version.hpp.hpp —— 插件版本
 // 手工填实：解析与比较三段版本号。
+
 
 
 namespace termchart::kit::plugin {
@@ -72708,6 +73080,7 @@ template <std::size_t N>
 
 
 
+
 namespace termchart::kit::widget::a11y {
 
 // announce 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -72780,6 +73153,7 @@ private:
 // @concept C-12
 // skip_link.hpp —— skip_link 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -72858,6 +73232,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::atom {
 
 // badge 原子件：Glyph 节点，0 个语义孩子，角色 Generic。
@@ -72915,6 +73290,7 @@ private:
 // @concept C-11
 // empty_state.hpp —— empty_state 原子件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -72978,6 +73354,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::atom {
 
 // gauge 原子件：Glyph 节点，0 个语义孩子，角色 Generic。
@@ -73035,6 +73412,7 @@ private:
 // @concept C-11
 // metric_tile.hpp —— metric_tile 原子件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -73098,6 +73476,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::atom {
 
 // progress 原子件：Glyph 节点，0 个语义孩子，角色 Generic。
@@ -73155,6 +73534,7 @@ private:
 // @concept C-11
 // skeleton.hpp —— skeleton 原子件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -73218,6 +73598,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::atom {
 
 // sparkline 原子件：Glyph 节点，0 个语义孩子，角色 Generic。
@@ -73275,6 +73656,7 @@ private:
 // @concept C-11
 // stat.hpp —— stat 原子件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -73338,6 +73720,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::atom {
 
 // tag 原子件：Glyph 节点，0 个语义孩子，角色 Generic。
@@ -73395,6 +73778,7 @@ private:
 // @concept C-11
 // annotation_layer.hpp —— annotation_layer 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -73473,6 +73857,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // axis_editor 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -73545,6 +73930,7 @@ private:
 // @concept C-11
 // brush_layer.hpp —— brush_layer 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -73623,6 +74009,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // chart_error_state 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -73695,6 +74082,7 @@ private:
 // @concept C-11
 // chart_export_menu.hpp —— chart_export_menu 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -73773,6 +74161,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // chart_loading_state 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -73845,6 +74234,7 @@ private:
 // @concept C-11
 // chart_panel.hpp —— chart_panel 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -73923,6 +74313,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // chart_preset_picker 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -73995,6 +74386,7 @@ private:
 // @concept C-11
 // chart_toolbar.hpp —— chart_toolbar 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -74073,6 +74465,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // chart_widget 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -74145,6 +74538,7 @@ private:
 // @concept C-11
 // crosshair_layer.hpp —— crosshair_layer 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -74223,6 +74617,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // dashboard_grid 图表嵌入件：Column 节点，2 个语义孩子，角色 Group。
@@ -74295,6 +74690,7 @@ private:
 // @concept C-11
 // data_probe.hpp —— data_probe 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -74373,6 +74769,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // legend_group 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -74445,6 +74842,7 @@ private:
 // @concept C-11
 // legend_widget.hpp —— legend_widget 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -74523,6 +74921,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // link_layer 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -74595,6 +74994,7 @@ private:
 // @concept C-11
 // selection_sync.hpp —— selection_sync 图表嵌入件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -74673,6 +75073,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::chart {
 
 // tooltip_layer 图表嵌入件：Column 节点，2 个语义孩子，角色 Generic。
@@ -74748,6 +75149,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::core {
 
 // composition 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -74820,6 +75222,7 @@ private:
 // @concept C-01 C-11
 // card.hpp —— card 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -74904,6 +75307,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // cell_editor 数据展示：Column 节点，3 个语义孩子，角色 Generic。
@@ -74982,6 +75386,7 @@ private:
 // @concept C-01 C-11
 // cell_renderer.hpp —— cell_renderer 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -75066,6 +75471,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // column_pin 数据展示：Column 节点，3 个语义孩子，角色 Generic。
@@ -75144,6 +75550,7 @@ private:
 // @concept C-01 C-11
 // column_reorder.hpp —— column_reorder 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -75228,6 +75635,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // column_resize 数据展示：Column 节点，3 个语义孩子，角色 Generic。
@@ -75306,6 +75714,7 @@ private:
 // @concept C-01 C-11
 // comparison_view.hpp —— comparison_view 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -75390,6 +75799,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // csv_viewer 数据展示：Column 节点，3 个语义孩子，角色 List。
@@ -75468,6 +75878,7 @@ private:
 // @concept C-01 C-11
 // detail_panel.hpp —— detail_panel 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -75552,6 +75963,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // heatmap_matrix 数据展示：Column 节点，3 个语义孩子，角色 Generic。
@@ -75630,6 +76042,7 @@ private:
 // @concept C-01 C-11
 // hex_viewer.hpp —— hex_viewer 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -75714,6 +76127,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // json_viewer 数据展示：Column 节点，3 个语义孩子，角色 List。
@@ -75792,6 +76206,7 @@ private:
 // @concept C-01 C-11
 // kpi_board.hpp —— kpi_board 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -75876,6 +76291,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // kv_list 数据展示：Column 节点，3 个语义孩子，角色 List。
@@ -75954,6 +76370,7 @@ private:
 // @concept C-01 C-11
 // log_stream.hpp —— log_stream 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -76038,6 +76455,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // master_detail 数据展示：Column 节点，3 个语义孩子，角色 Generic。
@@ -76116,6 +76534,7 @@ private:
 // @concept C-01 C-11
 // media_view.hpp —— media_view 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -76200,6 +76619,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // property_grid 数据展示：Grid 节点，3 个语义孩子，角色 Grid。
@@ -76278,6 +76698,7 @@ private:
 // @concept C-01 C-11
 // row_drag.hpp —— row_drag 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -76362,6 +76783,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // table_aggregate 数据展示：Grid 节点，3 个语义孩子，角色 Grid。
@@ -76440,6 +76862,7 @@ private:
 // @concept C-01 C-11
 // table_editable.hpp —— table_editable 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -76524,6 +76947,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // table_filter_builder 数据展示：Grid 节点，3 个语义孩子，角色 Grid。
@@ -76602,6 +77026,7 @@ private:
 // @concept C-01 C-11
 // table_frozen.hpp —— table_frozen 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -76686,6 +77111,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // table_group 数据展示：Grid 节点，3 个语义孩子，角色 Grid。
@@ -76764,6 +77190,7 @@ private:
 // @concept C-01 C-11
 // table_tree.hpp —— table_tree 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -76848,6 +77275,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // table_virtual 数据展示：Grid 节点，3 个语义孩子，角色 Grid。
@@ -76926,6 +77354,7 @@ private:
 // @concept C-01 C-11
 // thumbnail_grid.hpp —— thumbnail_grid 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -77010,6 +77439,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // timeline 数据展示：Column 节点，3 个语义孩子，角色 Generic。
@@ -77088,6 +77518,7 @@ private:
 // @concept C-01 C-11
 // tree_table.hpp —— tree_table 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -77172,6 +77603,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // virtual_grid 数据展示：Grid 节点，3 个语义孩子，角色 Grid。
@@ -77250,6 +77682,7 @@ private:
 // @concept C-01 C-11
 // virtual_list.hpp —— virtual_list 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -77334,6 +77767,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::data {
 
 // xml_viewer 数据展示：Column 节点，3 个语义孩子，角色 List。
@@ -77412,6 +77846,7 @@ private:
 // @concept C-01 C-11
 // yaml_viewer.hpp —— yaml_viewer 数据展示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -77496,6 +77931,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // a11y 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -77568,6 +78004,7 @@ private:
 // @concept C-12
 // a11y_audit_panel.hpp —— a11y_audit_panel 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -77646,6 +78083,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // binding 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -77718,6 +78156,7 @@ private:
 // @concept C-12
 // catalog.hpp —— catalog 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -77796,6 +78235,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // chart_embed 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -77868,6 +78308,7 @@ private:
 // @concept C-12
 // core.hpp —— core 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -77946,6 +78387,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // data 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -78018,6 +78460,7 @@ private:
 // @concept C-12
 // form.hpp —— form 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -78096,6 +78539,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // interaction_recorder 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -78168,6 +78612,7 @@ private:
 // @concept C-12
 // layout.hpp —— layout 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -78246,6 +78691,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // matrix_preview 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -78318,6 +78764,7 @@ private:
 // @concept C-12
 // nav.hpp —— nav 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -78396,6 +78843,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // overlay 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -78468,6 +78916,7 @@ private:
 // @concept C-12
 // prop_editor.hpp —— prop_editor 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -78546,6 +78995,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // screenshot_runner 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -78618,6 +79068,7 @@ private:
 // @concept C-12
 // state.hpp —— state 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -78696,6 +79147,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // story 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -78768,6 +79220,7 @@ private:
 // @concept C-12
 // text.hpp —— text 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -78846,6 +79299,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // theme 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -78918,6 +79372,7 @@ private:
 // @concept C-12
 // token_inspector.hpp —— token_inspector 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -78996,6 +79451,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::devtools {
 
 // widget 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -79068,6 +79524,7 @@ private:
 // @concept C-01 C-02 C-12
 // autocomplete.hpp —— 自动补全
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -79152,6 +79609,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 按钮：Text 节点，0 个语义孩子，角色 Button。
@@ -79211,6 +79669,7 @@ private:
 // @concept C-01 C-02 C-12
 // cascader.hpp —— 级联选择
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -79295,6 +79754,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 复选框：Text 节点，0 个语义孩子，角色 Checkbox。
@@ -79354,6 +79814,7 @@ private:
 // @concept C-01 C-02 C-12
 // checkbox_group.hpp —— 复选组
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -79438,6 +79899,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 颜色选择器：Column 节点，2 个语义孩子，角色 Generic。
@@ -79510,6 +79972,7 @@ private:
 // @concept C-01 C-02 C-12
 // combobox.hpp —— 组合框
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -79588,6 +80051,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 命令输入：Row 节点，2 个语义孩子，角色 TextBox。
@@ -79660,6 +80124,7 @@ private:
 // @concept C-01 C-02 C-12
 // conditional_field.hpp —— 条件字段
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -79738,6 +80203,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 货币输入：Text 节点，0 个语义孩子，角色 TextBox。
@@ -79797,6 +80263,7 @@ private:
 // @concept C-01 C-02 C-12
 // date_picker.hpp —— 日期选择器
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -79881,6 +80348,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 日期范围选择：Column 节点，3 个语义孩子，角色 Generic。
@@ -79959,6 +80427,7 @@ private:
 // @concept C-01 C-02 C-12
 // datetime_picker.hpp —— 日期时间选择
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -80043,6 +80512,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 拖放区：Column 节点，2 个语义孩子，角色 Generic。
@@ -80115,6 +80585,7 @@ private:
 // @concept C-01 C-02 C-12
 // file_picker.hpp —— 文件选择器
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -80199,6 +80670,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 表单字段：Row 节点，2 个语义孩子，角色 Generic。
@@ -80271,6 +80743,7 @@ private:
 // @concept C-01 C-02 C-12
 // form_group.hpp —— 表单分组
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -80349,6 +80822,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 键值编辑器：Column 节点，2 个语义孩子，角色 Generic。
@@ -80424,6 +80898,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 掩码输入：Text 节点，0 个语义孩子，角色 TextBox。
@@ -80483,6 +80958,7 @@ private:
 // @concept C-01 C-02 C-12
 // mentions.hpp —— 提及输入
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -80567,6 +81043,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 月份选择：Column 节点，3 个语义孩子，角色 Generic。
@@ -80648,6 +81125,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 数字输入框：Text 节点，0 个语义孩子，角色 TextBox。
@@ -80707,6 +81185,7 @@ private:
 // @concept C-01 C-02 C-12
 // otp_input.hpp —— 验证码输入
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -80797,6 +81276,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 密码输入框：Text 节点，0 个语义孩子，角色 TextBox。
@@ -80859,6 +81339,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 百分比输入：Text 节点，0 个语义孩子，角色 TextBox。
@@ -80918,6 +81399,7 @@ private:
 // @concept C-01 C-02 C-12
 // quarter_picker.hpp —— 季度选择
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -80996,6 +81478,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 单选框：Text 节点，0 个语义孩子，角色 Radio。
@@ -81055,6 +81538,7 @@ private:
 // @concept C-01 C-02 C-12
 // radio_group.hpp —— 单选组
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -81139,6 +81623,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 范围滑块：Row 节点，3 个语义孩子，角色 Generic。
@@ -81217,6 +81702,7 @@ private:
 // @concept C-01 C-02 C-12
 // rating.hpp —— 评分控件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -81313,6 +81799,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 可重复组：Column 节点，3 个语义孩子，角色 Group。
@@ -81394,6 +81881,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 滑块：Text 节点，0 个语义孩子，角色 ProgressBar。
@@ -81456,6 +81944,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 开关：Text 节点，0 个语义孩子，角色 Switch。
@@ -81515,6 +82004,7 @@ private:
 // @concept C-01 C-02 C-12
 // tag_input.hpp —— 标签输入
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -81599,6 +82089,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 单行文本框：Text 节点，0 个语义孩子，角色 TextBox。
@@ -81658,6 +82149,7 @@ private:
 // @concept C-01 C-02 C-12
 // time_picker.hpp —— 时间选择
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -81736,6 +82228,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 开关：Text 节点，0 个语义孩子，角色 Switch。
@@ -81795,6 +82288,7 @@ private:
 // @concept C-01 C-02 C-12
 // transfer.hpp —— 穿梭框
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -81870,6 +82364,7 @@ private:
 // @concept C-01 C-02 C-12
 // tree_select.hpp —— 树形选择
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -81954,6 +82449,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 上传控件：Column 节点，2 个语义孩子，角色 Generic。
@@ -82029,6 +82525,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::form {
 
 // 校验状态：Text 节点，0 个语义孩子，角色 Alert。
@@ -82088,6 +82585,7 @@ private:
 // @concept C-01 C-02 C-12
 // week_picker.hpp —— 周选择器
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -82311,6 +82809,7 @@ enum class OverscrollPolicy : std::uint8_t { Contain, ChainToParent };
 
 
 
+
 namespace termchart::kit::widget::layout {
 
 // absolute 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -82383,6 +82882,7 @@ private:
 // @concept C-09
 // align.hpp —— align 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -82461,6 +82961,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::layout {
 
 // aspect_ratio 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -82533,6 +83034,7 @@ private:
 // @concept C-09
 // center.hpp —— center 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -82611,6 +83113,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::layout {
 
 // inset 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -82683,6 +83186,7 @@ private:
 // @concept C-09
 // masonry.hpp —— masonry 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -82761,6 +83265,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::layout {
 
 // resize_observer_layout 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -82833,6 +83338,7 @@ private:
 // @concept C-09
 // spacer.hpp —— spacer 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -82911,6 +83417,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::layout {
 
 // splitter 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -82983,6 +83490,7 @@ private:
 // @concept C-09
 // stack.hpp —— stack 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -83061,6 +83569,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::layout {
 
 // sticky 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -83133,6 +83642,7 @@ private:
 // @concept C-09
 // table_layout.hpp —— table_layout 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -83211,6 +83721,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::layout {
 
 // wrap_flow 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -83283,6 +83794,7 @@ private:
 // @concept C-01 C-11
 // accordion.hpp —— accordion 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -83367,6 +83879,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // back_forward 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -83445,6 +83958,7 @@ private:
 // @concept C-01 C-11
 // breadcrumb.hpp —— breadcrumb 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -83529,6 +84043,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // command_bar 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -83607,6 +84122,7 @@ private:
 // @concept C-01 C-11
 // filter_bar.hpp —— filter_bar 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -83691,6 +84207,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // find_bar 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -83769,6 +84286,7 @@ private:
 // @concept C-01 C-11
 // link.hpp —— link 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -83853,6 +84371,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // menu 导航件：Column 节点，3 个语义孩子，角色 MenuItem。
@@ -83931,6 +84450,7 @@ private:
 // @concept C-01 C-11
 // menu_bar.hpp —— menu_bar 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -84015,6 +84535,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // nav_rail 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -84093,6 +84614,7 @@ private:
 // @concept C-01 C-11
 // outline.hpp —— outline 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -84177,6 +84699,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // pagination 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -84255,6 +84778,7 @@ private:
 // @concept C-01 C-11
 // quick_open.hpp —— quick_open 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -84339,6 +84863,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // sidebar 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -84417,6 +84942,7 @@ private:
 // @concept C-01 C-11
 // status_bar.hpp —— status_bar 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -84501,6 +85027,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // stepper 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -84579,6 +85106,7 @@ private:
 // @concept C-01 C-11
 // tab_bar.hpp —— tab_bar 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -84663,6 +85191,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // tab_drag 导航件：Column 节点，3 个语义孩子，角色 Tab。
@@ -84741,6 +85270,7 @@ private:
 // @concept C-01 C-11
 // tabs.hpp —— tabs 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -84825,6 +85355,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // toolbar 导航件：Column 节点，3 个语义孩子，角色 Generic。
@@ -84903,6 +85434,7 @@ private:
 // @concept C-01 C-11
 // tree_view.hpp —— tree_view 导航件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -84987,6 +85519,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::nav {
 
 // workspace_tabs 导航件：Column 节点，3 个语义孩子，角色 Tab。
@@ -85068,6 +85601,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // alert_dialog 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -85140,6 +85674,7 @@ private:
 // @concept C-03 C-12
 // anchor.hpp —— anchor 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -85218,6 +85753,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // confirm 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -85290,6 +85826,7 @@ private:
 // @concept C-03 C-12
 // context_menu.hpp —— context_menu 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -85368,6 +85905,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // dialog 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -85440,6 +85978,7 @@ private:
 // @concept C-03 C-12
 // drawer.hpp —— drawer 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -85518,6 +86057,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // dropdown 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -85590,6 +86130,7 @@ private:
 // @concept C-03 C-12
 // floating_panel.hpp —— floating_panel 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -85668,6 +86209,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // hover_card 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -85740,6 +86282,7 @@ private:
 // @concept C-03 C-12
 // lightbox.hpp —— lightbox 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -85818,6 +86361,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // notification_center 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -85890,6 +86434,7 @@ private:
 // @concept C-03 C-12
 // overlay_router.hpp —— overlay_router 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -85968,6 +86513,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // popconfirm 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -86040,6 +86586,7 @@ private:
 // @concept C-03 C-12
 // popover.hpp —— popover 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -86118,6 +86665,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // prompt 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -86190,6 +86738,7 @@ private:
 // @concept C-03 C-12
 // sheet.hpp —— sheet 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -86268,6 +86817,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // snackbar_queue 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -86340,6 +86890,7 @@ private:
 // @concept C-03 C-12
 // submenu.hpp —— submenu 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -86418,6 +86969,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // tooltip 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -86493,6 +87045,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::overlay {
 
 // tooltip_group 组件：Column 节点，2 个语义孩子，角色 Group。
@@ -86565,6 +87118,7 @@ private:
 // @concept C-03 C-12
 // tour.hpp —— tour 组件
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -87491,6 +88045,7 @@ enum class ThemeSwitchPath : std::uint8_t { GlobalGeneration, ScopeDelta, NodeOv
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 双向文本引擎：Text 节点，0 个语义孩子，角色 Generic。
@@ -87551,6 +88106,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 剪贴板桥：Text 节点，0 个语义孩子，角色 Generic。
@@ -87608,6 +88164,7 @@ private:
 // @concept C-10 C-11
 // code_view.hpp —— 代码视图
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -87692,6 +88249,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 差异视图：Column 节点，2 个语义孩子，角色 Generic。
@@ -87764,6 +88322,7 @@ private:
 // @concept C-10 C-11
 // editor.hpp —— 编辑器
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -87854,6 +88413,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 括号匹配：Glyph 节点，0 个语义孩子，角色 Generic。
@@ -87914,6 +88474,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 编辑命令：Text 节点，0 个语义孩子，角色 Generic。
@@ -87971,6 +88532,7 @@ private:
 // @concept C-10 C-11
 // editor_completion.hpp —— 补全列表
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88055,6 +88617,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 诊断面板：Column 节点，2 个语义孩子，角色 Alert。
@@ -88127,6 +88690,7 @@ private:
 // @concept C-10 C-11
 // editor_find.hpp —— 查找栏
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88205,6 +88769,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 代码折叠：Column 节点，2 个语义孩子，角色 Generic。
@@ -88277,6 +88842,7 @@ private:
 // @concept C-10 C-11
 // editor_history.hpp —— 编辑历史
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88355,6 +88921,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 悬浮提示：Column 节点，2 个语义孩子，角色 Generic。
@@ -88430,6 +88997,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 缩进：Text 节点，0 个语义孩子，角色 Generic。
@@ -88487,6 +89055,7 @@ private:
 // @concept C-10 C-11
 // editor_inline_hint.hpp —— 内联提示
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88549,6 +89118,7 @@ private:
 // @concept C-10 C-11
 // editor_minimap.hpp —— 缩略图
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88627,6 +89197,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 多光标编辑：Column 节点，2 个语义孩子，角色 Generic。
@@ -88699,6 +89270,7 @@ private:
 // @concept C-10 C-11
 // editor_replace.hpp —— 替换栏
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88783,6 +89355,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 编辑选区：Text 节点，0 个语义孩子，角色 Generic。
@@ -88840,6 +89413,7 @@ private:
 // @concept C-10 C-11
 // inline_code.hpp —— 行内代码
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88902,6 +89476,7 @@ private:
 // @concept C-10 C-11
 // markdown_view.hpp —— Markdown 视图
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -88992,6 +89567,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 富文本：Column 节点，3 个语义孩子，角色 Generic。
@@ -89073,6 +89649,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 搜索栏：Row 节点，2 个语义孩子，角色 SearchBox。
@@ -89145,6 +89722,7 @@ private:
 // @concept C-10 C-11
 // tab_stops.hpp —— 制表位
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 
@@ -89223,6 +89801,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 文本块：Text 节点，0 个语义孩子，角色 Generic。
@@ -89285,6 +89864,7 @@ private:
 
 
 
+
 namespace termchart::kit::widget::text {
 
 // 文本布局缓存：Text 节点，0 个语义孩子，角色 Generic。
@@ -89342,6 +89922,7 @@ private:
 // @concept C-10 C-11
 // wrap_engine.hpp —— 换行引擎
 // 手工填实：真实组件，产出唯一语义的 Node IR。
+
 
 
 

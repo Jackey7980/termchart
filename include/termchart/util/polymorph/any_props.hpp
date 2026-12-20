@@ -4,6 +4,8 @@
 #ifndef TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
 #define TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

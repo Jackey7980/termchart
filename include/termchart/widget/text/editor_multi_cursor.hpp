@@ -4,6 +4,15 @@
 #ifndef TERMCHART_WIDGET_TEXT_EDITOR_MULTI_CURSOR_HPP
 #define TERMCHART_WIDGET_TEXT_EDITOR_MULTI_CURSOR_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <span>
 

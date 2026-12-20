@@ -4,6 +4,15 @@
 #ifndef TERMCHART_WIDGET_TEXT_RICH_TEXT_HPP
 #define TERMCHART_WIDGET_TEXT_RICH_TEXT_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <span>
 

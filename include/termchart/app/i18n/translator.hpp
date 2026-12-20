@@ -4,6 +4,11 @@
 #ifndef TERMCHART_APP_I18N_TRANSLATOR_HPP
 #define TERMCHART_APP_I18N_TRANSLATOR_HPP
 
+#include "termchart/app/i18n/locale.hpp"
+
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -13,6 +18,7 @@
 #include <vector>
 
 namespace termchart::kit::app::i18n {
+
 
 // 翻译器：持有区域与目录引用。
 class Translator {

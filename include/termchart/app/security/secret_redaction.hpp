@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_SECURITY_SECRET_REDACTION_HPP
 #define TERMCHART_APP_SECURITY_SECRET_REDACTION_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

@@ -4,6 +4,8 @@
 #ifndef TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP
 #define TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

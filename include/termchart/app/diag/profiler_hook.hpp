@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
 #define TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
 
+#include <algorithm>
+
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <string>

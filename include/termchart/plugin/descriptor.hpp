@@ -4,6 +4,8 @@
 #ifndef TERMCHART_PLUGIN_DESCRIPTOR_HPP
 #define TERMCHART_PLUGIN_DESCRIPTOR_HPP
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

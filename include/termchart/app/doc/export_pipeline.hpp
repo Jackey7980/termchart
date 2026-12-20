@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DOC_EXPORT_PIPELINE_HPP
 #define TERMCHART_APP_DOC_EXPORT_PIPELINE_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

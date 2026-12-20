@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
 #define TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

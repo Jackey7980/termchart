@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
 #define TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
 
+#include <algorithm>
+#include <functional>
+
 #include <cstddef>
 #include <cstdint>
 #include <string>

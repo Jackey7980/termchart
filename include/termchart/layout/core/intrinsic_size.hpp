@@ -4,6 +4,14 @@
 #ifndef TERMCHART_LAYOUT_CORE_INTRINSIC_SIZE_HPP
 #define TERMCHART_LAYOUT_CORE_INTRINSIC_SIZE_HPP
 
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
 #include <cstdint>
 #include <string_view>
 

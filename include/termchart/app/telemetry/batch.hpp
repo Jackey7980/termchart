@@ -4,6 +4,9 @@
 #ifndef TERMCHART_APP_TELEMETRY_BATCH_HPP
 #define TERMCHART_APP_TELEMETRY_BATCH_HPP
 
+#include <algorithm>
+
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <string>
