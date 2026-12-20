@@ -1,64 +1,46 @@
 // @concept C-07
-// timer_wheel.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_TIMER_WHEEL_HPP
-#define TERMCHART_KIT_S12_1_TIMER_WHEEL_HPP
+// timer_wheel.hpp —— 时间轮
+// 手工填实：按槽位分桶管理超时任务。
+#ifndef TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP
+#define TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class TimerWheelComponent final {
+// 时间轮：槽位数固定，任务按到期槽位分桶。
+class TimerWheel {
 public:
-    explicit TimerWheelComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "timer_wheel", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用槽位数构造。
+    explicit TimerWheel(std::size_t slots) : slots_(slots ? slots : 1) {
+        buckets_.resize(slots_);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 在当前槽之后 delay 个槽位安排任务。
+    void add(std::size_t delay, std::function<void()> task) {
+        std::size_t idx = (cursor_ + delay) % slots_;
+        buckets_[idx].push_back(std::move(task));
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "timer_wheel"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
+    // 推进一格并执行该槽任务，返回执行数。
+    std::size_t advance() {
+        auto& bucket = buckets_[cursor_];
+        std::size_t n = bucket.size();
+        for (auto& task : bucket) if (task) task();
+        bucket.clear();
+        cursor_ = (cursor_ + 1) % slots_;
+        return n;
     }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "timer_wheel_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "timer_wheel";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::size_t slots_;
+    std::size_t cursor_ = 0;
+    std::vector<std::vector<std::function<void()>>> buckets_;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_TIMER_WHEEL_HPP
+#endif  // TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP

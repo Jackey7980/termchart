@@ -1,64 +1,35 @@
-// @concept C-02 C-11
-// session_store.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_10_SESSION_STORE_HPP
-#define TERMCHART_KIT_S12_10_SESSION_STORE_HPP
+// @concept C-11
+// session_store.hpp.hpp —— 会话存储
+// 手工填实：按 id 保存会话数据。
+#ifndef TERMCHART_APP_SESSION_SESSION_STORE_HPP
+#define TERMCHART_APP_SESSION_SESSION_STORE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::session {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class SessionStoreComponent final {
+// 会话存储：id 到数据的映射。
+class SessionStore {
 public:
-    explicit SessionStoreComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "session_store", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 保存会话数据。
+    void save(std::string_view id, std::string data) { data_[std::string(id)] = std::move(data); }
+    // 读取会话数据；不存在返回空串。
+    std::string_view load(std::string_view id) const {
+        auto it = data_.find(std::string(id));
+        return it == data_.end() ? std::string_view{} : std::string_view(it->second);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_store"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 会话数。
+    std::size_t size() const noexcept { return data_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "session_store_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "session_store";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::string> data_;
 };
 
 }  // namespace termchart::kit::app::session
 
-#endif  // TERMCHART_KIT_S12_10_SESSION_STORE_HPP
+#endif  // TERMCHART_APP_SESSION_SESSION_STORE_HPP

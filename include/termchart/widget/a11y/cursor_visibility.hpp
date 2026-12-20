@@ -1,57 +1,32 @@
 // @concept C-12
-// cursor_visibility.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_7_CURSOR_VISIBILITY_HPP
-#define TERMCHART_KIT_S11_7_CURSOR_VISIBILITY_HPP
+// cursor_visibility.hpp.hpp —— 光标可见性
+// 手工填实：保存光标是否可见。
+#ifndef TERMCHART_WIDGET_A11Y_CURSOR_VISIBILITY_HPP
+#define TERMCHART_WIDGET_A11Y_CURSOR_VISIBILITY_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::a11y {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class CursorVisibilityComponent final {
+// 光标可见性。
+class CursorVisibility {
 public:
-    explicit CursorVisibilityComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "cursor_visibility", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "cursor_visibility"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 设置可见性。
+    void set(bool visible) noexcept { visible_ = visible; }
+    // 是否可见。
+    bool visible() const noexcept { return visible_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "cursor_visibility";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    bool visible_ = true;
 };
 
 }  // namespace termchart::kit::widget::a11y
 
-#endif  // TERMCHART_KIT_S11_7_CURSOR_VISIBILITY_HPP
+#endif  // TERMCHART_WIDGET_A11Y_CURSOR_VISIBILITY_HPP

@@ -1,64 +1,34 @@
 // @concept C-12
-// coverage_hooks.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_8_COVERAGE_HOOKS_HPP
-#define TERMCHART_KIT_S12_8_COVERAGE_HOOKS_HPP
+// coverage_hooks.hpp.hpp —— 覆盖率钩子
+// 手工填实：记录已执行的代码块 id。
+#ifndef TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP
+#define TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::test {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class CoverageHooksComponent final {
+// 覆盖率钩子：记录已覆盖的块 id。
+class CoverageHooks {
 public:
-    explicit CoverageHooksComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "coverage_hooks", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "coverage_hooks"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 标记一个块已执行。
+    void hit(std::uint64_t id) { hits_[id] = true; }
+    // 是否已覆盖。
+    bool covered(std::uint64_t id) const { return hits_.count(id) != 0; }
+    // 覆盖块数。
+    std::size_t size() const noexcept { return hits_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "coverage_hooks_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "coverage_hooks";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::uint64_t, bool> hits_;
 };
 
 }  // namespace termchart::kit::app::test
 
-#endif  // TERMCHART_KIT_S12_8_COVERAGE_HOOKS_HPP
+#endif  // TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP

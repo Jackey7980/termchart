@@ -1,64 +1,34 @@
 // @concept C-11
-// dirty_tracker.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_DIRTY_TRACKER_HPP
-#define TERMCHART_KIT_S12_3_DIRTY_TRACKER_HPP
+// dirty_tracker.hpp.hpp —— 脏标记跟踪
+// 手工填实：按文档 id 跟踪未保存状态。
+#ifndef TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
+#define TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class DirtyTrackerComponent final {
+// 脏标记跟踪：按 id 记录哪些文档被修改过。
+class DirtyTracker {
 public:
-    explicit DirtyTrackerComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "dirty_tracker", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dirty_tracker"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 标记一个文档为脏。
+    void mark(std::string_view id) { dirty_[std::string(id)] = true; }
+    // 清理一个文档的脏标记。
+    void clear(std::string_view id) { dirty_.erase(std::string(id)); }
+    // 查询是否脏。
+    bool is_dirty(std::string_view id) const { return dirty_.count(std::string(id)) != 0; }
+    // 脏文档数。
+    std::size_t count() const noexcept { return dirty_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "dirty_tracker_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "dirty_tracker";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> dirty_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_DIRTY_TRACKER_HPP
+#endif  // TERMCHART_APP_DOC_DIRTY_TRACKER_HPP

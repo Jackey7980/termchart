@@ -1,64 +1,36 @@
 // @concept C-08
-// permission_prompt.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_9_PERMISSION_PROMPT_HPP
-#define TERMCHART_KIT_S12_9_PERMISSION_PROMPT_HPP
+// permission_prompt.hpp.hpp —— 权限询问
+// 手工填实：记录权限询问的结果。
+#ifndef TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
+#define TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::security {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class PermissionPromptComponent final {
+// 权限询问结果：授权或拒绝。
+enum class Permission : std::uint8_t { Denied, Granted };
+
+// 权限询问记录：按权限名保存结果。
+class PermissionPrompt {
 public:
-    explicit PermissionPromptComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "permission_prompt", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 记录一个权限结果。
+    void answer(std::string_view name, Permission p) { answers_[std::string(name)] = p; }
+    // 查询权限；未询问默认拒绝。
+    Permission result(std::string_view name) const {
+        auto it = answers_.find(std::string(name));
+        return it == answers_.end() ? Permission::Denied : it->second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "permission_prompt"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "permission_prompt_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "permission_prompt";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, Permission> answers_;
 };
 
 }  // namespace termchart::kit::app::security
 
-#endif  // TERMCHART_KIT_S12_9_PERMISSION_PROMPT_HPP
+#endif  // TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP

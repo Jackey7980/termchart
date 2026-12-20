@@ -1,64 +1,32 @@
-// @concept C-01 C-03 C-12
-// devtools_hook.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_1_DEVTOOLS_HOOK_HPP
-#define TERMCHART_KIT_S11_1_DEVTOOLS_HOOK_HPP
+// @concept C-01
+// devtools_hook.hpp.hpp —— 开发工具钩子
+// 手工填实：登记开发工具回调。
+#ifndef TERMCHART_WIDGET_CORE_DEVTOOLS_HOOK_HPP
+#define TERMCHART_WIDGET_CORE_DEVTOOLS_HOOK_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::core {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class DevtoolsHookComponent final {
+// 开发工具钩子：回调。
+class DevtoolsHook {
 public:
-    explicit DevtoolsHookComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "devtools_hook", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "devtools_hook"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 设置回调。
+    void set(std::function<void(std::string_view)> fn) { fn_ = std::move(fn); }
+    // 触发回调。
+    void notify(std::string_view tag) const { if (fn_) fn_(tag); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "devtools_hook_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "devtools_hook";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::function<void(std::string_view)> fn_;
 };
 
 }  // namespace termchart::kit::widget::core
 
-#endif  // TERMCHART_KIT_S11_1_DEVTOOLS_HOOK_HPP
+#endif  // TERMCHART_WIDGET_CORE_DEVTOOLS_HOOK_HPP

@@ -1,64 +1,45 @@
 // @concept C-02
-// config_scope.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_CONFIG_SCOPE_HPP
-#define TERMCHART_KIT_S12_7_CONFIG_SCOPE_HPP
+// config_scope.hpp —— 配置作用域栈
+// 手工填实：按词法作用域读写配置，内层遮蔽外层。
+#ifndef TERMCHART_APP_CONFIG_CONFIG_SCOPE_HPP
+#define TERMCHART_APP_CONFIG_CONFIG_SCOPE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ConfigScopeComponent final {
+// 配置作用域栈：push 开新层，pop 退回上层；查询自顶向下。
+class ConfigScope {
 public:
-    explicit ConfigScopeComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "config_scope", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 开一个新作用域层。
+    void push() { scopes_.emplace_back(); }
+    // 关闭最内层作用域。
+    void pop() { if (!scopes_.empty()) scopes_.pop_back(); }
+    // 在当前层写入键值。
+    void set(std::string key, std::string value) {
+        if (scopes_.empty()) push();
+        scopes_.back()[std::move(key)] = std::move(value);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 自顶向下查询，命中即返回；未命中返回空串。
+    std::string get(std::string_view key) const {
+        for (auto it = scopes_.rbegin(); it != scopes_.rend(); ++it) {
+            auto found = it->find(std::string(key));
+            if (found != it->end()) return found->second;
+        }
+        return {};
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "config_scope"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 当前层数。
+    std::size_t depth() const noexcept { return scopes_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "config_scope_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "config_scope";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::unordered_map<std::string, std::string>> scopes_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_CONFIG_SCOPE_HPP
+#endif  // TERMCHART_APP_CONFIG_CONFIG_SCOPE_HPP

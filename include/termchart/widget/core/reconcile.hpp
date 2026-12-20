@@ -1,64 +1,45 @@
-// @concept C-01 C-03 C-12
-// reconcile.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_1_RECONCILE_HPP
-#define TERMCHART_KIT_S11_1_RECONCILE_HPP
+// @concept C-01
+// reconcile.hpp.hpp —— 同层调和
+// 手工填实：按键比较新旧两列，产出增删保留决策。
+#ifndef TERMCHART_WIDGET_CORE_RECONCILE_HPP
+#define TERMCHART_WIDGET_CORE_RECONCILE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::core {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ReconcileComponent final {
+// 调和决策：保留、新增、删除。
+enum class ReconcileOp : std::uint8_t { Keep, Add, Remove };
+
+// 同层 keyed 调和：只比较同层键，不跨层搬移。
+class Reconcile {
 public:
-    explicit ReconcileComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "reconcile", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 一条决策：键与操作。
+    struct Decision { std::string key; ReconcileOp op; };
+    // 比较旧键列与新键列。
+    std::vector<Decision> diff(const std::vector<std::string>& old_keys,
+                                const std::vector<std::string>& new_keys) const {
+        std::vector<Decision> out;
+        for (const auto& k : new_keys) {
+            bool found = std::find(old_keys.begin(), old_keys.end(), k) != old_keys.end();
+            out.push_back({k, found ? ReconcileOp::Keep : ReconcileOp::Add});
+        }
+        for (const auto& k : old_keys) {
+            if (std::find(new_keys.begin(), new_keys.end(), k) == new_keys.end())
+                out.push_back({k, ReconcileOp::Remove});
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "reconcile"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "reconcile_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "reconcile";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::widget::core
 
-#endif  // TERMCHART_KIT_S11_1_RECONCILE_HPP
+#endif  // TERMCHART_WIDGET_CORE_RECONCILE_HPP

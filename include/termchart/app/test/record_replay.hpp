@@ -1,64 +1,36 @@
 // @concept C-12
-// record_replay.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_8_RECORD_REPLAY_HPP
-#define TERMCHART_KIT_S12_8_RECORD_REPLAY_HPP
+// record_replay.hpp.hpp —— 录制回放
+// 手工填实：录制输入并原样回放。
+#ifndef TERMCHART_APP_TEST_RECORD_REPLAY_HPP
+#define TERMCHART_APP_TEST_RECORD_REPLAY_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::test {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class RecordReplayComponent final {
+// 录制回放：录制后按序回放。
+class RecordReplay {
 public:
-    explicit RecordReplayComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "record_replay", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 录制一条输入。
+    void record(std::string_view input) { inputs_.emplace_back(input); }
+    // 回放所有输入，交给回调。
+    void replay(std::function<void(std::string_view)> sink) const {
+        for (const auto& input : inputs_) if (sink) sink(input);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "record_replay"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 录制条数。
+    std::size_t size() const noexcept { return inputs_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "record_replay_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "record_replay";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::string> inputs_;
 };
 
 }  // namespace termchart::kit::app::test
 
-#endif  // TERMCHART_KIT_S12_8_RECORD_REPLAY_HPP
+#endif  // TERMCHART_APP_TEST_RECORD_REPLAY_HPP

@@ -1,64 +1,32 @@
-// @concept C-02 C-11
-// crash_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_10_CRASH_SESSION_HPP
-#define TERMCHART_KIT_S12_10_CRASH_SESSION_HPP
+// @concept C-11
+// crash_session.hpp.hpp —— 崩溃会话
+// 手工填实：记录异常退出前的会话标记。
+#ifndef TERMCHART_APP_SESSION_CRASH_SESSION_HPP
+#define TERMCHART_APP_SESSION_CRASH_SESSION_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::session {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class CrashSessionComponent final {
+// 崩溃会话：标记是否异常退出。
+class CrashSession {
 public:
-    explicit CrashSessionComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "crash_session", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "crash_session"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 标记为崩溃退出。
+    void mark_crash() noexcept { crashed_ = true; }
+    // 清除崩溃标记。
+    void clear() noexcept { crashed_ = false; }
+    // 是否异常退出。
+    bool crashed() const noexcept { return crashed_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "crash_session_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "crash_session";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    bool crashed_ = false;
 };
 
 }  // namespace termchart::kit::app::session
 
-#endif  // TERMCHART_KIT_S12_10_CRASH_SESSION_HPP
+#endif  // TERMCHART_APP_SESSION_CRASH_SESSION_HPP

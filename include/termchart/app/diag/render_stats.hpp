@@ -1,64 +1,35 @@
 // @concept C-12
-// render_stats.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_6_RENDER_STATS_HPP
-#define TERMCHART_KIT_S12_6_RENDER_STATS_HPP
+// render_stats.hpp.hpp —— 渲染统计
+// 手工填实：统计绘制的原语数。
+#ifndef TERMCHART_APP_DIAG_RENDER_STATS_HPP
+#define TERMCHART_APP_DIAG_RENDER_STATS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::diag {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class RenderStatsComponent final {
+// 渲染统计：按原语类型计数。
+class RenderStats {
 public:
-    explicit RenderStatsComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "render_stats", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 累计一个原语。
+    void count(std::string_view kind, std::size_t n = 1) { stats_[std::string(kind)] += n; }
+    // 读取某类原语计数。
+    std::size_t get(std::string_view kind) const {
+        auto it = stats_.find(std::string(kind));
+        return it == stats_.end() ? 0 : it->second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "render_stats"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 总原语数。
+    std::size_t total() const noexcept { std::size_t n = 0; for (auto& s : stats_) n += s.second; return n; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "render_stats_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "render_stats";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::size_t> stats_;
 };
 
 }  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_KIT_S12_6_RENDER_STATS_HPP
+#endif  // TERMCHART_APP_DIAG_RENDER_STATS_HPP

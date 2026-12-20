@@ -1,64 +1,35 @@
 // @concept C-07
-// hot_restart.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_HOT_RESTART_HPP
-#define TERMCHART_KIT_S12_1_HOT_RESTART_HPP
+// hot_restart.hpp —— 热重启状态
+// 手工填实：记录重启次数与待恢复标记。
+#ifndef TERMCHART_APP_RUNTIME_HOT_RESTART_HPP
+#define TERMCHART_APP_RUNTIME_HOT_RESTART_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class HotRestartComponent final {
+// 热重启状态：追踪重启代际与恢复进度。
+class HotRestart {
 public:
-    explicit HotRestartComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "hot_restart", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hot_restart"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 请求一次重启，代际 +1。
+    void request() noexcept { ++generation_; restoring_ = true; }
+    // 标记恢复完成。
+    void complete() noexcept { restoring_ = false; }
+    // 当前代际。
+    std::uint32_t generation() const noexcept { return generation_; }
+    // 是否正在恢复。
+    bool restoring() const noexcept { return restoring_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "hot_restart_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "hot_restart";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::uint32_t generation_ = 0;
+    bool restoring_ = false;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_HOT_RESTART_HPP
+#endif  // TERMCHART_APP_RUNTIME_HOT_RESTART_HPP

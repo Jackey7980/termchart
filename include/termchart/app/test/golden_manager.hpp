@@ -1,64 +1,35 @@
 // @concept C-12
-// golden_manager.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_8_GOLDEN_MANAGER_HPP
-#define TERMCHART_KIT_S12_8_GOLDEN_MANAGER_HPP
+// golden_manager.hpp.hpp —— 基准管理器
+// 手工填实：核对实际文本与基准文本。
+#ifndef TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP
+#define TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::test {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class GoldenManagerComponent final {
+// 基准管理器：保存基准并核对实际值。
+class GoldenManager {
 public:
-    explicit GoldenManagerComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "golden_manager", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 登记基准文本。
+    void set(std::string_view name, std::string text) { goldens_[std::string(name)] = std::move(text); }
+    // 核对实际值是否与基准一致。
+    bool matches(std::string_view name, std::string_view actual) const {
+        auto it = goldens_.find(std::string(name));
+        return it != goldens_.end() && it->second == actual;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "golden_manager"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "golden_manager_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "golden_manager";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::string> goldens_;
 };
 
 }  // namespace termchart::kit::app::test
 
-#endif  // TERMCHART_KIT_S12_8_GOLDEN_MANAGER_HPP
+#endif  // TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP

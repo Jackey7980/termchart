@@ -1,64 +1,53 @@
 // @concept C-02
-// cli_parser.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_CLI_PARSER_HPP
-#define TERMCHART_KIT_S12_7_CLI_PARSER_HPP
+// cli_parser.hpp —— 命令行参数解析器
+// 手工填实：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
+#ifndef TERMCHART_APP_CONFIG_CLI_PARSER_HPP
+#define TERMCHART_APP_CONFIG_CLI_PARSER_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class CliParserComponent final {
+// 解析结果：选项名到值的映射，加非选项的位置参数序列。
+struct ParsedArgs {
+    std::unordered_map<std::string, std::string> options;
+    std::vector<std::string> positional;
+};
+
+// 无状态解析器：--key=value 与 --key value 两种写法都支持，-- 之后全是位置参数。
+class CliParser {
 public:
-    explicit CliParserComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "cli_parser", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 解析 argv（不含程序名）。未知裸参数进入 positional。
+    ParsedArgs parse(int argc, const char* const* argv) const {
+        ParsedArgs out;
+        bool positional_only = false;
+        for (int i = 0; i < argc; ++i) {
+            std::string_view arg{argv[i]};
+            if (positional_only) { out.positional.emplace_back(arg); continue; }
+            if (arg == "--") { positional_only = true; continue; }
+            if (arg.size() > 2 && arg.substr(0, 2) == "--") {
+                auto eq = arg.find('=');
+                if (eq != std::string_view::npos) {
+                    out.options[std::string(arg.substr(2, eq - 2))] = std::string(arg.substr(eq + 1));
+                } else if (i + 1 < argc) {
+                    out.options[std::string(arg.substr(2))] = argv[++i];
+                } else {
+                    out.options[std::string(arg.substr(2))] = "";
+                }
+            } else {
+                out.positional.emplace_back(arg);
+            }
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "cli_parser"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "cli_parser_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "cli_parser";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_CLI_PARSER_HPP
+#endif  // TERMCHART_APP_CONFIG_CLI_PARSER_HPP

@@ -1,64 +1,35 @@
 // @concept C-11
-// backend_embedded.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_BACKEND_EMBEDDED_HPP
-#define TERMCHART_KIT_S12_3_BACKEND_EMBEDDED_HPP
+// backend_embedded.hpp.hpp —— 嵌入后端
+// 手工填实：把文档内容嵌入内存配置。
+#ifndef TERMCHART_APP_DOC_BACKEND_EMBEDDED_HPP
+#define TERMCHART_APP_DOC_BACKEND_EMBEDDED_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class BackendEmbeddedComponent final {
+// 嵌入后端：内存中的键值表，模拟只读文档源。
+class BackendEmbedded {
 public:
-    explicit BackendEmbeddedComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "backend_embedded", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 加入一个嵌入文档。
+    void embed(std::string_view name, std::string content) { docs_[std::string(name)] = std::move(content); }
+    // 读取嵌入文档；不存在返回空串。
+    std::string_view read(std::string_view name) const {
+        auto it = docs_.find(std::string(name));
+        return it == docs_.end() ? std::string_view{} : std::string_view(it->second);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "backend_embedded"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 嵌入文档数。
+    std::size_t size() const noexcept { return docs_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "backend_embedded_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "backend_embedded";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::string> docs_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_BACKEND_EMBEDDED_HPP
+#endif  // TERMCHART_APP_DOC_BACKEND_EMBEDDED_HPP

@@ -1,64 +1,35 @@
 // @concept C-11
-// backend_file.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_BACKEND_FILE_HPP
-#define TERMCHART_KIT_S12_3_BACKEND_FILE_HPP
+// backend_file.hpp.hpp —— 文件后端
+// 手工填实：把路径映射为可用状态。
+#ifndef TERMCHART_APP_DOC_BACKEND_FILE_HPP
+#define TERMCHART_APP_DOC_BACKEND_FILE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class BackendFileComponent final {
+// 文件后端：记录根目录与是否可写。
+class BackendFile {
 public:
-    explicit BackendFileComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "backend_file", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "backend_file"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 用根目录构造。
+    explicit BackendFile(std::string root) : root_(std::move(root)) {}
+    // 拼出完整路径。
+    std::string path(std::string_view name) const { return root_ + "/" + std::string(name); }
+    // 是否可写。
+    bool writable() const noexcept { return writable_; }
+    // 设置可写标志。
+    void set_writable(bool v) noexcept { writable_ = v; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "backend_file_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "backend_file";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::string root_;
+    bool writable_ = true;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_BACKEND_FILE_HPP
+#endif  // TERMCHART_APP_DOC_BACKEND_FILE_HPP

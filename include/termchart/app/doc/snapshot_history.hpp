@@ -1,64 +1,35 @@
 // @concept C-11
-// snapshot_history.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_SNAPSHOT_HISTORY_HPP
-#define TERMCHART_KIT_S12_3_SNAPSHOT_HISTORY_HPP
+// snapshot_history.hpp.hpp —— 快照历史
+// 手工填实：按版本保存文档文本快照。
+#ifndef TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
+#define TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class SnapshotHistoryComponent final {
+// 快照历史：版本到文本的映射。
+class SnapshotHistory {
 public:
-    explicit SnapshotHistoryComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "snapshot_history", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 保存一个版本快照。
+    void save(std::uint32_t version, std::string text) { snaps_[version] = std::move(text); }
+    // 读取版本快照；不存在返回 nullptr。
+    const std::string* get(std::uint32_t version) const {
+        auto it = snaps_.find(version);
+        return it == snaps_.end() ? nullptr : &it->second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "snapshot_history"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 快照数。
+    std::size_t size() const noexcept { return snaps_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "snapshot_history_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "snapshot_history";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::uint32_t, std::string> snaps_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_SNAPSHOT_HISTORY_HPP
+#endif  // TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP

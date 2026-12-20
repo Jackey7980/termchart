@@ -1,64 +1,41 @@
 // @concept C-07
-// resource_pool.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_RESOURCE_POOL_HPP
-#define TERMCHART_KIT_S12_1_RESOURCE_POOL_HPP
+// resource_pool.hpp —— 资源池
+// 手工填实：按可用集合借出与归还资源。
+#ifndef TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP
+#define TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ResourcePoolComponent final {
+// 资源池：以整数 id 表示资源，借出后从空闲集合移除。
+class ResourcePool {
 public:
-    explicit ResourcePoolComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "resource_pool", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用资源 id 列表构造池。
+    explicit ResourcePool(std::vector<std::uint32_t> ids) {
+        for (auto id : ids) free_.push_back(id);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 借出一个资源；池空返回 false。
+    bool acquire(std::uint32_t& out) {
+        if (free_.empty()) return false;
+        out = free_.back();
+        free_.pop_back();
+        return true;
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "resource_pool"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 归还一个资源。
+    void release(std::uint32_t id) { free_.push_back(id); }
+    // 空闲资源数。
+    std::size_t available() const noexcept { return free_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "resource_pool_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "resource_pool";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::uint32_t> free_;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_RESOURCE_POOL_HPP
+#endif  // TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP

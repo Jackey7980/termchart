@@ -1,64 +1,40 @@
 // @concept C-11
-// import_pipeline.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_IMPORT_PIPELINE_HPP
-#define TERMCHART_KIT_S12_3_IMPORT_PIPELINE_HPP
+// import_pipeline.hpp.hpp —— 导入管线
+// 手工填实：按分隔符把文本拆成段落。
+#ifndef TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP
+#define TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ImportPipelineComponent final {
+// 导入管线：按分隔符拆分文本。
+class ImportPipeline {
 public:
-    explicit ImportPipelineComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "import_pipeline", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用分隔符构造。
+    explicit ImportPipeline(std::string sep) : sep_(std::move(sep)) {}
+    // 导入文本为段落列表。
+    std::vector<std::string> import_text(std::string_view text) const {
+        std::vector<std::string> out;
+        std::size_t pos = 0;
+        while (pos < text.size()) {
+            std::size_t end = text.find(sep_, pos);
+            if (end == std::string_view::npos) end = text.size();
+            out.emplace_back(text.substr(pos, end - pos));
+            pos = end + sep_.size();
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "import_pipeline"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "import_pipeline_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "import_pipeline";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::string sep_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_IMPORT_PIPELINE_HPP
+#endif  // TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP

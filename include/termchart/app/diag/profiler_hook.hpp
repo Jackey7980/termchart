@@ -1,64 +1,35 @@
 // @concept C-12
-// profiler_hook.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_6_PROFILER_HOOK_HPP
-#define TERMCHART_KIT_S12_6_PROFILER_HOOK_HPP
+// profiler_hook.hpp.hpp —— 性能分析钩子
+// 手工填实：登记进入/退出回调供采样。
+#ifndef TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
+#define TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::diag {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ProfilerHookComponent final {
+// 性能分析钩子：进入与退出回调。
+class ProfilerHook {
 public:
-    explicit ProfilerHookComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "profiler_hook", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "profiler_hook"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 设置进入回调。
+    void on_enter(std::function<void(std::string_view)> fn) { enter_ = std::move(fn); }
+    // 设置退出回调。
+    void on_exit(std::function<void(std::string_view)> fn) { exit_ = std::move(fn); }
+    // 触发进入。
+    void enter(std::string_view tag) const { if (enter_) enter_(tag); }
+    // 触发退出。
+    void exit(std::string_view tag) const { if (exit_) exit_(tag); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "profiler_hook_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "profiler_hook";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::function<void(std::string_view)> enter_;
+    std::function<void(std::string_view)> exit_;
 };
 
 }  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_KIT_S12_6_PROFILER_HOOK_HPP
+#endif  // TERMCHART_APP_DIAG_PROFILER_HOOK_HPP

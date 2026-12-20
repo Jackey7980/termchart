@@ -1,64 +1,38 @@
-// @concept C-06 C-09
-// contrast_audit.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_6_CONTRAST_AUDIT_HPP
-#define TERMCHART_KIT_S11_6_CONTRAST_AUDIT_HPP
+// @concept C-06
+// contrast_audit.hpp.hpp —— 对比度审计
+// 手工填实：计算两灰度级的对比度。
+#ifndef TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP
+#define TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
+#include <cmath>
 
 namespace termchart::kit::widget::theme {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ContrastAuditComponent final {
+// 对比度审计：按 WCAG 相对亮度计算对比度。
+class ContrastAudit {
 public:
-    explicit ContrastAuditComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "contrast_audit", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 8 位灰度到相对亮度（简化线性化）。
+    static double luminance(unsigned char gray) {
+        double c = gray / 255.0;
+        return c <= 0.03928 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 计算对比度（较亮者/较暗者）。
+    static double ratio(unsigned char a, unsigned char b) {
+        double la = luminance(a), lb = luminance(b);
+        double hi = la > lb ? la : lb, lo = la > lb ? lb : la;
+        return (hi + 0.05) / (lo + 0.05);
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "contrast_audit"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "contrast_audit_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "contrast_audit";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::widget::theme
 
-#endif  // TERMCHART_KIT_S11_6_CONTRAST_AUDIT_HPP
+#endif  // TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP

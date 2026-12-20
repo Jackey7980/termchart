@@ -1,64 +1,34 @@
 // @concept C-08
-// trust_store.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_9_TRUST_STORE_HPP
-#define TERMCHART_KIT_S12_9_TRUST_STORE_HPP
+// trust_store.hpp.hpp —— 信任存储
+// 手工填实：登记受信任的实体。
+#ifndef TERMCHART_APP_SECURITY_TRUST_STORE_HPP
+#define TERMCHART_APP_SECURITY_TRUST_STORE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::security {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class TrustStoreComponent final {
+// 信任存储：受信任实体集合。
+class TrustStore {
 public:
-    explicit TrustStoreComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "trust_store", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "trust_store"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 加入一个受信任实体。
+    void trust(std::string_view id) { trusted_[std::string(id)] = true; }
+    // 撤销信任。
+    void revoke(std::string_view id) { trusted_.erase(std::string(id)); }
+    // 是否被信任。
+    bool trusted(std::string_view id) const { return trusted_.count(std::string(id)) != 0; }
+    // 实体数。
+    std::size_t size() const noexcept { return trusted_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "trust_store_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "trust_store";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> trusted_;
 };
 
 }  // namespace termchart::kit::app::security
 
-#endif  // TERMCHART_KIT_S12_9_TRUST_STORE_HPP
+#endif  // TERMCHART_APP_SECURITY_TRUST_STORE_HPP

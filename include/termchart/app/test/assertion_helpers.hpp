@@ -1,64 +1,34 @@
 // @concept C-12
-// assertion_helpers.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_8_ASSERTION_HELPERS_HPP
-#define TERMCHART_KIT_S12_8_ASSERTION_HELPERS_HPP
+// assertion_helpers.hpp.hpp —— 断言辅助
+// 手工填实：提供相等断言并计数。
+#ifndef TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP
+#define TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::test {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class AssertionHelpersComponent final {
+// 断言辅助：记录断言次数与失败数。
+class AssertionHelpers {
 public:
-    explicit AssertionHelpersComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "assertion_helpers", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "assertion_helpers"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 断言两整数相等。
+    bool equal_int(std::int64_t a, std::int64_t b) { ++count_; if (a != b) { ++failures_; return false; } return true; }
+    // 断言总数。
+    std::size_t count() const noexcept { return count_; }
+    // 失败数。
+    std::size_t failures() const noexcept { return failures_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "assertion_helpers_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "assertion_helpers";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::size_t count_ = 0, failures_ = 0;
 };
 
 }  // namespace termchart::kit::app::test
 
-#endif  // TERMCHART_KIT_S12_8_ASSERTION_HELPERS_HPP
+#endif  // TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP

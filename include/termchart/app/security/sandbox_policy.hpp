@@ -1,64 +1,35 @@
 // @concept C-08
-// sandbox_policy.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_9_SANDBOX_POLICY_HPP
-#define TERMCHART_KIT_S12_9_SANDBOX_POLICY_HPP
+// sandbox_policy.hpp.hpp —— 沙箱策略
+// 手工填实：按能力名记录允许/拒绝。
+#ifndef TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP
+#define TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::security {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class SandboxPolicyComponent final {
+// 沙箱策略：能力名到是否允许。
+class SandboxPolicy {
 public:
-    explicit SandboxPolicyComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "sandbox_policy", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 允许一个能力。
+    void allow(std::string_view cap) { caps_[std::string(cap)] = true; }
+    // 拒绝一个能力。
+    void deny(std::string_view cap) { caps_[std::string(cap)] = false; }
+    // 查询能力是否允许；未登记默认拒绝。
+    bool allows(std::string_view cap) const {
+        auto it = caps_.find(std::string(cap));
+        return it != caps_.end() && it->second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "sandbox_policy"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "sandbox_policy_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "sandbox_policy";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> caps_;
 };
 
 }  // namespace termchart::kit::app::security
 
-#endif  // TERMCHART_KIT_S12_9_SANDBOX_POLICY_HPP
+#endif  // TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP

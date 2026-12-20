@@ -1,64 +1,35 @@
-// @concept C-01 C-03 C-12
-// hotkey_scope.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_1_HOTKEY_SCOPE_HPP
-#define TERMCHART_KIT_S11_1_HOTKEY_SCOPE_HPP
+// @concept C-01
+// hotkey_scope.hpp.hpp —— 快捷键作用域
+// 手工填实：按作用域登记快捷键。
+#ifndef TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP
+#define TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::core {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class HotkeyScopeComponent final {
+// 快捷键作用域：作用域名到快捷键集合。
+class HotkeyScope {
 public:
-    explicit HotkeyScopeComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "hotkey_scope", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 在作用域内登记一个快捷键。
+    void add(std::string_view scope, std::string_view key) { scopes_[std::string(scope)][std::string(key)] = true; }
+    // 是否包含某快捷键。
+    bool contains(std::string_view scope, std::string_view key) const {
+        auto it = scopes_.find(std::string(scope));
+        return it != scopes_.end() && it->second.count(std::string(key)) != 0;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hotkey_scope"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "hotkey_scope_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "hotkey_scope";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::unordered_map<std::string, bool>> scopes_;
 };
 
 }  // namespace termchart::kit::widget::core
 
-#endif  // TERMCHART_KIT_S11_1_HOTKEY_SCOPE_HPP
+#endif  // TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP

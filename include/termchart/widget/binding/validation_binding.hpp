@@ -1,64 +1,32 @@
-// @concept C-02 C-07
-// validation_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_4_VALIDATION_BINDING_HPP
-#define TERMCHART_KIT_S11_4_VALIDATION_BINDING_HPP
+// @concept C-02
+// validation_binding.hpp.hpp —— 校验绑定
+// 手工填实：按校验函数判断值是否合法。
+#ifndef TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP
+#define TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::binding {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ValidationBindingComponent final {
+// 校验绑定：校验回调。
+class ValidationBinding {
 public:
-    explicit ValidationBindingComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "validation_binding", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "validation_binding"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 设置校验回调。
+    void set(std::function<bool(std::string_view)> fn) { fn_ = std::move(fn); }
+    // 校验值；无回调默认合法。
+    bool valid(std::string_view value) const { return !fn_ || fn_(value); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "validation_binding_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "validation_binding";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::function<bool(std::string_view)> fn_;
 };
 
 }  // namespace termchart::kit::widget::binding
 
-#endif  // TERMCHART_KIT_S11_4_VALIDATION_BINDING_HPP
+#endif  // TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP

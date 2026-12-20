@@ -1,64 +1,38 @@
-// @concept C-03 C-12
-// layout_preset.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_4_LAYOUT_PRESET_HPP
-#define TERMCHART_KIT_S12_4_LAYOUT_PRESET_HPP
+// @concept C-03
+// layout_preset.hpp —— 低层组件（手工填实，不依赖 widget 层）
+// 手工填实：layout_preset 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+#ifndef TERMCHART_APP_WINDOW_LAYOUT_PRESET_HPP
+#define TERMCHART_APP_WINDOW_LAYOUT_PRESET_HPP
 
 #include <cstdint>
+#include <string_view>
 
 #include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
 
 namespace termchart::kit::app::window {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+// layout_preset：低层语义组件，注册名 layout_preset，tier A，角色 Group。
 class LayoutPresetComponent final {
 public:
-    explicit LayoutPresetComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "layout_preset", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    // 用节点句柄构造。
+    explicit constexpr LayoutPresetComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
+    // 节点句柄。
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
+    // 稳定注册名。
     [[nodiscard]] static constexpr const char* registered_name() noexcept { return "layout_preset"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
+    // 概念标记。
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
+    // 契约档位。
+    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
+    // 语义角色名。
+    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
+    // 复位瞬态（低层组件无跨帧可变状态）。
+    void reset_transient() noexcept {}
 
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "layout_preset_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "layout_preset";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    ::termchart::NodeHandle handle_;
 };
 
 }  // namespace termchart::kit::app::window
 
-#endif  // TERMCHART_KIT_S12_4_LAYOUT_PRESET_HPP
+#endif  // TERMCHART_APP_WINDOW_LAYOUT_PRESET_HPP

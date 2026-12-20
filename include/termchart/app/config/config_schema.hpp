@@ -1,64 +1,51 @@
 // @concept C-02
-// config_schema.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_CONFIG_SCHEMA_HPP
-#define TERMCHART_KIT_S12_7_CONFIG_SCHEMA_HPP
+// config_schema.hpp —— 配置字段模式
+// 手工填实：声明一个配置字段的类型与是否必填。
+#ifndef TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP
+#define TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ConfigSchemaComponent final {
+// 字段类型：字符串、整数、布尔。
+enum class FieldType : std::uint8_t { String, Integer, Boolean };
+
+// 字段模式：默认值与必填标志。
+struct FieldSchema {
+    FieldType type = FieldType::String;
+    std::string default_value;
+    bool required = false;
+};
+
+// 配置模式：字段名到模式的映射。
+class ConfigSchema {
 public:
-    explicit ConfigSchemaComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "config_schema", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 登记一个字段，返回是否成功（同名覆盖返回 false）。
+    bool add(std::string_view name, FieldSchema schema) {
+        return fields_.emplace(std::string(name), std::move(schema)).second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 查询字段模式；不存在返回 nullptr。
+    const FieldSchema* find(std::string_view name) const {
+        auto it = fields_.find(std::string(name));
+        return it == fields_.end() ? nullptr : &it->second;
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "config_schema"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
+    // 必填字段数。
+    std::size_t required_count() const noexcept {
+        std::size_t n = 0;
+        for (const auto& [_, s] : fields_) if (s.required) ++n;
+        return n;
     }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "config_schema_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "config_schema";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, FieldSchema> fields_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_CONFIG_SCHEMA_HPP
+#endif  // TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP

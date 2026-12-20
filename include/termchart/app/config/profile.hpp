@@ -1,64 +1,46 @@
 // @concept C-02
-// profile.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_PROFILE_HPP
-#define TERMCHART_KIT_S12_7_PROFILE_HPP
+// profile.hpp —— 配置档
+// 手工填实：保存命名的配置快照并可切换。
+#ifndef TERMCHART_APP_CONFIG_PROFILE_HPP
+#define TERMCHART_APP_CONFIG_PROFILE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ProfileComponent final {
+// 配置档：名字到键值表的映射，带当前档名。
+class Profile {
 public:
-    explicit ProfileComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "profile", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 保存一个档；同名覆盖。
+    void save(std::string_view name,
+              std::unordered_map<std::string, std::string> values) {
+        profiles_[std::string(name)] = std::move(values);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 切换到指定档；不存在返回 false 且保持当前档。
+    bool use(std::string_view name) {
+        auto it = profiles_.find(std::string(name));
+        if (it == profiles_.end()) return false;
+        active_ = std::string(name);
+        return true;
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "profile"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
+    // 当前档名；未切换时为空串。
+    const std::string& active() const noexcept { return active_; }
+    // 当前档的配置表；无当前档返回 nullptr。
+    const std::unordered_map<std::string, std::string>* values() const {
+        auto it = profiles_.find(active_);
+        return it == profiles_.end() ? nullptr : &it->second;
     }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "profile_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "profile";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::unordered_map<std::string, std::string>> profiles_;
+    std::string active_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_PROFILE_HPP
+#endif  // TERMCHART_APP_CONFIG_PROFILE_HPP

@@ -1,64 +1,35 @@
 // @concept C-07
-// macro.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_2_MACRO_HPP
-#define TERMCHART_KIT_S12_2_MACRO_HPP
+// macro.hpp.hpp —— 命令宏
+// 手工填实：把宏名展开为命令序列。
+#ifndef TERMCHART_APP_COMMAND_MACRO_HPP
+#define TERMCHART_APP_COMMAND_MACRO_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::command {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class MacroComponent final {
+// 命令宏：宏名到命令序列。
+class Macro {
 public:
-    explicit MacroComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "macro", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 定义一个宏。
+    void define(std::string_view name, std::vector<std::string> commands) { macros_[std::string(name)] = std::move(commands); }
+    // 展开宏；未定义返回空序列。
+    const std::vector<std::string>* expand(std::string_view name) const {
+        auto it = macros_.find(std::string(name));
+        return it == macros_.end() ? nullptr : &it->second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "macro"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "macro_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "macro";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::vector<std::string>> macros_;
 };
 
 }  // namespace termchart::kit::app::command
 
-#endif  // TERMCHART_KIT_S12_2_MACRO_HPP
+#endif  // TERMCHART_APP_COMMAND_MACRO_HPP

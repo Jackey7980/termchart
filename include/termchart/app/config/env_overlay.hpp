@@ -1,64 +1,38 @@
 // @concept C-02
-// env_overlay.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_ENV_OVERLAY_HPP
-#define TERMCHART_KIT_S12_7_ENV_OVERLAY_HPP
+// env_overlay.hpp —— 环境变量覆盖层
+// 手工填实：把环境变量按前缀映射为配置键并覆盖。
+#ifndef TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
+#define TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class EnvOverlayComponent final {
+// 环境变量覆盖器：只接受带指定前缀的变量，前缀之后的部分作为键。
+class EnvOverlay {
 public:
-    explicit EnvOverlayComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "env_overlay", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 显式构造前缀（如 "APP_"）。
+    explicit EnvOverlay(std::string prefix) : prefix_(std::move(prefix)) {}
+    // 应用一条环境变量：匹配前缀则写入配置表，返回是否命中。
+    bool apply(std::string_view name, std::string_view value,
+               std::unordered_map<std::string, std::string>& cfg) const {
+        if (name.size() <= prefix_.size()) return false;
+        if (name.substr(0, prefix_.size()) != prefix_) return false;
+        cfg[std::string(name.substr(prefix_.size()))] = std::string(value);
+        return true;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "env_overlay"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 当前前缀。
+    const std::string& prefix() const noexcept { return prefix_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "env_overlay_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Overlay;
-            d.key = "env_overlay";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::string prefix_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_ENV_OVERLAY_HPP
+#endif  // TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP

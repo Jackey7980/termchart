@@ -1,64 +1,38 @@
-// @concept C-11 C-12
-// i18n_lint.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_5_I18N_LINT_HPP
-#define TERMCHART_KIT_S12_5_I18N_LINT_HPP
+// @concept C-12
+// i18n_lint.hpp.hpp —— 国际化检查
+// 手工填实：检查模板占位符编号是否连续。
+#ifndef TERMCHART_APP_I18N_I18N_LINT_HPP
+#define TERMCHART_APP_I18N_I18N_LINT_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::i18n {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class I18nLintComponent final {
+// 国际化检查：校验占位符从 0 连续。
+class I18nLint {
 public:
-    explicit I18nLintComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "i18n_lint", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 检查模板的 {N} 是否从 0 连续且无重复；合法返回空串。
+    static std::string check(std::string_view tmpl) {
+        bool seen[16] = {};
+        std::size_t max_idx = 0;
+        for (std::size_t i = 0; i + 2 < tmpl.size(); ++i) {
+            if (tmpl[i]=='{' && tmpl[i+1]>='0' && tmpl[i+1]<='9' && tmpl[i+2]=='}') {
+                std::size_t idx = static_cast<std::size_t>(tmpl[i+1]-'0');
+                if (idx >= 16 || seen[idx]) return "duplicate-or-out-of-range";
+                seen[idx] = true; if (idx > max_idx) max_idx = idx;
+            }
+        }
+        for (std::size_t i = 0; i <= max_idx; ++i) if (!seen[i]) return "gap";
+        return {};
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "i18n_lint"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "i18n_lint_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "i18n_lint";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::i18n
 
-#endif  // TERMCHART_KIT_S12_5_I18N_LINT_HPP
+#endif  // TERMCHART_APP_I18N_I18N_LINT_HPP

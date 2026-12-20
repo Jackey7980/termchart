@@ -1,64 +1,34 @@
 // @concept C-12
-// anonymize.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_11_ANONYMIZE_HPP
-#define TERMCHART_KIT_S12_11_ANONYMIZE_HPP
+// anonymize.hpp.hpp —— 匿名化
+// 手工填实：把 id 映射为匿名编号。
+#ifndef TERMCHART_APP_TELEMETRY_ANONYMIZE_HPP
+#define TERMCHART_APP_TELEMETRY_ANONYMIZE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::telemetry {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class AnonymizeComponent final {
+// 匿名化：把原始 id 映射为稳定的匿名编号。
+class Anonymize {
 public:
-    explicit AnonymizeComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "anonymize", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 匿名化一个 id；新 id 分配递增编号。
+    std::uint64_t anonymize(std::string_view id) {
+        auto it = ids_.find(std::string(id));
+        if (it != ids_.end()) return it->second;
+        std::uint64_t next = ids_.size() + 1;
+        ids_[std::string(id)] = next;
+        return next;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "anonymize"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "anonymize_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "anonymize";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::uint64_t> ids_;
 };
 
 }  // namespace termchart::kit::app::telemetry
 
-#endif  // TERMCHART_KIT_S12_11_ANONYMIZE_HPP
+#endif  // TERMCHART_APP_TELEMETRY_ANONYMIZE_HPP

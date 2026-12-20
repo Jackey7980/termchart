@@ -1,57 +1,35 @@
 // @concept C-08
-// audit_log.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_9_AUDIT_LOG_HPP
-#define TERMCHART_KIT_S12_9_AUDIT_LOG_HPP
+// audit_log.hpp.hpp —— 审计日志
+// 手工填实：记录安全相关动作。
+#ifndef TERMCHART_APP_SECURITY_AUDIT_LOG_HPP
+#define TERMCHART_APP_SECURITY_AUDIT_LOG_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::security {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class AuditLogComponent final {
+// 审计日志：带动作与目标。
+struct AuditEntry { std::string action; std::string target; };
+
+// 审计记录器：保存审计条目。
+class AuditLog {
 public:
-    explicit AuditLogComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "audit_log", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "audit_log"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 记录一个动作。
+    void record(std::string_view action, std::string_view target) { entries_.push_back({std::string(action), std::string(target)}); }
+    // 条目数。
+    std::size_t size() const noexcept { return entries_.size(); }
+    // 读取第 i 条。
+    const AuditEntry* at(std::size_t i) const { return i < entries_.size() ? &entries_[i] : nullptr; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "audit_log";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<AuditEntry> entries_;
 };
 
 }  // namespace termchart::kit::app::security
 
-#endif  // TERMCHART_KIT_S12_9_AUDIT_LOG_HPP
+#endif  // TERMCHART_APP_SECURITY_AUDIT_LOG_HPP

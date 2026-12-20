@@ -1,64 +1,36 @@
 // @concept C-12
-// frame_timeline.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_6_FRAME_TIMELINE_HPP
-#define TERMCHART_KIT_S12_6_FRAME_TIMELINE_HPP
+// frame_timeline.hpp.hpp —— 帧时间线
+// 手工填实：记录每帧耗时。
+#ifndef TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
+#define TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::diag {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class FrameTimelineComponent final {
+// 帧时间线：逐帧耗时记录。
+class FrameTimeline {
 public:
-    explicit FrameTimelineComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "frame_timeline", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 记录一帧耗时。
+    void add(double ms) { frames_.push_back(ms); }
+    // 平均耗时；无帧返回 0。
+    double average() const noexcept {
+        if (frames_.empty()) return 0.0;
+        double sum = 0.0; for (double f : frames_) sum += f;
+        return sum / static_cast<double>(frames_.size());
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "frame_timeline"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 帧数。
+    std::size_t size() const noexcept { return frames_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "frame_timeline_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "frame_timeline";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<double> frames_;
 };
 
 }  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_KIT_S12_6_FRAME_TIMELINE_HPP
+#endif  // TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP

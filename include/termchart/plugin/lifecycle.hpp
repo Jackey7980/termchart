@@ -1,41 +1,37 @@
 // @concept C-07
-// lifecycle.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S14_1_LIFECYCLE_HPP
-#define TERMCHART_KIT_S14_1_LIFECYCLE_HPP
+// lifecycle.hpp.hpp —— 插件生命周期
+// 手工填实：记录插件状态机。
+#ifndef TERMCHART_PLUGIN_LIFECYCLE_HPP
+#define TERMCHART_PLUGIN_LIFECYCLE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
 
 namespace termchart::kit::plugin {
 
-// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
-class LifecycleComponent final {
+// 插件状态：已注册、已加载、已卸载。
+enum class PluginState : std::uint8_t { Registered, Loaded, Unloaded };
+
+// 插件生命周期：按名字记录状态。
+class Lifecycle {
 public:
-    enum class State : std::uint8_t { Unbound, Active, Degraded };  // 端口生命周期三态
-
-    explicit constexpr LifecycleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "lifecycle"; }  // 稳定注册名
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
-    [[nodiscard]] static constexpr const char* endpoint() noexcept { return "plugin"; }  // 所属端
-
-    // 能力位来自 host.hpp::CapabilityBit，0x00 表示本端声明支持的能力集合。
-    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept { return 0x00; }
-    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
-    [[nodiscard]] static constexpr const char* fallback() noexcept { return "unsupported"; }
-    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept { return (capabilities() & bit) != 0; }  // 能力位查询
-
-    [[nodiscard]] constexpr State state() const noexcept { return state_; }  // 当前生命周期状态
-    constexpr void activate() noexcept { state_ = State::Active; }  // 绑定完成后转活跃
-    constexpr void degrade() noexcept { state_ = State::Degraded; }  // 能力缺失走降级
-    void reset_transient() noexcept { state_ = State::Unbound; }  // 复位到未绑定
-
+    // 设置插件状态。
+    void set(std::string_view name, PluginState state) { states_[std::string(name)] = state; }
+    // 查询状态；未登记返回 Registered。
+    PluginState get(std::string_view name) const {
+        auto it = states_.find(std::string(name));
+        return it == states_.end() ? PluginState::Registered : it->second;
+    }
 private:
-    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
-    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
+    std::unordered_map<std::string, PluginState> states_;
 };
 
 }  // namespace termchart::kit::plugin
 
-#endif  // TERMCHART_KIT_S14_1_LIFECYCLE_HPP
+#endif  // TERMCHART_PLUGIN_LIFECYCLE_HPP

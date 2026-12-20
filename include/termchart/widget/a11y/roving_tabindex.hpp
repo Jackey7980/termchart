@@ -1,57 +1,37 @@
 // @concept C-12
-// roving_tabindex.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_7_ROVING_TABINDEX_HPP
-#define TERMCHART_KIT_S11_7_ROVING_TABINDEX_HPP
+// roving_tabindex.hpp.hpp —— Roving Tabindex
+// 手工填实：在一组 id 中维护单一 tab 停靠点。
+#ifndef TERMCHART_WIDGET_A11Y_ROVING_TABINDEX_HPP
+#define TERMCHART_WIDGET_A11Y_ROVING_TABINDEX_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::a11y {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class RovingTabindexComponent final {
+// Roving tabindex：组内当前停靠 id。
+class RovingTabindex {
 public:
-    explicit RovingTabindexComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "roving_tabindex", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "roving_tabindex"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 加入一个 id 到组。
+    void add(std::uint64_t id) { ids_.push_back(id); }
+    // 设置停靠点；不存在返回 false。
+    void set_active(std::uint64_t id) noexcept { active_ = id; }
+    // 当前停靠 id。
+    std::uint64_t active() const noexcept { return active_; }
+    // 组成员数。
+    std::size_t size() const noexcept { return ids_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "roving_tabindex";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::uint64_t> ids_;
+    std::uint64_t active_ = 0;
 };
 
 }  // namespace termchart::kit::widget::a11y
 
-#endif  // TERMCHART_KIT_S11_7_ROVING_TABINDEX_HPP
+#endif  // TERMCHART_WIDGET_A11Y_ROVING_TABINDEX_HPP

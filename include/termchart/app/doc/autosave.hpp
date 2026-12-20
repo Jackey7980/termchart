@@ -1,64 +1,35 @@
 // @concept C-11
-// autosave.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_AUTOSAVE_HPP
-#define TERMCHART_KIT_S12_3_AUTOSAVE_HPP
+// autosave.hpp.hpp —— 自动保存状态
+// 手工填实：记录脏标记与上次保存时刻。
+#ifndef TERMCHART_APP_DOC_AUTOSAVE_HPP
+#define TERMCHART_APP_DOC_AUTOSAVE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class AutosaveComponent final {
+// 自动保存状态：跟踪是否需要保存与上次保存时间。
+class Autosave {
 public:
-    explicit AutosaveComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "autosave", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "autosave"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 标记内容已修改。
+    void touch() noexcept { dirty_ = true; }
+    // 记录一次保存；清除脏标记。
+    void saved(double now) noexcept { dirty_ = false; last_save_ = now; }
+    // 是否需要保存。
+    bool dirty() const noexcept { return dirty_; }
+    // 上次保存时刻；从未保存为 0。
+    double last_save() const noexcept { return last_save_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "autosave_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "autosave";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    bool dirty_ = false;
+    double last_save_ = 0.0;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_AUTOSAVE_HPP
+#endif  // TERMCHART_APP_DOC_AUTOSAVE_HPP

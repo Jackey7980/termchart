@@ -1,57 +1,30 @@
 // @concept C-08
-// path_guard.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_9_PATH_GUARD_HPP
-#define TERMCHART_KIT_S12_9_PATH_GUARD_HPP
+// path_guard.hpp.hpp —— 路径守卫
+// 手工填实：检查路径是否在允许前缀内。
+#ifndef TERMCHART_APP_SECURITY_PATH_GUARD_HPP
+#define TERMCHART_APP_SECURITY_PATH_GUARD_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::security {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class PathGuardComponent final {
+// 路径守卫：只允许指定前缀下的路径。
+class PathGuard {
 public:
-    explicit PathGuardComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "path_guard", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "path_guard"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 用允许前缀构造。
+    explicit PathGuard(std::string prefix) : prefix_(std::move(prefix)) {}
+    // 路径是否被允许。
+    bool allows(std::string_view path) const { return path.size() >= prefix_.size() && path.substr(0, prefix_.size()) == prefix_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Path;
-            d.key = "path_guard";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::string prefix_;
 };
 
 }  // namespace termchart::kit::app::security
 
-#endif  // TERMCHART_KIT_S12_9_PATH_GUARD_HPP
+#endif  // TERMCHART_APP_SECURITY_PATH_GUARD_HPP

@@ -1,64 +1,42 @@
 // @concept C-11
-// migration.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_MIGRATION_HPP
-#define TERMCHART_KIT_S12_3_MIGRATION_HPP
+// migration.hpp.hpp —— 文档迁移
+// 手工填实：把旧版本文档文本升级到新版本。
+#ifndef TERMCHART_APP_DOC_MIGRATION_HPP
+#define TERMCHART_APP_DOC_MIGRATION_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class MigrationComponent final {
+// 文档迁移：按版本替换文本中的标记。
+class Migration {
 public:
-    explicit MigrationComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "migration", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用目标版本构造。
+    explicit Migration(std::uint32_t version) noexcept : version_(version) {}
+    // 执行迁移：把 "[vN]" 标记替换为目标版本标记。
+    std::string apply(std::string_view text) const {
+        std::string out{text};
+        const std::string old = "[v" + std::to_string(version_ - 1) + "]";
+        const std::string now = "[v" + std::to_string(version_) + "]";
+        std::size_t pos = 0;
+        while ((pos = out.find(old, pos)) != std::string::npos) {
+            out.replace(pos, old.size(), now);
+            pos += now.size();
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "migration"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 当前版本。
+    std::uint32_t version() const noexcept { return version_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "migration_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "migration";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::uint32_t version_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_MIGRATION_HPP
+#endif  // TERMCHART_APP_DOC_MIGRATION_HPP

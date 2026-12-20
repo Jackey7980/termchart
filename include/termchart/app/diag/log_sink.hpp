@@ -1,57 +1,32 @@
 // @concept C-12
-// log_sink.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_6_LOG_SINK_HPP
-#define TERMCHART_KIT_S12_6_LOG_SINK_HPP
+// log_sink.hpp.hpp —— 日志接收器
+// 手工填实：把日志行转发到回调。
+#ifndef TERMCHART_APP_DIAG_LOG_SINK_HPP
+#define TERMCHART_APP_DIAG_LOG_SINK_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::diag {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class LogSinkComponent final {
+// 日志接收器：把行交给回调处理。
+class LogSink {
 public:
-    explicit LogSinkComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "log_sink", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "log_sink"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 用回调构造。
+    explicit LogSink(std::function<void(std::string_view)> sink) : sink_(std::move(sink)) {}
+    // 接收一行。
+    void write(std::string_view line) { if (sink_) sink_(line); }
+    // 是否已绑定回调。
+    bool bound() const noexcept { return static_cast<bool>(sink_); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "log_sink";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::function<void(std::string_view)> sink_;
 };
 
 }  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_KIT_S12_6_LOG_SINK_HPP
+#endif  // TERMCHART_APP_DIAG_LOG_SINK_HPP

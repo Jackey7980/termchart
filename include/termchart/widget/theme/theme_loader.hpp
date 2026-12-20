@@ -1,64 +1,43 @@
-// @concept C-06 C-09
-// theme_loader.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_6_THEME_LOADER_HPP
-#define TERMCHART_KIT_S11_6_THEME_LOADER_HPP
+// @concept C-06
+// theme_loader.hpp.hpp —— 主题加载器
+// 手工填实：把主题文本载入键值表。
+#ifndef TERMCHART_WIDGET_THEME_THEME_LOADER_HPP
+#define TERMCHART_WIDGET_THEME_THEME_LOADER_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::theme {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ThemeLoaderComponent final {
+// 主题加载器：解析 key=value 文本。
+class ThemeLoader {
 public:
-    explicit ThemeLoaderComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "theme_loader", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 载入主题文本；跳过注释与空行。
+    std::unordered_map<std::string, std::string> load(std::string_view text) const {
+        std::unordered_map<std::string, std::string> out;
+        std::size_t pos = 0;
+        while (pos < text.size()) {
+            std::size_t end = text.find('\n', pos);
+            if (end == std::string_view::npos) end = text.size();
+            std::string_view line = text.substr(pos, end - pos);
+            pos = end + 1;
+            while (!line.empty() && (line.front()==' '||line.front()=='\t')) line.remove_prefix(1);
+            if (line.empty() || line.front() == '#') continue;
+            auto eq = line.find('=');
+            if (eq != std::string_view::npos)
+                out[std::string(line.substr(0, eq))] = std::string(line.substr(eq + 1));
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "theme_loader"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "theme_loader_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "theme_loader";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::widget::theme
 
-#endif  // TERMCHART_KIT_S11_6_THEME_LOADER_HPP
+#endif  // TERMCHART_WIDGET_THEME_THEME_LOADER_HPP

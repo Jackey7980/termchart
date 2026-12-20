@@ -1,64 +1,31 @@
 // @concept C-11
-// format_detect.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_FORMAT_DETECT_HPP
-#define TERMCHART_KIT_S12_3_FORMAT_DETECT_HPP
+// format_detect.hpp.hpp —— 格式检测
+// 手工填实：按文件头几个字节推断文本格式。
+#ifndef TERMCHART_APP_DOC_FORMAT_DETECT_HPP
+#define TERMCHART_APP_DOC_FORMAT_DETECT_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class FormatDetectComponent final {
+// 格式检测：按内容前缀判断是否为 JSON/CSV。
+class FormatDetect {
 public:
-    explicit FormatDetectComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "format_detect", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 从文本前缀推断：以 '{' 或 '[' 开头为 JSON，含逗号且无换行为 CSV。
+    static std::string_view detect(std::string_view text) {
+        while (!text.empty() && (text.front()==' '||text.front()=='\n')) text.remove_prefix(1);
+        if (!text.empty() && (text.front()=='{' || text.front()=='[')) return "json";
+        if (text.find(',') != std::string_view::npos) return "csv";
+        return "text";
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "format_detect"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "format_detect_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "format_detect";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_FORMAT_DETECT_HPP
+#endif  // TERMCHART_APP_DOC_FORMAT_DETECT_HPP
