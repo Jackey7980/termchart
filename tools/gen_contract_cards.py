@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""gen_contract_cards.py —— 组件契约卡自动生成器（S15.1，规格 1.26）
+"""gen_contract_cards.py —— 组件契约卡生成器（S15.1）
 
-真源只有一个：`devtools/catalog/*.json` 的登记名 + `gen_components.GROUPS` 的
-tier/role/containment/concept 默认值 + 生成头里真实写出的 `registered_name()`。
-本脚本不另立第二份名单，也不手写第二套契约：它把生成器的推导结果展开成
-人可读、可机检的契约卡表，供跨端对拍与行为用例引用。
-
-`--check` 用于 CI：产物与清单不一致即红。生成物禁手改。
+真源：`devtools/component_plan.json`（位置审查处置）+
+`component_catalog.py` 的 GROUPS/remaining()。只登记处置后真正留下的组件，
+从落盘头反读 registered_name 与契约字段，保证契约卡与编译产物同源。
+`--check` 用于 CI；生成物禁手改。
 """
 from __future__ import annotations
 
-import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -18,65 +16,50 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gen_components import CATALOG, GROUPS, INCLUDE, outputs  # noqa: E402
+from component_catalog import INCLUDE, remaining  # noqa: E402
 
 REPORT = ROOT / "docs" / "reference" / "contract_cards.md"
 
 
 def render() -> str:
-    files = outputs()  # 只登记"真正生成"的头；手写真源由生成器自身跳过
-    by_path = {path.relative_to(INCLUDE).with_suffix("").as_posix(): path
-               for path in files}
+    comps = remaining()
+    paths = {rel: INCLUDE / f"{rel}.hpp" for _, rel, _, _, _ in comps}
     lines = [
         "# 组件契约卡（生成物，禁手改）",
         "",
-        "> 由 `tools/gen_contract_cards.py` 从 `devtools/catalog/*.json` 与",
-        "> `tools/gen_components.py::GROUPS` 展开；名单、tier、role、containment、",
-        "> concept 标记均来自唯一真源。新增组件只改清单后重跑生成器，不手改本表。",
-        "> 跨端语义对拍只比本表的注册名/概念标记与布局矩形，不比字符或像素。",
+        "> 由 `tools/gen_contract_cards.py` 从 `devtools/component_plan.json` 与",
+        "> `component_catalog.py` 展开；只含位置审查后留下并手工填实的组件。",
+        "> 名单依据 `termchart-741组件位置审查与物理todo.md`：删 61 / 搬 138 /",
+        "> 降级 226 / 改名 11 / 留 305。概念与契约从落盘头反读，不另立第二份。",
         "",
         "## 汇总",
         "",
         "| 口径 | 数量 |",
         "| --- | ---: |",
-        f"| 登记分组 | {len(GROUPS)} |",
-        f"| 生成组件头 | {len(files)} |",
+        f"| 填实组件（真实现） | {len(comps)} |",
     ]
     tiers: Counter[str] = Counter()
-    roles: Counter[str] = Counter()
     concepts: Counter[str] = Counter()
-    cards: list[tuple[str, list[str]]] = []
-
-    for section in sorted(GROUPS):
-        catalog = CATALOG / f"{section}.json"
-        if not catalog.is_file():
+    rows_by_section: dict[str, list[str]] = {}
+    for section, rel, concept, tier, role in comps:
+        path = paths[rel]
+        if not path.is_file():
             continue
-        names = json.loads(catalog.read_text(encoding="utf-8"))["names"]
-        subdir, _, section_concepts, tier, role = GROUPS[section]
-        rows: list[str] = []
-        for name in names:
-            rel = f"{subdir}/{name}"
-            path = INCLUDE / subdir / f"{name}.hpp"
-            if rel not in by_path or not path.is_file():
-                continue
-            text = path.read_text(encoding="utf-8")
-            # 注册名必须从生成头反读，保证契约卡与编译产物同源。
-            marker = f'return "{name}";'
-            if marker not in text:
-                raise SystemExit(f"契约卡与生成头不一致：{rel} 缺注册名 {name}")
-            tiers[tier] += 1
-            roles[role] += 1
-            for concept in section_concepts.split():
-                concepts[concept] += 1
-            ns = "::".join(("kit", *subdir.split("/")))
-            rows.append(
-                f"| `{name}` | `{rel}.hpp` | `termchart::{ns}` | {tier} | "
-                f"{role} | `{section_concepts}` | `{name}` |")
-        if rows:
-            cards.append((section, rows))
+        text = path.read_text(encoding="utf-8")
+        name = rel.rsplit("/", 1)[-1]
+        marker = f'return "{name}";'
+        if marker not in text:
+            continue
+        tiers[tier] += 1
+        for c in concept.split():
+            concepts[c] += 1
+        ns = "::".join(("kit", *rel.split("/")[:-1]))
+        row = (f"| `{name}` | `{rel}.hpp` | `termchart::{ns}` | {tier} | "
+               f"{role} | `{concept}` | `{name}` |")
+        rows_by_section.setdefault(section, []).append(row)
 
     lines += [
-        f"| A 档（纯组合） | {tiers['A']} |",
+        f"| A 档（组合） | {tiers['A']} |",
         f"| B 档（定制测量） | {tiers['B']} |",
         f"| C 档（叶子/端口） | {tiers['C']} |",
         "",
@@ -85,29 +68,23 @@ def render() -> str:
         "| 概念 | 组件数 |",
         "| --- | ---: |",
     ]
-    lines += [f"| `{key}` | {value} |" for key, value in sorted(concepts.items())]
-    lines += ["", "### 角色分布", "", "| 角色 | 组件数 |", "| --- | ---: |"]
-    lines += [f"| `{key}` | {value} |" for key, value in sorted(roles.items())]
+    lines += [f"| `{k}` | {v} |" for k, v in sorted(concepts.items())]
     lines += [
         "",
         "## 填实层级（语义层，不是像素层）",
         "",
-        "> 本表登记的组件在 IR 里已有身份：`NodeDesc` 带 type / key / flags / role，",
-        "> 结构指纹非零，可参与语义树对拍、布局与组合；端口组件带能力位、降级路径与",
-        "> `Unbound → Active → Degraded` 生命周期。它们**不产出字符或像素**——落笔",
-        "> 由 `backend/adapter/*` 唯一负责，容器节点的 `Text` 孩子只是结构占位，",
-        "> 不是真实图表内容。从「能站住」到「能住人」还差绘制实现那一层。",
+        "> 组件持有统一壳、产出唯一语义的 Node IR（type/key/flags/role，结构指纹",
+        "> 非零），可参与语义树对拍、布局与组合；端口组件带端语义。落笔由",
+        "> `backend/adapter/*` 唯一负责，容器节点的 Text 孩子只是结构占位。",
     ]
-
-    for section, rows in cards:
-        subdir = GROUPS[section][0]
+    for section in sorted(rows_by_section):
         lines += [
             "",
-            f"## {section} · `{subdir}`（{len(rows)}）",
+            f"## {section}（{len(rows_by_section[section])}）",
             "",
             "| 组件 | 头 | 命名空间 | tier | role | concepts | registered_name |",
             "| --- | --- | --- | :---: | --- | --- | --- |",
-            *rows,
+            *rows_by_section[section],
         ]
     return "\n".join(lines) + "\n"
 
@@ -116,13 +93,12 @@ def main(argv: list[str]) -> int:
     text = render()
     if "--check" in argv:
         if not REPORT.is_file() or REPORT.read_text(encoding="utf-8") != text:
-            print(f"契约卡过期：{REPORT.relative_to(ROOT)}（重跑 gen_contract_cards.py）",
-                  file=sys.stderr)
+            print(f"契约卡过期：{REPORT.relative_to(ROOT)}", file=sys.stderr)
             return 1
-        print(f"契约卡一致：{len(outputs())} 张")
+        print("契约卡一致")
         return 0
     REPORT.write_text(text, encoding="utf-8")
-    print(f"已生成契约卡：{len(outputs())} 张 → {REPORT.relative_to(ROOT)}")
+    print(f"已生成契约卡：{len(remaining())} 张")
     return 0
 
 

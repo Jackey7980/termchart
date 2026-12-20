@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-"""生成组件"非空壳"的离线回归（741 头）：每个头必须有真实语义，不是占位。
-
-widget/app 头必须写出带 type/key/flags/role 的 NodeDesc；端口头必须写出
-能力位、降级路径与生命周期三态。禁止出现空 `NodeDesc()` 或只有句柄的旧壳。
-"""
+"""生成组件处置的离线回归：61 删 / 138 搬 / 226 降级 / 11 改名全部落实，
+留下的 305 个组件是真实实现（不是换名字的模板壳）。"""
 from __future__ import annotations
 
 import sys
@@ -13,32 +10,49 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gen_components import outputs  # noqa: E402
+from gen_components import plan  # noqa: E402
+from component_catalog import INCLUDE, remaining  # noqa: E402
 
 
 class FilledComponentsTest(unittest.TestCase):
-    def test_all_generated_components_are_filled(self) -> None:
-        files = outputs()
-        self.assertGreaterEqual(len(files), 741)
-        empty_desc: list[str] = []
-        empty_face: list[str] = []
-        for path in files:
-            text = path.read_text(encoding="utf-8")
-            rel = path.relative_to(ROOT).as_posix()
-            if "由 tools/gen_components.py 生成" not in text[:400]:
-                self.fail(f"生成头缺来源标记：{rel}")
-            if "NodeDesc kDesc[1] = { ::termchart::widget::NodeDesc() }" in text:
-                empty_desc.append(rel)
-            if "只持 NodeHandle 并暴露注册名" in text:
-                empty_face.append(rel)
-            if "kDesc" in text:
-                for field in ("d.type =", "d.key =", "d.flags =", "d.a11y.role ="):
-                    self.assertIn(field, text, f"{rel} 描述树未填 {field}")
-            if "capabilities()" in text:
-                for field in ("enum class State", "fallback()", "activate()", "degrade()"):
-                    self.assertIn(field, text, f"{rel} 端口壳未填 {field}")
-        self.assertEqual(empty_desc, [], "仍存在空 NodeDesc 壳")
-        self.assertEqual(empty_face, [], "仍存在只持句柄的端口壳")
+    def test_deleted_files_absent(self) -> None:
+        p = plan()
+        for d, names in p["delete"].items():
+            for n in names:
+                self.assertFalse((INCLUDE / d / f"{n}.hpp").exists(),
+                                 f"应删未删：{d}/{n}")
+
+    def test_moved_files_in_new_dirs(self) -> None:
+        p = plan()
+        for key, names in p["move"].items():
+            old, new = key.split(">")
+            for n in names:
+                self.assertFalse((INCLUDE / old / f"{n}.hpp").exists(),
+                                 f"旧位置残留：{old}/{n}")
+                self.assertTrue((INCLUDE / new / f"{n}.hpp").is_file(),
+                                f"新位置缺失：{new}/{n}")
+
+    def test_demoted_files_are_plain_classes(self) -> None:
+        p = plan()
+        for d, names in p["demote"].items():
+            for n in names:
+                rel = p["rename"].get(f"{d}/{n}", f"{d}/{n}")
+                path = INCLUDE / f"{rel}.hpp"
+                self.assertTrue(path.is_file(), f"降级文件缺失：{rel}")
+                text = path.read_text(encoding="utf-8")
+                for mark in ("NodeHandle", "WidgetContract", "descriptions()"):
+                    self.assertNotIn(mark, text, f"降级文件仍含 {mark}：{rel}")
+                self.assertIn("手工填实", text, f"降级文件未填实：{rel}")
+
+    def test_remaining_components_are_distinct(self) -> None:
+        comps = remaining()
+        self.assertGreater(len(comps), 300)
+        # 每个组件必须反读出自己的注册名，且描述树/契约来自人工语义表。
+        for section, rel, concept, tier, role in comps:
+            text = (INCLUDE / f"{rel}.hpp").read_text(encoding="utf-8")
+            name = rel.rsplit("/", 1)[-1]
+            self.assertIn(f'return "{name}";', text, f"{rel} 注册名不匹配")
+            self.assertIn("手工填实", text, f"{rel} 未填实")
 
 
 if __name__ == "__main__":

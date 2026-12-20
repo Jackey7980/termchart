@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1555 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1494 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -13,7 +13,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | （顶层头） | — | 7 |
 | detail | L-1 | 9 |
 | core | L0 | 17 |
-| math | L1 | 161 |
+| math | L1 | 162 |
 | util | L1 | 25 |
 | color | L2 | 12 |
 | io | L2 | 10 |
@@ -24,22 +24,22 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | media | L5 | 23 |
 | font | L6 | 4 |
 | raster | L6 | 9 |
-| network | L7 | 5 |
+| network | L7 | 39 |
 | term | L7 | 15 |
 | document | L8 | 4 |
 | text_shaping | L8 | 10 |
 | protocol | L9 | 7 |
 | canvas | L10 | 9 |
-| layout | L11 | 35 |
+| layout | L11 | 43 |
 | chart | L12 | 171 |
 | graph | L13 | 46 |
 | render | L14 | 6 |
-| interaction | L15 | 22 |
-| backend | L16 | 269 |
+| interaction | L15 | 27 |
+| backend | L16 | 194 |
 | dsl | L17 | 15 |
-| widget | L18 | 356 |
+| widget | L18 | 331 |
 | plugin | L19 | 23 |
-| app | L20 | 172 |
+| app | L20 | 163 |
 | api | L21 | 7 |
 | autoviz | L21 | 10 |
 | gui | L22 | 4 |
@@ -732,6 +732,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/motion_curve.hpp`
+
+> @concept C-06
+> motion_curve.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：motion_curve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class MotionCurveComponent final`
 
 ### `math/numeric/ode.hpp`
 
@@ -2518,37 +2526,42 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `util/polymorph/any_props.hpp`
 
 > @concept C-07
-> any_props.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> any_props.hpp.hpp —— 任意属性表
+> 手工填实：按名字保存任意属性标记。
 
-- `class AnyPropsComponent final`
+- `class AnyProps`
 
 ### `util/polymorph/component_ref.hpp`
 
 > @concept C-07
-> component_ref.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> component_ref.hpp.hpp —— 组件引用
+> 手工填实：以 64 位 id 表示组件引用。
 
-- `class ComponentRefComponent final`
+- `class ComponentRef`
 
 ### `util/polymorph/dispatch_policy.hpp`
 
 > @concept C-07
-> dispatch_policy.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> dispatch_policy.hpp.hpp —— 分发策略
+> 手工填实：决定事件分发是冒泡还是捕获。
 
-- `class DispatchPolicyComponent final`
+- `enum class DispatchPolicy : std::uint8_t`
 
 ### `util/polymorph/interface.hpp`
 
 > @concept C-07
-> interface.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> interface.hpp.hpp —— 接口擦除槽
+> 手工填实：保存类型 id 与函数指针。
 
-- `class InterfaceComponent final`
+- `struct Interface`
 
 ### `util/polymorph/small_any.hpp`
 
 > @concept C-07
-> small_any.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> small_any.hpp.hpp —— 小型任意值
+> 手工填实：固定容量内联存储的小型任意值。
 
-- `class SmallAnyComponent final`
+- `class SmallAny`
 
 ### `util/polymorph/type_id.hpp`
 
@@ -2560,9 +2573,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `util/polymorph/vtable.hpp`
 
 > @concept C-07
-> vtable.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> vtable.hpp.hpp —— 手写虚表
+> 手工填实：构造/析构/调用三个函数指针。
 
-- `class VtableComponent final`
+- `struct VTable`
 
 ### `util/random.hpp`
 
@@ -4373,6 +4387,126 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ## network（L7）
 
+### `network/abort.hpp`
+
+> @concept C-07
+> abort.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：abort 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class AbortComponent final`
+
+### `network/ack.hpp`
+
+> @concept C-07
+> ack.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：ack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class AckComponent final`
+
+### `network/backpressure.hpp`
+
+> @concept C-07
+> backpressure.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：backpressure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class BackpressureComponent final`
+
+### `network/batch.hpp`
+
+> @concept C-07
+> batch.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：batch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class BatchComponent final`
+
+### `network/channel.hpp`
+
+> @concept C-07
+> channel.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：channel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class ChannelComponent final`
+
+### `network/codec.hpp`
+
+> @concept C-07
+> codec.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：codec 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class CodecComponent final`
+
+### `network/correlation.hpp`
+
+> @concept C-07
+> correlation.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：correlation 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class CorrelationComponent final`
+
+### `network/deserialize.hpp`
+
+> @concept C-07
+> deserialize.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：deserialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class DeserializeComponent final`
+
+### `network/dispatch.hpp`
+
+> @concept C-07
+> dispatch.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class DispatchComponent final`
+
+### `network/envelope.hpp`
+
+> @concept C-07
+> envelope.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：envelope 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class EnvelopeComponent final`
+
+### `network/error_frame.hpp`
+
+> @concept C-07
+> error_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：error_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class ErrorFrameComponent final`
+
+### `network/flush.hpp`
+
+> @concept C-07
+> flush.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class FlushComponent final`
+
+### `network/framing.hpp`
+
+> @concept C-07
+> framing.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：framing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class FramingComponent final`
+
+### `network/handshake.hpp`
+
+> @concept C-07
+> handshake.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：handshake 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class HandshakeComponent final`
+
+### `network/heartbeat.hpp`
+
+> @concept C-07
+> heartbeat.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：heartbeat 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class HeartbeatComponent final`
+
 ### `network/http.hpp`
 
 > http.hpp —— HTTP/1.1 客户端（network 模块，L7）
@@ -4402,6 +4536,118 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct Response`
 - `struct HttpOptions`
 
+### `network/inbox.hpp`
+
+> @concept C-07
+> inbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：inbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class InboxComponent final`
+
+### `network/message.hpp`
+
+> @concept C-07
+> message.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：message 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class MessageComponent final`
+
+### `network/multiplex.hpp`
+
+> @concept C-07
+> multiplex.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：multiplex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class MultiplexComponent final`
+
+### `network/nack.hpp`
+
+> @concept C-07
+> nack.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：nack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class NackComponent final`
+
+### `network/outbox.hpp`
+
+> @concept C-07
+> outbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：outbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class OutboxComponent final`
+
+### `network/protocol.hpp`
+
+> @concept C-07
+> protocol.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：protocol 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class ProtocolComponent final`
+
+### `network/publish.hpp`
+
+> @concept C-07
+> publish.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：publish 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class PublishComponent final`
+
+### `network/queue.hpp`
+
+> @concept C-07
+> queue.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：queue 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class QueueComponent final`
+
+### `network/reconnect.hpp`
+
+> @concept C-07
+> reconnect.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：reconnect 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class ReconnectComponent final`
+
+### `network/retry.hpp`
+
+> @concept C-07
+> retry.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：retry 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class RetryComponent final`
+
+### `network/route.hpp`
+
+> @concept C-07
+> route.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：route 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class RouteComponent final`
+
+### `network/schema.hpp`
+
+> @concept C-07
+> schema.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：schema 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class SchemaComponent final`
+
+### `network/serialize.hpp`
+
+> @concept C-07
+> serialize.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：serialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class SerializeComponent final`
+
+### `network/session_token.hpp`
+
+> @concept C-07
+> session_token.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：session_token 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class SessionTokenComponent final`
+
 ### `network/socket.hpp`
 
 > socket.hpp —— 跨平台 TCP socket 抽象（network 模块，L7）
@@ -4420,6 +4666,22 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct SocketOptions`
 - `class TcpSocket`
+
+### `network/stream.hpp`
+
+> @concept C-07
+> stream.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：stream 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class StreamComponent final`
+
+### `network/subscribe.hpp`
+
+> @concept C-07
+> subscribe.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：subscribe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class SubscribeComponent final`
 
 ### `network/tls/backend.hpp`
 
@@ -4471,6 +4733,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 若未来再遇该错误码，先查 dwVersion，勿再归因于环境。
 
 - `TERMCHART_API void register_backend() noexcept`
+
+### `network/transport.hpp`
+
+> @concept C-07
+> transport.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：transport 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class TransportComponent final`
+
+### `network/versioned.hpp`
+
+> @concept C-07
+> versioned.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：versioned 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class VersionedComponent final`
+
+### `network/wire_format.hpp`
+
+> @concept C-07
+> wire_format.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：wire_format 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class WireFormatComponent final`
 
 ## term（L7）
 
@@ -5299,6 +5585,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `layout/core/baseline_align.hpp`
+
+> @concept C-09
+> baseline_align.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：baseline_align 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class BaselineAlignComponent final`
+
 ### `layout/core/box_model.hpp`
 
 > @concept C-09
@@ -5309,6 +5603,22 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct Edges`
 - `struct BoxModel`
+
+### `layout/core/breakpoint.hpp`
+
+> @concept C-09
+> breakpoint.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：breakpoint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class BreakpointComponent final`
+
+### `layout/core/constraint.hpp`
+
+> @concept C-09
+> constraint.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：constraint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class ConstraintComponent final`
 
 ### `layout/core/constraints.hpp`
 
@@ -5321,6 +5631,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class LayoutNote`
 - `struct Constraints`
 
+### `layout/core/container_query.hpp`
+
+> @concept C-09
+> container_query.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：container_query 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class ContainerQueryComponent final`
+
 ### `layout/core/core_axis.hpp`
 
 > @concept C-09
@@ -5331,6 +5649,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class Axis`
 - `enum class WritingMode`
+
+### `layout/core/flex.hpp`
+
+> @concept C-09
+> flex.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：flex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class FlexComponent final`
 
 ### `layout/core/intrinsic.hpp`
 
@@ -5343,6 +5669,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct Intrinsic`
 - `struct Size`
+
+### `layout/core/intrinsic_size.hpp`
+
+> @concept C-09
+> intrinsic_size.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：intrinsic_size 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class IntrinsicSizeComponent final`
+
+### `layout/core/layout_cache.hpp`
+
+> @concept C-09
+> layout_cache.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：layout_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class LayoutCacheComponent final`
+
+### `layout/core/measure.hpp`
+
+> @concept C-09
+> measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class MeasureComponent final`
 
 ### `layout/core/overflow.hpp`
 
@@ -7953,6 +8303,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct BrushOptions`
 - `class Brush`
 
+### `interaction/chord_timeout.hpp`
+
+> @concept C-03 C-07
+> chord_timeout.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：chord_timeout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class ChordTimeoutComponent final`
+
 ### `interaction/crosshair.hpp`
 
 > crosshair.hpp —— 十字准线（悬停读数覆盖层）
@@ -8167,6 +8525,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class Key`
 - `struct KeyEvent`
 
+### `interaction/key_chord.hpp`
+
+> @concept C-03 C-07
+> key_chord.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：key_chord 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class KeyChordComponent final`
+
+### `interaction/keymap.hpp`
+
+> @concept C-03 C-07
+> keymap.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：keymap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class KeymapComponent final`
+
+### `interaction/keymap_presets.hpp`
+
+> @concept C-03 C-07
+> keymap_presets.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：keymap_presets 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class KeymapPresetsComponent final`
+
 ### `interaction/legend_toggle.hpp`
 
 > legend_toggle.hpp —— 图例点击切换
@@ -8208,6 +8590,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 平移 (-dx,-dy)；drag_to() 返回**原始指针增量**，drag_into() 已封装这个取反。
 
 - `class PanGesture`
+
+### `interaction/repeat_last.hpp`
+
+> @concept C-03 C-07
+> repeat_last.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：repeat_last 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+
+- `class RepeatLastComponent final`
 
 ### `interaction/route.hpp`
 
@@ -8321,1141 +8711,1040 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/adapter/ansi/alter_screen.hpp`
 
 > @concept C-08 C-09
-> alter_screen.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> alter_screen.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：alter_screen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class AlterScreenComponent final`
 
 ### `backend/adapter/ansi/box_drawing.hpp`
 
 > @concept C-08 C-09
-> box_drawing.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> box_drawing.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：box_drawing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class BoxDrawingComponent final`
 
 ### `backend/adapter/ansi/braille_canvas.hpp`
 
 > @concept C-08 C-09
-> braille_canvas.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> braille_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：braille_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class BrailleCanvasComponent final`
-
-### `backend/adapter/ansi/capability_probe.hpp`
-
-> @concept C-08 C-09
-> capability_probe.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class CapabilityProbeComponent final`
 
 ### `backend/adapter/ansi/char_frame.hpp`
 
 > @concept C-08 C-09
-> char_frame.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> char_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：char_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CharFrameComponent final`
-
-### `backend/adapter/ansi/clipboard.hpp`
-
-> @concept C-08 C-09
-> clipboard.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ClipboardComponent final`
-
-### `backend/adapter/ansi/color_fallback.hpp`
-
-> @concept C-08 C-09
-> color_fallback.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ColorFallbackComponent final`
 
 ### `backend/adapter/ansi/color_quantize.hpp`
 
 > @concept C-08 C-09
-> color_quantize.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> color_quantize.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：color_quantize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ColorQuantizeComponent final`
 
 ### `backend/adapter/ansi/cursor.hpp`
 
 > @concept C-08 C-09
-> cursor.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> cursor.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CursorComponent final`
 
 ### `backend/adapter/ansi/damage_flush.hpp`
 
 > @concept C-08 C-09
-> damage_flush.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> damage_flush.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：damage_flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DamageFlushComponent final`
 
 ### `backend/adapter/ansi/double_buffer.hpp`
 
 > @concept C-08 C-09
-> double_buffer.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> double_buffer.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：double_buffer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DoubleBufferComponent final`
 
 ### `backend/adapter/ansi/draw_fill.hpp`
 
 > @concept C-08 C-09
-> draw_fill.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> draw_fill.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：draw_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DrawFillComponent final`
 
 ### `backend/adapter/ansi/draw_line.hpp`
 
 > @concept C-08 C-09
-> draw_line.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> draw_line.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：draw_line 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DrawLineComponent final`
 
 ### `backend/adapter/ansi/draw_text.hpp`
 
 > @concept C-08 C-09
-> draw_text.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> draw_text.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：draw_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DrawTextComponent final`
 
 ### `backend/adapter/ansi/focus_report.hpp`
 
 > @concept C-08 C-09
-> focus_report.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> focus_report.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：focus_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FocusReportComponent final`
-
-### `backend/adapter/ansi/halfblock.hpp`
-
-> @concept C-08 C-09
-> halfblock.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class HalfblockComponent final`
-
-### `backend/adapter/ansi/hyperlink.hpp`
-
-> @concept C-08 C-09
-> hyperlink.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class HyperlinkComponent final`
 
 ### `backend/adapter/ansi/image_fallback.hpp`
 
 > @concept C-08 C-09
-> image_fallback.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> image_fallback.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：image_fallback 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ImageFallbackComponent final`
-
-### `backend/adapter/ansi/input_parser.hpp`
-
-> @concept C-08 C-09
-> input_parser.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class InputParserComponent final`
-
-### `backend/adapter/ansi/iterm2.hpp`
-
-> @concept C-08 C-09
-> iterm2.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class Iterm2Component final`
 
 ### `backend/adapter/ansi/keymap_ansi.hpp`
 
 > @concept C-08 C-09
-> keymap_ansi.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> keymap_ansi.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：keymap_ansi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class KeymapAnsiComponent final`
-
-### `backend/adapter/ansi/kitty.hpp`
-
-> @concept C-08 C-09
-> kitty.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class KittyComponent final`
-
-### `backend/adapter/ansi/mouse_mode.hpp`
-
-> @concept C-08 C-09
-> mouse_mode.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MouseModeComponent final`
 
 ### `backend/adapter/ansi/mouse_report.hpp`
 
 > @concept C-08 C-09
-> mouse_report.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> mouse_report.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：mouse_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class MouseReportComponent final`
 
 ### `backend/adapter/ansi/paste_bracket.hpp`
 
 > @concept C-08 C-09
-> paste_bracket.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> paste_bracket.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：paste_bracket 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PasteBracketComponent final`
-
-### `backend/adapter/ansi/protocol_detect.hpp`
-
-> @concept C-08 C-09
-> protocol_detect.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolDetectComponent final`
-
-### `backend/adapter/ansi/protocol_fallback.hpp`
-
-> @concept C-08 C-09
-> protocol_fallback.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolFallbackComponent final`
-
-### `backend/adapter/ansi/protocol_halfblock_image.hpp`
-
-> @concept C-08 C-09
-> protocol_halfblock_image.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolHalfblockImageComponent final`
-
-### `backend/adapter/ansi/protocol_iterm2_inline.hpp`
-
-> @concept C-08 C-09
-> protocol_iterm2_inline.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolIterm2InlineComponent final`
-
-### `backend/adapter/ansi/protocol_kitty_graphics.hpp`
-
-> @concept C-08 C-09
-> protocol_kitty_graphics.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolKittyGraphicsComponent final`
-
-### `backend/adapter/ansi/protocol_protocol.hpp`
-
-> @concept C-08 C-09
-> protocol_protocol.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolProtocolComponent final`
-
-### `backend/adapter/ansi/protocol_sixel.hpp`
-
-> @concept C-08 C-09
-> protocol_sixel.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolSixelComponent final`
-
-### `backend/adapter/ansi/raw_mode.hpp`
-
-> @concept C-08 C-09
-> raw_mode.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RawModeComponent final`
 
 ### `backend/adapter/ansi/refresh_policy.hpp`
 
 > @concept C-08 C-09
-> refresh_policy.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> refresh_policy.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：refresh_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class RefreshPolicyComponent final`
-
-### `backend/adapter/ansi/render_sgr.hpp`
-
-> @concept C-08 C-09
-> render_sgr.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RenderSgrComponent final`
 
 ### `backend/adapter/ansi/resize_handler.hpp`
 
 > @concept C-08 C-09
-> resize_handler.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> resize_handler.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：resize_handler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ResizeHandlerComponent final`
-
-### `backend/adapter/ansi/sgr.hpp`
-
-> @concept C-08 C-09
-> sgr.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SgrComponent final`
-
-### `backend/adapter/ansi/signal_bridge.hpp`
-
-> @concept C-08 C-09
-> signal_bridge.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SignalBridgeComponent final`
-
-### `backend/adapter/ansi/sixel.hpp`
-
-> @concept C-08 C-09
-> sixel.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SixelComponent final`
 
 ### `backend/adapter/ansi/size_probe.hpp`
 
 > @concept C-08 C-09
-> size_probe.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> size_probe.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：size_probe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SizeProbeComponent final`
 
 ### `backend/adapter/ansi/surface.hpp`
 
 > @concept C-08 C-09
-> surface.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SurfaceComponent final`
-
-### `backend/adapter/ansi/term_capability_probe.hpp`
-
-> @concept C-08 C-09
-> term_capability_probe.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermCapabilityProbeComponent final`
-
-### `backend/adapter/ansi/term_clipboard.hpp`
-
-> @concept C-08 C-09
-> term_clipboard.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermClipboardComponent final`
-
-### `backend/adapter/ansi/term_color_fallback.hpp`
-
-> @concept C-08 C-09
-> term_color_fallback.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermColorFallbackComponent final`
-
-### `backend/adapter/ansi/term_daemon_safe.hpp`
-
-> @concept C-08 C-09
-> term_daemon_safe.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermDaemonSafeComponent final`
-
-### `backend/adapter/ansi/term_hyperlink.hpp`
-
-> @concept C-08 C-09
-> term_hyperlink.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermHyperlinkComponent final`
-
-### `backend/adapter/ansi/term_mouse_mode.hpp`
-
-> @concept C-08 C-09
-> term_mouse_mode.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermMouseModeComponent final`
-
-### `backend/adapter/ansi/term_raw_mode.hpp`
-
-> @concept C-08 C-09
-> term_raw_mode.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermRawModeComponent final`
-
-### `backend/adapter/ansi/term_signal.hpp`
-
-> @concept C-08 C-09
-> term_signal.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermSignalComponent final`
-
-### `backend/adapter/ansi/term_suspend.hpp`
-
-> @concept C-08 C-09
-> term_suspend.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermSuspendComponent final`
-
-### `backend/adapter/ansi/term_terminal.hpp`
-
-> @concept C-08 C-09
-> term_terminal.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermTerminalComponent final`
-
-### `backend/adapter/ansi/term_waker.hpp`
-
-> @concept C-08 C-09
-> term_waker.hpp —— S13.7 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TermWakerComponent final`
 
 ### `backend/adapter/ansi/title.hpp`
 
 > @concept C-08 C-09
-> title.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
+> title.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：title 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TitleComponent final`
 
 ### `backend/adapter/headless/assert_hooks.hpp`
 
 > @concept C-08
-> assert_hooks.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> assert_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：assert_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class AssertHooksComponent final`
 
 ### `backend/adapter/headless/caps_override.hpp`
 
 > @concept C-08
-> caps_override.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> caps_override.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：caps_override 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CapsOverrideComponent final`
 
 ### `backend/adapter/headless/diff_hook.hpp`
 
 > @concept C-08
-> diff_hook.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> diff_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：diff_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DiffHookComponent final`
 
 ### `backend/adapter/headless/fake_clock_bridge.hpp`
 
 > @concept C-08
-> fake_clock_bridge.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> fake_clock_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：fake_clock_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FakeClockBridgeComponent final`
 
 ### `backend/adapter/headless/fake_input.hpp`
 
 > @concept C-08
-> fake_input.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> fake_input.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：fake_input 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FakeInputComponent final`
 
 ### `backend/adapter/headless/frame_capture.hpp`
 
 > @concept C-08
-> frame_capture.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> frame_capture.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：frame_capture 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FrameCaptureComponent final`
 
 ### `backend/adapter/headless/golden_writer.hpp`
 
 > @concept C-08
-> golden_writer.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> golden_writer.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：golden_writer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class GoldenWriterComponent final`
 
 ### `backend/adapter/headless/locale_fix.hpp`
 
 > @concept C-08
-> locale_fix.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> locale_fix.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：locale_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class LocaleFixComponent final`
 
 ### `backend/adapter/headless/matrix_runner.hpp`
 
 > @concept C-08
-> matrix_runner.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> matrix_runner.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：matrix_runner 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class MatrixRunnerComponent final`
 
 ### `backend/adapter/headless/report.hpp`
 
 > @concept C-08
-> report.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> report.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ReportComponent final`
 
 ### `backend/adapter/headless/seed_fix.hpp`
 
 > @concept C-08
-> seed_fix.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> seed_fix.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：seed_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SeedFixComponent final`
 
 ### `backend/adapter/headless/surface.hpp`
 
 > @concept C-08
-> surface.hpp —— S13.6 端口组件（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/png/antialias.hpp`
 
 > @concept C-08 C-11
-> antialias.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> antialias.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：antialias 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class AntialiasComponent final`
 
 ### `backend/adapter/png/blend.hpp`
 
 > @concept C-08 C-11
-> blend.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> blend.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：blend 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class BlendComponent final`
 
 ### `backend/adapter/png/clip_mask.hpp`
 
 > @concept C-08 C-11
-> clip_mask.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> clip_mask.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：clip_mask 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ClipMaskComponent final`
-
-### `backend/adapter/png/colormap.hpp`
-
-> @concept C-08 C-11
-> colormap.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ColormapComponent final`
 
 ### `backend/adapter/png/dither.hpp`
 
 > @concept C-08 C-11
-> dither.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> dither.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：dither 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DitherComponent final`
 
 ### `backend/adapter/png/dpi.hpp`
 
 > @concept C-08 C-11
-> dpi.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> dpi.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DpiComponent final`
 
 ### `backend/adapter/png/font_resolve.hpp`
 
 > @concept C-08 C-11
-> font_resolve.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> font_resolve.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：font_resolve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FontResolveComponent final`
 
 ### `backend/adapter/png/gamma.hpp`
 
 > @concept C-08 C-11
-> gamma.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> gamma.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：gamma 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class GammaComponent final`
 
 ### `backend/adapter/png/glyph_raster.hpp`
 
 > @concept C-08 C-11
-> glyph_raster.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> glyph_raster.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：glyph_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class GlyphRasterComponent final`
 
 ### `backend/adapter/png/hinting.hpp`
 
 > @concept C-08 C-11
-> hinting.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> hinting.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：hinting 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class HintingComponent final`
 
 ### `backend/adapter/png/line_raster.hpp`
 
 > @concept C-08 C-11
-> line_raster.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> line_raster.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：line_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class LineRasterComponent final`
 
 ### `backend/adapter/png/painter.hpp`
 
 > @concept C-08 C-11
-> painter.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> painter.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：painter 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PainterComponent final`
 
 ### `backend/adapter/png/path_fill.hpp`
 
 > @concept C-08 C-11
-> path_fill.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> path_fill.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：path_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PathFillComponent final`
 
-### `backend/adapter/png/png_encode.hpp`
+### `backend/adapter/png/png_colormap.hpp`
 
 > @concept C-08 C-11
-> png_encode.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> png_colormap.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：png_colormap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PngEncodeComponent final`
+- `class PngColormapComponent final`
 
-### `backend/adapter/png/scale.hpp`
+### `backend/adapter/png/png_scale.hpp`
 
 > @concept C-08 C-11
-> scale.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> png_scale.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：png_scale 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ScaleComponent final`
+- `class PngScaleComponent final`
 
 ### `backend/adapter/png/snapshot_hook.hpp`
 
 > @concept C-08 C-11
-> snapshot_hook.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> snapshot_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：snapshot_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SnapshotHookComponent final`
 
 ### `backend/adapter/png/surface.hpp`
 
 > @concept C-08 C-11
-> surface.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/png/text_layout.hpp`
 
 > @concept C-08 C-11
-> text_layout.hpp —— S13.5 端口组件（由 tools/gen_components.py 生成，禁手改）
+> text_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：text_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TextLayoutComponent final`
 
 ### `backend/adapter/tk/native_surface.hpp`
 
 > @concept C-08 C-09
-> native_surface.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> native_surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：native_surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class NativeSurfaceComponent final`
 
 ### `backend/adapter/tk/surface.hpp`
 
 > @concept C-08 C-09
-> surface.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/tk/tk_canvas.hpp`
 
 > @concept C-08 C-09
-> tk_canvas.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkCanvasComponent final`
 
 ### `backend/adapter/tk/tk_clipboard.hpp`
 
 > @concept C-08 C-09
-> tk_clipboard.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_clipboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkClipboardComponent final`
 
 ### `backend/adapter/tk/tk_cursor.hpp`
 
 > @concept C-08 C-09
-> tk_cursor.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_cursor.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkCursorComponent final`
 
 ### `backend/adapter/tk/tk_dialog.hpp`
 
 > @concept C-08 C-09
-> tk_dialog.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkDialogComponent final`
 
 ### `backend/adapter/tk/tk_dispatch.hpp`
 
 > @concept C-08 C-09
-> tk_dispatch.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_dispatch.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkDispatchComponent final`
 
 ### `backend/adapter/tk/tk_dnd.hpp`
 
 > @concept C-08 C-09
-> tk_dnd.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_dnd.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_dnd 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkDndComponent final`
 
 ### `backend/adapter/tk/tk_dpi.hpp`
 
 > @concept C-08 C-09
-> tk_dpi.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_dpi.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkDpiComponent final`
 
 ### `backend/adapter/tk/tk_draw.hpp`
 
 > @concept C-08 C-09
-> tk_draw.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_draw.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_draw 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkDrawComponent final`
 
 ### `backend/adapter/tk/tk_event_map.hpp`
 
 > @concept C-08 C-09
-> tk_event_map.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_event_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_event_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkEventMapComponent final`
 
 ### `backend/adapter/tk/tk_focus.hpp`
 
 > @concept C-08 C-09
-> tk_focus.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_focus.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkFocusComponent final`
 
 ### `backend/adapter/tk/tk_font.hpp`
 
 > @concept C-08 C-09
-> tk_font.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_font.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_font 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkFontComponent final`
 
 ### `backend/adapter/tk/tk_graphics.hpp`
 
 > @concept C-08 C-09
-> tk_graphics.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_graphics.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_graphics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkGraphicsComponent final`
 
 ### `backend/adapter/tk/tk_icon.hpp`
 
 > @concept C-08 C-09
-> tk_icon.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_icon.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_icon 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkIconComponent final`
 
 ### `backend/adapter/tk/tk_idle.hpp`
 
 > @concept C-08 C-09
-> tk_idle.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_idle.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkIdleComponent final`
 
 ### `backend/adapter/tk/tk_image.hpp`
 
 > @concept C-08 C-09
-> tk_image.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_image.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_image 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkImageComponent final`
 
 ### `backend/adapter/tk/tk_ime.hpp`
 
 > @concept C-08 C-09
-> tk_ime.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkImeComponent final`
 
 ### `backend/adapter/tk/tk_key.hpp`
 
 > @concept C-08 C-09
-> tk_key.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_key.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkKeyComponent final`
 
 ### `backend/adapter/tk/tk_layout.hpp`
 
 > @concept C-08 C-09
-> tk_layout.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkLayoutComponent final`
 
 ### `backend/adapter/tk/tk_loop.hpp`
 
 > @concept C-08 C-09
-> tk_loop.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_loop.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_loop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkLoopComponent final`
 
 ### `backend/adapter/tk/tk_measure.hpp`
 
 > @concept C-08 C-09
-> tk_measure.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkMeasureComponent final`
 
 ### `backend/adapter/tk/tk_menu.hpp`
 
 > @concept C-08 C-09
-> tk_menu.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_menu.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_menu 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkMenuComponent final`
 
 ### `backend/adapter/tk/tk_notify.hpp`
 
 > @concept C-08 C-09
-> tk_notify.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_notify.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_notify 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkNotifyComponent final`
 
 ### `backend/adapter/tk/tk_pixmap.hpp`
 
 > @concept C-08 C-09
-> tk_pixmap.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_pixmap.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_pixmap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkPixmapComponent final`
 
 ### `backend/adapter/tk/tk_pointer.hpp`
 
 > @concept C-08 C-09
-> tk_pointer.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_pointer.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkPointerComponent final`
 
 ### `backend/adapter/tk/tk_scrollbar.hpp`
 
 > @concept C-08 C-09
-> tk_scrollbar.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_scrollbar.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_scrollbar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkScrollbarComponent final`
 
 ### `backend/adapter/tk/tk_session.hpp`
 
 > @concept C-08 C-09
-> tk_session.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_session.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_session 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkSessionComponent final`
 
 ### `backend/adapter/tk/tk_shortcut.hpp`
 
 > @concept C-08 C-09
-> tk_shortcut.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_shortcut.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_shortcut 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkShortcutComponent final`
 
 ### `backend/adapter/tk/tk_style.hpp`
 
 > @concept C-08 C-09
-> tk_style.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkStyleComponent final`
 
 ### `backend/adapter/tk/tk_text.hpp`
 
 > @concept C-08 C-09
-> tk_text.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_text.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkTextComponent final`
 
 ### `backend/adapter/tk/tk_theme.hpp`
 
 > @concept C-08 C-09
-> tk_theme.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_theme.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_theme 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkThemeComponent final`
 
 ### `backend/adapter/tk/tk_timer.hpp`
 
 > @concept C-08 C-09
-> tk_timer.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_timer.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_timer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkTimerComponent final`
 
 ### `backend/adapter/tk/tk_titlebar.hpp`
 
 > @concept C-08 C-09
-> tk_titlebar.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_titlebar.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_titlebar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkTitlebarComponent final`
 
 ### `backend/adapter/tk/tk_tray.hpp`
 
 > @concept C-08 C-09
-> tk_tray.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_tray.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_tray 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkTrayComponent final`
 
 ### `backend/adapter/tk/tk_wheel.hpp`
 
 > @concept C-08 C-09
-> tk_wheel.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkWheelComponent final`
 
 ### `backend/adapter/tk/tk_widget.hpp`
 
 > @concept C-08 C-09
-> tk_widget.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> tk_widget.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tk_widget 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TkWidgetComponent final`
 
 ### `backend/adapter/tk/window.hpp`
 
 > @concept C-08 C-09
-> window.hpp —— S13.3 端口组件（由 tools/gen_components.py 生成，禁手改）
+> window.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class WindowComponent final`
 
 ### `backend/adapter/web/a11y_inject.hpp`
 
 > @concept C-08 C-09
-> a11y_inject.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> a11y_inject.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：a11y_inject 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class A11yInjectComponent final`
 
 ### `backend/adapter/web/animation_frame.hpp`
 
 > @concept C-08 C-09
-> animation_frame.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> animation_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：animation_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class AnimationFrameComponent final`
 
 ### `backend/adapter/web/aria_map.hpp`
 
 > @concept C-08 C-09
-> aria_map.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> aria_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：aria_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class AriaMapComponent final`
 
 ### `backend/adapter/web/canvas_paint.hpp`
 
 > @concept C-08 C-09
-> canvas_paint.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> canvas_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：canvas_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CanvasPaintComponent final`
 
 ### `backend/adapter/web/clipboard.hpp`
 
 > @concept C-08 C-09
-> clipboard.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> clipboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ClipboardComponent final`
 
 ### `backend/adapter/web/console_bridge.hpp`
 
 > @concept C-08 C-09
-> console_bridge.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> console_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：console_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ConsoleBridgeComponent final`
 
 ### `backend/adapter/web/css_vars.hpp`
 
 > @concept C-08 C-09
-> css_vars.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> css_vars.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：css_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CssVarsComponent final`
 
 ### `backend/adapter/web/cursor_style.hpp`
 
 > @concept C-08 C-09
-> cursor_style.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> cursor_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：cursor_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CursorStyleComponent final`
 
 ### `backend/adapter/web/deeplink.hpp`
 
 > @concept C-08 C-09
-> deeplink.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> deeplink.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：deeplink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DeeplinkComponent final`
 
 ### `backend/adapter/web/dom_patch.hpp`
 
 > @concept C-08 C-09
-> dom_patch.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> dom_patch.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：dom_patch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DomPatchComponent final`
 
 ### `backend/adapter/web/drag.hpp`
 
 > @concept C-08 C-09
-> drag.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> drag.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DragComponent final`
 
 ### `backend/adapter/web/drop.hpp`
 
 > @concept C-08 C-09
-> drop.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> drop.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：drop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DropComponent final`
 
 ### `backend/adapter/web/error_overlay.hpp`
 
 > @concept C-08 C-09
-> error_overlay.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> error_overlay.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：error_overlay 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ErrorOverlayComponent final`
 
 ### `backend/adapter/web/export_hooks.hpp`
 
 > @concept C-08 C-09
-> export_hooks.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> export_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：export_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ExportHooksComponent final`
 
 ### `backend/adapter/web/focus.hpp`
 
 > @concept C-08 C-09
-> focus.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> focus.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FocusComponent final`
 
 ### `backend/adapter/web/font_metrics.hpp`
 
 > @concept C-08 C-09
-> font_metrics.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> font_metrics.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：font_metrics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FontMetricsComponent final`
 
 ### `backend/adapter/web/grapheme_map.hpp`
 
 > @concept C-08 C-09
-> grapheme_map.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> grapheme_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：grapheme_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class GraphemeMapComponent final`
 
 ### `backend/adapter/web/history_sync.hpp`
 
 > @concept C-08 C-09
-> history_sync.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> history_sync.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：history_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class HistorySyncComponent final`
 
 ### `backend/adapter/web/hit_test.hpp`
 
 > @concept C-08 C-09
-> hit_test.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> hit_test.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：hit_test 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class HitTestComponent final`
 
 ### `backend/adapter/web/hydration.hpp`
 
 > @concept C-08 C-09
-> hydration.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> hydration.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：hydration 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class HydrationComponent final`
 
 ### `backend/adapter/web/idle.hpp`
 
 > @concept C-08 C-09
-> idle.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> idle.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class IdleComponent final`
 
 ### `backend/adapter/web/ime.hpp`
 
 > @concept C-08 C-09
-> ime.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ImeComponent final`
 
 ### `backend/adapter/web/intersection.hpp`
 
 > @concept C-08 C-09
-> intersection.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> intersection.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：intersection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class IntersectionComponent final`
 
 ### `backend/adapter/web/keyboard.hpp`
 
 > @concept C-08 C-09
-> keyboard.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> keyboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：keyboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class KeyboardComponent final`
 
 ### `backend/adapter/web/measure.hpp`
 
 > @concept C-08 C-09
-> measure.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class MeasureComponent final`
 
 ### `backend/adapter/web/perf_marks.hpp`
 
 > @concept C-08 C-09
-> perf_marks.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> perf_marks.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：perf_marks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PerfMarksComponent final`
 
 ### `backend/adapter/web/pointer.hpp`
 
 > @concept C-08 C-09
-> pointer.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> pointer.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PointerComponent final`
 
 ### `backend/adapter/web/portal.hpp`
 
 > @concept C-08 C-09
-> portal.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> portal.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：portal 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PortalComponent final`
 
 ### `backend/adapter/web/print.hpp`
 
 > @concept C-08 C-09
-> print.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> print.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：print 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PrintComponent final`
 
 ### `backend/adapter/web/resize_observe.hpp`
 
 > @concept C-08 C-09
-> resize_observe.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> resize_observe.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：resize_observe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ResizeObserveComponent final`
 
 ### `backend/adapter/web/router_sync.hpp`
 
 > @concept C-08 C-09
-> router_sync.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> router_sync.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：router_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class RouterSyncComponent final`
 
 ### `backend/adapter/web/scroll.hpp`
 
 > @concept C-08 C-09
-> scroll.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ScrollComponent final`
 
 ### `backend/adapter/web/selection.hpp`
 
 > @concept C-08 C-09
-> selection.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> selection.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：selection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SelectionComponent final`
 
 ### `backend/adapter/web/surface.hpp`
 
 > @concept C-08 C-09
-> surface.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SurfaceComponent final`
 
 ### `backend/adapter/web/suspense.hpp`
 
 > @concept C-08 C-09
-> suspense.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> suspense.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：suspense 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SuspenseComponent final`
 
 ### `backend/adapter/web/svg_paint.hpp`
 
 > @concept C-08 C-09
-> svg_paint.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> svg_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：svg_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SvgPaintComponent final`
 
 ### `backend/adapter/web/text_wrap.hpp`
 
 > @concept C-08 C-09
-> text_wrap.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> text_wrap.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：text_wrap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TextWrapComponent final`
 
 ### `backend/adapter/web/theme_vars.hpp`
 
 > @concept C-08 C-09
-> theme_vars.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> theme_vars.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：theme_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ThemeVarsComponent final`
 
 ### `backend/adapter/web/touch.hpp`
 
 > @concept C-08 C-09
-> touch.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> touch.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：touch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TouchComponent final`
 
 ### `backend/adapter/web/virtual_scroll.hpp`
 
 > @concept C-08 C-09
-> virtual_scroll.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> virtual_scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：virtual_scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class VirtualScrollComponent final`
 
 ### `backend/adapter/web/visibility.hpp`
 
 > @concept C-08 C-09
-> visibility.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> visibility.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：visibility 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class VisibilityComponent final`
 
 ### `backend/adapter/web/wheel.hpp`
 
 > @concept C-08 C-09
-> wheel.hpp —— S13.4 端口组件（由 tools/gen_components.py 生成，禁手改）
+> wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class WheelComponent final`
 
@@ -9475,56 +9764,64 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/host/a11y_sink.hpp`
 
 > @concept C-08
-> a11y_sink.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> a11y_sink.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：a11y_sink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class A11ySinkComponent final`
 
 ### `backend/host/adapter_ansi.hpp`
 
 > @concept C-08
-> adapter_ansi.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> adapter_ansi.hpp.hpp —— ANSI 适配器登记
+> 手工填实：记录 ANSI 适配器是否已登记。
 
-- `class AdapterAnsiComponent final`
+- `struct AdapterAnsi`
 
 ### `backend/host/adapter_headless.hpp`
 
 > @concept C-08
-> adapter_headless.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> adapter_headless.hpp.hpp —— 无头适配器登记
+> 手工填实：记录无头适配器是否已登记。
 
-- `class AdapterHeadlessComponent final`
+- `struct AdapterHeadless`
 
 ### `backend/host/adapter_tk.hpp`
 
 > @concept C-08
-> adapter_tk.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> adapter_tk.hpp.hpp —— Tk 适配器登记
+> 手工填实：记录 Tk 适配器是否已登记。
 
-- `class AdapterTkComponent final`
+- `struct AdapterTk`
 
 ### `backend/host/capability.hpp`
 
 > @concept C-08
-> capability.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> capability.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：capability 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CapabilityComponent final`
 
-### `backend/host/clipboard.hpp`
+### `backend/host/clipboard_port.hpp`
 
 > @concept C-08
-> clipboard.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> clipboard_port.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：clipboard_port 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ClipboardComponent final`
+- `class ClipboardPortComponent final`
 
 ### `backend/host/clock.hpp`
 
 > @concept C-08
-> clock.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> clock.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：clock 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ClockComponent final`
 
 ### `backend/host/degrade.hpp`
 
 > @concept C-08
-> degrade.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> degrade.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：degrade 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DegradeComponent final`
 
@@ -9543,7 +9840,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/host/file_dialog.hpp`
 
 > @concept C-08
-> file_dialog.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> file_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：file_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FileDialogComponent final`
 
@@ -9563,28 +9861,32 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/host/input_source.hpp`
 
 > @concept C-08
-> input_source.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> input_source.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：input_source 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class InputSourceComponent final`
 
 ### `backend/host/negotiate.hpp`
 
 > @concept C-08
-> negotiate.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> negotiate.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：negotiate 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class NegotiateComponent final`
 
 ### `backend/host/surface.hpp`
 
 > @concept C-08
-> surface.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SurfaceComponent final`
 
 ### `backend/host/target_matrix.hpp`
 
 > @concept C-08
-> target_matrix.hpp —— S13.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> target_matrix.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：target_matrix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TargetMatrixComponent final`
 
@@ -9763,528 +10065,267 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
-### `backend/web/abort.hpp`
-
-> @concept C-08
-> abort.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class AbortComponent final`
-
-### `backend/web/ack.hpp`
-
-> @concept C-08
-> ack.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class AckComponent final`
-
 ### `backend/web/animation_scheduler.hpp`
 
 > @concept C-08
-> animation_scheduler.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> animation_scheduler.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：animation_scheduler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class AnimationSchedulerComponent final`
 
 ### `backend/web/asset_cache.hpp`
 
 > @concept C-08
-> asset_cache.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> asset_cache.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：asset_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class AssetCacheComponent final`
-
-### `backend/web/backpressure.hpp`
-
-> @concept C-08
-> backpressure.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class BackpressureComponent final`
-
-### `backend/web/batch.hpp`
-
-> @concept C-08
-> batch.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class BatchComponent final`
-
-### `backend/web/canvas_renderer.hpp`
-
-> @concept C-08
-> canvas_renderer.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class CanvasRendererComponent final`
-
-### `backend/web/channel.hpp`
-
-> @concept C-08
-> channel.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ChannelComponent final`
 
 ### `backend/web/clipboard_export.hpp`
 
 > @concept C-08
-> clipboard_export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> clipboard_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：clipboard_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ClipboardExportComponent final`
 
 ### `backend/web/clipboard_import.hpp`
 
 > @concept C-08
-> clipboard_import.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> clipboard_import.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：clipboard_import 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ClipboardImportComponent final`
-
-### `backend/web/codec.hpp`
-
-> @concept C-08
-> codec.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class CodecComponent final`
-
-### `backend/web/correlation.hpp`
-
-> @concept C-08
-> correlation.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class CorrelationComponent final`
 
 ### `backend/web/crypto.hpp`
 
 > @concept C-08
-> crypto.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> crypto.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：crypto 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CryptoComponent final`
 
 ### `backend/web/csp.hpp`
 
 > @concept C-08
-> csp.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> csp.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：csp 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CspComponent final`
 
 ### `backend/web/csrf.hpp`
 
 > @concept C-08
-> csrf.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> csrf.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：csrf 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class CsrfComponent final`
-
-### `backend/web/deeplink.hpp`
-
-> @concept C-08
-> deeplink.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class DeeplinkComponent final`
-
-### `backend/web/deserialize.hpp`
-
-> @concept C-08
-> deserialize.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class DeserializeComponent final`
-
-### `backend/web/dispatch.hpp`
-
-> @concept C-08
-> dispatch.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class DispatchComponent final`
 
 ### `backend/web/dom_bridge.hpp`
 
 > @concept C-08
-> dom_bridge.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> dom_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：dom_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DomBridgeComponent final`
 
 ### `backend/web/download_mgr.hpp`
 
 > @concept C-08
-> download_mgr.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> download_mgr.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：download_mgr 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class DownloadMgrComponent final`
 
 ### `backend/web/embed_code.hpp`
 
 > @concept C-08
-> embed_code.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> embed_code.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：embed_code 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class EmbedCodeComponent final`
-
-### `backend/web/envelope.hpp`
-
-> @concept C-08
-> envelope.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class EnvelopeComponent final`
-
-### `backend/web/error_frame.hpp`
-
-> @concept C-08
-> error_frame.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ErrorFrameComponent final`
 
 ### `backend/web/export.hpp`
 
 > @concept C-08
-> export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> export.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ExportComponent final`
-
-### `backend/web/flush.hpp`
-
-> @concept C-08
-> flush.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class FlushComponent final`
-
-### `backend/web/framing.hpp`
-
-> @concept C-08
-> framing.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class FramingComponent final`
-
-### `backend/web/handshake.hpp`
-
-> @concept C-08
-> handshake.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class HandshakeComponent final`
-
-### `backend/web/heartbeat.hpp`
-
-> @concept C-08
-> heartbeat.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class HeartbeatComponent final`
-
-### `backend/web/history.hpp`
-
-> @concept C-08
-> history.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class HistoryComponent final`
 
 ### `backend/web/html_snapshot.hpp`
 
 > @concept C-08
-> html_snapshot.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> html_snapshot.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：html_snapshot 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class HtmlSnapshotComponent final`
-
-### `backend/web/hydration.hpp`
-
-> @concept C-08
-> hydration.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class HydrationComponent final`
-
-### `backend/web/inbox.hpp`
-
-> @concept C-08
-> inbox.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class InboxComponent final`
 
 ### `backend/web/incremental.hpp`
 
 > @concept C-08
-> incremental.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> incremental.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：incremental 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class IncrementalComponent final`
 
 ### `backend/web/json_state.hpp`
 
 > @concept C-08
-> json_state.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> json_state.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：json_state 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class JsonStateComponent final`
 
 ### `backend/web/layout_measure.hpp`
 
 > @concept C-08
-> layout_measure.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> layout_measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：layout_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class LayoutMeasureComponent final`
 
 ### `backend/web/memory_bridge.hpp`
 
 > @concept C-08
-> memory_bridge.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> memory_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：memory_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class MemoryBridgeComponent final`
-
-### `backend/web/message.hpp`
-
-> @concept C-08
-> message.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MessageComponent final`
 
 ### `backend/web/module_loader.hpp`
 
 > @concept C-08
-> module_loader.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> module_loader.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：module_loader 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ModuleLoaderComponent final`
-
-### `backend/web/multiplex.hpp`
-
-> @concept C-08
-> multiplex.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MultiplexComponent final`
-
-### `backend/web/nack.hpp`
-
-> @concept C-08
-> nack.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class NackComponent final`
 
 ### `backend/web/offscreen_canvas.hpp`
 
 > @concept C-08
-> offscreen_canvas.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> offscreen_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：offscreen_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class OffscreenCanvasComponent final`
 
 ### `backend/web/origin_check.hpp`
 
 > @concept C-08
-> origin_check.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> origin_check.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：origin_check 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class OriginCheckComponent final`
-
-### `backend/web/outbox.hpp`
-
-> @concept C-08
-> outbox.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class OutboxComponent final`
 
 ### `backend/web/pdf_stub.hpp`
 
 > @concept C-08
-> pdf_stub.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> pdf_stub.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：pdf_stub 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PdfStubComponent final`
 
 ### `backend/web/permission_prompt.hpp`
 
 > @concept C-08
-> permission_prompt.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> permission_prompt.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：permission_prompt 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PermissionPromptComponent final`
 
 ### `backend/web/png_export.hpp`
 
 > @concept C-08
-> png_export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> png_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：png_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PngExportComponent final`
-
-### `backend/web/portal.hpp`
-
-> @concept C-08
-> portal.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class PortalComponent final`
-
-### `backend/web/protocol.hpp`
-
-> @concept C-08
-> protocol.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProtocolComponent final`
-
-### `backend/web/publish.hpp`
-
-> @concept C-08
-> publish.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class PublishComponent final`
-
-### `backend/web/queue.hpp`
-
-> @concept C-08
-> queue.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class QueueComponent final`
-
-### `backend/web/reconnect.hpp`
-
-> @concept C-08
-> reconnect.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ReconnectComponent final`
-
-### `backend/web/retry.hpp`
-
-> @concept C-08
-> retry.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RetryComponent final`
-
-### `backend/web/route.hpp`
-
-> @concept C-08
-> route.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RouteComponent final`
-
-### `backend/web/router.hpp`
-
-> @concept C-08
-> router.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RouterComponent final`
 
 ### `backend/web/runtime.hpp`
 
 > @concept C-08
-> runtime.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> runtime.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：runtime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class RuntimeComponent final`
 
 ### `backend/web/sandbox_origin.hpp`
 
 > @concept C-08
-> sandbox_origin.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> sandbox_origin.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：sandbox_origin 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SandboxOriginComponent final`
-
-### `backend/web/schema.hpp`
-
-> @concept C-08
-> schema.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SchemaComponent final`
 
 ### `backend/web/scroll_observer.hpp`
 
 > @concept C-08
-> scroll_observer.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> scroll_observer.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：scroll_observer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ScrollObserverComponent final`
 
 ### `backend/web/secure_storage.hpp`
 
 > @concept C-08
-> secure_storage.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> secure_storage.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：secure_storage 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SecureStorageComponent final`
 
 ### `backend/web/security.hpp`
 
 > @concept C-08
-> security.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> security.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：security 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SecurityComponent final`
-
-### `backend/web/serialize.hpp`
-
-> @concept C-08
-> serialize.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SerializeComponent final`
-
-### `backend/web/session_token.hpp`
-
-> @concept C-08
-> session_token.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SessionTokenComponent final`
 
 ### `backend/web/share_link.hpp`
 
 > @concept C-08
-> share_link.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> share_link.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：share_link 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ShareLinkComponent final`
 
 ### `backend/web/shim.hpp`
 
 > @concept C-08
-> shim.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> shim.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：shim 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ShimComponent final`
 
 ### `backend/web/storage_quota.hpp`
 
 > @concept C-08
-> storage_quota.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> storage_quota.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：storage_quota 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class StorageQuotaComponent final`
-
-### `backend/web/stream.hpp`
-
-> @concept C-08
-> stream.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class StreamComponent final`
-
-### `backend/web/subscribe.hpp`
-
-> @concept C-08
-> subscribe.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SubscribeComponent final`
 
 ### `backend/web/svg_export.hpp`
 
 > @concept C-08
-> svg_export.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> svg_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：svg_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SvgExportComponent final`
-
-### `backend/web/svg_renderer.hpp`
-
-> @concept C-08
-> svg_renderer.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SvgRendererComponent final`
-
-### `backend/web/transport.hpp`
-
-> @concept C-08
-> transport.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TransportComponent final`
 
 ### `backend/web/trust_policy.hpp`
 
 > @concept C-08
-> trust_policy.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> trust_policy.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：trust_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TrustPolicyComponent final`
-
-### `backend/web/versioned.hpp`
-
-> @concept C-08
-> versioned.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class VersionedComponent final`
-
-### `backend/web/virtual_scroll.hpp`
-
-> @concept C-08
-> virtual_scroll.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class VirtualScrollComponent final`
-
-### `backend/web/wire_format.hpp`
-
-> @concept C-08
-> wire_format.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class WireFormatComponent final`
 
 ### `backend/web/worker_bridge.hpp`
 
 > @concept C-08
-> worker_bridge.hpp —— S13.8 端口组件（由 tools/gen_components.py 生成，禁手改）
+> worker_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：worker_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class WorkerBridgeComponent final`
 
@@ -10649,170 +10690,268 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/a11y_tree_export.hpp`
 
 > @concept C-12
-> a11y_tree_export.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> a11y_tree_export.hpp.hpp —— 无障碍树导出
+> 手工填实：把节点名与角色拼成文本树。
 
-- `class A11yTreeExportComponent final`
+- `class A11yTreeExport`
 
 ### `widget/a11y/announce.hpp`
 
 > @concept C-12
-> announce.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> announce.hpp —— announce 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AnnounceComponent final`
 
 ### `widget/a11y/aria.hpp`
 
 > @concept C-12
-> aria.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> aria.hpp.hpp —— ARIA 属性表
+> 手工填实：按名字保存 ARIA 属性。
 
-- `class AriaComponent final`
+- `class Aria`
 
 ### `widget/a11y/aria_describedby.hpp`
 
 > @concept C-12
-> aria_describedby.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> aria_describedby.hpp.hpp —— ARIA 描述引用
+> 手工填实：保存描述元素的 id。
 
-- `class AriaDescribedbyComponent final`
+- `class AriaDescribedby`
 
 ### `widget/a11y/aria_live.hpp`
 
 > @concept C-12
-> aria_live.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> aria_live.hpp.hpp —— ARIA 实时区域
+> 手工填实：保存实时播报策略。
 
-- `class AriaLiveComponent final`
+- `enum class LivePolicy : std::uint8_t`
+- `class AriaLive`
 
 ### `widget/a11y/cursor_visibility.hpp`
 
 > @concept C-12
-> cursor_visibility.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> cursor_visibility.hpp.hpp —— 光标可见性
+> 手工填实：保存光标是否可见。
 
-- `class CursorVisibilityComponent final`
+- `class CursorVisibility`
 
 ### `widget/a11y/focus_manager.hpp`
 
 > @concept C-12
-> focus_manager.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> focus_manager.hpp.hpp —— 焦点管理
+> 手工填实：按 id 记录当前焦点。
 
-- `class FocusManagerComponent final`
+- `class FocusManager`
 
 ### `widget/a11y/focus_trap.hpp`
 
 > @concept C-12
-> focus_trap.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> focus_trap.hpp.hpp —— 焦点陷阱
+> 手工填实：记录陷阱范围的首尾 id。
 
-- `class FocusTrapComponent final`
+- `class FocusTrap`
 
 ### `widget/a11y/forced_colors.hpp`
 
 > @concept C-12
-> forced_colors.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> forced_colors.hpp.hpp —— 强制颜色
+> 手工填实：标记系统是否接管配色。
 
-- `class ForcedColorsComponent final`
+- `class ForcedColors`
 
 ### `widget/a11y/high_contrast.hpp`
 
 > @concept C-12
-> high_contrast.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> high_contrast.hpp.hpp —— 高对比度
+> 手工填实：标记高对比度模式。
 
-- `class HighContrastComponent final`
+- `class HighContrast`
 
 ### `widget/a11y/hit_target.hpp`
 
 > @concept C-12
-> hit_target.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> hit_target.hpp.hpp —— 命中目标尺寸
+> 手工填实：记录命中区域的最小尺寸。
 
-- `class HitTargetComponent final`
+- `struct HitTarget`
 
 ### `widget/a11y/keyboard_nav.hpp`
 
 > @concept C-12
-> keyboard_nav.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> keyboard_nav.hpp.hpp —— 键盘导航
+> 手工填实：按方向键产生导航意图。
 
-- `class KeyboardNavComponent final`
+- `enum class NavDirection : std::uint8_t`
+- `class KeyboardNav`
 
 ### `widget/a11y/landmark.hpp`
 
 > @concept C-12
-> landmark.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> landmark.hpp.hpp —— 地标标记
+> 手工填实：保存地标角色名。
 
-- `class LandmarkComponent final`
+- `class Landmark`
 
 ### `widget/a11y/reduced_motion.hpp`
 
 > @concept C-12
-> reduced_motion.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> reduced_motion.hpp.hpp —— 减少动效
+> 手工填实：标记是否要求减少动效。
 
-- `class ReducedMotionComponent final`
+- `class ReducedMotion`
 
 ### `widget/a11y/roving_tabindex.hpp`
 
 > @concept C-12
-> roving_tabindex.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> roving_tabindex.hpp.hpp —— Roving Tabindex
+> 手工填实：在一组 id 中维护单一 tab 停靠点。
 
-- `class RovingTabindexComponent final`
+- `class RovingTabindex`
 
 ### `widget/a11y/screen_reader_bridge.hpp`
 
 > @concept C-12
-> screen_reader_bridge.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> screen_reader_bridge.hpp.hpp —— 读屏桥
+> 手工填实：登记播报回调。
 
-- `class ScreenReaderBridgeComponent final`
+- `class ScreenReaderBridge`
 
 ### `widget/a11y/skip_link.hpp`
 
 > @concept C-12
-> skip_link.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> skip_link.hpp —— skip_link 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SkipLinkComponent final`
 
 ### `widget/a11y/text_scale.hpp`
 
 > @concept C-12
-> text_scale.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
+> text_scale.hpp.hpp —— 文本缩放
+> 手工填实：保存文本缩放系数。
 
-- `class TextScaleComponent final`
+- `class TextScale`
+
+### `widget/atom/badge.hpp`
+
+> @concept C-11
+> badge.hpp —— badge 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class BadgeComponent final`
+
+### `widget/atom/empty_state.hpp`
+
+> @concept C-11
+> empty_state.hpp —— empty_state 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class EmptyStateComponent final`
+
+### `widget/atom/gauge.hpp`
+
+> @concept C-11
+> gauge.hpp —— gauge 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class GaugeComponent final`
+
+### `widget/atom/metric_tile.hpp`
+
+> @concept C-11
+> metric_tile.hpp —— metric_tile 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class MetricTileComponent final`
+
+### `widget/atom/progress.hpp`
+
+> @concept C-11
+> progress.hpp —— progress 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class ProgressComponent final`
+
+### `widget/atom/skeleton.hpp`
+
+> @concept C-11
+> skeleton.hpp —— skeleton 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class SkeletonComponent final`
+
+### `widget/atom/sparkline.hpp`
+
+> @concept C-11
+> sparkline.hpp —— sparkline 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class SparklineComponent final`
+
+### `widget/atom/stat.hpp`
+
+> @concept C-11
+> stat.hpp —— stat 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class StatComponent final`
+
+### `widget/atom/tag.hpp`
+
+> @concept C-11
+> tag.hpp —— tag 原子件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TagComponent final`
 
 ### `widget/binding/async_binding.hpp`
 
-> @concept C-02 C-07
-> async_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-02
+> async_binding.hpp.hpp —— 异步绑定
+> 手工填实：按请求 id 记录异步结果。
 
-- `class AsyncBindingComponent final`
+- `class AsyncBinding`
 
 ### `widget/binding/collection_binding.hpp`
 
-> @concept C-02 C-07
-> collection_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-02
+> collection_binding.hpp.hpp —— 集合绑定
+> 手工填实：保存有序值集合。
 
-- `class CollectionBindingComponent final`
+- `class CollectionBinding`
 
 ### `widget/binding/data_binding.hpp`
 
-> @concept C-02 C-07
-> data_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-02
+> data_binding.hpp.hpp —— 数据绑定
+> 手工填实：把路径映射到取值回调。
 
-- `class DataBindingComponent final`
+- `class DataBinding`
 
 ### `widget/binding/format_binding.hpp`
 
-> @concept C-02 C-07
-> format_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-02
+> format_binding.hpp.hpp —— 格式绑定
+> 手工填实：按格式模板渲染值。
 
-- `class FormatBindingComponent final`
+- `class FormatBinding`
 
 ### `widget/binding/refresh_policy.hpp`
 
-> @concept C-02 C-07
-> refresh_policy.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-02
+> refresh_policy.hpp.hpp —— 刷新策略
+> 手工填实：按间隔决定是否刷新。
 
-- `class RefreshPolicyComponent final`
+- `class RefreshPolicy`
 
 ### `widget/binding/validation_binding.hpp`
 
-> @concept C-02 C-07
-> validation_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-02
+> validation_binding.hpp.hpp —— 校验绑定
+> 手工填实：按校验函数判断值是否合法。
 
-- `class ValidationBindingComponent final`
+- `class ValidationBinding`
 
 ### `widget/binding.hpp`
 
@@ -10836,129 +10975,147 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class BorderStyle`
 
-### `widget/canvas/annotation_layer.hpp`
+### `widget/chart/annotation_layer.hpp`
 
 > @concept C-11
-> annotation_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> annotation_layer.hpp —— annotation_layer 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AnnotationLayerComponent final`
 
-### `widget/canvas/axis_editor.hpp`
+### `widget/chart/axis_editor.hpp`
 
 > @concept C-11
-> axis_editor.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> axis_editor.hpp —— axis_editor 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AxisEditorComponent final`
 
-### `widget/canvas/brush_layer.hpp`
+### `widget/chart/brush_layer.hpp`
 
 > @concept C-11
-> brush_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> brush_layer.hpp —— brush_layer 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class BrushLayerComponent final`
 
-### `widget/canvas/chart_error_state.hpp`
+### `widget/chart/chart_error_state.hpp`
 
 > @concept C-11
-> chart_error_state.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_error_state.hpp —— chart_error_state 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartErrorStateComponent final`
 
-### `widget/canvas/chart_export_menu.hpp`
+### `widget/chart/chart_export_menu.hpp`
 
 > @concept C-11
-> chart_export_menu.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_export_menu.hpp —— chart_export_menu 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartExportMenuComponent final`
 
-### `widget/canvas/chart_loading_state.hpp`
+### `widget/chart/chart_loading_state.hpp`
 
 > @concept C-11
-> chart_loading_state.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_loading_state.hpp —— chart_loading_state 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartLoadingStateComponent final`
 
-### `widget/canvas/chart_panel.hpp`
+### `widget/chart/chart_panel.hpp`
 
 > @concept C-11
-> chart_panel.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_panel.hpp —— chart_panel 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartPanelComponent final`
 
-### `widget/canvas/chart_preset_picker.hpp`
+### `widget/chart/chart_preset_picker.hpp`
 
 > @concept C-11
-> chart_preset_picker.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_preset_picker.hpp —— chart_preset_picker 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartPresetPickerComponent final`
 
-### `widget/canvas/chart_toolbar.hpp`
+### `widget/chart/chart_toolbar.hpp`
 
 > @concept C-11
-> chart_toolbar.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_toolbar.hpp —— chart_toolbar 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartToolbarComponent final`
 
-### `widget/canvas/chart_widget.hpp`
+### `widget/chart/chart_widget.hpp`
 
 > @concept C-11
-> chart_widget.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_widget.hpp —— chart_widget 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartWidgetComponent final`
 
-### `widget/canvas/crosshair_layer.hpp`
+### `widget/chart/crosshair_layer.hpp`
 
 > @concept C-11
-> crosshair_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> crosshair_layer.hpp —— crosshair_layer 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CrosshairLayerComponent final`
 
-### `widget/canvas/dashboard_grid.hpp`
+### `widget/chart/dashboard_grid.hpp`
 
 > @concept C-11
-> dashboard_grid.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> dashboard_grid.hpp —— dashboard_grid 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DashboardGridComponent final`
 
-### `widget/canvas/data_probe.hpp`
+### `widget/chart/data_probe.hpp`
 
 > @concept C-11
-> data_probe.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> data_probe.hpp —— data_probe 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DataProbeComponent final`
 
-### `widget/canvas/legend_group.hpp`
+### `widget/chart/legend_group.hpp`
 
 > @concept C-11
-> legend_group.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> legend_group.hpp —— legend_group 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class LegendGroupComponent final`
 
-### `widget/canvas/legend_widget.hpp`
+### `widget/chart/legend_widget.hpp`
 
 > @concept C-11
-> legend_widget.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> legend_widget.hpp —— legend_widget 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class LegendWidgetComponent final`
 
-### `widget/canvas/link_layer.hpp`
+### `widget/chart/link_layer.hpp`
 
 > @concept C-11
-> link_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> link_layer.hpp —— link_layer 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class LinkLayerComponent final`
 
-### `widget/canvas/selection_sync.hpp`
+### `widget/chart/selection_sync.hpp`
 
 > @concept C-11
-> selection_sync.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> selection_sync.hpp —— selection_sync 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SelectionSyncComponent final`
 
-### `widget/canvas/tooltip_layer.hpp`
+### `widget/chart/tooltip_layer.hpp`
 
 > @concept C-11
-> tooltip_layer.hpp —— S11.12 组件（由 tools/gen_components.py 生成，禁手改）
+> tooltip_layer.hpp —— tooltip_layer 图表嵌入件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TooltipLayerComponent final`
 
@@ -11019,10 +11176,11 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/core/animation_driver.hpp`
 
-> @concept C-01 C-03 C-12
-> animation_driver.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> animation_driver.hpp.hpp —— 动画驱动
+> 手工填实：按进度推进动画值。
 
-- `class AnimationDriverComponent final`
+- `class AnimationDriver`
 
 ### `widget/core/component.hpp`
 
@@ -11036,346 +11194,487 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/core/composition.hpp`
 
-> @concept C-01 C-03 C-12
-> composition.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> composition.hpp —— composition 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CompositionComponent final`
 
 ### `widget/core/context.hpp`
 
-> @concept C-01 C-03 C-12
-> context.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> context.hpp.hpp —— 上下文
+> 手工填实：按名字保存跨组件共享值。
 
-- `class ContextComponent final`
+- `class Context`
 
 ### `widget/core/controlled.hpp`
 
-> @concept C-01 C-03 C-12
-> controlled.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> controlled.hpp.hpp —— 受控标记
+> 手工填实：记录组件是否受控。
 
-- `class ControlledComponent final`
+- `class Controlled`
 
 ### `widget/core/devtools_hook.hpp`
 
-> @concept C-01 C-03 C-12
-> devtools_hook.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> devtools_hook.hpp.hpp —— 开发工具钩子
+> 手工填实：登记开发工具回调。
 
-- `class DevtoolsHookComponent final`
+- `class DevtoolsHook`
 
 ### `widget/core/drag_layer.hpp`
 
-> @concept C-01 C-03 C-12
-> drag_layer.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> drag_layer.hpp.hpp —— 拖拽层
+> 手工填实：记录拖拽层顺序值。
 
-- `class DragLayerComponent final`
+- `class DragLayer`
 
 ### `widget/core/drag_source.hpp`
 
-> @concept C-01 C-03 C-12
-> drag_source.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> drag_source.hpp.hpp —— 拖拽源标记
+> 手工填实：记录拖拽负载名。
 
-- `class DragSourceComponent final`
+- `class DragSource`
 
 ### `widget/core/drop_target.hpp`
 
-> @concept C-01 C-03 C-12
-> drop_target.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> drop_target.hpp.hpp —— 放置目标标记
+> 手工填实：记录接受的负载名。
 
-- `class DropTargetComponent final`
+- `class DropTarget`
 
 ### `widget/core/error_boundary.hpp`
 
-> @concept C-01 C-03 C-12
-> error_boundary.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> error_boundary.hpp.hpp —— 错误边界
+> 手工填实：记录捕获的错误信息。
 
-- `class ErrorBoundaryComponent final`
+- `class ErrorBoundary`
 
 ### `widget/core/fragment.hpp`
 
-> @concept C-01 C-03 C-12
-> fragment.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> fragment.hpp.hpp —— 片段标记
+> 手工填实：以 id 表示片段。
 
-- `class FragmentComponent final`
+- `class Fragment`
 
 ### `widget/core/gesture.hpp`
 
-> @concept C-01 C-03 C-12
-> gesture.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> gesture.hpp.hpp —— 手势状态
+> 手工填实：记录拖拽起点与当前点。
 
-- `class GestureComponent final`
+- `struct Gesture`
+- `class GestureDelta`
 
 ### `widget/core/hotkey_scope.hpp`
 
-> @concept C-01 C-03 C-12
-> hotkey_scope.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> hotkey_scope.hpp.hpp —— 快捷键作用域
+> 手工填实：按作用域登记快捷键。
 
-- `class HotkeyScopeComponent final`
+- `class HotkeyScope`
 
-### `widget/core/key.hpp`
+### `widget/core/key_id.hpp`
 
-> @concept C-01 C-03 C-12
-> key.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> key.hpp.hpp —— 组件键
+> 手工填实：以 64 位 id 表示组件身份键。
 
-- `class KeyComponent final`
+- `class Key`
 
 ### `widget/core/lazy.hpp`
 
-> @concept C-01 C-03 C-12
-> lazy.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> lazy.hpp.hpp —— 懒加载标记
+> 手工填实：记录是否已加载。
 
-- `class LazyComponent final`
+- `class Lazy`
 
 ### `widget/core/lifecycle.hpp`
 
-> @concept C-01 C-03 C-12
-> lifecycle.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> lifecycle.hpp.hpp —— 生命周期标记
+> 手工填实：记录组件的挂载/卸载/销毁阶段。
 
-- `class LifecycleComponent final`
+- `enum class LifePhase : std::uint8_t`
+- `class Lifecycle`
 
 ### `widget/core/memo.hpp`
 
-> @concept C-01 C-03 C-12
-> memo.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> memo.hpp.hpp —— 记忆缓存
+> 手工填实：按版本缓存计算结果。
 
-- `class MemoComponent final`
+- `class Memo`
 
 ### `widget/core/mount.hpp`
 
-> @concept C-01 C-03 C-12
-> mount.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> mount.hpp.hpp —— 挂载状态
+> 手工填实：记录组件是否已挂载。
 
-- `class MountComponent final`
+- `class Mount`
 
 ### `widget/core/portal.hpp`
 
-> @concept C-01 C-03 C-12
-> portal.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> portal.hpp.hpp —— 传送门标记
+> 手工填实：记录目标容器名。
 
-- `class PortalComponent final`
+- `class Portal`
 
 ### `widget/core/props.hpp`
 
-> @concept C-01 C-03 C-12
-> props.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> props.hpp.hpp —— 属性表
+> 手工填实：按名字保存组件属性。
 
-- `class PropsComponent final`
+- `class Props`
 
 ### `widget/core/reconcile.hpp`
 
-> @concept C-01 C-03 C-12
-> reconcile.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> reconcile.hpp.hpp —— 同层调和
+> 手工填实：按键比较新旧两列，产出增删保留决策。
 
-- `class ReconcileComponent final`
+- `enum class ReconcileOp : std::uint8_t`
+- `class Reconcile`
 
 ### `widget/core/ref.hpp`
 
-> @concept C-01 C-03 C-12
-> ref.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> ref.hpp.hpp —— 引用标记
+> 手工填实：以 64 位 id 表示组件引用。
 
-- `class RefComponent final`
+- `class Ref`
 
 ### `widget/core/size_observer.hpp`
 
-> @concept C-01 C-03 C-12
-> size_observer.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> size_observer.hpp.hpp —— 尺寸观察
+> 手工填实：记录最近一次尺寸。
 
-- `class SizeObserverComponent final`
+- `class SizeObserver`
 
 ### `widget/core/slot.hpp`
 
-> @concept C-01 C-03 C-12
-> slot.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> slot.hpp.hpp —— 插槽标记
+> 手工填实：以字符串名表示插槽。
 
-- `class SlotComponent final`
+- `class Slot`
 
 ### `widget/core/state.hpp`
 
-> @concept C-01 C-03 C-12
-> state.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> state.hpp.hpp —— 状态标志
+> 手工填实：记录组件状态位。
 
-- `class StateComponent final`
+- `enum class StateFlag : std::uint8_t`
+- `class State`
 
 ### `widget/core/suspense.hpp`
 
-> @concept C-01 C-03 C-12
-> suspense.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> suspense.hpp.hpp —— 挂起状态
+> 手工填实：记录组件是否等待数据。
 
-- `class SuspenseComponent final`
+- `class Suspense`
 
 ### `widget/core/test_id.hpp`
 
-> @concept C-01 C-03 C-12
-> test_id.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> test_id.hpp.hpp —— 测试标识
+> 手工填实：保存测试用标识字符串。
 
-- `class TestIdComponent final`
+- `class TestId`
 
 ### `widget/core/transition.hpp`
 
-> @concept C-01 C-03 C-12
-> transition.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> transition.hpp.hpp —— 过渡标记
+> 手工填实：记录过渡是否进行中。
 
-- `class TransitionComponent final`
+- `class Transition`
 
 ### `widget/core/visibility_observer.hpp`
 
-> @concept C-01 C-03 C-12
-> visibility_observer.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01
+> visibility_observer.hpp.hpp —— 可见性观察
+> 手工填实：记录组件可见性。
 
-- `class VisibilityObserverComponent final`
+- `class VisibilityObserver`
 
-### `widget/data/accordion.hpp`
-
-> @concept C-01 C-11
-> accordion.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class AccordionComponent final`
-
-### `widget/data/back_forward.hpp`
+### `widget/data/card.hpp`
 
 > @concept C-01 C-11
-> back_forward.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> card.hpp —— card 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class BackForwardComponent final`
+- `class CardComponent final`
 
-### `widget/data/breadcrumb.hpp`
-
-> @concept C-01 C-11
-> breadcrumb.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class BreadcrumbComponent final`
-
-### `widget/data/command_bar.hpp`
+### `widget/data/cell_editor.hpp`
 
 > @concept C-01 C-11
-> command_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> cell_editor.hpp —— cell_editor 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class CommandBarComponent final`
+- `class CellEditorComponent final`
 
-### `widget/data/filter_bar.hpp`
-
-> @concept C-01 C-11
-> filter_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class FilterBarComponent final`
-
-### `widget/data/find_bar.hpp`
+### `widget/data/cell_renderer.hpp`
 
 > @concept C-01 C-11
-> find_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> cell_renderer.hpp —— cell_renderer 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class FindBarComponent final`
+- `class CellRendererComponent final`
 
-### `widget/data/link.hpp`
-
-> @concept C-01 C-11
-> link.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class LinkComponent final`
-
-### `widget/data/menu.hpp`
+### `widget/data/column_pin.hpp`
 
 > @concept C-01 C-11
-> menu.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> column_pin.hpp —— column_pin 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class MenuComponent final`
+- `class ColumnPinComponent final`
 
-### `widget/data/menu_bar.hpp`
-
-> @concept C-01 C-11
-> menu_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MenuBarComponent final`
-
-### `widget/data/nav_rail.hpp`
+### `widget/data/column_reorder.hpp`
 
 > @concept C-01 C-11
-> nav_rail.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> column_reorder.hpp —— column_reorder 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class NavRailComponent final`
+- `class ColumnReorderComponent final`
 
-### `widget/data/outline.hpp`
-
-> @concept C-01 C-11
-> outline.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class OutlineComponent final`
-
-### `widget/data/pagination.hpp`
+### `widget/data/column_resize.hpp`
 
 > @concept C-01 C-11
-> pagination.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> column_resize.hpp —— column_resize 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class PaginationComponent final`
+- `class ColumnResizeComponent final`
 
-### `widget/data/quick_open.hpp`
-
-> @concept C-01 C-11
-> quick_open.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class QuickOpenComponent final`
-
-### `widget/data/sidebar.hpp`
+### `widget/data/comparison_view.hpp`
 
 > @concept C-01 C-11
-> sidebar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> comparison_view.hpp —— comparison_view 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class SidebarComponent final`
+- `class ComparisonViewComponent final`
 
-### `widget/data/status_bar.hpp`
-
-> @concept C-01 C-11
-> status_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class StatusBarComponent final`
-
-### `widget/data/stepper.hpp`
+### `widget/data/csv_viewer.hpp`
 
 > @concept C-01 C-11
-> stepper.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> csv_viewer.hpp —— csv_viewer 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class StepperComponent final`
+- `class CsvViewerComponent final`
 
-### `widget/data/tab_bar.hpp`
-
-> @concept C-01 C-11
-> tab_bar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TabBarComponent final`
-
-### `widget/data/tab_drag.hpp`
+### `widget/data/detail_panel.hpp`
 
 > @concept C-01 C-11
-> tab_drag.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> detail_panel.hpp —— detail_panel 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class TabDragComponent final`
+- `class DetailPanelComponent final`
 
-### `widget/data/tabs.hpp`
-
-> @concept C-01 C-11
-> tabs.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TabsComponent final`
-
-### `widget/data/toolbar.hpp`
+### `widget/data/heatmap_matrix.hpp`
 
 > @concept C-01 C-11
-> toolbar.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> heatmap_matrix.hpp —— heatmap_matrix 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class ToolbarComponent final`
+- `class HeatmapMatrixComponent final`
 
-### `widget/data/tree_view.hpp`
-
-> @concept C-01 C-11
-> tree_view.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TreeViewComponent final`
-
-### `widget/data/workspace_tabs.hpp`
+### `widget/data/hex_viewer.hpp`
 
 > @concept C-01 C-11
-> workspace_tabs.hpp —— S11.10 组件（由 tools/gen_components.py 生成，禁手改）
+> hex_viewer.hpp —— hex_viewer 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class WorkspaceTabsComponent final`
+- `class HexViewerComponent final`
+
+### `widget/data/json_viewer.hpp`
+
+> @concept C-01 C-11
+> json_viewer.hpp —— json_viewer 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class JsonViewerComponent final`
+
+### `widget/data/kpi_board.hpp`
+
+> @concept C-01 C-11
+> kpi_board.hpp —— kpi_board 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class KpiBoardComponent final`
+
+### `widget/data/kv_list.hpp`
+
+> @concept C-01 C-11
+> kv_list.hpp —— kv_list 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class KvListComponent final`
+
+### `widget/data/log_stream.hpp`
+
+> @concept C-01 C-11
+> log_stream.hpp —— log_stream 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class LogStreamComponent final`
+
+### `widget/data/master_detail.hpp`
+
+> @concept C-01 C-11
+> master_detail.hpp —— master_detail 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class MasterDetailComponent final`
+
+### `widget/data/media_view.hpp`
+
+> @concept C-01 C-11
+> media_view.hpp —— media_view 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class MediaViewComponent final`
+
+### `widget/data/property_grid.hpp`
+
+> @concept C-01 C-11
+> property_grid.hpp —— property_grid 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class PropertyGridComponent final`
+
+### `widget/data/row_drag.hpp`
+
+> @concept C-01 C-11
+> row_drag.hpp —— row_drag 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class RowDragComponent final`
+
+### `widget/data/table_aggregate.hpp`
+
+> @concept C-01 C-11
+> table_aggregate.hpp —— table_aggregate 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TableAggregateComponent final`
+
+### `widget/data/table_editable.hpp`
+
+> @concept C-01 C-11
+> table_editable.hpp —— table_editable 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TableEditableComponent final`
+
+### `widget/data/table_filter_builder.hpp`
+
+> @concept C-01 C-11
+> table_filter_builder.hpp —— table_filter_builder 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TableFilterBuilderComponent final`
+
+### `widget/data/table_frozen.hpp`
+
+> @concept C-01 C-11
+> table_frozen.hpp —— table_frozen 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TableFrozenComponent final`
+
+### `widget/data/table_group.hpp`
+
+> @concept C-01 C-11
+> table_group.hpp —— table_group 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TableGroupComponent final`
+
+### `widget/data/table_tree.hpp`
+
+> @concept C-01 C-11
+> table_tree.hpp —— table_tree 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TableTreeComponent final`
+
+### `widget/data/table_virtual.hpp`
+
+> @concept C-01 C-11
+> table_virtual.hpp —— table_virtual 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TableVirtualComponent final`
+
+### `widget/data/thumbnail_grid.hpp`
+
+> @concept C-01 C-11
+> thumbnail_grid.hpp —— thumbnail_grid 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class ThumbnailGridComponent final`
+
+### `widget/data/timeline.hpp`
+
+> @concept C-01 C-11
+> timeline.hpp —— timeline 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TimelineComponent final`
+
+### `widget/data/tree_table.hpp`
+
+> @concept C-01 C-11
+> tree_table.hpp —— tree_table 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TreeTableComponent final`
+
+### `widget/data/virtual_grid.hpp`
+
+> @concept C-01 C-11
+> virtual_grid.hpp —— virtual_grid 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class VirtualGridComponent final`
+
+### `widget/data/virtual_list.hpp`
+
+> @concept C-01 C-11
+> virtual_list.hpp —— virtual_list 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class VirtualListComponent final`
+
+### `widget/data/xml_viewer.hpp`
+
+> @concept C-01 C-11
+> xml_viewer.hpp —— xml_viewer 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class XmlViewerComponent final`
+
+### `widget/data/yaml_viewer.hpp`
+
+> @concept C-01 C-11
+> yaml_viewer.hpp —— yaml_viewer 数据展示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class YamlViewerComponent final`
 
 ### `widget/data_table.hpp`
 
@@ -11389,91 +11688,168 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/devtools/a11y.hpp`
 
 > @concept C-12
-> a11y.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> a11y.hpp —— a11y 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class A11yComponent final`
+
+### `widget/devtools/a11y_audit_panel.hpp`
+
+> @concept C-12
+> a11y_audit_panel.hpp —— a11y_audit_panel 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class A11yAuditPanelComponent final`
 
 ### `widget/devtools/binding.hpp`
 
 > @concept C-12
-> binding.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> binding.hpp —— binding 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class BindingComponent final`
+
+### `widget/devtools/catalog.hpp`
+
+> @concept C-12
+> catalog.hpp —— catalog 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class CatalogComponent final`
 
 ### `widget/devtools/chart_embed.hpp`
 
 > @concept C-12
-> chart_embed.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> chart_embed.hpp —— chart_embed 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ChartEmbedComponent final`
 
 ### `widget/devtools/core.hpp`
 
 > @concept C-12
-> core.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> core.hpp —— core 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CoreComponent final`
 
 ### `widget/devtools/data.hpp`
 
 > @concept C-12
-> data.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> data.hpp —— data 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DataComponent final`
 
 ### `widget/devtools/form.hpp`
 
 > @concept C-12
-> form.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> form.hpp —— form 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class FormComponent final`
+
+### `widget/devtools/interaction_recorder.hpp`
+
+> @concept C-12
+> interaction_recorder.hpp —— interaction_recorder 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class InteractionRecorderComponent final`
 
 ### `widget/devtools/layout.hpp`
 
 > @concept C-12
-> layout.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> layout.hpp —— layout 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class LayoutComponent final`
+
+### `widget/devtools/matrix_preview.hpp`
+
+> @concept C-12
+> matrix_preview.hpp —— matrix_preview 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class MatrixPreviewComponent final`
 
 ### `widget/devtools/nav.hpp`
 
 > @concept C-12
-> nav.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> nav.hpp —— nav 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class NavComponent final`
 
 ### `widget/devtools/overlay.hpp`
 
 > @concept C-12
-> overlay.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> overlay.hpp —— overlay 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class OverlayComponent final`
+
+### `widget/devtools/prop_editor.hpp`
+
+> @concept C-12
+> prop_editor.hpp —— prop_editor 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class PropEditorComponent final`
+
+### `widget/devtools/screenshot_runner.hpp`
+
+> @concept C-12
+> screenshot_runner.hpp —— screenshot_runner 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class ScreenshotRunnerComponent final`
 
 ### `widget/devtools/state.hpp`
 
 > @concept C-12
-> state.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> state.hpp —— state 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class StateComponent final`
+
+### `widget/devtools/story.hpp`
+
+> @concept C-12
+> story.hpp —— story 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class StoryComponent final`
 
 ### `widget/devtools/text.hpp`
 
 > @concept C-12
-> text.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> text.hpp —— text 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TextComponent final`
 
 ### `widget/devtools/theme.hpp`
 
 > @concept C-12
-> theme.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> theme.hpp —— theme 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ThemeComponent final`
+
+### `widget/devtools/token_inspector.hpp`
+
+> @concept C-12
+> token_inspector.hpp —— token_inspector 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
+
+- `class TokenInspectorComponent final`
 
 ### `widget/devtools/widget.hpp`
 
 > @concept C-12
-> widget.hpp —— S11.14 组件（由 tools/gen_components.py 生成，禁手改）
+> widget.hpp —— widget 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class WidgetComponent final`
 
@@ -11535,308 +11911,336 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/form/autocomplete.hpp`
 
 > @concept C-01 C-02 C-12
-> autocomplete.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> autocomplete.hpp —— 自动补全
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AutocompleteComponent final`
 
 ### `widget/form/button.hpp`
 
 > @concept C-01 C-02 C-12
-> button.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> button.hpp —— 按钮
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ButtonComponent final`
 
 ### `widget/form/cascader.hpp`
 
 > @concept C-01 C-02 C-12
-> cascader.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> cascader.hpp —— 级联选择
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CascaderComponent final`
 
 ### `widget/form/checkbox.hpp`
 
 > @concept C-01 C-02 C-12
-> checkbox.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> checkbox.hpp —— 复选框
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CheckboxComponent final`
 
 ### `widget/form/checkbox_group.hpp`
 
 > @concept C-01 C-02 C-12
-> checkbox_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> checkbox_group.hpp —— 复选组
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CheckboxGroupComponent final`
 
 ### `widget/form/color_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> color_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> color_picker.hpp —— 颜色选择器
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ColorPickerComponent final`
 
 ### `widget/form/combobox.hpp`
 
 > @concept C-01 C-02 C-12
-> combobox.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> combobox.hpp —— 组合框
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ComboboxComponent final`
 
 ### `widget/form/command_input.hpp`
 
 > @concept C-01 C-02 C-12
-> command_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> command_input.hpp —— 命令输入
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CommandInputComponent final`
 
 ### `widget/form/conditional_field.hpp`
 
 > @concept C-01 C-02 C-12
-> conditional_field.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> conditional_field.hpp —— 条件字段
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ConditionalFieldComponent final`
 
 ### `widget/form/currency_input.hpp`
 
 > @concept C-01 C-02 C-12
-> currency_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> currency_input.hpp —— 货币输入
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CurrencyInputComponent final`
 
 ### `widget/form/date_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> date_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> date_picker.hpp —— 日期选择器
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DatePickerComponent final`
 
 ### `widget/form/date_range_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> date_range_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> date_range_picker.hpp —— 日期范围选择
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DateRangePickerComponent final`
 
 ### `widget/form/datetime_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> datetime_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> datetime_picker.hpp —— 日期时间选择
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DatetimePickerComponent final`
 
 ### `widget/form/dropzone.hpp`
 
 > @concept C-01 C-02 C-12
-> dropzone.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> dropzone.hpp —— 拖放区
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DropzoneComponent final`
 
 ### `widget/form/file_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> file_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> file_picker.hpp —— 文件选择器
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class FilePickerComponent final`
 
 ### `widget/form/form_field.hpp`
 
 > @concept C-01 C-02 C-12
-> form_field.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> form_field.hpp —— 表单字段
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class FormFieldComponent final`
 
 ### `widget/form/form_group.hpp`
 
 > @concept C-01 C-02 C-12
-> form_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> form_group.hpp —— 表单分组
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class FormGroupComponent final`
 
 ### `widget/form/key_value_editor.hpp`
 
 > @concept C-01 C-02 C-12
-> key_value_editor.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> key_value_editor.hpp —— 键值编辑器
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class KeyValueEditorComponent final`
 
 ### `widget/form/masked_input.hpp`
 
 > @concept C-01 C-02 C-12
-> masked_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> masked_input.hpp —— 掩码输入
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class MaskedInputComponent final`
 
 ### `widget/form/mentions.hpp`
 
 > @concept C-01 C-02 C-12
-> mentions.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> mentions.hpp —— 提及输入
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class MentionsComponent final`
 
 ### `widget/form/month_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> month_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> month_picker.hpp —— 月份选择
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class MonthPickerComponent final`
 
 ### `widget/form/number_input.hpp`
 
 > @concept C-01 C-02 C-12
-> number_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> number_input.hpp —— 数字输入框
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class NumberInputComponent final`
 
 ### `widget/form/otp_input.hpp`
 
 > @concept C-01 C-02 C-12
-> otp_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> otp_input.hpp —— 验证码输入
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class OtpInputComponent final`
 
 ### `widget/form/password_input.hpp`
 
 > @concept C-01 C-02 C-12
-> password_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> password_input.hpp —— 密码输入框
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class PasswordInputComponent final`
 
 ### `widget/form/percent_input.hpp`
 
 > @concept C-01 C-02 C-12
-> percent_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> percent_input.hpp —— 百分比输入
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class PercentInputComponent final`
 
 ### `widget/form/quarter_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> quarter_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> quarter_picker.hpp —— 季度选择
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class QuarterPickerComponent final`
 
 ### `widget/form/radio.hpp`
 
 > @concept C-01 C-02 C-12
-> radio.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> radio.hpp —— 单选框
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class RadioComponent final`
 
 ### `widget/form/radio_group.hpp`
 
 > @concept C-01 C-02 C-12
-> radio_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> radio_group.hpp —— 单选组
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class RadioGroupComponent final`
 
 ### `widget/form/range_slider.hpp`
 
 > @concept C-01 C-02 C-12
-> range_slider.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> range_slider.hpp —— 范围滑块
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class RangeSliderComponent final`
 
 ### `widget/form/rating.hpp`
 
 > @concept C-01 C-02 C-12
-> rating.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> rating.hpp —— 评分控件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class RatingComponent final`
 
 ### `widget/form/repeatable_group.hpp`
 
 > @concept C-01 C-02 C-12
-> repeatable_group.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> repeatable_group.hpp —— 可重复组
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class RepeatableGroupComponent final`
-
-### `widget/form/select.hpp`
-
-> @concept C-01 C-02 C-12
-> select.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SelectComponent final`
 
 ### `widget/form/slider.hpp`
 
 > @concept C-01 C-02 C-12
-> slider.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> slider.hpp —— 滑块
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SliderComponent final`
 
 ### `widget/form/switch.hpp`
 
 > @concept C-01 C-02 C-12
-> switch.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> switch.hpp —— 开关
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SwitchComponent final`
 
 ### `widget/form/tag_input.hpp`
 
 > @concept C-01 C-02 C-12
-> tag_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> tag_input.hpp —— 标签输入
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TagInputComponent final`
-
-### `widget/form/text_area.hpp`
-
-> @concept C-01 C-02 C-12
-> text_area.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TextAreaComponent final`
 
 ### `widget/form/text_input.hpp`
 
 > @concept C-01 C-02 C-12
-> text_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> text_input.hpp —— 单行文本框
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TextInputComponent final`
 
 ### `widget/form/time_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> time_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> time_picker.hpp —— 时间选择
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TimePickerComponent final`
 
 ### `widget/form/toggle.hpp`
 
 > @concept C-01 C-02 C-12
-> toggle.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> toggle.hpp —— 开关
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ToggleComponent final`
 
 ### `widget/form/transfer.hpp`
 
 > @concept C-01 C-02 C-12
-> transfer.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> transfer.hpp —— 穿梭框
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TransferComponent final`
 
 ### `widget/form/tree_select.hpp`
 
 > @concept C-01 C-02 C-12
-> tree_select.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> tree_select.hpp —— 树形选择
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TreeSelectComponent final`
 
 ### `widget/form/upload.hpp`
 
 > @concept C-01 C-02 C-12
-> upload.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> upload.hpp —— 上传控件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class UploadComponent final`
 
 ### `widget/form/validation.hpp`
 
 > @concept C-01 C-02 C-12
-> validation.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> validation.hpp —— 校验状态
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ValidationComponent final`
 
 ### `widget/form/week_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> week_picker.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
+> week_picker.hpp —— 周选择器
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class WeekPickerComponent final`
 
@@ -11870,62 +12274,6 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > East Asian 宽度时调用方应自行截断后再传入）。
 
 - `struct ControlState`
-
-### `widget/input/a11y_audit_panel.hpp`
-
-> @concept C-03 C-07
-> a11y_audit_panel.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class A11yAuditPanelComponent final`
-
-### `widget/input/catalog.hpp`
-
-> @concept C-03 C-07
-> catalog.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class CatalogComponent final`
-
-### `widget/input/interaction_recorder.hpp`
-
-> @concept C-03 C-07
-> interaction_recorder.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class InteractionRecorderComponent final`
-
-### `widget/input/matrix_preview.hpp`
-
-> @concept C-03 C-07
-> matrix_preview.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MatrixPreviewComponent final`
-
-### `widget/input/prop_editor.hpp`
-
-> @concept C-03 C-07
-> prop_editor.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class PropEditorComponent final`
-
-### `widget/input/screenshot_runner.hpp`
-
-> @concept C-03 C-07
-> screenshot_runner.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ScreenshotRunnerComponent final`
-
-### `widget/input/story.hpp`
-
-> @concept C-03 C-07
-> story.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class StoryComponent final`
-
-### `widget/input/token_inspector.hpp`
-
-> @concept C-03 C-07
-> token_inspector.hpp —— S11.13 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TokenInspectorComponent final`
 
 ### `widget/intent.hpp`
 
@@ -11994,182 +12342,104 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/layout/absolute.hpp`
 
 > @concept C-09
-> absolute.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> absolute.hpp —— absolute 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AbsoluteComponent final`
 
 ### `widget/layout/align.hpp`
 
 > @concept C-09
-> align.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> align.hpp —— align 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AlignComponent final`
 
 ### `widget/layout/aspect_ratio.hpp`
 
 > @concept C-09
-> aspect_ratio.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> aspect_ratio.hpp —— aspect_ratio 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AspectRatioComponent final`
-
-### `widget/layout/baseline_align.hpp`
-
-> @concept C-09
-> baseline_align.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class BaselineAlignComponent final`
-
-### `widget/layout/box_model.hpp`
-
-> @concept C-09
-> box_model.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class BoxModelComponent final`
-
-### `widget/layout/breakpoint.hpp`
-
-> @concept C-09
-> breakpoint.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class BreakpointComponent final`
 
 ### `widget/layout/center.hpp`
 
 > @concept C-09
-> center.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> center.hpp —— center 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CenterComponent final`
-
-### `widget/layout/constraint.hpp`
-
-> @concept C-09
-> constraint.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ConstraintComponent final`
-
-### `widget/layout/container_query.hpp`
-
-> @concept C-09
-> container_query.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ContainerQueryComponent final`
-
-### `widget/layout/dock_layout.hpp`
-
-> @concept C-09
-> dock_layout.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class DockLayoutComponent final`
-
-### `widget/layout/flex.hpp`
-
-> @concept C-09
-> flex.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class FlexComponent final`
-
-### `widget/layout/grid.hpp`
-
-> @concept C-09
-> grid.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class GridComponent final`
 
 ### `widget/layout/inset.hpp`
 
 > @concept C-09
-> inset.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> inset.hpp —— inset 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class InsetComponent final`
-
-### `widget/layout/intrinsic_size.hpp`
-
-> @concept C-09
-> intrinsic_size.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class IntrinsicSizeComponent final`
-
-### `widget/layout/layout_cache.hpp`
-
-> @concept C-09
-> layout_cache.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class LayoutCacheComponent final`
 
 ### `widget/layout/masonry.hpp`
 
 > @concept C-09
-> masonry.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> masonry.hpp —— masonry 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class MasonryComponent final`
-
-### `widget/layout/measure.hpp`
-
-> @concept C-09
-> measure.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MeasureComponent final`
-
-### `widget/layout/overflow.hpp`
-
-> @concept C-09
-> overflow.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class OverflowComponent final`
 
 ### `widget/layout/resize_observer_layout.hpp`
 
 > @concept C-09
-> resize_observer_layout.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> resize_observer_layout.hpp —— resize_observer_layout 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ResizeObserverLayoutComponent final`
-
-### `widget/layout/scroll_view.hpp`
-
-> @concept C-09
-> scroll_view.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ScrollViewComponent final`
 
 ### `widget/layout/spacer.hpp`
 
 > @concept C-09
-> spacer.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> spacer.hpp —— spacer 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SpacerComponent final`
 
 ### `widget/layout/splitter.hpp`
 
 > @concept C-09
-> splitter.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> splitter.hpp —— splitter 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SplitterComponent final`
 
 ### `widget/layout/stack.hpp`
 
 > @concept C-09
-> stack.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> stack.hpp —— stack 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class StackComponent final`
 
 ### `widget/layout/sticky.hpp`
 
 > @concept C-09
-> sticky.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> sticky.hpp —— sticky 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class StickyComponent final`
 
 ### `widget/layout/table_layout.hpp`
 
 > @concept C-09
-> table_layout.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> table_layout.hpp —— table_layout 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TableLayoutComponent final`
 
 ### `widget/layout/wrap_flow.hpp`
 
 > @concept C-09
-> wrap_flow.hpp —— S11.2 组件（由 tools/gen_components.py 生成，禁手改）
+> wrap_flow.hpp —— wrap_flow 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class WrapFlowComponent final`
 
@@ -12194,313 +12464,181 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct MarkdownLine`
 - `TERMCHART_API void markdown(canvas::Canvas& canvas, Rect rect, std::string_view source, const ThemePalette& theme, std::size_t scroll = 0) noexcept`
 
-### `widget/media/badge.hpp`
+### `widget/nav/accordion.hpp`
 
-> @concept C-11
-> badge.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> accordion.hpp —— accordion 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class BadgeComponent final`
+- `class AccordionComponent final`
 
-### `widget/media/card.hpp`
+### `widget/nav/back_forward.hpp`
 
-> @concept C-11
-> card.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> back_forward.hpp —— back_forward 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class CardComponent final`
+- `class BackForwardComponent final`
 
-### `widget/media/cell_editor.hpp`
+### `widget/nav/breadcrumb.hpp`
 
-> @concept C-11
-> cell_editor.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> breadcrumb.hpp —— breadcrumb 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class CellEditorComponent final`
+- `class BreadcrumbComponent final`
 
-### `widget/media/cell_renderer.hpp`
+### `widget/nav/command_bar.hpp`
 
-> @concept C-11
-> cell_renderer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> command_bar.hpp —— command_bar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class CellRendererComponent final`
+- `class CommandBarComponent final`
 
-### `widget/media/column_pin.hpp`
+### `widget/nav/filter_bar.hpp`
 
-> @concept C-11
-> column_pin.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> filter_bar.hpp —— filter_bar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class ColumnPinComponent final`
+- `class FilterBarComponent final`
 
-### `widget/media/column_reorder.hpp`
+### `widget/nav/find_bar.hpp`
 
-> @concept C-11
-> column_reorder.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> find_bar.hpp —— find_bar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class ColumnReorderComponent final`
+- `class FindBarComponent final`
 
-### `widget/media/column_resize.hpp`
+### `widget/nav/link.hpp`
 
-> @concept C-11
-> column_resize.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> link.hpp —— link 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class ColumnResizeComponent final`
+- `class LinkComponent final`
 
-### `widget/media/comparison_view.hpp`
+### `widget/nav/menu.hpp`
 
-> @concept C-11
-> comparison_view.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> menu.hpp —— menu 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class ComparisonViewComponent final`
+- `class MenuComponent final`
 
-### `widget/media/csv_viewer.hpp`
+### `widget/nav/menu_bar.hpp`
 
-> @concept C-11
-> csv_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> menu_bar.hpp —— menu_bar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class CsvViewerComponent final`
+- `class MenuBarComponent final`
 
-### `widget/media/data_table.hpp`
+### `widget/nav/nav_rail.hpp`
 
-> @concept C-11
-> data_table.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> nav_rail.hpp —— nav_rail 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class DataTableComponent final`
+- `class NavRailComponent final`
 
-### `widget/media/detail_panel.hpp`
+### `widget/nav/outline.hpp`
 
-> @concept C-11
-> detail_panel.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> outline.hpp —— outline 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class DetailPanelComponent final`
+- `class OutlineComponent final`
 
-### `widget/media/empty_state.hpp`
+### `widget/nav/pagination.hpp`
 
-> @concept C-11
-> empty_state.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> pagination.hpp —— pagination 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class EmptyStateComponent final`
+- `class PaginationComponent final`
 
-### `widget/media/gauge.hpp`
+### `widget/nav/quick_open.hpp`
 
-> @concept C-11
-> gauge.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> quick_open.hpp —— quick_open 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class GaugeComponent final`
+- `class QuickOpenComponent final`
 
-### `widget/media/heatmap_matrix.hpp`
+### `widget/nav/sidebar.hpp`
 
-> @concept C-11
-> heatmap_matrix.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> sidebar.hpp —— sidebar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class HeatmapMatrixComponent final`
+- `class SidebarComponent final`
 
-### `widget/media/hex_viewer.hpp`
+### `widget/nav/status_bar.hpp`
 
-> @concept C-11
-> hex_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> status_bar.hpp —— status_bar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class HexViewerComponent final`
+- `class StatusBarComponent final`
 
-### `widget/media/json_viewer.hpp`
+### `widget/nav/stepper.hpp`
 
-> @concept C-11
-> json_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> stepper.hpp —— stepper 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class JsonViewerComponent final`
+- `class StepperComponent final`
 
-### `widget/media/kpi_board.hpp`
+### `widget/nav/tab_bar.hpp`
 
-> @concept C-11
-> kpi_board.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> tab_bar.hpp —— tab_bar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class KpiBoardComponent final`
+- `class TabBarComponent final`
 
-### `widget/media/kv_list.hpp`
+### `widget/nav/tab_drag.hpp`
 
-> @concept C-11
-> kv_list.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> tab_drag.hpp —— tab_drag 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class KvListComponent final`
+- `class TabDragComponent final`
 
-### `widget/media/log_stream.hpp`
+### `widget/nav/tabs.hpp`
 
-> @concept C-11
-> log_stream.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> tabs.hpp —— tabs 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class LogStreamComponent final`
+- `class TabsComponent final`
 
-### `widget/media/log_view.hpp`
+### `widget/nav/toolbar.hpp`
 
-> @concept C-11
-> log_view.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> toolbar.hpp —— toolbar 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class LogViewComponent final`
+- `class ToolbarComponent final`
 
-### `widget/media/master_detail.hpp`
+### `widget/nav/tree_view.hpp`
 
-> @concept C-11
-> master_detail.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> tree_view.hpp —— tree_view 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class MasterDetailComponent final`
+- `class TreeViewComponent final`
 
-### `widget/media/media_view.hpp`
+### `widget/nav/workspace_tabs.hpp`
 
-> @concept C-11
-> media_view.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-01 C-11
+> workspace_tabs.hpp —— workspace_tabs 导航件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
-- `class MediaViewComponent final`
-
-### `widget/media/metric_tile.hpp`
-
-> @concept C-11
-> metric_tile.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MetricTileComponent final`
-
-### `widget/media/progress.hpp`
-
-> @concept C-11
-> progress.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ProgressComponent final`
-
-### `widget/media/property_grid.hpp`
-
-> @concept C-11
-> property_grid.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class PropertyGridComponent final`
-
-### `widget/media/row_drag.hpp`
-
-> @concept C-11
-> row_drag.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RowDragComponent final`
-
-### `widget/media/skeleton.hpp`
-
-> @concept C-11
-> skeleton.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SkeletonComponent final`
-
-### `widget/media/sparkline.hpp`
-
-> @concept C-11
-> sparkline.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class SparklineComponent final`
-
-### `widget/media/stat.hpp`
-
-> @concept C-11
-> stat.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class StatComponent final`
-
-### `widget/media/table_aggregate.hpp`
-
-> @concept C-11
-> table_aggregate.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TableAggregateComponent final`
-
-### `widget/media/table_editable.hpp`
-
-> @concept C-11
-> table_editable.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TableEditableComponent final`
-
-### `widget/media/table_filter_builder.hpp`
-
-> @concept C-11
-> table_filter_builder.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TableFilterBuilderComponent final`
-
-### `widget/media/table_frozen.hpp`
-
-> @concept C-11
-> table_frozen.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TableFrozenComponent final`
-
-### `widget/media/table_group.hpp`
-
-> @concept C-11
-> table_group.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TableGroupComponent final`
-
-### `widget/media/table_tree.hpp`
-
-> @concept C-11
-> table_tree.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TableTreeComponent final`
-
-### `widget/media/table_virtual.hpp`
-
-> @concept C-11
-> table_virtual.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TableVirtualComponent final`
-
-### `widget/media/tag.hpp`
-
-> @concept C-11
-> tag.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TagComponent final`
-
-### `widget/media/thumbnail_grid.hpp`
-
-> @concept C-11
-> thumbnail_grid.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ThumbnailGridComponent final`
-
-### `widget/media/timeline.hpp`
-
-> @concept C-11
-> timeline.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TimelineComponent final`
-
-### `widget/media/tree_table.hpp`
-
-> @concept C-11
-> tree_table.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TreeTableComponent final`
-
-### `widget/media/virtual_grid.hpp`
-
-> @concept C-11
-> virtual_grid.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class VirtualGridComponent final`
-
-### `widget/media/virtual_list.hpp`
-
-> @concept C-11
-> virtual_list.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class VirtualListComponent final`
-
-### `widget/media/xml_viewer.hpp`
-
-> @concept C-11
-> xml_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class XmlViewerComponent final`
-
-### `widget/media/yaml_viewer.hpp`
-
-> @concept C-11
-> yaml_viewer.hpp —— S11.11 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class YamlViewerComponent final`
+- `class WorkspaceTabsComponent final`
 
 ### `widget/node_arena.hpp`
 
@@ -12545,154 +12683,168 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/overlay/alert_dialog.hpp`
 
 > @concept C-03 C-12
-> alert_dialog.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> alert_dialog.hpp —— alert_dialog 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AlertDialogComponent final`
 
 ### `widget/overlay/anchor.hpp`
 
 > @concept C-03 C-12
-> anchor.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> anchor.hpp —— anchor 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class AnchorComponent final`
 
 ### `widget/overlay/confirm.hpp`
 
 > @concept C-03 C-12
-> confirm.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> confirm.hpp —— confirm 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ConfirmComponent final`
 
 ### `widget/overlay/context_menu.hpp`
 
 > @concept C-03 C-12
-> context_menu.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> context_menu.hpp —— context_menu 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ContextMenuComponent final`
 
 ### `widget/overlay/dialog.hpp`
 
 > @concept C-03 C-12
-> dialog.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> dialog.hpp —— dialog 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DialogComponent final`
 
 ### `widget/overlay/drawer.hpp`
 
 > @concept C-03 C-12
-> drawer.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> drawer.hpp —— drawer 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DrawerComponent final`
 
 ### `widget/overlay/dropdown.hpp`
 
 > @concept C-03 C-12
-> dropdown.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> dropdown.hpp —— dropdown 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DropdownComponent final`
 
 ### `widget/overlay/floating_panel.hpp`
 
 > @concept C-03 C-12
-> floating_panel.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> floating_panel.hpp —— floating_panel 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class FloatingPanelComponent final`
 
 ### `widget/overlay/hover_card.hpp`
 
 > @concept C-03 C-12
-> hover_card.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> hover_card.hpp —— hover_card 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class HoverCardComponent final`
 
 ### `widget/overlay/lightbox.hpp`
 
 > @concept C-03 C-12
-> lightbox.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> lightbox.hpp —— lightbox 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class LightboxComponent final`
 
 ### `widget/overlay/notification_center.hpp`
 
 > @concept C-03 C-12
-> notification_center.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> notification_center.hpp —— notification_center 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class NotificationCenterComponent final`
 
 ### `widget/overlay/overlay_router.hpp`
 
 > @concept C-03 C-12
-> overlay_router.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> overlay_router.hpp —— overlay_router 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class OverlayRouterComponent final`
 
 ### `widget/overlay/popconfirm.hpp`
 
 > @concept C-03 C-12
-> popconfirm.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> popconfirm.hpp —— popconfirm 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class PopconfirmComponent final`
 
 ### `widget/overlay/popover.hpp`
 
 > @concept C-03 C-12
-> popover.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> popover.hpp —— popover 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class PopoverComponent final`
 
 ### `widget/overlay/prompt.hpp`
 
 > @concept C-03 C-12
-> prompt.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> prompt.hpp —— prompt 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class PromptComponent final`
 
 ### `widget/overlay/sheet.hpp`
 
 > @concept C-03 C-12
-> sheet.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> sheet.hpp —— sheet 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SheetComponent final`
 
 ### `widget/overlay/snackbar_queue.hpp`
 
 > @concept C-03 C-12
-> snackbar_queue.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> snackbar_queue.hpp —— snackbar_queue 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SnackbarQueueComponent final`
 
 ### `widget/overlay/submenu.hpp`
 
 > @concept C-03 C-12
-> submenu.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> submenu.hpp —— submenu 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SubmenuComponent final`
-
-### `widget/overlay/toast.hpp`
-
-> @concept C-03 C-12
-> toast.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ToastComponent final`
 
 ### `widget/overlay/tooltip.hpp`
 
 > @concept C-03 C-12
-> tooltip.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> tooltip.hpp —— tooltip 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TooltipComponent final`
 
 ### `widget/overlay/tooltip_group.hpp`
 
 > @concept C-03 C-12
-> tooltip_group.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> tooltip_group.hpp —— tooltip_group 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TooltipGroupComponent final`
 
 ### `widget/overlay/tour.hpp`
 
 > @concept C-03 C-12
-> tour.hpp —— S11.9 组件（由 tools/gen_components.py 生成，禁手改）
+> tour.hpp —— tour 组件
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TourComponent final`
 
@@ -12802,58 +12954,66 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/state/atom.hpp`
 
 > @concept C-02
-> atom.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> atom.hpp.hpp —— 原子状态
+> 手工填实：保存单一值。
 
-- `class AtomComponent final`
+- `class Atom`
 
 ### `widget/state/computed.hpp`
 
 > @concept C-02
-> computed.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> computed.hpp.hpp —— 计算状态
+> 手工填实：按版本号缓存计算结果。
 
-- `class ComputedComponent final`
+- `class Computed`
 
 ### `widget/state/devtools_hook.hpp`
 
 > @concept C-02
-> devtools_hook.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> devtools_hook.hpp.hpp —— 状态开发工具钩子
+> 手工填实：登记状态变更回调。
 
-- `class DevtoolsHookComponent final`
+- `class DevtoolsHook`
 
 ### `widget/state/effect.hpp`
 
 > @concept C-02
-> effect.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> effect.hpp.hpp —— 副作用标记
+> 手工填实：记录副作用是否完成。
 
-- `class EffectComponent final`
+- `class Effect`
 
 ### `widget/state/reducer.hpp`
 
 > @concept C-02
-> reducer.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> reducer.hpp.hpp —— 归约器
+> 手工填实：按动作更新状态文本。
 
-- `class ReducerComponent final`
+- `class Reducer`
 
 ### `widget/state/selector.hpp`
 
 > @concept C-02
-> selector.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> selector.hpp.hpp —— 选择器
+> 手工填实：按前缀筛选键。
 
-- `class SelectorComponent final`
+- `class Selector`
 
-### `widget/state/store.hpp`
+### `widget/state/state_store.hpp`
 
 > @concept C-02
-> store.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> state_store.hpp.hpp —— 状态存储
+> 手工填实：按名字保存状态值。
 
-- `class StoreComponent final`
+- `class StateStore`
 
 ### `widget/state/subscription.hpp`
 
 > @concept C-02
-> subscription.hpp —— S11.3 组件（由 tools/gen_components.py 生成，禁手改）
+> subscription.hpp.hpp —— 订阅标记
+> 手工填实：以 id 表示订阅。
 
-- `class SubscriptionComponent final`
+- `class Subscription`
 
 ### `widget/state_slot.hpp`
 
@@ -12949,196 +13109,216 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/text/bidi_engine.hpp`
 
 > @concept C-10 C-11
-> bidi_engine.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> bidi_engine.hpp —— 双向文本引擎
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class BidiEngineComponent final`
 
 ### `widget/text/clipboard_bridge.hpp`
 
 > @concept C-10 C-11
-> clipboard_bridge.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> clipboard_bridge.hpp —— 剪贴板桥
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class ClipboardBridgeComponent final`
 
 ### `widget/text/code_view.hpp`
 
 > @concept C-10 C-11
-> code_view.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> code_view.hpp —— 代码视图
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class CodeViewComponent final`
 
 ### `widget/text/diff_view.hpp`
 
 > @concept C-10 C-11
-> diff_view.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> diff_view.hpp —— 差异视图
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class DiffViewComponent final`
 
 ### `widget/text/editor.hpp`
 
 > @concept C-10 C-11
-> editor.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor.hpp —— 编辑器
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorComponent final`
 
 ### `widget/text/editor_bracket.hpp`
 
 > @concept C-10 C-11
-> editor_bracket.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_bracket.hpp —— 括号匹配
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorBracketComponent final`
 
 ### `widget/text/editor_command.hpp`
 
 > @concept C-10 C-11
-> editor_command.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_command.hpp —— 编辑命令
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorCommandComponent final`
 
 ### `widget/text/editor_completion.hpp`
 
 > @concept C-10 C-11
-> editor_completion.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_completion.hpp —— 补全列表
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorCompletionComponent final`
 
 ### `widget/text/editor_diagnostics.hpp`
 
 > @concept C-10 C-11
-> editor_diagnostics.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_diagnostics.hpp —— 诊断面板
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorDiagnosticsComponent final`
 
 ### `widget/text/editor_find.hpp`
 
 > @concept C-10 C-11
-> editor_find.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_find.hpp —— 查找栏
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorFindComponent final`
 
 ### `widget/text/editor_fold.hpp`
 
 > @concept C-10 C-11
-> editor_fold.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_fold.hpp —— 代码折叠
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorFoldComponent final`
 
 ### `widget/text/editor_history.hpp`
 
 > @concept C-10 C-11
-> editor_history.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_history.hpp —— 编辑历史
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorHistoryComponent final`
 
 ### `widget/text/editor_hover.hpp`
 
 > @concept C-10 C-11
-> editor_hover.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_hover.hpp —— 悬浮提示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorHoverComponent final`
 
 ### `widget/text/editor_indent.hpp`
 
 > @concept C-10 C-11
-> editor_indent.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_indent.hpp —— 缩进
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorIndentComponent final`
 
 ### `widget/text/editor_inline_hint.hpp`
 
 > @concept C-10 C-11
-> editor_inline_hint.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_inline_hint.hpp —— 内联提示
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorInlineHintComponent final`
 
 ### `widget/text/editor_minimap.hpp`
 
 > @concept C-10 C-11
-> editor_minimap.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_minimap.hpp —— 缩略图
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorMinimapComponent final`
 
 ### `widget/text/editor_multi_cursor.hpp`
 
 > @concept C-10 C-11
-> editor_multi_cursor.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_multi_cursor.hpp —— 多光标编辑
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorMultiCursorComponent final`
 
 ### `widget/text/editor_replace.hpp`
 
 > @concept C-10 C-11
-> editor_replace.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_replace.hpp —— 替换栏
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorReplaceComponent final`
 
 ### `widget/text/editor_selection.hpp`
 
 > @concept C-10 C-11
-> editor_selection.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> editor_selection.hpp —— 编辑选区
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class EditorSelectionComponent final`
-
-### `widget/text/grapheme.hpp`
-
-> @concept C-10 C-11
-> grapheme.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class GraphemeComponent final`
 
 ### `widget/text/inline_code.hpp`
 
 > @concept C-10 C-11
-> inline_code.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> inline_code.hpp —— 行内代码
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class InlineCodeComponent final`
 
 ### `widget/text/markdown_view.hpp`
 
 > @concept C-10 C-11
-> markdown_view.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> markdown_view.hpp —— Markdown 视图
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class MarkdownViewComponent final`
 
 ### `widget/text/rich_text.hpp`
 
 > @concept C-10 C-11
-> rich_text.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> rich_text.hpp —— 富文本
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class RichTextComponent final`
 
 ### `widget/text/search_bar.hpp`
 
 > @concept C-10 C-11
-> search_bar.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> search_bar.hpp —— 搜索栏
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class SearchBarComponent final`
 
 ### `widget/text/tab_stops.hpp`
 
 > @concept C-10 C-11
-> tab_stops.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> tab_stops.hpp —— 制表位
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TabStopsComponent final`
 
 ### `widget/text/text_block.hpp`
 
 > @concept C-10 C-11
-> text_block.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> text_block.hpp —— 文本块
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TextBlockComponent final`
 
 ### `widget/text/text_layout_cache.hpp`
 
 > @concept C-10 C-11
-> text_layout_cache.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> text_layout_cache.hpp —— 文本布局缓存
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class TextLayoutCacheComponent final`
 
 ### `widget/text/wrap_engine.hpp`
 
 > @concept C-10 C-11
-> wrap_engine.hpp —— S11.5 组件（由 tools/gen_components.py 生成，禁手改）
+> wrap_engine.hpp —— 换行引擎
+> 手工填实：真实组件，产出唯一语义的 Node IR。
 
 - `class WrapEngineComponent final`
 
@@ -13154,157 +13334,132 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/theme/color_scheme_derive.hpp`
 
-> @concept C-06 C-09
-> color_scheme_derive.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> color_scheme_derive.hpp.hpp —— 配色派生
+> 手工填实：按基色派生明暗两个变体。
 
-- `class ColorSchemeDeriveComponent final`
+- `class ColorSchemeDerive`
 
 ### `widget/theme/contrast_audit.hpp`
 
-> @concept C-06 C-09
-> contrast_audit.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> contrast_audit.hpp.hpp —— 对比度审计
+> 手工填实：计算两灰度级的对比度。
 
-- `class ContrastAuditComponent final`
+- `class ContrastAudit`
 
 ### `widget/theme/density.hpp`
 
-> @concept C-06 C-09
-> density.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> density.hpp.hpp —— 密度
+> 手工填实：保存密度系数。
 
-- `class DensityComponent final`
+- `class Density`
 
 ### `widget/theme/density_map.hpp`
 
-> @concept C-06 C-09
-> density_map.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> density_map.hpp.hpp —— 密度映射
+> 手工填实：按密度档位映射名称。
 
-- `class DensityMapComponent final`
+- `enum class DensityLevel : std::uint8_t`
+- `class DensityMap`
 
 ### `widget/theme/elevation.hpp`
 
-> @concept C-06 C-09
-> elevation.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> elevation.hpp.hpp —— 阴影层级
+> 手工填实：按序号生成阴影偏移。
 
-- `class ElevationComponent final`
+- `class Elevation`
 
 ### `widget/theme/icon_set.hpp`
 
-> @concept C-06 C-09
-> icon_set.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> icon_set.hpp.hpp —— 图标集
+> 手工填实：按名字登记图标字符串。
 
-- `class IconSetComponent final`
-
-### `widget/theme/motion_curve.hpp`
-
-> @concept C-06 C-09
-> motion_curve.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MotionCurveComponent final`
+- `class IconSet`
 
 ### `widget/theme/palette_bridge.hpp`
 
-> @concept C-06 C-09
-> palette_bridge.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> palette_bridge.hpp.hpp —— 调色板桥
+> 手工填实：把调色板索引映射为名称。
 
-- `class PaletteBridgeComponent final`
+- `class PaletteBridge`
 
 ### `widget/theme/radius_scale.hpp`
 
-> @concept C-06 C-09
-> radius_scale.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> radius_scale.hpp.hpp —— 圆角标度
+> 手工填实：按序号生成圆角半径。
 
-- `class RadiusScaleComponent final`
+- `class RadiusScale`
 
 ### `widget/theme/spacing_scale.hpp`
 
-> @concept C-06 C-09
-> spacing_scale.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> spacing_scale.hpp.hpp —— 间距标度
+> 手工填实：按序号生成间距序列。
 
-- `class SpacingScaleComponent final`
-
-### `widget/theme/theme.hpp`
-
-> @concept C-06 C-09
-> theme.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ThemeComponent final`
+- `class SpacingScale`
 
 ### `widget/theme/theme_compose.hpp`
 
-> @concept C-06 C-09
-> theme_compose.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> theme_compose.hpp.hpp —— 主题合成
+> 手工填实：按层次合成两张主题表。
 
-- `class ThemeComposeComponent final`
-
-### `widget/theme/theme_dark.hpp`
-
-> @concept C-06 C-09
-> theme_dark.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ThemeDarkComponent final`
-
-### `widget/theme/theme_light.hpp`
-
-> @concept C-06 C-09
-> theme_light.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ThemeLightComponent final`
+- `class ThemeCompose`
 
 ### `widget/theme/theme_loader.hpp`
 
-> @concept C-06 C-09
-> theme_loader.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> theme_loader.hpp.hpp —— 主题加载器
+> 手工填实：把主题文本载入键值表。
 
-- `class ThemeLoaderComponent final`
-
-### `widget/theme/theme_mono.hpp`
-
-> @concept C-06 C-09
-> theme_mono.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ThemeMonoComponent final`
+- `class ThemeLoader`
 
 ### `widget/theme/theme_snapshot.hpp`
 
-> @concept C-06 C-09
-> theme_snapshot.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> theme_snapshot.hpp.hpp —— 主题快照
+> 手工填实：保存主题键值表副本。
 
-- `class ThemeSnapshotComponent final`
+- `class ThemeSnapshot`
 
 ### `widget/theme/theme_variant.hpp`
 
-> @concept C-06 C-09
-> theme_variant.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> theme_variant.hpp.hpp —— 主题变体
+> 手工填实：保存变体名与基主题名。
 
-- `class ThemeVariantComponent final`
-
-### `widget/theme/token.hpp`
-
-> @concept C-06 C-09
-> token.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TokenComponent final`
+- `struct ThemeVariant`
 
 ### `widget/theme/token_inheritance.hpp`
 
-> @concept C-06 C-09
-> token_inheritance.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> token_inheritance.hpp.hpp —— 令牌继承
+> 手工填实：记录令牌是否继承父级。
 
-- `class TokenInheritanceComponent final`
+- `class TokenInheritance`
 
 ### `widget/theme/token_resolver.hpp`
 
-> @concept C-06 C-09
-> token_resolver.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> token_resolver.hpp.hpp —— 令牌解析
+> 手工填实：按名字解析令牌值。
 
-- `class TokenResolverComponent final`
+- `class TokenResolver`
 
 ### `widget/theme/typography_scale.hpp`
 
-> @concept C-06 C-09
-> typography_scale.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-06
+> typography_scale.hpp.hpp —— 字体标度
+> 手工填实：按序号生成字号。
 
-- `class TypographyScaleComponent final`
+- `class TypographyScale`
 
 ### `widget/theme.hpp`
 
@@ -13432,37 +13587,42 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/api_abi.hpp`
 
 > @concept C-07
-> api_abi.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> api_abi.hpp.hpp —— ABI 版本
+> 手工填实：保存 ABI 主版本与结构大小。
 
-- `class ApiAbiComponent final`
+- `struct ApiAbi`
 
 ### `plugin/conformance.hpp`
 
 > @concept C-07
-> conformance.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> conformance.hpp.hpp —— 一致性检查
+> 手工填实：按名字记录能力是否通过一致性检查。
 
-- `class ConformanceComponent final`
+- `class Conformance`
 
 ### `plugin/dependency.hpp`
 
 > @concept C-07
-> dependency.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> dependency.hpp.hpp —— 依赖声明
+> 手工填实：记录插件名与版本约束。
 
-- `class DependencyComponent final`
+- `struct Dependency`
 
 ### `plugin/descriptor.hpp`
 
 > @concept C-07
-> descriptor.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> descriptor.hpp.hpp —— 插件描述符
+> 手工填实：名字、版本与 ABI 信息的描述。
 
-- `class DescriptorComponent final`
+- `struct Descriptor`
 
 ### `plugin/discovery.hpp`
 
 > @concept C-07
-> discovery.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> discovery.hpp.hpp —— 插件发现
+> 手工填实：按路径登记发现的插件描述。
 
-- `class DiscoveryComponent final`
+- `class Discovery`
 
 ### `plugin/dynamic.hpp`
 
@@ -13479,33 +13639,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class DynamicLibrary`
 
-### `plugin/error.hpp`
-
-> @concept C-07
-> error.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ErrorComponent final`
-
 ### `plugin/extension_point.hpp`
 
 > @concept C-07
-> extension_point.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> extension_point.hpp.hpp —— 扩展点
+> 手工填实：按扩展点名登记提供者。
 
-- `class ExtensionPointComponent final`
+- `class ExtensionPoint`
 
 ### `plugin/hot_reload.hpp`
 
 > @concept C-07
-> hot_reload.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> hot_reload.hpp.hpp —— 热重载
+> 手工填实：记录模块文件的版本戳。
 
-- `class HotReloadComponent final`
+- `class HotReload`
 
 ### `plugin/lifecycle.hpp`
 
 > @concept C-07
-> lifecycle.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> lifecycle.hpp.hpp —— 插件生命周期
+> 手工填实：记录插件状态机。
 
-- `class LifecycleComponent final`
+- `enum class PluginState : std::uint8_t`
+- `class Lifecycle`
 
 ### `plugin/loader.hpp`
 
@@ -13533,16 +13690,18 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/loader_shared.hpp`
 
 > @concept C-07
-> loader_shared.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> loader_shared.hpp.hpp —— 共享库加载器
+> 手工填实：按路径登记已加载的共享库句柄。
 
-- `class LoaderSharedComponent final`
+- `class LoaderShared`
 
 ### `plugin/loader_static.hpp`
 
 > @concept C-07
-> loader_static.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> loader_static.hpp.hpp —— 静态加载器
+> 手工填实：登记静态注册的插件名。
 
-- `class LoaderStaticComponent final`
+- `class LoaderStatic`
 
 ### `plugin/manifest.hpp`
 
@@ -13556,9 +13715,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/permissions.hpp`
 
 > @concept C-07
-> permissions.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> permissions.hpp.hpp —— 插件权限
+> 手工填实：按插件名记录权限位。
 
-- `class PermissionsComponent final`
+- `class Permissions`
 
 ### `plugin/plugin.hpp`
 
@@ -13578,26 +13738,38 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct PluginDescriptor`
 - `class PluginRegistry`
 
+### `plugin/plugin_error.hpp`
+
+> @concept C-07
+> plugin_error.hpp.hpp —— 插件错误
+> 手工填实：按插件名记录错误码。
+
+- `enum class PluginError : std::uint8_t`
+- `class PluginErrors`
+
+### `plugin/plugin_registry.hpp`
+
+> @concept C-07
+> plugin_registry.hpp.hpp —— 插件注册表
+> 手工填实：名字到描述符的注册表。
+
+- `class PluginRegistry`
+
 ### `plugin/quarantine.hpp`
 
 > @concept C-07
-> quarantine.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> quarantine.hpp.hpp —— 隔离区
+> 手工填实：记录被拉黑的插件名及原因。
 
-- `class QuarantineComponent final`
-
-### `plugin/registry.hpp`
-
-> @concept C-07
-> registry.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RegistryComponent final`
+- `class Quarantine`
 
 ### `plugin/sandbox.hpp`
 
 > @concept C-07
-> sandbox.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> sandbox.hpp.hpp —— 插件沙箱
+> 手工填实：按插件名记录沙箱启用状态。
 
-- `class SandboxComponent final`
+- `class Sandbox`
 
 ### `plugin/shaper_plugin.hpp`
 
@@ -13621,23 +13793,27 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/signature.hpp`
 
 > @concept C-07
-> signature.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> signature.hpp.hpp —— 签名校验
+> 手工填实：记录插件签名是否有效。
 
-- `class SignatureComponent final`
+- `class Signature`
 
 ### `plugin/telemetry.hpp`
 
 > @concept C-07
-> telemetry.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> telemetry.hpp.hpp —— 插件遥测
+> 手工填实：按插件名累计调用次数。
 
-- `class TelemetryComponent final`
+- `class Telemetry`
 
 ### `plugin/version.hpp`
 
 > @concept C-07
-> version.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
+> version.hpp.hpp —— 插件版本
+> 手工填实：解析与比较三段版本号。
 
-- `class VersionComponent final`
+- `struct Version`
+- `class VersionCompare`
 
 ## app（L20）
 
@@ -13673,91 +13849,73 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/command/action.hpp`
 
 > @concept C-07
-> action.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> action.hpp.hpp —— 动作
+> 手工填实：名字到回调的动作记录。
 
-- `class ActionComponent final`
+- `class Action`
 
 ### `app/command/alias.hpp`
 
 > @concept C-07
-> alias.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> alias.hpp.hpp —— 命令别名
+> 手工填实：把别名映射到规范命令名。
 
-- `class AliasComponent final`
+- `class Alias`
 
 ### `app/command/args_schema.hpp`
 
 > @concept C-07
-> args_schema.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> args_schema.hpp.hpp —— 参数模式
+> 手工填实：声明命令参数是否必填。
 
-- `class ArgsSchemaComponent final`
+- `struct ArgSchema`
+- `class ArgsSchema`
 
-### `app/command/chord_timeout.hpp`
-
-> @concept C-07
-> chord_timeout.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class ChordTimeoutComponent final`
-
-### `app/command/command.hpp`
+### `app/command/command_spec.hpp`
 
 > @concept C-07
-> command.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> command.hpp.hpp —— 命令记录
+> 手工填实：名字到回调的命令表。
 
-- `class CommandComponent final`
+- `class Command`
 
 ### `app/command/completion.hpp`
 
 > @concept C-07
-> completion.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> completion.hpp.hpp —— 命令补全
+> 手工填实：按前缀列出候选命令。
 
-- `class CompletionComponent final`
+- `class Completion`
 
 ### `app/command/guard.hpp`
 
 > @concept C-07
-> guard.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> guard.hpp.hpp —— 命令守卫
+> 手工填实：按条件决定是否允许执行命令。
 
-- `class GuardComponent final`
+- `class Guard`
 
 ### `app/command/history.hpp`
 
 > @concept C-07
-> history.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> history.hpp.hpp —— 命令历史
+> 手工填实：保存最近执行的命令。
 
-- `class HistoryComponent final`
-
-### `app/command/key_chord.hpp`
-
-> @concept C-07
-> key_chord.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class KeyChordComponent final`
-
-### `app/command/keymap.hpp`
-
-> @concept C-07
-> keymap.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class KeymapComponent final`
-
-### `app/command/keymap_presets.hpp`
-
-> @concept C-07
-> keymap_presets.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class KeymapPresetsComponent final`
+- `class History`
 
 ### `app/command/macro.hpp`
 
 > @concept C-07
-> macro.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> macro.hpp.hpp —— 命令宏
+> 手工填实：把宏名展开为命令序列。
 
-- `class MacroComponent final`
+- `class Macro`
 
 ### `app/command/palette.hpp`
 
-> @concept C-07
-> palette.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> palette.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：palette 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PaletteComponent final`
 
@@ -13769,145 +13927,165 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct Command`
 - `class Registry`
 
-### `app/command/repeat_last.hpp`
-
-> @concept C-07
-> repeat_last.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class RepeatLastComponent final`
-
 ### `app/command/scope.hpp`
 
 > @concept C-07
-> scope.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> scope.hpp.hpp —— 命令作用域
+> 手工填实：按作用域隔离命令表。
 
-- `class ScopeComponent final`
+- `class Scope`
 
 ### `app/command/script_runner.hpp`
 
 > @concept C-07
-> script_runner.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> script_runner.hpp.hpp —— 脚本运行器
+> 手工填实：按行执行脚本命令。
 
-- `class ScriptRunnerComponent final`
+- `class ScriptRunner`
 
 ### `app/command/serialization.hpp`
 
 > @concept C-07
-> serialization.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> serialization.hpp.hpp —— 命令序列化
+> 手工填实：把命令与参数拼成文本。
 
-- `class SerializationComponent final`
+- `class Serialization`
 
 ### `app/command/undo_stack.hpp`
 
 > @concept C-07
-> undo_stack.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> undo_stack.hpp.hpp —— 撤销栈
+> 手工填实：保存可撤销命令的快照文本。
 
-- `class UndoStackComponent final`
+- `class UndoStack`
 
 ### `app/command/which_key.hpp`
 
-> @concept C-07
-> which_key.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> which_key.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：which_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class WhichKeyComponent final`
 
 ### `app/config/cli_parser.hpp`
 
 > @concept C-02
-> cli_parser.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> cli_parser.hpp —— 命令行参数解析器
+> 手工填实：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
 
-- `class CliParserComponent final`
+- `struct ParsedArgs`
+- `class CliParser`
 
 ### `app/config/config_diff.hpp`
 
 > @concept C-02
-> config_diff.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_diff.hpp —— 配置差异比较
+> 手工填实：逐键比较两个配置表，产出增/删/改三类变更。
 
-- `class ConfigDiffComponent final`
+- `struct ConfigChange`
+- `class ConfigDiff`
 
 ### `app/config/config_loader.hpp`
 
 > @concept C-02
-> config_loader.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_loader.hpp —— 配置文本加载器
+> 手工填实：把 key=value 文本载入配置表，跳过注释与空行。
 
-- `class ConfigLoaderComponent final`
+- `struct LoadResult`
+- `class ConfigLoader`
 
 ### `app/config/config_merge.hpp`
 
 > @concept C-02
-> config_merge.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_merge.hpp —— 配置合并器
+> 手工填实：按 overlay 优先合并两张配置表。
 
-- `class ConfigMergeComponent final`
+- `class ConfigMerge`
 
 ### `app/config/config_migration.hpp`
 
 > @concept C-02
-> config_migration.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_migration.hpp —— 配置版本迁移
+> 手工填实：按版本序列把旧配置升级到新版本。
 
-- `class ConfigMigrationComponent final`
+- `struct MigrationStep`
+- `class ConfigMigration`
 
 ### `app/config/config_schema.hpp`
 
 > @concept C-02
-> config_schema.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_schema.hpp —— 配置字段模式
+> 手工填实：声明一个配置字段的类型与是否必填。
 
-- `class ConfigSchemaComponent final`
+- `enum class FieldType : std::uint8_t`
+- `struct FieldSchema`
+- `class ConfigSchema`
 
 ### `app/config/config_scope.hpp`
 
 > @concept C-02
-> config_scope.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_scope.hpp —— 配置作用域栈
+> 手工填实：按词法作用域读写配置，内层遮蔽外层。
 
-- `class ConfigScopeComponent final`
+- `class ConfigScope`
 
 ### `app/config/config_validate.hpp`
 
 > @concept C-02
-> config_validate.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_validate.hpp —— 配置校验器
+> 手工填实：按模式检查配置表，产出缺失与类型错误。
 
-- `class ConfigValidateComponent final`
+- `struct ValidationError`
+- `class ConfigValidate`
 
 ### `app/config/config_watch.hpp`
 
 > @concept C-02
-> config_watch.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> config_watch.hpp —— 配置变更监听
+> 手工填实：登记基线快照并检测变化的键。
 
-- `class ConfigWatchComponent final`
+- `class ConfigWatch`
 
 ### `app/config/env_overlay.hpp`
 
 > @concept C-02
-> env_overlay.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> env_overlay.hpp —— 环境变量覆盖层
+> 手工填实：把环境变量按前缀映射为配置键并覆盖。
 
-- `class EnvOverlayComponent final`
+- `class EnvOverlay`
 
 ### `app/config/feature_flag.hpp`
 
 > @concept C-02
-> feature_flag.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> feature_flag.hpp —— 特性开关
+> 手工填实：登记并查询布尔特性开关。
 
-- `class FeatureFlagComponent final`
+- `class FeatureFlag`
 
 ### `app/config/profile.hpp`
 
 > @concept C-02
-> profile.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> profile.hpp —— 配置档
+> 手工填实：保存命名的配置快照并可切换。
 
-- `class ProfileComponent final`
+- `class Profile`
 
 ### `app/config/secrets.hpp`
 
 > @concept C-02
-> secrets.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> secrets.hpp —— 密钥脱敏
+> 手工填实：登记敏感键并把其值替换为掩码。
 
-- `class SecretsComponent final`
+- `class Secrets`
 
 ### `app/config/usage_gen.hpp`
 
 > @concept C-02
-> usage_gen.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
+> usage_gen.hpp —— 用法文本生成器
+> 手工填实：把选项说明表拼成对齐的用法文本。
 
-- `class UsageGenComponent final`
+- `struct OptionHelp`
+- `class UsageGen`
 
 ### `app/config.hpp`
 
@@ -13926,331 +14104,385 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/diag/assertion.hpp`
 
 > @concept C-12
-> assertion.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> assertion.hpp.hpp —— 断言记录
+> 手工填实：记录断言结果与位置。
 
-- `class AssertionComponent final`
+- `struct AssertionRecord`
+- `class Assertion`
 
 ### `app/diag/benchmark_harness.hpp`
 
 > @concept C-12
-> benchmark_harness.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> benchmark_harness.hpp.hpp —— 基准测试骨架
+> 手工填实：记录多次运行的耗时样本。
 
-- `class BenchmarkHarnessComponent final`
+- `class BenchmarkHarness`
 
 ### `app/diag/bug_report.hpp`
 
 > @concept C-12
-> bug_report.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> bug_report.hpp.hpp —— 错误报告
+> 手工填实：汇总标题、描述与附加上下文。
 
-- `class BugReportComponent final`
+- `class BugReport`
+
+### `app/diag/diag_log.hpp`
+
+> @concept C-12
+> log.hpp.hpp —— 日志环形缓冲
+> 手工填实：固定容量环形缓冲，写满覆盖最旧。
+
+- `class Log`
+
+### `app/diag/diag_metrics.hpp`
+
+> @concept C-12
+> metrics.hpp.hpp —— 指标计数
+> 手工填实：按名字累计整数指标。
+
+- `class Metrics`
 
 ### `app/diag/dump_writer.hpp`
 
 > @concept C-12
-> dump_writer.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> dump_writer.hpp.hpp —— 转储写入器
+> 手工填实：把键值表拼成可落盘的转储文本。
 
-- `class DumpWriterComponent final`
+- `class DumpWriter`
 
 ### `app/diag/event_log.hpp`
 
 > @concept C-12
-> event_log.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> event_log.hpp.hpp —— 事件日志
+> 手工填实：记录带序号的事件。
 
-- `class EventLogComponent final`
+- `class EventLog`
 
 ### `app/diag/frame_timeline.hpp`
 
 > @concept C-12
-> frame_timeline.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> frame_timeline.hpp.hpp —— 帧时间线
+> 手工填实：记录每帧耗时。
 
-- `class FrameTimelineComponent final`
+- `class FrameTimeline`
 
 ### `app/diag/health_check.hpp`
 
 > @concept C-12
-> health_check.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> health_check.hpp.hpp —— 健康检查
+> 手工填实：汇总多项健康状态。
 
-- `class HealthCheckComponent final`
+- `class HealthCheck`
 
 ### `app/diag/heap_track.hpp`
 
 > @concept C-12
-> heap_track.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> heap_track.hpp.hpp —— 堆分配跟踪
+> 手工填实：记录分配与释放次数。
 
-- `class HeapTrackComponent final`
+- `class HeapTrack`
 
 ### `app/diag/inspector.hpp`
 
 > @concept C-12
-> inspector.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> inspector.hpp.hpp —— 状态检查器
+> 手工填实：按名字登记可检查的状态快照。
 
-- `class InspectorComponent final`
+- `class Inspector`
 
 ### `app/diag/layout_stats.hpp`
 
 > @concept C-12
-> layout_stats.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> layout_stats.hpp.hpp —— 布局统计
+> 手工填实：统计测量与排列次数。
 
-- `class LayoutStatsComponent final`
-
-### `app/diag/log.hpp`
-
-> @concept C-12
-> log.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class LogComponent final`
+- `class LayoutStats`
 
 ### `app/diag/log_sink.hpp`
 
 > @concept C-12
-> log_sink.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> log_sink.hpp.hpp —— 日志接收器
+> 手工填实：把日志行转发到回调。
 
-- `class LogSinkComponent final`
+- `class LogSink`
 
 ### `app/diag/memory_snapshot.hpp`
 
 > @concept C-12
-> memory_snapshot.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> memory_snapshot.hpp.hpp —— 内存快照
+> 手工填实：记录某时刻的堆栈用量。
 
-- `class MemorySnapshotComponent final`
-
-### `app/diag/metrics.hpp`
-
-> @concept C-12
-> metrics.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class MetricsComponent final`
+- `struct MemorySnapshot`
 
 ### `app/diag/profiler_hook.hpp`
 
 > @concept C-12
-> profiler_hook.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> profiler_hook.hpp.hpp —— 性能分析钩子
+> 手工填实：登记进入/退出回调供采样。
 
-- `class ProfilerHookComponent final`
+- `class ProfilerHook`
 
 ### `app/diag/render_stats.hpp`
 
 > @concept C-12
-> render_stats.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> render_stats.hpp.hpp —— 渲染统计
+> 手工填实：统计绘制的原语数。
 
-- `class RenderStatsComponent final`
+- `class RenderStats`
 
 ### `app/diag/replay.hpp`
 
 > @concept C-12
-> replay.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> replay.hpp.hpp —— 回放记录
+> 手工填实：记录用于回放的输入序列。
 
-- `class ReplayComponent final`
+- `class Replay`
 
 ### `app/diag/stack_trace.hpp`
 
 > @concept C-12
-> stack_trace.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> stack_trace.hpp.hpp —— 栈帧记录
+> 手工填实：保存符号化前的栈帧地址。
 
-- `class StackTraceComponent final`
+- `class StackTrace`
 
 ### `app/diag/symbol_resolve.hpp`
 
 > @concept C-12
-> symbol_resolve.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> symbol_resolve.hpp.hpp —— 符号解析缓存
+> 手工填实：把地址缓存为符号名。
 
-- `class SymbolResolveComponent final`
+- `class SymbolResolve`
 
 ### `app/diag/trace.hpp`
 
 > @concept C-12
-> trace.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
+> trace.hpp.hpp —— 事件轨迹
+> 手工填实：记录带时间戳的事件名。
 
-- `class TraceComponent final`
+- `struct TraceEvent`
+- `class Trace`
 
 ### `app/doc/autosave.hpp`
 
 > @concept C-11
-> autosave.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> autosave.hpp.hpp —— 自动保存状态
+> 手工填实：记录脏标记与上次保存时刻。
 
-- `class AutosaveComponent final`
+- `class Autosave`
 
 ### `app/doc/backend_embedded.hpp`
 
 > @concept C-11
-> backend_embedded.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> backend_embedded.hpp.hpp —— 嵌入后端
+> 手工填实：把文档内容嵌入内存配置。
 
-- `class BackendEmbeddedComponent final`
+- `class BackendEmbedded`
 
 ### `app/doc/backend_file.hpp`
 
 > @concept C-11
-> backend_file.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> backend_file.hpp.hpp —— 文件后端
+> 手工填实：把路径映射为可用状态。
 
-- `class BackendFileComponent final`
+- `class BackendFile`
 
 ### `app/doc/backend_remote.hpp`
 
 > @concept C-11
-> backend_remote.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> backend_remote.hpp.hpp —— 远端后端
+> 手工填实：保存远端地址与连接标记。
 
-- `class BackendRemoteComponent final`
+- `class BackendRemote`
 
 ### `app/doc/close_guard.hpp`
 
 > @concept C-11
-> close_guard.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> close_guard.hpp.hpp —— 关闭守卫
+> 手工填实：按脏标记决定是否允许关闭。
 
-- `class CloseGuardComponent final`
+- `class CloseGuard`
 
 ### `app/doc/conflict_resolve.hpp`
 
 > @concept C-11
-> conflict_resolve.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> conflict_resolve.hpp.hpp —— 冲突解决策略
+> 手工填实：按策略选择本地或远端版本。
 
-- `class ConflictResolveComponent final`
+- `enum class ConflictPolicy : std::uint8_t`
+- `class ConflictResolve`
 
 ### `app/doc/dirty_tracker.hpp`
 
 > @concept C-11
-> dirty_tracker.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> dirty_tracker.hpp.hpp —— 脏标记跟踪
+> 手工填实：按文档 id 跟踪未保存状态。
 
-- `class DirtyTrackerComponent final`
+- `class DirtyTracker`
 
 ### `app/doc/document.hpp`
 
 > @concept C-11
-> document.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> document.hpp.hpp —— 文档对象
+> 手工填实：持有 id 与有序段落列表的文档模型。
 
-- `class DocumentComponent final`
+- `class Document`
 
 ### `app/doc/document_store.hpp`
 
 > @concept C-11
-> document_store.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> document_store.hpp.hpp —— 文档存储
+> 手工填实：按 id 登记与检索文档。
 
-- `class DocumentStoreComponent final`
+- `class DocumentStore`
 
 ### `app/doc/document_type.hpp`
 
 > @concept C-11
-> document_type.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> document_type.hpp.hpp —— 文档类型
+> 手工填实：按扩展名推断文档类型。
 
-- `class DocumentTypeComponent final`
+- `enum class DocType : std::uint8_t`
+- `class DocumentType`
 
 ### `app/doc/document_view.hpp`
 
 > @concept C-11
-> document_view.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> document_view.hpp.hpp —— 文档视图
+> 手工填实：把文档 id 与滚动状态绑定成一个视图。
 
-- `class DocumentViewComponent final`
+- `struct DocumentView`
 
 ### `app/doc/encoding_detect.hpp`
 
 > @concept C-11
-> encoding_detect.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> encoding_detect.hpp.hpp —— 编码检测
+> 手工填实：识别 UTF-8 BOM 与 ASCII。
 
-- `class EncodingDetectComponent final`
+- `enum class Encoding : std::uint8_t`
+- `class EncodingDetect`
 
 ### `app/doc/export_pipeline.hpp`
 
 > @concept C-11
-> export_pipeline.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> export_pipeline.hpp.hpp —— 导出管线
+> 手工填实：把文档段落按分隔符导出。
 
-- `class ExportPipelineComponent final`
+- `class ExportPipeline`
 
 ### `app/doc/external_change.hpp`
 
 > @concept C-11
-> external_change.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> external_change.hpp.hpp —— 外部变更记录
+> 手工填实：记录外部编辑的路径与检测时刻。
 
-- `class ExternalChangeComponent final`
+- `struct ExternalChange`
+- `class ExternalChangeLog`
 
 ### `app/doc/file_watch.hpp`
 
 > @concept C-11
-> file_watch.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> file_watch.hpp.hpp —— 文件监视
+> 手工填实：记录被监视路径及其版本戳。
 
-- `class FileWatchComponent final`
+- `class FileWatch`
 
 ### `app/doc/format_detect.hpp`
 
 > @concept C-11
-> format_detect.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> format_detect.hpp.hpp —— 格式检测
+> 手工填实：按文件头几个字节推断文本格式。
 
-- `class FormatDetectComponent final`
+- `class FormatDetect`
 
 ### `app/doc/import_pipeline.hpp`
 
 > @concept C-11
-> import_pipeline.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> import_pipeline.hpp.hpp —— 导入管线
+> 手工填实：按分隔符把文本拆成段落。
 
-- `class ImportPipelineComponent final`
+- `class ImportPipeline`
 
 ### `app/doc/layout_state.hpp`
 
 > @concept C-11
-> layout_state.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> layout_state.hpp.hpp —— 布局状态
+> 手工填实：保存文档的滚动位置与光标段落索引。
 
-- `class LayoutStateComponent final`
+- `struct LayoutState`
 
 ### `app/doc/migration.hpp`
 
 > @concept C-11
-> migration.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> migration.hpp.hpp —— 文档迁移
+> 手工填实：把旧版本文档文本升级到新版本。
 
-- `class MigrationComponent final`
+- `class Migration`
 
 ### `app/doc/newline_detect.hpp`
 
 > @concept C-11
-> newline_detect.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> newline_detect.hpp.hpp —— 换行检测
+> 手工填实：识别文本使用的换行符。
 
-- `class NewlineDetectComponent final`
+- `enum class Newline : std::uint8_t`
+- `class NewlineDetect`
 
 ### `app/doc/persist.hpp`
 
 > @concept C-11
-> persist.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> persist.hpp.hpp —— 文档持久化
+> 手工填实：把文档段落序列化为可写文本。
 
-- `class PersistComponent final`
+- `class Persist`
 
 ### `app/doc/recents.hpp`
 
 > @concept C-11
-> recents.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> recents.hpp.hpp —— 最近文件列表
+> 手工填实：保存最近打开的文档路径，容量受限。
 
-- `class RecentsComponent final`
+- `class Recents`
 
 ### `app/doc/reopen_closed.hpp`
 
 > @concept C-11
-> reopen_closed.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> reopen_closed.hpp.hpp —— 重开记录
+> 手工填实：保存最近关闭的文档 id 供重开。
 
-- `class ReopenClosedComponent final`
+- `class ReopenClosed`
 
 ### `app/doc/save_pipeline.hpp`
 
 > @concept C-11
-> save_pipeline.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> save_pipeline.hpp.hpp —— 保存管线
+> 手工填实：按顺序执行保存步骤并汇总结果。
 
-- `class SavePipelineComponent final`
+- `class SavePipeline`
 
 ### `app/doc/snapshot_history.hpp`
 
 > @concept C-11
-> snapshot_history.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> snapshot_history.hpp.hpp —— 快照历史
+> 手工填实：按版本保存文档文本快照。
 
-- `class SnapshotHistoryComponent final`
+- `class SnapshotHistory`
 
 ### `app/doc/split_view.hpp`
 
 > @concept C-11
-> split_view.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> split_view.hpp.hpp —— 分屏视图
+> 手工填实：保存左右两个视图的分割比例。
 
-- `class SplitViewComponent final`
+- `struct SplitView`
 
 ### `app/doc/workspace.hpp`
 
 > @concept C-11
-> workspace.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
+> workspace.hpp.hpp —— 工作区
+> 手工填实：按名字登记文档 id 集合。
 
-- `class WorkspaceComponent final`
+- `class Workspace`
 
 ### `app/extension/registry.hpp`
 
@@ -14292,87 +14524,99 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/i18n/catalog.hpp`
 
-> @concept C-11 C-12
-> catalog.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> catalog.hpp.hpp —— 翻译目录
+> 手工填实：按 msgid 保存译文。
 
-- `class CatalogComponent final`
+- `class Catalog`
 
 ### `app/i18n/collation.hpp`
 
-> @concept C-11 C-12
-> collation.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> collation.hpp.hpp —— 排序规则
+> 手工填实：按区域比较字符串。
 
-- `class CollationComponent final`
+- `class Collation`
 
 ### `app/i18n/fallback_chain.hpp`
 
-> @concept C-11 C-12
-> fallback_chain.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> fallback_chain.hpp.hpp —— 语言回退链
+> 手工填实：按优先级生成语言回退序列。
 
-- `class FallbackChainComponent final`
+- `class FallbackChain`
 
-### `app/i18n/format.hpp`
+### `app/i18n/i18n_format.hpp`
 
-> @concept C-11 C-12
-> format.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> format.hpp.hpp —— 消息格式化
+> 手工填实：把 {0} 占位符替换为参数。
 
-- `class FormatComponent final`
+- `class MessageFormat`
 
 ### `app/i18n/i18n_lint.hpp`
 
-> @concept C-11 C-12
-> i18n_lint.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> i18n_lint.hpp.hpp —— 国际化检查
+> 手工填实：检查模板占位符编号是否连续。
 
-- `class I18nLintComponent final`
+- `class I18nLint`
 
 ### `app/i18n/locale.hpp`
 
-> @concept C-11 C-12
-> locale.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> locale.hpp.hpp —— 区域设置
+> 手工填实：保存语言与地区字符串。
 
-- `class LocaleComponent final`
+- `struct Locale`
 
 ### `app/i18n/message_extract.hpp`
 
-> @concept C-11 C-12
-> message_extract.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> message_extract.hpp.hpp —— 消息抽取
+> 手工填实：按模式从文本抽取 msgid。
 
-- `class MessageExtractComponent final`
+- `class MessageExtract`
 
 ### `app/i18n/plural_rules.hpp`
 
-> @concept C-11 C-12
-> plural_rules.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> plural_rules.hpp.hpp —— 复数规则
+> 手工填实：按数量选择单数或复数形式。
 
-- `class PluralRulesComponent final`
+- `class PluralRules`
 
 ### `app/i18n/pseudo.hpp`
 
-> @concept C-11 C-12
-> pseudo.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> pseudo.hpp.hpp —— 伪本地化
+> 手工填实：把消息包裹标记以测试国际化通路。
 
-- `class PseudoComponent final`
+- `class Pseudo`
 
 ### `app/i18n/relative_time.hpp`
 
-> @concept C-11 C-12
-> relative_time.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> relative_time.hpp.hpp —— 相对时间
+> 手工填实：把秒差格式化为相对时间文本。
 
-- `class RelativeTimeComponent final`
+- `class RelativeTime`
 
 ### `app/i18n/rtl.hpp`
 
-> @concept C-11 C-12
-> rtl.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> rtl.hpp.hpp —— RTL 方向判定
+> 手工填实：按语言码判断是否为从右到左。
 
-- `class RtlComponent final`
+- `class Rtl`
 
 ### `app/i18n/translator.hpp`
 
-> @concept C-11 C-12
-> translator.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-12
+> translator.hpp.hpp —— 翻译器
+> 手工填实：按区域与目录翻译消息。
 
-- `class TranslatorComponent final`
+- `class Translator`
 
 ### `app/immediate_app.hpp`
 
@@ -14422,65 +14666,67 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/runtime/actor.hpp`
 
 > @concept C-07
-> actor.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> actor.hpp —— Actor 消息处理器
+> 手工填实：持有邮箱与处理函数，逐个处理消息。
 
-- `class ActorComponent final`
+- `class Actor`
 
 ### `app/runtime/backpressure.hpp`
 
 > @concept C-07
-> backpressure.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> backpressure.hpp —— 背压水位计
+> 手工填实：按高/低水位在生产者与消费者间施加背压。
 
-- `class BackpressureComponent final`
+- `class Backpressure`
 
 ### `app/runtime/cancellation.hpp`
 
 > @concept C-07
-> cancellation.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> cancellation.hpp —— 取消令牌
+> 手工填实：协作式取消：一端请求，多端查询。
 
-- `class CancellationComponent final`
+- `class Cancellation`
 
 ### `app/runtime/crash_guard.hpp`
 
 > @concept C-07
-> crash_guard.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> crash_guard.hpp —— 崩溃防护
+> 手工填实：记录未捕获异常信息供退出前落盘。
 
-- `class CrashGuardComponent final`
+- `class CrashGuard`
 
 ### `app/runtime/frame_budget.hpp`
 
 > @concept C-07
-> frame_budget.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> frame_budget.hpp —— 帧预算
+> 手工填实：跟踪一帧内已用时间与剩余预算。
 
-- `class FrameBudgetComponent final`
-
-### `app/runtime/headless.hpp`
-
-> @concept C-07
-> headless.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class HeadlessComponent final`
+- `class FrameBudget`
 
 ### `app/runtime/hot_restart.hpp`
 
 > @concept C-07
-> hot_restart.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> hot_restart.hpp —— 热重启状态
+> 手工填实：记录重启次数与待恢复标记。
 
-- `class HotRestartComponent final`
+- `class HotRestart`
 
 ### `app/runtime/idle_task.hpp`
 
 > @concept C-07
-> idle_task.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> idle_task.hpp —— 空闲任务
+> 手工填实：按优先级排队只在空闲期执行的任务。
 
-- `class IdleTaskComponent final`
+- `struct IdleTask`
+- `class IdleScheduler`
 
 ### `app/runtime/job_queue.hpp`
 
 > @concept C-07
-> job_queue.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> job_queue.hpp —— 作业队列
+> 手工填实：FIFO 作业队列，支持批量取走。
 
-- `class JobQueueComponent final`
+- `class JobQueue`
 
 ### `app/runtime/lifecycle.hpp`
 
@@ -14496,296 +14742,320 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/runtime/lifecycle_hooks.hpp`
 
 > @concept C-07
-> lifecycle_hooks.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> lifecycle_hooks.hpp —— 生命周期钩子
+> 手工填实：按阶段登记并触发回调。
 
-- `class LifecycleHooksComponent final`
-
-### `app/runtime/loop.hpp`
-
-> @concept C-07
-> loop.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class LoopComponent final`
+- `enum class Phase : std::uint8_t`
+- `class LifecycleHooks`
 
 ### `app/runtime/mailbox.hpp`
 
 > @concept C-07
-> mailbox.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> mailbox.hpp —— 邮箱
+> 手工填实：单消费者邮箱，投递与取走分离。
 
-- `class MailboxComponent final`
+- `class Mailbox`
 
 ### `app/runtime/plugin_host.hpp`
 
 > @concept C-07
-> plugin_host.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> plugin_host.hpp —— 插件宿主
+> 手工填实：登记插件描述符并按名字查询。
 
-- `class PluginHostComponent final`
+- `class PluginHost`
 
 ### `app/runtime/priority_queue.hpp`
 
 > @concept C-07
-> priority_queue.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> priority_queue.hpp —— 优先队列
+> 手工填实：按整数优先级排序的任务队列。
 
-- `class PriorityQueueComponent final`
+- `struct PriorityItem`
+- `class PriorityQueue`
 
 ### `app/runtime/promise.hpp`
 
 > @concept C-07
-> promise.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> promise.hpp —— Promise 状态
+> 手工填实：记录异步计算的状态与结果。
 
-- `class PromiseComponent final`
+- `enum class AsyncState : std::uint8_t`
+- `class Promise`
 
 ### `app/runtime/resource_pool.hpp`
 
 > @concept C-07
-> resource_pool.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> resource_pool.hpp —— 资源池
+> 手工填实：按可用集合借出与归还资源。
 
-- `class ResourcePoolComponent final`
+- `class ResourcePool`
 
 ### `app/runtime/scheduler.hpp`
 
 > @concept C-07
-> scheduler.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> scheduler.hpp —— 定时器调度器
+> 手工填实：按到期时间排序的定时任务。
 
-- `class SchedulerComponent final`
+- `struct TimerTask`
+- `class Scheduler`
 
 ### `app/runtime/signal_bridge.hpp`
 
 > @concept C-07
-> signal_bridge.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> signal_bridge.hpp —— 信号桥
+> 手工填实：把外部信号名映射为处理回调。
 
-- `class SignalBridgeComponent final`
+- `class SignalBridge`
 
 ### `app/runtime/timer_wheel.hpp`
 
 > @concept C-07
-> timer_wheel.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> timer_wheel.hpp —— 时间轮
+> 手工填实：按槽位分桶管理超时任务。
 
-- `class TimerWheelComponent final`
+- `class TimerWheel`
 
 ### `app/runtime/watchdog.hpp`
 
 > @concept C-07
-> watchdog.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
+> watchdog.hpp —— 看门狗
+> 手工填实：记录喂狗时刻并检测超时。
 
-- `class WatchdogComponent final`
-
-### `app/runtime/worker.hpp`
-
-> @concept C-07
-> worker.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class WorkerComponent final`
+- `class Watchdog`
 
 ### `app/security/audit_log.hpp`
 
 > @concept C-08
-> audit_log.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+> audit_log.hpp.hpp —— 审计日志
+> 手工填实：记录安全相关动作。
 
-- `class AuditLogComponent final`
+- `struct AuditEntry`
+- `class AuditLog`
 
 ### `app/security/path_guard.hpp`
 
 > @concept C-08
-> path_guard.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+> path_guard.hpp.hpp —— 路径守卫
+> 手工填实：检查路径是否在允许前缀内。
 
-- `class PathGuardComponent final`
+- `class PathGuard`
 
 ### `app/security/permission_prompt.hpp`
 
 > @concept C-08
-> permission_prompt.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+> permission_prompt.hpp.hpp —— 权限询问
+> 手工填实：记录权限询问的结果。
 
-- `class PermissionPromptComponent final`
+- `enum class Permission : std::uint8_t`
+- `class PermissionPrompt`
 
 ### `app/security/sandbox_policy.hpp`
 
 > @concept C-08
-> sandbox_policy.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+> sandbox_policy.hpp.hpp —— 沙箱策略
+> 手工填实：按能力名记录允许/拒绝。
 
-- `class SandboxPolicyComponent final`
+- `class SandboxPolicy`
 
 ### `app/security/secret_redaction.hpp`
 
 > @concept C-08
-> secret_redaction.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+> secret_redaction.hpp.hpp —— 密钥脱敏
+> 手工填实：按前缀识别并遮蔽密钥。
 
-- `class SecretRedactionComponent final`
+- `class SecretRedaction`
 
 ### `app/security/trust_store.hpp`
 
 > @concept C-08
-> trust_store.hpp —— S12.9 组件（由 tools/gen_components.py 生成，禁手改）
+> trust_store.hpp.hpp —— 信任存储
+> 手工填实：登记受信任的实体。
 
-- `class TrustStoreComponent final`
+- `class TrustStore`
 
 ### `app/session/crash_session.hpp`
 
-> @concept C-02 C-11
-> crash_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-11
+> crash_session.hpp.hpp —— 崩溃会话
+> 手工填实：记录异常退出前的会话标记。
 
-- `class CrashSessionComponent final`
+- `class CrashSession`
 
 ### `app/session/multi_session.hpp`
 
-> @concept C-02 C-11
-> multi_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-11
+> multi_session.hpp.hpp —— 多会话管理
+> 手工填实：管理多个会话 id。
 
-- `class MultiSessionComponent final`
+- `class MultiSession`
 
 ### `app/session/session_catalog.hpp`
 
-> @concept C-02 C-11
-> session_catalog.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-11
+> session_catalog.hpp.hpp —— 会话目录
+> 手工填实：列出所有会话 id。
 
-- `class SessionCatalogComponent final`
+- `class SessionCatalog`
 
 ### `app/session/session_restore.hpp`
 
-> @concept C-02 C-11
-> session_restore.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-11
+> session_restore.hpp.hpp —— 会话恢复
+> 手工填实：记录最近会话 id。
 
-- `class SessionRestoreComponent final`
+- `class SessionRestore`
 
 ### `app/session/session_store.hpp`
 
-> @concept C-02 C-11
-> session_store.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-11
+> session_store.hpp.hpp —— 会话存储
+> 手工填实：按 id 保存会话数据。
 
-- `class SessionStoreComponent final`
+- `class SessionStore`
 
 ### `app/session/session_sync.hpp`
 
-> @concept C-02 C-11
-> session_sync.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-11
+> session_sync.hpp.hpp —— 会话同步
+> 手工填实：按版本号同步会话状态。
 
-- `class SessionSyncComponent final`
+- `class SessionSync`
 
 ### `app/telemetry/anonymize.hpp`
 
 > @concept C-12
-> anonymize.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+> anonymize.hpp.hpp —— 匿名化
+> 手工填实：把 id 映射为匿名编号。
 
-- `class AnonymizeComponent final`
+- `class Anonymize`
 
 ### `app/telemetry/batch.hpp`
 
 > @concept C-12
-> batch.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+> batch.hpp.hpp —— 遥测批处理
+> 手工填实：攒够一批后交给回调。
 
-- `class BatchComponent final`
+- `class Batch`
 
 ### `app/telemetry/endpoint.hpp`
 
 > @concept C-12
-> endpoint.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+> endpoint.hpp.hpp —— 遥测端点
+> 手工填实：保存上传地址与可用性。
 
-- `class EndpointComponent final`
+- `class Endpoint`
 
 ### `app/telemetry/opt_in.hpp`
 
 > @concept C-12
-> opt_in.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
+> opt_in.hpp.hpp —— 遥测同意
+> 手工填实：记录用户是否同意遥测。
 
-- `class OptInComponent final`
+- `class OptIn`
 
 ### `app/test/assertion_helpers.hpp`
 
 > @concept C-12
-> assertion_helpers.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> assertion_helpers.hpp.hpp —— 断言辅助
+> 手工填实：提供相等断言并计数。
 
-- `class AssertionHelpersComponent final`
+- `class AssertionHelpers`
 
 ### `app/test/coverage_hooks.hpp`
 
 > @concept C-12
-> coverage_hooks.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> coverage_hooks.hpp.hpp —— 覆盖率钩子
+> 手工填实：记录已执行的代码块 id。
 
-- `class CoverageHooksComponent final`
+- `class CoverageHooks`
 
 ### `app/test/fake_clock.hpp`
 
 > @concept C-12
-> fake_clock.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> fake_clock.hpp.hpp —— 假时钟
+> 手工填实：可控时钟供测试注入时间。
 
-- `class FakeClockComponent final`
+- `class FakeClock`
 
 ### `app/test/fixture.hpp`
 
 > @concept C-12
-> fixture.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> fixture.hpp.hpp —— 测试夹具
+> 手工填实：按名字保存测试前置数据。
 
-- `class FixtureComponent final`
+- `class Fixture`
 
 ### `app/test/fuzz_driver.hpp`
 
 > @concept C-12
-> fuzz_driver.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> fuzz_driver.hpp.hpp —— 模糊测试驱动
+> 手工填实：按种子产生伪随机输入。
 
-- `class FuzzDriverComponent final`
+- `class FuzzDriver`
 
 ### `app/test/fuzzy_compare.hpp`
 
 > @concept C-12
-> fuzzy_compare.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> fuzzy_compare.hpp.hpp —— 模糊比较
+> 手工填实：按容差比较两个浮点数。
 
-- `class FuzzyCompareComponent final`
+- `class FuzzyCompare`
 
 ### `app/test/golden_manager.hpp`
 
 > @concept C-12
-> golden_manager.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> golden_manager.hpp.hpp —— 基准管理器
+> 手工填实：核对实际文本与基准文本。
 
-- `class GoldenManagerComponent final`
+- `class GoldenManager`
 
 ### `app/test/input_script.hpp`
 
 > @concept C-12
-> input_script.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> input_script.hpp.hpp —— 输入脚本
+> 手工填实：按序播放预录输入。
 
-- `class InputScriptComponent final`
+- `class InputScript`
 
 ### `app/test/matrix_runner.hpp`
 
 > @concept C-12
-> matrix_runner.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> matrix_runner.hpp.hpp —— 矩阵运行器
+> 手工填实：按参数组合运行测试函数。
 
-- `class MatrixRunnerComponent final`
+- `class MatrixRunner`
 
 ### `app/test/record_replay.hpp`
 
 > @concept C-12
-> record_replay.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> record_replay.hpp.hpp —— 录制回放
+> 手工填实：录制输入并原样回放。
 
-- `class RecordReplayComponent final`
+- `class RecordReplay`
 
 ### `app/test/region_diff.hpp`
 
 > @concept C-12
-> region_diff.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> region_diff.hpp.hpp —— 区域差异
+> 手工填实：逐格比较两个文本区域。
 
-- `class RegionDiffComponent final`
+- `class RegionDiff`
 
 ### `app/test/scenario.hpp`
 
 > @concept C-12
-> scenario.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> scenario.hpp.hpp —— 测试场景
+> 手工填实：按步骤名序列描述场景。
 
-- `class ScenarioComponent final`
+- `class Scenario`
 
 ### `app/test/snapshot.hpp`
 
 > @concept C-12
-> snapshot.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
+> snapshot.hpp.hpp —— 快照
+> 手工填实：保存命名快照文本。
 
-- `class SnapshotComponent final`
-
-### `app/test/test_pilot.hpp`
-
-> @concept C-12
-> test_pilot.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
-
-- `class TestPilotComponent final`
+- `class Snapshot`
 
 ### `app/test_pilot.hpp`
 
@@ -14798,113 +15068,129 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/window/floating_window.hpp`
 
-> @concept C-03 C-12
-> floating_window.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> floating_window.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：floating_window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FloatingWindowComponent final`
 
 ### `app/window/focus_router.hpp`
 
-> @concept C-03 C-12
-> focus_router.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> focus_router.hpp.hpp —— 焦点路由
+> 手工填实：按窗口 id 记录焦点归属。
 
-- `class FocusRouterComponent final`
+- `class FocusRouter`
 
 ### `app/window/fullscreen.hpp`
 
-> @concept C-03 C-12
-> fullscreen.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> fullscreen.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：fullscreen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class FullscreenComponent final`
 
 ### `app/window/layout_persist_hook.hpp`
 
-> @concept C-03 C-12
-> layout_persist_hook.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> layout_persist_hook.hpp.hpp —— 布局持久化钩子
+> 手工填实：登记保存布局的回调。
 
-- `class LayoutPersistHookComponent final`
+- `class LayoutPersistHook`
 
 ### `app/window/layout_preset.hpp`
 
-> @concept C-03 C-12
-> layout_preset.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> layout_preset.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：layout_preset 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class LayoutPresetComponent final`
 
 ### `app/window/overlay_stack.hpp`
 
-> @concept C-03 C-12
-> overlay_stack.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> overlay_stack.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：overlay_stack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class OverlayStackComponent final`
 
 ### `app/window/pane.hpp`
 
-> @concept C-03 C-12
-> pane.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> pane.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：pane 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PaneComponent final`
 
 ### `app/window/pane_drag.hpp`
 
-> @concept C-03 C-12
-> pane_drag.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> pane_drag.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：pane_drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PaneDragComponent final`
 
 ### `app/window/pane_resize.hpp`
 
-> @concept C-03 C-12
-> pane_resize.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> pane_resize.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：pane_resize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class PaneResizeComponent final`
 
 ### `app/window/splitter_tree.hpp`
 
-> @concept C-03 C-12
-> splitter_tree.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> splitter_tree.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：splitter_tree 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class SplitterTreeComponent final`
 
 ### `app/window/tab_group.hpp`
 
-> @concept C-03 C-12
-> tab_group.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> tab_group.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：tab_group 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TabGroupComponent final`
 
 ### `app/window/title_bar.hpp`
 
-> @concept C-03 C-12
-> title_bar.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> title_bar.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：title_bar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class TitleBarComponent final`
 
 ### `app/window/window.hpp`
 
-> @concept C-03 C-12
-> window.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> window.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class WindowComponent final`
 
 ### `app/window/window_manager.hpp`
 
-> @concept C-03 C-12
-> window_manager.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> window_manager.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：window_manager 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class WindowManagerComponent final`
 
 ### `app/window/window_state.hpp`
 
-> @concept C-03 C-12
-> window_state.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> window_state.hpp.hpp —— 窗口状态
+> 手工填实：记录窗口尺寸与位置。
 
-- `class WindowStateComponent final`
+- `struct WindowState`
 
 ### `app/window/zoom_level.hpp`
 
-> @concept C-03 C-12
-> zoom_level.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
+> @concept C-03
+> zoom_level.hpp —— 低层组件（手工填实，不依赖 widget 层）
+> 手工填实：zoom_level 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 - `class ZoomLevelComponent final`
 
