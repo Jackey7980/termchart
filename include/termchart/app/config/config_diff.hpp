@@ -1,64 +1,46 @@
 // @concept C-02
-// config_diff.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_CONFIG_DIFF_HPP
-#define TERMCHART_KIT_S12_7_CONFIG_DIFF_HPP
+// config_diff.hpp —— 配置差异比较
+// 手工填实：逐键比较两个配置表，产出增/删/改三类变更。
+#ifndef TERMCHART_APP_CONFIG_CONFIG_DIFF_HPP
+#define TERMCHART_APP_CONFIG_CONFIG_DIFF_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ConfigDiffComponent final {
+// 一条配置变更：路径、旧值、新值。空旧值表示新增，空新值表示删除。
+struct ConfigChange {
+    std::string key;
+    std::string old_value;
+    std::string new_value;
+};
+
+// 配置差异：只比较键值，不解释语义。
+class ConfigDiff {
 public:
-    explicit ConfigDiffComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "config_diff", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 计算从 old 到 new 的变更列表。
+    std::vector<ConfigChange> compare(
+            const std::unordered_map<std::string, std::string>& old_cfg,
+            const std::unordered_map<std::string, std::string>& new_cfg) const {
+        std::vector<ConfigChange> out;
+        for (const auto& [k, v] : new_cfg) {
+            auto it = old_cfg.find(k);
+            if (it == old_cfg.end()) out.push_back({k, "", v});
+            else if (it->second != v) out.push_back({k, it->second, v});
+        }
+        for (const auto& [k, v] : old_cfg) {
+            if (new_cfg.find(k) == new_cfg.end()) out.push_back({k, v, ""});
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "config_diff"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "config_diff_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "config_diff";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_CONFIG_DIFF_HPP
+#endif  // TERMCHART_APP_CONFIG_CONFIG_DIFF_HPP

@@ -1,57 +1,38 @@
-// @concept C-11 C-12
-// message_extract.hpp —— S12.5 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_5_MESSAGE_EXTRACT_HPP
-#define TERMCHART_KIT_S12_5_MESSAGE_EXTRACT_HPP
+// @concept C-12
+// message_extract.hpp.hpp —— 消息抽取
+// 手工填实：按模式从文本抽取 msgid。
+#ifndef TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
+#define TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::i18n {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class MessageExtractComponent final {
+// 消息抽取：按引号抽取 msgid。
+class MessageExtract {
 public:
-    explicit MessageExtractComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "message_extract", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 抽取所有以标记开头的 quoted 字符串。
+    static std::vector<std::string> extract(std::string_view text, std::string_view marker) {
+        std::vector<std::string> out;
+        std::size_t pos = 0;
+        while ((pos = text.find(marker, pos)) != std::string_view::npos) {
+            std::size_t q1 = text.find('"', pos);
+            if (q1 == std::string_view::npos) break;
+            std::size_t q2 = text.find('"', q1 + 1);
+            if (q2 == std::string_view::npos) break;
+            out.emplace_back(text.substr(q1 + 1, q2 - q1 - 1));
+            pos = q2 + 1;
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "message_extract"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "message_extract";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::i18n
 
-#endif  // TERMCHART_KIT_S12_5_MESSAGE_EXTRACT_HPP
+#endif  // TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP

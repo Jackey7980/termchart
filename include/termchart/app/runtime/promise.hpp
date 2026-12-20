@@ -1,64 +1,38 @@
 // @concept C-07
-// promise.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_PROMISE_HPP
-#define TERMCHART_KIT_S12_1_PROMISE_HPP
+// promise.hpp —— Promise 状态
+// 手工填实：记录异步计算的状态与结果。
+#ifndef TERMCHART_APP_RUNTIME_PROMISE_HPP
+#define TERMCHART_APP_RUNTIME_PROMISE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class PromiseComponent final {
+// 异步状态：待定、已完成、已失败。
+enum class AsyncState : std::uint8_t { Pending, Ready, Failed };
+
+// Promise 状态容器：只存状态与结果字符串，不持有线程。
+class Promise {
 public:
-    explicit PromiseComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "promise", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "promise"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 标记完成并写入结果。
+    void resolve(std::string value) { value_ = std::move(value); state_ = AsyncState::Ready; }
+    // 标记失败并写入原因。
+    void reject(std::string reason) { value_ = std::move(reason); state_ = AsyncState::Failed; }
+    // 当前状态。
+    AsyncState state() const noexcept { return state_; }
+    // 结果或原因；待定时为空串。
+    const std::string& value() const noexcept { return value_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "promise_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "promise";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    AsyncState state_ = AsyncState::Pending;
+    std::string value_;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_PROMISE_HPP
+#endif  // TERMCHART_APP_RUNTIME_PROMISE_HPP

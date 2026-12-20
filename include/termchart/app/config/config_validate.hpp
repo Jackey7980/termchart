@@ -1,64 +1,44 @@
 // @concept C-02
-// config_validate.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_CONFIG_VALIDATE_HPP
-#define TERMCHART_KIT_S12_7_CONFIG_VALIDATE_HPP
+// config_validate.hpp —— 配置校验器
+// 手工填实：按模式检查配置表，产出缺失与类型错误。
+#ifndef TERMCHART_APP_CONFIG_CONFIG_VALIDATE_HPP
+#define TERMCHART_APP_CONFIG_CONFIG_VALIDATE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ConfigValidateComponent final {
+// 校验错误：字段名与人类可读原因。
+struct ValidationError {
+    std::string field;
+    std::string reason;
+};
+
+// 配置校验器：判断值是否符合字段类型。
+class ConfigValidate {
 public:
-    explicit ConfigValidateComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "config_validate", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 判断字符串是否为十进制整数（允许前置负号）。
+    static bool is_integer(std::string_view s) noexcept {
+        if (s.empty()) return false;
+        std::size_t i = (s.front() == '-') ? 1 : 0;
+        if (i == s.size()) return false;
+        for (; i < s.size(); ++i) if (s[i] < '0' || s[i] > '9') return false;
+        return true;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 检查单个值是否符合类型；返回空串表示合法。
+    static std::string check_value(int type, std::string_view value) {
+        if (type == 1 && !is_integer(value)) return "not an integer";
+        if (type == 2 && value != "true" && value != "false") return "not a boolean";
+        return {};
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "config_validate"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "config_validate_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "config_validate";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_CONFIG_VALIDATE_HPP
+#endif  // TERMCHART_APP_CONFIG_CONFIG_VALIDATE_HPP

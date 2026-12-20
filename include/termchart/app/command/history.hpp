@@ -1,64 +1,40 @@
 // @concept C-07
-// history.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_2_HISTORY_HPP
-#define TERMCHART_KIT_S12_2_HISTORY_HPP
+// history.hpp.hpp —— 命令历史
+// 手工填实：保存最近执行的命令。
+#ifndef TERMCHART_APP_COMMAND_HISTORY_HPP
+#define TERMCHART_APP_COMMAND_HISTORY_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::command {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class HistoryComponent final {
+// 命令历史：最近的命令列表。
+class History {
 public:
-    explicit HistoryComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "history", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用容量构造。
+    explicit History(std::size_t capacity) : capacity_(capacity ? capacity : 1) {}
+    // 记录一条命令。
+    void push(std::string_view cmd) {
+        history_.emplace_back(cmd);
+        if (history_.size() > capacity_) history_.erase(history_.begin());
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "history"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 最近一条命令；空返回空串。
+    std::string_view last() const { return history_.empty() ? std::string_view{} : std::string_view(history_.back()); }
+    // 记录数。
+    std::size_t size() const noexcept { return history_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "history_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "history";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::size_t capacity_;
+    std::vector<std::string> history_;
 };
 
 }  // namespace termchart::kit::app::command
 
-#endif  // TERMCHART_KIT_S12_2_HISTORY_HPP
+#endif  // TERMCHART_APP_COMMAND_HISTORY_HPP

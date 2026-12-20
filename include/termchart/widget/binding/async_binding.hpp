@@ -1,64 +1,35 @@
-// @concept C-02 C-07
-// async_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_4_ASYNC_BINDING_HPP
-#define TERMCHART_KIT_S11_4_ASYNC_BINDING_HPP
+// @concept C-02
+// async_binding.hpp.hpp —— 异步绑定
+// 手工填实：按请求 id 记录异步结果。
+#ifndef TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP
+#define TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::binding {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class AsyncBindingComponent final {
+// 异步绑定：请求 id 到结果。
+class AsyncBinding {
 public:
-    explicit AsyncBindingComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "async_binding", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 提交一个异步结果。
+    void resolve(std::uint64_t id, std::string value) { results_[id] = std::move(value); }
+    // 查询结果；未就绪返回空串。
+    std::string_view result(std::uint64_t id) const {
+        auto it = results_.find(id);
+        return it == results_.end() ? std::string_view{} : std::string_view(it->second);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "async_binding"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "async_binding_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "async_binding";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::uint64_t, std::string> results_;
 };
 
 }  // namespace termchart::kit::widget::binding
 
-#endif  // TERMCHART_KIT_S11_4_ASYNC_BINDING_HPP
+#endif  // TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP

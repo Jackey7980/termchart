@@ -1,64 +1,32 @@
-// @concept C-01 C-03 C-12
-// drop_target.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_1_DROP_TARGET_HPP
-#define TERMCHART_KIT_S11_1_DROP_TARGET_HPP
+// @concept C-01
+// drop_target.hpp.hpp —— 放置目标标记
+// 手工填实：记录接受的负载名。
+#ifndef TERMCHART_WIDGET_CORE_DROP_TARGET_HPP
+#define TERMCHART_WIDGET_CORE_DROP_TARGET_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::core {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class DropTargetComponent final {
+// 放置目标标记：接受的负载名。
+class DropTarget {
 public:
-    explicit DropTargetComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "drop_target", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "drop_target"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 设置接受的负载名。
+    void accept(std::string_view payload) { accepted_ = payload; }
+    // 是否接受某负载。
+    bool accepts(std::string_view payload) const { return accepted_ == payload; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "drop_target_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "drop_target";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::string accepted_;
 };
 
 }  // namespace termchart::kit::widget::core
 
-#endif  // TERMCHART_KIT_S11_1_DROP_TARGET_HPP
+#endif  // TERMCHART_WIDGET_CORE_DROP_TARGET_HPP

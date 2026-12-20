@@ -1,41 +1,34 @@
 // @concept C-07
-// signature.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S14_1_SIGNATURE_HPP
-#define TERMCHART_KIT_S14_1_SIGNATURE_HPP
+// signature.hpp.hpp —— 签名校验
+// 手工填实：记录插件签名是否有效。
+#ifndef TERMCHART_PLUGIN_SIGNATURE_HPP
+#define TERMCHART_PLUGIN_SIGNATURE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
 
 namespace termchart::kit::plugin {
 
-// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
-class SignatureComponent final {
+// 签名校验：按插件名记录签名状态。
+class Signature {
 public:
-    enum class State : std::uint8_t { Unbound, Active, Degraded };  // 端口生命周期三态
-
-    explicit constexpr SignatureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "signature"; }  // 稳定注册名
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
-    [[nodiscard]] static constexpr const char* endpoint() noexcept { return "plugin"; }  // 所属端
-
-    // 能力位来自 host.hpp::CapabilityBit，0x00 表示本端声明支持的能力集合。
-    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept { return 0x00; }
-    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
-    [[nodiscard]] static constexpr const char* fallback() noexcept { return "unsupported"; }
-    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept { return (capabilities() & bit) != 0; }  // 能力位查询
-
-    [[nodiscard]] constexpr State state() const noexcept { return state_; }  // 当前生命周期状态
-    constexpr void activate() noexcept { state_ = State::Active; }  // 绑定完成后转活跃
-    constexpr void degrade() noexcept { state_ = State::Degraded; }  // 能力缺失走降级
-    void reset_transient() noexcept { state_ = State::Unbound; }  // 复位到未绑定
-
+    // 记录签名有效。
+    void verify(std::string_view name, bool valid) { signatures_[std::string(name)] = valid; }
+    // 查询签名是否有效；未校验默认无效。
+    bool valid(std::string_view name) const {
+        auto it = signatures_.find(std::string(name));
+        return it != signatures_.end() && it->second;
+    }
 private:
-    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
-    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
+    std::unordered_map<std::string, bool> signatures_;
 };
 
 }  // namespace termchart::kit::plugin
 
-#endif  // TERMCHART_KIT_S14_1_SIGNATURE_HPP
+#endif  // TERMCHART_PLUGIN_SIGNATURE_HPP

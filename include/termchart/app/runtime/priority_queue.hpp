@@ -1,64 +1,47 @@
 // @concept C-07
-// priority_queue.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_PRIORITY_QUEUE_HPP
-#define TERMCHART_KIT_S12_1_PRIORITY_QUEUE_HPP
+// priority_queue.hpp —— 优先队列
+// 手工填实：按整数优先级排序的任务队列。
+#ifndef TERMCHART_APP_RUNTIME_PRIORITY_QUEUE_HPP
+#define TERMCHART_APP_RUNTIME_PRIORITY_QUEUE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class PriorityQueueComponent final {
+// 带优先级的任务。
+struct PriorityItem {
+    int priority = 0;
+    std::string value;
+};
+
+// 优先队列：优先级数值小者先出。
+class PriorityQueue {
 public:
-    explicit PriorityQueueComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "priority_queue", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 入队一个任务。
+    void push(PriorityItem item) { items_.push_back(std::move(item)); }
+    // 取出最高优先级任务；空返回空串。
+    std::string pop() {
+        if (items_.empty()) return {};
+        auto best = items_.begin();
+        for (auto it = items_.begin(); it != items_.end(); ++it) {
+            if (it->priority < best->priority) best = it;
+        }
+        std::string value = std::move(best->value);
+        items_.erase(best);
+        return value;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "priority_queue"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 队列长度。
+    std::size_t size() const noexcept { return items_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "priority_queue_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "priority_queue";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<PriorityItem> items_;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_PRIORITY_QUEUE_HPP
+#endif  // TERMCHART_APP_RUNTIME_PRIORITY_QUEUE_HPP

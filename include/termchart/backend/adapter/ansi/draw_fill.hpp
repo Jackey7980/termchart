@@ -1,41 +1,38 @@
 // @concept C-08 C-09
-// draw_fill.hpp —— S13.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S13_2_DRAW_FILL_HPP
-#define TERMCHART_KIT_S13_2_DRAW_FILL_HPP
+// draw_fill.hpp —— 低层组件（手工填实，不依赖 widget 层）
+// 手工填实：draw_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+#ifndef TERMCHART_BACKEND_ADAPTER_ANSI_DRAW_FILL_HPP
+#define TERMCHART_BACKEND_ADAPTER_ANSI_DRAW_FILL_HPP
 
 #include <cstdint>
+#include <string_view>
 
 #include "termchart/core/node_handle.hpp"
 
 namespace termchart::kit::backend::adapter::ansi {
 
-// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
+// draw_fill：低层语义组件，注册名 draw_fill，tier A，角色 Generic。
 class DrawFillComponent final {
 public:
-    enum class State : std::uint8_t { Unbound, Active, Degraded };  // 端口生命周期三态
-
-    explicit constexpr DrawFillComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_fill"; }  // 稳定注册名
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }  // 概念标记
-    [[nodiscard]] static constexpr const char* endpoint() noexcept { return "ansi"; }  // 所属端
-
-    // 能力位来自 host.hpp::CapabilityBit，0x1f 表示本端声明支持的能力集合。
-    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept { return 0x1f; }
-    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
-    [[nodiscard]] static constexpr const char* fallback() noexcept { return "sgr-bold-reverse"; }
-    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept { return (capabilities() & bit) != 0; }  // 能力位查询
-
-    [[nodiscard]] constexpr State state() const noexcept { return state_; }  // 当前生命周期状态
-    constexpr void activate() noexcept { state_ = State::Active; }  // 绑定完成后转活跃
-    constexpr void degrade() noexcept { state_ = State::Degraded; }  // 能力缺失走降级
-    void reset_transient() noexcept { state_ = State::Unbound; }  // 复位到未绑定
+    // 用节点句柄构造。
+    explicit constexpr DrawFillComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
+    // 节点句柄。
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
+    // 稳定注册名。
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_fill"; }
+    // 概念标记。
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
+    // 契约档位。
+    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
+    // 语义角色名。
+    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
+    // 复位瞬态（低层组件无跨帧可变状态）。
+    void reset_transient() noexcept {}
 
 private:
-    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
-    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
+    ::termchart::NodeHandle handle_;
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
 
-#endif  // TERMCHART_KIT_S13_2_DRAW_FILL_HPP
+#endif  // TERMCHART_BACKEND_ADAPTER_ANSI_DRAW_FILL_HPP

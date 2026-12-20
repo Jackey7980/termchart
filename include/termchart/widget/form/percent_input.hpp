@@ -1,58 +1,68 @@
 // @concept C-01 C-02 C-12
-// percent_input.hpp —— S11.8 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_8_PERCENT_INPUT_HPP
-#define TERMCHART_KIT_S11_8_PERCENT_INPUT_HPP
+// percent_input.hpp —— 百分比输入
+// 手工填实：真实组件，产出唯一语义的 Node IR。
+#ifndef TERMCHART_WIDGET_FORM_PERCENT_INPUT_HPP
+#define TERMCHART_WIDGET_FORM_PERCENT_INPUT_HPP
 
 #include <cstdint>
+#include <span>
 
 #include "termchart/core/node_handle.hpp"
 #include "termchart/widget/core/component.hpp"
 
 namespace termchart::kit::widget::form {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+// 百分比输入：Text 节点，0 个语义孩子，角色 TextBox。
 class PercentInputComponent final {
 public:
+    // 用节点句柄构造。
     explicit PercentInputComponent(::termchart::NodeHandle handle)
         : shell_(handle, "percent_input", default_contract(), descriptions()) {}
 
+    // 构建 Node IR。
     void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
         shell_.build(ctx, out);
     }
+    // 测量尺寸。
     [[nodiscard]] ::termchart::layout::core::Size measure(
         const ::termchart::layout::core::Constraints& c) const {
         return shell_.measure(c);
     }
+    // 节点句柄。
     [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    // 稳定注册名。
     [[nodiscard]] static constexpr const char* registered_name() noexcept { return "percent_input"; }
+    // 唯一契约卡。
     [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
         ::termchart::widget::WidgetContract contract;
         contract.tier = 'B';
         contract.containment = "measure,hit,paint";
-        contract.role = ::termchart::widget::Role::Button;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
+        contract.role = ::termchart::widget::Role::TextBox;
+        contract.label_source = ::termchart::widget::LabelSource::Value;
         contract.has_measure = true;
         contract.has_hit = true;
         return contract;
     }
+    // 复位瞬态。
     void reset_transient() noexcept { shell_.reset_transient(); }
 
 private:
+    // 语义描述树：由人工语义表决定结构。
     static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
         static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
             ::termchart::widget::NodeDesc d;
             d.type = ::termchart::widget::NodeType::Text;
             d.key = "percent_input";
             d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents | ::termchart::widget::kFlagFocusable;
-            d.a11y.role = ::termchart::widget::Role::Button;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
+            d.a11y.role = ::termchart::widget::Role::TextBox;
+            d.a11y.label_source = ::termchart::widget::LabelSource::Value;
             return d;
         }()};
         return std::span<const ::termchart::widget::NodeDesc>(kDesc);
     }
-    termchart::widget::core::Component shell_;
+    ::termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::widget::form
 
-#endif  // TERMCHART_KIT_S11_8_PERCENT_INPUT_HPP
+#endif  // TERMCHART_WIDGET_FORM_PERCENT_INPUT_HPP

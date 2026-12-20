@@ -1,64 +1,35 @@
-// @concept C-02 C-07
-// data_binding.hpp —— S11.4 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_4_DATA_BINDING_HPP
-#define TERMCHART_KIT_S11_4_DATA_BINDING_HPP
+// @concept C-02
+// data_binding.hpp.hpp —— 数据绑定
+// 手工填实：把路径映射到取值回调。
+#ifndef TERMCHART_WIDGET_BINDING_DATA_BINDING_HPP
+#define TERMCHART_WIDGET_BINDING_DATA_BINDING_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::binding {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class DataBindingComponent final {
+// 数据绑定：路径到取值回调。
+class DataBinding {
 public:
-    explicit DataBindingComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "data_binding", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 绑定一个路径。
+    void bind(std::string_view path, std::function<std::string()> get) { bindings_[std::string(path)] = std::move(get); }
+    // 读取路径值；未绑定返回空串。
+    std::string get(std::string_view path) const {
+        auto it = bindings_.find(std::string(path));
+        return it == bindings_.end() || !it->second ? std::string{} : it->second();
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "data_binding"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "data_binding_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "data_binding";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::function<std::string()>> bindings_;
 };
 
 }  // namespace termchart::kit::widget::binding
 
-#endif  // TERMCHART_KIT_S11_4_DATA_BINDING_HPP
+#endif  // TERMCHART_WIDGET_BINDING_DATA_BINDING_HPP

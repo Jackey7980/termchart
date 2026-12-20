@@ -1,64 +1,36 @@
 // @concept C-07
-// lifecycle_hooks.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_LIFECYCLE_HOOKS_HPP
-#define TERMCHART_KIT_S12_1_LIFECYCLE_HOOKS_HPP
+// lifecycle_hooks.hpp —— 生命周期钩子
+// 手工填实：按阶段登记并触发回调。
+#ifndef TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
+#define TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class LifecycleHooksComponent final {
+// 生命周期阶段：构造、启动、停止、销毁。
+enum class Phase : std::uint8_t { Construct, Start, Stop, Destroy };
+
+// 生命周期钩子表：每阶段一组回调。
+class LifecycleHooks {
 public:
-    explicit LifecycleHooksComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "lifecycle_hooks", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 登记一个阶段的回调。
+    void on(Phase phase, std::function<void()> hook) { hooks_[static_cast<std::size_t>(phase)].push_back(std::move(hook)); }
+    // 触发某阶段全部回调。
+    void fire(Phase phase) const {
+        const auto& list = hooks_[static_cast<std::size_t>(phase)];
+        for (const auto& hook : list) if (hook) hook();
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "lifecycle_hooks"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "lifecycle_hooks_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "lifecycle_hooks";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::vector<std::function<void()>>> hooks_{4};
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_LIFECYCLE_HOOKS_HPP
+#endif  // TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP

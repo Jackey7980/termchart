@@ -1,57 +1,32 @@
 // @concept C-12
-// event_log.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_6_EVENT_LOG_HPP
-#define TERMCHART_KIT_S12_6_EVENT_LOG_HPP
+// event_log.hpp.hpp —— 事件日志
+// 手工填实：记录带序号的事件。
+#ifndef TERMCHART_APP_DIAG_EVENT_LOG_HPP
+#define TERMCHART_APP_DIAG_EVENT_LOG_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::diag {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class EventLogComponent final {
+// 事件日志：带序号的事件列表。
+class EventLog {
 public:
-    explicit EventLogComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "event_log", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "event_log"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 追加一个事件。
+    void push(std::string_view event) { events_.emplace_back(event); }
+    // 事件数。
+    std::size_t size() const noexcept { return events_.size(); }
+    // 读取第 i 个事件。
+    std::string_view at(std::size_t i) const { return i < events_.size() ? std::string_view(events_[i]) : std::string_view{}; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "event_log";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::string> events_;
 };
 
 }  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_KIT_S12_6_EVENT_LOG_HPP
+#endif  // TERMCHART_APP_DIAG_EVENT_LOG_HPP

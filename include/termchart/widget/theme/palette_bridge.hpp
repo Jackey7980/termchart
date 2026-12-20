@@ -1,64 +1,35 @@
-// @concept C-06 C-09
-// palette_bridge.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_6_PALETTE_BRIDGE_HPP
-#define TERMCHART_KIT_S11_6_PALETTE_BRIDGE_HPP
+// @concept C-06
+// palette_bridge.hpp.hpp —— 调色板桥
+// 手工填实：把调色板索引映射为名称。
+#ifndef TERMCHART_WIDGET_THEME_PALETTE_BRIDGE_HPP
+#define TERMCHART_WIDGET_THEME_PALETTE_BRIDGE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::theme {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class PaletteBridgeComponent final {
+// 调色板桥：索引到名称。
+class PaletteBridge {
 public:
-    explicit PaletteBridgeComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "palette_bridge", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 登记一个索引名。
+    void set(std::uint8_t index, std::string name) { names_[index] = std::move(name); }
+    // 查询名称；未登记返回空串。
+    std::string_view name(std::uint8_t index) const {
+        auto it = names_.find(index);
+        return it == names_.end() ? std::string_view{} : std::string_view(it->second);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "palette_bridge"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "palette_bridge_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "palette_bridge";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::uint8_t, std::string> names_;
 };
 
 }  // namespace termchart::kit::widget::theme
 
-#endif  // TERMCHART_KIT_S11_6_PALETTE_BRIDGE_HPP
+#endif  // TERMCHART_WIDGET_THEME_PALETTE_BRIDGE_HPP

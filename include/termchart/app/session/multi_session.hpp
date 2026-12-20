@@ -1,64 +1,39 @@
-// @concept C-02 C-11
-// multi_session.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_10_MULTI_SESSION_HPP
-#define TERMCHART_KIT_S12_10_MULTI_SESSION_HPP
+// @concept C-11
+// multi_session.hpp.hpp —— 多会话管理
+// 手工填实：管理多个会话 id。
+#ifndef TERMCHART_APP_SESSION_MULTI_SESSION_HPP
+#define TERMCHART_APP_SESSION_MULTI_SESSION_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::session {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class MultiSessionComponent final {
+// 多会话管理：会话 id 集合与当前会话。
+class MultiSession {
 public:
-    explicit MultiSessionComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "multi_session", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 加入一个会话。
+    void add(std::string_view id) { ids_[std::string(id)] = true; }
+    // 切换当前会话；不存在返回 false。
+    bool activate(std::string_view id) {
+        if (!ids_.count(std::string(id))) return false;
+        active_ = id;
+        return true;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "multi_session"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 当前会话 id。
+    std::string_view active() const noexcept { return active_; }
+    // 会话数。
+    std::size_t size() const noexcept { return ids_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "multi_session_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "multi_session";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> ids_;
+    std::string active_;
 };
 
 }  // namespace termchart::kit::app::session
 
-#endif  // TERMCHART_KIT_S12_10_MULTI_SESSION_HPP
+#endif  // TERMCHART_APP_SESSION_MULTI_SESSION_HPP

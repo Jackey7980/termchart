@@ -1,64 +1,35 @@
-// @concept C-06 C-09
-// token_inheritance.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_6_TOKEN_INHERITANCE_HPP
-#define TERMCHART_KIT_S11_6_TOKEN_INHERITANCE_HPP
+// @concept C-06
+// token_inheritance.hpp.hpp —— 令牌继承
+// 手工填实：记录令牌是否继承父级。
+#ifndef TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP
+#define TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::theme {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class TokenInheritanceComponent final {
+// 令牌继承：名字到是否继承。
+class TokenInheritance {
 public:
-    explicit TokenInheritanceComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "token_inheritance", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 设置继承标志。
+    void set(std::string_view name, bool inherit) { flags_[std::string(name)] = inherit; }
+    // 是否继承；未登记默认不继承。
+    bool inherits(std::string_view name) const {
+        auto it = flags_.find(std::string(name));
+        return it != flags_.end() && it->second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "token_inheritance"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "token_inheritance_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "token_inheritance";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> flags_;
 };
 
 }  // namespace termchart::kit::widget::theme
 
-#endif  // TERMCHART_KIT_S11_6_TOKEN_INHERITANCE_HPP
+#endif  // TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP

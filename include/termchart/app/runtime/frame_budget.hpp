@@ -1,64 +1,40 @@
 // @concept C-07
-// frame_budget.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_FRAME_BUDGET_HPP
-#define TERMCHART_KIT_S12_1_FRAME_BUDGET_HPP
+// frame_budget.hpp —— 帧预算
+// 手工填实：跟踪一帧内已用时间与剩余预算。
+#ifndef TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP
+#define TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class FrameBudgetComponent final {
+// 帧预算：以抽象时间单位跟踪单帧开销。
+class FrameBudget {
 public:
-    explicit FrameBudgetComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "frame_budget", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用总预算构造。
+    explicit FrameBudget(double budget) noexcept : budget_(budget) {}
+    // 记录一段开销；超支返回 true。
+    bool spend(double cost) noexcept {
+        used_ += cost;
+        return used_ > budget_;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "frame_budget"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 剩余预算；不为负。
+    double remaining() const noexcept { return used_ < budget_ ? budget_ - used_ : 0.0; }
+    // 是否超支。
+    bool exceeded() const noexcept { return used_ > budget_; }
+    // 开始新一帧：清零已用。
+    void next_frame() noexcept { used_ = 0.0; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "frame_budget_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "frame_budget";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    double budget_;
+    double used_ = 0.0;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_FRAME_BUDGET_HPP
+#endif  // TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP

@@ -1,41 +1,35 @@
 // @concept C-07
-// component_ref.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S14_2_COMPONENT_REF_HPP
-#define TERMCHART_KIT_S14_2_COMPONENT_REF_HPP
+// component_ref.hpp.hpp —— 组件引用
+// 手工填实：以 64 位 id 表示组件引用。
+#ifndef TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP
+#define TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
 
 namespace termchart::kit::util::polymorph {
 
-// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
-class ComponentRefComponent final {
+// 组件引用：64 位 id，0 表示空。
+class ComponentRef {
 public:
-    enum class State : std::uint8_t { Unbound, Active, Degraded };  // 端口生命周期三态
-
-    explicit constexpr ComponentRefComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "component_ref"; }  // 稳定注册名
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
-    [[nodiscard]] static constexpr const char* endpoint() noexcept { return "polymorph"; }  // 所属端
-
-    // 能力位来自 host.hpp::CapabilityBit，0x00 表示本端声明支持的能力集合。
-    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept { return 0x00; }
-    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
-    [[nodiscard]] static constexpr const char* fallback() noexcept { return "unsupported"; }
-    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept { return (capabilities() & bit) != 0; }  // 能力位查询
-
-    [[nodiscard]] constexpr State state() const noexcept { return state_; }  // 当前生命周期状态
-    constexpr void activate() noexcept { state_ = State::Active; }  // 绑定完成后转活跃
-    constexpr void degrade() noexcept { state_ = State::Degraded; }  // 能力缺失走降级
-    void reset_transient() noexcept { state_ = State::Unbound; }  // 复位到未绑定
-
+    // 用 id 构造。
+    explicit constexpr ComponentRef(std::uint64_t id) noexcept : id_(id) {}
+    // 默认构造为空引用。
+    constexpr ComponentRef() noexcept = default;
+    // 是否有效。
+    constexpr bool valid() const noexcept { return id_ != 0; }
+    // 底层 id。
+    constexpr std::uint64_t id() const noexcept { return id_; }
 private:
-    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
-    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
+    std::uint64_t id_ = 0;
 };
 
 }  // namespace termchart::kit::util::polymorph
 
-#endif  // TERMCHART_KIT_S14_2_COMPONENT_REF_HPP
+#endif  // TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP

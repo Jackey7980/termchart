@@ -1,64 +1,34 @@
 // @concept C-12
-// fake_clock.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_8_FAKE_CLOCK_HPP
-#define TERMCHART_KIT_S12_8_FAKE_CLOCK_HPP
+// fake_clock.hpp.hpp —— 假时钟
+// 手工填实：可控时钟供测试注入时间。
+#ifndef TERMCHART_APP_TEST_FAKE_CLOCK_HPP
+#define TERMCHART_APP_TEST_FAKE_CLOCK_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::test {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class FakeClockComponent final {
+// 假时钟：手动推进的当前时间。
+class FakeClock {
 public:
-    explicit FakeClockComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "fake_clock", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "fake_clock"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 设置当前时间。
+    void set(double now) noexcept { now_ = now; }
+    // 推进一段时间。
+    void advance(double dt) noexcept { now_ += dt; }
+    // 当前时间。
+    double now() const noexcept { return now_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "fake_clock_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "fake_clock";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    double now_ = 0.0;
 };
 
 }  // namespace termchart::kit::app::test
 
-#endif  // TERMCHART_KIT_S12_8_FAKE_CLOCK_HPP
+#endif  // TERMCHART_APP_TEST_FAKE_CLOCK_HPP

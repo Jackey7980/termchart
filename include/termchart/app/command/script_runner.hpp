@@ -1,64 +1,38 @@
 // @concept C-07
-// script_runner.hpp —— S12.2 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_2_SCRIPT_RUNNER_HPP
-#define TERMCHART_KIT_S12_2_SCRIPT_RUNNER_HPP
+// script_runner.hpp.hpp —— 脚本运行器
+// 手工填实：按行执行脚本命令。
+#ifndef TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP
+#define TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::command {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ScriptRunnerComponent final {
+// 脚本运行器：逐行交给回调执行。
+class ScriptRunner {
 public:
-    explicit ScriptRunnerComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "script_runner", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 运行脚本；返回成功执行行数。
+    std::size_t run(std::string_view script, std::function<bool(std::string_view)> exec) const {
+        std::size_t ok = 0, pos = 0;
+        while (pos < script.size()) {
+            std::size_t end = script.find('\n', pos);
+            if (end == std::string_view::npos) end = script.size();
+            auto line = script.substr(pos, end - pos);
+            pos = end + 1;
+            if (!line.empty() && exec && exec(line)) ++ok;
+        }
+        return ok;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "script_runner"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "script_runner_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "script_runner";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::command
 
-#endif  // TERMCHART_KIT_S12_2_SCRIPT_RUNNER_HPP
+#endif  // TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP

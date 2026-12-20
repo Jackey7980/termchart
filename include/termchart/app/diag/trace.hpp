@@ -1,64 +1,35 @@
 // @concept C-12
-// trace.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_6_TRACE_HPP
-#define TERMCHART_KIT_S12_6_TRACE_HPP
+// trace.hpp.hpp —— 事件轨迹
+// 手工填实：记录带时间戳的事件名。
+#ifndef TERMCHART_APP_DIAG_TRACE_HPP
+#define TERMCHART_APP_DIAG_TRACE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::diag {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class TraceComponent final {
+// 一条轨迹事件。
+struct TraceEvent { double time = 0.0; std::string name; };
+
+// 事件轨迹：按时间顺序记录事件。
+class Trace {
 public:
-    explicit TraceComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "trace", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "trace"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 记录一个事件。
+    void record(double time, std::string_view name) { events_.push_back({time, std::string(name)}); }
+    // 事件数。
+    std::size_t size() const noexcept { return events_.size(); }
+    // 读取第 i 个事件；越界返回 nullptr。
+    const TraceEvent* at(std::size_t i) const { return i < events_.size() ? &events_[i] : nullptr; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "trace_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "trace";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<TraceEvent> events_;
 };
 
 }  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_KIT_S12_6_TRACE_HPP
+#endif  // TERMCHART_APP_DIAG_TRACE_HPP

@@ -1,64 +1,38 @@
 // @concept C-02
-// secrets.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_SECRETS_HPP
-#define TERMCHART_KIT_S12_7_SECRETS_HPP
+// secrets.hpp —— 密钥脱敏
+// 手工填实：登记敏感键并把其值替换为掩码。
+#ifndef TERMCHART_APP_CONFIG_SECRETS_HPP
+#define TERMCHART_APP_CONFIG_SECRETS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class SecretsComponent final {
+// 密钥脱敏器：记录需要脱敏的键，输出时以固定掩码替代。
+class Secrets {
 public:
-    explicit SecretsComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "secrets", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 把一个键登记为敏感。
+    void mark(std::string_view key) { secret_keys_[std::string(key)] = true; }
+    // 脱敏一张表：敏感键的值替换为 "***"，原表不变。
+    std::unordered_map<std::string, std::string> redact(
+            const std::unordered_map<std::string, std::string>& cfg) const {
+        auto out = cfg;
+        for (const auto& entry : secret_keys_) { const auto& key = entry.first;
+            auto it = out.find(key);
+            if (it != out.end()) it->second = "***";
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "secrets"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "secrets_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "secrets";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> secret_keys_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_SECRETS_HPP
+#endif  // TERMCHART_APP_CONFIG_SECRETS_HPP

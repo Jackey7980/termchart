@@ -1,64 +1,34 @@
 // @concept C-12
-// benchmark_harness.hpp —— S12.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_6_BENCHMARK_HARNESS_HPP
-#define TERMCHART_KIT_S12_6_BENCHMARK_HARNESS_HPP
+// benchmark_harness.hpp.hpp —— 基准测试骨架
+// 手工填实：记录多次运行的耗时样本。
+#ifndef TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
+#define TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::diag {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class BenchmarkHarnessComponent final {
+// 基准测试骨架：保存耗时样本并求最小/最大值。
+class BenchmarkHarness {
 public:
-    explicit BenchmarkHarnessComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "benchmark_harness", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "benchmark_harness"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 记录一次耗时。
+    void sample(double ms) { samples_.push_back(ms); }
+    // 最快耗时；无样本返回 0。
+    double fastest() const noexcept { return samples_.empty() ? 0.0 : *std::min_element(samples_.begin(), samples_.end()); }
+    // 最慢耗时；无样本返回 0。
+    double slowest() const noexcept { return samples_.empty() ? 0.0 : *std::max_element(samples_.begin(), samples_.end()); }
+    // 样本数。
+    std::size_t size() const noexcept { return samples_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "benchmark_harness_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "benchmark_harness";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<double> samples_;
 };
 
 }  // namespace termchart::kit::app::diag
 
-#endif  // TERMCHART_KIT_S12_6_BENCHMARK_HARNESS_HPP
+#endif  // TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP

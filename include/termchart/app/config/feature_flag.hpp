@@ -1,64 +1,37 @@
 // @concept C-02
-// feature_flag.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_FEATURE_FLAG_HPP
-#define TERMCHART_KIT_S12_7_FEATURE_FLAG_HPP
+// feature_flag.hpp —— 特性开关
+// 手工填实：登记并查询布尔特性开关。
+#ifndef TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP
+#define TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class FeatureFlagComponent final {
+// 特性开关：默认关闭，可显式打开。
+class FeatureFlag {
 public:
-    explicit FeatureFlagComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "feature_flag", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 打开一个开关。
+    void enable(std::string_view name) { flags_[std::string(name)] = true; }
+    // 关闭一个开关。
+    void disable(std::string_view name) { flags_[std::string(name)] = false; }
+    // 查询是否打开；未登记返回 false。
+    bool enabled(std::string_view name) const {
+        auto it = flags_.find(std::string(name));
+        return it != flags_.end() && it->second;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "feature_flag"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 已登记开关数。
+    std::size_t count() const noexcept { return flags_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "feature_flag_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "feature_flag";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> flags_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_FEATURE_FLAG_HPP
+#endif  // TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP

@@ -1,64 +1,37 @@
 // @concept C-12
-// endpoint.hpp —— S12.11 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_11_ENDPOINT_HPP
-#define TERMCHART_KIT_S12_11_ENDPOINT_HPP
+// endpoint.hpp.hpp —— 遥测端点
+// 手工填实：保存上传地址与可用性。
+#ifndef TERMCHART_APP_TELEMETRY_ENDPOINT_HPP
+#define TERMCHART_APP_TELEMETRY_ENDPOINT_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::telemetry {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class EndpointComponent final {
+// 遥测端点：地址与可用性标记。
+class Endpoint {
 public:
-    explicit EndpointComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "endpoint", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "endpoint"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 用地址构造。
+    explicit Endpoint(std::string url) : url_(std::move(url)) {}
+    // 标记端点可用。
+    void enable() noexcept { available_ = true; }
+    // 标记端点不可用。
+    void disable() noexcept { available_ = false; }
+    // 是否可用。
+    bool available() const noexcept { return available_; }
+    // 端点地址。
+    const std::string& url() const noexcept { return url_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "endpoint_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "endpoint";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::string url_;
+    bool available_ = false;
 };
 
 }  // namespace termchart::kit::app::telemetry
 
-#endif  // TERMCHART_KIT_S12_11_ENDPOINT_HPP
+#endif  // TERMCHART_APP_TELEMETRY_ENDPOINT_HPP

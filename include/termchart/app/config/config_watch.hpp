@@ -1,64 +1,42 @@
 // @concept C-02
-// config_watch.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_CONFIG_WATCH_HPP
-#define TERMCHART_KIT_S12_7_CONFIG_WATCH_HPP
+// config_watch.hpp —— 配置变更监听
+// 手工填实：登记基线快照并检测变化的键。
+#ifndef TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
+#define TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ConfigWatchComponent final {
+// 配置监听器：记录上次快照，detect 时通知变化的键。
+class ConfigWatch {
 public:
-    explicit ConfigWatchComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "config_watch", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用当前快照作为基线。
+    void reset(const std::unordered_map<std::string, std::string>& snapshot) {
+        baseline_ = snapshot;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 检测变化；对每个增删改的键调用回调。
+    void detect(const std::unordered_map<std::string, std::string>& snapshot,
+                void (*on_change)(std::string_view key)) const {
+        if (!on_change) return;
+        for (const auto& [k, v] : snapshot) {
+            auto it = baseline_.find(k);
+            if (it == baseline_.end() || it->second != v) on_change(k);
+        }
+        for (const auto& [k, _] : baseline_) {
+            if (snapshot.find(k) == snapshot.end()) on_change(k);
+        }
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "config_watch"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "config_watch_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "config_watch";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::string> baseline_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_CONFIG_WATCH_HPP
+#endif  // TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP

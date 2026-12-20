@@ -1,57 +1,32 @@
-// @concept C-02 C-11
-// session_catalog.hpp —— S12.10 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_10_SESSION_CATALOG_HPP
-#define TERMCHART_KIT_S12_10_SESSION_CATALOG_HPP
+// @concept C-11
+// session_catalog.hpp.hpp —— 会话目录
+// 手工填实：列出所有会话 id。
+#ifndef TERMCHART_APP_SESSION_SESSION_CATALOG_HPP
+#define TERMCHART_APP_SESSION_SESSION_CATALOG_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::session {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class SessionCatalogComponent final {
+// 会话目录：有序会话 id 列表。
+class SessionCatalog {
 public:
-    explicit SessionCatalogComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "session_catalog", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_catalog"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 加入一个会话 id。
+    void add(std::string_view id) { ids_.emplace_back(id); }
+    // 第 i 个会话 id；越界返回空串。
+    std::string_view at(std::size_t i) const { return i < ids_.size() ? std::string_view(ids_[i]) : std::string_view{}; }
+    // 会话数。
+    std::size_t size() const noexcept { return ids_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "session_catalog";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::string> ids_;
 };
 
 }  // namespace termchart::kit::app::session
 
-#endif  // TERMCHART_KIT_S12_10_SESSION_CATALOG_HPP
+#endif  // TERMCHART_APP_SESSION_SESSION_CATALOG_HPP

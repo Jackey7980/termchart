@@ -1,64 +1,37 @@
-// @concept C-01 C-03 C-12
-// animation_driver.hpp —— S11.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_1_ANIMATION_DRIVER_HPP
-#define TERMCHART_KIT_S11_1_ANIMATION_DRIVER_HPP
+// @concept C-01
+// animation_driver.hpp.hpp —— 动画驱动
+// 手工填实：按进度推进动画值。
+#ifndef TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP
+#define TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::core {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class AnimationDriverComponent final {
+// 动画驱动：线性插值进度。
+class AnimationDriver {
 public:
-    explicit AnimationDriverComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "animation_driver", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用起止值构造。
+    AnimationDriver(double from, double to) : from_(from), to_(to) {}
+    // 计算进度 t 处的值（t 钳制到 0..1）。
+    double value(double t) const noexcept {
+        if (t < 0.0) t = 0.0;
+        if (t > 1.0) t = 1.0;
+        return from_ + (to_ - from_) * t;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "animation_driver"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "animation_driver_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "animation_driver";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    double from_;
+    double to_;
 };
 
 }  // namespace termchart::kit::widget::core
 
-#endif  // TERMCHART_KIT_S11_1_ANIMATION_DRIVER_HPP
+#endif  // TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP

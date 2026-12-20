@@ -1,41 +1,35 @@
 // @concept C-07
-// any_props.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S14_2_ANY_PROPS_HPP
-#define TERMCHART_KIT_S14_2_ANY_PROPS_HPP
+// any_props.hpp.hpp —— 任意属性表
+// 手工填实：按名字保存任意属性标记。
+#ifndef TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
+#define TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
 
 namespace termchart::kit::util::polymorph {
 
-// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
-class AnyPropsComponent final {
+// 任意属性表：名字到存在标记。
+class AnyProps {
 public:
-    enum class State : std::uint8_t { Unbound, Active, Degraded };  // 端口生命周期三态
-
-    explicit constexpr AnyPropsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "any_props"; }  // 稳定注册名
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
-    [[nodiscard]] static constexpr const char* endpoint() noexcept { return "polymorph"; }  // 所属端
-
-    // 能力位来自 host.hpp::CapabilityBit，0x00 表示本端声明支持的能力集合。
-    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept { return 0x00; }
-    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
-    [[nodiscard]] static constexpr const char* fallback() noexcept { return "unsupported"; }
-    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept { return (capabilities() & bit) != 0; }  // 能力位查询
-
-    [[nodiscard]] constexpr State state() const noexcept { return state_; }  // 当前生命周期状态
-    constexpr void activate() noexcept { state_ = State::Active; }  // 绑定完成后转活跃
-    constexpr void degrade() noexcept { state_ = State::Degraded; }  // 能力缺失走降级
-    void reset_transient() noexcept { state_ = State::Unbound; }  // 复位到未绑定
-
+    // 登记一个属性。
+    void set(std::string_view name) { props_[std::string(name)] = true; }
+    // 是否存在。
+    bool has(std::string_view name) const { return props_.count(std::string(name)) != 0; }
+    // 移除一个属性。
+    void erase(std::string_view name) { props_.erase(std::string(name)); }
+    // 属性数。
+    std::size_t size() const noexcept { return props_.size(); }
 private:
-    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
-    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
+    std::unordered_map<std::string, bool> props_;
 };
 
 }  // namespace termchart::kit::util::polymorph
 
-#endif  // TERMCHART_KIT_S14_2_ANY_PROPS_HPP
+#endif  // TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP

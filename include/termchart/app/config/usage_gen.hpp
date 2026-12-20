@@ -1,64 +1,43 @@
 // @concept C-02
-// usage_gen.hpp —— S12.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_7_USAGE_GEN_HPP
-#define TERMCHART_KIT_S12_7_USAGE_GEN_HPP
+// usage_gen.hpp —— 用法文本生成器
+// 手工填实：把选项说明表拼成对齐的用法文本。
+#ifndef TERMCHART_APP_CONFIG_USAGE_GEN_HPP
+#define TERMCHART_APP_CONFIG_USAGE_GEN_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::config {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class UsageGenComponent final {
+// 一个选项的用法说明。
+struct OptionHelp {
+    std::string name;
+    std::string description;
+};
+
+// 用法文本生成器：按固定两列宽度排版。
+class UsageGen {
 public:
-    explicit UsageGenComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "usage_gen", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 生成用法头 + 各选项说明；name 列宽取所有选项最大长度。
+    static std::string generate(std::string_view program,
+                                const std::vector<OptionHelp>& options) {
+        std::size_t width = 0;
+        for (const auto& o : options) width = width < o.name.size() ? o.name.size() : width;
+        std::string out{"Usage: "};
+        out.append(program).append(" [options]\n");
+        for (const auto& o : options) {
+            out.append("  --").append(o.name).append(width - o.name.size(), ' ');
+            out.append("  ").append(o.description).push_back('\n');
+        }
+        return out;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "usage_gen"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
-private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "usage_gen_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "usage_gen";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
 };
 
 }  // namespace termchart::kit::app::config
 
-#endif  // TERMCHART_KIT_S12_7_USAGE_GEN_HPP
+#endif  // TERMCHART_APP_CONFIG_USAGE_GEN_HPP

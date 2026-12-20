@@ -1,64 +1,43 @@
 // @concept C-11
-// recents.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_RECENTS_HPP
-#define TERMCHART_KIT_S12_3_RECENTS_HPP
+// recents.hpp.hpp —— 最近文件列表
+// 手工填实：保存最近打开的文档路径，容量受限。
+#ifndef TERMCHART_APP_DOC_RECENTS_HPP
+#define TERMCHART_APP_DOC_RECENTS_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class RecentsComponent final {
+// 最近文件列表：新路径置顶，超过容量裁剪尾部。
+class Recents {
 public:
-    explicit RecentsComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "recents", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用容量构造。
+    explicit Recents(std::size_t capacity) : capacity_(capacity ? capacity : 1) {}
+    // 记录一个路径；重复路径先移除再置顶。
+    void touch(std::string_view path) {
+        auto it = paths_.begin();
+        for (; it != paths_.end(); ++it) if (*it == path) break;
+        if (it != paths_.end()) paths_.erase(it);
+        paths_.insert(paths_.begin(), std::string(path));
+        if (paths_.size() > capacity_) paths_.resize(capacity_);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+    // 读取第 i 个最近路径；越界返回空串。
+    std::string_view at(std::size_t i) const {
+        return i < paths_.size() ? std::string_view(paths_[i]) : std::string_view{};
     }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "recents"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 当前条目数。
+    std::size_t size() const noexcept { return paths_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "recents_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "recents";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::size_t capacity_;
+    std::vector<std::string> paths_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_RECENTS_HPP
+#endif  // TERMCHART_APP_DOC_RECENTS_HPP

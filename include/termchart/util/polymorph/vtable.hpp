@@ -1,41 +1,27 @@
 // @concept C-07
-// vtable.hpp —— S14.2 端口组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S14_2_VTABLE_HPP
-#define TERMCHART_KIT_S14_2_VTABLE_HPP
+// vtable.hpp.hpp —— 手写虚表
+// 手工填实：构造/析构/调用三个函数指针。
+#ifndef TERMCHART_UTIL_POLYMORPH_VTABLE_HPP
+#define TERMCHART_UTIL_POLYMORPH_VTABLE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
 
 namespace termchart::kit::util::polymorph {
 
-// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
-class VtableComponent final {
-public:
-    enum class State : std::uint8_t { Unbound, Active, Degraded };  // 端口生命周期三态
-
-    explicit constexpr VtableComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "vtable"; }  // 稳定注册名
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
-    [[nodiscard]] static constexpr const char* endpoint() noexcept { return "polymorph"; }  // 所属端
-
-    // 能力位来自 host.hpp::CapabilityBit，0x00 表示本端声明支持的能力集合。
-    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept { return 0x00; }
-    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
-    [[nodiscard]] static constexpr const char* fallback() noexcept { return "unsupported"; }
-    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept { return (capabilities() & bit) != 0; }  // 能力位查询
-
-    [[nodiscard]] constexpr State state() const noexcept { return state_; }  // 当前生命周期状态
-    constexpr void activate() noexcept { state_ = State::Active; }  // 绑定完成后转活跃
-    constexpr void degrade() noexcept { state_ = State::Degraded; }  // 能力缺失走降级
-    void reset_transient() noexcept { state_ = State::Unbound; }  // 复位到未绑定
-
-private:
-    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
-    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
+// 手写虚表：构造、析构、调用三个槽位。
+struct VTable {
+    void* (*create)() = nullptr;        // 构造
+    void (*destroy)(void*) = nullptr;   // 析构
+    int (*invoke)(void*, int) = nullptr; // 调用
 };
 
 }  // namespace termchart::kit::util::polymorph
 
-#endif  // TERMCHART_KIT_S14_2_VTABLE_HPP
+#endif  // TERMCHART_UTIL_POLYMORPH_VTABLE_HPP

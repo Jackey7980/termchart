@@ -1,64 +1,41 @@
 // @concept C-12
-// matrix_runner.hpp —— S12.8 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_8_MATRIX_RUNNER_HPP
-#define TERMCHART_KIT_S12_8_MATRIX_RUNNER_HPP
+// matrix_runner.hpp.hpp —— 矩阵运行器
+// 手工填实：按参数组合运行测试函数。
+#ifndef TERMCHART_APP_TEST_MATRIX_RUNNER_HPP
+#define TERMCHART_APP_TEST_MATRIX_RUNNER_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::app::test {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class MatrixRunnerComponent final {
+// 矩阵运行器：对参数组合逐一执行回调。
+class MatrixRunner {
 public:
-    explicit MatrixRunnerComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "matrix_runner", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 登记一维参数。
+    void axis(std::vector<int> values) { axes_.push_back(std::move(values)); }
+    // 运行所有组合；回调接收参数索引向量。
+    std::size_t run(std::function<void(const std::vector<int>&)> fn) const {
+        std::size_t count = 0;
+        std::vector<int> combo(axes_.size());
+        std::function<void(std::size_t)> rec = [&](std::size_t depth) {
+            if (depth == axes_.size()) { if (fn) fn(combo); ++count; return; }
+            for (int v : axes_[depth]) { combo[depth] = v; rec(depth + 1); }
+        };
+        rec(0);
+        return count;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "matrix_runner"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "matrix_runner_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Grid;
-            d.key = "matrix_runner";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<std::vector<int>> axes_;
 };
 
 }  // namespace termchart::kit::app::test
 
-#endif  // TERMCHART_KIT_S12_8_MATRIX_RUNNER_HPP
+#endif  // TERMCHART_APP_TEST_MATRIX_RUNNER_HPP

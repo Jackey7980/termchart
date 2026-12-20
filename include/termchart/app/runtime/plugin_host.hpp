@@ -1,64 +1,34 @@
 // @concept C-07
-// plugin_host.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_PLUGIN_HOST_HPP
-#define TERMCHART_KIT_S12_1_PLUGIN_HOST_HPP
+// plugin_host.hpp —— 插件宿主
+// 手工填实：登记插件描述符并按名字查询。
+#ifndef TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP
+#define TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class PluginHostComponent final {
+// 插件宿主：记录已加载插件名。
+class PluginHost {
 public:
-    explicit PluginHostComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "plugin_host", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "plugin_host"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 登记一个插件；同名返回 false。
+    bool load(std::string_view name) { return names_.emplace(std::string(name), true).second; }
+    // 卸载一个插件；不存在返回 false。
+    bool unload(std::string_view name) { return names_.erase(std::string(name)) != 0; }
+    // 查询是否已加载。
+    bool loaded(std::string_view name) const { return names_.count(std::string(name)) != 0; }
+    // 已加载数。
+    std::size_t count() const noexcept { return names_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "plugin_host_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "plugin_host";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, bool> names_;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_PLUGIN_HOST_HPP
+#endif  // TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP

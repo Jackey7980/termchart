@@ -1,64 +1,37 @@
-// @concept C-06 C-09
-// theme_snapshot.hpp —— S11.6 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_6_THEME_SNAPSHOT_HPP
-#define TERMCHART_KIT_S11_6_THEME_SNAPSHOT_HPP
+// @concept C-06
+// theme_snapshot.hpp.hpp —— 主题快照
+// 手工填实：保存主题键值表副本。
+#ifndef TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP
+#define TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::theme {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ThemeSnapshotComponent final {
+// 主题快照：不可变键值表副本。
+class ThemeSnapshot {
 public:
-    explicit ThemeSnapshotComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "theme_snapshot", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 用当前表构造快照。
+    explicit ThemeSnapshot(std::unordered_map<std::string, std::string> values) : values_(std::move(values)) {}
+    // 读取令牌；不存在返回空串。
+    std::string_view get(std::string_view key) const {
+        auto it = values_.find(std::string(key));
+        return it == values_.end() ? std::string_view{} : std::string_view(it->second);
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "theme_snapshot"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 令牌数。
+    std::size_t size() const noexcept { return values_.size(); }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "theme_snapshot_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "theme_snapshot";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::unordered_map<std::string, std::string> values_;
 };
 
 }  // namespace termchart::kit::widget::theme
 
-#endif  // TERMCHART_KIT_S11_6_THEME_SNAPSHOT_HPP
+#endif  // TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP

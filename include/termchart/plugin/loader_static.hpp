@@ -1,41 +1,33 @@
 // @concept C-07
-// loader_static.hpp —— S14.1 端口组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S14_1_LOADER_STATIC_HPP
-#define TERMCHART_KIT_S14_1_LOADER_STATIC_HPP
+// loader_static.hpp.hpp —— 静态加载器
+// 手工填实：登记静态注册的插件名。
+#ifndef TERMCHART_PLUGIN_LOADER_STATIC_HPP
+#define TERMCHART_PLUGIN_LOADER_STATIC_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
 
 namespace termchart::kit::plugin {
 
-// 端口组件：零 widget 依赖，持句柄 + 端能力位 + 降级路径 + 绑定生命周期。
-class LoaderStaticComponent final {
+// 静态加载器：静态注册的插件名集合。
+class LoaderStatic {
 public:
-    enum class State : std::uint8_t { Unbound, Active, Degraded };  // 端口生命周期三态
-
-    explicit constexpr LoaderStaticComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}  // 以节点句柄构造
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }  // 节点句柄
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "loader_static"; }  // 稳定注册名
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }  // 概念标记
-    [[nodiscard]] static constexpr const char* endpoint() noexcept { return "plugin"; }  // 所属端
-
-    // 能力位来自 host.hpp::CapabilityBit，0x00 表示本端声明支持的能力集合。
-    [[nodiscard]] static constexpr std::uint8_t capabilities() noexcept { return 0x00; }
-    // 能力缺失时的降级路径，来自 host.hpp::fallback_for，不静默假装支持。
-    [[nodiscard]] static constexpr const char* fallback() noexcept { return "unsupported"; }
-    [[nodiscard]] constexpr bool has(std::uint8_t bit) const noexcept { return (capabilities() & bit) != 0; }  // 能力位查询
-
-    [[nodiscard]] constexpr State state() const noexcept { return state_; }  // 当前生命周期状态
-    constexpr void activate() noexcept { state_ = State::Active; }  // 绑定完成后转活跃
-    constexpr void degrade() noexcept { state_ = State::Degraded; }  // 能力缺失走降级
-    void reset_transient() noexcept { state_ = State::Unbound; }  // 复位到未绑定
-
+    // 登记一个静态插件。
+    void add(std::string_view name) { names_[std::string(name)] = true; }
+    // 是否已登记。
+    bool has(std::string_view name) const { return names_.count(std::string(name)) != 0; }
+    // 插件数。
+    std::size_t size() const noexcept { return names_.size(); }
 private:
-    ::termchart::NodeHandle handle_;  // 只持句柄（纪律 6.41）
-    State state_ = State::Unbound;  // 瞬态，可复位（纪律 6.41）
+    std::unordered_map<std::string, bool> names_;
 };
 
 }  // namespace termchart::kit::plugin
 
-#endif  // TERMCHART_KIT_S14_1_LOADER_STATIC_HPP
+#endif  // TERMCHART_PLUGIN_LOADER_STATIC_HPP

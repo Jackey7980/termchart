@@ -1,64 +1,42 @@
 // @concept C-07
-// crash_guard.hpp —— S12.1 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_1_CRASH_GUARD_HPP
-#define TERMCHART_KIT_S12_1_CRASH_GUARD_HPP
+// crash_guard.hpp —— 崩溃防护
+// 手工填实：记录未捕获异常信息供退出前落盘。
+#ifndef TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP
+#define TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <functional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::runtime {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class CrashGuardComponent final {
+// 崩溃防护：保存最后一次异常消息与位置。
+class CrashGuard {
 public:
-    explicit CrashGuardComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "crash_guard", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 记录一次异常。
+    void record(std::string_view message, std::string_view where) {
+        message_ = message;
+        where_ = where;
+        ++count_;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "crash_guard"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 是否有待上报异常。
+    bool armed() const noexcept { return count_ != 0; }
+    // 读取最后异常消息。
+    const std::string& message() const noexcept { return message_; }
+    // 读取最后异常位置。
+    const std::string& where() const noexcept { return where_; }
+    // 累计异常次数。
+    std::size_t count() const noexcept { return count_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "crash_guard_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "crash_guard";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::string message_;
+    std::string where_;
+    std::size_t count_ = 0;
 };
 
 }  // namespace termchart::kit::app::runtime
 
-#endif  // TERMCHART_KIT_S12_1_CRASH_GUARD_HPP
+#endif  // TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP

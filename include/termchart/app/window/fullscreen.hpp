@@ -1,64 +1,38 @@
-// @concept C-03 C-12
-// fullscreen.hpp —— S12.4 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_4_FULLSCREEN_HPP
-#define TERMCHART_KIT_S12_4_FULLSCREEN_HPP
+// @concept C-03
+// fullscreen.hpp —— 低层组件（手工填实，不依赖 widget 层）
+// 手工填实：fullscreen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
+#ifndef TERMCHART_APP_WINDOW_FULLSCREEN_HPP
+#define TERMCHART_APP_WINDOW_FULLSCREEN_HPP
 
 #include <cstdint>
+#include <string_view>
 
 #include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
 
 namespace termchart::kit::app::window {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
+// fullscreen：低层语义组件，注册名 fullscreen，tier A，角色 Group。
 class FullscreenComponent final {
 public:
-    explicit FullscreenComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "fullscreen", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
+    // 用节点句柄构造。
+    explicit constexpr FullscreenComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
+    // 节点句柄。
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
+    // 稳定注册名。
     [[nodiscard]] static constexpr const char* registered_name() noexcept { return "fullscreen"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
+    // 概念标记。
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
+    // 契约档位。
+    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
+    // 语义角色名。
+    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
+    // 复位瞬态（低层组件无跨帧可变状态）。
+    void reset_transient() noexcept {}
 
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "fullscreen_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "fullscreen";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    ::termchart::NodeHandle handle_;
 };
 
 }  // namespace termchart::kit::app::window
 
-#endif  // TERMCHART_KIT_S12_4_FULLSCREEN_HPP
+#endif  // TERMCHART_APP_WINDOW_FULLSCREEN_HPP

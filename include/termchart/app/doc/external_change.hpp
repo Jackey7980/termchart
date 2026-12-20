@@ -1,64 +1,40 @@
 // @concept C-11
-// external_change.hpp —— S12.3 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S12_3_EXTERNAL_CHANGE_HPP
-#define TERMCHART_KIT_S12_3_EXTERNAL_CHANGE_HPP
+// external_change.hpp.hpp —— 外部变更记录
+// 手工填实：记录外部编辑的路径与检测时刻。
+#ifndef TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP
+#define TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace termchart::kit::app::doc {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class ExternalChangeComponent final {
+// 外部变更：路径与检测时刻。
+struct ExternalChange {
+    std::string path;
+    double detected_at = 0.0;
+};
+
+// 外部变更记录器：保存最近的变更列表。
+class ExternalChangeLog {
 public:
-    explicit ExternalChangeComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "external_change", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+    // 记录一次外部变更。
+    void record(std::string_view path, double now) { changes_.push_back({std::string(path), now}); }
+    // 变更数。
+    std::size_t size() const noexcept { return changes_.size(); }
+    // 读取第 i 条；越界返回 nullptr。
+    const ExternalChange* at(std::size_t i) const {
+        return i < changes_.size() ? &changes_[i] : nullptr;
     }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "external_change"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "external_change_child";
-            return d;
-        }()};
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Row;
-            d.key = "external_change";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::vector<ExternalChange> changes_;
 };
 
 }  // namespace termchart::kit::app::doc
 
-#endif  // TERMCHART_KIT_S12_3_EXTERNAL_CHANGE_HPP
+#endif  // TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP

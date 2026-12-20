@@ -1,57 +1,36 @@
 // @concept C-12
-// focus_trap.hpp —— S11.7 组件（由 tools/gen_components.py 生成，禁手改）
-#ifndef TERMCHART_KIT_S11_7_FOCUS_TRAP_HPP
-#define TERMCHART_KIT_S11_7_FOCUS_TRAP_HPP
+// focus_trap.hpp.hpp —— 焦点陷阱
+// 手工填实：记录陷阱范围的首尾 id。
+#ifndef TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP
+#define TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP
 
+#include <cstddef>
 #include <cstdint>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/core/component.hpp"
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+#include <functional>
+#include <algorithm>
 
 namespace termchart::kit::widget::a11y {
 
-// 组合式组件：持有统一壳，遵守 Element 继承深度 1（不继承 Component）。
-class FocusTrapComponent final {
+// 焦点陷阱：首尾焦点 id。
+class FocusTrap {
 public:
-    explicit FocusTrapComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "focus_trap", default_contract(), descriptions()) {}
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "focus_trap"; }
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "layout,paint";
-        contract.role = ::termchart::widget::Role::Generic;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        
-        return contract;
-    }
-    void reset_transient() noexcept { shell_.reset_transient(); }
-
+    // 设置陷阱范围。
+    void set(std::uint64_t first, std::uint64_t last) noexcept { first_ = first; last_ = last; }
+    // 首个 id。
+    std::uint64_t first() const noexcept { return first_; }
+    // 末个 id。
+    std::uint64_t last() const noexcept { return last_; }
+    // id 是否在范围内。
+    bool contains(std::uint64_t id) const noexcept { return id >= first_ && id <= last_; }
 private:
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "focus_trap";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    termchart::widget::core::Component shell_;
+    std::uint64_t first_ = 0, last_ = 0;
 };
 
 }  // namespace termchart::kit::widget::a11y
 
-#endif  // TERMCHART_KIT_S11_7_FOCUS_TRAP_HPP
+#endif  // TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP
