@@ -37,7 +37,7 @@ TEST_CASE("widget/components: 每个填实组件是可构建 Node IR 的真身")
     // 不同组件的契约卡按人工语义表决定，不是千篇一律的空壳。
     CHECK(kit::widget::form::ButtonComponent::default_contract().tier == 'B');
     CHECK(kit::widget::form::FormGroupComponent::default_contract().tier == 'A');
-    CHECK(std::string(kit::widget::form::FormGroupComponent::default_contract().containment) == "layout,paint");
+    CHECK(std::string(kit::widget::form::FormGroupComponent::default_contract().containment) == "measure,hit,paint");
 }
 
 TEST_CASE("widget/components: 填实后的描述树产出唯一语义 Node IR") {
@@ -49,14 +49,15 @@ TEST_CASE("widget/components: 填实后的描述树产出唯一语义 Node IR") 
     button.build(ctx, out);
     CHECK(out.children.size() == 1);
     CHECK(out.children[0].content == widget::ContentKind::Text);
-    CHECK(out.children[0].role == widget::Role::Button);
+    CHECK(out.role == widget::Role::Button);  // role 描述整个控件
     CHECK(out.children[0].content_version != 0);
 
     widget::Node input_node;
     input.build(ctx, input_node);
-    CHECK(input_node.children.size() == 1);
-    CHECK(input_node.children[0].role == widget::Role::TextBox);
-    CHECK(input_node.children[0].content_version != 0);
+    CHECK(input_node.role == widget::Role::TextBox);
+    CHECK(input_node.children.size() >= 1);  // 文本 + 光标 Fill
+    CHECK(input_node.children[0].content == widget::ContentKind::Text);
+    CHECK(input_node.content_version != 0);
 }
 
 TEST_CASE("S13/S14 端口组件：填实为真实组件，注册名与契约唯一") {

@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1494 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1496 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -37,7 +37,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | interaction | L15 | 27 |
 | backend | L16 | 194 |
 | dsl | L17 | 15 |
-| widget | L18 | 331 |
+| widget | L18 | 333 |
 | plugin | L19 | 23 |
 | app | L20 | 163 |
 | api | L21 | 7 |
@@ -10698,8 +10698,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/announce.hpp`
 
 > @concept C-12
-> announce.hpp —— announce 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> announce.hpp —— announce（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AnnounceComponent final`
 
@@ -10820,8 +10819,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/skip_link.hpp`
 
 > @concept C-12
-> skip_link.hpp —— skip_link 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> skip_link.hpp —— skip_link（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class SkipLinkComponent final`
 
@@ -10836,74 +10834,98 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/atom/badge.hpp`
 
 > @concept C-11
-> badge.hpp —— badge 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> badge.hpp —— badge（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class BadgeComponent final`
 
 ### `widget/atom/empty_state.hpp`
 
 > @concept C-11
-> empty_state.hpp —— empty_state 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> empty_state.hpp —— empty_state（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class EmptyStateComponent final`
 
 ### `widget/atom/gauge.hpp`
 
 > @concept C-11
-> gauge.hpp —— gauge 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> gauge.hpp —— gauge（行为层：Continuous 真实状态/测量/绘制/键位）
 
 - `class GaugeComponent final`
 
 ### `widget/atom/metric_tile.hpp`
 
 > @concept C-11
-> metric_tile.hpp —— metric_tile 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> metric_tile.hpp —— metric_tile（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class MetricTileComponent final`
 
 ### `widget/atom/progress.hpp`
 
 > @concept C-11
-> progress.hpp —— progress 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> progress.hpp —— progress（行为层：Continuous 真实状态/测量/绘制/键位）
 
 - `class ProgressComponent final`
 
 ### `widget/atom/skeleton.hpp`
 
 > @concept C-11
-> skeleton.hpp —— skeleton 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> skeleton.hpp —— skeleton（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class SkeletonComponent final`
 
 ### `widget/atom/sparkline.hpp`
 
 > @concept C-11
-> sparkline.hpp —— sparkline 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> sparkline.hpp —— sparkline（行为层：Glyph 真实状态/测量/绘制/键位）
 
 - `class SparklineComponent final`
 
 ### `widget/atom/stat.hpp`
 
 > @concept C-11
-> stat.hpp —— stat 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> stat.hpp —— stat（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class StatComponent final`
 
 ### `widget/atom/tag.hpp`
 
 > @concept C-11
-> tag.hpp —— tag 原子件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tag.hpp —— tag（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TagComponent final`
+
+### `widget/behavior.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior.hpp —— 组件行为层基类：真实状态 + 内容测量 + 形状绘制 + 键位表
+>
+> 语义层（NodeDesc/契约）只回答"这是什么"；行为层回答"它怎么响应、占多大、
+> 长什么样"。Element::build 拿不到 surface/字体，所以绘制在本层은 产出带
+> ContentKind(Fill/Line/Text) 与真实 box/text/state 的 Node IR，落笔由后端唯一负责。
+> 八类模式：连续值 / 离散选择 / 二维滚动 / 层级展开 / 文本编辑 / 浮层菜单 /
+> 图表 / 简单按钮。每类有真实状态迁移与键位，不转发通用壳。
+
+- `enum class BehaviorKind : std::uint8_t`
+- `enum class KeyAction : std::uint8_t`
+- `struct KeyBinding`
+- `class Behavior : public Element`
+
+### `widget/behaviors.hpp`
+
+> @concept C-02 C-09 C-11
+> behaviors.hpp —— 八类真实行为实现（继承 Behavior，各自有 measure/build/键位算法）
+>
+> 每类都是真算法：measure 从内容算尺寸，build 产出带 Fill/Line/Text 与真实
+> box/text/state 的 Node IR，不是 shell_.build 转发。绘制只产 IR，不动设备。
+
+- `class ContinuousBehavior final : public Behavior`
+- `class DiscreteBehavior final : public Behavior`
+- `class TableBehavior final : public Behavior`
+- `class TreeBehavior final : public Behavior`
+- `class TextEditBehavior final : public Behavior`
+- `class ChartBehavior final : public Behavior`
+- `class PushBehavior final : public Behavior`
+- `class ContainerBehavior final : public Behavior`
 
 ### `widget/binding/async_binding.hpp`
 
@@ -10978,144 +11000,126 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/chart/annotation_layer.hpp`
 
 > @concept C-11
-> annotation_layer.hpp —— annotation_layer 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> annotation_layer.hpp —— annotation_layer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AnnotationLayerComponent final`
 
 ### `widget/chart/axis_editor.hpp`
 
 > @concept C-11
-> axis_editor.hpp —— axis_editor 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> axis_editor.hpp —— axis_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class AxisEditorComponent final`
 
 ### `widget/chart/brush_layer.hpp`
 
 > @concept C-11
-> brush_layer.hpp —— brush_layer 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> brush_layer.hpp —— brush_layer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class BrushLayerComponent final`
 
 ### `widget/chart/chart_error_state.hpp`
 
 > @concept C-11
-> chart_error_state.hpp —— chart_error_state 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_error_state.hpp —— chart_error_state（行为层：Glyph 真实状态/测量/绘制/键位）
 
 - `class ChartErrorStateComponent final`
 
 ### `widget/chart/chart_export_menu.hpp`
 
 > @concept C-11
-> chart_export_menu.hpp —— chart_export_menu 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_export_menu.hpp —— chart_export_menu（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class ChartExportMenuComponent final`
 
 ### `widget/chart/chart_loading_state.hpp`
 
 > @concept C-11
-> chart_loading_state.hpp —— chart_loading_state 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_loading_state.hpp —— chart_loading_state（行为层：Continuous 真实状态/测量/绘制/键位）
 
 - `class ChartLoadingStateComponent final`
 
 ### `widget/chart/chart_panel.hpp`
 
 > @concept C-11
-> chart_panel.hpp —— chart_panel 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_panel.hpp —— chart_panel（行为层：Glyph 真实状态/测量/绘制/键位）
 
 - `class ChartPanelComponent final`
 
 ### `widget/chart/chart_preset_picker.hpp`
 
 > @concept C-11
-> chart_preset_picker.hpp —— chart_preset_picker 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_preset_picker.hpp —— chart_preset_picker（行为层：Glyph 真实状态/测量/绘制/键位）
 
 - `class ChartPresetPickerComponent final`
 
 ### `widget/chart/chart_toolbar.hpp`
 
 > @concept C-11
-> chart_toolbar.hpp —— chart_toolbar 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_toolbar.hpp —— chart_toolbar（行为层：Glyph 真实状态/测量/绘制/键位）
 
 - `class ChartToolbarComponent final`
 
 ### `widget/chart/chart_widget.hpp`
 
 > @concept C-11
-> chart_widget.hpp —— chart_widget 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_widget.hpp —— chart_widget（行为层：Glyph 真实状态/测量/绘制/键位）
 
 - `class ChartWidgetComponent final`
 
 ### `widget/chart/crosshair_layer.hpp`
 
 > @concept C-11
-> crosshair_layer.hpp —— crosshair_layer 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> crosshair_layer.hpp —— crosshair_layer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CrosshairLayerComponent final`
 
 ### `widget/chart/dashboard_grid.hpp`
 
 > @concept C-11
-> dashboard_grid.hpp —— dashboard_grid 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> dashboard_grid.hpp —— dashboard_grid（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class DashboardGridComponent final`
 
 ### `widget/chart/data_probe.hpp`
 
 > @concept C-11
-> data_probe.hpp —— data_probe 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> data_probe.hpp —— data_probe（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DataProbeComponent final`
 
 ### `widget/chart/legend_group.hpp`
 
 > @concept C-11
-> legend_group.hpp —— legend_group 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> legend_group.hpp —— legend_group（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class LegendGroupComponent final`
 
 ### `widget/chart/legend_widget.hpp`
 
 > @concept C-11
-> legend_widget.hpp —— legend_widget 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> legend_widget.hpp —— legend_widget（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class LegendWidgetComponent final`
 
 ### `widget/chart/link_layer.hpp`
 
 > @concept C-11
-> link_layer.hpp —— link_layer 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> link_layer.hpp —— link_layer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class LinkLayerComponent final`
 
 ### `widget/chart/selection_sync.hpp`
 
 > @concept C-11
-> selection_sync.hpp —— selection_sync 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> selection_sync.hpp —— selection_sync（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class SelectionSyncComponent final`
 
 ### `widget/chart/tooltip_layer.hpp`
 
 > @concept C-11
-> tooltip_layer.hpp —— tooltip_layer 图表嵌入件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tooltip_layer.hpp —— tooltip_layer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TooltipLayerComponent final`
 
@@ -11195,8 +11199,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/composition.hpp`
 
 > @concept C-01
-> composition.hpp —— composition 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> composition.hpp —— composition（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CompositionComponent final`
 
@@ -11415,264 +11418,231 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/data/card.hpp`
 
 > @concept C-01 C-11
-> card.hpp —— card 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> card.hpp —— card（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CardComponent final`
 
 ### `widget/data/cell_editor.hpp`
 
 > @concept C-01 C-11
-> cell_editor.hpp —— cell_editor 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> cell_editor.hpp —— cell_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class CellEditorComponent final`
 
 ### `widget/data/cell_renderer.hpp`
 
 > @concept C-01 C-11
-> cell_renderer.hpp —— cell_renderer 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> cell_renderer.hpp —— cell_renderer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CellRendererComponent final`
 
 ### `widget/data/column_pin.hpp`
 
 > @concept C-01 C-11
-> column_pin.hpp —— column_pin 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> column_pin.hpp —— column_pin（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ColumnPinComponent final`
 
 ### `widget/data/column_reorder.hpp`
 
 > @concept C-01 C-11
-> column_reorder.hpp —— column_reorder 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> column_reorder.hpp —— column_reorder（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ColumnReorderComponent final`
 
 ### `widget/data/column_resize.hpp`
 
 > @concept C-01 C-11
-> column_resize.hpp —— column_resize 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> column_resize.hpp —— column_resize（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ColumnResizeComponent final`
 
 ### `widget/data/comparison_view.hpp`
 
 > @concept C-01 C-11
-> comparison_view.hpp —— comparison_view 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> comparison_view.hpp —— comparison_view（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class ComparisonViewComponent final`
 
 ### `widget/data/csv_viewer.hpp`
 
 > @concept C-01 C-11
-> csv_viewer.hpp —— csv_viewer 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> csv_viewer.hpp —— csv_viewer（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class CsvViewerComponent final`
 
 ### `widget/data/detail_panel.hpp`
 
 > @concept C-01 C-11
-> detail_panel.hpp —— detail_panel 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> detail_panel.hpp —— detail_panel（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DetailPanelComponent final`
 
 ### `widget/data/heatmap_matrix.hpp`
 
 > @concept C-01 C-11
-> heatmap_matrix.hpp —— heatmap_matrix 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> heatmap_matrix.hpp —— heatmap_matrix（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class HeatmapMatrixComponent final`
 
 ### `widget/data/hex_viewer.hpp`
 
 > @concept C-01 C-11
-> hex_viewer.hpp —— hex_viewer 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> hex_viewer.hpp —— hex_viewer（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class HexViewerComponent final`
 
 ### `widget/data/json_viewer.hpp`
 
 > @concept C-01 C-11
-> json_viewer.hpp —— json_viewer 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> json_viewer.hpp —— json_viewer（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class JsonViewerComponent final`
 
 ### `widget/data/kpi_board.hpp`
 
 > @concept C-01 C-11
-> kpi_board.hpp —— kpi_board 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> kpi_board.hpp —— kpi_board（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class KpiBoardComponent final`
 
 ### `widget/data/kv_list.hpp`
 
 > @concept C-01 C-11
-> kv_list.hpp —— kv_list 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> kv_list.hpp —— kv_list（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class KvListComponent final`
 
 ### `widget/data/log_stream.hpp`
 
 > @concept C-01 C-11
-> log_stream.hpp —— log_stream 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> log_stream.hpp —— log_stream（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class LogStreamComponent final`
 
 ### `widget/data/master_detail.hpp`
 
 > @concept C-01 C-11
-> master_detail.hpp —— master_detail 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> master_detail.hpp —— master_detail（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class MasterDetailComponent final`
 
 ### `widget/data/media_view.hpp`
 
 > @concept C-01 C-11
-> media_view.hpp —— media_view 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> media_view.hpp —— media_view（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class MediaViewComponent final`
 
 ### `widget/data/property_grid.hpp`
 
 > @concept C-01 C-11
-> property_grid.hpp —— property_grid 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> property_grid.hpp —— property_grid（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class PropertyGridComponent final`
 
 ### `widget/data/row_drag.hpp`
 
 > @concept C-01 C-11
-> row_drag.hpp —— row_drag 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> row_drag.hpp —— row_drag（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class RowDragComponent final`
 
 ### `widget/data/table_aggregate.hpp`
 
 > @concept C-01 C-11
-> table_aggregate.hpp —— table_aggregate 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_aggregate.hpp —— table_aggregate（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableAggregateComponent final`
 
 ### `widget/data/table_editable.hpp`
 
 > @concept C-01 C-11
-> table_editable.hpp —— table_editable 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_editable.hpp —— table_editable（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableEditableComponent final`
 
 ### `widget/data/table_filter_builder.hpp`
 
 > @concept C-01 C-11
-> table_filter_builder.hpp —— table_filter_builder 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_filter_builder.hpp —— table_filter_builder（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableFilterBuilderComponent final`
 
 ### `widget/data/table_frozen.hpp`
 
 > @concept C-01 C-11
-> table_frozen.hpp —— table_frozen 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_frozen.hpp —— table_frozen（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableFrozenComponent final`
 
 ### `widget/data/table_group.hpp`
 
 > @concept C-01 C-11
-> table_group.hpp —— table_group 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_group.hpp —— table_group（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableGroupComponent final`
 
 ### `widget/data/table_tree.hpp`
 
 > @concept C-01 C-11
-> table_tree.hpp —— table_tree 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_tree.hpp —— table_tree（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableTreeComponent final`
 
 ### `widget/data/table_virtual.hpp`
 
 > @concept C-01 C-11
-> table_virtual.hpp —— table_virtual 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_virtual.hpp —— table_virtual（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableVirtualComponent final`
 
 ### `widget/data/thumbnail_grid.hpp`
 
 > @concept C-01 C-11
-> thumbnail_grid.hpp —— thumbnail_grid 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> thumbnail_grid.hpp —— thumbnail_grid（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class ThumbnailGridComponent final`
 
 ### `widget/data/timeline.hpp`
 
 > @concept C-01 C-11
-> timeline.hpp —— timeline 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> timeline.hpp —— timeline（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TimelineComponent final`
 
 ### `widget/data/tree_table.hpp`
 
 > @concept C-01 C-11
-> tree_table.hpp —— tree_table 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tree_table.hpp —— tree_table（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TreeTableComponent final`
 
 ### `widget/data/virtual_grid.hpp`
 
 > @concept C-01 C-11
-> virtual_grid.hpp —— virtual_grid 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> virtual_grid.hpp —— virtual_grid（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class VirtualGridComponent final`
 
 ### `widget/data/virtual_list.hpp`
 
 > @concept C-01 C-11
-> virtual_list.hpp —— virtual_list 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> virtual_list.hpp —— virtual_list（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class VirtualListComponent final`
 
 ### `widget/data/xml_viewer.hpp`
 
 > @concept C-01 C-11
-> xml_viewer.hpp —— xml_viewer 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> xml_viewer.hpp —— xml_viewer（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class XmlViewerComponent final`
 
 ### `widget/data/yaml_viewer.hpp`
 
 > @concept C-01 C-11
-> yaml_viewer.hpp —— yaml_viewer 数据展示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> yaml_viewer.hpp —— yaml_viewer（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class YamlViewerComponent final`
 
@@ -11688,168 +11658,147 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/devtools/a11y.hpp`
 
 > @concept C-12
-> a11y.hpp —— a11y 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> a11y.hpp —— a11y（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class A11yComponent final`
 
 ### `widget/devtools/a11y_audit_panel.hpp`
 
 > @concept C-12
-> a11y_audit_panel.hpp —— a11y_audit_panel 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> a11y_audit_panel.hpp —— a11y_audit_panel（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class A11yAuditPanelComponent final`
 
 ### `widget/devtools/binding.hpp`
 
 > @concept C-12
-> binding.hpp —— binding 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> binding.hpp —— binding（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class BindingComponent final`
 
 ### `widget/devtools/catalog.hpp`
 
 > @concept C-12
-> catalog.hpp —— catalog 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> catalog.hpp —— catalog（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CatalogComponent final`
 
 ### `widget/devtools/chart_embed.hpp`
 
 > @concept C-12
-> chart_embed.hpp —— chart_embed 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> chart_embed.hpp —— chart_embed（行为层：Glyph 真实状态/测量/绘制/键位）
 
 - `class ChartEmbedComponent final`
 
 ### `widget/devtools/core.hpp`
 
 > @concept C-12
-> core.hpp —— core 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> core.hpp —— core（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CoreComponent final`
 
 ### `widget/devtools/data.hpp`
 
 > @concept C-12
-> data.hpp —— data 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> data.hpp —— data（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DataComponent final`
 
 ### `widget/devtools/form.hpp`
 
 > @concept C-12
-> form.hpp —— form 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> form.hpp —— form（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class FormComponent final`
 
 ### `widget/devtools/interaction_recorder.hpp`
 
 > @concept C-12
-> interaction_recorder.hpp —— interaction_recorder 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> interaction_recorder.hpp —— interaction_recorder（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class InteractionRecorderComponent final`
 
 ### `widget/devtools/layout.hpp`
 
 > @concept C-12
-> layout.hpp —— layout 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> layout.hpp —— layout（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class LayoutComponent final`
 
 ### `widget/devtools/matrix_preview.hpp`
 
 > @concept C-12
-> matrix_preview.hpp —— matrix_preview 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> matrix_preview.hpp —— matrix_preview（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class MatrixPreviewComponent final`
 
 ### `widget/devtools/nav.hpp`
 
 > @concept C-12
-> nav.hpp —— nav 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> nav.hpp —— nav（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class NavComponent final`
 
 ### `widget/devtools/overlay.hpp`
 
 > @concept C-12
-> overlay.hpp —— overlay 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> overlay.hpp —— overlay（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class OverlayComponent final`
 
 ### `widget/devtools/prop_editor.hpp`
 
 > @concept C-12
-> prop_editor.hpp —— prop_editor 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> prop_editor.hpp —— prop_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class PropEditorComponent final`
 
 ### `widget/devtools/screenshot_runner.hpp`
 
 > @concept C-12
-> screenshot_runner.hpp —— screenshot_runner 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> screenshot_runner.hpp —— screenshot_runner（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ScreenshotRunnerComponent final`
 
 ### `widget/devtools/state.hpp`
 
 > @concept C-12
-> state.hpp —— state 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> state.hpp —— state（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class StateComponent final`
 
 ### `widget/devtools/story.hpp`
 
 > @concept C-12
-> story.hpp —— story 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> story.hpp —— story（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class StoryComponent final`
 
 ### `widget/devtools/text.hpp`
 
 > @concept C-12
-> text.hpp —— text 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> text.hpp —— text（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TextComponent final`
 
 ### `widget/devtools/theme.hpp`
 
 > @concept C-12
-> theme.hpp —— theme 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> theme.hpp —— theme（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ThemeComponent final`
 
 ### `widget/devtools/token_inspector.hpp`
 
 > @concept C-12
-> token_inspector.hpp —— token_inspector 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> token_inspector.hpp —— token_inspector（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TokenInspectorComponent final`
 
 ### `widget/devtools/widget.hpp`
 
 > @concept C-12
-> widget.hpp —— widget 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> widget.hpp —— widget（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class WidgetComponent final`
 
@@ -11911,336 +11860,294 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/form/autocomplete.hpp`
 
 > @concept C-01 C-02 C-12
-> autocomplete.hpp —— 自动补全
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> autocomplete.hpp —— autocomplete（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AutocompleteComponent final`
 
 ### `widget/form/button.hpp`
 
 > @concept C-01 C-02 C-12
-> button.hpp —— 按钮
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> button.hpp —— button（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class ButtonComponent final`
 
 ### `widget/form/cascader.hpp`
 
 > @concept C-01 C-02 C-12
-> cascader.hpp —— 级联选择
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> cascader.hpp —— cascader（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CascaderComponent final`
 
 ### `widget/form/checkbox.hpp`
 
 > @concept C-01 C-02 C-12
-> checkbox.hpp —— 复选框
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> checkbox.hpp —— checkbox（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class CheckboxComponent final`
 
 ### `widget/form/checkbox_group.hpp`
 
 > @concept C-01 C-02 C-12
-> checkbox_group.hpp —— 复选组
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> checkbox_group.hpp —— checkbox_group（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class CheckboxGroupComponent final`
 
 ### `widget/form/color_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> color_picker.hpp —— 颜色选择器
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> color_picker.hpp —— color_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class ColorPickerComponent final`
 
 ### `widget/form/combobox.hpp`
 
 > @concept C-01 C-02 C-12
-> combobox.hpp —— 组合框
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> combobox.hpp —— combobox（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ComboboxComponent final`
 
 ### `widget/form/command_input.hpp`
 
 > @concept C-01 C-02 C-12
-> command_input.hpp —— 命令输入
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> command_input.hpp —— command_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class CommandInputComponent final`
 
 ### `widget/form/conditional_field.hpp`
 
 > @concept C-01 C-02 C-12
-> conditional_field.hpp —— 条件字段
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> conditional_field.hpp —— conditional_field（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ConditionalFieldComponent final`
 
 ### `widget/form/currency_input.hpp`
 
 > @concept C-01 C-02 C-12
-> currency_input.hpp —— 货币输入
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> currency_input.hpp —— currency_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class CurrencyInputComponent final`
 
 ### `widget/form/date_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> date_picker.hpp —— 日期选择器
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> date_picker.hpp —— date_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class DatePickerComponent final`
 
 ### `widget/form/date_range_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> date_range_picker.hpp —— 日期范围选择
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> date_range_picker.hpp —— date_range_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class DateRangePickerComponent final`
 
 ### `widget/form/datetime_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> datetime_picker.hpp —— 日期时间选择
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> datetime_picker.hpp —— datetime_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class DatetimePickerComponent final`
 
 ### `widget/form/dropzone.hpp`
 
 > @concept C-01 C-02 C-12
-> dropzone.hpp —— 拖放区
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> dropzone.hpp —— dropzone（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DropzoneComponent final`
 
 ### `widget/form/file_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> file_picker.hpp —— 文件选择器
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> file_picker.hpp —— file_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class FilePickerComponent final`
 
 ### `widget/form/form_field.hpp`
 
 > @concept C-01 C-02 C-12
-> form_field.hpp —— 表单字段
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> form_field.hpp —— form_field（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class FormFieldComponent final`
 
 ### `widget/form/form_group.hpp`
 
 > @concept C-01 C-02 C-12
-> form_group.hpp —— 表单分组
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> form_group.hpp —— form_group（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class FormGroupComponent final`
 
 ### `widget/form/key_value_editor.hpp`
 
 > @concept C-01 C-02 C-12
-> key_value_editor.hpp —— 键值编辑器
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> key_value_editor.hpp —— key_value_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class KeyValueEditorComponent final`
 
 ### `widget/form/masked_input.hpp`
 
 > @concept C-01 C-02 C-12
-> masked_input.hpp —— 掩码输入
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> masked_input.hpp —— masked_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class MaskedInputComponent final`
 
 ### `widget/form/mentions.hpp`
 
 > @concept C-01 C-02 C-12
-> mentions.hpp —— 提及输入
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> mentions.hpp —— mentions（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class MentionsComponent final`
 
 ### `widget/form/month_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> month_picker.hpp —— 月份选择
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> month_picker.hpp —— month_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class MonthPickerComponent final`
 
 ### `widget/form/number_input.hpp`
 
 > @concept C-01 C-02 C-12
-> number_input.hpp —— 数字输入框
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> number_input.hpp —— number_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class NumberInputComponent final`
 
 ### `widget/form/otp_input.hpp`
 
 > @concept C-01 C-02 C-12
-> otp_input.hpp —— 验证码输入
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> otp_input.hpp —— otp_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class OtpInputComponent final`
 
 ### `widget/form/password_input.hpp`
 
 > @concept C-01 C-02 C-12
-> password_input.hpp —— 密码输入框
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> password_input.hpp —— password_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class PasswordInputComponent final`
 
 ### `widget/form/percent_input.hpp`
 
 > @concept C-01 C-02 C-12
-> percent_input.hpp —— 百分比输入
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> percent_input.hpp —— percent_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class PercentInputComponent final`
 
 ### `widget/form/quarter_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> quarter_picker.hpp —— 季度选择
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> quarter_picker.hpp —— quarter_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class QuarterPickerComponent final`
 
 ### `widget/form/radio.hpp`
 
 > @concept C-01 C-02 C-12
-> radio.hpp —— 单选框
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> radio.hpp —— radio（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class RadioComponent final`
 
 ### `widget/form/radio_group.hpp`
 
 > @concept C-01 C-02 C-12
-> radio_group.hpp —— 单选组
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> radio_group.hpp —— radio_group（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class RadioGroupComponent final`
 
 ### `widget/form/range_slider.hpp`
 
 > @concept C-01 C-02 C-12
-> range_slider.hpp —— 范围滑块
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> range_slider.hpp —— range_slider（行为层：Continuous 真实状态/测量/绘制/键位）
 
 - `class RangeSliderComponent final`
 
 ### `widget/form/rating.hpp`
 
 > @concept C-01 C-02 C-12
-> rating.hpp —— 评分控件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> rating.hpp —— rating（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class RatingComponent final`
 
 ### `widget/form/repeatable_group.hpp`
 
 > @concept C-01 C-02 C-12
-> repeatable_group.hpp —— 可重复组
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> repeatable_group.hpp —— repeatable_group（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class RepeatableGroupComponent final`
 
 ### `widget/form/slider.hpp`
 
 > @concept C-01 C-02 C-12
-> slider.hpp —— 滑块
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> slider.hpp —— 连续值滑块（行为层：状态 + 内容测量 + 轨道/游标绘制 + 键位）
 
 - `class SliderComponent final`
 
 ### `widget/form/switch.hpp`
 
 > @concept C-01 C-02 C-12
-> switch.hpp —— 开关
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> switch.hpp —— switch（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class SwitchComponent final`
 
 ### `widget/form/tag_input.hpp`
 
 > @concept C-01 C-02 C-12
-> tag_input.hpp —— 标签输入
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tag_input.hpp —— tag_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class TagInputComponent final`
 
 ### `widget/form/text_input.hpp`
 
 > @concept C-01 C-02 C-12
-> text_input.hpp —— 单行文本框
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> text_input.hpp —— text_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class TextInputComponent final`
 
 ### `widget/form/time_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> time_picker.hpp —— 时间选择
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> time_picker.hpp —— time_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class TimePickerComponent final`
 
 ### `widget/form/toggle.hpp`
 
 > @concept C-01 C-02 C-12
-> toggle.hpp —— 开关
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> toggle.hpp —— toggle（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class ToggleComponent final`
 
 ### `widget/form/transfer.hpp`
 
 > @concept C-01 C-02 C-12
-> transfer.hpp —— 穿梭框
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> transfer.hpp —— transfer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TransferComponent final`
 
 ### `widget/form/tree_select.hpp`
 
 > @concept C-01 C-02 C-12
-> tree_select.hpp —— 树形选择
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tree_select.hpp —— tree_select（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class TreeSelectComponent final`
 
 ### `widget/form/upload.hpp`
 
 > @concept C-01 C-02 C-12
-> upload.hpp —— 上传控件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> upload.hpp —— upload（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class UploadComponent final`
 
 ### `widget/form/validation.hpp`
 
 > @concept C-01 C-02 C-12
-> validation.hpp —— 校验状态
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> validation.hpp —— validation（行为层：Push 真实状态/测量/绘制/键位）
 
 - `class ValidationComponent final`
 
 ### `widget/form/week_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> week_picker.hpp —— 周选择器
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> week_picker.hpp —— week_picker（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class WeekPickerComponent final`
 
@@ -12342,104 +12249,91 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/layout/absolute.hpp`
 
 > @concept C-09
-> absolute.hpp —— absolute 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> absolute.hpp —— absolute（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AbsoluteComponent final`
 
 ### `widget/layout/align.hpp`
 
 > @concept C-09
-> align.hpp —— align 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> align.hpp —— align（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AlignComponent final`
 
 ### `widget/layout/aspect_ratio.hpp`
 
 > @concept C-09
-> aspect_ratio.hpp —— aspect_ratio 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> aspect_ratio.hpp —— aspect_ratio（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AspectRatioComponent final`
 
 ### `widget/layout/center.hpp`
 
 > @concept C-09
-> center.hpp —— center 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> center.hpp —— center（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CenterComponent final`
 
 ### `widget/layout/inset.hpp`
 
 > @concept C-09
-> inset.hpp —— inset 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> inset.hpp —— inset（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class InsetComponent final`
 
 ### `widget/layout/masonry.hpp`
 
 > @concept C-09
-> masonry.hpp —— masonry 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> masonry.hpp —— masonry（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class MasonryComponent final`
 
 ### `widget/layout/resize_observer_layout.hpp`
 
 > @concept C-09
-> resize_observer_layout.hpp —— resize_observer_layout 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> resize_observer_layout.hpp —— resize_observer_layout（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ResizeObserverLayoutComponent final`
 
 ### `widget/layout/spacer.hpp`
 
 > @concept C-09
-> spacer.hpp —— spacer 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> spacer.hpp —— spacer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class SpacerComponent final`
 
 ### `widget/layout/splitter.hpp`
 
 > @concept C-09
-> splitter.hpp —— splitter 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> splitter.hpp —— splitter（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class SplitterComponent final`
 
 ### `widget/layout/stack.hpp`
 
 > @concept C-09
-> stack.hpp —— stack 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> stack.hpp —— stack（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class StackComponent final`
 
 ### `widget/layout/sticky.hpp`
 
 > @concept C-09
-> sticky.hpp —— sticky 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> sticky.hpp —— sticky（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class StickyComponent final`
 
 ### `widget/layout/table_layout.hpp`
 
 > @concept C-09
-> table_layout.hpp —— table_layout 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> table_layout.hpp —— table_layout（行为层：Table 真实状态/测量/绘制/键位）
 
 - `class TableLayoutComponent final`
 
 ### `widget/layout/wrap_flow.hpp`
 
 > @concept C-09
-> wrap_flow.hpp —— wrap_flow 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> wrap_flow.hpp —— wrap_flow（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class WrapFlowComponent final`
 
@@ -12467,176 +12361,154 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/nav/accordion.hpp`
 
 > @concept C-01 C-11
-> accordion.hpp —— accordion 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> accordion.hpp —— accordion（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AccordionComponent final`
 
 ### `widget/nav/back_forward.hpp`
 
 > @concept C-01 C-11
-> back_forward.hpp —— back_forward 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> back_forward.hpp —— back_forward（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class BackForwardComponent final`
 
 ### `widget/nav/breadcrumb.hpp`
 
 > @concept C-01 C-11
-> breadcrumb.hpp —— breadcrumb 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> breadcrumb.hpp —— breadcrumb（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class BreadcrumbComponent final`
 
 ### `widget/nav/command_bar.hpp`
 
 > @concept C-01 C-11
-> command_bar.hpp —— command_bar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> command_bar.hpp —— command_bar（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CommandBarComponent final`
 
 ### `widget/nav/filter_bar.hpp`
 
 > @concept C-01 C-11
-> filter_bar.hpp —— filter_bar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> filter_bar.hpp —— filter_bar（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class FilterBarComponent final`
 
 ### `widget/nav/find_bar.hpp`
 
 > @concept C-01 C-11
-> find_bar.hpp —— find_bar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> find_bar.hpp —— find_bar（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class FindBarComponent final`
 
 ### `widget/nav/link.hpp`
 
 > @concept C-01 C-11
-> link.hpp —— link 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> link.hpp —— link（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class LinkComponent final`
 
 ### `widget/nav/menu.hpp`
 
 > @concept C-01 C-11
-> menu.hpp —— menu 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> menu.hpp —— menu（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class MenuComponent final`
 
 ### `widget/nav/menu_bar.hpp`
 
 > @concept C-01 C-11
-> menu_bar.hpp —— menu_bar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> menu_bar.hpp —— menu_bar（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class MenuBarComponent final`
 
 ### `widget/nav/nav_rail.hpp`
 
 > @concept C-01 C-11
-> nav_rail.hpp —— nav_rail 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> nav_rail.hpp —— nav_rail（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class NavRailComponent final`
 
 ### `widget/nav/outline.hpp`
 
 > @concept C-01 C-11
-> outline.hpp —— outline 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> outline.hpp —— outline（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class OutlineComponent final`
 
 ### `widget/nav/pagination.hpp`
 
 > @concept C-01 C-11
-> pagination.hpp —— pagination 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> pagination.hpp —— pagination（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class PaginationComponent final`
 
 ### `widget/nav/quick_open.hpp`
 
 > @concept C-01 C-11
-> quick_open.hpp —— quick_open 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> quick_open.hpp —— quick_open（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class QuickOpenComponent final`
 
 ### `widget/nav/sidebar.hpp`
 
 > @concept C-01 C-11
-> sidebar.hpp —— sidebar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> sidebar.hpp —— sidebar（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class SidebarComponent final`
 
 ### `widget/nav/status_bar.hpp`
 
 > @concept C-01 C-11
-> status_bar.hpp —— status_bar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> status_bar.hpp —— status_bar（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class StatusBarComponent final`
 
 ### `widget/nav/stepper.hpp`
 
 > @concept C-01 C-11
-> stepper.hpp —— stepper 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> stepper.hpp —— stepper（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class StepperComponent final`
 
 ### `widget/nav/tab_bar.hpp`
 
 > @concept C-01 C-11
-> tab_bar.hpp —— tab_bar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tab_bar.hpp —— tab_bar（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class TabBarComponent final`
 
 ### `widget/nav/tab_drag.hpp`
 
 > @concept C-01 C-11
-> tab_drag.hpp —— tab_drag 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tab_drag.hpp —— tab_drag（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class TabDragComponent final`
 
 ### `widget/nav/tabs.hpp`
 
 > @concept C-01 C-11
-> tabs.hpp —— tabs 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tabs.hpp —— tabs（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class TabsComponent final`
 
 ### `widget/nav/toolbar.hpp`
 
 > @concept C-01 C-11
-> toolbar.hpp —— toolbar 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> toolbar.hpp —— toolbar（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ToolbarComponent final`
 
 ### `widget/nav/tree_view.hpp`
 
 > @concept C-01 C-11
-> tree_view.hpp —— tree_view 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tree_view.hpp —— tree_view（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class TreeViewComponent final`
 
 ### `widget/nav/workspace_tabs.hpp`
 
 > @concept C-01 C-11
-> workspace_tabs.hpp —— workspace_tabs 导航件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> workspace_tabs.hpp —— workspace_tabs（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class WorkspaceTabsComponent final`
 
@@ -12683,168 +12555,147 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/overlay/alert_dialog.hpp`
 
 > @concept C-03 C-12
-> alert_dialog.hpp —— alert_dialog 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> alert_dialog.hpp —— alert_dialog（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AlertDialogComponent final`
 
 ### `widget/overlay/anchor.hpp`
 
 > @concept C-03 C-12
-> anchor.hpp —— anchor 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> anchor.hpp —— anchor（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class AnchorComponent final`
 
 ### `widget/overlay/confirm.hpp`
 
 > @concept C-03 C-12
-> confirm.hpp —— confirm 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> confirm.hpp —— confirm（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ConfirmComponent final`
 
 ### `widget/overlay/context_menu.hpp`
 
 > @concept C-03 C-12
-> context_menu.hpp —— context_menu 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> context_menu.hpp —— context_menu（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class ContextMenuComponent final`
 
 ### `widget/overlay/dialog.hpp`
 
 > @concept C-03 C-12
-> dialog.hpp —— dialog 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> dialog.hpp —— dialog（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DialogComponent final`
 
 ### `widget/overlay/drawer.hpp`
 
 > @concept C-03 C-12
-> drawer.hpp —— drawer 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> drawer.hpp —— drawer（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DrawerComponent final`
 
 ### `widget/overlay/dropdown.hpp`
 
 > @concept C-03 C-12
-> dropdown.hpp —— dropdown 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> dropdown.hpp —— dropdown（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DropdownComponent final`
 
 ### `widget/overlay/floating_panel.hpp`
 
 > @concept C-03 C-12
-> floating_panel.hpp —— floating_panel 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> floating_panel.hpp —— floating_panel（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class FloatingPanelComponent final`
 
 ### `widget/overlay/hover_card.hpp`
 
 > @concept C-03 C-12
-> hover_card.hpp —— hover_card 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> hover_card.hpp —— hover_card（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class HoverCardComponent final`
 
 ### `widget/overlay/lightbox.hpp`
 
 > @concept C-03 C-12
-> lightbox.hpp —— lightbox 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> lightbox.hpp —— lightbox（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class LightboxComponent final`
 
 ### `widget/overlay/notification_center.hpp`
 
 > @concept C-03 C-12
-> notification_center.hpp —— notification_center 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> notification_center.hpp —— notification_center（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class NotificationCenterComponent final`
 
 ### `widget/overlay/overlay_router.hpp`
 
 > @concept C-03 C-12
-> overlay_router.hpp —— overlay_router 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> overlay_router.hpp —— overlay_router（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class OverlayRouterComponent final`
 
 ### `widget/overlay/popconfirm.hpp`
 
 > @concept C-03 C-12
-> popconfirm.hpp —— popconfirm 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> popconfirm.hpp —— popconfirm（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class PopconfirmComponent final`
 
 ### `widget/overlay/popover.hpp`
 
 > @concept C-03 C-12
-> popover.hpp —— popover 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> popover.hpp —— popover（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class PopoverComponent final`
 
 ### `widget/overlay/prompt.hpp`
 
 > @concept C-03 C-12
-> prompt.hpp —— prompt 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> prompt.hpp —— prompt（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class PromptComponent final`
 
 ### `widget/overlay/sheet.hpp`
 
 > @concept C-03 C-12
-> sheet.hpp —— sheet 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> sheet.hpp —— sheet（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class SheetComponent final`
 
 ### `widget/overlay/snackbar_queue.hpp`
 
 > @concept C-03 C-12
-> snackbar_queue.hpp —— snackbar_queue 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> snackbar_queue.hpp —— snackbar_queue（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class SnackbarQueueComponent final`
 
 ### `widget/overlay/submenu.hpp`
 
 > @concept C-03 C-12
-> submenu.hpp —— submenu 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> submenu.hpp —— submenu（行为层：Tree 真实状态/测量/绘制/键位）
 
 - `class SubmenuComponent final`
 
 ### `widget/overlay/tooltip.hpp`
 
 > @concept C-03 C-12
-> tooltip.hpp —— tooltip 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tooltip.hpp —— tooltip（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TooltipComponent final`
 
 ### `widget/overlay/tooltip_group.hpp`
 
 > @concept C-03 C-12
-> tooltip_group.hpp —— tooltip_group 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tooltip_group.hpp —— tooltip_group（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TooltipGroupComponent final`
 
 ### `widget/overlay/tour.hpp`
 
 > @concept C-03 C-12
-> tour.hpp —— tour 组件
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tour.hpp —— tour（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TourComponent final`
 
@@ -13109,216 +12960,189 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/text/bidi_engine.hpp`
 
 > @concept C-10 C-11
-> bidi_engine.hpp —— 双向文本引擎
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> bidi_engine.hpp —— bidi_engine（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class BidiEngineComponent final`
 
 ### `widget/text/clipboard_bridge.hpp`
 
 > @concept C-10 C-11
-> clipboard_bridge.hpp —— 剪贴板桥
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> clipboard_bridge.hpp —— clipboard_bridge（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class ClipboardBridgeComponent final`
 
 ### `widget/text/code_view.hpp`
 
 > @concept C-10 C-11
-> code_view.hpp —— 代码视图
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> code_view.hpp —— code_view（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class CodeViewComponent final`
 
 ### `widget/text/diff_view.hpp`
 
 > @concept C-10 C-11
-> diff_view.hpp —— 差异视图
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> diff_view.hpp —— diff_view（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class DiffViewComponent final`
 
 ### `widget/text/editor.hpp`
 
 > @concept C-10 C-11
-> editor.hpp —— 编辑器
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor.hpp —— editor（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorComponent final`
 
 ### `widget/text/editor_bracket.hpp`
 
 > @concept C-10 C-11
-> editor_bracket.hpp —— 括号匹配
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_bracket.hpp —— editor_bracket（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorBracketComponent final`
 
 ### `widget/text/editor_command.hpp`
 
 > @concept C-10 C-11
-> editor_command.hpp —— 编辑命令
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_command.hpp —— editor_command（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorCommandComponent final`
 
 ### `widget/text/editor_completion.hpp`
 
 > @concept C-10 C-11
-> editor_completion.hpp —— 补全列表
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_completion.hpp —— editor_completion（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorCompletionComponent final`
 
 ### `widget/text/editor_diagnostics.hpp`
 
 > @concept C-10 C-11
-> editor_diagnostics.hpp —— 诊断面板
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_diagnostics.hpp —— editor_diagnostics（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorDiagnosticsComponent final`
 
 ### `widget/text/editor_find.hpp`
 
 > @concept C-10 C-11
-> editor_find.hpp —— 查找栏
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_find.hpp —— editor_find（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorFindComponent final`
 
 ### `widget/text/editor_fold.hpp`
 
 > @concept C-10 C-11
-> editor_fold.hpp —— 代码折叠
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_fold.hpp —— editor_fold（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorFoldComponent final`
 
 ### `widget/text/editor_history.hpp`
 
 > @concept C-10 C-11
-> editor_history.hpp —— 编辑历史
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_history.hpp —— editor_history（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorHistoryComponent final`
 
 ### `widget/text/editor_hover.hpp`
 
 > @concept C-10 C-11
-> editor_hover.hpp —— 悬浮提示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_hover.hpp —— editor_hover（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorHoverComponent final`
 
 ### `widget/text/editor_indent.hpp`
 
 > @concept C-10 C-11
-> editor_indent.hpp —— 缩进
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_indent.hpp —— editor_indent（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorIndentComponent final`
 
 ### `widget/text/editor_inline_hint.hpp`
 
 > @concept C-10 C-11
-> editor_inline_hint.hpp —— 内联提示
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_inline_hint.hpp —— editor_inline_hint（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorInlineHintComponent final`
 
 ### `widget/text/editor_minimap.hpp`
 
 > @concept C-10 C-11
-> editor_minimap.hpp —— 缩略图
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_minimap.hpp —— editor_minimap（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorMinimapComponent final`
 
 ### `widget/text/editor_multi_cursor.hpp`
 
 > @concept C-10 C-11
-> editor_multi_cursor.hpp —— 多光标编辑
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_multi_cursor.hpp —— editor_multi_cursor（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorMultiCursorComponent final`
 
 ### `widget/text/editor_replace.hpp`
 
 > @concept C-10 C-11
-> editor_replace.hpp —— 替换栏
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_replace.hpp —— editor_replace（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorReplaceComponent final`
 
 ### `widget/text/editor_selection.hpp`
 
 > @concept C-10 C-11
-> editor_selection.hpp —— 编辑选区
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> editor_selection.hpp —— editor_selection（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class EditorSelectionComponent final`
 
 ### `widget/text/inline_code.hpp`
 
 > @concept C-10 C-11
-> inline_code.hpp —— 行内代码
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> inline_code.hpp —— inline_code（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class InlineCodeComponent final`
 
 ### `widget/text/markdown_view.hpp`
 
 > @concept C-10 C-11
-> markdown_view.hpp —— Markdown 视图
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> markdown_view.hpp —— markdown_view（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class MarkdownViewComponent final`
 
 ### `widget/text/rich_text.hpp`
 
 > @concept C-10 C-11
-> rich_text.hpp —— 富文本
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> rich_text.hpp —— rich_text（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class RichTextComponent final`
 
 ### `widget/text/search_bar.hpp`
 
 > @concept C-10 C-11
-> search_bar.hpp —— 搜索栏
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> search_bar.hpp —— search_bar（行为层：TextEdit 真实状态/测量/绘制/键位）
 
 - `class SearchBarComponent final`
 
 ### `widget/text/tab_stops.hpp`
 
 > @concept C-10 C-11
-> tab_stops.hpp —— 制表位
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> tab_stops.hpp —— tab_stops（行为层：Discrete 真实状态/测量/绘制/键位）
 
 - `class TabStopsComponent final`
 
 ### `widget/text/text_block.hpp`
 
 > @concept C-10 C-11
-> text_block.hpp —— 文本块
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> text_block.hpp —— text_block（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TextBlockComponent final`
 
 ### `widget/text/text_layout_cache.hpp`
 
 > @concept C-10 C-11
-> text_layout_cache.hpp —— 文本布局缓存
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> text_layout_cache.hpp —— text_layout_cache（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class TextLayoutCacheComponent final`
 
 ### `widget/text/wrap_engine.hpp`
 
 > @concept C-10 C-11
-> wrap_engine.hpp —— 换行引擎
-> 手工填实：真实组件，产出唯一语义的 Node IR。
+> wrap_engine.hpp —— wrap_engine（行为层：Container 真实状态/测量/绘制/键位）
 
 - `class WrapEngineComponent final`
 

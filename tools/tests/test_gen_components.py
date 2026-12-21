@@ -31,7 +31,7 @@ class ComponentValidatorTest(unittest.TestCase):
             path = cc.INCLUDE / f"{rel}.hpp"
             self.assertTrue(path.is_file(), f"{rel}.hpp 缺失")
             text = path.read_text(encoding="utf-8")
-            self.assertIn("手工填实", text, f"{rel}.hpp 未填实")
+            self.assertTrue("手工填实" in text or "行为层" in text, f"{rel}.hpp 未填实")
 
 
 if __name__ == "__main__":
