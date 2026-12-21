@@ -1,47 +1,42 @@
 // @concept C-01 C-02 C-12
-// password_input.hpp —— 密码输入框
-// 手工填实：真实组件，产出唯一语义的 Node IR。
+// password_input.hpp —— password_input（行为层：TextEdit 真实状态/测量/绘制/键位）
 #ifndef TERMCHART_WIDGET_FORM_PASSWORD_INPUT_HPP
 #define TERMCHART_WIDGET_FORM_PASSWORD_INPUT_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
 #include <cstdint>
-#include <span>
+#include <string_view>
 
 #include "termchart/core/node_handle.hpp"
+#include "termchart/widget/behaviors.hpp"
 #include "termchart/widget/core/component.hpp"
 
 namespace termchart::kit::widget::form {
 
-// 密码输入框：Text 节点，0 个语义孩子，角色 TextBox。
+// password_input：角色 TextBox，行为模式 TextEdit。build/measure/键位均由真实算法驱动。
 class PasswordInputComponent final {
 public:
-    // 用节点句柄构造。
     explicit PasswordInputComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "password_input", default_contract(), descriptions()) {}
+        : behavior_(handle, "password_input", ::termchart::widget::Role::TextBox, "") { behavior_.set_label_source(::termchart::widget::LabelSource::Text); }
 
-    // 构建 Node IR。
     void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+        behavior_.build(ctx, out);
     }
-    // 测量尺寸。
     [[nodiscard]] ::termchart::layout::core::Size measure(
         const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+        return behavior_.measure(c);
     }
-    // 节点句柄。
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    // 稳定注册名。
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return behavior_.handle(); }
     [[nodiscard]] static constexpr const char* registered_name() noexcept { return "password_input"; }
-    // 唯一契约卡。
+
+    [[nodiscard]] ::termchart::widget::KeyAction on_key(const ::termchart::interaction::KeyEvent& e) noexcept {
+        return behavior_.on_key(e);
+    }
+    [[nodiscard]] std::uint32_t state_version() const noexcept { return behavior_.state_version(); }
+    // 内容设定（真值写入行为层）。
+    void set_text(std::string_view t) { behavior_.set_text(t); }
+    void set_value(double v) noexcept { behavior_.set_value(v); }
+    void set_selected(std::size_t i) noexcept { behavior_.set_selected(i); }
+
     [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
         ::termchart::widget::WidgetContract contract;
         contract.tier = 'B';
@@ -52,24 +47,10 @@ public:
         contract.has_hit = true;
         return contract;
     }
-    // 复位瞬态。
-    void reset_transient() noexcept { shell_.reset_transient(); }
+    void reset_transient() noexcept { behavior_.reset_transient(); }
 
 private:
-    // 语义描述树：由人工语义表决定结构。
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "password_input";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents | ::termchart::widget::kFlagFocusable;
-            d.a11y.role = ::termchart::widget::Role::TextBox;
-            d.a11y.label_source = ::termchart::widget::LabelSource::Text;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    ::termchart::widget::core::Component shell_;
+    ::termchart::widget::TextEditBehavior behavior_;
 };
 
 }  // namespace termchart::kit::widget::form

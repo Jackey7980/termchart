@@ -1,73 +1,54 @@
 // @concept C-10 C-11
-// text_layout_cache.hpp —— 文本布局缓存
-// 手工填实：真实组件，产出唯一语义的 Node IR。
+// text_layout_cache.hpp —— text_layout_cache（行为层：Container 真实状态/测量/绘制/键位）
 #ifndef TERMCHART_WIDGET_TEXT_TEXT_LAYOUT_CACHE_HPP
 #define TERMCHART_WIDGET_TEXT_TEXT_LAYOUT_CACHE_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
 #include <cstdint>
-#include <span>
+#include <string_view>
 
 #include "termchart/core/node_handle.hpp"
+#include "termchart/widget/behaviors.hpp"
 #include "termchart/widget/core/component.hpp"
 
 namespace termchart::kit::widget::text {
 
-// 文本布局缓存：Text 节点，0 个语义孩子，角色 Generic。
+// text_layout_cache：角色 Generic，行为模式 Container。build/measure/键位均由真实算法驱动。
 class TextLayoutCacheComponent final {
 public:
-    // 用节点句柄构造。
     explicit TextLayoutCacheComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "text_layout_cache", default_contract(), descriptions()) {}
+        : behavior_(handle, "text_layout_cache", ::termchart::widget::Role::Generic, 1) { behavior_.set_label_source(::termchart::widget::LabelSource::Text); }
 
-    // 构建 Node IR。
     void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+        behavior_.build(ctx, out);
     }
-    // 测量尺寸。
     [[nodiscard]] ::termchart::layout::core::Size measure(
         const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+        return behavior_.measure(c);
     }
-    // 节点句柄。
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    // 稳定注册名。
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return behavior_.handle(); }
     [[nodiscard]] static constexpr const char* registered_name() noexcept { return "text_layout_cache"; }
-    // 唯一契约卡。
+
+    [[nodiscard]] ::termchart::widget::KeyAction on_key(const ::termchart::interaction::KeyEvent& e) noexcept {
+        return behavior_.on_key(e);
+    }
+    [[nodiscard]] std::uint32_t state_version() const noexcept { return behavior_.state_version(); }
+    // 内容设定（真值写入行为层）。
+    void set_text(std::string_view t) { behavior_.set_text(t); }
+    void set_value(double v) noexcept { behavior_.set_value(v); }
+    void set_selected(std::size_t i) noexcept { behavior_.set_selected(i); }
+
     [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
         ::termchart::widget::WidgetContract contract;
         contract.tier = 'A';
-        contract.containment = "layout,paint";
+        contract.containment = "measure,hit,paint";
         contract.role = ::termchart::widget::Role::Generic;
         contract.label_source = ::termchart::widget::LabelSource::Text;
         return contract;
     }
-    // 复位瞬态。
-    void reset_transient() noexcept { shell_.reset_transient(); }
+    void reset_transient() noexcept { behavior_.reset_transient(); }
 
 private:
-    // 语义描述树：由人工语义表决定结构。
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "text_layout_cache";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::Text;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    ::termchart::widget::core::Component shell_;
+    ::termchart::widget::ContainerBehavior behavior_;
 };
 
 }  // namespace termchart::kit::widget::text

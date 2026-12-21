@@ -817,6 +817,8 @@ widget/atom/skeleton.hpp
 widget/atom/sparkline.hpp
 widget/atom/stat.hpp
 widget/atom/tag.hpp
+widget/behavior.hpp
+widget/behaviors.hpp
 widget/binding/async_binding.hpp
 widget/binding/collection_binding.hpp
 widget/binding/data_binding.hpp

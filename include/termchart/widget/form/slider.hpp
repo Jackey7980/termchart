@@ -1,47 +1,42 @@
 // @concept C-01 C-02 C-12
-// slider.hpp —— 滑块
-// 手工填实：真实组件，产出唯一语义的 Node IR。
+// slider.hpp —— 连续值滑块（行为层：状态 + 内容测量 + 轨道/游标绘制 + 键位）
 #ifndef TERMCHART_WIDGET_FORM_SLIDER_HPP
 #define TERMCHART_WIDGET_FORM_SLIDER_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
 #include <cstdint>
-#include <span>
+#include <string_view>
 
 #include "termchart/core/node_handle.hpp"
+#include "termchart/widget/behaviors.hpp"
 #include "termchart/widget/core/component.hpp"
 
 namespace termchart::kit::widget::form {
 
-// 滑块：Text 节点，0 个语义孩子，角色 ProgressBar。
+// 滑块：value∈[min,max]，键位增减，measure 看轨道，build 画轨道+填充+游标。
 class SliderComponent final {
 public:
-    // 用节点句柄构造。
     explicit SliderComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "slider", default_contract(), descriptions()) {}
+        : behavior_(handle, "slider", ::termchart::widget::Role::ProgressBar, 0, 100, 1) { behavior_.set_label_source(::termchart::widget::LabelSource::Value); }
 
-    // 构建 Node IR。
     void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+        behavior_.build(ctx, out);
     }
-    // 测量尺寸。
     [[nodiscard]] ::termchart::layout::core::Size measure(
         const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+        return behavior_.measure(c);
     }
-    // 节点句柄。
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    // 稳定注册名。
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return behavior_.handle(); }
     [[nodiscard]] static constexpr const char* registered_name() noexcept { return "slider"; }
-    // 唯一契约卡。
+
+    // 连续值状态与键位（真实迁移）。
+    void set_value(double v) noexcept { behavior_.set_value(v); }
+    [[nodiscard]] double value() const noexcept { return behavior_.value(); }
+    void set_range(double lo, double hi, double step) noexcept { behavior_.set_range(lo, hi, step); }
+    [[nodiscard]] ::termchart::widget::KeyAction on_key(const ::termchart::interaction::KeyEvent& e) noexcept {
+        return behavior_.on_key(e);
+    }
+    [[nodiscard]] std::uint32_t state_version() const noexcept { return behavior_.state_version(); }
+
     [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
         ::termchart::widget::WidgetContract contract;
         contract.tier = 'B';
@@ -52,24 +47,10 @@ public:
         contract.has_hit = true;
         return contract;
     }
-    // 复位瞬态。
-    void reset_transient() noexcept { shell_.reset_transient(); }
+    void reset_transient() noexcept { behavior_.reset_transient(); }
 
 private:
-    // 语义描述树：由人工语义表决定结构。
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Text;
-            d.key = "slider";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents | ::termchart::widget::kFlagFocusable;
-            d.a11y.role = ::termchart::widget::Role::ProgressBar;
-            d.a11y.label_source = ::termchart::widget::LabelSource::Value;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    ::termchart::widget::core::Component shell_;
+    ::termchart::widget::ContinuousBehavior behavior_;
 };
 
 }  // namespace termchart::kit::widget::form

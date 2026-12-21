@@ -1,94 +1,54 @@
 // @concept C-01 C-11
-// heatmap_matrix.hpp —— heatmap_matrix 数据展示
-// 手工填实：真实组件，产出唯一语义的 Node IR。
+// heatmap_matrix.hpp —— heatmap_matrix（行为层：Table 真实状态/测量/绘制/键位）
 #ifndef TERMCHART_WIDGET_DATA_HEATMAP_MATRIX_HPP
 #define TERMCHART_WIDGET_DATA_HEATMAP_MATRIX_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
 #include <cstdint>
-#include <span>
+#include <string_view>
 
 #include "termchart/core/node_handle.hpp"
+#include "termchart/widget/behaviors.hpp"
 #include "termchart/widget/core/component.hpp"
 
 namespace termchart::kit::widget::data {
 
-// heatmap_matrix 数据展示：Column 节点，3 个语义孩子，角色 Generic。
+// heatmap_matrix：角色 Generic，行为模式 Table。build/measure/键位均由真实算法驱动。
 class HeatmapMatrixComponent final {
 public:
-    // 用节点句柄构造。
     explicit HeatmapMatrixComponent(::termchart::NodeHandle handle)
-        : shell_(handle, "heatmap_matrix", default_contract(), descriptions()) {}
+        : behavior_(handle, "heatmap_matrix", ::termchart::widget::Role::Generic, 1, 1) { behavior_.set_label_source(::termchart::widget::LabelSource::ChildrenText); }
 
-    // 构建 Node IR。
     void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        shell_.build(ctx, out);
+        behavior_.build(ctx, out);
     }
-    // 测量尺寸。
     [[nodiscard]] ::termchart::layout::core::Size measure(
         const ::termchart::layout::core::Constraints& c) const {
-        return shell_.measure(c);
+        return behavior_.measure(c);
     }
-    // 节点句柄。
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return shell_.handle(); }
-    // 稳定注册名。
+    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return behavior_.handle(); }
     [[nodiscard]] static constexpr const char* registered_name() noexcept { return "heatmap_matrix"; }
-    // 唯一契约卡。
+
+    [[nodiscard]] ::termchart::widget::KeyAction on_key(const ::termchart::interaction::KeyEvent& e) noexcept {
+        return behavior_.on_key(e);
+    }
+    [[nodiscard]] std::uint32_t state_version() const noexcept { return behavior_.state_version(); }
+    // 内容设定（真值写入行为层）。
+    void set_text(std::string_view t) { behavior_.set_text(t); }
+    void set_value(double v) noexcept { behavior_.set_value(v); }
+    void set_selected(std::size_t i) noexcept { behavior_.set_selected(i); }
+
     [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
         ::termchart::widget::WidgetContract contract;
         contract.tier = 'A';
-        contract.containment = "layout,paint";
+        contract.containment = "measure,hit,paint";
         contract.role = ::termchart::widget::Role::Generic;
         contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
         return contract;
     }
-    // 复位瞬态。
-    void reset_transient() noexcept { shell_.reset_transient(); }
+    void reset_transient() noexcept { behavior_.reset_transient(); }
 
 private:
-    // 语义描述树：由人工语义表决定结构。
-    static std::span<const ::termchart::widget::NodeDesc> descriptions() noexcept {
-        static const ::termchart::widget::NodeDesc leaf[3] = {
-            [] {
-                ::termchart::widget::NodeDesc d;
-                d.type = ::termchart::widget::NodeType::Text;
-                d.key = "heatmap_matrix_child_0";
-                return d;
-            }(),
-            [] {
-                ::termchart::widget::NodeDesc d;
-                d.type = ::termchart::widget::NodeType::Text;
-                d.key = "heatmap_matrix_child_1";
-                return d;
-            }(),
-            [] {
-                ::termchart::widget::NodeDesc d;
-                d.type = ::termchart::widget::NodeType::Text;
-                d.key = "heatmap_matrix_child_2";
-                return d;
-            }()
-        };
-        static const ::termchart::widget::NodeDesc kDesc[1] = {[] {
-            ::termchart::widget::NodeDesc d;
-            d.type = ::termchart::widget::NodeType::Column;
-            d.key = "heatmap_matrix";
-            d.flags = ::termchart::widget::kFlagVisible | ::termchart::widget::kFlagEnabled | ::termchart::widget::kFlagPointerEvents;
-            d.children = std::span<const ::termchart::widget::NodeDesc>(leaf);
-            d.a11y.role = ::termchart::widget::Role::Generic;
-            d.a11y.label_source = ::termchart::widget::LabelSource::ChildrenText;
-            return d;
-        }()};
-        return std::span<const ::termchart::widget::NodeDesc>(kDesc);
-    }
-    ::termchart::widget::core::Component shell_;
+    ::termchart::widget::TableBehavior behavior_;
 };
 
 }  // namespace termchart::kit::widget::data
