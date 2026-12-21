@@ -46,11 +46,13 @@ public:
     [[nodiscard]] std::string format_name() const noexcept override {
         if (has_color_) return "colr";
         if (has_sbix_) return "sbix";
+        if (has_cbdt_) return "cbdt";
         return inner_ ? inner_->format_name() : "unknown";
     }
 
 private:
     [[nodiscard]] Result<TtfGlyph> sbix_glyph(std::uint16_t gid, double px) const noexcept;
+    [[nodiscard]] Result<TtfGlyph> cbdt_glyph(std::uint16_t gid, double px) const noexcept;
 
     using Color = std::array<std::uint8_t, 4>;
     struct SbixStrike {
@@ -58,11 +60,23 @@ private:
         std::uint16_t ppi = 0;
         std::vector<std::uint32_t> offsets{};  // 相对 strike 起点，长度 numGlyphs+1
     };
+    struct CbdtStrike {
+        std::uint16_t first = 0;
+        std::uint16_t last = 0;
+        std::uint16_t ppem = 0;
+        std::uint16_t image_format = 0;
+        std::uint32_t image_data_offset = 0;
+        std::vector<std::uint32_t> offsets{};
+    };
     FontBackendPtr inner_{};
     bool has_color_ = false;
     bool has_sbix_ = false;
+    bool has_cbdt_ = false;
     std::vector<std::uint8_t> sbix_bytes_{};
     std::vector<SbixStrike> strikes_{};
+    std::vector<std::uint8_t> cblc_bytes_{};
+    std::vector<std::uint8_t> cbdt_bytes_{};
+    std::vector<CbdtStrike> cbdt_strikes_{};
     std::unordered_map<std::uint16_t, std::vector<std::pair<std::uint16_t, Color>>> layers_{};
 };
 

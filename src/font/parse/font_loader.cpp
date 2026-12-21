@@ -99,7 +99,9 @@ FontBackendPtr wrap_color(const std::uint8_t* data, std::size_t size,
     const bool colored = reader->has(0x434F4C52u /* COLR */) &&
                          reader->has(0x4350414Cu /* CPAL */);
     const bool sbix = reader->has(0x73626978u /* sbix */);
-    if (!colored && !sbix) {
+    const bool cbdt = reader->has(0x43424C43u /* CBLC */) &&
+                      reader->has(0x43424454u /* CBDT */);
+    if (!colored && !sbix && !cbdt) {
         return inner;
     }
     return std::make_shared<ColorBackend>(inner, *reader);
