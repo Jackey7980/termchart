@@ -151,10 +151,10 @@ void patch32(std::vector<std::uint8_t>& bytes, std::size_t pos, std::uint32_t va
     }
 }
 
-std::vector<std::uint8_t> build_cid_cff_table() {
+std::vector<std::uint8_t> build_cid_cff_table(bool fdselect3) {
     std::vector<std::uint8_t> top;
     number(top, 0); number(top, 0); number(top, 0);  // ROS: Adobe / Identity / 0
-    top.push_back(12); top.push_back(3);
+    top.push_back(12); top.push_back(30);  // ROS = 12 30，不是 12 3
     number(top, 0); const std::size_t cs_pos = top.size() - 4; top.push_back(17);
     number(top, 0); const std::size_t fd_pos = top.size() - 4; top.push_back(12); top.push_back(36);
     number(top, 0); const std::size_t sel_pos = top.size() - 4; top.push_back(12); top.push_back(37);
@@ -190,8 +190,15 @@ std::vector<std::uint8_t> build_cid_cff_table() {
     cff.insert(cff.end(), fd.begin(), fd.end());
 
     const std::uint32_t sel_off = static_cast<std::uint32_t>(cff.size());
-    cff.push_back(0);  // FDSelect format 0
-    cff.insert(cff.end(), {0, 0, 0});
+    if (fdselect3) {
+        cff.push_back(3);          // format 3
+        put_u16(cff, 1);           // 1 range
+        put_u16(cff, 0); cff.push_back(0);  // first=0 (uint16), fd=0
+        put_u16(cff, 3);           // sentinel = numGlyphs
+    } else {
+        cff.push_back(0);          // format 0
+        cff.insert(cff.end(), {0, 0, 0});
+    }
 
     const std::uint32_t cs_off = static_cast<std::uint32_t>(cff.size());
     const std::uint32_t cs_end = 1 + static_cast<std::uint32_t>(charstring.size());
@@ -273,7 +280,7 @@ TEST_CASE("font/cff: 恶意 CharString 被拒绝而不是越界/死循环") {
 }
 
 TEST_CASE("font/cff: CID-keyed CFF 通过 ROS/FDArray/FDSelect 产出字形") {
-    const auto bytes = build_cff_font_from_table(build_cid_cff_table());
+    const auto bytes = build_cff_font_from_table(build_cid_cff_table(true));
     const auto face = FontFace::from_memory(bytes.data(), bytes.size());
     REQUIRE(face.has_value());
     CHECK(face->format_name() == "cff-cid");
@@ -282,6 +289,16 @@ TEST_CASE("font/cff: CID-keyed CFF 通过 ROS/FDArray/FDSelect 产出字形") {
     REQUIRE(outline.has_value());
     CHECK_FALSE(outline->contours.empty());
     CHECK(outline->advance_x == doctest::Approx(9.6));
+}
+
+TEST_CASE("font/cff: CID-keyed CFF 的 FDSelect format 0 路径") {
+    const auto bytes = build_cff_font_from_table(build_cid_cff_table(false));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    CHECK(face->format_name() == "cff-cid");
+    const auto outline = face->glyph_outline(U'A', 16.0);
+    REQUIRE(outline.has_value());
+    CHECK_FALSE(outline->contours.empty());
 }
 
 TEST_CASE("font/rasterizer: glyf 与 CFF 的同一方形字形逐字节一致") {
