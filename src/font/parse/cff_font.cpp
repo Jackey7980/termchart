@@ -287,24 +287,32 @@ bool parse_fd_select(const std::uint8_t* d, std::size_t size, std::size_t off,
         return false;
     }
     const std::uint16_t ranges = rd16(d + off + 1);
-    if (ranges == 0 || off + 3 + 3ULL * (ranges + 1) > size) {
+    if (ranges == 0 || off + 3 + 3ULL * ranges + 2 > size) {
         return false;
     }
     out.assign(num_glyphs, 0);
     std::uint16_t prev = 0;
-    for (std::uint32_t i = 0; i <= ranges; ++i) {
+    for (std::uint32_t i = 0; i < ranges; ++i) {
         const std::uint8_t* r = d + off + 3 + 3 * i;
         const std::uint16_t first = rd16(r);
         const std::uint8_t fd = r[2];
         if (first > num_glyphs || first < prev) {
             return false;
         }
-        for (std::uint16_t g = prev; g < first; ++g) {
+        const std::uint16_t next = (i + 1 < ranges)
+                                       ? rd16(d + off + 3 + 3 * (i + 1))
+                                       : rd16(d + off + 3 + 3 * ranges);  // sentinel
+        if (next > num_glyphs || next < first) {
+            return false;
+        }
+        for (std::uint16_t g = first; g < next; ++g) {
             out[g] = fd;
         }
-        prev = first;
+        prev = next;
     }
-    return prev == num_glyphs;
+    return prev == num_glyphs &&
+           rd16(d + off + 3 + 3 * ranges) == num_glyphs;  // sentinel 校验
+
 }
 
 std::vector<std::uint8_t> index_bytes(const IndexResult& index, std::uint32_t i,
@@ -749,7 +757,7 @@ CffBackend::CffBackend(SfntReader reader, const LoadOptions& options) noexcept
     double ros = 0.0;
     double fdarray_off = 0.0;
     double fdselect_off = 0.0;
-    const bool has_ros = dict_value(*top_dict, 1203 /* ROS */, 0, ros);
+    const bool has_ros = dict_value(*top_dict, 1230 /* ROS = 12 30 */, 0, ros);
     const bool has_fd = dict_value(*top_dict, 1236 /* FDArray */, 0, fdarray_off) &&
                         dict_value(*top_dict, 1237 /* FDSelect */, 0, fdselect_off);
     if (has_ros && has_fd) {
