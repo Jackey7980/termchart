@@ -131,6 +131,13 @@ if(Python3_Interpreter_FOUND)
         COMMENT "§6 二十一组纪律门禁"
         VERBATIM)
 
+    # 公开头字符门禁：拒绝误入的韩文/假名/西里尔等脚本（曾在 behavior.hpp 出现 '은'）。
+    add_custom_target(check_header_chars
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_header_chars.py"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "公开头字符门禁"
+        VERBATIM)
+
     # §5 设计点自查（S15.7）与 §7 二十一组验收（S15.5）：验收的 doctest
     # 条目需要测试可执行体，构建后由 CI 的 acceptance job 带 --binary 跑。
     add_custom_target(check_design_points
@@ -176,7 +183,7 @@ if(Python3_Interpreter_FOUND)
     add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
                      check_unit_literal check_concepts check_doc_coverage check_no_raw_pointer
                      check_state_channel check_widget_contract check_disciplines
-                     check_design_points)
+                     check_design_points check_header_chars)
 endif()
 
 # ── golden 快照 ─────────────────────────────────────────────────────────

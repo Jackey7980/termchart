@@ -14,6 +14,7 @@
 #include "termchart/core/point.hpp"
 #include "termchart/core/rect.hpp"
 #include "termchart/core/sub_rect.hpp"
+#include "termchart/layout/core/constraints.hpp"
 #include "termchart/layout/core/intrinsic.hpp"
 #include "termchart/widget/node_desc.hpp"
 
@@ -74,10 +75,13 @@ inline void dump_node(std::ostream& os, const Node& node, int depth = 0) {
     }
 }
 
-// build 的上下文只含主题/状态等语义，不含设备参数（6.25 的硬约束）。
+// build 的上下文只含主题/状态/约束等语义，不含设备参数（6.25 的硬约束）。
+// constraints 是布局语义（非 surface/字体/像素密度），让 build 与 measure 看到
+// 同一套宽度/高度上限，避免"测得一个尺寸、画出另一个尺寸"。
 struct BuildContext {
     std::uint64_t theme_generation = 0;
     std::uint8_t inherited_state = 0;
+    termchart::layout::core::Constraints constraints{};
 };
 
 // 唯一基类：只能被继承，不能被直接实例化；继承深度固定 1。

@@ -7082,9 +7082,9 @@
    "strict": 0
   },
   "termchart/widget/behaviors.hpp": {
-   "total": 50,
-   "documented": 10,
-   "undocumented": 40,
+   "total": 78,
+   "documented": 19,
+   "undocumented": 59,
    "strict": 0
   },
   "termchart/widget/binding.hpp": {
