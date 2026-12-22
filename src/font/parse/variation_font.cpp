@@ -48,39 +48,51 @@ bool in_bounds(std::uint64_t offset, std::uint64_t count, std::size_t size) noex
 
 double lerp(double a, double b, double t) noexcept { return a + (b - a) * t; }
 
-}  // namespace
-
-double region_scalar(const std::vector<double>& coords,
-                     const std::array<double, 3>& axis) noexcept {
+// OpenType 标准三点 region scalar：单轴坐标 c 在 (start, peak, end) 上的权重。
+double scalar_for_axis(double c, const std::array<double, 3>& axis) noexcept {
     const double start = axis[0];
     const double peak = axis[1];
     const double end = axis[2];
     if (start > peak || peak > end) {
-        return 1.0;
-    }
-    if (start < 0.0 && end > 0.0 && peak != 0.0) {
-        return 1.0;
+        return 1.0;  // 非法 region 视为不约束（与 fonttools 一致）
     }
     if (peak == 0.0) {
         return 1.0;
     }
-    if (coords.empty()) {
-        return 1.0;
-    }
-    const double c = coords.front();
     if (c < start || c > end) {
         return 0.0;
     }
     if (c == peak) {
         return 1.0;
     }
-    if (start <= c && c < peak) {
+    if (c < peak) {
         return peak == start ? 1.0 : (c - start) / (peak - start);
     }
-    if (peak < c && c <= end) {
-        return end == peak ? 1.0 : (end - c) / (end - peak);
+    return end == peak ? 1.0 : (end - c) / (end - peak);
+}
+
+// 多轴 region scalar：各轴 scalar 连乘（coords[i] 对应第 i 轴）。
+double scalar_for_axes(const std::vector<double>& coords,
+                       const std::vector<std::array<double, 3>>& axes) noexcept {
+    double scalar = 1.0;
+    for (std::size_t a = 0; a < axes.size(); ++a) {
+        const double c = a < coords.size() ? coords[a] : 0.0;
+        scalar *= scalar_for_axis(c, axes[a]);
+        if (scalar == 0.0) {
+            break;
+        }
     }
-    return 0.0;
+    return scalar;
+}
+
+}  // namespace
+
+double region_scalar(const std::vector<double>& coords,
+                     const std::array<double, 3>& axis) noexcept {
+    if (coords.empty()) {
+        return 1.0;
+    }
+    return scalar_for_axis(coords.front(), axis);
 }
 
 Result<ItemVariationStore> ItemVariationStore::parse(const std::uint8_t* p, std::size_t len,
@@ -204,13 +216,7 @@ bool ItemVariationStore::accumulate(std::uint32_t outer, std::uint32_t inner,
         if (ri >= regions_.size()) {
             return false;
         }
-        double scalar = 1.0;
-        for (const auto& axis : regions_[ri].axes) {
-            scalar *= region_scalar(coords, axis);
-            if (scalar == 0.0) {
-                break;
-            }
-        }
+        const double scalar = scalar_for_axes(coords, regions_[ri].axes);
         value += scalar * data.deltas[inner][r];
     }
     return true;
@@ -356,14 +362,7 @@ bool ItemVariationStore::scalars(std::uint32_t outer, const std::vector<double>&
         if (ri >= regions_.size()) {
             return false;
         }
-        double scalar = 1.0;
-        for (const auto& axis : regions_[ri].axes) {
-            scalar *= region_scalar(coords, axis);
-            if (scalar == 0.0) {
-                break;
-            }
-        }
-        out.push_back(scalar);
+        out.push_back(scalar_for_axes(coords, regions_[ri].axes));
     }
     return true;
 }

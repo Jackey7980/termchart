@@ -9,6 +9,7 @@
 
 #include "termchart/core/error.hpp"
 #include "termchart/font/font_face.hpp"
+#include "src/font/parse/variation_font.hpp"
 #include "unit/font/synthetic_font.hpp"
 
 namespace {
@@ -223,4 +224,37 @@ TEST_CASE("font/var: 中间实例、轴钳制与未知轴负测") {
     const auto bad_axis = FontFace::from_memory(broken.data(), broken.size());
     REQUIRE_FALSE(bad_axis.has_value());
     CHECK(bad_axis.error() == ErrorCode::ParseError);
+}
+
+TEST_CASE("font/var: 多轴 region scalar 与跨 0 非对称 region") {
+    using termchart::font::parse::detail::ItemVariationStore;
+    using termchart::font::parse::detail::region_scalar;
+    const auto put_f2dot14 = [](std::vector<std::uint8_t>& v, double x) {
+        put_i16(v, static_cast<std::int16_t>(x * 16384.0 + 0.5));
+    };
+
+    // 跨 0 非对称 region：start=-1, peak=0.5, end=1，coord=0.75 → (1-0.75)/(1-0.5)=0.5
+    CHECK(region_scalar({0.75}, {-1.0, 0.5, 1.0}) == doctest::Approx(0.5));
+    CHECK(region_scalar({-0.5}, {-1.0, 0.5, 1.0}) == doctest::Approx(1.0 / 3.0));
+
+    std::vector<std::uint8_t> s;
+    put_u16(s, 1); put_u32(s, 12); put_u16(s, 1);  // header: format / regionListOff / dataCount
+    put_u32(s, 28);                                // itemVariationDataOffsets[0]
+    put_u16(s, 2); put_u16(s, 1);                  // VariationRegionList: 2 axes, 1 region
+    put_f2dot14(s, 0); put_f2dot14(s, 0.5); put_f2dot14(s, 1);
+    put_f2dot14(s, 0); put_f2dot14(s, 0.5); put_f2dot14(s, 1);
+    put_u16(s, 1); put_u16(s, 1); put_u16(s, 1);  // itemCount/wordCount/regionIndexCount
+    put_u16(s, 0); put_i16(s, 120);               // regionIndex / delta
+
+    std::size_t consumed = 0;
+    auto store = ItemVariationStore::parse(s.data(), s.size(), consumed);
+    REQUIRE(store.has_value());
+    double value = -1.0;
+    REQUIRE(store->accumulate(0, 0, {0.5, 0.25}, value));
+    // 两轴 scalar 连乘：1.0 * 0.5 = 0.5，delta=120 → 60
+    CHECK(value == doctest::Approx(60.0));
+    std::vector<double> scalars;
+    REQUIRE(store->scalars(0, {0.5, 0.25}, scalars));
+    REQUIRE(scalars.size() == 1);
+    CHECK(scalars[0] == doctest::Approx(0.5));
 }
