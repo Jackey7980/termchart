@@ -345,6 +345,7 @@ target_link_libraries(termchart_tests PRIVATE termchart termchart_gui termchart_
 # 测试要覆盖 Trace 级日志：编译期开关默认只到 Info（见 util/logging.hpp）。
 # TERMCHART_GOLDEN_DEFAULT_DIR：快照目录的编译期默认值，让用例与 cwd 无关。
 target_compile_definitions(termchart_tests PRIVATE
+    DOCTEST_CONFIG_USE_STD_HEADERS
     TERMCHART_MAX_LOG_LEVEL=5
     TERMCHART_GOLDEN_DEFAULT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../tests/golden"
     # 同理：夹具目录用编译期常量，解析样例不依赖 cwd。

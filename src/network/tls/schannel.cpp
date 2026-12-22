@@ -5,6 +5,9 @@
 #ifdef _WIN32
 
 #define SECURITY_WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <security.h>
 #include <schannel.h>
