@@ -23694,6 +23694,7 @@ struct PickResult {
 // 用"原始网格最近点"作投影目标，重网格顶点始终贴在输入曲面上。
 // 边界默认钉死（boundary_fixed）：破坏边界折线比留几条过短的边更糟。
 
+#include <iterator>
 
 
 namespace termchart::math::spatial3d {
@@ -32080,7 +32081,6 @@ private:
 // §22.3（形状/步长运行期可变，秩编译期固定）。
 // 语义：行主序遍历；值语义（拷贝出去即元素副本），不提供写回。
 
-#include <iterator>
 
 
 namespace termchart::data {
