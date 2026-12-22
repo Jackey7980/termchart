@@ -2,7 +2,7 @@
 // behavior.hpp —— 组件行为层基类：真实状态 + 内容测量 + 形状绘制 + 键位表
 //
 // 语义层（NodeDesc/契约）只回答"这是什么"；行为层回答"它怎么响应、占多大、
-// 长什么样"。Element::build 拿不到 surface/字体，所以绘制在本层은 产出带
+// 长什么样"。Element::build 拿不到 surface/字体，所以绘制在本层只产出带
 // ContentKind(Fill/Line/Text) 与真实 box/text/state 的 Node IR，落笔由后端唯一负责。
 // 八类模式：连续值 / 离散选择 / 二维滚动 / 层级展开 / 文本编辑 / 浮层菜单 /
 // 图表 / 简单按钮。每类有真实状态迁移与键位，不转发通用壳。
@@ -250,7 +250,8 @@ protected:
     // 内容固有宽度（格）：文本按显示宽度粗算；ASCII 1、CJK 2。
     [[nodiscard]] static CellLength text_width(std::string_view t) noexcept {
         std::int32_t w = 0;
-        for (unsigned char ch : t) {
+        for (char raw : t) {
+            const unsigned char ch = static_cast<unsigned char>(raw);
             if ((ch & 0xC0) == 0x80) continue;  // UTF-8 续字节不单计
             w += (ch >= 0xE0) ? 2 : 1;          // CJK 三字节起按 2 列
         }

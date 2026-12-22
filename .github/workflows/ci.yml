@@ -52,6 +52,8 @@ jobs:
         run: python tools/check_widget_contract.py --verify-style
       - name: §6 二十一组纪律总门禁
         run: python tools/check_disciplines.py
+      - name: 公开头字符门禁
+        run: python tools/check_header_chars.py
       - name: §5 七组设计点自查与 §7 验收绑定回归
         run: |
           python tools/check_design_points.py

@@ -74,41 +74,144 @@ TEST_CASE("行为层-文本编辑: text_input 有 text/cursor、insert/backspace
     CHECK(n.children[1].box.x == 2);  // 光标在文本末尾的真实格位置
 }
 
-TEST_CASE("行为层-二维滚动: table 有 rows/cols/scroll_top、PageDown、measure 看列宽行数") {
+TEST_CASE("行为层-二维滚动: table 表头/列线/边框、视口受约束、PageDown 滚动") {
     TableBehavior b(NodeHandle{4, 1}, "grid", Role::Grid, 40, 5);
     b.set_col_width(10);
+    b.set_header(0, "A");
+    b.set_viewport(3);
     b.apply(KeyAction::PageDown);
     CHECK(b.scroll_top() == 8);
-    b.set_cell(0, 0, "hello");
+    b.set_cell(8, 0, "hello");
+    BuildContext ctx;
+    ctx.constraints = Constraints{CellLength{}, CellLength::cell(100), CellLength{}, CellLength::cell(10)};
     Node n;
-    b.build(kCtx, n);
-    CHECK(n.children.size() > 0);
-    CHECK(n.children[0].content == ContentKind::Text);
-    const auto s = b.measure(Constraints{});
-    CHECK(s.w.fixed() == CellLength::cell(50).fixed());  // 5 列 × 10 格
-    CHECK(s.h.fixed() == CellLength::cell(24).fixed());  // 最多 24 行
+    b.build(ctx, n);
+    CHECK(n.children[0].content == ContentKind::Line);      // 上边框
+    CHECK(n.children.back().content == ContentKind::Line);  // 下边框
+    int lines = 0, headers = 0, texts = 0;
+    for (const auto& c : n.children) {
+        if (c.content == ContentKind::Line) ++lines;
+        if (c.content == ContentKind::Text) ++texts;
+        if ((c.state & kStateFocusWithin) && c.content == ContentKind::Text) ++headers;
+    }
+    CHECK(lines > 0);      // 列线 + 表头分隔 + 边框
+    CHECK(headers >= 1);   // 表头
+    CHECK(texts >= 3);     // 数据格
+    const auto s = b.measure(ctx.constraints);
+    CHECK(s.w.fixed() == CellLength::cell(5 * 10 + 5 + 1).fixed());  // 5 列×10 + 6 列线
+    CHECK(s.h.fixed() < CellLength::cell(24).fixed());               // 视口 3 行，非硬编码 24
 }
 
-TEST_CASE("行为层-层级: tree 有 expanded、toggle、build 带展开状态") {
+TEST_CASE("行为层-层级: tree 真实缩进与折叠过滤（状态→显示接通）") {
     TreeBehavior b(NodeHandle{5, 1}, "tree", Role::TreeItem, 3);
-    b.set_row(0, "root");
-    b.set_row(1, "child");
+    b.set_row(0, "root", 0);
+    b.set_row(1, "child", 1);
+    b.set_row(2, "grand", 2);
     CHECK_FALSE(b.expanded(0));
+    // 折叠态：只显示 root 一行，后代被过滤
+    Node folded;
+    b.build(kCtx, folded);
+    CHECK(folded.children.size() == 1);
+    CHECK(folded.children[0].box.x == 0);
+    // 展开 root：子行出现且缩进 2 格；grand 仍因 child 未展开而隐藏
     b.toggle(0);
     CHECK(b.expanded(0));
-    Node n;
-    b.build(kCtx, n);
-    CHECK(n.children.size() == 2);
-    CHECK((n.children[0].state & kStateExpanded) != 0);
+    Node opened;
+    b.build(kCtx, opened);
+    CHECK(opened.children.size() == 2);
+    CHECK((opened.children[0].state & kStateExpanded) != 0);
+    CHECK(opened.children[1].box.x == 2);  // depth=1 → indent=2
+    // 展开 child：孙行出现且缩进 4 格
+    b.toggle(1);
+    Node all;
+    b.build(kCtx, all);
+    CHECK(all.children.size() == 3);
+    CHECK(all.children[2].box.x == 4);  // depth=2 → indent=4
 }
 
-TEST_CASE("行为层-图表: chart 数据序列 → Fill 柱、measure 看数据点数") {
+TEST_CASE("行为层-图表: chart 轴/刻度/标签/均分柱，高度受约束") {
     ChartBehavior b(NodeHandle{6, 1}, "chart", Role::Image, {1, 3, 2, 5, 4});
     Node n;
     b.build(kCtx, n);
-    CHECK(n.children.size() == 5);
-    for (const auto& c : n.children) CHECK(c.content == ContentKind::Fill);
-    CHECK(b.measure(Constraints{}).w.fixed() == CellLength::cell(5).fixed());
+    int axes = 0, bars = 0, labels = 0;
+    for (const auto& c : n.children) {
+        if (c.content == ContentKind::Line) ++axes;
+        if (c.content == ContentKind::Fill) ++bars;
+        if (c.content == ContentKind::Text) ++labels;
+    }
+    CHECK(axes >= 2);     // Y 轴 + X 轴
+    CHECK(bars == 5);     // 5 个数据点各一柱
+    CHECK(labels >= 3);   // 上下刻度 + 首末 X 标签
+    CHECK(b.measure(Constraints{}).w.fixed() == CellLength::cell(24).fixed());
+    // 柱宽均分 > 1 格（5 点 × 柱宽 >= 绘图宽 23）
+    int max_bar_w = 0;
+    for (const auto& c : n.children) if (c.content == ContentKind::Fill) max_bar_w = std::max(max_bar_w, c.box.w);
+    CHECK(max_bar_w >= 4);
+    // 受约束收缩
+    BuildContext tight;
+    tight.constraints = Constraints{CellLength{}, CellLength::cell(12), CellLength{}, CellLength::cell(6)};
+    CHECK(b.measure(tight.constraints).w.fixed() == CellLength::cell(12).fixed());
+    CHECK(b.measure(tight.constraints).h.fixed() == CellLength::cell(6).fixed());
+}
+
+TEST_CASE("行为层-容器: hbox/vbox/grid/dock 遍历孩子 measure 与真实摆放") {
+    ContainerBehavior h(NodeHandle{21, 1}, "hbox", Role::Group, 3);
+    h.set_layout(ContainerBehavior::Layout::HBox);
+    h.set_gap(1);
+    h.set_child_size(0, 4, 2);
+    h.set_child_size(1, 3, 5);
+    h.set_child_size(2, 2, 1);
+    const auto hs = h.measure(Constraints{});
+    CHECK(hs.w.fixed() == CellLength::cell(4 + 3 + 2 + 2).fixed());  // 主轴累加 + 2 间隙
+    CHECK(hs.h.fixed() == CellLength::cell(5).fixed());               // 取最大高
+    Node hn;
+    h.build(kCtx, hn);
+    CHECK(hn.children.size() == 3);
+    CHECK(hn.children[0].box.x == 0);
+    CHECK(hn.children[1].box.x == 5);  // 4 + gap 1
+    CHECK(hn.children[2].box.x == 9);  // 5 + 3 + gap 1
+
+    ContainerBehavior v(NodeHandle{22, 1}, "vbox", Role::Group, 2);
+    v.set_layout(ContainerBehavior::Layout::VBox);
+    v.set_gap(2);
+    v.set_child_size(0, 6, 3);
+    v.set_child_size(1, 2, 4);
+    const auto vs = v.measure(Constraints{});
+    CHECK(vs.w.fixed() == CellLength::cell(6).fixed());
+    CHECK(vs.h.fixed() == CellLength::cell(3 + 4 + 2).fixed());
+
+    ContainerBehavior g(NodeHandle{23, 1}, "grid", Role::Group, 4);
+    g.set_layout(ContainerBehavior::Layout::Grid);
+    g.set_child_size(0, 3, 2);
+    g.set_child_size(1, 3, 2);
+    g.set_child_size(2, 3, 2);
+    g.set_child_size(3, 3, 2);
+    const auto gs = g.measure(Constraints{});  // 默认 2 列
+    CHECK(gs.w.fixed() == CellLength::cell(6).fixed());
+    CHECK(gs.h.fixed() == CellLength::cell(4).fixed());
+
+    ContainerBehavior d(NodeHandle{24, 1}, "dock", Role::Group, 2);
+    d.set_layout(ContainerBehavior::Layout::Dock);
+    d.set_child_size(0, 7, 3);
+    d.set_child_size(1, 4, 9);
+    const auto ds = d.measure(Constraints{});
+    CHECK(ds.w.fixed() == CellLength::cell(7).fixed());  // 取最大
+    CHECK(ds.h.fixed() == CellLength::cell(9).fixed());
+}
+
+TEST_CASE("行为层-连续值: track_cells_ 可配置、约束收缩、游标不越界") {
+    ContinuousBehavior b(NodeHandle{25, 1}, "s", Role::ProgressBar, 0, 100, 1);
+    b.set_track_cells(10);
+    CHECK(b.track_cells() == 10);
+    b.set_value(100);
+    Node n;
+    b.build(kCtx, n);
+    // 游标在最右合法列 track-1=9，不在 x=10(轨道外)
+    const Node& cursor = n.children.back();
+    CHECK(cursor.content == ContentKind::Glyph);
+    CHECK(cursor.box.x == 9);
+    const auto m = b.measure(Constraints{CellLength{}, CellLength::cell(6), CellLength{}, CellLength::cell(1)});
+    CHECK(m.w.fixed() == CellLength::cell(6).fixed());  // 受约束收缩到 6
 }
 
 TEST_CASE("行为层-按钮: push 有 pressed、Activate/Cancel、build 画 label") {
