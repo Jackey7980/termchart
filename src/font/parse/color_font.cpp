@@ -212,6 +212,14 @@ ColorBackend::ColorBackend(FontBackendPtr inner, const SfntReader& reader) noexc
         parse_bitmap_strikes(reader.table(0x45424C43u), reader.table(0x45424454u), true);
     }
     has_cbdt_ = !cbdt_strikes_.empty();
+
+    if (reader.has(0x53564720u /* SVG  */)) {
+        auto svg = parse_svg_table(reader.table(0x53564720u));
+        if (svg) {
+            svg_ = std::move(*svg);
+            has_svg_ = true;
+        }
+    }
 }
 
 Result<TtfGlyph> ColorBackend::cbdt_glyph(std::uint16_t gid, double px) const noexcept {
@@ -392,6 +400,13 @@ Result<TtfGlyph> ColorBackend::colr_v1_glyph(std::uint16_t gid, double px) const
     return render_colr_v1(colr_v1_, gid, px, *inner_);
 }
 
+Result<TtfGlyph> ColorBackend::svg_glyph(std::uint16_t gid, double px) const noexcept {
+    if (!inner_ || !has_svg_) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    return render_svg_glyph(svg_, gid, px, *inner_);
+}
+
 Result<TtfGlyph> ColorBackend::glyph_id(std::uint16_t gid, double px) const noexcept {
     if (!inner_) {
         return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
@@ -400,7 +415,11 @@ Result<TtfGlyph> ColorBackend::glyph_id(std::uint16_t gid, double px) const noex
         auto v1 = colr_v1_glyph(gid, px);
         if (v1) return v1;
         if (v1.error() != ErrorCode::Unsupported) return v1;
-        // 该字形无 v1 定义：继续尝试其它表或内层轮廓
+    }
+    if (has_svg_) {
+        auto sv = svg_glyph(gid, px);
+        if (sv) return sv;
+        if (sv.error() != ErrorCode::Unsupported) return sv;
     }
     const auto it = layers_.find(gid);
     if (!has_color_ || it == layers_.end() || it->second.empty()) {

@@ -11,6 +11,7 @@
 #include "termchart/font/parse/font_backend.hpp"
 #include "src/font/parse/colr_v1.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
+#include "src/font/parse/svg_glyph.hpp"
 
 namespace termchart::font::parse::detail {
 
@@ -19,6 +20,7 @@ class ColorBackend final : public FontBackend {
 public:
     ColorBackend(FontBackendPtr inner, const SfntReader& reader) noexcept;
     [[nodiscard]] Result<TtfGlyph> colr_v1_glyph(std::uint16_t gid, double px) const noexcept;
+    [[nodiscard]] Result<TtfGlyph> svg_glyph(std::uint16_t gid, double px) const noexcept;
 
     [[nodiscard]] bool valid() const noexcept override { return inner_ && inner_->valid(); }
     [[nodiscard]] std::uint64_t identity() const noexcept override {
@@ -55,6 +57,7 @@ public:
         if (has_color_) return "colr";
         if (has_sbix_) return "sbix";
         if (has_cbdt_) return "cbdt";
+        if (has_svg_) return "svg";
         return inner_ ? inner_->format_name() : "unknown";
     }
 
@@ -84,6 +87,8 @@ private:
     ColrV1 colr_v1_{};
     bool has_sbix_ = false;
     bool has_cbdt_ = false;
+    bool has_svg_ = false;
+    SvgGlyphs svg_{};
     std::vector<std::uint8_t> sbix_bytes_{};
     std::vector<SbixStrike> strikes_{};
     std::vector<std::uint8_t> cblc_bytes_{};

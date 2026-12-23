@@ -100,7 +100,7 @@ ColorF extend_color(const std::vector<Stop>& stops, std::uint8_t extend, double 
             const double d = stops[i].offset - stops[i - 1].offset;
             const double f = d <= 0.0 ? 1.0 : clamp01((t - stops[i - 1].offset) / d);
             ColorF out{};
-            for (int k = 0; k < 4; ++k) {
+            for (std::size_t k = 0; k < 4; ++k) {
                 out[k] = stops[i - 1].color[k] * (1.0f - static_cast<float>(f)) +
                          stops[i].color[k] * static_cast<float>(f);
             }
@@ -135,7 +135,7 @@ ColorF composite_pixel(ColorF src, ColorF dst, std::uint8_t mode) noexcept {
         }
         const float ao = sa * as + da * ad;
         if (ao <= 0.0f) return {0, 0, 0, 0};
-        for (int k = 0; k < 3; ++k) {
+        for (std::size_t k = 0; k < 3; ++k) {
             cb[k] = (src[k] * sa * as + dst[k] * da * ad) / ao;
         }
         cb[3] = mode == 12 ? std::min(1.0f, sa + da) : ao;
@@ -150,18 +150,18 @@ ColorF composite_pixel(ColorF src, ColorF dst, std::uint8_t mode) noexcept {
     auto sat = [&](float r, float g, float b) { return std::max({r, g, b}) - std::min({r, g, b}); };
     auto setlum = [&](float r, float g, float b, float l) {
         const float d = l - lum(r, g, b);
-        return std::array<float, 3>{clamp01(static_cast<double>(r + d)),
-                                    clamp01(static_cast<double>(g + d)),
-                                    clamp01(static_cast<double>(b + d))};
+        return std::array<float, 3>{static_cast<float>(clamp01(static_cast<double>(r + d))),
+                                    static_cast<float>(clamp01(static_cast<double>(g + d))),
+                                    static_cast<float>(clamp01(static_cast<double>(b + d)))};
     };
     auto setsat = [&](float r, float g, float b, float s) {
         const float l = lum(r, g, b);
         const float old = sat(r, g, b);
         if (old <= 0.0f) return std::array<float, 3>{l, l, l};
         const float k = s / old;
-        return std::array<float, 3>{clamp01(static_cast<double>(l + (r - l) * k)),
-                                    clamp01(static_cast<double>(l + (g - l) * k)),
-                                    clamp01(static_cast<double>(l + (b - l) * k))};
+        return std::array<float, 3>{static_cast<float>(clamp01(static_cast<double>(l + (r - l) * k))),
+                                    static_cast<float>(clamp01(static_cast<double>(l + (g - l) * k))),
+                                    static_cast<float>(clamp01(static_cast<double>(l + (b - l) * k)))};
     };
     switch (mode) {
         case 13: br = 1 - (1 - dr) * (1 - sr); bg = 1 - (1 - dg) * (1 - sg); bb = 1 - (1 - db) * (1 - sb); break;
@@ -212,7 +212,7 @@ ColorF composite_pixel(ColorF src, ColorF dst, std::uint8_t mode) noexcept {
     }
     const float ao = sa + da * (1 - sa);
     if (ao <= 0.0f) return {0, 0, 0, 0};
-    for (int k = 0; k < 3; ++k) {
+    for (std::size_t k = 0; k < 3; ++k) {
         const float bc = (k == 0 ? br : k == 1 ? bg : bb);
         cb[k] = (src[k] * sa + mix(dr, bc, sr) * da * (1 - sa)) / ao;
     }
@@ -274,11 +274,15 @@ struct Renderer {
     }
 
     Color palette_color(std::uint16_t idx, float alpha) const noexcept {
-        if (idx == 0xFFFFu) return {255, 255, 255, static_cast<std::uint8_t>(clamp01(alpha) * 255)};
+        if (idx == 0xFFFFu) {
+            return {255, 255, 255,
+                    static_cast<std::uint8_t>(static_cast<float>(clamp01(alpha)) * 255.0f)};
+        }
         if (idx >= data.palette.size()) return {0, 0, 0, 0};
         const auto& c = data.palette[idx];
-        const float a = clamp01(alpha) * (c[3] / 255.0f);
-        return {c[0], c[1], c[2], static_cast<std::uint8_t>(clamp01(a) * 255)};
+        const float a = static_cast<float>(clamp01(alpha)) * (c[3] / 255.0f);
+        return {c[0], c[1], c[2],
+                static_cast<std::uint8_t>(static_cast<float>(clamp01(a)) * 255.0f)};
     }
 
     std::vector<Stop> read_color_line(std::size_t paint_off, std::uint32_t line_rel,
@@ -362,8 +366,8 @@ struct Renderer {
                     for (std::size_t px = 0; px < w; ++px) {
                         const std::size_t k = py * w + px;
                         if (clip && (*clip)[k] <= 0.0f) continue;
-                        const double qx = origin_x + px + 0.5;
-                        const double qy = origin_y + py + 0.5;
+                        const double qx = static_cast<double>(origin_x) + static_cast<double>(px) + 0.5;
+                        const double qy = static_cast<double>(origin_y) + static_cast<double>(py) + 0.5;
                         const double t = ((qx - x0) * vx + (qy - y0) * vy) / v2;
                         ColorF c = extend_color(stops, ext, t);
                         if (clip) c[3] *= (*clip)[k];
@@ -390,8 +394,8 @@ struct Renderer {
                     for (std::size_t px = 0; px < w; ++px) {
                         const std::size_t k = py * w + px;
                         if (clip && (*clip)[k] <= 0.0f) continue;
-                        const double qx = origin_x + px + 0.5 - x0;
-                        const double qy = origin_y + py + 0.5 - y0;
+                        const double qx = static_cast<double>(origin_x) + static_cast<double>(px) + 0.5 - x0;
+                        const double qy = static_cast<double>(origin_y) + static_cast<double>(py) + 0.5 - y0;
                         const double B = -2.0 * (qx * dx + qy * dy + r0 * dr);
                         const double C = qx * qx + qy * qy - r0 * r0;
                         double wv = std::numeric_limits<double>::quiet_NaN();
@@ -401,9 +405,9 @@ struct Renderer {
                             const double disc = B * B - 4 * A * C;
                             if (disc >= 0.0) {
                                 const double sq = std::sqrt(disc);
-                                wv = (-B + sq) / (2 * A);
-                                const double alt = (-B - sq) / (2 * A);
-                                if (A > 0) wv = std::max(wv, alt); else wv = std::max(wv, alt);
+                                const double root1 = (-B + sq) / (2 * A);
+                                const double root2 = (-B - sq) / (2 * A);
+                                wv = std::max(root1, root2);
                             }
                         }
                         if (!std::isfinite(wv) || (r0 + dr * wv) <= 0.0) continue;
@@ -428,8 +432,8 @@ struct Renderer {
                     for (std::size_t px = 0; px < w; ++px) {
                         const std::size_t k = py * w + px;
                         if (clip && (*clip)[k] <= 0.0f) continue;
-                        const double qx = origin_x + px + 0.5 - cx;
-                        const double qy = -(origin_y + py + 0.5 - cy);  // y 向上
+                        const double qx = static_cast<double>(origin_x) + static_cast<double>(px) + 0.5 - cx;
+                        const double qy = -(static_cast<double>(origin_y) + static_cast<double>(py) + 0.5 - cy);  // y 向上
                         double deg = std::atan2(qy, qx) * 180.0 / 3.14159265358979323846;
                         if (deg < 0.0) deg += 360.0;
                         const double t = (deg - start) / (end - start);
