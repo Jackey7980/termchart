@@ -37,7 +37,8 @@ inline Node& AddContent(Node& parent, ContentKind kind, std::string_view text,
 // ---------- 1. 连续值：slider / progress / scrollbar ----------------------
 class ContinuousBehavior final : public Behavior {
 public:
-    ContinuousBehavior(NodeHandle h, std::string_view n, Role role, double lo, double hi, double step)
+    ContinuousBehavior(NodeHandle h, std::string_view n, Role role,
+                       double lo = 0, double hi = 100, double step = 1)
         : Behavior(h, n, BehaviorKind::Continuous, role) { set_range(lo, hi, step); }
 
     // 轨道宽度（格）：默认 24，可配置；既用于 build 画轨道，也用于 measure。
@@ -58,9 +59,8 @@ public:
         out.text = {};
         out.children.clear();
         const std::uint8_t st = node_state();
-        const double span = max_ - min_;
         const int track = effective_track(ctx.constraints);
-        const int filled = span > 0 ? static_cast<int>(std::lround((value_ - min_) / span * track)) : 0;
+        const int filled = scale_to_cells(value_, min_, max_, track);
         // 游标必须落在合法列 0..track-1；value==max 时落在最右一列而非轨道外。
         const int pos = std::clamp(filled, 0, track - 1);
         // 轨道（Fill）+ 已填充段（Fill）+ 游标（Glyph）
@@ -81,7 +81,8 @@ private:
 // ---------- 2. 离散选择：tabs / radio / segmented -------------------------
 class DiscreteBehavior final : public Behavior {
 public:
-    DiscreteBehavior(NodeHandle h, std::string_view n, Role role, std::vector<std::string> items)
+    DiscreteBehavior(NodeHandle h, std::string_view n, Role role,
+                     std::vector<std::string> items = {})
         : Behavior(h, n, BehaviorKind::Discrete, role), items_(std::move(items)) {
         set_count(items_.size());
     }
@@ -125,7 +126,8 @@ private:
 // （set_viewport 或 Constraints::max_h），不再写死 24。
 class TableBehavior final : public Behavior {
 public:
-    TableBehavior(NodeHandle h, std::string_view n, Role role, std::size_t rows, std::size_t cols)
+    TableBehavior(NodeHandle h, std::string_view n, Role role,
+                  std::size_t rows = 1, std::size_t cols = 1)
         : Behavior(h, n, BehaviorKind::Table, role) { set_extent(rows, cols); }
 
     void set_cell(std::size_t r, std::size_t c, std::string v) {
@@ -212,7 +214,7 @@ private:
 // ---------- 4. 层级展开：tree_view / menu ---------------------------------
 class TreeBehavior final : public Behavior {
 public:
-    TreeBehavior(NodeHandle h, std::string_view n, Role role, std::size_t rows)
+    TreeBehavior(NodeHandle h, std::string_view n, Role role, std::size_t rows = 1)
         : Behavior(h, n, BehaviorKind::Tree, role) { set_count(rows); }
     // 设置第 i 行的文本与缩进层级（0=根，1=子，2=孙...）。
     void set_row(std::size_t i, std::string t, std::size_t depth = 0) {
@@ -278,7 +280,7 @@ private:
 // ---------- 5. 文本编辑：text_input / text_area ----------------------------
 class TextEditBehavior final : public Behavior {
 public:
-    TextEditBehavior(NodeHandle h, std::string_view n, Role role, std::string initial)
+    TextEditBehavior(NodeHandle h, std::string_view n, Role role, std::string initial = {})
         : Behavior(h, n, BehaviorKind::TextEdit, role) { set_text(initial); set_cursor(initial.size()); }
 
     void build(const BuildContext& ctx, Node& out) override {
@@ -308,7 +310,7 @@ protected:
 // 柱(Fill)。绘图高度由 set_height 或约束 max_h 决定，柱宽 = 数据区宽度 / 点数。
 class ChartBehavior final : public Behavior {
 public:
-    ChartBehavior(NodeHandle h, std::string_view n, Role role, std::vector<double> data)
+    ChartBehavior(NodeHandle h, std::string_view n, Role role, std::vector<double> data = {})
         : Behavior(h, n, BehaviorKind::Glyph, role), data_(std::move(data)) {}
 
     void set_height(int rows) noexcept { height_ = std::max(3, rows); }
@@ -358,9 +360,7 @@ public:
             const int bx = axis_x + 1 + static_cast<int>(i) * bar_w;
             if (bx >= W) break;
             const int bw = std::min(bar_w, W - bx);
-            const int bar_h = span > 0
-                ? static_cast<int>(std::lround((data_[i] - lo) / span * (base_y - 1)))
-                : (base_y - 1) / 2;
+            const int bar_h = scale_to_cells(data_[i], lo, hi, base_y - 1);
             const int h = std::max(1, std::min(bar_h, base_y - 1));
             AddContent(out, ContentKind::Fill, {}, bx, base_y - h, bw, h, st);
             // X 轴刻度标签（首点与末点，避免拥挤）。
@@ -388,7 +388,7 @@ private:
 // ---------- 7. 简单按钮：button / checkbox / toggle ------------------------
 class PushBehavior final : public Behavior {
 public:
-    PushBehavior(NodeHandle h, std::string_view n, Role role, std::string label)
+    PushBehavior(NodeHandle h, std::string_view n, Role role, std::string label = {})
         : Behavior(h, n, BehaviorKind::Push, role), label_(std::move(label)) {}
     void build(const BuildContext& ctx, Node& out) override {
         out.content = ContentKind::Children;
@@ -417,7 +417,7 @@ class ContainerBehavior final : public Behavior {
 public:
     enum class Layout : std::uint8_t { HBox, VBox, Grid, Dock };
 
-    ContainerBehavior(NodeHandle h, std::string_view n, Role role, std::size_t children)
+    ContainerBehavior(NodeHandle h, std::string_view n, Role role, std::size_t children = 1)
         : Behavior(h, n, BehaviorKind::Container, role) { set_count(children); }
 
     void set_layout(Layout l) noexcept { layout_ = l; }

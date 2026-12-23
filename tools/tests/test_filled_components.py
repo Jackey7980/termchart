@@ -42,7 +42,7 @@ class FilledComponentsTest(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 for mark in ("NodeHandle", "WidgetContract", "descriptions()"):
                     self.assertNotIn(mark, text, f"降级文件仍含 {mark}：{rel}")
-                self.assertTrue("手工填实" in text or "行为层" in text, f"降级文件未填实：{rel}")
+                self.assertTrue("TERMCHART_WIDGET_COMPONENT" in text or "手工填实" in text or "行为层" in text, f"降级文件未填实：{rel}")
 
     def test_remaining_components_are_distinct(self) -> None:
         comps = remaining()
@@ -51,8 +51,9 @@ class FilledComponentsTest(unittest.TestCase):
         for section, rel, concept, tier, role in comps:
             text = (INCLUDE / f"{rel}.hpp").read_text(encoding="utf-8")
             name = rel.rsplit("/", 1)[-1]
-            self.assertIn(f'return "{name}";', text, f"{rel} 注册名不匹配")
-            self.assertTrue("手工填实" in text or "行为层" in text, f"{rel} 未填实")
+            self.assertTrue(f'return "{name}";' in text or f', "{name}",' in text,
+                            f"{rel} 注册名不匹配")
+            self.assertTrue("TERMCHART_WIDGET_COMPONENT" in text or "手工填实" in text or "行为层" in text, f"{rel} 未填实")
 
 
 if __name__ == "__main__":

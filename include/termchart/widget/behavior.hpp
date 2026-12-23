@@ -10,6 +10,7 @@
 #define TERMCHART_WIDGET_BEHAVIOR_HPP
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -19,6 +20,7 @@
 #include "termchart/core/sub_rect.hpp"
 #include "termchart/core/unit.hpp"
 #include "termchart/interaction/key.hpp"
+#include "termchart/util/wcwidth.hpp"
 #include "termchart/layout/core/constraints.hpp"
 #include "termchart/layout/core/intrinsic.hpp"
 #include "termchart/widget/element.hpp"
@@ -247,15 +249,19 @@ protected:
         value_ = std::clamp(v, min_, max_);
     }
 
-    // 内容固有宽度（格）：文本按显示宽度粗算；ASCII 1、CJK 2。
+    // 线性映射算法：把 [lo,hi] 的值按比例投到 [0,span] 格数。
+    // 唯一实现，连续值/图表共用，业务侧不各自写缩放数学。
+    [[nodiscard]] static int scale_to_cells(double v, double lo, double hi,
+                                            int span) noexcept {
+        const double d = hi - lo;
+        if (d <= 0 || span <= 0) return 0;
+        return static_cast<int>(std::lround((v - lo) / d * span));
+    }
+
+    // 内容固有宽度（格）：委托底层显示宽度算法（util::display_width），
+    // 业务行为层不自己解 UTF-8 / 不写宽度数学。
     [[nodiscard]] static CellLength text_width(std::string_view t) noexcept {
-        std::int32_t w = 0;
-        for (char raw : t) {
-            const unsigned char ch = static_cast<unsigned char>(raw);
-            if ((ch & 0xC0) == 0x80) continue;  // UTF-8 续字节不单计
-            w += (ch >= 0xE0) ? 2 : 1;          // CJK 三字节起按 2 列
-        }
-        return CellLength::cell(w);
+        return CellLength::cell(util::display_width(t));
     }
 
     [[nodiscard]] std::uint8_t node_state() const noexcept {
