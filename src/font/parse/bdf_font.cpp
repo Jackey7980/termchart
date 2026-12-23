@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "src/font/parse/sfnt_reader.hpp"
+#include "src/font/parse/zlib_inflate.hpp"
 
 namespace termchart::font::parse::detail {
 namespace {
@@ -58,6 +59,11 @@ std::vector<std::uint8_t> decode_row(const std::string& hex, std::int32_t width)
 }  // namespace
 
 BdfBackend::BdfBackend(std::vector<std::uint8_t> bytes) noexcept {
+    if (bytes.size() >= 2 && bytes[0] == 0x1Fu && bytes[1] == 0x8Bu) {
+        auto inflated = gzip_inflate(bytes.data(), bytes.size(), 64ull * 1024ull * 1024ull);
+        if (!inflated) return;
+        bytes = std::move(*inflated);
+    }
     const auto lines = split_lines(bytes);
     if (lines.empty() || lines.front().rfind("STARTFONT", 0) != 0) {
         return;

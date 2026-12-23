@@ -18,6 +18,11 @@ namespace termchart::font::parse::detail {
                                                              std::size_t size,
                                                              std::size_t max_output) noexcept;
 
+/// 解压 gzip 流（RFC 1952，供 PCF.GZ 使用）；输出上限语义同 zlib_inflate。
+[[nodiscard]] Result<std::vector<std::uint8_t>> gzip_inflate(const std::uint8_t* data,
+                                                             std::size_t size,
+                                                             std::size_t max_output) noexcept;
+
 }  // namespace termchart::font::parse::detail
 
 #endif  // TERMCHART_FONT_PARSE_ZLIB_INFLATE_HPP
