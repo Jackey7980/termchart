@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "termchart/font/parse/font_backend.hpp"
+#include "src/font/parse/colr_v1.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
 
 namespace termchart::font::parse::detail {
@@ -17,6 +18,7 @@ namespace termchart::font::parse::detail {
 class ColorBackend final : public FontBackend {
 public:
     ColorBackend(FontBackendPtr inner, const SfntReader& reader) noexcept;
+    [[nodiscard]] Result<TtfGlyph> colr_v1_glyph(std::uint16_t gid, double px) const noexcept;
 
     [[nodiscard]] bool valid() const noexcept override { return inner_ && inner_->valid(); }
     [[nodiscard]] std::uint64_t identity() const noexcept override {
@@ -43,7 +45,13 @@ public:
         return inner_ ? inner_->glyph_outline(cp, px)
                       : Result<GlyphOutline>(GlyphOutline{});
     }
+    [[nodiscard]] Result<GlyphOutline> glyph_outline_id(std::uint16_t gid,
+                                                        double px) const noexcept override {
+        return inner_ ? inner_->glyph_outline_id(gid, px)
+                      : Result<GlyphOutline>(GlyphOutline{});
+    }
     [[nodiscard]] std::string format_name() const noexcept override {
+        if (has_colr_v1_) return "colr-v1";
         if (has_color_) return "colr";
         if (has_sbix_) return "sbix";
         if (has_cbdt_) return "cbdt";
@@ -70,6 +78,8 @@ private:
     };
     FontBackendPtr inner_{};
     bool has_color_ = false;
+    bool has_colr_v1_ = false;
+    ColrV1 colr_v1_{};
     bool has_sbix_ = false;
     bool has_cbdt_ = false;
     std::vector<std::uint8_t> sbix_bytes_{};

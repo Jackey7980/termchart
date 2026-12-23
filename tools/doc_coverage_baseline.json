@@ -1976,16 +1976,16 @@
    "strict": 0
   },
   "termchart/font/parse/font_backend.hpp": {
-   "total": 14,
-   "documented": 14,
+   "total": 15,
+   "documented": 15,
    "undocumented": 0,
-   "strict": 14
+   "strict": 15
   },
   "termchart/font/parse/ttf_font.hpp": {
-   "total": 26,
-   "documented": 18,
+   "total": 27,
+   "documented": 19,
    "undocumented": 8,
-   "strict": 1
+   "strict": 2
   },
   "termchart/fwd.hpp": {
    "total": 6,

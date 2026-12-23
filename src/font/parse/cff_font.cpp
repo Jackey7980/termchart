@@ -894,7 +894,11 @@ Result<TtfGlyph> CffBackend::glyph_id(std::uint16_t gid, double pixel_size) cons
 }
 
 Result<GlyphOutline> CffBackend::glyph_outline(char32_t cp, double pixel_size) const noexcept {
-    const std::uint16_t gid = glyph_index(cp);
+    return glyph_outline_id(glyph_index(cp), pixel_size);
+}
+
+Result<GlyphOutline> CffBackend::glyph_outline_id(std::uint16_t gid,
+                                                  double pixel_size) const noexcept {
     auto path = contours(gid);
     if (!path) {
         return Unexpected<ErrorCode>(path.error());
