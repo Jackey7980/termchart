@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -457,4 +458,66 @@ TEST_CASE("font/color: EBDT/EBLC 单色内嵌位图") {
     CHECK(glyph->bitmap.at(0, 0, 3) == 255);
     CHECK(glyph->bitmap.at(1, 0, 3) == 0);
     CHECK(glyph->bitmap.at(0, 0, 0) == 255);
+}
+
+std::vector<std::uint8_t> build_svg_table(const std::string& doc) {
+    std::vector<std::uint8_t> svg;
+    put_u16(svg, 0); put_u16(svg, 1); put_u32(svg, 20);
+    put_u16(svg, 1); put_u16(svg, 1); put_u32(svg, 20);
+    put_u32(svg, static_cast<std::uint32_t>(doc.size()));
+    svg.insert(svg.end(), doc.begin(), doc.end());
+    return svg;
+}
+
+TEST_CASE("font/color: SVG 表 rect/path 子集") {
+    const std::string doc =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">"
+        "<rect x=\"10\" y=\"10\" width=\"80\" height=\"80\" fill=\"#ff0000\"/>"
+        "</svg>";
+    auto tables = base_tables();
+    tables.emplace_back(tag4('S', 'V', 'G', ' '), build_svg_table(doc));
+    const auto bytes = assemble_font(std::move(tables));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    CHECK(face->format_name() == "svg");
+    const auto glyph = face->glyph(U'A', 16.0);
+    REQUIRE(glyph.has_value());
+    CHECK(glyph->bitmap.width() == 16);
+    CHECK(glyph->bitmap.at(8, 8, 0) == 255);
+    CHECK(glyph->bitmap.at(8, 8, 1) == 0);
+    CHECK(glyph->bitmap.at(8, 8, 2) == 0);
+    CHECK(glyph->bitmap.at(8, 8, 3) == 255);
+    CHECK(glyph->bitmap.at(0, 0, 3) == 0);
+
+    const std::string path_doc =
+        "<svg viewBox=\"0 0 100 100\"><path d=\"M10 10 L90 10 L90 90 Z\" fill=\"#00ff00\"/></svg>";
+    auto t2 = base_tables();
+    t2.emplace_back(tag4('S', 'V', 'G', ' '), build_svg_table(path_doc));
+    const auto b2 = assemble_font(std::move(t2));
+    const auto f2 = FontFace::from_memory(b2.data(), b2.size());
+    REQUIRE(f2.has_value());
+    const auto g2 = f2->glyph(U'A', 16.0);
+    REQUIRE(g2.has_value());
+    bool saw_green = false;
+    for (std::uint32_t y = 0; y < g2->bitmap.height(); ++y) {
+        for (std::uint32_t x = 0; x < g2->bitmap.width(); ++x) {
+            if (g2->bitmap.at(x, y, 3) > 0 && g2->bitmap.at(x, y, 1) == 255) saw_green = true;
+        }
+    }
+    CHECK(saw_green);
+}
+
+TEST_CASE("font/color: SVG 超子集（script）拒绝") {
+    const std::string doc =
+        "<svg viewBox=\"0 0 100 100\"><script>alert(1)</script>"
+        "<rect x=\"10\" y=\"10\" width=\"80\" height=\"80\" fill=\"#ff0000\"/></svg>";
+    auto tables = base_tables();
+    tables.emplace_back(tag4('S', 'V', 'G', ' '), build_svg_table(doc));
+    const auto bytes = assemble_font(std::move(tables));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    const auto glyph = face->glyph(U'A', 16.0);
+    if (glyph.has_value()) {
+        CHECK(glyph->bitmap.at(8, 8, 3) == 0);  // 未渲染彩色内容
+    }
 }
