@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "src/font/parse/colr_v1.hpp"
 #include "termchart/media/image/png.hpp"
 
 namespace termchart::font::parse::detail {
@@ -40,7 +41,15 @@ ColorBackend::ColorBackend(FontBackendPtr inner, const SfntReader& reader) noexc
     if (!inner_) {
         return;
     }
-    if (reader.has(kColr) && reader.has(kCpal)) {
+    if (reader.has(kColr) && reader.has(kCpal) &&
+        reader.table(kColr).length >= 2 && rd16(reader.table(kColr).data) == 1) {
+        auto v1 = parse_colr_v1(reader.table(kColr), reader.table(kCpal));
+        if (v1) {
+            colr_v1_ = std::move(*v1);
+            has_colr_v1_ = true;
+        }
+    }
+    if (!has_colr_v1_ && reader.has(kColr) && reader.has(kCpal)) {
     const SfntTable colr = reader.table(kColr);
     const SfntTable cpal = reader.table(kCpal);
     if (!in_bounds(0, 14, colr.length) || rd16(colr.data) != 0 ||
@@ -328,9 +337,22 @@ Result<TtfGlyph> ColorBackend::glyph(char32_t cp, double px) const noexcept {
     return glyph_id(glyph_index(cp), px);
 }
 
+Result<TtfGlyph> ColorBackend::colr_v1_glyph(std::uint16_t gid, double px) const noexcept {
+    if (!inner_ || !has_colr_v1_) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    return render_colr_v1(colr_v1_, gid, px, *inner_);
+}
+
 Result<TtfGlyph> ColorBackend::glyph_id(std::uint16_t gid, double px) const noexcept {
     if (!inner_) {
         return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    if (has_colr_v1_) {
+        auto v1 = colr_v1_glyph(gid, px);
+        if (v1) return v1;
+        if (v1.error() != ErrorCode::Unsupported) return v1;
+        // 该字形无 v1 定义：继续尝试其它表或内层轮廓
     }
     const auto it = layers_.find(gid);
     if (!has_color_ || it == layers_.end() || it->second.empty()) {

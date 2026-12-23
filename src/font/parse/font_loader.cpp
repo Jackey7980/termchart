@@ -44,6 +44,11 @@ public:
         return font_.valid() ? font_.glyph_outline(cp, pixel_size)
                              : Result<GlyphOutline>(GlyphOutline{});
     }
+    [[nodiscard]] Result<GlyphOutline> glyph_outline_id(std::uint16_t gid,
+                                                        double pixel_size) const noexcept override {
+        return font_.valid() ? font_.glyph_outline_by_id(gid, pixel_size)
+                             : Result<GlyphOutline>(GlyphOutline{});
+    }
     [[nodiscard]] std::string format_name() const noexcept override { return "ttf"; }
 
 private:

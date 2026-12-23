@@ -29,6 +29,58 @@ std::uint32_t tag4(char a, char b, char c, char d) {
     return (static_cast<std::uint32_t>(a) << 24) | (static_cast<std::uint32_t>(b) << 16) |
            (static_cast<std::uint32_t>(c) << 8) | static_cast<std::uint32_t>(d);
 }
+void put_u24(std::vector<std::uint8_t>& v, std::uint32_t x) {
+    v.push_back(static_cast<std::uint8_t>(x >> 16));
+    v.push_back(static_cast<std::uint8_t>(x >> 8));
+    v.push_back(static_cast<std::uint8_t>(x));
+}
+void put_i16(std::vector<std::uint8_t>& v, std::int16_t x) {
+    put_u16(v, static_cast<std::uint16_t>(x));
+}
+
+std::vector<std::uint8_t> assemble_font(
+    std::vector<std::pair<std::uint32_t, std::vector<std::uint8_t>>> tables) {
+    std::sort(tables.begin(), tables.end(),
+              [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::vector<std::uint8_t> out;
+    put_u32(out, 0x00010000);
+    put_u16(out, static_cast<std::uint16_t>(tables.size()));
+    put_u16(out, 0); put_u16(out, 0); put_u16(out, 0);
+    std::uint32_t offset = 12 + 16 * static_cast<std::uint32_t>(tables.size());
+    for (const auto& [tag, bytes] : tables) {
+        put_u32(out, tag); put_u32(out, 0); put_u32(out, offset);
+        put_u32(out, static_cast<std::uint32_t>(bytes.size()));
+        offset += (static_cast<std::uint32_t>(bytes.size()) + 3) & ~3u;
+    }
+    for (const auto& [tag, bytes] : tables) {
+        (void)tag;
+        out.insert(out.end(), bytes.begin(), bytes.end());
+        while (out.size() & 3u) out.push_back(0);
+    }
+    return out;
+}
+
+std::vector<std::pair<std::uint32_t, std::vector<std::uint8_t>>> base_tables() {
+    const auto base = build_font();
+    const std::uint16_t n = rd16(base, 4);
+    std::vector<std::pair<std::uint32_t, std::vector<std::uint8_t>>> tables;
+    for (std::uint16_t i = 0; i < n; ++i) {
+        const std::size_t e = 12 + 16 * i;
+        const std::uint32_t off = rd32(base, e + 8);
+        const std::uint32_t len = rd32(base, e + 12);
+        tables.emplace_back(rd32(base, e),
+                            std::vector<std::uint8_t>(base.begin() + off, base.begin() + off + len));
+    }
+    return tables;
+}
+
+std::vector<std::uint8_t> default_cpal() {
+    std::vector<std::uint8_t> cpal;
+    put_u16(cpal, 0); put_u16(cpal, 1); put_u16(cpal, 1); put_u16(cpal, 1);
+    put_u32(cpal, 14); put_u16(cpal, 0);
+    cpal.push_back(0); cpal.push_back(0); cpal.push_back(255); cpal.push_back(255);  // BGRA red
+    return cpal;
+}
 
 std::vector<std::uint8_t> build_color_font() {
     const auto base = build_font();
@@ -234,4 +286,139 @@ TEST_CASE("font/color: CBDT/CBLC format 19 PNG strike") {
     CHECK(glyph->bitmap.at(0, 0, 1) == 255);
     CHECK(glyph->bitmap.at(0, 0, 2) == 0);
     CHECK(glyph->bitmap.at(0, 0, 3) == 255);
+}
+
+std::vector<std::uint8_t> build_colr_v1_table() {
+    std::vector<std::uint8_t> colr;
+    put_u16(colr, 1); put_u16(colr, 0);
+    put_u32(colr, 0); put_u32(colr, 0); put_u16(colr, 0);
+    put_u32(colr, 34);  // baseGlyphListOffset
+    put_u32(colr, 0); put_u32(colr, 0); put_u32(colr, 0); put_u32(colr, 0);
+    // BaseGlyphList @34
+    put_u32(colr, 1);
+    put_u16(colr, 1); put_u32(colr, 10);  // glyphID=1, paintOffset=10
+    // PaintGlyph @44: fmt=10, child at +6, glyphID=1
+    colr.push_back(10); put_u24(colr, 6); put_u16(colr, 1);
+    // PaintSolid @50: fmt=2, paletteIndex=0, alpha=1.0
+    colr.push_back(2); put_u16(colr, 0); put_i16(colr, 0x4000);
+    return colr;
+}
+
+TEST_CASE("font/color: COLR v1 PaintGlyph + PaintSolid") {
+    auto tables = base_tables();
+    tables.emplace_back(tag4('C', 'O', 'L', 'R'), build_colr_v1_table());
+    tables.emplace_back(tag4('C', 'P', 'A', 'L'), default_cpal());
+    const auto bytes = assemble_font(std::move(tables));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    CHECK(face->format_name() == "colr-v1");
+    const auto glyph = face->glyph(U'A', 1000.0);
+    REQUIRE(glyph.has_value());
+    REQUIRE_FALSE(glyph->bitmap.empty());
+    bool saw_red = false;
+    for (std::uint32_t y = 0; y < glyph->bitmap.height(); ++y) {
+        for (std::uint32_t x = 0; x < glyph->bitmap.width(); ++x) {
+            if (glyph->bitmap.at(x, y, 3) == 255) {
+                CHECK(glyph->bitmap.at(x, y, 0) == 255);
+                CHECK(glyph->bitmap.at(x, y, 1) == 0);
+                CHECK(glyph->bitmap.at(x, y, 2) == 0);
+                saw_red = true;
+            }
+        }
+    }
+    CHECK(saw_red);
+}
+
+TEST_CASE("font/color: COLR v1 图层 + 变换 + 线性渐变") {
+    // 偏移表：BaseGlyphList@34, PaintColrLayers@44, LayerList@50,
+    //         PaintTransform@58, PaintGlyph@75, PaintLinearGradient@81, ColorLine@97
+    std::vector<std::uint8_t> colr;
+    put_u16(colr, 1); put_u16(colr, 0);
+    put_u32(colr, 0); put_u32(colr, 0); put_u16(colr, 0);
+    put_u32(colr, 34);  // baseGlyphListOffset
+    put_u32(colr, 50);  // layerListOffset
+    put_u32(colr, 0); put_u32(colr, 0); put_u32(colr, 0);
+    // BaseGlyphList @34 (10B)
+    put_u32(colr, 1);
+    put_u16(colr, 1); put_u32(colr, 10);  // glyphID=1, root PaintColrLayers @44
+    // PaintColrLayers @44 (6B): fmt=1, numLayers=1, firstLayerIndex=0
+    colr.push_back(1); colr.push_back(1); put_u32(colr, 0);
+    // LayerList @50 (8B): numLayers=1, paintOffset[0]=8 (→ @58)
+    put_u32(colr, 1); put_u32(colr, 8);
+    // PaintTransform @58 (17B): fmt=12, paintOffset=17 (→ @75), identity
+    colr.push_back(12); put_u32(colr, 17);
+    put_i16(colr, 16384); put_i16(colr, 0); put_i16(colr, 0);
+    put_i16(colr, 16384); put_i16(colr, 0); put_i16(colr, 0);
+    // PaintGlyph @75 (6B): fmt=10, paintOffset=6 (→ @81), glyphID=1
+    colr.push_back(10); put_u24(colr, 6); put_u16(colr, 1);
+    // PaintLinearGradient @81 (16B): fmt=4, colorLineOffset=16 (→ @97)
+    colr.push_back(4); put_u24(colr, 16);
+    put_i16(colr, 200); put_i16(colr, 0);
+    put_i16(colr, 400); put_i16(colr, 0);
+    put_i16(colr, 200); put_i16(colr, 200);
+    // ColorLine @97 (15B): pad, 2 stops
+    colr.push_back(0); put_u16(colr, 2);
+    put_i16(colr, 0); put_u16(colr, 0); put_i16(colr, 0x4000);
+    put_i16(colr, 0x4000); put_u16(colr, 1); put_i16(colr, 0x4000);
+
+    std::vector<std::uint8_t> cpal = default_cpal();
+    cpal.push_back(0); cpal.push_back(255); cpal.push_back(0); cpal.push_back(255);  // entry1 green
+    cpal[3] = 2;  // numPaletteEntries=2
+    cpal[7] = 2;  // numColorRecords=2
+
+    auto tables = base_tables();
+    tables.emplace_back(tag4('C', 'O', 'L', 'R'), std::move(colr));
+    tables.emplace_back(tag4('C', 'P', 'A', 'L'), std::move(cpal));
+    const auto bytes = assemble_font(std::move(tables));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    const auto glyph = face->glyph(U'A', 1000.0);
+    REQUIRE(glyph.has_value());
+    REQUIRE_FALSE(glyph->bitmap.empty());
+    int reddish = 0, greenish = 0;
+    for (std::uint32_t y = 0; y < glyph->bitmap.height(); ++y) {
+        for (std::uint32_t x = 0; x < glyph->bitmap.width(); ++x) {
+            if (glyph->bitmap.at(x, y, 3) == 255) {
+                if (glyph->bitmap.at(x, y, 0) > glyph->bitmap.at(x, y, 1)) ++reddish;
+                if (glyph->bitmap.at(x, y, 1) > glyph->bitmap.at(x, y, 0)) ++greenish;
+            }
+        }
+    }
+    CHECK(reddish > 0);
+    CHECK(greenish > 0);
+}
+
+TEST_CASE("font/color: COLR v1 环检测与坏偏移不崩溃") {
+    // PaintColrGlyph 自引用（环）+ 越界 baseGlyphListOffset
+    std::vector<std::uint8_t> colr;
+    put_u16(colr, 1); put_u16(colr, 0);
+    put_u32(colr, 0); put_u32(colr, 0); put_u16(colr, 0);
+    put_u32(colr, 34);  // baseGlyphListOffset
+    put_u32(colr, 0); put_u32(colr, 0); put_u32(colr, 0); put_u32(colr, 0);
+    put_u32(colr, 1);
+    put_u16(colr, 1); put_u32(colr, 10);  // root @44: PaintColrGlyph(gid=1)
+    colr.push_back(11); put_u16(colr, 1);  // 指向自身 → 环
+    auto tables = base_tables();
+    tables.emplace_back(tag4('C', 'O', 'L', 'R'), colr);
+    tables.emplace_back(tag4('C', 'P', 'A', 'L'), default_cpal());
+    const auto bytes = assemble_font(std::move(tables));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    const auto glyph = face->glyph(U'A', 16.0);  // 必须终止且为空，不死循环
+    if (glyph.has_value()) {
+        CHECK(glyph->bitmap.empty());
+    }
+
+    // 坏 baseGlyphListOffset（越界）：按规范忽略坏 COLR，回退灰度而非崩溃
+    std::vector<std::uint8_t> bad = build_colr_v1_table();
+    bad[14] = 0x7F; bad[15] = 0xFF; bad[16] = 0xFF; bad[17] = 0xFF;
+    auto t2 = base_tables();
+    t2.emplace_back(tag4('C', 'O', 'L', 'R'), std::move(bad));
+    t2.emplace_back(tag4('C', 'P', 'A', 'L'), default_cpal());
+    const auto b2 = assemble_font(std::move(t2));
+    const auto f2 = FontFace::from_memory(b2.data(), b2.size());
+    REQUIRE(f2.has_value());
+    CHECK(f2->format_name() != "colr-v1");
+    const auto g2 = f2->glyph(U'A', 16.0);
+    CHECK(g2.has_value());
 }

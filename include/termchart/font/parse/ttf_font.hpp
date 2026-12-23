@@ -133,6 +133,9 @@ public:
     // 用于把文字转成自包含矢量路径（SVG/PDF 文字轮廓化），不再依赖渲染端字体。
     [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t codepoint,
                                                      double pixel_size) const noexcept;
+    /// 按字形 ID 取矢量轮廓（COLR 图层按 glyph ID 引用轮廓）。
+    [[nodiscard]] Result<GlyphOutline> glyph_outline_by_id(std::uint16_t glyph,
+                                                           double pixel_size) const noexcept;
 
 private:
     struct Impl;

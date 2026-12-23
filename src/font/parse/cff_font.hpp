@@ -39,6 +39,8 @@ public:
     [[nodiscard]] Result<TtfGlyph> glyph_id(std::uint16_t gid, double pixel_size) const noexcept override;
     [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t cp,
                                                      double pixel_size) const noexcept override;
+    [[nodiscard]] Result<GlyphOutline> glyph_outline_id(std::uint16_t gid,
+                                                        double pixel_size) const noexcept override;
     [[nodiscard]] std::string format_name() const noexcept override {
         if (cff2_) return "cff2";
         return cid_keyed_ ? "cff-cid" : "cff";

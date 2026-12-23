@@ -62,6 +62,11 @@ public:
     /// 码点对应轮廓（像素空间折线；位图字体返回 Unsupported）。
     [[nodiscard]] virtual Result<GlyphOutline> glyph_outline(char32_t codepoint,
                                                              double pixel_size) const noexcept = 0;
+    /// 按字形 ID 取轮廓（COLR v1 PaintGlyph 需要）；默认不支持。
+    [[nodiscard]] virtual Result<GlyphOutline> glyph_outline_id(std::uint16_t,
+                                                                double) const noexcept {
+        return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+    }
     /// 家族名（从 name/fontinfo 读取；缺失返回空串）。
     [[nodiscard]] virtual std::string family_name() const noexcept { return {}; }
     /// 格式标识（诊断用，如 "ttf" / "cff" / "woff2"）。

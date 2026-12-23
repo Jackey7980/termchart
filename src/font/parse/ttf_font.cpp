@@ -844,10 +844,20 @@ void flatten_contours_font_units(const std::vector<Contour>& contours,
 }  // namespace
 
 Result<GlyphOutline> TtfFont::glyph_outline(char32_t codepoint, double pixel_size) const noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    return glyph_outline_by_id(impl_->glyph_for(codepoint), pixel_size);
+}
+
+Result<GlyphOutline> TtfFont::glyph_outline_by_id(std::uint16_t g,
+                                                  double pixel_size) const noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
     if (!(pixel_size > 0.0)) {
         return Unexpected<ErrorCode>(ErrorCode::InvalidArgument);
     }
-    const std::uint16_t g = impl_->glyph_for(codepoint);
     std::vector<Contour> contours;
     const ErrorCode ec = impl_->outline(g, contours);
     if (ec != ErrorCode::Ok) {
