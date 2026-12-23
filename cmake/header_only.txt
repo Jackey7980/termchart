@@ -844,6 +844,7 @@ widget/chart/legend_widget.hpp
 widget/chart/link_layer.hpp
 widget/chart/selection_sync.hpp
 widget/chart/tooltip_layer.hpp
+widget/component_base.hpp
 widget/containment.hpp
 widget/core/animation_driver.hpp
 widget/core/component.hpp

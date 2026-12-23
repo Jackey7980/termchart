@@ -103,7 +103,8 @@ def remaining() -> list[tuple[str, str, str, str, str]]:
             path = INCLUDE / f"{new_rel}.hpp"
             if path.is_file():
                 head = path.read_text(encoding="utf-8", errors="replace")[:400]
-                if "手工填实" not in head and "行为层" not in head:
+                if ("手工填实" not in head and "行为层" not in head
+                        and "TERMCHART_WIDGET_COMPONENT" not in path.read_text(encoding="utf-8", errors="replace")):
                     continue
             out.append((section, new_rel, concepts, tier, role))
     return out

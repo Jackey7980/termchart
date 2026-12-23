@@ -1,56 +1,9 @@
 // @concept C-01 C-02 C-12
-// checkbox_group.hpp —— checkbox_group（行为层：Push 真实状态/测量/绘制/键位）
+// checkbox_group.hpp —— 复选框组
 #ifndef TERMCHART_WIDGET_FORM_CHECKBOX_GROUP_HPP
 #define TERMCHART_WIDGET_FORM_CHECKBOX_GROUP_HPP
-
-#include <cstdint>
-#include <string_view>
-
-#include "termchart/core/node_handle.hpp"
-#include "termchart/widget/behaviors.hpp"
-#include "termchart/widget/core/component.hpp"
-
+#include "termchart/widget/component_base.hpp"
 namespace termchart::kit::widget::form {
-
-// checkbox_group：角色 Group，行为模式 Push。build/measure/键位均由真实算法驱动。
-class CheckboxGroupComponent final {
-public:
-    explicit CheckboxGroupComponent(::termchart::NodeHandle handle)
-        : behavior_(handle, "checkbox_group", ::termchart::widget::Role::Group, "") { behavior_.set_label_source(::termchart::widget::LabelSource::ChildrenText); }
-
-    void build(const ::termchart::widget::BuildContext& ctx, ::termchart::widget::Node& out) {
-        behavior_.build(ctx, out);
-    }
-    [[nodiscard]] ::termchart::layout::core::Size measure(
-        const ::termchart::layout::core::Constraints& c) const {
-        return behavior_.measure(c);
-    }
-    [[nodiscard]] ::termchart::NodeHandle handle() const noexcept { return behavior_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "checkbox_group"; }
-
-    [[nodiscard]] ::termchart::widget::KeyAction on_key(const ::termchart::interaction::KeyEvent& e) noexcept {
-        return behavior_.on_key(e);
-    }
-    [[nodiscard]] std::uint32_t state_version() const noexcept { return behavior_.state_version(); }
-    // 内容设定（真值写入行为层）。
-    void set_text(std::string_view t) { behavior_.set_text(t); }
-    void set_value(double v) noexcept { behavior_.set_value(v); }
-    void set_selected(std::size_t i) noexcept { behavior_.set_selected(i); }
-
-    [[nodiscard]] static ::termchart::widget::WidgetContract default_contract() noexcept {
-        ::termchart::widget::WidgetContract contract;
-        contract.tier = 'A';
-        contract.containment = "measure,hit,paint";
-        contract.role = ::termchart::widget::Role::Group;
-        contract.label_source = ::termchart::widget::LabelSource::ChildrenText;
-        return contract;
-    }
-    void reset_transient() noexcept { behavior_.reset_transient(); }
-
-private:
-    ::termchart::widget::PushBehavior behavior_;
-};
-
+TERMCHART_WIDGET_COMPONENT(CheckboxGroupComponent, "checkbox_group", Group, ChildrenText, 'A', PushBehavior)
 }  // namespace termchart::kit::widget::form
-
 #endif  // TERMCHART_WIDGET_FORM_CHECKBOX_GROUP_HPP

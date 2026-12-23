@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1496 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1497 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -37,7 +37,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | interaction | L15 | 27 |
 | backend | L16 | 194 |
 | dsl | L17 | 15 |
-| widget | L18 | 333 |
+| widget | L18 | 334 |
 | plugin | L19 | 23 |
 | app | L20 | 163 |
 | api | L21 | 7 |
@@ -10698,9 +10698,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/announce.hpp`
 
 > @concept C-12
-> announce.hpp —— announce（行为层：Container 真实状态/测量/绘制/键位）
+> announce.hpp —— 无障碍播报容器
 
-- `class AnnounceComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/a11y/aria.hpp`
 
@@ -10819,9 +10819,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/skip_link.hpp`
 
 > @concept C-12
-> skip_link.hpp —— skip_link（行为层：Container 真实状态/测量/绘制/键位）
+> skip_link.hpp —— 跳转链接
 
-- `class SkipLinkComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/a11y/text_scale.hpp`
 
@@ -10834,65 +10834,65 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/atom/badge.hpp`
 
 > @concept C-11
-> badge.hpp —— badge（行为层：Container 真实状态/测量/绘制/键位）
+> badge.hpp —— 徽标
 
-- `class BadgeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/empty_state.hpp`
 
 > @concept C-11
-> empty_state.hpp —— empty_state（行为层：Container 真实状态/测量/绘制/键位）
+> empty_state.hpp —— 空状态占位
 
-- `class EmptyStateComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/gauge.hpp`
 
 > @concept C-11
-> gauge.hpp —— gauge（行为层：Continuous 真实状态/测量/绘制/键位）
+> gauge.hpp —— 仪表盘（连续值）
 
-- `class GaugeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/metric_tile.hpp`
 
 > @concept C-11
-> metric_tile.hpp —— metric_tile（行为层：Container 真实状态/测量/绘制/键位）
+> metric_tile.hpp —— 指标卡片
 
-- `class MetricTileComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/progress.hpp`
 
 > @concept C-11
-> progress.hpp —— progress（行为层：Continuous 真实状态/测量/绘制/键位）
+> progress.hpp —— 进度条（连续值）
 
-- `class ProgressComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/skeleton.hpp`
 
 > @concept C-11
-> skeleton.hpp —— skeleton（行为层：Container 真实状态/测量/绘制/键位）
+> skeleton.hpp —— 骨架屏占位
 
-- `class SkeletonComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/sparkline.hpp`
 
 > @concept C-11
-> sparkline.hpp —— sparkline（行为层：Glyph 真实状态/测量/绘制/键位）
+> sparkline.hpp —— 迷你走势图
 
-- `class SparklineComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/stat.hpp`
 
 > @concept C-11
-> stat.hpp —— stat（行为层：Container 真实状态/测量/绘制/键位）
+> stat.hpp —— 统计数值块
 
-- `class StatComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/atom/tag.hpp`
 
 > @concept C-11
-> tag.hpp —— tag（行为层：Container 真实状态/测量/绘制/键位）
+> tag.hpp —— 标签
 
-- `class TagComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/behavior.hpp`
 
@@ -11000,128 +11000,144 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/chart/annotation_layer.hpp`
 
 > @concept C-11
-> annotation_layer.hpp —— annotation_layer（行为层：Container 真实状态/测量/绘制/键位）
+> annotation_layer.hpp —— 图表标注层
 
-- `class AnnotationLayerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/axis_editor.hpp`
 
 > @concept C-11
-> axis_editor.hpp —— axis_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
+> axis_editor.hpp —— 坐标轴编辑器
 
-- `class AxisEditorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/brush_layer.hpp`
 
 > @concept C-11
-> brush_layer.hpp —— brush_layer（行为层：Container 真实状态/测量/绘制/键位）
+> brush_layer.hpp —— 笔刷选择层
 
-- `class BrushLayerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/chart_error_state.hpp`
 
 > @concept C-11
-> chart_error_state.hpp —— chart_error_state（行为层：Glyph 真实状态/测量/绘制/键位）
+> chart_error_state.hpp —— 图表错误态
 
-- `class ChartErrorStateComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/chart_export_menu.hpp`
 
 > @concept C-11
-> chart_export_menu.hpp —— chart_export_menu（行为层：Tree 真实状态/测量/绘制/键位）
+> chart_export_menu.hpp —— 图表导出菜单
 
-- `class ChartExportMenuComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/chart_loading_state.hpp`
 
 > @concept C-11
-> chart_loading_state.hpp —— chart_loading_state（行为层：Continuous 真实状态/测量/绘制/键位）
+> chart_loading_state.hpp —— 图表加载态
 
-- `class ChartLoadingStateComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/chart_panel.hpp`
 
 > @concept C-11
-> chart_panel.hpp —— chart_panel（行为层：Glyph 真实状态/测量/绘制/键位）
+> chart_panel.hpp —— 图表面板
 
-- `class ChartPanelComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/chart_preset_picker.hpp`
 
 > @concept C-11
-> chart_preset_picker.hpp —— chart_preset_picker（行为层：Glyph 真实状态/测量/绘制/键位）
+> chart_preset_picker.hpp —— 图表预设选择器
 
-- `class ChartPresetPickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/chart_toolbar.hpp`
 
 > @concept C-11
-> chart_toolbar.hpp —— chart_toolbar（行为层：Glyph 真实状态/测量/绘制/键位）
+> chart_toolbar.hpp —— 图表工具栏
 
-- `class ChartToolbarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/chart_widget.hpp`
 
 > @concept C-11
-> chart_widget.hpp —— chart_widget（行为层：Glyph 真实状态/测量/绘制/键位）
+> chart_widget.hpp —— 图表挂载件
 
-- `class ChartWidgetComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/crosshair_layer.hpp`
 
 > @concept C-11
-> crosshair_layer.hpp —— crosshair_layer（行为层：Container 真实状态/测量/绘制/键位）
+> crosshair_layer.hpp —— 十字准线层
 
-- `class CrosshairLayerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/dashboard_grid.hpp`
 
 > @concept C-11
-> dashboard_grid.hpp —— dashboard_grid（行为层：Table 真实状态/测量/绘制/键位）
+> dashboard_grid.hpp —— 仪表盘网格
 
-- `class DashboardGridComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/data_probe.hpp`
 
 > @concept C-11
-> data_probe.hpp —— data_probe（行为层：Container 真实状态/测量/绘制/键位）
+> data_probe.hpp —— 数据探针
 
-- `class DataProbeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/legend_group.hpp`
 
 > @concept C-11
-> legend_group.hpp —— legend_group（行为层：Container 真实状态/测量/绘制/键位）
+> legend_group.hpp —— 图例组
 
-- `class LegendGroupComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/legend_widget.hpp`
 
 > @concept C-11
-> legend_widget.hpp —— legend_widget（行为层：Container 真实状态/测量/绘制/键位）
+> legend_widget.hpp —— 图例件
 
-- `class LegendWidgetComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/link_layer.hpp`
 
 > @concept C-11
-> link_layer.hpp —— link_layer（行为层：Container 真实状态/测量/绘制/键位）
+> link_layer.hpp —— 连线层
 
-- `class LinkLayerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/selection_sync.hpp`
 
 > @concept C-11
-> selection_sync.hpp —— selection_sync（行为层：Discrete 真实状态/测量/绘制/键位）
+> selection_sync.hpp —— 选区同步
 
-- `class SelectionSyncComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/chart/tooltip_layer.hpp`
 
 > @concept C-11
-> tooltip_layer.hpp —— tooltip_layer（行为层：Container 真实状态/测量/绘制/键位）
+> tooltip_layer.hpp —— 浮层提示层
 
-- `class TooltipLayerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/component_base.hpp`
+
+> @concept C-02 C-11 C-12
+> component_base.hpp —— 组件公共基类：所有转发函数只写一次，业务组件零重复函数
+>
+> 业务组件继承 ComponentBase<Beh>（CRTP），只需声明：
+> * kName：注册名（静态字符串）
+> * kRole / kLabel / kTier：契约三要素
+> * 构造函数：把 Behavior 实例交给基类
+> build / measure / handle / registered_name / default_contract / on_key /
+> state_version / reset_transient / set_text / set_value / set_selected 全部
+> 在基类实现一次，209 个组件不再各自抄一遍。
+> 数学（显示宽度、缩放、布局累加）一律在 Behavior 与底层算法模块，不进业务头。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/composite_widget.hpp`
 
@@ -11199,9 +11215,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/composition.hpp`
 
 > @concept C-01
-> composition.hpp —— composition（行为层：Container 真实状态/测量/绘制/键位）
+> composition.hpp —— 组合根容器
 
-- `class CompositionComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/core/context.hpp`
 
@@ -11418,233 +11434,233 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/data/card.hpp`
 
 > @concept C-01 C-11
-> card.hpp —— card（行为层：Container 真实状态/测量/绘制/键位）
+> card.hpp —— 数据卡片
 
-- `class CardComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/cell_editor.hpp`
 
 > @concept C-01 C-11
-> cell_editor.hpp —— cell_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
+> cell_editor.hpp —— 单元格编辑器
 
-- `class CellEditorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/cell_renderer.hpp`
 
 > @concept C-01 C-11
-> cell_renderer.hpp —— cell_renderer（行为层：Container 真实状态/测量/绘制/键位）
+> cell_renderer.hpp —— 单元格渲染器
 
-- `class CellRendererComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/column_pin.hpp`
 
 > @concept C-01 C-11
-> column_pin.hpp —— column_pin（行为层：Container 真实状态/测量/绘制/键位）
+> column_pin.hpp —— 列固定
 
-- `class ColumnPinComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/column_reorder.hpp`
 
 > @concept C-01 C-11
-> column_reorder.hpp —— column_reorder（行为层：Container 真实状态/测量/绘制/键位）
+> column_reorder.hpp —— 列重排
 
-- `class ColumnReorderComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/column_resize.hpp`
 
 > @concept C-01 C-11
-> column_resize.hpp —— column_resize（行为层：Container 真实状态/测量/绘制/键位）
+> column_resize.hpp —— 列宽调整
 
-- `class ColumnResizeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/comparison_view.hpp`
 
 > @concept C-01 C-11
-> comparison_view.hpp —— comparison_view（行为层：Table 真实状态/测量/绘制/键位）
+> comparison_view.hpp —— 对比视图
 
-- `class ComparisonViewComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/csv_viewer.hpp`
 
 > @concept C-01 C-11
-> csv_viewer.hpp —— csv_viewer（行为层：Table 真实状态/测量/绘制/键位）
+> csv_viewer.hpp —— CSV 查看器
 
-- `class CsvViewerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/detail_panel.hpp`
 
 > @concept C-01 C-11
-> detail_panel.hpp —— detail_panel（行为层：Container 真实状态/测量/绘制/键位）
+> detail_panel.hpp —— 详情面板
 
-- `class DetailPanelComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/heatmap_matrix.hpp`
 
 > @concept C-01 C-11
-> heatmap_matrix.hpp —— heatmap_matrix（行为层：Table 真实状态/测量/绘制/键位）
+> heatmap_matrix.hpp —— 热力矩阵
 
-- `class HeatmapMatrixComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/hex_viewer.hpp`
 
 > @concept C-01 C-11
-> hex_viewer.hpp —— hex_viewer（行为层：Table 真实状态/测量/绘制/键位）
+> hex_viewer.hpp —— 十六进制查看器
 
-- `class HexViewerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/json_viewer.hpp`
 
 > @concept C-01 C-11
-> json_viewer.hpp —— json_viewer（行为层：Table 真实状态/测量/绘制/键位）
+> json_viewer.hpp —— JSON 查看器
 
-- `class JsonViewerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/kpi_board.hpp`
 
 > @concept C-01 C-11
-> kpi_board.hpp —— kpi_board（行为层：Container 真实状态/测量/绘制/键位）
+> kpi_board.hpp —— KPI 看板
 
-- `class KpiBoardComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/kv_list.hpp`
 
 > @concept C-01 C-11
-> kv_list.hpp —— kv_list（行为层：Table 真实状态/测量/绘制/键位）
+> kv_list.hpp —— 键值列表
 
-- `class KvListComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/log_stream.hpp`
 
 > @concept C-01 C-11
-> log_stream.hpp —— log_stream（行为层：Container 真实状态/测量/绘制/键位）
+> log_stream.hpp —— 日志流视图
 
-- `class LogStreamComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/master_detail.hpp`
 
 > @concept C-01 C-11
-> master_detail.hpp —— master_detail（行为层：Container 真实状态/测量/绘制/键位）
+> master_detail.hpp —— 主从视图
 
-- `class MasterDetailComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/media_view.hpp`
 
 > @concept C-01 C-11
-> media_view.hpp —— media_view（行为层：Table 真实状态/测量/绘制/键位）
+> media_view.hpp —— 媒体视图
 
-- `class MediaViewComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/property_grid.hpp`
 
 > @concept C-01 C-11
-> property_grid.hpp —— property_grid（行为层：Table 真实状态/测量/绘制/键位）
+> property_grid.hpp —— 属性网格
 
-- `class PropertyGridComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/row_drag.hpp`
 
 > @concept C-01 C-11
-> row_drag.hpp —— row_drag（行为层：Container 真实状态/测量/绘制/键位）
+> row_drag.hpp —— 行拖拽
 
-- `class RowDragComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/table_aggregate.hpp`
 
 > @concept C-01 C-11
-> table_aggregate.hpp —— table_aggregate（行为层：Table 真实状态/测量/绘制/键位）
+> table_aggregate.hpp —— 聚合表
 
-- `class TableAggregateComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/table_editable.hpp`
 
 > @concept C-01 C-11
-> table_editable.hpp —— table_editable（行为层：Table 真实状态/测量/绘制/键位）
+> table_editable.hpp —— 可编辑表
 
-- `class TableEditableComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/table_filter_builder.hpp`
 
 > @concept C-01 C-11
-> table_filter_builder.hpp —— table_filter_builder（行为层：Table 真实状态/测量/绘制/键位）
+> table_filter_builder.hpp —— 筛选构建器
 
-- `class TableFilterBuilderComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/table_frozen.hpp`
 
 > @concept C-01 C-11
-> table_frozen.hpp —— table_frozen（行为层：Table 真实状态/测量/绘制/键位）
+> table_frozen.hpp —— 冻结列表
 
-- `class TableFrozenComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/table_group.hpp`
 
 > @concept C-01 C-11
-> table_group.hpp —— table_group（行为层：Table 真实状态/测量/绘制/键位）
+> table_group.hpp —— 分组表
 
-- `class TableGroupComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/table_tree.hpp`
 
 > @concept C-01 C-11
-> table_tree.hpp —— table_tree（行为层：Table 真实状态/测量/绘制/键位）
+> table_tree.hpp —— 树形表
 
-- `class TableTreeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/table_virtual.hpp`
 
 > @concept C-01 C-11
-> table_virtual.hpp —— table_virtual（行为层：Table 真实状态/测量/绘制/键位）
+> table_virtual.hpp —— 虚拟化表
 
-- `class TableVirtualComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/thumbnail_grid.hpp`
 
 > @concept C-01 C-11
-> thumbnail_grid.hpp —— thumbnail_grid（行为层：Table 真实状态/测量/绘制/键位）
+> thumbnail_grid.hpp —— 缩略图网格
 
-- `class ThumbnailGridComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/timeline.hpp`
 
 > @concept C-01 C-11
-> timeline.hpp —— timeline（行为层：Container 真实状态/测量/绘制/键位）
+> timeline.hpp —— 时间线
 
-- `class TimelineComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/tree_table.hpp`
 
 > @concept C-01 C-11
-> tree_table.hpp —— tree_table（行为层：Table 真实状态/测量/绘制/键位）
+> tree_table.hpp —— 树表
 
-- `class TreeTableComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/virtual_grid.hpp`
 
 > @concept C-01 C-11
-> virtual_grid.hpp —— virtual_grid（行为层：Table 真实状态/测量/绘制/键位）
+> virtual_grid.hpp —— 虚拟化网格
 
-- `class VirtualGridComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/virtual_list.hpp`
 
 > @concept C-01 C-11
-> virtual_list.hpp —— virtual_list（行为层：Table 真实状态/测量/绘制/键位）
+> virtual_list.hpp —— 虚拟化列表
 
-- `class VirtualListComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/xml_viewer.hpp`
 
 > @concept C-01 C-11
-> xml_viewer.hpp —— xml_viewer（行为层：Table 真实状态/测量/绘制/键位）
+> xml_viewer.hpp —— XML 查看器
 
-- `class XmlViewerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data/yaml_viewer.hpp`
 
 > @concept C-01 C-11
-> yaml_viewer.hpp —— yaml_viewer（行为层：Table 真实状态/测量/绘制/键位）
+> yaml_viewer.hpp —— YAML 查看器
 
-- `class YamlViewerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/data_table.hpp`
 
@@ -11658,149 +11674,149 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/devtools/a11y.hpp`
 
 > @concept C-12
-> a11y.hpp —— a11y（行为层：Container 真实状态/测量/绘制/键位）
+> a11y.hpp —— 无障碍检查入口
 
-- `class A11yComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/a11y_audit_panel.hpp`
 
 > @concept C-12
-> a11y_audit_panel.hpp —— a11y_audit_panel（行为层：Container 真实状态/测量/绘制/键位）
+> a11y_audit_panel.hpp —— 无障碍审计面板
 
-- `class A11yAuditPanelComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/binding.hpp`
 
 > @concept C-12
-> binding.hpp —— binding（行为层：Container 真实状态/测量/绘制/键位）
+> binding.hpp —— 数据绑定检查入口
 
-- `class BindingComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/catalog.hpp`
 
 > @concept C-12
-> catalog.hpp —— catalog（行为层：Container 真实状态/测量/绘制/键位）
+> catalog.hpp —— 组件目录检查入口
 
-- `class CatalogComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/chart_embed.hpp`
 
 > @concept C-12
-> chart_embed.hpp —— chart_embed（行为层：Glyph 真实状态/测量/绘制/键位）
+> chart_embed.hpp —— 图表嵌入预览
 
-- `class ChartEmbedComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/core.hpp`
 
 > @concept C-12
-> core.hpp —— core（行为层：Container 真实状态/测量/绘制/键位）
+> core.hpp —— 核心检查入口
 
-- `class CoreComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/data.hpp`
 
 > @concept C-12
-> data.hpp —— data（行为层：Container 真实状态/测量/绘制/键位）
+> data.hpp —— 数据检查入口
 
-- `class DataComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/form.hpp`
 
 > @concept C-12
-> form.hpp —— form（行为层：Container 真实状态/测量/绘制/键位）
+> form.hpp —— 表单检查入口
 
-- `class FormComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/interaction_recorder.hpp`
 
 > @concept C-12
-> interaction_recorder.hpp —— interaction_recorder（行为层：Container 真实状态/测量/绘制/键位）
+> interaction_recorder.hpp —— 交互录制器
 
-- `class InteractionRecorderComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/layout.hpp`
 
 > @concept C-12
-> layout.hpp —— layout（行为层：Container 真实状态/测量/绘制/键位）
+> layout.hpp —— 布局检查入口
 
-- `class LayoutComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/matrix_preview.hpp`
 
 > @concept C-12
-> matrix_preview.hpp —— matrix_preview（行为层：Table 真实状态/测量/绘制/键位）
+> matrix_preview.hpp —— 矩阵预览
 
-- `class MatrixPreviewComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/nav.hpp`
 
 > @concept C-12
-> nav.hpp —— nav（行为层：Container 真实状态/测量/绘制/键位）
+> nav.hpp —— 导航检查入口
 
-- `class NavComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/overlay.hpp`
 
 > @concept C-12
-> overlay.hpp —— overlay（行为层：Container 真实状态/测量/绘制/键位）
+> overlay.hpp —— 浮层检查入口
 
-- `class OverlayComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/prop_editor.hpp`
 
 > @concept C-12
-> prop_editor.hpp —— prop_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
+> prop_editor.hpp —— 属性编辑器
 
-- `class PropEditorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/screenshot_runner.hpp`
 
 > @concept C-12
-> screenshot_runner.hpp —— screenshot_runner（行为层：Container 真实状态/测量/绘制/键位）
+> screenshot_runner.hpp —— 截图运行器
 
-- `class ScreenshotRunnerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/state.hpp`
 
 > @concept C-12
-> state.hpp —— state（行为层：Container 真实状态/测量/绘制/键位）
+> state.hpp —— 状态检查入口
 
-- `class StateComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/story.hpp`
 
 > @concept C-12
-> story.hpp —— story（行为层：Container 真实状态/测量/绘制/键位）
+> story.hpp —— 故事检查入口
 
-- `class StoryComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/text.hpp`
 
 > @concept C-12
-> text.hpp —— text（行为层：Container 真实状态/测量/绘制/键位）
+> text.hpp —— 文本检查入口
 
-- `class TextComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/theme.hpp`
 
 > @concept C-12
-> theme.hpp —— theme（行为层：Container 真实状态/测量/绘制/键位）
+> theme.hpp —— 主题检查入口
 
-- `class ThemeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/token_inspector.hpp`
 
 > @concept C-12
-> token_inspector.hpp —— token_inspector（行为层：Container 真实状态/测量/绘制/键位）
+> token_inspector.hpp —— 令牌检查器
 
-- `class TokenInspectorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/devtools/widget.hpp`
 
 > @concept C-12
-> widget.hpp —— widget（行为层：Container 真实状态/测量/绘制/键位）
+> widget.hpp —— 组件检查入口
 
-- `class WidgetComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/dock.hpp`
 
@@ -11860,296 +11876,296 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/form/autocomplete.hpp`
 
 > @concept C-01 C-02 C-12
-> autocomplete.hpp —— autocomplete（行为层：Container 真实状态/测量/绘制/键位）
+> autocomplete.hpp —— 自动补全
 
-- `class AutocompleteComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/button.hpp`
 
 > @concept C-01 C-02 C-12
-> button.hpp —— button（行为层：Push 真实状态/测量/绘制/键位）
+> button.hpp —— 按钮（Push 行为：按下/释放，按 label 宽测量）
 
-- `class ButtonComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/cascader.hpp`
 
 > @concept C-01 C-02 C-12
-> cascader.hpp —— cascader（行为层：Container 真实状态/测量/绘制/键位）
+> cascader.hpp —— 级联选择
 
-- `class CascaderComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/checkbox.hpp`
 
 > @concept C-01 C-02 C-12
-> checkbox.hpp —— checkbox（行为层：Push 真实状态/测量/绘制/键位）
+> checkbox.hpp —— 复选框
 
-- `class CheckboxComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/checkbox_group.hpp`
 
 > @concept C-01 C-02 C-12
-> checkbox_group.hpp —— checkbox_group（行为层：Push 真实状态/测量/绘制/键位）
+> checkbox_group.hpp —— 复选框组
 
-- `class CheckboxGroupComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/color_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> color_picker.hpp —— color_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> color_picker.hpp —— 颜色选择器
 
-- `class ColorPickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/combobox.hpp`
 
 > @concept C-01 C-02 C-12
-> combobox.hpp —— combobox（行为层：Container 真实状态/测量/绘制/键位）
+> combobox.hpp —— 组合框
 
-- `class ComboboxComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/command_input.hpp`
 
 > @concept C-01 C-02 C-12
-> command_input.hpp —— command_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> command_input.hpp —— 命令输入
 
-- `class CommandInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/conditional_field.hpp`
 
 > @concept C-01 C-02 C-12
-> conditional_field.hpp —— conditional_field（行为层：Container 真实状态/测量/绘制/键位）
+> conditional_field.hpp —— 条件字段
 
-- `class ConditionalFieldComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/currency_input.hpp`
 
 > @concept C-01 C-02 C-12
-> currency_input.hpp —— currency_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> currency_input.hpp —— 货币输入
 
-- `class CurrencyInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/date_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> date_picker.hpp —— date_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> date_picker.hpp —— 日期选择器
 
-- `class DatePickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/date_range_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> date_range_picker.hpp —— date_range_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> date_range_picker.hpp —— 日期范围选择器
 
-- `class DateRangePickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/datetime_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> datetime_picker.hpp —— datetime_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> datetime_picker.hpp —— 日期时间选择器
 
-- `class DatetimePickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/dropzone.hpp`
 
 > @concept C-01 C-02 C-12
-> dropzone.hpp —— dropzone（行为层：Container 真实状态/测量/绘制/键位）
+> dropzone.hpp —— 拖放区
 
-- `class DropzoneComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/file_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> file_picker.hpp —— file_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> file_picker.hpp —— 文件选择器
 
-- `class FilePickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/form_field.hpp`
 
 > @concept C-01 C-02 C-12
-> form_field.hpp —— form_field（行为层：Container 真实状态/测量/绘制/键位）
+> form_field.hpp —— 表单字段
 
-- `class FormFieldComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/form_group.hpp`
 
 > @concept C-01 C-02 C-12
-> form_group.hpp —— form_group（行为层：Container 真实状态/测量/绘制/键位）
+> form_group.hpp —— 表单分组
 
-- `class FormGroupComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/key_value_editor.hpp`
 
 > @concept C-01 C-02 C-12
-> key_value_editor.hpp —— key_value_editor（行为层：TextEdit 真实状态/测量/绘制/键位）
+> key_value_editor.hpp —— 键值编辑器
 
-- `class KeyValueEditorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/masked_input.hpp`
 
 > @concept C-01 C-02 C-12
-> masked_input.hpp —— masked_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> masked_input.hpp —— 掩码输入
 
-- `class MaskedInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/mentions.hpp`
 
 > @concept C-01 C-02 C-12
-> mentions.hpp —— mentions（行为层：TextEdit 真实状态/测量/绘制/键位）
+> mentions.hpp —— 提及输入
 
-- `class MentionsComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/month_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> month_picker.hpp —— month_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> month_picker.hpp —— 月份选择器
 
-- `class MonthPickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/number_input.hpp`
 
 > @concept C-01 C-02 C-12
-> number_input.hpp —— number_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> number_input.hpp —— 数字输入
 
-- `class NumberInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/otp_input.hpp`
 
 > @concept C-01 C-02 C-12
-> otp_input.hpp —— otp_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> otp_input.hpp —— 一次性密码输入
 
-- `class OtpInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/password_input.hpp`
 
 > @concept C-01 C-02 C-12
-> password_input.hpp —— password_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> password_input.hpp —— 密码输入
 
-- `class PasswordInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/percent_input.hpp`
 
 > @concept C-01 C-02 C-12
-> percent_input.hpp —— percent_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> percent_input.hpp —— 百分比输入
 
-- `class PercentInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/quarter_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> quarter_picker.hpp —— quarter_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> quarter_picker.hpp —— 季度选择器
 
-- `class QuarterPickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/radio.hpp`
 
 > @concept C-01 C-02 C-12
-> radio.hpp —— radio（行为层：Push 真实状态/测量/绘制/键位）
+> radio.hpp —— 单选框
 
-- `class RadioComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/radio_group.hpp`
 
 > @concept C-01 C-02 C-12
-> radio_group.hpp —— radio_group（行为层：Push 真实状态/测量/绘制/键位）
+> radio_group.hpp —— 单选框组
 
-- `class RadioGroupComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/range_slider.hpp`
 
 > @concept C-01 C-02 C-12
-> range_slider.hpp —— range_slider（行为层：Continuous 真实状态/测量/绘制/键位）
+> range_slider.hpp —— 范围滑块
 
-- `class RangeSliderComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/rating.hpp`
 
 > @concept C-01 C-02 C-12
-> rating.hpp —— rating（行为层：Container 真实状态/测量/绘制/键位）
+> rating.hpp —— 评分
 
-- `class RatingComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/repeatable_group.hpp`
 
 > @concept C-01 C-02 C-12
-> repeatable_group.hpp —— repeatable_group（行为层：Table 真实状态/测量/绘制/键位）
+> repeatable_group.hpp —— 可重复分组
 
-- `class RepeatableGroupComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/slider.hpp`
 
 > @concept C-01 C-02 C-12
-> slider.hpp —— 连续值滑块（行为层：状态 + 内容测量 + 轨道/游标绘制 + 键位）
+> slider.hpp —— 滑块
 
-- `class SliderComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/switch.hpp`
 
 > @concept C-01 C-02 C-12
-> switch.hpp —— switch（行为层：Push 真实状态/测量/绘制/键位）
+> switch.hpp —— 开关
 
-- `class SwitchComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/tag_input.hpp`
 
 > @concept C-01 C-02 C-12
-> tag_input.hpp —— tag_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> tag_input.hpp —— 标签输入
 
-- `class TagInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/text_input.hpp`
 
 > @concept C-01 C-02 C-12
-> text_input.hpp —— text_input（行为层：TextEdit 真实状态/测量/绘制/键位）
+> text_input.hpp —— 文本输入
 
-- `class TextInputComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/time_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> time_picker.hpp —— time_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> time_picker.hpp —— 时间选择器
 
-- `class TimePickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/toggle.hpp`
 
 > @concept C-01 C-02 C-12
-> toggle.hpp —— toggle（行为层：Push 真实状态/测量/绘制/键位）
+> toggle.hpp —— 切换
 
-- `class ToggleComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/transfer.hpp`
 
 > @concept C-01 C-02 C-12
-> transfer.hpp —— transfer（行为层：Container 真实状态/测量/绘制/键位）
+> transfer.hpp —— 穿梭框
 
-- `class TransferComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/tree_select.hpp`
 
 > @concept C-01 C-02 C-12
-> tree_select.hpp —— tree_select（行为层：Tree 真实状态/测量/绘制/键位）
+> tree_select.hpp —— 树选择
 
-- `class TreeSelectComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/upload.hpp`
 
 > @concept C-01 C-02 C-12
-> upload.hpp —— upload（行为层：Container 真实状态/测量/绘制/键位）
+> upload.hpp —— 上传
 
-- `class UploadComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/validation.hpp`
 
 > @concept C-01 C-02 C-12
-> validation.hpp —— validation（行为层：Push 真实状态/测量/绘制/键位）
+> validation.hpp —— 校验提示
 
-- `class ValidationComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/form/week_picker.hpp`
 
 > @concept C-01 C-02 C-12
-> week_picker.hpp —— week_picker（行为层：Discrete 真实状态/测量/绘制/键位）
+> week_picker.hpp —— 周选择器
 
-- `class WeekPickerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/grid_layout.hpp`
 
@@ -12249,93 +12265,93 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/layout/absolute.hpp`
 
 > @concept C-09
-> absolute.hpp —— absolute（行为层：Container 真实状态/测量/绘制/键位）
+> absolute.hpp —— 绝对定位
 
-- `class AbsoluteComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/align.hpp`
 
 > @concept C-09
-> align.hpp —— align（行为层：Container 真实状态/测量/绘制/键位）
+> align.hpp —— 对齐容器
 
-- `class AlignComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/aspect_ratio.hpp`
 
 > @concept C-09
-> aspect_ratio.hpp —— aspect_ratio（行为层：Container 真实状态/测量/绘制/键位）
+> aspect_ratio.hpp —— 宽高比容器
 
-- `class AspectRatioComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/center.hpp`
 
 > @concept C-09
-> center.hpp —— center（行为层：Container 真实状态/测量/绘制/键位）
+> center.hpp —— 居中容器
 
-- `class CenterComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/inset.hpp`
 
 > @concept C-09
-> inset.hpp —— inset（行为层：Container 真实状态/测量/绘制/键位）
+> inset.hpp —— 内嵌容器
 
-- `class InsetComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/masonry.hpp`
 
 > @concept C-09
-> masonry.hpp —— masonry（行为层：Container 真实状态/测量/绘制/键位）
+> masonry.hpp —— 瀑布流
 
-- `class MasonryComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/resize_observer_layout.hpp`
 
 > @concept C-09
-> resize_observer_layout.hpp —— resize_observer_layout（行为层：Container 真实状态/测量/绘制/键位）
+> resize_observer_layout.hpp —— 尺寸观察布局
 
-- `class ResizeObserverLayoutComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/spacer.hpp`
 
 > @concept C-09
-> spacer.hpp —— spacer（行为层：Container 真实状态/测量/绘制/键位）
+> spacer.hpp —— 间距
 
-- `class SpacerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/splitter.hpp`
 
 > @concept C-09
-> splitter.hpp —— splitter（行为层：Container 真实状态/测量/绘制/键位）
+> splitter.hpp —— 分隔条
 
-- `class SplitterComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/stack.hpp`
 
 > @concept C-09
-> stack.hpp —— stack（行为层：Container 真实状态/测量/绘制/键位）
+> stack.hpp —— 堆叠容器
 
-- `class StackComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/sticky.hpp`
 
 > @concept C-09
-> sticky.hpp —— sticky（行为层：Container 真实状态/测量/绘制/键位）
+> sticky.hpp —— 粘性容器
 
-- `class StickyComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/table_layout.hpp`
 
 > @concept C-09
-> table_layout.hpp —— table_layout（行为层：Table 真实状态/测量/绘制/键位）
+> table_layout.hpp —— 表格布局
 
-- `class TableLayoutComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/layout/wrap_flow.hpp`
 
 > @concept C-09
-> wrap_flow.hpp —— wrap_flow（行为层：Container 真实状态/测量/绘制/键位）
+> wrap_flow.hpp —— 流式换行
 
-- `class WrapFlowComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/log_view.hpp`
 
@@ -12361,156 +12377,156 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/nav/accordion.hpp`
 
 > @concept C-01 C-11
-> accordion.hpp —— accordion（行为层：Container 真实状态/测量/绘制/键位）
+> accordion.hpp —— 手风琴
 
-- `class AccordionComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/back_forward.hpp`
 
 > @concept C-01 C-11
-> back_forward.hpp —— back_forward（行为层：Container 真实状态/测量/绘制/键位）
+> back_forward.hpp —— 前进后退
 
-- `class BackForwardComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/breadcrumb.hpp`
 
 > @concept C-01 C-11
-> breadcrumb.hpp —— breadcrumb（行为层：Tree 真实状态/测量/绘制/键位）
+> breadcrumb.hpp —— 面包屑
 
-- `class BreadcrumbComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/command_bar.hpp`
 
 > @concept C-01 C-11
-> command_bar.hpp —— command_bar（行为层：Container 真实状态/测量/绘制/键位）
+> command_bar.hpp —— 命令栏
 
-- `class CommandBarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/filter_bar.hpp`
 
 > @concept C-01 C-11
-> filter_bar.hpp —— filter_bar（行为层：Container 真实状态/测量/绘制/键位）
+> filter_bar.hpp —— 筛选栏
 
-- `class FilterBarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/find_bar.hpp`
 
 > @concept C-01 C-11
-> find_bar.hpp —— find_bar（行为层：TextEdit 真实状态/测量/绘制/键位）
+> find_bar.hpp —— 查找栏
 
-- `class FindBarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/link.hpp`
 
 > @concept C-01 C-11
-> link.hpp —— link（行为层：Container 真实状态/测量/绘制/键位）
+> link.hpp —— 链接
 
-- `class LinkComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/menu.hpp`
 
 > @concept C-01 C-11
-> menu.hpp —— menu（行为层：Tree 真实状态/测量/绘制/键位）
+> menu.hpp —— 菜单
 
-- `class MenuComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/menu_bar.hpp`
 
 > @concept C-01 C-11
-> menu_bar.hpp —— menu_bar（行为层：Tree 真实状态/测量/绘制/键位）
+> menu_bar.hpp —— 菜单栏
 
-- `class MenuBarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/nav_rail.hpp`
 
 > @concept C-01 C-11
-> nav_rail.hpp —— nav_rail（行为层：Container 真实状态/测量/绘制/键位）
+> nav_rail.hpp —— 导航轨
 
-- `class NavRailComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/outline.hpp`
 
 > @concept C-01 C-11
-> outline.hpp —— outline（行为层：Tree 真实状态/测量/绘制/键位）
+> outline.hpp —— 大纲
 
-- `class OutlineComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/pagination.hpp`
 
 > @concept C-01 C-11
-> pagination.hpp —— pagination（行为层：Container 真实状态/测量/绘制/键位）
+> pagination.hpp —— 分页
 
-- `class PaginationComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/quick_open.hpp`
 
 > @concept C-01 C-11
-> quick_open.hpp —— quick_open（行为层：Container 真实状态/测量/绘制/键位）
+> quick_open.hpp —— 快速打开
 
-- `class QuickOpenComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/sidebar.hpp`
 
 > @concept C-01 C-11
-> sidebar.hpp —— sidebar（行为层：Container 真实状态/测量/绘制/键位）
+> sidebar.hpp —— 侧边栏
 
-- `class SidebarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/status_bar.hpp`
 
 > @concept C-01 C-11
-> status_bar.hpp —— status_bar（行为层：Container 真实状态/测量/绘制/键位）
+> status_bar.hpp —— 状态栏
 
-- `class StatusBarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/stepper.hpp`
 
 > @concept C-01 C-11
-> stepper.hpp —— stepper（行为层：Discrete 真实状态/测量/绘制/键位）
+> stepper.hpp —— 步进器
 
-- `class StepperComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/tab_bar.hpp`
 
 > @concept C-01 C-11
-> tab_bar.hpp —— tab_bar（行为层：Discrete 真实状态/测量/绘制/键位）
+> tab_bar.hpp —— 标签栏
 
-- `class TabBarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/tab_drag.hpp`
 
 > @concept C-01 C-11
-> tab_drag.hpp —— tab_drag（行为层：Discrete 真实状态/测量/绘制/键位）
+> tab_drag.hpp —— 标签拖拽
 
-- `class TabDragComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/tabs.hpp`
 
 > @concept C-01 C-11
-> tabs.hpp —— tabs（行为层：Discrete 真实状态/测量/绘制/键位）
+> tabs.hpp —— 标签页
 
-- `class TabsComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/toolbar.hpp`
 
 > @concept C-01 C-11
-> toolbar.hpp —— toolbar（行为层：Container 真实状态/测量/绘制/键位）
+> toolbar.hpp —— 工具栏
 
-- `class ToolbarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/tree_view.hpp`
 
 > @concept C-01 C-11
-> tree_view.hpp —— tree_view（行为层：Tree 真实状态/测量/绘制/键位）
+> tree_view.hpp —— 树视图
 
-- `class TreeViewComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/nav/workspace_tabs.hpp`
 
 > @concept C-01 C-11
-> workspace_tabs.hpp —— workspace_tabs（行为层：Discrete 真实状态/测量/绘制/键位）
+> workspace_tabs.hpp —— 工作区标签
 
-- `class WorkspaceTabsComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/node_arena.hpp`
 
@@ -12555,149 +12571,149 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/overlay/alert_dialog.hpp`
 
 > @concept C-03 C-12
-> alert_dialog.hpp —— alert_dialog（行为层：Container 真实状态/测量/绘制/键位）
+> alert_dialog.hpp —— 警告对话框
 
-- `class AlertDialogComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/anchor.hpp`
 
 > @concept C-03 C-12
-> anchor.hpp —— anchor（行为层：Container 真实状态/测量/绘制/键位）
+> anchor.hpp —— 锚点
 
-- `class AnchorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/confirm.hpp`
 
 > @concept C-03 C-12
-> confirm.hpp —— confirm（行为层：Container 真实状态/测量/绘制/键位）
+> confirm.hpp —— 确认框
 
-- `class ConfirmComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/context_menu.hpp`
 
 > @concept C-03 C-12
-> context_menu.hpp —— context_menu（行为层：Tree 真实状态/测量/绘制/键位）
+> context_menu.hpp —— 上下文菜单
 
-- `class ContextMenuComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/dialog.hpp`
 
 > @concept C-03 C-12
-> dialog.hpp —— dialog（行为层：Container 真实状态/测量/绘制/键位）
+> dialog.hpp —— 对话框
 
-- `class DialogComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/drawer.hpp`
 
 > @concept C-03 C-12
-> drawer.hpp —— drawer（行为层：Container 真实状态/测量/绘制/键位）
+> drawer.hpp —— 抽屉
 
-- `class DrawerComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/dropdown.hpp`
 
 > @concept C-03 C-12
-> dropdown.hpp —— dropdown（行为层：Container 真实状态/测量/绘制/键位）
+> dropdown.hpp —— 下拉菜单
 
-- `class DropdownComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/floating_panel.hpp`
 
 > @concept C-03 C-12
-> floating_panel.hpp —— floating_panel（行为层：Container 真实状态/测量/绘制/键位）
+> floating_panel.hpp —— 浮动面板
 
-- `class FloatingPanelComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/hover_card.hpp`
 
 > @concept C-03 C-12
-> hover_card.hpp —— hover_card（行为层：Container 真实状态/测量/绘制/键位）
+> hover_card.hpp —— 悬停卡片
 
-- `class HoverCardComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/lightbox.hpp`
 
 > @concept C-03 C-12
-> lightbox.hpp —— lightbox（行为层：Container 真实状态/测量/绘制/键位）
+> lightbox.hpp —— 灯箱
 
-- `class LightboxComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/notification_center.hpp`
 
 > @concept C-03 C-12
-> notification_center.hpp —— notification_center（行为层：Container 真实状态/测量/绘制/键位）
+> notification_center.hpp —— 通知中心
 
-- `class NotificationCenterComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/overlay_router.hpp`
 
 > @concept C-03 C-12
-> overlay_router.hpp —— overlay_router（行为层：Container 真实状态/测量/绘制/键位）
+> overlay_router.hpp —— 浮层路由
 
-- `class OverlayRouterComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/popconfirm.hpp`
 
 > @concept C-03 C-12
-> popconfirm.hpp —— popconfirm（行为层：Container 真实状态/测量/绘制/键位）
+> popconfirm.hpp —— 气泡确认
 
-- `class PopconfirmComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/popover.hpp`
 
 > @concept C-03 C-12
-> popover.hpp —— popover（行为层：Container 真实状态/测量/绘制/键位）
+> popover.hpp —— 气泡卡片
 
-- `class PopoverComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/prompt.hpp`
 
 > @concept C-03 C-12
-> prompt.hpp —— prompt（行为层：Container 真实状态/测量/绘制/键位）
+> prompt.hpp —— 输入框弹窗
 
-- `class PromptComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/sheet.hpp`
 
 > @concept C-03 C-12
-> sheet.hpp —— sheet（行为层：Container 真实状态/测量/绘制/键位）
+> sheet.hpp —— 底部抽屉
 
-- `class SheetComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/snackbar_queue.hpp`
 
 > @concept C-03 C-12
-> snackbar_queue.hpp —— snackbar_queue（行为层：Container 真实状态/测量/绘制/键位）
+> snackbar_queue.hpp —— 提示队列
 
-- `class SnackbarQueueComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/submenu.hpp`
 
 > @concept C-03 C-12
-> submenu.hpp —— submenu（行为层：Tree 真实状态/测量/绘制/键位）
+> submenu.hpp —— 子菜单
 
-- `class SubmenuComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/tooltip.hpp`
 
 > @concept C-03 C-12
-> tooltip.hpp —— tooltip（行为层：Container 真实状态/测量/绘制/键位）
+> tooltip.hpp —— 工具提示
 
-- `class TooltipComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/tooltip_group.hpp`
 
 > @concept C-03 C-12
-> tooltip_group.hpp —— tooltip_group（行为层：Container 真实状态/测量/绘制/键位）
+> tooltip_group.hpp —— 提示组
 
-- `class TooltipGroupComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/overlay/tour.hpp`
 
 > @concept C-03 C-12
-> tour.hpp —— tour（行为层：Container 真实状态/测量/绘制/键位）
+> tour.hpp —— 引导
 
-- `class TourComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/panel.hpp`
 
@@ -12960,191 +12976,191 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/text/bidi_engine.hpp`
 
 > @concept C-10 C-11
-> bidi_engine.hpp —— bidi_engine（行为层：Container 真实状态/测量/绘制/键位）
+> bidi_engine.hpp —— 双向文本引擎
 
-- `class BidiEngineComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/clipboard_bridge.hpp`
 
 > @concept C-10 C-11
-> clipboard_bridge.hpp —— clipboard_bridge（行为层：Container 真实状态/测量/绘制/键位）
+> clipboard_bridge.hpp —— 剪贴板桥
 
-- `class ClipboardBridgeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/code_view.hpp`
 
 > @concept C-10 C-11
-> code_view.hpp —— code_view（行为层：Container 真实状态/测量/绘制/键位）
+> code_view.hpp —— 代码视图
 
-- `class CodeViewComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/diff_view.hpp`
 
 > @concept C-10 C-11
-> diff_view.hpp —— diff_view（行为层：Container 真实状态/测量/绘制/键位）
+> diff_view.hpp —— 差异视图
 
-- `class DiffViewComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor.hpp`
 
 > @concept C-10 C-11
-> editor.hpp —— editor（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor.hpp —— 编辑器
 
-- `class EditorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_bracket.hpp`
 
 > @concept C-10 C-11
-> editor_bracket.hpp —— editor_bracket（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_bracket.hpp —— 括号匹配
 
-- `class EditorBracketComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_command.hpp`
 
 > @concept C-10 C-11
-> editor_command.hpp —— editor_command（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_command.hpp —— 编辑器命令
 
-- `class EditorCommandComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_completion.hpp`
 
 > @concept C-10 C-11
-> editor_completion.hpp —— editor_completion（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_completion.hpp —— 补全
 
-- `class EditorCompletionComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_diagnostics.hpp`
 
 > @concept C-10 C-11
-> editor_diagnostics.hpp —— editor_diagnostics（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_diagnostics.hpp —— 诊断
 
-- `class EditorDiagnosticsComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_find.hpp`
 
 > @concept C-10 C-11
-> editor_find.hpp —— editor_find（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_find.hpp —— 查找
 
-- `class EditorFindComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_fold.hpp`
 
 > @concept C-10 C-11
-> editor_fold.hpp —— editor_fold（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_fold.hpp —— 折叠
 
-- `class EditorFoldComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_history.hpp`
 
 > @concept C-10 C-11
-> editor_history.hpp —— editor_history（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_history.hpp —— 历史
 
-- `class EditorHistoryComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_hover.hpp`
 
 > @concept C-10 C-11
-> editor_hover.hpp —— editor_hover（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_hover.hpp —— 悬停
 
-- `class EditorHoverComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_indent.hpp`
 
 > @concept C-10 C-11
-> editor_indent.hpp —— editor_indent（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_indent.hpp —— 缩进
 
-- `class EditorIndentComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_inline_hint.hpp`
 
 > @concept C-10 C-11
-> editor_inline_hint.hpp —— editor_inline_hint（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_inline_hint.hpp —— 行内提示
 
-- `class EditorInlineHintComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_minimap.hpp`
 
 > @concept C-10 C-11
-> editor_minimap.hpp —— editor_minimap（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_minimap.hpp —— 缩略图
 
-- `class EditorMinimapComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_multi_cursor.hpp`
 
 > @concept C-10 C-11
-> editor_multi_cursor.hpp —— editor_multi_cursor（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_multi_cursor.hpp —— 多光标
 
-- `class EditorMultiCursorComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_replace.hpp`
 
 > @concept C-10 C-11
-> editor_replace.hpp —— editor_replace（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_replace.hpp —— 替换
 
-- `class EditorReplaceComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/editor_selection.hpp`
 
 > @concept C-10 C-11
-> editor_selection.hpp —— editor_selection（行为层：TextEdit 真实状态/测量/绘制/键位）
+> editor_selection.hpp —— 编辑器选区
 
-- `class EditorSelectionComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/inline_code.hpp`
 
 > @concept C-10 C-11
-> inline_code.hpp —— inline_code（行为层：Container 真实状态/测量/绘制/键位）
+> inline_code.hpp —— 行内代码
 
-- `class InlineCodeComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/markdown_view.hpp`
 
 > @concept C-10 C-11
-> markdown_view.hpp —— markdown_view（行为层：Container 真实状态/测量/绘制/键位）
+> markdown_view.hpp —— Markdown 视图
 
-- `class MarkdownViewComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/rich_text.hpp`
 
 > @concept C-10 C-11
-> rich_text.hpp —— rich_text（行为层：Container 真实状态/测量/绘制/键位）
+> rich_text.hpp —— 富文本
 
-- `class RichTextComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/search_bar.hpp`
 
 > @concept C-10 C-11
-> search_bar.hpp —— search_bar（行为层：TextEdit 真实状态/测量/绘制/键位）
+> search_bar.hpp —— 搜索栏
 
-- `class SearchBarComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/tab_stops.hpp`
 
 > @concept C-10 C-11
-> tab_stops.hpp —— tab_stops（行为层：Discrete 真实状态/测量/绘制/键位）
+> tab_stops.hpp —— 制表位
 
-- `class TabStopsComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/text_block.hpp`
 
 > @concept C-10 C-11
-> text_block.hpp —— text_block（行为层：Container 真实状态/测量/绘制/键位）
+> text_block.hpp —— 文本块
 
-- `class TextBlockComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/text_layout_cache.hpp`
 
 > @concept C-10 C-11
-> text_layout_cache.hpp —— text_layout_cache（行为层：Container 真实状态/测量/绘制/键位）
+> text_layout_cache.hpp —— 文本布局缓存
 
-- `class TextLayoutCacheComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text/wrap_engine.hpp`
 
 > @concept C-10 C-11
-> wrap_engine.hpp —— wrap_engine（行为层：Container 真实状态/测量/绘制/键位）
+> wrap_engine.hpp —— 换行引擎
 
-- `class WrapEngineComponent final`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/text_area.hpp`
 
