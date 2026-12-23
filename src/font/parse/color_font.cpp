@@ -149,77 +149,79 @@ ColorBackend::ColorBackend(FontBackendPtr inner, const SfntReader& reader) noexc
         }
     }
 
-    if (reader.has(kCblc) && reader.has(kCbdt)) {
-        const SfntTable cblc = reader.table(kCblc);
-        const SfntTable cbdt = reader.table(kCbdt);
-        if (in_bounds(0, 8, cblc.length) && rd16(cblc.data) == 3) {
-            cblc_bytes_.assign(cblc.data, cblc.data + cblc.length);
-            cbdt_bytes_.assign(cbdt.data, cbdt.data + cbdt.length);
-            const std::uint32_t n_sizes = rd32(cblc.data + 4);
-            if (in_bounds(8, 48ULL * n_sizes, cblc.length)) {
-                for (std::uint32_t s = 0; s < n_sizes; ++s) {
-                    const std::uint8_t* rec = cblc.data + 8 + 48 * s;
-                    const std::uint32_t list_off = rd32(rec);
-                    const std::uint32_t n_sub = rd32(rec + 8);
-                    const std::uint16_t first = rd16(rec + 40);
-                    const std::uint16_t last = rd16(rec + 42);
-                    const std::uint16_t ppem = rec[44];
-                    if (!in_bounds(list_off, 8ULL * n_sub, cblc.length) || last < first) {
-                        continue;
-                    }
-                    for (std::uint32_t k = 0; k < n_sub; ++k) {
-                        const std::uint8_t* e = cblc.data + list_off + 8 * k;
-                        const std::uint16_t sf = rd16(e);
-                        const std::uint16_t sl = rd16(e + 2);
-                        const std::uint32_t add = rd32(e + 4);
-                        if (sl < sf || sl > last || add > cblc.length - list_off ||
-                            !in_bounds(list_off + add, 8, cblc.length)) {
-                            continue;
-                        }
-                        const std::uint8_t* sub = cblc.data + list_off + add;
-                        const std::uint16_t index_format = rd16(sub);
-                        if (index_format != 1) {
-                            continue;  // 其余格式后续扩展，明确不走伪成功
-                        }
-                        CbdtStrike strike;
-                        strike.first = sf;
-                        strike.last = sl;
-                        strike.ppem = ppem;
-                        strike.image_format = rd16(sub + 2);
-                        strike.image_data_offset = rd32(sub + 4);
-                        const std::uint64_t count = static_cast<std::uint64_t>(sl) - sf + 2;
-                        if (!in_bounds(list_off + add + 8, 4ULL * count, cblc.length)) {
-                            continue;
-                        }
-                        for (std::uint32_t i = 0; i < count; ++i) {
-                            strike.offsets.push_back(rd32(sub + 8 + 4 * i));
-                        }
-                        bool ok = strike.image_data_offset <= cbdt.length;
-                        for (std::size_t i = 1; ok && i < strike.offsets.size(); ++i) {
-                            ok = strike.offsets[i] >= strike.offsets[i - 1] &&
-                                 strike.offsets[i] <= cbdt.length;
-                        }
-                        if (ok) {
-                            cbdt_strikes_.push_back(std::move(strike));
-                        }
-                    }
+    const auto parse_bitmap_strikes = [&](const SfntTable& loc, const SfntTable& bmp,
+                                          bool is_ebdt) {
+        if (!in_bounds(0, 8, loc.length)) return;
+        const std::uint16_t ver = rd16(loc.data);
+        if (is_ebdt ? (ver != 2 && ver != 3) : (ver != 3)) return;
+        const std::uint32_t n_sizes = rd32(loc.data + 4);
+        if (!in_bounds(8, 48ULL * n_sizes, loc.length)) return;
+        for (std::uint32_t s = 0; s < n_sizes; ++s) {
+            const std::uint8_t* rec = loc.data + 8 + 48 * s;
+            const std::uint32_t list_off = rd32(rec);
+            const std::uint32_t n_sub = rd32(rec + 8);
+            const std::uint16_t first = rd16(rec + 40);
+            const std::uint16_t last = rd16(rec + 42);
+            const std::uint16_t ppem = rec[44];
+            const std::uint8_t depth = rec[46];
+            if (!in_bounds(list_off, 8ULL * n_sub, loc.length) || last < first) continue;
+            for (std::uint32_t k = 0; k < n_sub; ++k) {
+                const std::uint8_t* e = loc.data + list_off + 8 * k;
+                const std::uint16_t sf = rd16(e);
+                const std::uint16_t sl = rd16(e + 2);
+                const std::uint32_t add = rd32(e + 4);
+                if (sl < sf || sl > last || add > loc.length - list_off ||
+                    !in_bounds(list_off + add, 8, loc.length)) {
+                    continue;
                 }
-                has_cbdt_ = !cbdt_strikes_.empty();
+                const std::uint8_t* sub = loc.data + list_off + add;
+                const std::uint16_t index_format = rd16(sub);
+                if (index_format != 1) continue;
+                CbdtStrike strike;
+                strike.first = sf;
+                strike.last = sl;
+                strike.ppem = ppem;
+                strike.bit_depth = depth;
+                strike.is_ebdt = is_ebdt;
+                strike.image_format = rd16(sub + 2);
+                strike.image_data_offset = rd32(sub + 4);
+                const std::uint64_t count = static_cast<std::uint64_t>(sl) - sf + 2;
+                if (!in_bounds(list_off + add + 8, 4ULL * count, loc.length)) continue;
+                for (std::uint32_t i = 0; i < count; ++i) {
+                    strike.offsets.push_back(rd32(sub + 8 + 4 * i));
+                }
+                bool ok = strike.image_data_offset <= bmp.length;
+                for (std::size_t i = 1; ok && i < strike.offsets.size(); ++i) {
+                    ok = strike.offsets[i] >= strike.offsets[i - 1] &&
+                         strike.offsets[i] <= bmp.length;
+                }
+                if (ok) cbdt_strikes_.push_back(std::move(strike));
             }
         }
+    };
+    if (reader.has(kCblc) && reader.has(kCbdt)) {
+        cblc_bytes_.assign(reader.table(kCblc).data, reader.table(kCblc).data + reader.table(kCblc).length);
+        cbdt_bytes_.assign(reader.table(kCbdt).data, reader.table(kCbdt).data + reader.table(kCbdt).length);
+        parse_bitmap_strikes(reader.table(kCblc), reader.table(kCbdt), false);
     }
+    if (reader.has(0x45424C43u /* EBLC */) && reader.has(0x45424454u /* EBDT */)) {
+        eblc_bytes_.assign(reader.table(0x45424C43u).data,
+                           reader.table(0x45424C43u).data + reader.table(0x45424C43u).length);
+        ebdt_bytes_.assign(reader.table(0x45424454u).data,
+                           reader.table(0x45424454u).data + reader.table(0x45424454u).length);
+        parse_bitmap_strikes(reader.table(0x45424C43u), reader.table(0x45424454u), true);
+    }
+    has_cbdt_ = !cbdt_strikes_.empty();
 }
 
 Result<TtfGlyph> ColorBackend::cbdt_glyph(std::uint16_t gid, double px) const noexcept {
-    if (!inner_ || cbdt_strikes_.empty() || cbdt_bytes_.empty()) {
+    if (!inner_ || cbdt_strikes_.empty()) {
         return inner_->glyph_id(gid, px);
     }
     const CbdtStrike* chosen = nullptr;
     int best = std::numeric_limits<int>::max();
     for (const CbdtStrike& s : cbdt_strikes_) {
-        if (gid < s.first || gid > s.last) {
-            continue;
-        }
+        if (gid < s.first || gid > s.last) continue;
         const int d = std::abs(static_cast<int>(s.ppem) - static_cast<int>(px + 0.5));
         if (d < best) {
             best = d;
@@ -229,49 +231,95 @@ Result<TtfGlyph> ColorBackend::cbdt_glyph(std::uint16_t gid, double px) const no
     if (chosen == nullptr) {
         return inner_->glyph_id(gid, px);
     }
+    const std::vector<std::uint8_t>& buf = chosen->is_ebdt ? ebdt_bytes_ : cbdt_bytes_;
+    if (buf.empty()) return inner_->glyph_id(gid, px);
     const std::size_t i = gid - chosen->first;
-    if (i + 1 >= chosen->offsets.size()) {
-        return Unexpected<ErrorCode>(ErrorCode::ParseError);
-    }
+    if (i + 1 >= chosen->offsets.size()) return Unexpected<ErrorCode>(ErrorCode::ParseError);
     const std::uint64_t begin = static_cast<std::uint64_t>(chosen->image_data_offset) +
                                 chosen->offsets[i];
     const std::uint64_t end = static_cast<std::uint64_t>(chosen->image_data_offset) +
                               chosen->offsets[i + 1];
-    if (end < begin || !in_bounds(begin, end - begin, cbdt_bytes_.size())) {
+    if (end < begin || !in_bounds(begin, end - begin, buf.size())) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
     }
-    const std::uint8_t* data = cbdt_bytes_.data() + begin;
-    std::size_t png_at = 0;
-    std::int32_t left = 0;
-    std::int32_t top = 0;
+    const std::uint8_t* data = buf.data() + begin;
+    const std::uint64_t len = end - begin;
+    const std::uint16_t fmt = chosen->image_format;
+
+    TtfGlyph out;
     std::uint16_t advance = inner_->advance_units(gid);
-    if (chosen->image_format == 17) {
-        if (end - begin < 9) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    std::int32_t left = 0, top = 0;
+
+    // ── EBDT 1/2/3/4/5/6：单色/灰度位图 ──────────────────────────────────
+    if (fmt >= 1 && fmt <= 6) {
+        const bool big = (fmt == 2 || fmt == 4 || fmt == 6);
+        const std::size_t metrics_len = big ? 8 : 5;
+        if (len < metrics_len) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        const std::uint8_t height = data[0];
+        const std::uint8_t width = data[1];
+        left = static_cast<std::int8_t>(data[2]);
+        top = -static_cast<std::int8_t>(data[3]);
+        advance = data[4];
+        out.advance_x = static_cast<double>(advance) * px / inner_->units_per_em();
+        if (fmt == 5 || fmt == 6) return out;  // 空字形
+        const std::uint8_t depth = chosen->bit_depth == 0 ? 1 : chosen->bit_depth;
+        if (depth != 1 && depth != 2 && depth != 4 && depth != 8) {
+            return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+        }
+        const std::uint64_t row_bytes = (static_cast<std::uint64_t>(width) * depth + 7) / 8;
+        if (row_bytes * height > len - metrics_len) {
+            return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        }
+        out.left = left;
+        out.top = top;
+        out.bitmap.resize(width, height, 4);
+        const std::uint8_t max_val = static_cast<std::uint8_t>((1u << depth) - 1u);
+        for (std::uint32_t y = 0; y < height; ++y) {
+            const std::uint8_t* row = data + metrics_len + y * row_bytes;
+            for (std::uint32_t x = 0; x < width; ++x) {
+                std::uint8_t val = 0;
+                if (depth == 1) {
+                    val = ((row[x / 8] >> (7 - (x % 8))) & 1u) ? 255 : 0;
+                } else {
+                    const std::uint64_t bit = static_cast<std::uint64_t>(x) * depth;
+                    const std::uint8_t byte = row[bit / 8];
+                    const unsigned shift = 8 - depth - (bit % 8);
+                    const std::uint8_t v = static_cast<std::uint8_t>((byte >> shift) & max_val);
+                    val = static_cast<std::uint8_t>(v * 255u / max_val);
+                }
+                out.bitmap.set(x, y, 0, 255);
+                out.bitmap.set(x, y, 1, 255);
+                out.bitmap.set(x, y, 2, 255);
+                out.bitmap.set(x, y, 3, val);
+            }
+        }
+        return out;
+    }
+
+    // ── CBDT 17/18/19：PNG 载荷 ──────────────────────────────────────────
+    std::size_t png_at = 0;
+    if (fmt == 17) {
+        if (len < 9) return Unexpected<ErrorCode>(ErrorCode::ParseError);
         left = static_cast<std::int8_t>(data[2]);
         top = -static_cast<std::int8_t>(data[3]);
         advance = data[4];
         png_at = 5;
-    } else if (chosen->image_format == 18) {
-        if (end - begin < 12) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    } else if (fmt == 18) {
+        if (len < 12) return Unexpected<ErrorCode>(ErrorCode::ParseError);
         left = static_cast<std::int8_t>(data[2]);
         top = -static_cast<std::int8_t>(data[3]);
         advance = data[4];
         png_at = 8;
-    } else if (chosen->image_format == 19) {
+    } else if (fmt == 19) {
         png_at = 0;
     } else {
         return Unexpected<ErrorCode>(ErrorCode::Unsupported);
     }
     const std::uint32_t png_len = rd32(data + png_at);
     png_at += 4;
-    if (!in_bounds(png_at, png_len, end - begin)) {
-        return Unexpected<ErrorCode>(ErrorCode::ParseError);
-    }
+    if (!in_bounds(png_at, png_len, len)) return Unexpected<ErrorCode>(ErrorCode::ParseError);
     auto decoded = media::image::decode_png(data + png_at, png_len);
-    if (!decoded) {
-        return Unexpected<ErrorCode>(decoded.error());
-    }
-    TtfGlyph out;
+    if (!decoded) return Unexpected<ErrorCode>(decoded.error());
     out.bitmap = std::move(*decoded);
     out.left = left;
     out.top = top;

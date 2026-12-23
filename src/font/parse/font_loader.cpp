@@ -7,6 +7,8 @@
 
 #include "src/font/parse/bdf_font.hpp"
 #include "src/font/parse/cff_font.hpp"
+#include "src/font/parse/fnt_font.hpp"
+#include "src/font/parse/pcf_font.hpp"
 #include "src/font/parse/color_font.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
 #include "src/font/parse/woff_font.hpp"
@@ -106,7 +108,9 @@ FontBackendPtr wrap_color(const std::uint8_t* data, std::size_t size,
     const bool sbix = reader->has(0x73626978u /* sbix */);
     const bool cbdt = reader->has(0x43424C43u /* CBLC */) &&
                       reader->has(0x43424454u /* CBDT */);
-    if (!colored && !sbix && !cbdt) {
+    const bool ebdt = reader->has(0x45424C43u /* EBLC */) &&
+                      reader->has(0x45424454u /* EBDT */);
+    if (!colored && !sbix && !cbdt && !ebdt) {
         return inner;
     }
     return std::make_shared<ColorBackend>(inner, *reader);
@@ -131,6 +135,37 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         FontLoadResult out;
         out.backend = std::move(backend);
         return out;
+    }
+    const bool pcf_magic = size >= 8 &&
+        ((data[0] == 0x01 && data[1] == 'f' && data[2] == 'c' && data[3] == 'p') ||
+         (data[0] == 'p' && data[1] == 'c' && data[2] == 'f' && data[3] == 0x01));
+    if (pcf_magic) {
+        auto backend = std::make_shared<PcfBackend>(std::vector<std::uint8_t>(data, data + size));
+        if (!backend->valid()) {
+            return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        }
+        FontLoadResult out;
+        out.backend = std::move(backend);
+        return out;
+    }
+    const bool fnt_magic = size >= 118 && data[0] == 0x00 &&
+                           (data[1] == 0x02 || data[1] == 0x03);
+    if (fnt_magic) {
+        auto backend = std::make_shared<FntBackend>(std::vector<std::uint8_t>(data, data + size));
+        if (!backend->valid()) {
+            return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        }
+        FontLoadResult out;
+        out.backend = std::move(backend);
+        return out;
+    }
+    if (size >= 0x40 && data[0] == 'M' && data[1] == 'Z') {
+        auto backend = std::make_shared<FntBackend>(std::vector<std::uint8_t>(data, data + size));
+        if (backend->valid()) {
+            FontLoadResult out;
+            out.backend = std::move(backend);
+            return out;
+        }
     }
     const std::uint32_t magic = be32(data);
     const bool collection = magic == 0x74746366u /* ttcf */;
@@ -188,6 +223,21 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         out.ttf = font.value();
         out.has_ttf = true;
         return out;
+    }
+    // gzip 包装的点阵字体（PCF.GZ / BDF.GZ）
+    if (size >= 2 && data[0] == 0x1Fu && data[1] == 0x8Bu) {
+        auto backend = std::make_shared<PcfBackend>(std::vector<std::uint8_t>(data, data + size));
+        if (backend->valid()) {
+            FontLoadResult out;
+            out.backend = std::move(backend);
+            return out;
+        }
+        auto bdf = std::make_shared<BdfBackend>(std::vector<std::uint8_t>(data, data + size));
+        if (bdf->valid()) {
+            FontLoadResult out;
+            out.backend = std::move(bdf);
+            return out;
+        }
     }
     return Unexpected<ErrorCode>(ErrorCode::Unsupported);
 }

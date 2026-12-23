@@ -112,6 +112,8 @@ add_executable(termchart_tests
     unit/font/test_font_cff2.cpp
     unit/font/test_font_color.cpp
     unit/font/test_font_face.cpp
+    unit/font/test_font_fnt.cpp
+    unit/font/test_font_pcf.cpp
     unit/font/test_font_set.cpp
     unit/font/test_font_woff.cpp
     unit/font/test_glyph_rasterizer.cpp

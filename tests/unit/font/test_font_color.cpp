@@ -422,3 +422,39 @@ TEST_CASE("font/color: COLR v1 环检测与坏偏移不崩溃") {
     const auto g2 = f2->glyph(U'A', 16.0);
     CHECK(g2.has_value());
 }
+
+TEST_CASE("font/color: EBDT/EBLC 单色内嵌位图") {
+    std::vector<std::uint8_t> eblc;
+    put_u16(eblc, 2); put_u16(eblc, 0); put_u32(eblc, 1);  // header
+    put_u32(eblc, 56);   // indexSubtableListOffset
+    put_u32(eblc, 24);   // indexSubtableListSize
+    put_u32(eblc, 1);    // numberOfIndexSubtables
+    put_u32(eblc, 0);    // colorRef
+    for (int i = 0; i < 24; ++i) eblc.push_back(0);  // hori + vert
+    put_u16(eblc, 1); put_u16(eblc, 1);              // start/end glyph
+    eblc.push_back(16); eblc.push_back(16);          // ppem
+    eblc.push_back(1);  eblc.push_back(0);           // bitDepth=1, flags
+    put_u16(eblc, 1); put_u16(eblc, 1); put_u32(eblc, 8);  // IndexSubtableArray entry
+    put_u16(eblc, 1); put_u16(eblc, 1); put_u32(eblc, 0);  // IndexSubHeader fmt1, imageFormat1
+    put_u32(eblc, 0); put_u32(eblc, 6);                    // sbitOffsets
+
+    std::vector<std::uint8_t> ebdt;
+    ebdt.push_back(1); ebdt.push_back(8);  // height=1, width=8
+    ebdt.push_back(0); ebdt.push_back(8);  // bearingX=0, bearingY=8
+    ebdt.push_back(8);                     // advance=8
+    ebdt.push_back(0x80);                  // 最左像素置位
+
+    auto tables = base_tables();
+    tables.emplace_back(tag4('E', 'B', 'L', 'C'), std::move(eblc));
+    tables.emplace_back(tag4('E', 'B', 'D', 'T'), std::move(ebdt));
+    const auto bytes = assemble_font(std::move(tables));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    const auto glyph = face->glyph(U'A', 16.0);
+    REQUIRE(glyph.has_value());
+    CHECK(glyph->bitmap.width() == 8);
+    CHECK(glyph->bitmap.height() == 1);
+    CHECK(glyph->bitmap.at(0, 0, 3) == 255);
+    CHECK(glyph->bitmap.at(1, 0, 3) == 0);
+    CHECK(glyph->bitmap.at(0, 0, 0) == 255);
+}

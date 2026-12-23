@@ -43,6 +43,9 @@ public:
     }
     [[nodiscard]] bool ok() const noexcept { return ok_; }
     [[nodiscard]] bool eof() const noexcept { return byte_pos_ >= size_; }
+    [[nodiscard]] std::size_t consumed_bytes() const noexcept {
+        return byte_pos_ + (bit_pos_ != 0 ? 1u : 0u);
+    }
     [[nodiscard]] std::uint8_t byte() noexcept {
         if (byte_pos_ >= size_) {
             ok_ = false;
@@ -227,19 +230,8 @@ std::uint32_t adler32(const std::vector<std::uint8_t>& bytes) noexcept {
 
 }  // namespace
 
-Result<std::vector<std::uint8_t>> zlib_inflate(const std::uint8_t* data, std::size_t size,
-                                               std::size_t max_output) noexcept {
-    if (data == nullptr || size < 6) {
-        return Unexpected<ErrorCode>(ErrorCode::InvalidArgument);
-    }
-    const std::uint16_t header = (static_cast<std::uint16_t>(data[0]) << 8) | data[1];
-    if ((data[0] & 0x0Fu) != 8 || (data[0] >> 4) > 7 || (header % 31) != 0 ||
-        (data[1] & 0x20u) != 0) {
-        return Unexpected<ErrorCode>(ErrorCode::ParseError);
-    }
-    BitReader br(data + 2, size - 2);
-    std::vector<std::uint8_t> out;
-    out.reserve(max_output < 4096 ? max_output : 4096);
+bool inflate_deflate(BitReader& br, std::vector<std::uint8_t>& out,
+                     std::size_t max_output) noexcept {
     Huffman lit;
     Huffman dist;
     while (br.ok()) {
@@ -253,7 +245,7 @@ Result<std::vector<std::uint8_t>> zlib_inflate(const std::uint8_t* data, std::si
             const std::uint16_t nlen = static_cast<std::uint16_t>(br.byte()) |
                                        static_cast<std::uint16_t>(br.byte()) << 8;
             if (!br.ok() || (len ^ 0xFFFFu) != nlen || len > max_output - out.size()) {
-                return Unexpected<ErrorCode>(ErrorCode::ParseError);
+                return false;
             }
             for (std::uint32_t i = 0; i < len; ++i) {
                 out.push_back(br.byte());
@@ -261,25 +253,48 @@ Result<std::vector<std::uint8_t>> zlib_inflate(const std::uint8_t* data, std::si
             done = true;
         } else if (type == 1) {
             if (!build_fixed(lit, dist) || !decode_block(br, lit, dist, out, max_output)) {
-                return Unexpected<ErrorCode>(ErrorCode::ParseError);
+                return false;
             }
             done = true;
         } else if (type == 2) {
             if (!read_dynamic(br, lit, dist) || !decode_block(br, lit, dist, out, max_output)) {
-                return Unexpected<ErrorCode>(ErrorCode::ParseError);
+                return false;
             }
             done = true;
         } else {
-            return Unexpected<ErrorCode>(ErrorCode::ParseError);
+            return false;
         }
-        if (!br.ok() || !done) {
-            return Unexpected<ErrorCode>(ErrorCode::ParseError);
-        }
-        if (final_block) {
-            break;
+        if (!br.ok() || !done) return false;
+        if (final_block) break;
+    }
+    return br.ok();
+}
+
+std::uint32_t crc32_bytes(const std::uint8_t* p, std::size_t n) noexcept {
+    std::uint32_t c = 0xFFFFFFFFu;
+    for (std::size_t i = 0; i < n; ++i) {
+        c ^= p[i];
+        for (int k = 0; k < 8; ++k) {
+            c = (c >> 1) ^ ((c & 1u) ? 0xEDB88320u : 0u);
         }
     }
-    if (!br.ok()) {
+    return c ^ 0xFFFFFFFFu;
+}
+
+Result<std::vector<std::uint8_t>> zlib_inflate(const std::uint8_t* data, std::size_t size,
+                                               std::size_t max_output) noexcept {
+    if (data == nullptr || size < 6) {
+        return Unexpected<ErrorCode>(ErrorCode::InvalidArgument);
+    }
+    const std::uint16_t header = (static_cast<std::uint16_t>(data[0]) << 8) | data[1];
+    if ((data[0] & 0x0Fu) != 8 || (data[0] >> 4) > 7 || (header % 31) != 0 ||
+        (data[1] & 0x20u) != 0) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    BitReader br(data + 2, size - 2);
+    std::vector<std::uint8_t> out;
+    out.reserve(max_output < 4096 ? max_output : 4096);
+    if (!inflate_deflate(br, out, max_output)) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
     }
     // Adler-32 紧跟压缩数据，按字节对齐读取。
@@ -289,6 +304,54 @@ Result<std::vector<std::uint8_t>> zlib_inflate(const std::uint8_t* data, std::si
                                    (static_cast<std::uint32_t>(br.byte()) << 8) |
                                    static_cast<std::uint32_t>(br.byte());
     if (!br.ok() || expected != adler32(out)) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    return out;
+}
+
+Result<std::vector<std::uint8_t>> gzip_inflate(const std::uint8_t* data, std::size_t size,
+                                               std::size_t max_output) noexcept {
+    if (data == nullptr || size < 18 || data[0] != 0x1Fu || data[1] != 0x8Bu ||
+        data[2] != 8) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    const std::uint8_t flags = data[3];
+    std::size_t pos = 10;
+    if ((flags & 0x04u) != 0) {  // FEXTRA
+        if (pos + 2 > size) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        const std::uint16_t xlen = static_cast<std::uint16_t>(data[pos]) |
+                                   (static_cast<std::uint16_t>(data[pos + 1]) << 8);
+        pos += 2 + xlen;
+    }
+    const auto skip_zstr = [&]() {
+        while (pos < size && data[pos] != 0) ++pos;
+        if (pos < size) ++pos;
+    };
+    if ((flags & 0x08u) != 0) skip_zstr();  // FNAME
+    if ((flags & 0x10u) != 0) skip_zstr();  // FCOMMENT
+    if ((flags & 0x02u) != 0) pos += 2;     // FHCRC
+    if (pos + 8 > size) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    const std::size_t trailer = size - 8;
+    if (pos > trailer) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    BitReader br(data + pos, trailer - pos);
+    std::vector<std::uint8_t> out;
+    out.reserve(max_output < 4096 ? max_output : 4096);
+    if (!inflate_deflate(br, out, max_output)) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    if (br.consumed_bytes() + pos > trailer) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    const std::uint32_t expected_crc = (static_cast<std::uint32_t>(data[trailer]) << 24) |
+                                       (static_cast<std::uint32_t>(data[trailer + 1]) << 16) |
+                                       (static_cast<std::uint32_t>(data[trailer + 2]) << 8) |
+                                       static_cast<std::uint32_t>(data[trailer + 3]);
+    const std::uint32_t isize = (static_cast<std::uint32_t>(data[trailer + 4]) << 24) |
+                                (static_cast<std::uint32_t>(data[trailer + 5]) << 16) |
+                                (static_cast<std::uint32_t>(data[trailer + 6]) << 8) |
+                                static_cast<std::uint32_t>(data[trailer + 7]);
+    if (expected_crc != crc32_bytes(out.data(), out.size()) ||
+        isize != static_cast<std::uint32_t>(out.size())) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
     }
     return out;

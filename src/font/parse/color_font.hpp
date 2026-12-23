@@ -74,6 +74,8 @@ private:
         std::uint16_t ppem = 0;
         std::uint16_t image_format = 0;
         std::uint32_t image_data_offset = 0;
+        std::uint8_t bit_depth = 0;
+        bool is_ebdt = false;
         std::vector<std::uint32_t> offsets{};
     };
     FontBackendPtr inner_{};
@@ -86,6 +88,8 @@ private:
     std::vector<SbixStrike> strikes_{};
     std::vector<std::uint8_t> cblc_bytes_{};
     std::vector<std::uint8_t> cbdt_bytes_{};
+    std::vector<std::uint8_t> eblc_bytes_{};
+    std::vector<std::uint8_t> ebdt_bytes_{};
     std::vector<CbdtStrike> cbdt_strikes_{};
     std::unordered_map<std::uint16_t, std::vector<std::pair<std::uint16_t, Color>>> layers_{};
 };
