@@ -46,7 +46,6 @@ void DistributionChart::evaluate() {
     std::sort(v.begin(), v.end());
     const std::size_t n = v.size();
 
-    const double mean = math::mean(v);
     const double var = math::variance(v);
 
     double h = options_.bandwidth;

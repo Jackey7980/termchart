@@ -48,7 +48,9 @@ std::size_t console_read(void* /*ctx*/, char* buffer, std::size_t capacity, int 
     DWORD previous = 0;
     const bool mode_known = GetConsoleMode(handle, &previous) != 0;
     if (mode_known) {
-        SetConsoleMode(handle, previous & ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT));
+        const DWORD restore_mask = static_cast<DWORD>(~(static_cast<DWORD>(ENABLE_LINE_INPUT) |
+                                                      static_cast<DWORD>(ENABLE_ECHO_INPUT)));
+        SetConsoleMode(handle, previous & restore_mask);
     }
 
     std::size_t got = 0;
