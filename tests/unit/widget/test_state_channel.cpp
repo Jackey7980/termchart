@@ -125,7 +125,6 @@ TEST_CASE("widget/state: 槽变推进 content_version，未确认提议不触发
     store.slot("form/name", Authority::External);
     int notifications = 0;
     store.subscribe("form/name", [&](const std::string&, std::uint32_t) { ++notifications; });
-    int hooked = 0;
     store.on_change("form/name", Store<std::string>::ChangeHook{
                                      IntentKind::Invalidate, IntentDirection::Broadcast, 7, {}});
 

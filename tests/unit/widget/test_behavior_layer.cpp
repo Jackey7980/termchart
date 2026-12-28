@@ -242,7 +242,7 @@ TEST_CASE("行为层-键位表: 方向/Home/End/Enter/Esc 都映射到动作") {
 TEST_CASE("行为层-组件接线: 真实组件 build/measure/键位都走行为层") {
     kit::widget::form::SliderComponent s(NodeHandle{9, 1});
     s.set_range(0, 10, 2);
-    s.on_key({Key::Right, 0, 0});
+    CHECK(s.on_key({Key::Right, 0, 0}) == KeyAction::Increment);
     CHECK(s.value() == 2);
     Node n;
     BuildContext ctx;

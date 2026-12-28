@@ -126,7 +126,7 @@ void ConnectorLayer::mark(Point a, Point b, const Style& style) {
     }
     const std::size_t rows = cells_.shape()[0];
     const std::size_t cols = cells_.shape()[1];
-    const std::size_t stride = cells_.stride()[0];
+    const std::size_t stride = static_cast<std::size_t>(cells_.stride()[0]);
     MaskCell* const base = cells_.mutable_data();
     // Bresenham 走在子像素栅格上：相邻两次落点必然共边，不会出现断点。
     int x0 = static_cast<int>(std::lround(a.x * res.cols));
@@ -179,7 +179,7 @@ void ConnectorLayer::flush() {
     }
     const std::size_t rows = cells_.shape()[0];
     const std::size_t cols = cells_.shape()[1];
-    const std::size_t stride = cells_.stride()[0];
+    const std::size_t stride = static_cast<std::size_t>(cells_.stride()[0]);
     const MaskCell* const base = cells_.data();
     for (std::size_t y = 0; y < rows; ++y) {
         for (std::size_t x = 0; x < cols; ++x) {

@@ -83,7 +83,7 @@ TEST_CASE("widget/arena: 块不搬迁——存活节点地址跨多次分配稳�
     crowd.reserve(NodeArena::kChunkSlots * 3);
     for (std::size_t i = 0; i < NodeArena::kChunkSlots * 3; ++i) {
         crowd.push_back(std::make_unique<Widget>("filler"));
-        arena.adopt(crowd.back().get(), NodeArena::type_id<Widget>());
+        static_cast<void>(arena.adopt(crowd.back().get(), NodeArena::type_id<Widget>()));
     }
     CHECK(arena.deref(h) == stable);       // 指针没因扩容失效
     CHECK(stable == &first);

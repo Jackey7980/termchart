@@ -50,9 +50,10 @@ void draw_braille(termchart::media::image::Bitmap& bmp, char32_t cp, double x, d
     const double radius = std::max(1.0, std::min(cw, ch) * 0.11);
     const auto blend_dot = [&](std::uint32_t px, std::uint32_t py, double coverage) {
         for (std::uint32_t c = 0; c < 3; ++c) {
-            const double base = static_cast<double>(bmp.at(px, py, c));
+            const double base =
+                static_cast<double>(bmp.at(px, py, static_cast<std::uint8_t>(c)));
             const double top = static_cast<double>((c == 0u) ? fg.r : (c == 1u ? fg.g : fg.b));
-            bmp.set(px, py, c,
+            bmp.set(px, py, static_cast<std::uint8_t>(c),
                     static_cast<std::uint8_t>(base + (top - base) * coverage + 0.5));
         }
         if (bmp.channels() == 4u) {
