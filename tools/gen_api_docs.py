@@ -11,8 +11,10 @@ cmake/TermchartModules.cmake 的 TERMCHART_MODULE_LAYERS）分节，每个头列
 进入 class/struct/enum 体内或函数体后不再收集（类成员与函数局部声明不列），
 进入 namespace 不影响收集。--check 模式不写文件，只比对（_genutil 约定）。
 
-已知边界：按"; { }"切语句的正则级解析认不出宏里藏的声明与字符串里的括号，
-本仓库公开头不使用这类写法；若将来有，属于本脚本要跟进的边界。
+已知边界：按"; { }"切语句的正则级解析认不出任意宏里藏的声明与字符串里的括号。
+组件声明宏 TERMCHART_WIDGET_COMPONENT 在此显式展开为类声明（209 个行为组件曾因宏藏
+声明从本索引整体消失）；新增类似的声明宏必须同步这里，或改用显式类声明
+（236 个低层身份组件即为此用显式类，不写成宏）。
 """
 from __future__ import annotations
 
@@ -34,6 +36,11 @@ FUNC_RE = re.compile(
     r"[A-Za-z_][\w:<>,&*\s()\[\]~]*\b\w+\s*\([^)]*\)\s*(?:const)?\s*(?:noexcept\s*)?$"
 )
 NOISE_PREFIX = ("#", "using ", "typedef ", "friend ", "static_assert")
+# 组件声明宏的长签名：展开为 class 声明（字段序：Cls, "name", RoleEnum, LabelEnum, 'A', Beh）。
+WIDGET_MACRO_RE = re.compile(
+    r"^\s*TERMCHART_WIDGET_COMPONENT\(\s*(\w+)\s*,\s*\"[^\"]*\"\s*,\s*\w+\s*,"
+    r"\s*\w+\s*,\s*'\w'\s*,\s*(\w+)\s*\)\s*;?\s*$"
+)
 
 
 def module_layers() -> dict[str, int]:
@@ -106,6 +113,14 @@ def parse_header(path: Path) -> tuple[list[str], list[str]]:
         line = strip_line_comment(raw)
         if depth == 0 and stmt == "" and line.lstrip().startswith("#"):
             continue  # 预处理行
+        macro = WIDGET_MACRO_RE.match(line)
+        if macro:
+            # 组件声明宏整行展开成类声明，供索引列出；不进入字符级括号跟踪。
+            cls, behavior = macro.groups()
+            decls.append(
+                f"class {cls} final : public ::termchart::widget::ComponentBase<{cls}, {behavior}>"
+            )
+            continue
         enclosing_suppressed = bool(scope_suppressed) and scope_suppressed[-1]
         for ch in line:
             if ch == ";":

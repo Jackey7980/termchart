@@ -48,8 +48,10 @@ jobs:
         run: python tools/check_no_raw_pointer_member.py
       - name: 状态通道纪律（authority 隔离 / Intent 可序列化）
         run: python tools/check_state_channel.py
-      - name: 结构描述与组件契约卡
-        run: python tools/check_widget_contract.py --verify-style
+      - name: 结构描述与组件契约卡（含 236 身份组件收敛回归）
+        run: |
+          python tools/check_widget_contract.py --verify-style
+          python tools/tests/test_identity_components.py
       - name: §6 二十一组纪律总门禁
         run: python tools/check_disciplines.py
       - name: 公开头字符门禁

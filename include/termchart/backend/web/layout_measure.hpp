@@ -4,41 +4,23 @@
 #ifndef TERMCHART_BACKEND_WEB_LAYOUT_MEASURE_HPP
 #define TERMCHART_BACKEND_WEB_LAYOUT_MEASURE_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
-#include <cstdint>
-#include <string_view>
-
-#include "termchart/core/node_handle.hpp"
+#include "termchart/core/component_identity.hpp"
+#include "termchart/core/node_handle_holder.hpp"
 
 namespace termchart::kit::backend::web {
 
 // layout_measure：低层语义组件，注册名 layout_measure，tier A，角色 Generic。
-class LayoutMeasureComponent final {
+class LayoutMeasureComponent final
+    : public ::termchart::core::ComponentIdentity<LayoutMeasureComponent>,
+      public ::termchart::core::NodeHandleHolder<LayoutMeasureComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr LayoutMeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "layout_measure"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "layout_measure";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr LayoutMeasureComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<LayoutMeasureComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web

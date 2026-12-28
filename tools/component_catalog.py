@@ -102,9 +102,65 @@ def remaining() -> list[tuple[str, str, str, str, str]]:
             # 手写头（由生成器保留的既有真源）不进组件清单。
             path = INCLUDE / f"{new_rel}.hpp"
             if path.is_file():
-                head = path.read_text(encoding="utf-8", errors="replace")[:400]
-                if ("手工填实" not in head and "行为层" not in head
-                        and "TERMCHART_WIDGET_COMPONENT" not in path.read_text(encoding="utf-8", errors="replace")):
+                text = path.read_text(encoding="utf-8", errors="replace")
+                if ("手工填实" not in text[:400] and "行为层" not in text[:400]
+                        and "TERMCHART_WIDGET_COMPONENT" not in text
+                        and "ComponentIdentity<" not in text):
                     continue
             out.append((section, new_rel, concepts, tier, role))
     return out
+
+
+WIDGET_MACRO = "TERMCHART_WIDGET_COMPONENT("
+IDENTITY_BASE = "ComponentIdentity<"
+HANDLE_BASE = "NodeHandleHolder<"
+
+
+def component_kind(rel: str) -> str:
+    """按落盘头形态分类：widget（行为组件）/ identity（低层身份组件）/ manual / unknown。"""
+    text = (INCLUDE / f"{rel}.hpp").read_text(encoding="utf-8")
+    if WIDGET_MACRO in text:
+        return "widget"
+    if IDENTITY_BASE in text and HANDLE_BASE in text:
+        return "identity"
+    if "registered_name()" in text:
+        return "manual"
+    return "unknown"
+
+
+def read_identity(rel: str) -> dict[str, str]:
+    """从落盘头反读身份字段（name / concept / tier / role），不另立第二份身份表。
+
+    兼容三类形态：widget 行为宏、低层身份组件（显式类 + 双 CRTP 底座）、手写函数
+    （历史遗留）。读不出时返回空字段，由调用方 fail-loud。
+    """
+    text = (INCLUDE / f"{rel}.hpp").read_text(encoding="utf-8")
+    if WIDGET_MACRO in text:
+        m = re.search(
+            r'TERMCHART_WIDGET_COMPONENT\(\s*\w+\s*,\s*"([^"]+)"\s*,\s*(\w+)\s*,'
+            r"\s*(\w+)\s*,\s*'(\w)'", text)
+        if m:
+            cm = re.search(r"// @concept ([^\n]+)", text)
+            concept = " ".join(cm.group(1).split()) if cm else ""
+            return {"kind": "widget", "name": m.group(1), "concept": concept,
+                    "tier": m.group(4), "role": m.group(2)}
+    if IDENTITY_BASE in text and HANDLE_BASE in text:
+        name = re.search(r'static constexpr const char\* kName = "([^"]+)";', text)
+        concept = re.search(r'static constexpr const char\* kConcept = "([^"]*)";', text)
+        tier = re.search(r"static constexpr char kTier = '(\w)';", text)
+        role = re.search(r'static constexpr const char\* kRole = "([^"]*)";', text)
+        if not (name and concept and tier and role):
+            return {"kind": "unknown", "name": "", "concept": "", "tier": "", "role": ""}
+        return {"kind": "identity", "name": name.group(1), "concept": concept.group(1),
+                "tier": tier.group(1), "role": role.group(1)}
+    name = re.search(r'registered_name\(\)[^{]*\{\s*return "([^"]+)"', text)
+    concept = re.search(r'concept_tag\(\)[^{]*\{\s*return "([^"]*)"', text)
+    tier = re.search(r"tier\(\)[^{]*\{\s*return '(\w)'", text)
+    role = re.search(r'role\(\)[^{]*\{\s*return "([^"]*)"', text)
+    return {
+        "kind": "manual" if name else "unknown",
+        "name": name.group(1) if name else "",
+        "concept": concept.group(1) if concept else "",
+        "tier": tier.group(1) if tier else "",
+        "role": role.group(1) if role else "",
+    }

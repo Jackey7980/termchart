@@ -116,9 +116,22 @@ def analyze(path: Path) -> dict[str, int]:
     prev_comment = False
     prev_strict = False
     in_decl = False
+    in_macro = False
     pending_parens = 0
     for raw in lines:
         code, is_comment, is_strict, trailing = split_code_comment(raw)
+        # 多行宏定义体不是公开声明，跳过其续行（否则 `class Cls final \` 会被误计）。
+        if in_macro:
+            if not raw.rstrip().endswith("\\"):
+                in_macro = False
+            prev_comment = False
+            prev_strict = False
+            continue
+        if PREPROCESSOR.match(code) and raw.rstrip().endswith("\\"):
+            in_macro = True
+            prev_comment = False
+            prev_strict = False
+            continue
         if is_comment:
             prev_comment = True
             prev_strict = prev_strict or is_strict

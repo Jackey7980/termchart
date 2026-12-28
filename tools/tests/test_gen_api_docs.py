@@ -56,6 +56,17 @@ def test_fixture_header_with_paren_comment_parses():
     assert any("layer_parse_fixture" in d for d in decls), decls
 
 
+def test_widget_macro_expands_to_class_declaration():
+    header = ROOT / "include" / "termchart" / "widget" / "atom" / "badge.hpp"
+    assert header.is_file(), header
+    _doc, decls = gen_api_docs.parse_header(header)
+    assert any(d.startswith("class BadgeComponent final") for d in decls), decls
+    assert any("ComponentBase<BadgeComponent, ContainerBehavior>" in d for d in decls), decls
+    api = (TOOLS.parent / "docs" / "reference" / "api.md").read_text(
+        encoding="utf-8", errors="replace")
+    assert "class BadgeComponent final" in api, "行为组件类名未出现在 api.md（宏藏声明漏索引）"
+
+
 def test_gen_api_docs_check_passes():
     proc = subprocess.run(
         [sys.executable, str(TOOLS / "gen_api_docs.py"), "--check"],

@@ -120,8 +120,9 @@ if(Python3_Interpreter_FOUND)
     # 结构描述与契约卡（规格 1.22.9 / 6.32）：唯一格式、纯数据 NodeDesc、契约卡闭合。
     add_custom_target(check_widget_contract
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_widget_contract.py" --verify-style
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/tests/test_identity_components.py"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-        COMMENT "结构描述与组件契约卡门禁"
+        COMMENT "结构描述与组件契约卡门禁（含 236 身份组件收敛回归）"
         VERBATIM)
 
     # §6 二十一组纪律总门禁（S15.4）：复用已有脚本 + 文本规则，统一退出点。

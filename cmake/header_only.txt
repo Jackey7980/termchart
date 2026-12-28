@@ -443,7 +443,9 @@ color/theme_palette
 core/attr.hpp
 core/bitmap.hpp
 core/color_depth.hpp
+core/component_identity.hpp
 core/node_handle.hpp
+core/node_handle_holder.hpp
 core/point.hpp
 core/rect.hpp
 core/rgb.hpp

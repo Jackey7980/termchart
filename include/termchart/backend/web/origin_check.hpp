@@ -4,41 +4,23 @@
 #ifndef TERMCHART_BACKEND_WEB_ORIGIN_CHECK_HPP
 #define TERMCHART_BACKEND_WEB_ORIGIN_CHECK_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
-#include <cstdint>
-#include <string_view>
-
-#include "termchart/core/node_handle.hpp"
+#include "termchart/core/component_identity.hpp"
+#include "termchart/core/node_handle_holder.hpp"
 
 namespace termchart::kit::backend::web {
 
 // origin_check：低层语义组件，注册名 origin_check，tier A，角色 Generic。
-class OriginCheckComponent final {
+class OriginCheckComponent final
+    : public ::termchart::core::ComponentIdentity<OriginCheckComponent>,
+      public ::termchart::core::NodeHandleHolder<OriginCheckComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr OriginCheckComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "origin_check"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "origin_check";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr OriginCheckComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<OriginCheckComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web

@@ -4,41 +4,23 @@
 #ifndef TERMCHART_BACKEND_ADAPTER_PNG_CLIP_MASK_HPP
 #define TERMCHART_BACKEND_ADAPTER_PNG_CLIP_MASK_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
-#include <cstdint>
-#include <string_view>
-
-#include "termchart/core/node_handle.hpp"
+#include "termchart/core/component_identity.hpp"
+#include "termchart/core/node_handle_holder.hpp"
 
 namespace termchart::kit::backend::adapter::png {
 
 // clip_mask：低层语义组件，注册名 clip_mask，tier A，角色 Generic。
-class ClipMaskComponent final {
+class ClipMaskComponent final
+    : public ::termchart::core::ComponentIdentity<ClipMaskComponent>,
+      public ::termchart::core::NodeHandleHolder<ClipMaskComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ClipMaskComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clip_mask"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "clip_mask";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ClipMaskComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ClipMaskComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png

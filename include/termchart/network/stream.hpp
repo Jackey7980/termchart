@@ -4,41 +4,23 @@
 #ifndef TERMCHART_NETWORK_STREAM_HPP
 #define TERMCHART_NETWORK_STREAM_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
-#include <cstdint>
-#include <string_view>
-
-#include "termchart/core/node_handle.hpp"
+#include "termchart/core/component_identity.hpp"
+#include "termchart/core/node_handle_holder.hpp"
 
 namespace termchart::kit::network {
 
 // stream：低层语义组件，注册名 stream，tier A，角色 Generic。
-class StreamComponent final {
+class StreamComponent final
+    : public ::termchart::core::ComponentIdentity<StreamComponent>,
+      public ::termchart::core::NodeHandleHolder<StreamComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr StreamComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "stream"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "stream";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr StreamComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<StreamComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network

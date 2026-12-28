@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1497 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1499 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -12,7 +12,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | --- | --- | --- |
 | （顶层头） | — | 7 |
 | detail | L-1 | 9 |
-| core | L0 | 17 |
+| core | L0 | 19 |
 | math | L1 | 162 |
 | util | L1 | 25 |
 | color | L2 | 12 |
@@ -318,6 +318,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class ColorDepth : std::uint8_t`
 
+### `core/component_identity.hpp`
+
+> @concept C-01 C-02 C-03 C-06 C-07 C-08 C-09 C-10 C-11 C-12
+> component_identity.hpp —— 低层组件的纯编译期身份底座：零状态、零虚表、零额外内存
+>
+> 只声明「我是谁」四个静态身份函数：registered_name / concept_tag / tier / role。
+> 身份值只从派生类的静态常量读，不持任何数据成员，不参与运行时对象布局。
+> 句柄与瞬态复位不在这里，由 node_handle_holder.hpp 单独管理（两类不混）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `core/error.hpp`
 
 > error.hpp —— 错误枚举与类别
@@ -376,6 +387,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 见分块 arena 的三条纪律）；后台线程连句柄都不许持，只持"数据 id + 版本号"。
 
 - `struct NodeHandle`
+
+### `core/node_handle_holder.hpp`
+
+> @concept C-02 C-08
+> node_handle_holder.hpp —— 低层组件的句柄/瞬态零开销底座（无虚表、无额外状态）
+>
+> 只负责运行时生命周期两件事，不做任何身份声明：
+> * 句柄：按值持有 64 位代际句柄 NodeHandle（index + version，禁裸指针、不降级为
+> 普通整数），handle() 按值返回；跨帧只许持句柄。
+> * 瞬态：reset_transient() 默认空操作，给无跨帧可变状态的低层组件用。
+> 组件一旦持有跨帧可变状态，必须自己声明同名 reset_transient() 真清理，
+> 不允许靠本底座空实现把真重置吞掉（tools/tests/test_identity_components.py 守住）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `core/point.hpp`
 
@@ -739,7 +764,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > motion_curve.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：motion_curve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MotionCurveComponent final`
+- `class MotionCurveComponent final : public ::termchart::core::ComponentIdentity<MotionCurveComponent>, public ::termchart::core::NodeHandleHolder<MotionCurveComponent>`
 
 ### `math/numeric/ode.hpp`
 
@@ -4393,7 +4418,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > abort.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：abort 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AbortComponent final`
+- `class AbortComponent final : public ::termchart::core::ComponentIdentity<AbortComponent>, public ::termchart::core::NodeHandleHolder<AbortComponent>`
 
 ### `network/ack.hpp`
 
@@ -4401,7 +4426,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > ack.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：ack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AckComponent final`
+- `class AckComponent final : public ::termchart::core::ComponentIdentity<AckComponent>, public ::termchart::core::NodeHandleHolder<AckComponent>`
 
 ### `network/backpressure.hpp`
 
@@ -4409,7 +4434,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > backpressure.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：backpressure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class BackpressureComponent final`
+- `class BackpressureComponent final : public ::termchart::core::ComponentIdentity<BackpressureComponent>, public ::termchart::core::NodeHandleHolder<BackpressureComponent>`
 
 ### `network/batch.hpp`
 
@@ -4417,7 +4442,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > batch.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：batch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class BatchComponent final`
+- `class BatchComponent final : public ::termchart::core::ComponentIdentity<BatchComponent>, public ::termchart::core::NodeHandleHolder<BatchComponent>`
 
 ### `network/channel.hpp`
 
@@ -4425,7 +4450,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > channel.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：channel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ChannelComponent final`
+- `class ChannelComponent final : public ::termchart::core::ComponentIdentity<ChannelComponent>, public ::termchart::core::NodeHandleHolder<ChannelComponent>`
 
 ### `network/codec.hpp`
 
@@ -4433,7 +4458,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > codec.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：codec 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CodecComponent final`
+- `class CodecComponent final : public ::termchart::core::ComponentIdentity<CodecComponent>, public ::termchart::core::NodeHandleHolder<CodecComponent>`
 
 ### `network/correlation.hpp`
 
@@ -4441,7 +4466,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > correlation.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：correlation 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CorrelationComponent final`
+- `class CorrelationComponent final : public ::termchart::core::ComponentIdentity<CorrelationComponent>, public ::termchart::core::NodeHandleHolder<CorrelationComponent>`
 
 ### `network/deserialize.hpp`
 
@@ -4449,7 +4474,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > deserialize.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：deserialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DeserializeComponent final`
+- `class DeserializeComponent final : public ::termchart::core::ComponentIdentity<DeserializeComponent>, public ::termchart::core::NodeHandleHolder<DeserializeComponent>`
 
 ### `network/dispatch.hpp`
 
@@ -4457,7 +4482,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > dispatch.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DispatchComponent final`
+- `class DispatchComponent final : public ::termchart::core::ComponentIdentity<DispatchComponent>, public ::termchart::core::NodeHandleHolder<DispatchComponent>`
 
 ### `network/envelope.hpp`
 
@@ -4465,7 +4490,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > envelope.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：envelope 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class EnvelopeComponent final`
+- `class EnvelopeComponent final : public ::termchart::core::ComponentIdentity<EnvelopeComponent>, public ::termchart::core::NodeHandleHolder<EnvelopeComponent>`
 
 ### `network/error_frame.hpp`
 
@@ -4473,7 +4498,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > error_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：error_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ErrorFrameComponent final`
+- `class ErrorFrameComponent final : public ::termchart::core::ComponentIdentity<ErrorFrameComponent>, public ::termchart::core::NodeHandleHolder<ErrorFrameComponent>`
 
 ### `network/flush.hpp`
 
@@ -4481,7 +4506,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > flush.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FlushComponent final`
+- `class FlushComponent final : public ::termchart::core::ComponentIdentity<FlushComponent>, public ::termchart::core::NodeHandleHolder<FlushComponent>`
 
 ### `network/framing.hpp`
 
@@ -4489,7 +4514,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > framing.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：framing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FramingComponent final`
+- `class FramingComponent final : public ::termchart::core::ComponentIdentity<FramingComponent>, public ::termchart::core::NodeHandleHolder<FramingComponent>`
 
 ### `network/handshake.hpp`
 
@@ -4497,7 +4522,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > handshake.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：handshake 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class HandshakeComponent final`
+- `class HandshakeComponent final : public ::termchart::core::ComponentIdentity<HandshakeComponent>, public ::termchart::core::NodeHandleHolder<HandshakeComponent>`
 
 ### `network/heartbeat.hpp`
 
@@ -4505,7 +4530,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > heartbeat.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：heartbeat 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class HeartbeatComponent final`
+- `class HeartbeatComponent final : public ::termchart::core::ComponentIdentity<HeartbeatComponent>, public ::termchart::core::NodeHandleHolder<HeartbeatComponent>`
 
 ### `network/http.hpp`
 
@@ -4542,7 +4567,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > inbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：inbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class InboxComponent final`
+- `class InboxComponent final : public ::termchart::core::ComponentIdentity<InboxComponent>, public ::termchart::core::NodeHandleHolder<InboxComponent>`
 
 ### `network/message.hpp`
 
@@ -4550,7 +4575,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > message.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：message 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MessageComponent final`
+- `class MessageComponent final : public ::termchart::core::ComponentIdentity<MessageComponent>, public ::termchart::core::NodeHandleHolder<MessageComponent>`
 
 ### `network/multiplex.hpp`
 
@@ -4558,7 +4583,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > multiplex.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：multiplex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MultiplexComponent final`
+- `class MultiplexComponent final : public ::termchart::core::ComponentIdentity<MultiplexComponent>, public ::termchart::core::NodeHandleHolder<MultiplexComponent>`
 
 ### `network/nack.hpp`
 
@@ -4566,7 +4591,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > nack.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：nack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class NackComponent final`
+- `class NackComponent final : public ::termchart::core::ComponentIdentity<NackComponent>, public ::termchart::core::NodeHandleHolder<NackComponent>`
 
 ### `network/outbox.hpp`
 
@@ -4574,7 +4599,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > outbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：outbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class OutboxComponent final`
+- `class OutboxComponent final : public ::termchart::core::ComponentIdentity<OutboxComponent>, public ::termchart::core::NodeHandleHolder<OutboxComponent>`
 
 ### `network/protocol.hpp`
 
@@ -4582,7 +4607,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > protocol.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：protocol 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ProtocolComponent final`
+- `class ProtocolComponent final : public ::termchart::core::ComponentIdentity<ProtocolComponent>, public ::termchart::core::NodeHandleHolder<ProtocolComponent>`
 
 ### `network/publish.hpp`
 
@@ -4590,7 +4615,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > publish.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：publish 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PublishComponent final`
+- `class PublishComponent final : public ::termchart::core::ComponentIdentity<PublishComponent>, public ::termchart::core::NodeHandleHolder<PublishComponent>`
 
 ### `network/queue.hpp`
 
@@ -4598,7 +4623,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > queue.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：queue 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class QueueComponent final`
+- `class QueueComponent final : public ::termchart::core::ComponentIdentity<QueueComponent>, public ::termchart::core::NodeHandleHolder<QueueComponent>`
 
 ### `network/reconnect.hpp`
 
@@ -4606,7 +4631,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > reconnect.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：reconnect 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ReconnectComponent final`
+- `class ReconnectComponent final : public ::termchart::core::ComponentIdentity<ReconnectComponent>, public ::termchart::core::NodeHandleHolder<ReconnectComponent>`
 
 ### `network/retry.hpp`
 
@@ -4614,7 +4639,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > retry.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：retry 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class RetryComponent final`
+- `class RetryComponent final : public ::termchart::core::ComponentIdentity<RetryComponent>, public ::termchart::core::NodeHandleHolder<RetryComponent>`
 
 ### `network/route.hpp`
 
@@ -4622,7 +4647,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > route.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：route 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class RouteComponent final`
+- `class RouteComponent final : public ::termchart::core::ComponentIdentity<RouteComponent>, public ::termchart::core::NodeHandleHolder<RouteComponent>`
 
 ### `network/schema.hpp`
 
@@ -4630,7 +4655,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > schema.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：schema 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SchemaComponent final`
+- `class SchemaComponent final : public ::termchart::core::ComponentIdentity<SchemaComponent>, public ::termchart::core::NodeHandleHolder<SchemaComponent>`
 
 ### `network/serialize.hpp`
 
@@ -4638,7 +4663,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > serialize.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：serialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SerializeComponent final`
+- `class SerializeComponent final : public ::termchart::core::ComponentIdentity<SerializeComponent>, public ::termchart::core::NodeHandleHolder<SerializeComponent>`
 
 ### `network/session_token.hpp`
 
@@ -4646,7 +4671,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > session_token.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：session_token 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SessionTokenComponent final`
+- `class SessionTokenComponent final : public ::termchart::core::ComponentIdentity<SessionTokenComponent>, public ::termchart::core::NodeHandleHolder<SessionTokenComponent>`
 
 ### `network/socket.hpp`
 
@@ -4673,7 +4698,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > stream.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：stream 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class StreamComponent final`
+- `class StreamComponent final : public ::termchart::core::ComponentIdentity<StreamComponent>, public ::termchart::core::NodeHandleHolder<StreamComponent>`
 
 ### `network/subscribe.hpp`
 
@@ -4681,7 +4706,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > subscribe.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：subscribe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SubscribeComponent final`
+- `class SubscribeComponent final : public ::termchart::core::ComponentIdentity<SubscribeComponent>, public ::termchart::core::NodeHandleHolder<SubscribeComponent>`
 
 ### `network/tls/backend.hpp`
 
@@ -4740,7 +4765,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > transport.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：transport 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TransportComponent final`
+- `class TransportComponent final : public ::termchart::core::ComponentIdentity<TransportComponent>, public ::termchart::core::NodeHandleHolder<TransportComponent>`
 
 ### `network/versioned.hpp`
 
@@ -4748,7 +4773,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > versioned.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：versioned 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class VersionedComponent final`
+- `class VersionedComponent final : public ::termchart::core::ComponentIdentity<VersionedComponent>, public ::termchart::core::NodeHandleHolder<VersionedComponent>`
 
 ### `network/wire_format.hpp`
 
@@ -4756,7 +4781,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > wire_format.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：wire_format 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class WireFormatComponent final`
+- `class WireFormatComponent final : public ::termchart::core::ComponentIdentity<WireFormatComponent>, public ::termchart::core::NodeHandleHolder<WireFormatComponent>`
 
 ## term（L7）
 
@@ -5591,7 +5616,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > baseline_align.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：baseline_align 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class BaselineAlignComponent final`
+- `class BaselineAlignComponent final : public ::termchart::core::ComponentIdentity<BaselineAlignComponent>, public ::termchart::core::NodeHandleHolder<BaselineAlignComponent>`
 
 ### `layout/core/box_model.hpp`
 
@@ -5610,7 +5635,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > breakpoint.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：breakpoint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class BreakpointComponent final`
+- `class BreakpointComponent final : public ::termchart::core::ComponentIdentity<BreakpointComponent>, public ::termchart::core::NodeHandleHolder<BreakpointComponent>`
 
 ### `layout/core/constraint.hpp`
 
@@ -5618,7 +5643,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > constraint.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：constraint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ConstraintComponent final`
+- `class ConstraintComponent final : public ::termchart::core::ComponentIdentity<ConstraintComponent>, public ::termchart::core::NodeHandleHolder<ConstraintComponent>`
 
 ### `layout/core/constraints.hpp`
 
@@ -5637,7 +5662,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > container_query.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：container_query 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ContainerQueryComponent final`
+- `class ContainerQueryComponent final : public ::termchart::core::ComponentIdentity<ContainerQueryComponent>, public ::termchart::core::NodeHandleHolder<ContainerQueryComponent>`
 
 ### `layout/core/core_axis.hpp`
 
@@ -5656,7 +5681,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > flex.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：flex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FlexComponent final`
+- `class FlexComponent final : public ::termchart::core::ComponentIdentity<FlexComponent>, public ::termchart::core::NodeHandleHolder<FlexComponent>`
 
 ### `layout/core/intrinsic.hpp`
 
@@ -5676,7 +5701,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > intrinsic_size.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：intrinsic_size 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class IntrinsicSizeComponent final`
+- `class IntrinsicSizeComponent final : public ::termchart::core::ComponentIdentity<IntrinsicSizeComponent>, public ::termchart::core::NodeHandleHolder<IntrinsicSizeComponent>`
 
 ### `layout/core/layout_cache.hpp`
 
@@ -5684,7 +5709,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > layout_cache.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：layout_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class LayoutCacheComponent final`
+- `class LayoutCacheComponent final : public ::termchart::core::ComponentIdentity<LayoutCacheComponent>, public ::termchart::core::NodeHandleHolder<LayoutCacheComponent>`
 
 ### `layout/core/measure.hpp`
 
@@ -5692,7 +5717,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MeasureComponent final`
+- `class MeasureComponent final : public ::termchart::core::ComponentIdentity<MeasureComponent>, public ::termchart::core::NodeHandleHolder<MeasureComponent>`
 
 ### `layout/core/overflow.hpp`
 
@@ -8309,7 +8334,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > chord_timeout.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：chord_timeout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ChordTimeoutComponent final`
+- `class ChordTimeoutComponent final : public ::termchart::core::ComponentIdentity<ChordTimeoutComponent>, public ::termchart::core::NodeHandleHolder<ChordTimeoutComponent>`
 
 ### `interaction/crosshair.hpp`
 
@@ -8531,7 +8556,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > key_chord.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：key_chord 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class KeyChordComponent final`
+- `class KeyChordComponent final : public ::termchart::core::ComponentIdentity<KeyChordComponent>, public ::termchart::core::NodeHandleHolder<KeyChordComponent>`
 
 ### `interaction/keymap.hpp`
 
@@ -8539,7 +8564,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > keymap.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：keymap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class KeymapComponent final`
+- `class KeymapComponent final : public ::termchart::core::ComponentIdentity<KeymapComponent>, public ::termchart::core::NodeHandleHolder<KeymapComponent>`
 
 ### `interaction/keymap_presets.hpp`
 
@@ -8547,7 +8572,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > keymap_presets.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：keymap_presets 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class KeymapPresetsComponent final`
+- `class KeymapPresetsComponent final : public ::termchart::core::ComponentIdentity<KeymapPresetsComponent>, public ::termchart::core::NodeHandleHolder<KeymapPresetsComponent>`
 
 ### `interaction/legend_toggle.hpp`
 
@@ -8597,7 +8622,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > repeat_last.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：repeat_last 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class RepeatLastComponent final`
+- `class RepeatLastComponent final : public ::termchart::core::ComponentIdentity<RepeatLastComponent>, public ::termchart::core::NodeHandleHolder<RepeatLastComponent>`
 
 ### `interaction/route.hpp`
 
@@ -8714,7 +8739,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > alter_screen.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：alter_screen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AlterScreenComponent final`
+- `class AlterScreenComponent final : public ::termchart::core::ComponentIdentity<AlterScreenComponent>, public ::termchart::core::NodeHandleHolder<AlterScreenComponent>`
 
 ### `backend/adapter/ansi/box_drawing.hpp`
 
@@ -8722,7 +8747,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > box_drawing.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：box_drawing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class BoxDrawingComponent final`
+- `class BoxDrawingComponent final : public ::termchart::core::ComponentIdentity<BoxDrawingComponent>, public ::termchart::core::NodeHandleHolder<BoxDrawingComponent>`
 
 ### `backend/adapter/ansi/braille_canvas.hpp`
 
@@ -8730,7 +8755,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > braille_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：braille_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class BrailleCanvasComponent final`
+- `class BrailleCanvasComponent final : public ::termchart::core::ComponentIdentity<BrailleCanvasComponent>, public ::termchart::core::NodeHandleHolder<BrailleCanvasComponent>`
 
 ### `backend/adapter/ansi/char_frame.hpp`
 
@@ -8738,7 +8763,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > char_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：char_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CharFrameComponent final`
+- `class CharFrameComponent final : public ::termchart::core::ComponentIdentity<CharFrameComponent>, public ::termchart::core::NodeHandleHolder<CharFrameComponent>`
 
 ### `backend/adapter/ansi/color_quantize.hpp`
 
@@ -8746,7 +8771,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > color_quantize.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：color_quantize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ColorQuantizeComponent final`
+- `class ColorQuantizeComponent final : public ::termchart::core::ComponentIdentity<ColorQuantizeComponent>, public ::termchart::core::NodeHandleHolder<ColorQuantizeComponent>`
 
 ### `backend/adapter/ansi/cursor.hpp`
 
@@ -8754,7 +8779,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > cursor.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CursorComponent final`
+- `class CursorComponent final : public ::termchart::core::ComponentIdentity<CursorComponent>, public ::termchart::core::NodeHandleHolder<CursorComponent>`
 
 ### `backend/adapter/ansi/damage_flush.hpp`
 
@@ -8762,7 +8787,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > damage_flush.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：damage_flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DamageFlushComponent final`
+- `class DamageFlushComponent final : public ::termchart::core::ComponentIdentity<DamageFlushComponent>, public ::termchart::core::NodeHandleHolder<DamageFlushComponent>`
 
 ### `backend/adapter/ansi/double_buffer.hpp`
 
@@ -8770,7 +8795,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > double_buffer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：double_buffer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DoubleBufferComponent final`
+- `class DoubleBufferComponent final : public ::termchart::core::ComponentIdentity<DoubleBufferComponent>, public ::termchart::core::NodeHandleHolder<DoubleBufferComponent>`
 
 ### `backend/adapter/ansi/draw_fill.hpp`
 
@@ -8778,7 +8803,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > draw_fill.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：draw_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DrawFillComponent final`
+- `class DrawFillComponent final : public ::termchart::core::ComponentIdentity<DrawFillComponent>, public ::termchart::core::NodeHandleHolder<DrawFillComponent>`
 
 ### `backend/adapter/ansi/draw_line.hpp`
 
@@ -8786,7 +8811,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > draw_line.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：draw_line 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DrawLineComponent final`
+- `class DrawLineComponent final : public ::termchart::core::ComponentIdentity<DrawLineComponent>, public ::termchart::core::NodeHandleHolder<DrawLineComponent>`
 
 ### `backend/adapter/ansi/draw_text.hpp`
 
@@ -8794,7 +8819,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > draw_text.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：draw_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DrawTextComponent final`
+- `class DrawTextComponent final : public ::termchart::core::ComponentIdentity<DrawTextComponent>, public ::termchart::core::NodeHandleHolder<DrawTextComponent>`
 
 ### `backend/adapter/ansi/focus_report.hpp`
 
@@ -8802,7 +8827,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > focus_report.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：focus_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FocusReportComponent final`
+- `class FocusReportComponent final : public ::termchart::core::ComponentIdentity<FocusReportComponent>, public ::termchart::core::NodeHandleHolder<FocusReportComponent>`
 
 ### `backend/adapter/ansi/image_fallback.hpp`
 
@@ -8810,7 +8835,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > image_fallback.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：image_fallback 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ImageFallbackComponent final`
+- `class ImageFallbackComponent final : public ::termchart::core::ComponentIdentity<ImageFallbackComponent>, public ::termchart::core::NodeHandleHolder<ImageFallbackComponent>`
 
 ### `backend/adapter/ansi/keymap_ansi.hpp`
 
@@ -8818,7 +8843,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > keymap_ansi.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：keymap_ansi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class KeymapAnsiComponent final`
+- `class KeymapAnsiComponent final : public ::termchart::core::ComponentIdentity<KeymapAnsiComponent>, public ::termchart::core::NodeHandleHolder<KeymapAnsiComponent>`
 
 ### `backend/adapter/ansi/mouse_report.hpp`
 
@@ -8826,7 +8851,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > mouse_report.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：mouse_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MouseReportComponent final`
+- `class MouseReportComponent final : public ::termchart::core::ComponentIdentity<MouseReportComponent>, public ::termchart::core::NodeHandleHolder<MouseReportComponent>`
 
 ### `backend/adapter/ansi/paste_bracket.hpp`
 
@@ -8834,7 +8859,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > paste_bracket.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：paste_bracket 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PasteBracketComponent final`
+- `class PasteBracketComponent final : public ::termchart::core::ComponentIdentity<PasteBracketComponent>, public ::termchart::core::NodeHandleHolder<PasteBracketComponent>`
 
 ### `backend/adapter/ansi/refresh_policy.hpp`
 
@@ -8842,7 +8867,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > refresh_policy.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：refresh_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class RefreshPolicyComponent final`
+- `class RefreshPolicyComponent final : public ::termchart::core::ComponentIdentity<RefreshPolicyComponent>, public ::termchart::core::NodeHandleHolder<RefreshPolicyComponent>`
 
 ### `backend/adapter/ansi/resize_handler.hpp`
 
@@ -8850,7 +8875,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > resize_handler.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：resize_handler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ResizeHandlerComponent final`
+- `class ResizeHandlerComponent final : public ::termchart::core::ComponentIdentity<ResizeHandlerComponent>, public ::termchart::core::NodeHandleHolder<ResizeHandlerComponent>`
 
 ### `backend/adapter/ansi/size_probe.hpp`
 
@@ -8858,7 +8883,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > size_probe.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：size_probe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SizeProbeComponent final`
+- `class SizeProbeComponent final : public ::termchart::core::ComponentIdentity<SizeProbeComponent>, public ::termchart::core::NodeHandleHolder<SizeProbeComponent>`
 
 ### `backend/adapter/ansi/surface.hpp`
 
@@ -8866,7 +8891,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SurfaceComponent final`
+- `class SurfaceComponent final : public ::termchart::core::ComponentIdentity<SurfaceComponent>, public ::termchart::core::NodeHandleHolder<SurfaceComponent>`
 
 ### `backend/adapter/ansi/title.hpp`
 
@@ -8874,7 +8899,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > title.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：title 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TitleComponent final`
+- `class TitleComponent final : public ::termchart::core::ComponentIdentity<TitleComponent>, public ::termchart::core::NodeHandleHolder<TitleComponent>`
 
 ### `backend/adapter/headless/assert_hooks.hpp`
 
@@ -8882,7 +8907,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > assert_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：assert_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AssertHooksComponent final`
+- `class AssertHooksComponent final : public ::termchart::core::ComponentIdentity<AssertHooksComponent>, public ::termchart::core::NodeHandleHolder<AssertHooksComponent>`
 
 ### `backend/adapter/headless/caps_override.hpp`
 
@@ -8890,7 +8915,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > caps_override.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：caps_override 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CapsOverrideComponent final`
+- `class CapsOverrideComponent final : public ::termchart::core::ComponentIdentity<CapsOverrideComponent>, public ::termchart::core::NodeHandleHolder<CapsOverrideComponent>`
 
 ### `backend/adapter/headless/diff_hook.hpp`
 
@@ -8898,7 +8923,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > diff_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：diff_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DiffHookComponent final`
+- `class DiffHookComponent final : public ::termchart::core::ComponentIdentity<DiffHookComponent>, public ::termchart::core::NodeHandleHolder<DiffHookComponent>`
 
 ### `backend/adapter/headless/fake_clock_bridge.hpp`
 
@@ -8906,7 +8931,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > fake_clock_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：fake_clock_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FakeClockBridgeComponent final`
+- `class FakeClockBridgeComponent final : public ::termchart::core::ComponentIdentity<FakeClockBridgeComponent>, public ::termchart::core::NodeHandleHolder<FakeClockBridgeComponent>`
 
 ### `backend/adapter/headless/fake_input.hpp`
 
@@ -8914,7 +8939,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > fake_input.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：fake_input 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FakeInputComponent final`
+- `class FakeInputComponent final : public ::termchart::core::ComponentIdentity<FakeInputComponent>, public ::termchart::core::NodeHandleHolder<FakeInputComponent>`
 
 ### `backend/adapter/headless/frame_capture.hpp`
 
@@ -8922,7 +8947,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > frame_capture.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：frame_capture 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FrameCaptureComponent final`
+- `class FrameCaptureComponent final : public ::termchart::core::ComponentIdentity<FrameCaptureComponent>, public ::termchart::core::NodeHandleHolder<FrameCaptureComponent>`
 
 ### `backend/adapter/headless/golden_writer.hpp`
 
@@ -8930,7 +8955,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > golden_writer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：golden_writer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class GoldenWriterComponent final`
+- `class GoldenWriterComponent final : public ::termchart::core::ComponentIdentity<GoldenWriterComponent>, public ::termchart::core::NodeHandleHolder<GoldenWriterComponent>`
 
 ### `backend/adapter/headless/locale_fix.hpp`
 
@@ -8938,7 +8963,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > locale_fix.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：locale_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class LocaleFixComponent final`
+- `class LocaleFixComponent final : public ::termchart::core::ComponentIdentity<LocaleFixComponent>, public ::termchart::core::NodeHandleHolder<LocaleFixComponent>`
 
 ### `backend/adapter/headless/matrix_runner.hpp`
 
@@ -8946,7 +8971,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > matrix_runner.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：matrix_runner 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MatrixRunnerComponent final`
+- `class MatrixRunnerComponent final : public ::termchart::core::ComponentIdentity<MatrixRunnerComponent>, public ::termchart::core::NodeHandleHolder<MatrixRunnerComponent>`
 
 ### `backend/adapter/headless/report.hpp`
 
@@ -8954,7 +8979,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > report.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ReportComponent final`
+- `class ReportComponent final : public ::termchart::core::ComponentIdentity<ReportComponent>, public ::termchart::core::NodeHandleHolder<ReportComponent>`
 
 ### `backend/adapter/headless/seed_fix.hpp`
 
@@ -8962,7 +8987,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > seed_fix.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：seed_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SeedFixComponent final`
+- `class SeedFixComponent final : public ::termchart::core::ComponentIdentity<SeedFixComponent>, public ::termchart::core::NodeHandleHolder<SeedFixComponent>`
 
 ### `backend/adapter/headless/surface.hpp`
 
@@ -8970,7 +8995,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SurfaceComponent final`
+- `class SurfaceComponent final : public ::termchart::core::ComponentIdentity<SurfaceComponent>, public ::termchart::core::NodeHandleHolder<SurfaceComponent>`
 
 ### `backend/adapter/png/antialias.hpp`
 
@@ -8978,7 +9003,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > antialias.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：antialias 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AntialiasComponent final`
+- `class AntialiasComponent final : public ::termchart::core::ComponentIdentity<AntialiasComponent>, public ::termchart::core::NodeHandleHolder<AntialiasComponent>`
 
 ### `backend/adapter/png/blend.hpp`
 
@@ -8986,7 +9011,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > blend.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：blend 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class BlendComponent final`
+- `class BlendComponent final : public ::termchart::core::ComponentIdentity<BlendComponent>, public ::termchart::core::NodeHandleHolder<BlendComponent>`
 
 ### `backend/adapter/png/clip_mask.hpp`
 
@@ -8994,7 +9019,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > clip_mask.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：clip_mask 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ClipMaskComponent final`
+- `class ClipMaskComponent final : public ::termchart::core::ComponentIdentity<ClipMaskComponent>, public ::termchart::core::NodeHandleHolder<ClipMaskComponent>`
 
 ### `backend/adapter/png/dither.hpp`
 
@@ -9002,7 +9027,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > dither.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：dither 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DitherComponent final`
+- `class DitherComponent final : public ::termchart::core::ComponentIdentity<DitherComponent>, public ::termchart::core::NodeHandleHolder<DitherComponent>`
 
 ### `backend/adapter/png/dpi.hpp`
 
@@ -9010,7 +9035,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > dpi.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DpiComponent final`
+- `class DpiComponent final : public ::termchart::core::ComponentIdentity<DpiComponent>, public ::termchart::core::NodeHandleHolder<DpiComponent>`
 
 ### `backend/adapter/png/font_resolve.hpp`
 
@@ -9018,7 +9043,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > font_resolve.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：font_resolve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FontResolveComponent final`
+- `class FontResolveComponent final : public ::termchart::core::ComponentIdentity<FontResolveComponent>, public ::termchart::core::NodeHandleHolder<FontResolveComponent>`
 
 ### `backend/adapter/png/gamma.hpp`
 
@@ -9026,7 +9051,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > gamma.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：gamma 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class GammaComponent final`
+- `class GammaComponent final : public ::termchart::core::ComponentIdentity<GammaComponent>, public ::termchart::core::NodeHandleHolder<GammaComponent>`
 
 ### `backend/adapter/png/glyph_raster.hpp`
 
@@ -9034,7 +9059,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > glyph_raster.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：glyph_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class GlyphRasterComponent final`
+- `class GlyphRasterComponent final : public ::termchart::core::ComponentIdentity<GlyphRasterComponent>, public ::termchart::core::NodeHandleHolder<GlyphRasterComponent>`
 
 ### `backend/adapter/png/hinting.hpp`
 
@@ -9042,7 +9067,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > hinting.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：hinting 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class HintingComponent final`
+- `class HintingComponent final : public ::termchart::core::ComponentIdentity<HintingComponent>, public ::termchart::core::NodeHandleHolder<HintingComponent>`
 
 ### `backend/adapter/png/line_raster.hpp`
 
@@ -9050,7 +9075,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > line_raster.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：line_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class LineRasterComponent final`
+- `class LineRasterComponent final : public ::termchart::core::ComponentIdentity<LineRasterComponent>, public ::termchart::core::NodeHandleHolder<LineRasterComponent>`
 
 ### `backend/adapter/png/painter.hpp`
 
@@ -9058,7 +9083,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > painter.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：painter 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PainterComponent final`
+- `class PainterComponent final : public ::termchart::core::ComponentIdentity<PainterComponent>, public ::termchart::core::NodeHandleHolder<PainterComponent>`
 
 ### `backend/adapter/png/path_fill.hpp`
 
@@ -9066,7 +9091,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > path_fill.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：path_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PathFillComponent final`
+- `class PathFillComponent final : public ::termchart::core::ComponentIdentity<PathFillComponent>, public ::termchart::core::NodeHandleHolder<PathFillComponent>`
 
 ### `backend/adapter/png/png_colormap.hpp`
 
@@ -9074,7 +9099,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > png_colormap.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：png_colormap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PngColormapComponent final`
+- `class PngColormapComponent final : public ::termchart::core::ComponentIdentity<PngColormapComponent>, public ::termchart::core::NodeHandleHolder<PngColormapComponent>`
 
 ### `backend/adapter/png/png_scale.hpp`
 
@@ -9082,7 +9107,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > png_scale.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：png_scale 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PngScaleComponent final`
+- `class PngScaleComponent final : public ::termchart::core::ComponentIdentity<PngScaleComponent>, public ::termchart::core::NodeHandleHolder<PngScaleComponent>`
 
 ### `backend/adapter/png/snapshot_hook.hpp`
 
@@ -9090,7 +9115,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > snapshot_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：snapshot_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SnapshotHookComponent final`
+- `class SnapshotHookComponent final : public ::termchart::core::ComponentIdentity<SnapshotHookComponent>, public ::termchart::core::NodeHandleHolder<SnapshotHookComponent>`
 
 ### `backend/adapter/png/surface.hpp`
 
@@ -9098,7 +9123,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SurfaceComponent final`
+- `class SurfaceComponent final : public ::termchart::core::ComponentIdentity<SurfaceComponent>, public ::termchart::core::NodeHandleHolder<SurfaceComponent>`
 
 ### `backend/adapter/png/text_layout.hpp`
 
@@ -9106,7 +9131,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > text_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：text_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TextLayoutComponent final`
+- `class TextLayoutComponent final : public ::termchart::core::ComponentIdentity<TextLayoutComponent>, public ::termchart::core::NodeHandleHolder<TextLayoutComponent>`
 
 ### `backend/adapter/tk/native_surface.hpp`
 
@@ -9114,7 +9139,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > native_surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：native_surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class NativeSurfaceComponent final`
+- `class NativeSurfaceComponent final : public ::termchart::core::ComponentIdentity<NativeSurfaceComponent>, public ::termchart::core::NodeHandleHolder<NativeSurfaceComponent>`
 
 ### `backend/adapter/tk/surface.hpp`
 
@@ -9122,7 +9147,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SurfaceComponent final`
+- `class SurfaceComponent final : public ::termchart::core::ComponentIdentity<SurfaceComponent>, public ::termchart::core::NodeHandleHolder<SurfaceComponent>`
 
 ### `backend/adapter/tk/tk_canvas.hpp`
 
@@ -9130,7 +9155,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkCanvasComponent final`
+- `class TkCanvasComponent final : public ::termchart::core::ComponentIdentity<TkCanvasComponent>, public ::termchart::core::NodeHandleHolder<TkCanvasComponent>`
 
 ### `backend/adapter/tk/tk_clipboard.hpp`
 
@@ -9138,7 +9163,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_clipboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkClipboardComponent final`
+- `class TkClipboardComponent final : public ::termchart::core::ComponentIdentity<TkClipboardComponent>, public ::termchart::core::NodeHandleHolder<TkClipboardComponent>`
 
 ### `backend/adapter/tk/tk_cursor.hpp`
 
@@ -9146,7 +9171,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_cursor.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkCursorComponent final`
+- `class TkCursorComponent final : public ::termchart::core::ComponentIdentity<TkCursorComponent>, public ::termchart::core::NodeHandleHolder<TkCursorComponent>`
 
 ### `backend/adapter/tk/tk_dialog.hpp`
 
@@ -9154,7 +9179,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkDialogComponent final`
+- `class TkDialogComponent final : public ::termchart::core::ComponentIdentity<TkDialogComponent>, public ::termchart::core::NodeHandleHolder<TkDialogComponent>`
 
 ### `backend/adapter/tk/tk_dispatch.hpp`
 
@@ -9162,7 +9187,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_dispatch.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkDispatchComponent final`
+- `class TkDispatchComponent final : public ::termchart::core::ComponentIdentity<TkDispatchComponent>, public ::termchart::core::NodeHandleHolder<TkDispatchComponent>`
 
 ### `backend/adapter/tk/tk_dnd.hpp`
 
@@ -9170,7 +9195,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_dnd.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_dnd 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkDndComponent final`
+- `class TkDndComponent final : public ::termchart::core::ComponentIdentity<TkDndComponent>, public ::termchart::core::NodeHandleHolder<TkDndComponent>`
 
 ### `backend/adapter/tk/tk_dpi.hpp`
 
@@ -9178,7 +9203,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_dpi.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkDpiComponent final`
+- `class TkDpiComponent final : public ::termchart::core::ComponentIdentity<TkDpiComponent>, public ::termchart::core::NodeHandleHolder<TkDpiComponent>`
 
 ### `backend/adapter/tk/tk_draw.hpp`
 
@@ -9186,7 +9211,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_draw.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_draw 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkDrawComponent final`
+- `class TkDrawComponent final : public ::termchart::core::ComponentIdentity<TkDrawComponent>, public ::termchart::core::NodeHandleHolder<TkDrawComponent>`
 
 ### `backend/adapter/tk/tk_event_map.hpp`
 
@@ -9194,7 +9219,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_event_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_event_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkEventMapComponent final`
+- `class TkEventMapComponent final : public ::termchart::core::ComponentIdentity<TkEventMapComponent>, public ::termchart::core::NodeHandleHolder<TkEventMapComponent>`
 
 ### `backend/adapter/tk/tk_focus.hpp`
 
@@ -9202,7 +9227,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_focus.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkFocusComponent final`
+- `class TkFocusComponent final : public ::termchart::core::ComponentIdentity<TkFocusComponent>, public ::termchart::core::NodeHandleHolder<TkFocusComponent>`
 
 ### `backend/adapter/tk/tk_font.hpp`
 
@@ -9210,7 +9235,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_font.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_font 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkFontComponent final`
+- `class TkFontComponent final : public ::termchart::core::ComponentIdentity<TkFontComponent>, public ::termchart::core::NodeHandleHolder<TkFontComponent>`
 
 ### `backend/adapter/tk/tk_graphics.hpp`
 
@@ -9218,7 +9243,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_graphics.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_graphics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkGraphicsComponent final`
+- `class TkGraphicsComponent final : public ::termchart::core::ComponentIdentity<TkGraphicsComponent>, public ::termchart::core::NodeHandleHolder<TkGraphicsComponent>`
 
 ### `backend/adapter/tk/tk_icon.hpp`
 
@@ -9226,7 +9251,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_icon.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_icon 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkIconComponent final`
+- `class TkIconComponent final : public ::termchart::core::ComponentIdentity<TkIconComponent>, public ::termchart::core::NodeHandleHolder<TkIconComponent>`
 
 ### `backend/adapter/tk/tk_idle.hpp`
 
@@ -9234,7 +9259,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_idle.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkIdleComponent final`
+- `class TkIdleComponent final : public ::termchart::core::ComponentIdentity<TkIdleComponent>, public ::termchart::core::NodeHandleHolder<TkIdleComponent>`
 
 ### `backend/adapter/tk/tk_image.hpp`
 
@@ -9242,7 +9267,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_image.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_image 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkImageComponent final`
+- `class TkImageComponent final : public ::termchart::core::ComponentIdentity<TkImageComponent>, public ::termchart::core::NodeHandleHolder<TkImageComponent>`
 
 ### `backend/adapter/tk/tk_ime.hpp`
 
@@ -9250,7 +9275,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkImeComponent final`
+- `class TkImeComponent final : public ::termchart::core::ComponentIdentity<TkImeComponent>, public ::termchart::core::NodeHandleHolder<TkImeComponent>`
 
 ### `backend/adapter/tk/tk_key.hpp`
 
@@ -9258,7 +9283,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_key.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkKeyComponent final`
+- `class TkKeyComponent final : public ::termchart::core::ComponentIdentity<TkKeyComponent>, public ::termchart::core::NodeHandleHolder<TkKeyComponent>`
 
 ### `backend/adapter/tk/tk_layout.hpp`
 
@@ -9266,7 +9291,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkLayoutComponent final`
+- `class TkLayoutComponent final : public ::termchart::core::ComponentIdentity<TkLayoutComponent>, public ::termchart::core::NodeHandleHolder<TkLayoutComponent>`
 
 ### `backend/adapter/tk/tk_loop.hpp`
 
@@ -9274,7 +9299,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_loop.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_loop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkLoopComponent final`
+- `class TkLoopComponent final : public ::termchart::core::ComponentIdentity<TkLoopComponent>, public ::termchart::core::NodeHandleHolder<TkLoopComponent>`
 
 ### `backend/adapter/tk/tk_measure.hpp`
 
@@ -9282,7 +9307,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkMeasureComponent final`
+- `class TkMeasureComponent final : public ::termchart::core::ComponentIdentity<TkMeasureComponent>, public ::termchart::core::NodeHandleHolder<TkMeasureComponent>`
 
 ### `backend/adapter/tk/tk_menu.hpp`
 
@@ -9290,7 +9315,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_menu.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_menu 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkMenuComponent final`
+- `class TkMenuComponent final : public ::termchart::core::ComponentIdentity<TkMenuComponent>, public ::termchart::core::NodeHandleHolder<TkMenuComponent>`
 
 ### `backend/adapter/tk/tk_notify.hpp`
 
@@ -9298,7 +9323,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_notify.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_notify 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkNotifyComponent final`
+- `class TkNotifyComponent final : public ::termchart::core::ComponentIdentity<TkNotifyComponent>, public ::termchart::core::NodeHandleHolder<TkNotifyComponent>`
 
 ### `backend/adapter/tk/tk_pixmap.hpp`
 
@@ -9306,7 +9331,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_pixmap.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_pixmap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkPixmapComponent final`
+- `class TkPixmapComponent final : public ::termchart::core::ComponentIdentity<TkPixmapComponent>, public ::termchart::core::NodeHandleHolder<TkPixmapComponent>`
 
 ### `backend/adapter/tk/tk_pointer.hpp`
 
@@ -9314,7 +9339,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_pointer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkPointerComponent final`
+- `class TkPointerComponent final : public ::termchart::core::ComponentIdentity<TkPointerComponent>, public ::termchart::core::NodeHandleHolder<TkPointerComponent>`
 
 ### `backend/adapter/tk/tk_scrollbar.hpp`
 
@@ -9322,7 +9347,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_scrollbar.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_scrollbar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkScrollbarComponent final`
+- `class TkScrollbarComponent final : public ::termchart::core::ComponentIdentity<TkScrollbarComponent>, public ::termchart::core::NodeHandleHolder<TkScrollbarComponent>`
 
 ### `backend/adapter/tk/tk_session.hpp`
 
@@ -9330,7 +9355,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_session.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_session 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkSessionComponent final`
+- `class TkSessionComponent final : public ::termchart::core::ComponentIdentity<TkSessionComponent>, public ::termchart::core::NodeHandleHolder<TkSessionComponent>`
 
 ### `backend/adapter/tk/tk_shortcut.hpp`
 
@@ -9338,7 +9363,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_shortcut.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_shortcut 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkShortcutComponent final`
+- `class TkShortcutComponent final : public ::termchart::core::ComponentIdentity<TkShortcutComponent>, public ::termchart::core::NodeHandleHolder<TkShortcutComponent>`
 
 ### `backend/adapter/tk/tk_style.hpp`
 
@@ -9346,7 +9371,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkStyleComponent final`
+- `class TkStyleComponent final : public ::termchart::core::ComponentIdentity<TkStyleComponent>, public ::termchart::core::NodeHandleHolder<TkStyleComponent>`
 
 ### `backend/adapter/tk/tk_text.hpp`
 
@@ -9354,7 +9379,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_text.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkTextComponent final`
+- `class TkTextComponent final : public ::termchart::core::ComponentIdentity<TkTextComponent>, public ::termchart::core::NodeHandleHolder<TkTextComponent>`
 
 ### `backend/adapter/tk/tk_theme.hpp`
 
@@ -9362,7 +9387,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_theme.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_theme 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkThemeComponent final`
+- `class TkThemeComponent final : public ::termchart::core::ComponentIdentity<TkThemeComponent>, public ::termchart::core::NodeHandleHolder<TkThemeComponent>`
 
 ### `backend/adapter/tk/tk_timer.hpp`
 
@@ -9370,7 +9395,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_timer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_timer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkTimerComponent final`
+- `class TkTimerComponent final : public ::termchart::core::ComponentIdentity<TkTimerComponent>, public ::termchart::core::NodeHandleHolder<TkTimerComponent>`
 
 ### `backend/adapter/tk/tk_titlebar.hpp`
 
@@ -9378,7 +9403,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_titlebar.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_titlebar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkTitlebarComponent final`
+- `class TkTitlebarComponent final : public ::termchart::core::ComponentIdentity<TkTitlebarComponent>, public ::termchart::core::NodeHandleHolder<TkTitlebarComponent>`
 
 ### `backend/adapter/tk/tk_tray.hpp`
 
@@ -9386,7 +9411,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_tray.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_tray 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkTrayComponent final`
+- `class TkTrayComponent final : public ::termchart::core::ComponentIdentity<TkTrayComponent>, public ::termchart::core::NodeHandleHolder<TkTrayComponent>`
 
 ### `backend/adapter/tk/tk_wheel.hpp`
 
@@ -9394,7 +9419,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkWheelComponent final`
+- `class TkWheelComponent final : public ::termchart::core::ComponentIdentity<TkWheelComponent>, public ::termchart::core::NodeHandleHolder<TkWheelComponent>`
 
 ### `backend/adapter/tk/tk_widget.hpp`
 
@@ -9402,7 +9427,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tk_widget.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tk_widget 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TkWidgetComponent final`
+- `class TkWidgetComponent final : public ::termchart::core::ComponentIdentity<TkWidgetComponent>, public ::termchart::core::NodeHandleHolder<TkWidgetComponent>`
 
 ### `backend/adapter/tk/window.hpp`
 
@@ -9410,7 +9435,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > window.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class WindowComponent final`
+- `class WindowComponent final : public ::termchart::core::ComponentIdentity<WindowComponent>, public ::termchart::core::NodeHandleHolder<WindowComponent>`
 
 ### `backend/adapter/web/a11y_inject.hpp`
 
@@ -9418,7 +9443,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > a11y_inject.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：a11y_inject 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class A11yInjectComponent final`
+- `class A11yInjectComponent final : public ::termchart::core::ComponentIdentity<A11yInjectComponent>, public ::termchart::core::NodeHandleHolder<A11yInjectComponent>`
 
 ### `backend/adapter/web/animation_frame.hpp`
 
@@ -9426,7 +9451,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > animation_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：animation_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AnimationFrameComponent final`
+- `class AnimationFrameComponent final : public ::termchart::core::ComponentIdentity<AnimationFrameComponent>, public ::termchart::core::NodeHandleHolder<AnimationFrameComponent>`
 
 ### `backend/adapter/web/aria_map.hpp`
 
@@ -9434,7 +9459,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > aria_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：aria_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AriaMapComponent final`
+- `class AriaMapComponent final : public ::termchart::core::ComponentIdentity<AriaMapComponent>, public ::termchart::core::NodeHandleHolder<AriaMapComponent>`
 
 ### `backend/adapter/web/canvas_paint.hpp`
 
@@ -9442,7 +9467,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > canvas_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：canvas_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CanvasPaintComponent final`
+- `class CanvasPaintComponent final : public ::termchart::core::ComponentIdentity<CanvasPaintComponent>, public ::termchart::core::NodeHandleHolder<CanvasPaintComponent>`
 
 ### `backend/adapter/web/clipboard.hpp`
 
@@ -9450,7 +9475,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > clipboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ClipboardComponent final`
+- `class ClipboardComponent final : public ::termchart::core::ComponentIdentity<ClipboardComponent>, public ::termchart::core::NodeHandleHolder<ClipboardComponent>`
 
 ### `backend/adapter/web/console_bridge.hpp`
 
@@ -9458,7 +9483,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > console_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：console_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ConsoleBridgeComponent final`
+- `class ConsoleBridgeComponent final : public ::termchart::core::ComponentIdentity<ConsoleBridgeComponent>, public ::termchart::core::NodeHandleHolder<ConsoleBridgeComponent>`
 
 ### `backend/adapter/web/css_vars.hpp`
 
@@ -9466,7 +9491,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > css_vars.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：css_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CssVarsComponent final`
+- `class CssVarsComponent final : public ::termchart::core::ComponentIdentity<CssVarsComponent>, public ::termchart::core::NodeHandleHolder<CssVarsComponent>`
 
 ### `backend/adapter/web/cursor_style.hpp`
 
@@ -9474,7 +9499,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > cursor_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：cursor_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CursorStyleComponent final`
+- `class CursorStyleComponent final : public ::termchart::core::ComponentIdentity<CursorStyleComponent>, public ::termchart::core::NodeHandleHolder<CursorStyleComponent>`
 
 ### `backend/adapter/web/deeplink.hpp`
 
@@ -9482,7 +9507,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > deeplink.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：deeplink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DeeplinkComponent final`
+- `class DeeplinkComponent final : public ::termchart::core::ComponentIdentity<DeeplinkComponent>, public ::termchart::core::NodeHandleHolder<DeeplinkComponent>`
 
 ### `backend/adapter/web/dom_patch.hpp`
 
@@ -9490,7 +9515,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > dom_patch.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：dom_patch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DomPatchComponent final`
+- `class DomPatchComponent final : public ::termchart::core::ComponentIdentity<DomPatchComponent>, public ::termchart::core::NodeHandleHolder<DomPatchComponent>`
 
 ### `backend/adapter/web/drag.hpp`
 
@@ -9498,7 +9523,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > drag.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DragComponent final`
+- `class DragComponent final : public ::termchart::core::ComponentIdentity<DragComponent>, public ::termchart::core::NodeHandleHolder<DragComponent>`
 
 ### `backend/adapter/web/drop.hpp`
 
@@ -9506,7 +9531,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > drop.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：drop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DropComponent final`
+- `class DropComponent final : public ::termchart::core::ComponentIdentity<DropComponent>, public ::termchart::core::NodeHandleHolder<DropComponent>`
 
 ### `backend/adapter/web/error_overlay.hpp`
 
@@ -9514,7 +9539,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > error_overlay.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：error_overlay 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ErrorOverlayComponent final`
+- `class ErrorOverlayComponent final : public ::termchart::core::ComponentIdentity<ErrorOverlayComponent>, public ::termchart::core::NodeHandleHolder<ErrorOverlayComponent>`
 
 ### `backend/adapter/web/export_hooks.hpp`
 
@@ -9522,7 +9547,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > export_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：export_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ExportHooksComponent final`
+- `class ExportHooksComponent final : public ::termchart::core::ComponentIdentity<ExportHooksComponent>, public ::termchart::core::NodeHandleHolder<ExportHooksComponent>`
 
 ### `backend/adapter/web/focus.hpp`
 
@@ -9530,7 +9555,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > focus.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FocusComponent final`
+- `class FocusComponent final : public ::termchart::core::ComponentIdentity<FocusComponent>, public ::termchart::core::NodeHandleHolder<FocusComponent>`
 
 ### `backend/adapter/web/font_metrics.hpp`
 
@@ -9538,7 +9563,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > font_metrics.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：font_metrics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FontMetricsComponent final`
+- `class FontMetricsComponent final : public ::termchart::core::ComponentIdentity<FontMetricsComponent>, public ::termchart::core::NodeHandleHolder<FontMetricsComponent>`
 
 ### `backend/adapter/web/grapheme_map.hpp`
 
@@ -9546,7 +9571,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > grapheme_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：grapheme_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class GraphemeMapComponent final`
+- `class GraphemeMapComponent final : public ::termchart::core::ComponentIdentity<GraphemeMapComponent>, public ::termchart::core::NodeHandleHolder<GraphemeMapComponent>`
 
 ### `backend/adapter/web/history_sync.hpp`
 
@@ -9554,7 +9579,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > history_sync.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：history_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class HistorySyncComponent final`
+- `class HistorySyncComponent final : public ::termchart::core::ComponentIdentity<HistorySyncComponent>, public ::termchart::core::NodeHandleHolder<HistorySyncComponent>`
 
 ### `backend/adapter/web/hit_test.hpp`
 
@@ -9562,7 +9587,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > hit_test.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：hit_test 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class HitTestComponent final`
+- `class HitTestComponent final : public ::termchart::core::ComponentIdentity<HitTestComponent>, public ::termchart::core::NodeHandleHolder<HitTestComponent>`
 
 ### `backend/adapter/web/hydration.hpp`
 
@@ -9570,7 +9595,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > hydration.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：hydration 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class HydrationComponent final`
+- `class HydrationComponent final : public ::termchart::core::ComponentIdentity<HydrationComponent>, public ::termchart::core::NodeHandleHolder<HydrationComponent>`
 
 ### `backend/adapter/web/idle.hpp`
 
@@ -9578,7 +9603,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > idle.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class IdleComponent final`
+- `class IdleComponent final : public ::termchart::core::ComponentIdentity<IdleComponent>, public ::termchart::core::NodeHandleHolder<IdleComponent>`
 
 ### `backend/adapter/web/ime.hpp`
 
@@ -9586,7 +9611,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ImeComponent final`
+- `class ImeComponent final : public ::termchart::core::ComponentIdentity<ImeComponent>, public ::termchart::core::NodeHandleHolder<ImeComponent>`
 
 ### `backend/adapter/web/intersection.hpp`
 
@@ -9594,7 +9619,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > intersection.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：intersection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class IntersectionComponent final`
+- `class IntersectionComponent final : public ::termchart::core::ComponentIdentity<IntersectionComponent>, public ::termchart::core::NodeHandleHolder<IntersectionComponent>`
 
 ### `backend/adapter/web/keyboard.hpp`
 
@@ -9602,7 +9627,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > keyboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：keyboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class KeyboardComponent final`
+- `class KeyboardComponent final : public ::termchart::core::ComponentIdentity<KeyboardComponent>, public ::termchart::core::NodeHandleHolder<KeyboardComponent>`
 
 ### `backend/adapter/web/measure.hpp`
 
@@ -9610,7 +9635,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MeasureComponent final`
+- `class MeasureComponent final : public ::termchart::core::ComponentIdentity<MeasureComponent>, public ::termchart::core::NodeHandleHolder<MeasureComponent>`
 
 ### `backend/adapter/web/perf_marks.hpp`
 
@@ -9618,7 +9643,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > perf_marks.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：perf_marks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PerfMarksComponent final`
+- `class PerfMarksComponent final : public ::termchart::core::ComponentIdentity<PerfMarksComponent>, public ::termchart::core::NodeHandleHolder<PerfMarksComponent>`
 
 ### `backend/adapter/web/pointer.hpp`
 
@@ -9626,7 +9651,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > pointer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PointerComponent final`
+- `class PointerComponent final : public ::termchart::core::ComponentIdentity<PointerComponent>, public ::termchart::core::NodeHandleHolder<PointerComponent>`
 
 ### `backend/adapter/web/portal.hpp`
 
@@ -9634,7 +9659,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > portal.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：portal 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PortalComponent final`
+- `class PortalComponent final : public ::termchart::core::ComponentIdentity<PortalComponent>, public ::termchart::core::NodeHandleHolder<PortalComponent>`
 
 ### `backend/adapter/web/print.hpp`
 
@@ -9642,7 +9667,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > print.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：print 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PrintComponent final`
+- `class PrintComponent final : public ::termchart::core::ComponentIdentity<PrintComponent>, public ::termchart::core::NodeHandleHolder<PrintComponent>`
 
 ### `backend/adapter/web/resize_observe.hpp`
 
@@ -9650,7 +9675,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > resize_observe.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：resize_observe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ResizeObserveComponent final`
+- `class ResizeObserveComponent final : public ::termchart::core::ComponentIdentity<ResizeObserveComponent>, public ::termchart::core::NodeHandleHolder<ResizeObserveComponent>`
 
 ### `backend/adapter/web/router_sync.hpp`
 
@@ -9658,7 +9683,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > router_sync.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：router_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class RouterSyncComponent final`
+- `class RouterSyncComponent final : public ::termchart::core::ComponentIdentity<RouterSyncComponent>, public ::termchart::core::NodeHandleHolder<RouterSyncComponent>`
 
 ### `backend/adapter/web/scroll.hpp`
 
@@ -9666,7 +9691,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ScrollComponent final`
+- `class ScrollComponent final : public ::termchart::core::ComponentIdentity<ScrollComponent>, public ::termchart::core::NodeHandleHolder<ScrollComponent>`
 
 ### `backend/adapter/web/selection.hpp`
 
@@ -9674,7 +9699,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > selection.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：selection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SelectionComponent final`
+- `class SelectionComponent final : public ::termchart::core::ComponentIdentity<SelectionComponent>, public ::termchart::core::NodeHandleHolder<SelectionComponent>`
 
 ### `backend/adapter/web/surface.hpp`
 
@@ -9682,7 +9707,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SurfaceComponent final`
+- `class SurfaceComponent final : public ::termchart::core::ComponentIdentity<SurfaceComponent>, public ::termchart::core::NodeHandleHolder<SurfaceComponent>`
 
 ### `backend/adapter/web/suspense.hpp`
 
@@ -9690,7 +9715,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > suspense.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：suspense 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SuspenseComponent final`
+- `class SuspenseComponent final : public ::termchart::core::ComponentIdentity<SuspenseComponent>, public ::termchart::core::NodeHandleHolder<SuspenseComponent>`
 
 ### `backend/adapter/web/svg_paint.hpp`
 
@@ -9698,7 +9723,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > svg_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：svg_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SvgPaintComponent final`
+- `class SvgPaintComponent final : public ::termchart::core::ComponentIdentity<SvgPaintComponent>, public ::termchart::core::NodeHandleHolder<SvgPaintComponent>`
 
 ### `backend/adapter/web/text_wrap.hpp`
 
@@ -9706,7 +9731,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > text_wrap.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：text_wrap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TextWrapComponent final`
+- `class TextWrapComponent final : public ::termchart::core::ComponentIdentity<TextWrapComponent>, public ::termchart::core::NodeHandleHolder<TextWrapComponent>`
 
 ### `backend/adapter/web/theme_vars.hpp`
 
@@ -9714,7 +9739,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > theme_vars.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：theme_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ThemeVarsComponent final`
+- `class ThemeVarsComponent final : public ::termchart::core::ComponentIdentity<ThemeVarsComponent>, public ::termchart::core::NodeHandleHolder<ThemeVarsComponent>`
 
 ### `backend/adapter/web/touch.hpp`
 
@@ -9722,7 +9747,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > touch.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：touch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TouchComponent final`
+- `class TouchComponent final : public ::termchart::core::ComponentIdentity<TouchComponent>, public ::termchart::core::NodeHandleHolder<TouchComponent>`
 
 ### `backend/adapter/web/virtual_scroll.hpp`
 
@@ -9730,7 +9755,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > virtual_scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：virtual_scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class VirtualScrollComponent final`
+- `class VirtualScrollComponent final : public ::termchart::core::ComponentIdentity<VirtualScrollComponent>, public ::termchart::core::NodeHandleHolder<VirtualScrollComponent>`
 
 ### `backend/adapter/web/visibility.hpp`
 
@@ -9738,7 +9763,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > visibility.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：visibility 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class VisibilityComponent final`
+- `class VisibilityComponent final : public ::termchart::core::ComponentIdentity<VisibilityComponent>, public ::termchart::core::NodeHandleHolder<VisibilityComponent>`
 
 ### `backend/adapter/web/wheel.hpp`
 
@@ -9746,7 +9771,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class WheelComponent final`
+- `class WheelComponent final : public ::termchart::core::ComponentIdentity<WheelComponent>, public ::termchart::core::NodeHandleHolder<WheelComponent>`
 
 ### `backend/backend.hpp`
 
@@ -9767,7 +9792,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > a11y_sink.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：a11y_sink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class A11ySinkComponent final`
+- `class A11ySinkComponent final : public ::termchart::core::ComponentIdentity<A11ySinkComponent>, public ::termchart::core::NodeHandleHolder<A11ySinkComponent>`
 
 ### `backend/host/adapter_ansi.hpp`
 
@@ -9799,7 +9824,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > capability.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：capability 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CapabilityComponent final`
+- `class CapabilityComponent final : public ::termchart::core::ComponentIdentity<CapabilityComponent>, public ::termchart::core::NodeHandleHolder<CapabilityComponent>`
 
 ### `backend/host/clipboard_port.hpp`
 
@@ -9807,7 +9832,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > clipboard_port.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：clipboard_port 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ClipboardPortComponent final`
+- `class ClipboardPortComponent final : public ::termchart::core::ComponentIdentity<ClipboardPortComponent>, public ::termchart::core::NodeHandleHolder<ClipboardPortComponent>`
 
 ### `backend/host/clock.hpp`
 
@@ -9815,7 +9840,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > clock.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：clock 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ClockComponent final`
+- `class ClockComponent final : public ::termchart::core::ComponentIdentity<ClockComponent>, public ::termchart::core::NodeHandleHolder<ClockComponent>`
 
 ### `backend/host/degrade.hpp`
 
@@ -9823,7 +9848,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > degrade.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：degrade 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DegradeComponent final`
+- `class DegradeComponent final : public ::termchart::core::ComponentIdentity<DegradeComponent>, public ::termchart::core::NodeHandleHolder<DegradeComponent>`
 
 ### `backend/host/embedded.hpp`
 
@@ -9843,7 +9868,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > file_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：file_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FileDialogComponent final`
+- `class FileDialogComponent final : public ::termchart::core::ComponentIdentity<FileDialogComponent>, public ::termchart::core::NodeHandleHolder<FileDialogComponent>`
 
 ### `backend/host/host.hpp`
 
@@ -9864,7 +9889,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > input_source.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：input_source 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class InputSourceComponent final`
+- `class InputSourceComponent final : public ::termchart::core::ComponentIdentity<InputSourceComponent>, public ::termchart::core::NodeHandleHolder<InputSourceComponent>`
 
 ### `backend/host/negotiate.hpp`
 
@@ -9872,7 +9897,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > negotiate.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：negotiate 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class NegotiateComponent final`
+- `class NegotiateComponent final : public ::termchart::core::ComponentIdentity<NegotiateComponent>, public ::termchart::core::NodeHandleHolder<NegotiateComponent>`
 
 ### `backend/host/surface.hpp`
 
@@ -9880,7 +9905,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SurfaceComponent final`
+- `class SurfaceComponent final : public ::termchart::core::ComponentIdentity<SurfaceComponent>, public ::termchart::core::NodeHandleHolder<SurfaceComponent>`
 
 ### `backend/host/target_matrix.hpp`
 
@@ -9888,7 +9913,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > target_matrix.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：target_matrix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TargetMatrixComponent final`
+- `class TargetMatrixComponent final : public ::termchart::core::ComponentIdentity<TargetMatrixComponent>, public ::termchart::core::NodeHandleHolder<TargetMatrixComponent>`
 
 ### `backend/snapshot/ansi_backend.hpp`
 
@@ -10071,7 +10096,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > animation_scheduler.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：animation_scheduler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AnimationSchedulerComponent final`
+- `class AnimationSchedulerComponent final : public ::termchart::core::ComponentIdentity<AnimationSchedulerComponent>, public ::termchart::core::NodeHandleHolder<AnimationSchedulerComponent>`
 
 ### `backend/web/asset_cache.hpp`
 
@@ -10079,7 +10104,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > asset_cache.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：asset_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class AssetCacheComponent final`
+- `class AssetCacheComponent final : public ::termchart::core::ComponentIdentity<AssetCacheComponent>, public ::termchart::core::NodeHandleHolder<AssetCacheComponent>`
 
 ### `backend/web/clipboard_export.hpp`
 
@@ -10087,7 +10112,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > clipboard_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：clipboard_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ClipboardExportComponent final`
+- `class ClipboardExportComponent final : public ::termchart::core::ComponentIdentity<ClipboardExportComponent>, public ::termchart::core::NodeHandleHolder<ClipboardExportComponent>`
 
 ### `backend/web/clipboard_import.hpp`
 
@@ -10095,7 +10120,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > clipboard_import.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：clipboard_import 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ClipboardImportComponent final`
+- `class ClipboardImportComponent final : public ::termchart::core::ComponentIdentity<ClipboardImportComponent>, public ::termchart::core::NodeHandleHolder<ClipboardImportComponent>`
 
 ### `backend/web/crypto.hpp`
 
@@ -10103,7 +10128,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > crypto.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：crypto 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CryptoComponent final`
+- `class CryptoComponent final : public ::termchart::core::ComponentIdentity<CryptoComponent>, public ::termchart::core::NodeHandleHolder<CryptoComponent>`
 
 ### `backend/web/csp.hpp`
 
@@ -10111,7 +10136,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > csp.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：csp 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CspComponent final`
+- `class CspComponent final : public ::termchart::core::ComponentIdentity<CspComponent>, public ::termchart::core::NodeHandleHolder<CspComponent>`
 
 ### `backend/web/csrf.hpp`
 
@@ -10119,7 +10144,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > csrf.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：csrf 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class CsrfComponent final`
+- `class CsrfComponent final : public ::termchart::core::ComponentIdentity<CsrfComponent>, public ::termchart::core::NodeHandleHolder<CsrfComponent>`
 
 ### `backend/web/dom_bridge.hpp`
 
@@ -10127,7 +10152,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > dom_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：dom_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DomBridgeComponent final`
+- `class DomBridgeComponent final : public ::termchart::core::ComponentIdentity<DomBridgeComponent>, public ::termchart::core::NodeHandleHolder<DomBridgeComponent>`
 
 ### `backend/web/download_mgr.hpp`
 
@@ -10135,7 +10160,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > download_mgr.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：download_mgr 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class DownloadMgrComponent final`
+- `class DownloadMgrComponent final : public ::termchart::core::ComponentIdentity<DownloadMgrComponent>, public ::termchart::core::NodeHandleHolder<DownloadMgrComponent>`
 
 ### `backend/web/embed_code.hpp`
 
@@ -10143,7 +10168,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > embed_code.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：embed_code 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class EmbedCodeComponent final`
+- `class EmbedCodeComponent final : public ::termchart::core::ComponentIdentity<EmbedCodeComponent>, public ::termchart::core::NodeHandleHolder<EmbedCodeComponent>`
 
 ### `backend/web/export.hpp`
 
@@ -10151,7 +10176,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > export.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ExportComponent final`
+- `class ExportComponent final : public ::termchart::core::ComponentIdentity<ExportComponent>, public ::termchart::core::NodeHandleHolder<ExportComponent>`
 
 ### `backend/web/html_snapshot.hpp`
 
@@ -10159,7 +10184,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > html_snapshot.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：html_snapshot 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class HtmlSnapshotComponent final`
+- `class HtmlSnapshotComponent final : public ::termchart::core::ComponentIdentity<HtmlSnapshotComponent>, public ::termchart::core::NodeHandleHolder<HtmlSnapshotComponent>`
 
 ### `backend/web/incremental.hpp`
 
@@ -10167,7 +10192,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > incremental.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：incremental 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class IncrementalComponent final`
+- `class IncrementalComponent final : public ::termchart::core::ComponentIdentity<IncrementalComponent>, public ::termchart::core::NodeHandleHolder<IncrementalComponent>`
 
 ### `backend/web/json_state.hpp`
 
@@ -10175,7 +10200,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > json_state.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：json_state 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class JsonStateComponent final`
+- `class JsonStateComponent final : public ::termchart::core::ComponentIdentity<JsonStateComponent>, public ::termchart::core::NodeHandleHolder<JsonStateComponent>`
 
 ### `backend/web/layout_measure.hpp`
 
@@ -10183,7 +10208,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > layout_measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：layout_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class LayoutMeasureComponent final`
+- `class LayoutMeasureComponent final : public ::termchart::core::ComponentIdentity<LayoutMeasureComponent>, public ::termchart::core::NodeHandleHolder<LayoutMeasureComponent>`
 
 ### `backend/web/memory_bridge.hpp`
 
@@ -10191,7 +10216,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > memory_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：memory_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class MemoryBridgeComponent final`
+- `class MemoryBridgeComponent final : public ::termchart::core::ComponentIdentity<MemoryBridgeComponent>, public ::termchart::core::NodeHandleHolder<MemoryBridgeComponent>`
 
 ### `backend/web/module_loader.hpp`
 
@@ -10199,7 +10224,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > module_loader.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：module_loader 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ModuleLoaderComponent final`
+- `class ModuleLoaderComponent final : public ::termchart::core::ComponentIdentity<ModuleLoaderComponent>, public ::termchart::core::NodeHandleHolder<ModuleLoaderComponent>`
 
 ### `backend/web/offscreen_canvas.hpp`
 
@@ -10207,7 +10232,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > offscreen_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：offscreen_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class OffscreenCanvasComponent final`
+- `class OffscreenCanvasComponent final : public ::termchart::core::ComponentIdentity<OffscreenCanvasComponent>, public ::termchart::core::NodeHandleHolder<OffscreenCanvasComponent>`
 
 ### `backend/web/origin_check.hpp`
 
@@ -10215,7 +10240,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > origin_check.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：origin_check 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class OriginCheckComponent final`
+- `class OriginCheckComponent final : public ::termchart::core::ComponentIdentity<OriginCheckComponent>, public ::termchart::core::NodeHandleHolder<OriginCheckComponent>`
 
 ### `backend/web/pdf_stub.hpp`
 
@@ -10223,7 +10248,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > pdf_stub.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：pdf_stub 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PdfStubComponent final`
+- `class PdfStubComponent final : public ::termchart::core::ComponentIdentity<PdfStubComponent>, public ::termchart::core::NodeHandleHolder<PdfStubComponent>`
 
 ### `backend/web/permission_prompt.hpp`
 
@@ -10231,7 +10256,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > permission_prompt.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：permission_prompt 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PermissionPromptComponent final`
+- `class PermissionPromptComponent final : public ::termchart::core::ComponentIdentity<PermissionPromptComponent>, public ::termchart::core::NodeHandleHolder<PermissionPromptComponent>`
 
 ### `backend/web/png_export.hpp`
 
@@ -10239,7 +10264,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > png_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：png_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PngExportComponent final`
+- `class PngExportComponent final : public ::termchart::core::ComponentIdentity<PngExportComponent>, public ::termchart::core::NodeHandleHolder<PngExportComponent>`
 
 ### `backend/web/runtime.hpp`
 
@@ -10247,7 +10272,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > runtime.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：runtime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class RuntimeComponent final`
+- `class RuntimeComponent final : public ::termchart::core::ComponentIdentity<RuntimeComponent>, public ::termchart::core::NodeHandleHolder<RuntimeComponent>`
 
 ### `backend/web/sandbox_origin.hpp`
 
@@ -10255,7 +10280,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > sandbox_origin.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：sandbox_origin 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SandboxOriginComponent final`
+- `class SandboxOriginComponent final : public ::termchart::core::ComponentIdentity<SandboxOriginComponent>, public ::termchart::core::NodeHandleHolder<SandboxOriginComponent>`
 
 ### `backend/web/scroll_observer.hpp`
 
@@ -10263,7 +10288,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > scroll_observer.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：scroll_observer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ScrollObserverComponent final`
+- `class ScrollObserverComponent final : public ::termchart::core::ComponentIdentity<ScrollObserverComponent>, public ::termchart::core::NodeHandleHolder<ScrollObserverComponent>`
 
 ### `backend/web/secure_storage.hpp`
 
@@ -10271,7 +10296,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > secure_storage.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：secure_storage 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SecureStorageComponent final`
+- `class SecureStorageComponent final : public ::termchart::core::ComponentIdentity<SecureStorageComponent>, public ::termchart::core::NodeHandleHolder<SecureStorageComponent>`
 
 ### `backend/web/security.hpp`
 
@@ -10279,7 +10304,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > security.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：security 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SecurityComponent final`
+- `class SecurityComponent final : public ::termchart::core::ComponentIdentity<SecurityComponent>, public ::termchart::core::NodeHandleHolder<SecurityComponent>`
 
 ### `backend/web/share_link.hpp`
 
@@ -10287,7 +10312,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > share_link.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：share_link 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ShareLinkComponent final`
+- `class ShareLinkComponent final : public ::termchart::core::ComponentIdentity<ShareLinkComponent>, public ::termchart::core::NodeHandleHolder<ShareLinkComponent>`
 
 ### `backend/web/shim.hpp`
 
@@ -10295,7 +10320,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > shim.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：shim 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ShimComponent final`
+- `class ShimComponent final : public ::termchart::core::ComponentIdentity<ShimComponent>, public ::termchart::core::NodeHandleHolder<ShimComponent>`
 
 ### `backend/web/storage_quota.hpp`
 
@@ -10303,7 +10328,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > storage_quota.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：storage_quota 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class StorageQuotaComponent final`
+- `class StorageQuotaComponent final : public ::termchart::core::ComponentIdentity<StorageQuotaComponent>, public ::termchart::core::NodeHandleHolder<StorageQuotaComponent>`
 
 ### `backend/web/svg_export.hpp`
 
@@ -10311,7 +10336,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > svg_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：svg_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SvgExportComponent final`
+- `class SvgExportComponent final : public ::termchart::core::ComponentIdentity<SvgExportComponent>, public ::termchart::core::NodeHandleHolder<SvgExportComponent>`
 
 ### `backend/web/trust_policy.hpp`
 
@@ -10319,7 +10344,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > trust_policy.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：trust_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TrustPolicyComponent final`
+- `class TrustPolicyComponent final : public ::termchart::core::ComponentIdentity<TrustPolicyComponent>, public ::termchart::core::NodeHandleHolder<TrustPolicyComponent>`
 
 ### `backend/web/worker_bridge.hpp`
 
@@ -10327,7 +10352,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > worker_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：worker_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class WorkerBridgeComponent final`
+- `class WorkerBridgeComponent final : public ::termchart::core::ComponentIdentity<WorkerBridgeComponent>, public ::termchart::core::NodeHandleHolder<WorkerBridgeComponent>`
 
 ## dsl（L17）
 
@@ -10700,7 +10725,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-12
 > announce.hpp —— 无障碍播报容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AnnounceComponent final : public ::termchart::widget::ComponentBase<AnnounceComponent, ContainerBehavior>`
 
 ### `widget/a11y/aria.hpp`
 
@@ -10821,7 +10846,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-12
 > skip_link.hpp —— 跳转链接
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SkipLinkComponent final : public ::termchart::widget::ComponentBase<SkipLinkComponent, ContainerBehavior>`
 
 ### `widget/a11y/text_scale.hpp`
 
@@ -10836,63 +10861,63 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-11
 > badge.hpp —— 徽标
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class BadgeComponent final : public ::termchart::widget::ComponentBase<BadgeComponent, ContainerBehavior>`
 
 ### `widget/atom/empty_state.hpp`
 
 > @concept C-11
 > empty_state.hpp —— 空状态占位
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EmptyStateComponent final : public ::termchart::widget::ComponentBase<EmptyStateComponent, ContainerBehavior>`
 
 ### `widget/atom/gauge.hpp`
 
 > @concept C-11
 > gauge.hpp —— 仪表盘（连续值）
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class GaugeComponent final : public ::termchart::widget::ComponentBase<GaugeComponent, ContinuousBehavior>`
 
 ### `widget/atom/metric_tile.hpp`
 
 > @concept C-11
 > metric_tile.hpp —— 指标卡片
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MetricTileComponent final : public ::termchart::widget::ComponentBase<MetricTileComponent, ContainerBehavior>`
 
 ### `widget/atom/progress.hpp`
 
 > @concept C-11
 > progress.hpp —— 进度条（连续值）
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ProgressComponent final : public ::termchart::widget::ComponentBase<ProgressComponent, ContinuousBehavior>`
 
 ### `widget/atom/skeleton.hpp`
 
 > @concept C-11
 > skeleton.hpp —— 骨架屏占位
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SkeletonComponent final : public ::termchart::widget::ComponentBase<SkeletonComponent, ContainerBehavior>`
 
 ### `widget/atom/sparkline.hpp`
 
 > @concept C-11
 > sparkline.hpp —— 迷你走势图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SparklineComponent final : public ::termchart::widget::ComponentBase<SparklineComponent, ChartBehavior>`
 
 ### `widget/atom/stat.hpp`
 
 > @concept C-11
 > stat.hpp —— 统计数值块
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class StatComponent final : public ::termchart::widget::ComponentBase<StatComponent, ContainerBehavior>`
 
 ### `widget/atom/tag.hpp`
 
 > @concept C-11
 > tag.hpp —— 标签
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TagComponent final : public ::termchart::widget::ComponentBase<TagComponent, ContainerBehavior>`
 
 ### `widget/behavior.hpp`
 
@@ -11002,126 +11027,126 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-11
 > annotation_layer.hpp —— 图表标注层
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AnnotationLayerComponent final : public ::termchart::widget::ComponentBase<AnnotationLayerComponent, ContainerBehavior>`
 
 ### `widget/chart/axis_editor.hpp`
 
 > @concept C-11
 > axis_editor.hpp —— 坐标轴编辑器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AxisEditorComponent final : public ::termchart::widget::ComponentBase<AxisEditorComponent, TextEditBehavior>`
 
 ### `widget/chart/brush_layer.hpp`
 
 > @concept C-11
 > brush_layer.hpp —— 笔刷选择层
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class BrushLayerComponent final : public ::termchart::widget::ComponentBase<BrushLayerComponent, ContainerBehavior>`
 
 ### `widget/chart/chart_error_state.hpp`
 
 > @concept C-11
 > chart_error_state.hpp —— 图表错误态
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartErrorStateComponent final : public ::termchart::widget::ComponentBase<ChartErrorStateComponent, ChartBehavior>`
 
 ### `widget/chart/chart_export_menu.hpp`
 
 > @concept C-11
 > chart_export_menu.hpp —— 图表导出菜单
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartExportMenuComponent final : public ::termchart::widget::ComponentBase<ChartExportMenuComponent, TreeBehavior>`
 
 ### `widget/chart/chart_loading_state.hpp`
 
 > @concept C-11
 > chart_loading_state.hpp —— 图表加载态
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartLoadingStateComponent final : public ::termchart::widget::ComponentBase<ChartLoadingStateComponent, ContinuousBehavior>`
 
 ### `widget/chart/chart_panel.hpp`
 
 > @concept C-11
 > chart_panel.hpp —— 图表面板
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartPanelComponent final : public ::termchart::widget::ComponentBase<ChartPanelComponent, ChartBehavior>`
 
 ### `widget/chart/chart_preset_picker.hpp`
 
 > @concept C-11
 > chart_preset_picker.hpp —— 图表预设选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartPresetPickerComponent final : public ::termchart::widget::ComponentBase<ChartPresetPickerComponent, ChartBehavior>`
 
 ### `widget/chart/chart_toolbar.hpp`
 
 > @concept C-11
 > chart_toolbar.hpp —— 图表工具栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartToolbarComponent final : public ::termchart::widget::ComponentBase<ChartToolbarComponent, ChartBehavior>`
 
 ### `widget/chart/chart_widget.hpp`
 
 > @concept C-11
 > chart_widget.hpp —— 图表挂载件
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartWidgetComponent final : public ::termchart::widget::ComponentBase<ChartWidgetComponent, ChartBehavior>`
 
 ### `widget/chart/crosshair_layer.hpp`
 
 > @concept C-11
 > crosshair_layer.hpp —— 十字准线层
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CrosshairLayerComponent final : public ::termchart::widget::ComponentBase<CrosshairLayerComponent, ContainerBehavior>`
 
 ### `widget/chart/dashboard_grid.hpp`
 
 > @concept C-11
 > dashboard_grid.hpp —— 仪表盘网格
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DashboardGridComponent final : public ::termchart::widget::ComponentBase<DashboardGridComponent, TableBehavior>`
 
 ### `widget/chart/data_probe.hpp`
 
 > @concept C-11
 > data_probe.hpp —— 数据探针
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DataProbeComponent final : public ::termchart::widget::ComponentBase<DataProbeComponent, ContainerBehavior>`
 
 ### `widget/chart/legend_group.hpp`
 
 > @concept C-11
 > legend_group.hpp —— 图例组
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class LegendGroupComponent final : public ::termchart::widget::ComponentBase<LegendGroupComponent, ContainerBehavior>`
 
 ### `widget/chart/legend_widget.hpp`
 
 > @concept C-11
 > legend_widget.hpp —— 图例件
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class LegendWidgetComponent final : public ::termchart::widget::ComponentBase<LegendWidgetComponent, ContainerBehavior>`
 
 ### `widget/chart/link_layer.hpp`
 
 > @concept C-11
 > link_layer.hpp —— 连线层
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class LinkLayerComponent final : public ::termchart::widget::ComponentBase<LinkLayerComponent, ContainerBehavior>`
 
 ### `widget/chart/selection_sync.hpp`
 
 > @concept C-11
 > selection_sync.hpp —— 选区同步
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SelectionSyncComponent final : public ::termchart::widget::ComponentBase<SelectionSyncComponent, DiscreteBehavior>`
 
 ### `widget/chart/tooltip_layer.hpp`
 
 > @concept C-11
 > tooltip_layer.hpp —— 浮层提示层
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TooltipLayerComponent final : public ::termchart::widget::ComponentBase<TooltipLayerComponent, ContainerBehavior>`
 
 ### `widget/component_base.hpp`
 
@@ -11217,7 +11242,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-01
 > composition.hpp —— 组合根容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CompositionComponent final : public ::termchart::widget::ComponentBase<CompositionComponent, ContainerBehavior>`
 
 ### `widget/core/context.hpp`
 
@@ -11436,231 +11461,231 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-01 C-11
 > card.hpp —— 数据卡片
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CardComponent final : public ::termchart::widget::ComponentBase<CardComponent, ContainerBehavior>`
 
 ### `widget/data/cell_editor.hpp`
 
 > @concept C-01 C-11
 > cell_editor.hpp —— 单元格编辑器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CellEditorComponent final : public ::termchart::widget::ComponentBase<CellEditorComponent, TextEditBehavior>`
 
 ### `widget/data/cell_renderer.hpp`
 
 > @concept C-01 C-11
 > cell_renderer.hpp —— 单元格渲染器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CellRendererComponent final : public ::termchart::widget::ComponentBase<CellRendererComponent, ContainerBehavior>`
 
 ### `widget/data/column_pin.hpp`
 
 > @concept C-01 C-11
 > column_pin.hpp —— 列固定
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ColumnPinComponent final : public ::termchart::widget::ComponentBase<ColumnPinComponent, ContainerBehavior>`
 
 ### `widget/data/column_reorder.hpp`
 
 > @concept C-01 C-11
 > column_reorder.hpp —— 列重排
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ColumnReorderComponent final : public ::termchart::widget::ComponentBase<ColumnReorderComponent, ContainerBehavior>`
 
 ### `widget/data/column_resize.hpp`
 
 > @concept C-01 C-11
 > column_resize.hpp —— 列宽调整
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ColumnResizeComponent final : public ::termchart::widget::ComponentBase<ColumnResizeComponent, ContainerBehavior>`
 
 ### `widget/data/comparison_view.hpp`
 
 > @concept C-01 C-11
 > comparison_view.hpp —— 对比视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ComparisonViewComponent final : public ::termchart::widget::ComponentBase<ComparisonViewComponent, TableBehavior>`
 
 ### `widget/data/csv_viewer.hpp`
 
 > @concept C-01 C-11
 > csv_viewer.hpp —— CSV 查看器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CsvViewerComponent final : public ::termchart::widget::ComponentBase<CsvViewerComponent, TableBehavior>`
 
 ### `widget/data/detail_panel.hpp`
 
 > @concept C-01 C-11
 > detail_panel.hpp —— 详情面板
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DetailPanelComponent final : public ::termchart::widget::ComponentBase<DetailPanelComponent, ContainerBehavior>`
 
 ### `widget/data/heatmap_matrix.hpp`
 
 > @concept C-01 C-11
 > heatmap_matrix.hpp —— 热力矩阵
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class HeatmapMatrixComponent final : public ::termchart::widget::ComponentBase<HeatmapMatrixComponent, TableBehavior>`
 
 ### `widget/data/hex_viewer.hpp`
 
 > @concept C-01 C-11
 > hex_viewer.hpp —— 十六进制查看器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class HexViewerComponent final : public ::termchart::widget::ComponentBase<HexViewerComponent, TableBehavior>`
 
 ### `widget/data/json_viewer.hpp`
 
 > @concept C-01 C-11
 > json_viewer.hpp —— JSON 查看器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class JsonViewerComponent final : public ::termchart::widget::ComponentBase<JsonViewerComponent, TableBehavior>`
 
 ### `widget/data/kpi_board.hpp`
 
 > @concept C-01 C-11
 > kpi_board.hpp —— KPI 看板
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class KpiBoardComponent final : public ::termchart::widget::ComponentBase<KpiBoardComponent, ContainerBehavior>`
 
 ### `widget/data/kv_list.hpp`
 
 > @concept C-01 C-11
 > kv_list.hpp —— 键值列表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class KvListComponent final : public ::termchart::widget::ComponentBase<KvListComponent, TableBehavior>`
 
 ### `widget/data/log_stream.hpp`
 
 > @concept C-01 C-11
 > log_stream.hpp —— 日志流视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class LogStreamComponent final : public ::termchart::widget::ComponentBase<LogStreamComponent, ContainerBehavior>`
 
 ### `widget/data/master_detail.hpp`
 
 > @concept C-01 C-11
 > master_detail.hpp —— 主从视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MasterDetailComponent final : public ::termchart::widget::ComponentBase<MasterDetailComponent, ContainerBehavior>`
 
 ### `widget/data/media_view.hpp`
 
 > @concept C-01 C-11
 > media_view.hpp —— 媒体视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MediaViewComponent final : public ::termchart::widget::ComponentBase<MediaViewComponent, TableBehavior>`
 
 ### `widget/data/property_grid.hpp`
 
 > @concept C-01 C-11
 > property_grid.hpp —— 属性网格
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PropertyGridComponent final : public ::termchart::widget::ComponentBase<PropertyGridComponent, TableBehavior>`
 
 ### `widget/data/row_drag.hpp`
 
 > @concept C-01 C-11
 > row_drag.hpp —— 行拖拽
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class RowDragComponent final : public ::termchart::widget::ComponentBase<RowDragComponent, ContainerBehavior>`
 
 ### `widget/data/table_aggregate.hpp`
 
 > @concept C-01 C-11
 > table_aggregate.hpp —— 聚合表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableAggregateComponent final : public ::termchart::widget::ComponentBase<TableAggregateComponent, TableBehavior>`
 
 ### `widget/data/table_editable.hpp`
 
 > @concept C-01 C-11
 > table_editable.hpp —— 可编辑表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableEditableComponent final : public ::termchart::widget::ComponentBase<TableEditableComponent, TableBehavior>`
 
 ### `widget/data/table_filter_builder.hpp`
 
 > @concept C-01 C-11
 > table_filter_builder.hpp —— 筛选构建器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableFilterBuilderComponent final : public ::termchart::widget::ComponentBase<TableFilterBuilderComponent, TableBehavior>`
 
 ### `widget/data/table_frozen.hpp`
 
 > @concept C-01 C-11
 > table_frozen.hpp —— 冻结列表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableFrozenComponent final : public ::termchart::widget::ComponentBase<TableFrozenComponent, TableBehavior>`
 
 ### `widget/data/table_group.hpp`
 
 > @concept C-01 C-11
 > table_group.hpp —— 分组表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableGroupComponent final : public ::termchart::widget::ComponentBase<TableGroupComponent, TableBehavior>`
 
 ### `widget/data/table_tree.hpp`
 
 > @concept C-01 C-11
 > table_tree.hpp —— 树形表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableTreeComponent final : public ::termchart::widget::ComponentBase<TableTreeComponent, TableBehavior>`
 
 ### `widget/data/table_virtual.hpp`
 
 > @concept C-01 C-11
 > table_virtual.hpp —— 虚拟化表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableVirtualComponent final : public ::termchart::widget::ComponentBase<TableVirtualComponent, TableBehavior>`
 
 ### `widget/data/thumbnail_grid.hpp`
 
 > @concept C-01 C-11
 > thumbnail_grid.hpp —— 缩略图网格
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ThumbnailGridComponent final : public ::termchart::widget::ComponentBase<ThumbnailGridComponent, TableBehavior>`
 
 ### `widget/data/timeline.hpp`
 
 > @concept C-01 C-11
 > timeline.hpp —— 时间线
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TimelineComponent final : public ::termchart::widget::ComponentBase<TimelineComponent, ContainerBehavior>`
 
 ### `widget/data/tree_table.hpp`
 
 > @concept C-01 C-11
 > tree_table.hpp —— 树表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TreeTableComponent final : public ::termchart::widget::ComponentBase<TreeTableComponent, TableBehavior>`
 
 ### `widget/data/virtual_grid.hpp`
 
 > @concept C-01 C-11
 > virtual_grid.hpp —— 虚拟化网格
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class VirtualGridComponent final : public ::termchart::widget::ComponentBase<VirtualGridComponent, TableBehavior>`
 
 ### `widget/data/virtual_list.hpp`
 
 > @concept C-01 C-11
 > virtual_list.hpp —— 虚拟化列表
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class VirtualListComponent final : public ::termchart::widget::ComponentBase<VirtualListComponent, TableBehavior>`
 
 ### `widget/data/xml_viewer.hpp`
 
 > @concept C-01 C-11
 > xml_viewer.hpp —— XML 查看器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class XmlViewerComponent final : public ::termchart::widget::ComponentBase<XmlViewerComponent, TableBehavior>`
 
 ### `widget/data/yaml_viewer.hpp`
 
 > @concept C-01 C-11
 > yaml_viewer.hpp —— YAML 查看器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class YamlViewerComponent final : public ::termchart::widget::ComponentBase<YamlViewerComponent, TableBehavior>`
 
 ### `widget/data_table.hpp`
 
@@ -11676,147 +11701,147 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-12
 > a11y.hpp —— 无障碍检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class A11yComponent final : public ::termchart::widget::ComponentBase<A11yComponent, ContainerBehavior>`
 
 ### `widget/devtools/a11y_audit_panel.hpp`
 
 > @concept C-12
 > a11y_audit_panel.hpp —— 无障碍审计面板
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class A11yAuditPanelComponent final : public ::termchart::widget::ComponentBase<A11yAuditPanelComponent, ContainerBehavior>`
 
 ### `widget/devtools/binding.hpp`
 
 > @concept C-12
 > binding.hpp —— 数据绑定检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class BindingComponent final : public ::termchart::widget::ComponentBase<BindingComponent, ContainerBehavior>`
 
 ### `widget/devtools/catalog.hpp`
 
 > @concept C-12
 > catalog.hpp —— 组件目录检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CatalogComponent final : public ::termchart::widget::ComponentBase<CatalogComponent, ContainerBehavior>`
 
 ### `widget/devtools/chart_embed.hpp`
 
 > @concept C-12
 > chart_embed.hpp —— 图表嵌入预览
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ChartEmbedComponent final : public ::termchart::widget::ComponentBase<ChartEmbedComponent, ChartBehavior>`
 
 ### `widget/devtools/core.hpp`
 
 > @concept C-12
 > core.hpp —— 核心检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CoreComponent final : public ::termchart::widget::ComponentBase<CoreComponent, ContainerBehavior>`
 
 ### `widget/devtools/data.hpp`
 
 > @concept C-12
 > data.hpp —— 数据检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DataComponent final : public ::termchart::widget::ComponentBase<DataComponent, ContainerBehavior>`
 
 ### `widget/devtools/form.hpp`
 
 > @concept C-12
 > form.hpp —— 表单检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class FormComponent final : public ::termchart::widget::ComponentBase<FormComponent, ContainerBehavior>`
 
 ### `widget/devtools/interaction_recorder.hpp`
 
 > @concept C-12
 > interaction_recorder.hpp —— 交互录制器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class InteractionRecorderComponent final : public ::termchart::widget::ComponentBase<InteractionRecorderComponent, ContainerBehavior>`
 
 ### `widget/devtools/layout.hpp`
 
 > @concept C-12
 > layout.hpp —— 布局检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class LayoutComponent final : public ::termchart::widget::ComponentBase<LayoutComponent, ContainerBehavior>`
 
 ### `widget/devtools/matrix_preview.hpp`
 
 > @concept C-12
 > matrix_preview.hpp —— 矩阵预览
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MatrixPreviewComponent final : public ::termchart::widget::ComponentBase<MatrixPreviewComponent, TableBehavior>`
 
 ### `widget/devtools/nav.hpp`
 
 > @concept C-12
 > nav.hpp —— 导航检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class NavComponent final : public ::termchart::widget::ComponentBase<NavComponent, ContainerBehavior>`
 
 ### `widget/devtools/overlay.hpp`
 
 > @concept C-12
 > overlay.hpp —— 浮层检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class OverlayComponent final : public ::termchart::widget::ComponentBase<OverlayComponent, ContainerBehavior>`
 
 ### `widget/devtools/prop_editor.hpp`
 
 > @concept C-12
 > prop_editor.hpp —— 属性编辑器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PropEditorComponent final : public ::termchart::widget::ComponentBase<PropEditorComponent, TextEditBehavior>`
 
 ### `widget/devtools/screenshot_runner.hpp`
 
 > @concept C-12
 > screenshot_runner.hpp —— 截图运行器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ScreenshotRunnerComponent final : public ::termchart::widget::ComponentBase<ScreenshotRunnerComponent, ContainerBehavior>`
 
 ### `widget/devtools/state.hpp`
 
 > @concept C-12
 > state.hpp —— 状态检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class StateComponent final : public ::termchart::widget::ComponentBase<StateComponent, ContainerBehavior>`
 
 ### `widget/devtools/story.hpp`
 
 > @concept C-12
 > story.hpp —— 故事检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class StoryComponent final : public ::termchart::widget::ComponentBase<StoryComponent, ContainerBehavior>`
 
 ### `widget/devtools/text.hpp`
 
 > @concept C-12
 > text.hpp —— 文本检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TextComponent final : public ::termchart::widget::ComponentBase<TextComponent, ContainerBehavior>`
 
 ### `widget/devtools/theme.hpp`
 
 > @concept C-12
 > theme.hpp —— 主题检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ThemeComponent final : public ::termchart::widget::ComponentBase<ThemeComponent, ContainerBehavior>`
 
 ### `widget/devtools/token_inspector.hpp`
 
 > @concept C-12
 > token_inspector.hpp —— 令牌检查器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TokenInspectorComponent final : public ::termchart::widget::ComponentBase<TokenInspectorComponent, ContainerBehavior>`
 
 ### `widget/devtools/widget.hpp`
 
 > @concept C-12
 > widget.hpp —— 组件检查入口
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class WidgetComponent final : public ::termchart::widget::ComponentBase<WidgetComponent, ContainerBehavior>`
 
 ### `widget/dock.hpp`
 
@@ -11878,294 +11903,294 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-01 C-02 C-12
 > autocomplete.hpp —— 自动补全
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AutocompleteComponent final : public ::termchart::widget::ComponentBase<AutocompleteComponent, ContainerBehavior>`
 
 ### `widget/form/button.hpp`
 
 > @concept C-01 C-02 C-12
 > button.hpp —— 按钮（Push 行为：按下/释放，按 label 宽测量）
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ButtonComponent final : public ::termchart::widget::ComponentBase<ButtonComponent, PushBehavior>`
 
 ### `widget/form/cascader.hpp`
 
 > @concept C-01 C-02 C-12
 > cascader.hpp —— 级联选择
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CascaderComponent final : public ::termchart::widget::ComponentBase<CascaderComponent, ContainerBehavior>`
 
 ### `widget/form/checkbox.hpp`
 
 > @concept C-01 C-02 C-12
 > checkbox.hpp —— 复选框
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CheckboxComponent final : public ::termchart::widget::ComponentBase<CheckboxComponent, PushBehavior>`
 
 ### `widget/form/checkbox_group.hpp`
 
 > @concept C-01 C-02 C-12
 > checkbox_group.hpp —— 复选框组
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CheckboxGroupComponent final : public ::termchart::widget::ComponentBase<CheckboxGroupComponent, PushBehavior>`
 
 ### `widget/form/color_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > color_picker.hpp —— 颜色选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ColorPickerComponent final : public ::termchart::widget::ComponentBase<ColorPickerComponent, DiscreteBehavior>`
 
 ### `widget/form/combobox.hpp`
 
 > @concept C-01 C-02 C-12
 > combobox.hpp —— 组合框
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ComboboxComponent final : public ::termchart::widget::ComponentBase<ComboboxComponent, ContainerBehavior>`
 
 ### `widget/form/command_input.hpp`
 
 > @concept C-01 C-02 C-12
 > command_input.hpp —— 命令输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CommandInputComponent final : public ::termchart::widget::ComponentBase<CommandInputComponent, TextEditBehavior>`
 
 ### `widget/form/conditional_field.hpp`
 
 > @concept C-01 C-02 C-12
 > conditional_field.hpp —— 条件字段
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ConditionalFieldComponent final : public ::termchart::widget::ComponentBase<ConditionalFieldComponent, ContainerBehavior>`
 
 ### `widget/form/currency_input.hpp`
 
 > @concept C-01 C-02 C-12
 > currency_input.hpp —— 货币输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CurrencyInputComponent final : public ::termchart::widget::ComponentBase<CurrencyInputComponent, TextEditBehavior>`
 
 ### `widget/form/date_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > date_picker.hpp —— 日期选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DatePickerComponent final : public ::termchart::widget::ComponentBase<DatePickerComponent, DiscreteBehavior>`
 
 ### `widget/form/date_range_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > date_range_picker.hpp —— 日期范围选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DateRangePickerComponent final : public ::termchart::widget::ComponentBase<DateRangePickerComponent, DiscreteBehavior>`
 
 ### `widget/form/datetime_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > datetime_picker.hpp —— 日期时间选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DatetimePickerComponent final : public ::termchart::widget::ComponentBase<DatetimePickerComponent, DiscreteBehavior>`
 
 ### `widget/form/dropzone.hpp`
 
 > @concept C-01 C-02 C-12
 > dropzone.hpp —— 拖放区
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DropzoneComponent final : public ::termchart::widget::ComponentBase<DropzoneComponent, ContainerBehavior>`
 
 ### `widget/form/file_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > file_picker.hpp —— 文件选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class FilePickerComponent final : public ::termchart::widget::ComponentBase<FilePickerComponent, DiscreteBehavior>`
 
 ### `widget/form/form_field.hpp`
 
 > @concept C-01 C-02 C-12
 > form_field.hpp —— 表单字段
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class FormFieldComponent final : public ::termchart::widget::ComponentBase<FormFieldComponent, ContainerBehavior>`
 
 ### `widget/form/form_group.hpp`
 
 > @concept C-01 C-02 C-12
 > form_group.hpp —— 表单分组
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class FormGroupComponent final : public ::termchart::widget::ComponentBase<FormGroupComponent, ContainerBehavior>`
 
 ### `widget/form/key_value_editor.hpp`
 
 > @concept C-01 C-02 C-12
 > key_value_editor.hpp —— 键值编辑器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class KeyValueEditorComponent final : public ::termchart::widget::ComponentBase<KeyValueEditorComponent, TextEditBehavior>`
 
 ### `widget/form/masked_input.hpp`
 
 > @concept C-01 C-02 C-12
 > masked_input.hpp —— 掩码输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MaskedInputComponent final : public ::termchart::widget::ComponentBase<MaskedInputComponent, TextEditBehavior>`
 
 ### `widget/form/mentions.hpp`
 
 > @concept C-01 C-02 C-12
 > mentions.hpp —— 提及输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MentionsComponent final : public ::termchart::widget::ComponentBase<MentionsComponent, TextEditBehavior>`
 
 ### `widget/form/month_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > month_picker.hpp —— 月份选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MonthPickerComponent final : public ::termchart::widget::ComponentBase<MonthPickerComponent, DiscreteBehavior>`
 
 ### `widget/form/number_input.hpp`
 
 > @concept C-01 C-02 C-12
 > number_input.hpp —— 数字输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class NumberInputComponent final : public ::termchart::widget::ComponentBase<NumberInputComponent, TextEditBehavior>`
 
 ### `widget/form/otp_input.hpp`
 
 > @concept C-01 C-02 C-12
 > otp_input.hpp —— 一次性密码输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class OtpInputComponent final : public ::termchart::widget::ComponentBase<OtpInputComponent, TextEditBehavior>`
 
 ### `widget/form/password_input.hpp`
 
 > @concept C-01 C-02 C-12
 > password_input.hpp —— 密码输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PasswordInputComponent final : public ::termchart::widget::ComponentBase<PasswordInputComponent, TextEditBehavior>`
 
 ### `widget/form/percent_input.hpp`
 
 > @concept C-01 C-02 C-12
 > percent_input.hpp —— 百分比输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PercentInputComponent final : public ::termchart::widget::ComponentBase<PercentInputComponent, TextEditBehavior>`
 
 ### `widget/form/quarter_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > quarter_picker.hpp —— 季度选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class QuarterPickerComponent final : public ::termchart::widget::ComponentBase<QuarterPickerComponent, DiscreteBehavior>`
 
 ### `widget/form/radio.hpp`
 
 > @concept C-01 C-02 C-12
 > radio.hpp —— 单选框
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class RadioComponent final : public ::termchart::widget::ComponentBase<RadioComponent, PushBehavior>`
 
 ### `widget/form/radio_group.hpp`
 
 > @concept C-01 C-02 C-12
 > radio_group.hpp —— 单选框组
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class RadioGroupComponent final : public ::termchart::widget::ComponentBase<RadioGroupComponent, PushBehavior>`
 
 ### `widget/form/range_slider.hpp`
 
 > @concept C-01 C-02 C-12
 > range_slider.hpp —— 范围滑块
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class RangeSliderComponent final : public ::termchart::widget::ComponentBase<RangeSliderComponent, ContinuousBehavior>`
 
 ### `widget/form/rating.hpp`
 
 > @concept C-01 C-02 C-12
 > rating.hpp —— 评分
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class RatingComponent final : public ::termchart::widget::ComponentBase<RatingComponent, ContainerBehavior>`
 
 ### `widget/form/repeatable_group.hpp`
 
 > @concept C-01 C-02 C-12
 > repeatable_group.hpp —— 可重复分组
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class RepeatableGroupComponent final : public ::termchart::widget::ComponentBase<RepeatableGroupComponent, TableBehavior>`
 
 ### `widget/form/slider.hpp`
 
 > @concept C-01 C-02 C-12
 > slider.hpp —— 滑块
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SliderComponent final : public ::termchart::widget::ComponentBase<SliderComponent, ContinuousBehavior>`
 
 ### `widget/form/switch.hpp`
 
 > @concept C-01 C-02 C-12
 > switch.hpp —— 开关
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SwitchComponent final : public ::termchart::widget::ComponentBase<SwitchComponent, PushBehavior>`
 
 ### `widget/form/tag_input.hpp`
 
 > @concept C-01 C-02 C-12
 > tag_input.hpp —— 标签输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TagInputComponent final : public ::termchart::widget::ComponentBase<TagInputComponent, TextEditBehavior>`
 
 ### `widget/form/text_input.hpp`
 
 > @concept C-01 C-02 C-12
 > text_input.hpp —— 文本输入
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TextInputComponent final : public ::termchart::widget::ComponentBase<TextInputComponent, TextEditBehavior>`
 
 ### `widget/form/time_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > time_picker.hpp —— 时间选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TimePickerComponent final : public ::termchart::widget::ComponentBase<TimePickerComponent, DiscreteBehavior>`
 
 ### `widget/form/toggle.hpp`
 
 > @concept C-01 C-02 C-12
 > toggle.hpp —— 切换
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ToggleComponent final : public ::termchart::widget::ComponentBase<ToggleComponent, PushBehavior>`
 
 ### `widget/form/transfer.hpp`
 
 > @concept C-01 C-02 C-12
 > transfer.hpp —— 穿梭框
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TransferComponent final : public ::termchart::widget::ComponentBase<TransferComponent, ContainerBehavior>`
 
 ### `widget/form/tree_select.hpp`
 
 > @concept C-01 C-02 C-12
 > tree_select.hpp —— 树选择
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TreeSelectComponent final : public ::termchart::widget::ComponentBase<TreeSelectComponent, TreeBehavior>`
 
 ### `widget/form/upload.hpp`
 
 > @concept C-01 C-02 C-12
 > upload.hpp —— 上传
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class UploadComponent final : public ::termchart::widget::ComponentBase<UploadComponent, ContainerBehavior>`
 
 ### `widget/form/validation.hpp`
 
 > @concept C-01 C-02 C-12
 > validation.hpp —— 校验提示
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ValidationComponent final : public ::termchart::widget::ComponentBase<ValidationComponent, PushBehavior>`
 
 ### `widget/form/week_picker.hpp`
 
 > @concept C-01 C-02 C-12
 > week_picker.hpp —— 周选择器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class WeekPickerComponent final : public ::termchart::widget::ComponentBase<WeekPickerComponent, DiscreteBehavior>`
 
 ### `widget/grid_layout.hpp`
 
@@ -12267,91 +12292,91 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-09
 > absolute.hpp —— 绝对定位
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AbsoluteComponent final : public ::termchart::widget::ComponentBase<AbsoluteComponent, ContainerBehavior>`
 
 ### `widget/layout/align.hpp`
 
 > @concept C-09
 > align.hpp —— 对齐容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AlignComponent final : public ::termchart::widget::ComponentBase<AlignComponent, ContainerBehavior>`
 
 ### `widget/layout/aspect_ratio.hpp`
 
 > @concept C-09
 > aspect_ratio.hpp —— 宽高比容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AspectRatioComponent final : public ::termchart::widget::ComponentBase<AspectRatioComponent, ContainerBehavior>`
 
 ### `widget/layout/center.hpp`
 
 > @concept C-09
 > center.hpp —— 居中容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CenterComponent final : public ::termchart::widget::ComponentBase<CenterComponent, ContainerBehavior>`
 
 ### `widget/layout/inset.hpp`
 
 > @concept C-09
 > inset.hpp —— 内嵌容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class InsetComponent final : public ::termchart::widget::ComponentBase<InsetComponent, ContainerBehavior>`
 
 ### `widget/layout/masonry.hpp`
 
 > @concept C-09
 > masonry.hpp —— 瀑布流
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MasonryComponent final : public ::termchart::widget::ComponentBase<MasonryComponent, ContainerBehavior>`
 
 ### `widget/layout/resize_observer_layout.hpp`
 
 > @concept C-09
 > resize_observer_layout.hpp —— 尺寸观察布局
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ResizeObserverLayoutComponent final : public ::termchart::widget::ComponentBase<ResizeObserverLayoutComponent, ContainerBehavior>`
 
 ### `widget/layout/spacer.hpp`
 
 > @concept C-09
 > spacer.hpp —— 间距
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SpacerComponent final : public ::termchart::widget::ComponentBase<SpacerComponent, ContainerBehavior>`
 
 ### `widget/layout/splitter.hpp`
 
 > @concept C-09
 > splitter.hpp —— 分隔条
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SplitterComponent final : public ::termchart::widget::ComponentBase<SplitterComponent, ContainerBehavior>`
 
 ### `widget/layout/stack.hpp`
 
 > @concept C-09
 > stack.hpp —— 堆叠容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class StackComponent final : public ::termchart::widget::ComponentBase<StackComponent, ContainerBehavior>`
 
 ### `widget/layout/sticky.hpp`
 
 > @concept C-09
 > sticky.hpp —— 粘性容器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class StickyComponent final : public ::termchart::widget::ComponentBase<StickyComponent, ContainerBehavior>`
 
 ### `widget/layout/table_layout.hpp`
 
 > @concept C-09
 > table_layout.hpp —— 表格布局
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TableLayoutComponent final : public ::termchart::widget::ComponentBase<TableLayoutComponent, TableBehavior>`
 
 ### `widget/layout/wrap_flow.hpp`
 
 > @concept C-09
 > wrap_flow.hpp —— 流式换行
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class WrapFlowComponent final : public ::termchart::widget::ComponentBase<WrapFlowComponent, ContainerBehavior>`
 
 ### `widget/log_view.hpp`
 
@@ -12379,154 +12404,154 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-01 C-11
 > accordion.hpp —— 手风琴
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AccordionComponent final : public ::termchart::widget::ComponentBase<AccordionComponent, ContainerBehavior>`
 
 ### `widget/nav/back_forward.hpp`
 
 > @concept C-01 C-11
 > back_forward.hpp —— 前进后退
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class BackForwardComponent final : public ::termchart::widget::ComponentBase<BackForwardComponent, ContainerBehavior>`
 
 ### `widget/nav/breadcrumb.hpp`
 
 > @concept C-01 C-11
 > breadcrumb.hpp —— 面包屑
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class BreadcrumbComponent final : public ::termchart::widget::ComponentBase<BreadcrumbComponent, TreeBehavior>`
 
 ### `widget/nav/command_bar.hpp`
 
 > @concept C-01 C-11
 > command_bar.hpp —— 命令栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CommandBarComponent final : public ::termchart::widget::ComponentBase<CommandBarComponent, ContainerBehavior>`
 
 ### `widget/nav/filter_bar.hpp`
 
 > @concept C-01 C-11
 > filter_bar.hpp —— 筛选栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class FilterBarComponent final : public ::termchart::widget::ComponentBase<FilterBarComponent, ContainerBehavior>`
 
 ### `widget/nav/find_bar.hpp`
 
 > @concept C-01 C-11
 > find_bar.hpp —— 查找栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class FindBarComponent final : public ::termchart::widget::ComponentBase<FindBarComponent, TextEditBehavior>`
 
 ### `widget/nav/link.hpp`
 
 > @concept C-01 C-11
 > link.hpp —— 链接
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class LinkComponent final : public ::termchart::widget::ComponentBase<LinkComponent, ContainerBehavior>`
 
 ### `widget/nav/menu.hpp`
 
 > @concept C-01 C-11
 > menu.hpp —— 菜单
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MenuComponent final : public ::termchart::widget::ComponentBase<MenuComponent, TreeBehavior>`
 
 ### `widget/nav/menu_bar.hpp`
 
 > @concept C-01 C-11
 > menu_bar.hpp —— 菜单栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MenuBarComponent final : public ::termchart::widget::ComponentBase<MenuBarComponent, TreeBehavior>`
 
 ### `widget/nav/nav_rail.hpp`
 
 > @concept C-01 C-11
 > nav_rail.hpp —— 导航轨
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class NavRailComponent final : public ::termchart::widget::ComponentBase<NavRailComponent, ContainerBehavior>`
 
 ### `widget/nav/outline.hpp`
 
 > @concept C-01 C-11
 > outline.hpp —— 大纲
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class OutlineComponent final : public ::termchart::widget::ComponentBase<OutlineComponent, TreeBehavior>`
 
 ### `widget/nav/pagination.hpp`
 
 > @concept C-01 C-11
 > pagination.hpp —— 分页
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PaginationComponent final : public ::termchart::widget::ComponentBase<PaginationComponent, ContainerBehavior>`
 
 ### `widget/nav/quick_open.hpp`
 
 > @concept C-01 C-11
 > quick_open.hpp —— 快速打开
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class QuickOpenComponent final : public ::termchart::widget::ComponentBase<QuickOpenComponent, ContainerBehavior>`
 
 ### `widget/nav/sidebar.hpp`
 
 > @concept C-01 C-11
 > sidebar.hpp —— 侧边栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SidebarComponent final : public ::termchart::widget::ComponentBase<SidebarComponent, ContainerBehavior>`
 
 ### `widget/nav/status_bar.hpp`
 
 > @concept C-01 C-11
 > status_bar.hpp —— 状态栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class StatusBarComponent final : public ::termchart::widget::ComponentBase<StatusBarComponent, ContainerBehavior>`
 
 ### `widget/nav/stepper.hpp`
 
 > @concept C-01 C-11
 > stepper.hpp —— 步进器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class StepperComponent final : public ::termchart::widget::ComponentBase<StepperComponent, DiscreteBehavior>`
 
 ### `widget/nav/tab_bar.hpp`
 
 > @concept C-01 C-11
 > tab_bar.hpp —— 标签栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TabBarComponent final : public ::termchart::widget::ComponentBase<TabBarComponent, DiscreteBehavior>`
 
 ### `widget/nav/tab_drag.hpp`
 
 > @concept C-01 C-11
 > tab_drag.hpp —— 标签拖拽
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TabDragComponent final : public ::termchart::widget::ComponentBase<TabDragComponent, DiscreteBehavior>`
 
 ### `widget/nav/tabs.hpp`
 
 > @concept C-01 C-11
 > tabs.hpp —— 标签页
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TabsComponent final : public ::termchart::widget::ComponentBase<TabsComponent, DiscreteBehavior>`
 
 ### `widget/nav/toolbar.hpp`
 
 > @concept C-01 C-11
 > toolbar.hpp —— 工具栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ToolbarComponent final : public ::termchart::widget::ComponentBase<ToolbarComponent, ContainerBehavior>`
 
 ### `widget/nav/tree_view.hpp`
 
 > @concept C-01 C-11
 > tree_view.hpp —— 树视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TreeViewComponent final : public ::termchart::widget::ComponentBase<TreeViewComponent, TreeBehavior>`
 
 ### `widget/nav/workspace_tabs.hpp`
 
 > @concept C-01 C-11
 > workspace_tabs.hpp —— 工作区标签
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class WorkspaceTabsComponent final : public ::termchart::widget::ComponentBase<WorkspaceTabsComponent, DiscreteBehavior>`
 
 ### `widget/node_arena.hpp`
 
@@ -12573,147 +12598,147 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-03 C-12
 > alert_dialog.hpp —— 警告对话框
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AlertDialogComponent final : public ::termchart::widget::ComponentBase<AlertDialogComponent, ContainerBehavior>`
 
 ### `widget/overlay/anchor.hpp`
 
 > @concept C-03 C-12
 > anchor.hpp —— 锚点
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class AnchorComponent final : public ::termchart::widget::ComponentBase<AnchorComponent, ContainerBehavior>`
 
 ### `widget/overlay/confirm.hpp`
 
 > @concept C-03 C-12
 > confirm.hpp —— 确认框
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ConfirmComponent final : public ::termchart::widget::ComponentBase<ConfirmComponent, ContainerBehavior>`
 
 ### `widget/overlay/context_menu.hpp`
 
 > @concept C-03 C-12
 > context_menu.hpp —— 上下文菜单
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ContextMenuComponent final : public ::termchart::widget::ComponentBase<ContextMenuComponent, TreeBehavior>`
 
 ### `widget/overlay/dialog.hpp`
 
 > @concept C-03 C-12
 > dialog.hpp —— 对话框
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DialogComponent final : public ::termchart::widget::ComponentBase<DialogComponent, ContainerBehavior>`
 
 ### `widget/overlay/drawer.hpp`
 
 > @concept C-03 C-12
 > drawer.hpp —— 抽屉
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DrawerComponent final : public ::termchart::widget::ComponentBase<DrawerComponent, ContainerBehavior>`
 
 ### `widget/overlay/dropdown.hpp`
 
 > @concept C-03 C-12
 > dropdown.hpp —— 下拉菜单
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DropdownComponent final : public ::termchart::widget::ComponentBase<DropdownComponent, ContainerBehavior>`
 
 ### `widget/overlay/floating_panel.hpp`
 
 > @concept C-03 C-12
 > floating_panel.hpp —— 浮动面板
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class FloatingPanelComponent final : public ::termchart::widget::ComponentBase<FloatingPanelComponent, ContainerBehavior>`
 
 ### `widget/overlay/hover_card.hpp`
 
 > @concept C-03 C-12
 > hover_card.hpp —— 悬停卡片
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class HoverCardComponent final : public ::termchart::widget::ComponentBase<HoverCardComponent, ContainerBehavior>`
 
 ### `widget/overlay/lightbox.hpp`
 
 > @concept C-03 C-12
 > lightbox.hpp —— 灯箱
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class LightboxComponent final : public ::termchart::widget::ComponentBase<LightboxComponent, ContainerBehavior>`
 
 ### `widget/overlay/notification_center.hpp`
 
 > @concept C-03 C-12
 > notification_center.hpp —— 通知中心
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class NotificationCenterComponent final : public ::termchart::widget::ComponentBase<NotificationCenterComponent, ContainerBehavior>`
 
 ### `widget/overlay/overlay_router.hpp`
 
 > @concept C-03 C-12
 > overlay_router.hpp —— 浮层路由
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class OverlayRouterComponent final : public ::termchart::widget::ComponentBase<OverlayRouterComponent, ContainerBehavior>`
 
 ### `widget/overlay/popconfirm.hpp`
 
 > @concept C-03 C-12
 > popconfirm.hpp —— 气泡确认
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PopconfirmComponent final : public ::termchart::widget::ComponentBase<PopconfirmComponent, ContainerBehavior>`
 
 ### `widget/overlay/popover.hpp`
 
 > @concept C-03 C-12
 > popover.hpp —— 气泡卡片
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PopoverComponent final : public ::termchart::widget::ComponentBase<PopoverComponent, ContainerBehavior>`
 
 ### `widget/overlay/prompt.hpp`
 
 > @concept C-03 C-12
 > prompt.hpp —— 输入框弹窗
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class PromptComponent final : public ::termchart::widget::ComponentBase<PromptComponent, ContainerBehavior>`
 
 ### `widget/overlay/sheet.hpp`
 
 > @concept C-03 C-12
 > sheet.hpp —— 底部抽屉
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SheetComponent final : public ::termchart::widget::ComponentBase<SheetComponent, ContainerBehavior>`
 
 ### `widget/overlay/snackbar_queue.hpp`
 
 > @concept C-03 C-12
 > snackbar_queue.hpp —— 提示队列
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SnackbarQueueComponent final : public ::termchart::widget::ComponentBase<SnackbarQueueComponent, ContainerBehavior>`
 
 ### `widget/overlay/submenu.hpp`
 
 > @concept C-03 C-12
 > submenu.hpp —— 子菜单
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SubmenuComponent final : public ::termchart::widget::ComponentBase<SubmenuComponent, TreeBehavior>`
 
 ### `widget/overlay/tooltip.hpp`
 
 > @concept C-03 C-12
 > tooltip.hpp —— 工具提示
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TooltipComponent final : public ::termchart::widget::ComponentBase<TooltipComponent, ContainerBehavior>`
 
 ### `widget/overlay/tooltip_group.hpp`
 
 > @concept C-03 C-12
 > tooltip_group.hpp —— 提示组
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TooltipGroupComponent final : public ::termchart::widget::ComponentBase<TooltipGroupComponent, ContainerBehavior>`
 
 ### `widget/overlay/tour.hpp`
 
 > @concept C-03 C-12
 > tour.hpp —— 引导
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TourComponent final : public ::termchart::widget::ComponentBase<TourComponent, ContainerBehavior>`
 
 ### `widget/panel.hpp`
 
@@ -12978,189 +13003,189 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > @concept C-10 C-11
 > bidi_engine.hpp —— 双向文本引擎
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class BidiEngineComponent final : public ::termchart::widget::ComponentBase<BidiEngineComponent, ContainerBehavior>`
 
 ### `widget/text/clipboard_bridge.hpp`
 
 > @concept C-10 C-11
 > clipboard_bridge.hpp —— 剪贴板桥
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class ClipboardBridgeComponent final : public ::termchart::widget::ComponentBase<ClipboardBridgeComponent, ContainerBehavior>`
 
 ### `widget/text/code_view.hpp`
 
 > @concept C-10 C-11
 > code_view.hpp —— 代码视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class CodeViewComponent final : public ::termchart::widget::ComponentBase<CodeViewComponent, ContainerBehavior>`
 
 ### `widget/text/diff_view.hpp`
 
 > @concept C-10 C-11
 > diff_view.hpp —— 差异视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class DiffViewComponent final : public ::termchart::widget::ComponentBase<DiffViewComponent, ContainerBehavior>`
 
 ### `widget/text/editor.hpp`
 
 > @concept C-10 C-11
 > editor.hpp —— 编辑器
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorComponent final : public ::termchart::widget::ComponentBase<EditorComponent, TextEditBehavior>`
 
 ### `widget/text/editor_bracket.hpp`
 
 > @concept C-10 C-11
 > editor_bracket.hpp —— 括号匹配
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorBracketComponent final : public ::termchart::widget::ComponentBase<EditorBracketComponent, TextEditBehavior>`
 
 ### `widget/text/editor_command.hpp`
 
 > @concept C-10 C-11
 > editor_command.hpp —— 编辑器命令
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorCommandComponent final : public ::termchart::widget::ComponentBase<EditorCommandComponent, TextEditBehavior>`
 
 ### `widget/text/editor_completion.hpp`
 
 > @concept C-10 C-11
 > editor_completion.hpp —— 补全
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorCompletionComponent final : public ::termchart::widget::ComponentBase<EditorCompletionComponent, TextEditBehavior>`
 
 ### `widget/text/editor_diagnostics.hpp`
 
 > @concept C-10 C-11
 > editor_diagnostics.hpp —— 诊断
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorDiagnosticsComponent final : public ::termchart::widget::ComponentBase<EditorDiagnosticsComponent, TextEditBehavior>`
 
 ### `widget/text/editor_find.hpp`
 
 > @concept C-10 C-11
 > editor_find.hpp —— 查找
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorFindComponent final : public ::termchart::widget::ComponentBase<EditorFindComponent, TextEditBehavior>`
 
 ### `widget/text/editor_fold.hpp`
 
 > @concept C-10 C-11
 > editor_fold.hpp —— 折叠
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorFoldComponent final : public ::termchart::widget::ComponentBase<EditorFoldComponent, TextEditBehavior>`
 
 ### `widget/text/editor_history.hpp`
 
 > @concept C-10 C-11
 > editor_history.hpp —— 历史
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorHistoryComponent final : public ::termchart::widget::ComponentBase<EditorHistoryComponent, TextEditBehavior>`
 
 ### `widget/text/editor_hover.hpp`
 
 > @concept C-10 C-11
 > editor_hover.hpp —— 悬停
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorHoverComponent final : public ::termchart::widget::ComponentBase<EditorHoverComponent, TextEditBehavior>`
 
 ### `widget/text/editor_indent.hpp`
 
 > @concept C-10 C-11
 > editor_indent.hpp —— 缩进
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorIndentComponent final : public ::termchart::widget::ComponentBase<EditorIndentComponent, TextEditBehavior>`
 
 ### `widget/text/editor_inline_hint.hpp`
 
 > @concept C-10 C-11
 > editor_inline_hint.hpp —— 行内提示
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorInlineHintComponent final : public ::termchart::widget::ComponentBase<EditorInlineHintComponent, TextEditBehavior>`
 
 ### `widget/text/editor_minimap.hpp`
 
 > @concept C-10 C-11
 > editor_minimap.hpp —— 缩略图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorMinimapComponent final : public ::termchart::widget::ComponentBase<EditorMinimapComponent, TextEditBehavior>`
 
 ### `widget/text/editor_multi_cursor.hpp`
 
 > @concept C-10 C-11
 > editor_multi_cursor.hpp —— 多光标
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorMultiCursorComponent final : public ::termchart::widget::ComponentBase<EditorMultiCursorComponent, TextEditBehavior>`
 
 ### `widget/text/editor_replace.hpp`
 
 > @concept C-10 C-11
 > editor_replace.hpp —— 替换
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorReplaceComponent final : public ::termchart::widget::ComponentBase<EditorReplaceComponent, TextEditBehavior>`
 
 ### `widget/text/editor_selection.hpp`
 
 > @concept C-10 C-11
 > editor_selection.hpp —— 编辑器选区
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class EditorSelectionComponent final : public ::termchart::widget::ComponentBase<EditorSelectionComponent, TextEditBehavior>`
 
 ### `widget/text/inline_code.hpp`
 
 > @concept C-10 C-11
 > inline_code.hpp —— 行内代码
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class InlineCodeComponent final : public ::termchart::widget::ComponentBase<InlineCodeComponent, ContainerBehavior>`
 
 ### `widget/text/markdown_view.hpp`
 
 > @concept C-10 C-11
 > markdown_view.hpp —— Markdown 视图
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class MarkdownViewComponent final : public ::termchart::widget::ComponentBase<MarkdownViewComponent, ContainerBehavior>`
 
 ### `widget/text/rich_text.hpp`
 
 > @concept C-10 C-11
 > rich_text.hpp —— 富文本
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class RichTextComponent final : public ::termchart::widget::ComponentBase<RichTextComponent, ContainerBehavior>`
 
 ### `widget/text/search_bar.hpp`
 
 > @concept C-10 C-11
 > search_bar.hpp —— 搜索栏
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class SearchBarComponent final : public ::termchart::widget::ComponentBase<SearchBarComponent, TextEditBehavior>`
 
 ### `widget/text/tab_stops.hpp`
 
 > @concept C-10 C-11
 > tab_stops.hpp —— 制表位
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TabStopsComponent final : public ::termchart::widget::ComponentBase<TabStopsComponent, DiscreteBehavior>`
 
 ### `widget/text/text_block.hpp`
 
 > @concept C-10 C-11
 > text_block.hpp —— 文本块
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TextBlockComponent final : public ::termchart::widget::ComponentBase<TextBlockComponent, ContainerBehavior>`
 
 ### `widget/text/text_layout_cache.hpp`
 
 > @concept C-10 C-11
 > text_layout_cache.hpp —— 文本布局缓存
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class TextLayoutCacheComponent final : public ::termchart::widget::ComponentBase<TextLayoutCacheComponent, ContainerBehavior>`
 
 ### `widget/text/wrap_engine.hpp`
 
 > @concept C-10 C-11
 > wrap_engine.hpp —— 换行引擎
 
-- （无命名空间级声明，或为纯宏 / 伞形头）
+- `class WrapEngineComponent final : public ::termchart::widget::ComponentBase<WrapEngineComponent, ContainerBehavior>`
 
 ### `widget/text_area.hpp`
 
@@ -13757,7 +13782,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > palette.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：palette 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PaletteComponent final`
+- `class PaletteComponent final : public ::termchart::core::ComponentIdentity<PaletteComponent>, public ::termchart::core::NodeHandleHolder<PaletteComponent>`
 
 ### `app/command/registry.hpp`
 
@@ -13805,7 +13830,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > which_key.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：which_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class WhichKeyComponent final`
+- `class WhichKeyComponent final : public ::termchart::core::ComponentIdentity<WhichKeyComponent>, public ::termchart::core::NodeHandleHolder<WhichKeyComponent>`
 
 ### `app/config/cli_parser.hpp`
 
@@ -14912,7 +14937,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > floating_window.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：floating_window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FloatingWindowComponent final`
+- `class FloatingWindowComponent final : public ::termchart::core::ComponentIdentity<FloatingWindowComponent>, public ::termchart::core::NodeHandleHolder<FloatingWindowComponent>`
 
 ### `app/window/focus_router.hpp`
 
@@ -14928,7 +14953,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > fullscreen.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：fullscreen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class FullscreenComponent final`
+- `class FullscreenComponent final : public ::termchart::core::ComponentIdentity<FullscreenComponent>, public ::termchart::core::NodeHandleHolder<FullscreenComponent>`
 
 ### `app/window/layout_persist_hook.hpp`
 
@@ -14944,7 +14969,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > layout_preset.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：layout_preset 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class LayoutPresetComponent final`
+- `class LayoutPresetComponent final : public ::termchart::core::ComponentIdentity<LayoutPresetComponent>, public ::termchart::core::NodeHandleHolder<LayoutPresetComponent>`
 
 ### `app/window/overlay_stack.hpp`
 
@@ -14952,7 +14977,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > overlay_stack.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：overlay_stack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class OverlayStackComponent final`
+- `class OverlayStackComponent final : public ::termchart::core::ComponentIdentity<OverlayStackComponent>, public ::termchart::core::NodeHandleHolder<OverlayStackComponent>`
 
 ### `app/window/pane.hpp`
 
@@ -14960,7 +14985,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > pane.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：pane 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PaneComponent final`
+- `class PaneComponent final : public ::termchart::core::ComponentIdentity<PaneComponent>, public ::termchart::core::NodeHandleHolder<PaneComponent>`
 
 ### `app/window/pane_drag.hpp`
 
@@ -14968,7 +14993,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > pane_drag.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：pane_drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PaneDragComponent final`
+- `class PaneDragComponent final : public ::termchart::core::ComponentIdentity<PaneDragComponent>, public ::termchart::core::NodeHandleHolder<PaneDragComponent>`
 
 ### `app/window/pane_resize.hpp`
 
@@ -14976,7 +15001,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > pane_resize.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：pane_resize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class PaneResizeComponent final`
+- `class PaneResizeComponent final : public ::termchart::core::ComponentIdentity<PaneResizeComponent>, public ::termchart::core::NodeHandleHolder<PaneResizeComponent>`
 
 ### `app/window/splitter_tree.hpp`
 
@@ -14984,7 +15009,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > splitter_tree.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：splitter_tree 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class SplitterTreeComponent final`
+- `class SplitterTreeComponent final : public ::termchart::core::ComponentIdentity<SplitterTreeComponent>, public ::termchart::core::NodeHandleHolder<SplitterTreeComponent>`
 
 ### `app/window/tab_group.hpp`
 
@@ -14992,7 +15017,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > tab_group.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：tab_group 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TabGroupComponent final`
+- `class TabGroupComponent final : public ::termchart::core::ComponentIdentity<TabGroupComponent>, public ::termchart::core::NodeHandleHolder<TabGroupComponent>`
 
 ### `app/window/title_bar.hpp`
 
@@ -15000,7 +15025,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > title_bar.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：title_bar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class TitleBarComponent final`
+- `class TitleBarComponent final : public ::termchart::core::ComponentIdentity<TitleBarComponent>, public ::termchart::core::NodeHandleHolder<TitleBarComponent>`
 
 ### `app/window/window.hpp`
 
@@ -15008,7 +15033,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > window.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class WindowComponent final`
+- `class WindowComponent final : public ::termchart::core::ComponentIdentity<WindowComponent>, public ::termchart::core::NodeHandleHolder<WindowComponent>`
 
 ### `app/window/window_manager.hpp`
 
@@ -15016,7 +15041,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > window_manager.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：window_manager 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class WindowManagerComponent final`
+- `class WindowManagerComponent final : public ::termchart::core::ComponentIdentity<WindowManagerComponent>, public ::termchart::core::NodeHandleHolder<WindowManagerComponent>`
 
 ### `app/window/window_state.hpp`
 
@@ -15032,7 +15057,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > zoom_level.hpp —— 低层组件（手工填实，不依赖 widget 层）
 > 手工填实：zoom_level 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-- `class ZoomLevelComponent final`
+- `class ZoomLevelComponent final : public ::termchart::core::ComponentIdentity<ZoomLevelComponent>, public ::termchart::core::NodeHandleHolder<ZoomLevelComponent>`
 
 ### `app/worker.hpp`
 

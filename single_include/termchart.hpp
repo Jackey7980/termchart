@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 1497 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 1499 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -2638,6 +2638,33 @@ private:
 
 }  // namespace termchart::core
 
+// ===== include/termchart/core/component_identity.hpp =====
+// @concept C-01 C-02 C-03 C-06 C-07 C-08 C-09 C-10 C-11 C-12
+// component_identity.hpp —— 低层组件的纯编译期身份底座：零状态、零虚表、零额外内存
+//
+// 只声明「我是谁」四个静态身份函数：registered_name / concept_tag / tier / role。
+// 身份值只从派生类的静态常量读，不持任何数据成员，不参与运行时对象布局。
+// 句柄与瞬态复位不在这里，由 node_handle_holder.hpp 单独管理（两类不混）。
+
+namespace termchart::core {
+
+template <class Derived>
+// CRTP 纯身份底座，零状态零虚表：转发四个身份函数，Derived 提供静态
+// kName / kConcept / kTier / kRole。故意不写成声明宏：类声明保持显式，
+// 源码文本解析型工具（gen_api_docs.py）与 Doxygen/IDE 才能看见每个组件类。
+struct ComponentIdentity {
+    // 稳定注册名。
+    [[nodiscard]] static constexpr const char* registered_name() noexcept { return Derived::kName; }
+    // 概念标记。
+    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return Derived::kConcept; }
+    // 契约档位。
+    [[nodiscard]] static constexpr char tier() noexcept { return Derived::kTier; }
+    // 语义角色名。
+    [[nodiscard]] static constexpr const char* role() noexcept { return Derived::kRole; }
+};
+
+}  // namespace termchart::core
+
 // ===== include/termchart/core/error.hpp =====
 // error.hpp —— 错误枚举与类别
 //
@@ -2915,6 +2942,38 @@ struct std::hash<termchart::NodeHandle> {
         return static_cast<std::size_t>(v ^ (v >> 32));
     }
 };
+
+// ===== include/termchart/core/node_handle_holder.hpp =====
+// @concept C-02 C-08
+// node_handle_holder.hpp —— 低层组件的句柄/瞬态零开销底座（无虚表、无额外状态）
+//
+// 只负责运行时生命周期两件事，不做任何身份声明：
+//   * 句柄：按值持有 64 位代际句柄 NodeHandle（index + version，禁裸指针、不降级为
+//     普通整数），handle() 按值返回；跨帧只许持句柄。
+//   * 瞬态：reset_transient() 默认空操作，给无跨帧可变状态的低层组件用。
+//     组件一旦持有跨帧可变状态，必须自己声明同名 reset_transient() 真清理，
+//     不允许靠本底座空实现把真重置吞掉（tools/tests/test_identity_components.py 守住）。
+
+
+namespace termchart::core {
+
+template <class Derived>
+// CRTP 句柄底座：Derived 只用于类型区分，不要求任何成员；无虚函数、无额外内存。
+class NodeHandleHolder {
+public:
+    // 用节点句柄构造。
+    explicit constexpr NodeHandleHolder(::termchart::NodeHandle handle) noexcept
+        : handle_(handle) {}
+    // 节点句柄（64 位代际句柄，按值返回，绝不借出裸指针）。
+    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
+    // 复位瞬态（默认空操作：无状态组件的语义；有状态组件必须自行声明真清理）。
+    void reset_transient() noexcept {}
+
+private:
+    ::termchart::NodeHandle handle_;
+};
+
+}  // namespace termchart::core
 
 // ===== include/termchart/core/point.hpp =====
 // point.hpp —— 浮点坐标点（header-only）
@@ -5058,32 +5117,21 @@ struct LuFactors {
 // motion_curve.hpp —— 低层组件（手工填实，不依赖 widget 层）
 // 手工填实：motion_curve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
-#include <string>
-
-
 
 namespace termchart::kit::math {
 
 // motion_curve：低层语义组件，注册名 motion_curve，tier A，角色 Generic。
-class MotionCurveComponent final {
+class MotionCurveComponent final
+    : public ::termchart::core::ComponentIdentity<MotionCurveComponent>,
+      public ::termchart::core::NodeHandleHolder<MotionCurveComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MotionCurveComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "motion_curve"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-06"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "motion_curve";
+    static constexpr const char* kConcept = "C-06";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MotionCurveComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MotionCurveComponent>(h) {}
 };
 
 }  // namespace termchart::kit::math
@@ -9685,6 +9733,7 @@ struct Mesh {
 // 失败形态：返回 MeshLoad，error 为空即成功；解析中途失败返回已读到的部分网格 + 错误串。
 
 #include <cstdlib>
+#include <string>
 
 
 namespace termchart::math::mesh {
@@ -29360,30 +29409,20 @@ private:
 // 手工填实：palette 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::command {
 
 // palette：低层语义组件，注册名 palette，tier A，角色 Group。
-class PaletteComponent final {
+class PaletteComponent final
+    : public ::termchart::core::ComponentIdentity<PaletteComponent>,
+      public ::termchart::core::NodeHandleHolder<PaletteComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PaletteComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "palette"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "palette";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PaletteComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PaletteComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::command
@@ -29553,30 +29592,20 @@ private:
 // 手工填实：which_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::command {
 
 // which_key：低层语义组件，注册名 which_key，tier A，角色 Group。
-class WhichKeyComponent final {
+class WhichKeyComponent final
+    : public ::termchart::core::ComponentIdentity<WhichKeyComponent>,
+      public ::termchart::core::NodeHandleHolder<WhichKeyComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr WhichKeyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "which_key"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "which_key";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr WhichKeyComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<WhichKeyComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::command
@@ -33482,30 +33511,20 @@ private:
 // 手工填实：floating_window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // floating_window：低层语义组件，注册名 floating_window，tier A，角色 Group。
-class FloatingWindowComponent final {
+class FloatingWindowComponent final
+    : public ::termchart::core::ComponentIdentity<FloatingWindowComponent>,
+      public ::termchart::core::NodeHandleHolder<FloatingWindowComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FloatingWindowComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "floating_window"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "floating_window";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FloatingWindowComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FloatingWindowComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33539,30 +33558,20 @@ private:
 // 手工填实：fullscreen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // fullscreen：低层语义组件，注册名 fullscreen，tier A，角色 Group。
-class FullscreenComponent final {
+class FullscreenComponent final
+    : public ::termchart::core::ComponentIdentity<FullscreenComponent>,
+      public ::termchart::core::NodeHandleHolder<FullscreenComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FullscreenComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "fullscreen"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "fullscreen";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FullscreenComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FullscreenComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33596,30 +33605,20 @@ private:
 // 手工填实：layout_preset 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // layout_preset：低层语义组件，注册名 layout_preset，tier A，角色 Group。
-class LayoutPresetComponent final {
+class LayoutPresetComponent final
+    : public ::termchart::core::ComponentIdentity<LayoutPresetComponent>,
+      public ::termchart::core::NodeHandleHolder<LayoutPresetComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr LayoutPresetComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "layout_preset"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "layout_preset";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr LayoutPresetComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<LayoutPresetComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33630,30 +33629,20 @@ private:
 // 手工填实：overlay_stack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // overlay_stack：低层语义组件，注册名 overlay_stack，tier A，角色 Group。
-class OverlayStackComponent final {
+class OverlayStackComponent final
+    : public ::termchart::core::ComponentIdentity<OverlayStackComponent>,
+      public ::termchart::core::NodeHandleHolder<OverlayStackComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr OverlayStackComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "overlay_stack"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "overlay_stack";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr OverlayStackComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<OverlayStackComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33664,30 +33653,20 @@ private:
 // 手工填实：pane 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // pane：低层语义组件，注册名 pane，tier A，角色 Group。
-class PaneComponent final {
+class PaneComponent final
+    : public ::termchart::core::ComponentIdentity<PaneComponent>,
+      public ::termchart::core::NodeHandleHolder<PaneComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PaneComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "pane"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "pane";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PaneComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PaneComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33698,30 +33677,20 @@ private:
 // 手工填实：pane_drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // pane_drag：低层语义组件，注册名 pane_drag，tier A，角色 Group。
-class PaneDragComponent final {
+class PaneDragComponent final
+    : public ::termchart::core::ComponentIdentity<PaneDragComponent>,
+      public ::termchart::core::NodeHandleHolder<PaneDragComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PaneDragComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "pane_drag"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "pane_drag";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PaneDragComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PaneDragComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33732,30 +33701,20 @@ private:
 // 手工填实：pane_resize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // pane_resize：低层语义组件，注册名 pane_resize，tier A，角色 Group。
-class PaneResizeComponent final {
+class PaneResizeComponent final
+    : public ::termchart::core::ComponentIdentity<PaneResizeComponent>,
+      public ::termchart::core::NodeHandleHolder<PaneResizeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PaneResizeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "pane_resize"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "pane_resize";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PaneResizeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PaneResizeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33766,30 +33725,20 @@ private:
 // 手工填实：splitter_tree 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // splitter_tree：低层语义组件，注册名 splitter_tree，tier A，角色 Group。
-class SplitterTreeComponent final {
+class SplitterTreeComponent final
+    : public ::termchart::core::ComponentIdentity<SplitterTreeComponent>,
+      public ::termchart::core::NodeHandleHolder<SplitterTreeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SplitterTreeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "splitter_tree"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "splitter_tree";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SplitterTreeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SplitterTreeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33800,30 +33749,20 @@ private:
 // 手工填实：tab_group 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // tab_group：低层语义组件，注册名 tab_group，tier A，角色 Group。
-class TabGroupComponent final {
+class TabGroupComponent final
+    : public ::termchart::core::ComponentIdentity<TabGroupComponent>,
+      public ::termchart::core::NodeHandleHolder<TabGroupComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TabGroupComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tab_group"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tab_group";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TabGroupComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TabGroupComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33834,30 +33773,20 @@ private:
 // 手工填实：title_bar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // title_bar：低层语义组件，注册名 title_bar，tier A，角色 Group。
-class TitleBarComponent final {
+class TitleBarComponent final
+    : public ::termchart::core::ComponentIdentity<TitleBarComponent>,
+      public ::termchart::core::NodeHandleHolder<TitleBarComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TitleBarComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "title_bar"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "title_bar";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TitleBarComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TitleBarComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33868,30 +33797,20 @@ private:
 // 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // window：低层语义组件，注册名 window，tier A，角色 Group。
-class WindowComponent final {
+class WindowComponent final
+    : public ::termchart::core::ComponentIdentity<WindowComponent>,
+      public ::termchart::core::NodeHandleHolder<WindowComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr WindowComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "window"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "window";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr WindowComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<WindowComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33902,30 +33821,20 @@ private:
 // 手工填实：window_manager 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // window_manager：低层语义组件，注册名 window_manager，tier A，角色 Group。
-class WindowManagerComponent final {
+class WindowManagerComponent final
+    : public ::termchart::core::ComponentIdentity<WindowManagerComponent>,
+      public ::termchart::core::NodeHandleHolder<WindowManagerComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr WindowManagerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "window_manager"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "window_manager";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr WindowManagerComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<WindowManagerComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -33952,30 +33861,20 @@ struct WindowState {
 // 手工填实：zoom_level 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::app::window {
 
 // zoom_level：低层语义组件，注册名 zoom_level，tier A，角色 Group。
-class ZoomLevelComponent final {
+class ZoomLevelComponent final
+    : public ::termchart::core::ComponentIdentity<ZoomLevelComponent>,
+      public ::termchart::core::NodeHandleHolder<ZoomLevelComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ZoomLevelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "zoom_level"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Group"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "zoom_level";
+    static constexpr const char* kConcept = "C-03";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Group";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ZoomLevelComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ZoomLevelComponent>(h) {}
 };
 
 }  // namespace termchart::kit::app::window
@@ -34121,30 +34020,20 @@ format_timestamp_short(double epoch, double span_seconds, double resolution_seco
 // 手工填实：alter_screen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // alter_screen：低层语义组件，注册名 alter_screen，tier A，角色 Generic。
-class AlterScreenComponent final {
+class AlterScreenComponent final
+    : public ::termchart::core::ComponentIdentity<AlterScreenComponent>,
+      public ::termchart::core::NodeHandleHolder<AlterScreenComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AlterScreenComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "alter_screen"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "alter_screen";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AlterScreenComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AlterScreenComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34155,30 +34044,20 @@ private:
 // 手工填实：box_drawing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // box_drawing：低层语义组件，注册名 box_drawing，tier A，角色 Generic。
-class BoxDrawingComponent final {
+class BoxDrawingComponent final
+    : public ::termchart::core::ComponentIdentity<BoxDrawingComponent>,
+      public ::termchart::core::NodeHandleHolder<BoxDrawingComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr BoxDrawingComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "box_drawing"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "box_drawing";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr BoxDrawingComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<BoxDrawingComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34189,30 +34068,20 @@ private:
 // 手工填实：braille_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // braille_canvas：低层语义组件，注册名 braille_canvas，tier A，角色 Generic。
-class BrailleCanvasComponent final {
+class BrailleCanvasComponent final
+    : public ::termchart::core::ComponentIdentity<BrailleCanvasComponent>,
+      public ::termchart::core::NodeHandleHolder<BrailleCanvasComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr BrailleCanvasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "braille_canvas"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "braille_canvas";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr BrailleCanvasComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<BrailleCanvasComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34223,30 +34092,20 @@ private:
 // 手工填实：char_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // char_frame：低层语义组件，注册名 char_frame，tier A，角色 Generic。
-class CharFrameComponent final {
+class CharFrameComponent final
+    : public ::termchart::core::ComponentIdentity<CharFrameComponent>,
+      public ::termchart::core::NodeHandleHolder<CharFrameComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CharFrameComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "char_frame"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "char_frame";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CharFrameComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CharFrameComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34257,30 +34116,20 @@ private:
 // 手工填实：color_quantize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // color_quantize：低层语义组件，注册名 color_quantize，tier A，角色 Generic。
-class ColorQuantizeComponent final {
+class ColorQuantizeComponent final
+    : public ::termchart::core::ComponentIdentity<ColorQuantizeComponent>,
+      public ::termchart::core::NodeHandleHolder<ColorQuantizeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ColorQuantizeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "color_quantize"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "color_quantize";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ColorQuantizeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ColorQuantizeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34291,30 +34140,20 @@ private:
 // 手工填实：cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // cursor：低层语义组件，注册名 cursor，tier A，角色 Generic。
-class CursorComponent final {
+class CursorComponent final
+    : public ::termchart::core::ComponentIdentity<CursorComponent>,
+      public ::termchart::core::NodeHandleHolder<CursorComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CursorComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "cursor"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "cursor";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CursorComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CursorComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34325,30 +34164,20 @@ private:
 // 手工填实：damage_flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // damage_flush：低层语义组件，注册名 damage_flush，tier A，角色 Generic。
-class DamageFlushComponent final {
+class DamageFlushComponent final
+    : public ::termchart::core::ComponentIdentity<DamageFlushComponent>,
+      public ::termchart::core::NodeHandleHolder<DamageFlushComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DamageFlushComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "damage_flush"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "damage_flush";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DamageFlushComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DamageFlushComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34359,30 +34188,20 @@ private:
 // 手工填实：double_buffer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // double_buffer：低层语义组件，注册名 double_buffer，tier A，角色 Generic。
-class DoubleBufferComponent final {
+class DoubleBufferComponent final
+    : public ::termchart::core::ComponentIdentity<DoubleBufferComponent>,
+      public ::termchart::core::NodeHandleHolder<DoubleBufferComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DoubleBufferComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "double_buffer"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "double_buffer";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DoubleBufferComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DoubleBufferComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34393,30 +34212,20 @@ private:
 // 手工填实：draw_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // draw_fill：低层语义组件，注册名 draw_fill，tier A，角色 Generic。
-class DrawFillComponent final {
+class DrawFillComponent final
+    : public ::termchart::core::ComponentIdentity<DrawFillComponent>,
+      public ::termchart::core::NodeHandleHolder<DrawFillComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DrawFillComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_fill"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "draw_fill";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DrawFillComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DrawFillComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34427,30 +34236,20 @@ private:
 // 手工填实：draw_line 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // draw_line：低层语义组件，注册名 draw_line，tier A，角色 Generic。
-class DrawLineComponent final {
+class DrawLineComponent final
+    : public ::termchart::core::ComponentIdentity<DrawLineComponent>,
+      public ::termchart::core::NodeHandleHolder<DrawLineComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DrawLineComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_line"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "draw_line";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DrawLineComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DrawLineComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34461,30 +34260,20 @@ private:
 // 手工填实：draw_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // draw_text：低层语义组件，注册名 draw_text，tier A，角色 Generic。
-class DrawTextComponent final {
+class DrawTextComponent final
+    : public ::termchart::core::ComponentIdentity<DrawTextComponent>,
+      public ::termchart::core::NodeHandleHolder<DrawTextComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DrawTextComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "draw_text"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "draw_text";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DrawTextComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DrawTextComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34495,30 +34284,20 @@ private:
 // 手工填实：focus_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // focus_report：低层语义组件，注册名 focus_report，tier A，角色 Generic。
-class FocusReportComponent final {
+class FocusReportComponent final
+    : public ::termchart::core::ComponentIdentity<FocusReportComponent>,
+      public ::termchart::core::NodeHandleHolder<FocusReportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FocusReportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "focus_report"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "focus_report";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FocusReportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FocusReportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34529,30 +34308,20 @@ private:
 // 手工填实：image_fallback 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // image_fallback：低层语义组件，注册名 image_fallback，tier A，角色 Generic。
-class ImageFallbackComponent final {
+class ImageFallbackComponent final
+    : public ::termchart::core::ComponentIdentity<ImageFallbackComponent>,
+      public ::termchart::core::NodeHandleHolder<ImageFallbackComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ImageFallbackComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "image_fallback"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "image_fallback";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ImageFallbackComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ImageFallbackComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34563,30 +34332,20 @@ private:
 // 手工填实：keymap_ansi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // keymap_ansi：低层语义组件，注册名 keymap_ansi，tier A，角色 Generic。
-class KeymapAnsiComponent final {
+class KeymapAnsiComponent final
+    : public ::termchart::core::ComponentIdentity<KeymapAnsiComponent>,
+      public ::termchart::core::NodeHandleHolder<KeymapAnsiComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr KeymapAnsiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "keymap_ansi"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "keymap_ansi";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr KeymapAnsiComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<KeymapAnsiComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34597,30 +34356,20 @@ private:
 // 手工填实：mouse_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // mouse_report：低层语义组件，注册名 mouse_report，tier A，角色 Generic。
-class MouseReportComponent final {
+class MouseReportComponent final
+    : public ::termchart::core::ComponentIdentity<MouseReportComponent>,
+      public ::termchart::core::NodeHandleHolder<MouseReportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MouseReportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "mouse_report"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "mouse_report";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MouseReportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MouseReportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34631,30 +34380,20 @@ private:
 // 手工填实：paste_bracket 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // paste_bracket：低层语义组件，注册名 paste_bracket，tier A，角色 Generic。
-class PasteBracketComponent final {
+class PasteBracketComponent final
+    : public ::termchart::core::ComponentIdentity<PasteBracketComponent>,
+      public ::termchart::core::NodeHandleHolder<PasteBracketComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PasteBracketComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "paste_bracket"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "paste_bracket";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PasteBracketComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PasteBracketComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34665,30 +34404,20 @@ private:
 // 手工填实：refresh_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // refresh_policy：低层语义组件，注册名 refresh_policy，tier A，角色 Generic。
-class RefreshPolicyComponent final {
+class RefreshPolicyComponent final
+    : public ::termchart::core::ComponentIdentity<RefreshPolicyComponent>,
+      public ::termchart::core::NodeHandleHolder<RefreshPolicyComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr RefreshPolicyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "refresh_policy"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "refresh_policy";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr RefreshPolicyComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<RefreshPolicyComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34699,30 +34428,20 @@ private:
 // 手工填实：resize_handler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // resize_handler：低层语义组件，注册名 resize_handler，tier A，角色 Generic。
-class ResizeHandlerComponent final {
+class ResizeHandlerComponent final
+    : public ::termchart::core::ComponentIdentity<ResizeHandlerComponent>,
+      public ::termchart::core::NodeHandleHolder<ResizeHandlerComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ResizeHandlerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "resize_handler"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "resize_handler";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ResizeHandlerComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ResizeHandlerComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34733,30 +34452,20 @@ private:
 // 手工填实：size_probe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // size_probe：低层语义组件，注册名 size_probe，tier A，角色 Generic。
-class SizeProbeComponent final {
+class SizeProbeComponent final
+    : public ::termchart::core::ComponentIdentity<SizeProbeComponent>,
+      public ::termchart::core::NodeHandleHolder<SizeProbeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SizeProbeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "size_probe"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "size_probe";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SizeProbeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SizeProbeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34767,30 +34476,20 @@ private:
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final {
+class SurfaceComponent final
+    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
+      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "surface";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34801,30 +34500,20 @@ private:
 // 手工填实：title 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::ansi {
 
 // title：低层语义组件，注册名 title，tier A，角色 Generic。
-class TitleComponent final {
+class TitleComponent final
+    : public ::termchart::core::ComponentIdentity<TitleComponent>,
+      public ::termchart::core::NodeHandleHolder<TitleComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TitleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "title"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "title";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TitleComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TitleComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::ansi
@@ -34835,30 +34524,20 @@ private:
 // 手工填实：assert_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // assert_hooks：低层语义组件，注册名 assert_hooks，tier A，角色 Generic。
-class AssertHooksComponent final {
+class AssertHooksComponent final
+    : public ::termchart::core::ComponentIdentity<AssertHooksComponent>,
+      public ::termchart::core::NodeHandleHolder<AssertHooksComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AssertHooksComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "assert_hooks"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "assert_hooks";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AssertHooksComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AssertHooksComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -34869,30 +34548,20 @@ private:
 // 手工填实：caps_override 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // caps_override：低层语义组件，注册名 caps_override，tier A，角色 Generic。
-class CapsOverrideComponent final {
+class CapsOverrideComponent final
+    : public ::termchart::core::ComponentIdentity<CapsOverrideComponent>,
+      public ::termchart::core::NodeHandleHolder<CapsOverrideComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CapsOverrideComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "caps_override"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "caps_override";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CapsOverrideComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CapsOverrideComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -34903,30 +34572,20 @@ private:
 // 手工填实：diff_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // diff_hook：低层语义组件，注册名 diff_hook，tier A，角色 Generic。
-class DiffHookComponent final {
+class DiffHookComponent final
+    : public ::termchart::core::ComponentIdentity<DiffHookComponent>,
+      public ::termchart::core::NodeHandleHolder<DiffHookComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DiffHookComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "diff_hook"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "diff_hook";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DiffHookComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DiffHookComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -34937,30 +34596,20 @@ private:
 // 手工填实：fake_clock_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // fake_clock_bridge：低层语义组件，注册名 fake_clock_bridge，tier A，角色 Generic。
-class FakeClockBridgeComponent final {
+class FakeClockBridgeComponent final
+    : public ::termchart::core::ComponentIdentity<FakeClockBridgeComponent>,
+      public ::termchart::core::NodeHandleHolder<FakeClockBridgeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FakeClockBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "fake_clock_bridge"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "fake_clock_bridge";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FakeClockBridgeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FakeClockBridgeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -34971,30 +34620,20 @@ private:
 // 手工填实：fake_input 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // fake_input：低层语义组件，注册名 fake_input，tier A，角色 Generic。
-class FakeInputComponent final {
+class FakeInputComponent final
+    : public ::termchart::core::ComponentIdentity<FakeInputComponent>,
+      public ::termchart::core::NodeHandleHolder<FakeInputComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FakeInputComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "fake_input"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "fake_input";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FakeInputComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FakeInputComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35005,30 +34644,20 @@ private:
 // 手工填实：frame_capture 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // frame_capture：低层语义组件，注册名 frame_capture，tier A，角色 Generic。
-class FrameCaptureComponent final {
+class FrameCaptureComponent final
+    : public ::termchart::core::ComponentIdentity<FrameCaptureComponent>,
+      public ::termchart::core::NodeHandleHolder<FrameCaptureComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FrameCaptureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "frame_capture"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "frame_capture";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FrameCaptureComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FrameCaptureComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35039,30 +34668,20 @@ private:
 // 手工填实：golden_writer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // golden_writer：低层语义组件，注册名 golden_writer，tier A，角色 Generic。
-class GoldenWriterComponent final {
+class GoldenWriterComponent final
+    : public ::termchart::core::ComponentIdentity<GoldenWriterComponent>,
+      public ::termchart::core::NodeHandleHolder<GoldenWriterComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr GoldenWriterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "golden_writer"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "golden_writer";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr GoldenWriterComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<GoldenWriterComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35073,30 +34692,20 @@ private:
 // 手工填实：locale_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // locale_fix：低层语义组件，注册名 locale_fix，tier A，角色 Generic。
-class LocaleFixComponent final {
+class LocaleFixComponent final
+    : public ::termchart::core::ComponentIdentity<LocaleFixComponent>,
+      public ::termchart::core::NodeHandleHolder<LocaleFixComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr LocaleFixComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "locale_fix"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "locale_fix";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr LocaleFixComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<LocaleFixComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35107,30 +34716,20 @@ private:
 // 手工填实：matrix_runner 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // matrix_runner：低层语义组件，注册名 matrix_runner，tier A，角色 Generic。
-class MatrixRunnerComponent final {
+class MatrixRunnerComponent final
+    : public ::termchart::core::ComponentIdentity<MatrixRunnerComponent>,
+      public ::termchart::core::NodeHandleHolder<MatrixRunnerComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MatrixRunnerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "matrix_runner"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "matrix_runner";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MatrixRunnerComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MatrixRunnerComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35141,30 +34740,20 @@ private:
 // 手工填实：report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // report：低层语义组件，注册名 report，tier A，角色 Generic。
-class ReportComponent final {
+class ReportComponent final
+    : public ::termchart::core::ComponentIdentity<ReportComponent>,
+      public ::termchart::core::NodeHandleHolder<ReportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ReportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "report"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "report";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ReportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ReportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35175,30 +34764,20 @@ private:
 // 手工填实：seed_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // seed_fix：低层语义组件，注册名 seed_fix，tier A，角色 Generic。
-class SeedFixComponent final {
+class SeedFixComponent final
+    : public ::termchart::core::ComponentIdentity<SeedFixComponent>,
+      public ::termchart::core::NodeHandleHolder<SeedFixComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SeedFixComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "seed_fix"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "seed_fix";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SeedFixComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SeedFixComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35209,30 +34788,20 @@ private:
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::headless {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final {
+class SurfaceComponent final
+    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
+      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "surface";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::headless
@@ -35243,30 +34812,20 @@ private:
 // 手工填实：antialias 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // antialias：低层语义组件，注册名 antialias，tier A，角色 Generic。
-class AntialiasComponent final {
+class AntialiasComponent final
+    : public ::termchart::core::ComponentIdentity<AntialiasComponent>,
+      public ::termchart::core::NodeHandleHolder<AntialiasComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AntialiasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "antialias"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "antialias";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AntialiasComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AntialiasComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35277,30 +34836,20 @@ private:
 // 手工填实：blend 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // blend：低层语义组件，注册名 blend，tier A，角色 Generic。
-class BlendComponent final {
+class BlendComponent final
+    : public ::termchart::core::ComponentIdentity<BlendComponent>,
+      public ::termchart::core::NodeHandleHolder<BlendComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr BlendComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "blend"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "blend";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr BlendComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<BlendComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35311,30 +34860,20 @@ private:
 // 手工填实：clip_mask 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // clip_mask：低层语义组件，注册名 clip_mask，tier A，角色 Generic。
-class ClipMaskComponent final {
+class ClipMaskComponent final
+    : public ::termchart::core::ComponentIdentity<ClipMaskComponent>,
+      public ::termchart::core::NodeHandleHolder<ClipMaskComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ClipMaskComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clip_mask"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "clip_mask";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ClipMaskComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ClipMaskComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35345,30 +34884,20 @@ private:
 // 手工填实：dither 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // dither：低层语义组件，注册名 dither，tier A，角色 Generic。
-class DitherComponent final {
+class DitherComponent final
+    : public ::termchart::core::ComponentIdentity<DitherComponent>,
+      public ::termchart::core::NodeHandleHolder<DitherComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DitherComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dither"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "dither";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DitherComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DitherComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35379,30 +34908,20 @@ private:
 // 手工填实：dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // dpi：低层语义组件，注册名 dpi，tier A，角色 Generic。
-class DpiComponent final {
+class DpiComponent final
+    : public ::termchart::core::ComponentIdentity<DpiComponent>,
+      public ::termchart::core::NodeHandleHolder<DpiComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DpiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dpi"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "dpi";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DpiComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DpiComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35413,30 +34932,20 @@ private:
 // 手工填实：font_resolve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // font_resolve：低层语义组件，注册名 font_resolve，tier A，角色 Generic。
-class FontResolveComponent final {
+class FontResolveComponent final
+    : public ::termchart::core::ComponentIdentity<FontResolveComponent>,
+      public ::termchart::core::NodeHandleHolder<FontResolveComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FontResolveComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "font_resolve"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "font_resolve";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FontResolveComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FontResolveComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35447,30 +34956,20 @@ private:
 // 手工填实：gamma 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // gamma：低层语义组件，注册名 gamma，tier A，角色 Generic。
-class GammaComponent final {
+class GammaComponent final
+    : public ::termchart::core::ComponentIdentity<GammaComponent>,
+      public ::termchart::core::NodeHandleHolder<GammaComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr GammaComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "gamma"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "gamma";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr GammaComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<GammaComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35481,30 +34980,20 @@ private:
 // 手工填实：glyph_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // glyph_raster：低层语义组件，注册名 glyph_raster，tier A，角色 Generic。
-class GlyphRasterComponent final {
+class GlyphRasterComponent final
+    : public ::termchart::core::ComponentIdentity<GlyphRasterComponent>,
+      public ::termchart::core::NodeHandleHolder<GlyphRasterComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr GlyphRasterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "glyph_raster"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "glyph_raster";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr GlyphRasterComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<GlyphRasterComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35515,30 +35004,20 @@ private:
 // 手工填实：hinting 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // hinting：低层语义组件，注册名 hinting，tier A，角色 Generic。
-class HintingComponent final {
+class HintingComponent final
+    : public ::termchart::core::ComponentIdentity<HintingComponent>,
+      public ::termchart::core::NodeHandleHolder<HintingComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HintingComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hinting"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "hinting";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HintingComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HintingComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35549,30 +35028,20 @@ private:
 // 手工填实：line_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // line_raster：低层语义组件，注册名 line_raster，tier A，角色 Generic。
-class LineRasterComponent final {
+class LineRasterComponent final
+    : public ::termchart::core::ComponentIdentity<LineRasterComponent>,
+      public ::termchart::core::NodeHandleHolder<LineRasterComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr LineRasterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "line_raster"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "line_raster";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr LineRasterComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<LineRasterComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35583,30 +35052,20 @@ private:
 // 手工填实：painter 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // painter：低层语义组件，注册名 painter，tier A，角色 Generic。
-class PainterComponent final {
+class PainterComponent final
+    : public ::termchart::core::ComponentIdentity<PainterComponent>,
+      public ::termchart::core::NodeHandleHolder<PainterComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PainterComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "painter"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "painter";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PainterComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PainterComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35617,30 +35076,20 @@ private:
 // 手工填实：path_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // path_fill：低层语义组件，注册名 path_fill，tier A，角色 Generic。
-class PathFillComponent final {
+class PathFillComponent final
+    : public ::termchart::core::ComponentIdentity<PathFillComponent>,
+      public ::termchart::core::NodeHandleHolder<PathFillComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PathFillComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "path_fill"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "path_fill";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PathFillComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PathFillComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35651,30 +35100,20 @@ private:
 // 手工填实：png_colormap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // png_colormap：低层语义组件，注册名 png_colormap，tier A，角色 Generic。
-class PngColormapComponent final {
+class PngColormapComponent final
+    : public ::termchart::core::ComponentIdentity<PngColormapComponent>,
+      public ::termchart::core::NodeHandleHolder<PngColormapComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PngColormapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "png_colormap"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "png_colormap";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PngColormapComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PngColormapComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35685,30 +35124,20 @@ private:
 // 手工填实：png_scale 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // png_scale：低层语义组件，注册名 png_scale，tier A，角色 Generic。
-class PngScaleComponent final {
+class PngScaleComponent final
+    : public ::termchart::core::ComponentIdentity<PngScaleComponent>,
+      public ::termchart::core::NodeHandleHolder<PngScaleComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PngScaleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "png_scale"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "png_scale";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PngScaleComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PngScaleComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35719,30 +35148,20 @@ private:
 // 手工填实：snapshot_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // snapshot_hook：低层语义组件，注册名 snapshot_hook，tier A，角色 Generic。
-class SnapshotHookComponent final {
+class SnapshotHookComponent final
+    : public ::termchart::core::ComponentIdentity<SnapshotHookComponent>,
+      public ::termchart::core::NodeHandleHolder<SnapshotHookComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SnapshotHookComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "snapshot_hook"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "snapshot_hook";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SnapshotHookComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SnapshotHookComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35753,30 +35172,20 @@ private:
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final {
+class SurfaceComponent final
+    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
+      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "surface";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35787,30 +35196,20 @@ private:
 // 手工填实：text_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::png {
 
 // text_layout：低层语义组件，注册名 text_layout，tier A，角色 Generic。
-class TextLayoutComponent final {
+class TextLayoutComponent final
+    : public ::termchart::core::ComponentIdentity<TextLayoutComponent>,
+      public ::termchart::core::NodeHandleHolder<TextLayoutComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TextLayoutComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "text_layout"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-11"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "text_layout";
+    static constexpr const char* kConcept = "C-08 C-11";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TextLayoutComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TextLayoutComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::png
@@ -35821,30 +35220,20 @@ private:
 // 手工填实：native_surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // native_surface：低层语义组件，注册名 native_surface，tier A，角色 Generic。
-class NativeSurfaceComponent final {
+class NativeSurfaceComponent final
+    : public ::termchart::core::ComponentIdentity<NativeSurfaceComponent>,
+      public ::termchart::core::NodeHandleHolder<NativeSurfaceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr NativeSurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "native_surface"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "native_surface";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr NativeSurfaceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<NativeSurfaceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -35855,30 +35244,20 @@ private:
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final {
+class SurfaceComponent final
+    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
+      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "surface";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -35889,30 +35268,20 @@ private:
 // 手工填实：tk_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_canvas：低层语义组件，注册名 tk_canvas，tier A，角色 Generic。
-class TkCanvasComponent final {
+class TkCanvasComponent final
+    : public ::termchart::core::ComponentIdentity<TkCanvasComponent>,
+      public ::termchart::core::NodeHandleHolder<TkCanvasComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkCanvasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_canvas"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_canvas";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkCanvasComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkCanvasComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -35923,30 +35292,20 @@ private:
 // 手工填实：tk_clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_clipboard：低层语义组件，注册名 tk_clipboard，tier A，角色 Generic。
-class TkClipboardComponent final {
+class TkClipboardComponent final
+    : public ::termchart::core::ComponentIdentity<TkClipboardComponent>,
+      public ::termchart::core::NodeHandleHolder<TkClipboardComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkClipboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_clipboard"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_clipboard";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkClipboardComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkClipboardComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -35957,30 +35316,20 @@ private:
 // 手工填实：tk_cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_cursor：低层语义组件，注册名 tk_cursor，tier A，角色 Generic。
-class TkCursorComponent final {
+class TkCursorComponent final
+    : public ::termchart::core::ComponentIdentity<TkCursorComponent>,
+      public ::termchart::core::NodeHandleHolder<TkCursorComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkCursorComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_cursor"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_cursor";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkCursorComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkCursorComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -35991,30 +35340,20 @@ private:
 // 手工填实：tk_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_dialog：低层语义组件，注册名 tk_dialog，tier A，角色 Generic。
-class TkDialogComponent final {
+class TkDialogComponent final
+    : public ::termchart::core::ComponentIdentity<TkDialogComponent>,
+      public ::termchart::core::NodeHandleHolder<TkDialogComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkDialogComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dialog"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_dialog";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkDialogComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkDialogComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36025,30 +35364,20 @@ private:
 // 手工填实：tk_dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_dispatch：低层语义组件，注册名 tk_dispatch，tier A，角色 Generic。
-class TkDispatchComponent final {
+class TkDispatchComponent final
+    : public ::termchart::core::ComponentIdentity<TkDispatchComponent>,
+      public ::termchart::core::NodeHandleHolder<TkDispatchComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkDispatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dispatch"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_dispatch";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkDispatchComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkDispatchComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36059,30 +35388,20 @@ private:
 // 手工填实：tk_dnd 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_dnd：低层语义组件，注册名 tk_dnd，tier A，角色 Generic。
-class TkDndComponent final {
+class TkDndComponent final
+    : public ::termchart::core::ComponentIdentity<TkDndComponent>,
+      public ::termchart::core::NodeHandleHolder<TkDndComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkDndComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dnd"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_dnd";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkDndComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkDndComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36093,30 +35412,20 @@ private:
 // 手工填实：tk_dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_dpi：低层语义组件，注册名 tk_dpi，tier A，角色 Generic。
-class TkDpiComponent final {
+class TkDpiComponent final
+    : public ::termchart::core::ComponentIdentity<TkDpiComponent>,
+      public ::termchart::core::NodeHandleHolder<TkDpiComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkDpiComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_dpi"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_dpi";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkDpiComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkDpiComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36127,30 +35436,20 @@ private:
 // 手工填实：tk_draw 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_draw：低层语义组件，注册名 tk_draw，tier A，角色 Generic。
-class TkDrawComponent final {
+class TkDrawComponent final
+    : public ::termchart::core::ComponentIdentity<TkDrawComponent>,
+      public ::termchart::core::NodeHandleHolder<TkDrawComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkDrawComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_draw"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_draw";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkDrawComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkDrawComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36161,30 +35460,20 @@ private:
 // 手工填实：tk_event_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_event_map：低层语义组件，注册名 tk_event_map，tier A，角色 Generic。
-class TkEventMapComponent final {
+class TkEventMapComponent final
+    : public ::termchart::core::ComponentIdentity<TkEventMapComponent>,
+      public ::termchart::core::NodeHandleHolder<TkEventMapComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkEventMapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_event_map"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_event_map";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkEventMapComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkEventMapComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36195,30 +35484,20 @@ private:
 // 手工填实：tk_focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_focus：低层语义组件，注册名 tk_focus，tier A，角色 Generic。
-class TkFocusComponent final {
+class TkFocusComponent final
+    : public ::termchart::core::ComponentIdentity<TkFocusComponent>,
+      public ::termchart::core::NodeHandleHolder<TkFocusComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkFocusComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_focus"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_focus";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkFocusComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkFocusComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36229,30 +35508,20 @@ private:
 // 手工填实：tk_font 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_font：低层语义组件，注册名 tk_font，tier A，角色 Generic。
-class TkFontComponent final {
+class TkFontComponent final
+    : public ::termchart::core::ComponentIdentity<TkFontComponent>,
+      public ::termchart::core::NodeHandleHolder<TkFontComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkFontComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_font"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_font";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkFontComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkFontComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36263,30 +35532,20 @@ private:
 // 手工填实：tk_graphics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_graphics：低层语义组件，注册名 tk_graphics，tier A，角色 Generic。
-class TkGraphicsComponent final {
+class TkGraphicsComponent final
+    : public ::termchart::core::ComponentIdentity<TkGraphicsComponent>,
+      public ::termchart::core::NodeHandleHolder<TkGraphicsComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkGraphicsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_graphics"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_graphics";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkGraphicsComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkGraphicsComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36297,30 +35556,20 @@ private:
 // 手工填实：tk_icon 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_icon：低层语义组件，注册名 tk_icon，tier A，角色 Generic。
-class TkIconComponent final {
+class TkIconComponent final
+    : public ::termchart::core::ComponentIdentity<TkIconComponent>,
+      public ::termchart::core::NodeHandleHolder<TkIconComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkIconComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_icon"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_icon";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkIconComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkIconComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36331,30 +35580,20 @@ private:
 // 手工填实：tk_idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_idle：低层语义组件，注册名 tk_idle，tier A，角色 Generic。
-class TkIdleComponent final {
+class TkIdleComponent final
+    : public ::termchart::core::ComponentIdentity<TkIdleComponent>,
+      public ::termchart::core::NodeHandleHolder<TkIdleComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkIdleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_idle"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_idle";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkIdleComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkIdleComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36365,30 +35604,20 @@ private:
 // 手工填实：tk_image 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_image：低层语义组件，注册名 tk_image，tier A，角色 Generic。
-class TkImageComponent final {
+class TkImageComponent final
+    : public ::termchart::core::ComponentIdentity<TkImageComponent>,
+      public ::termchart::core::NodeHandleHolder<TkImageComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkImageComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_image"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_image";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkImageComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkImageComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36399,30 +35628,20 @@ private:
 // 手工填实：tk_ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_ime：低层语义组件，注册名 tk_ime，tier A，角色 Generic。
-class TkImeComponent final {
+class TkImeComponent final
+    : public ::termchart::core::ComponentIdentity<TkImeComponent>,
+      public ::termchart::core::NodeHandleHolder<TkImeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkImeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_ime"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_ime";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkImeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkImeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36433,30 +35652,20 @@ private:
 // 手工填实：tk_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_key：低层语义组件，注册名 tk_key，tier A，角色 Generic。
-class TkKeyComponent final {
+class TkKeyComponent final
+    : public ::termchart::core::ComponentIdentity<TkKeyComponent>,
+      public ::termchart::core::NodeHandleHolder<TkKeyComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkKeyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_key"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_key";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkKeyComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkKeyComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36467,30 +35676,20 @@ private:
 // 手工填实：tk_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_layout：低层语义组件，注册名 tk_layout，tier A，角色 Generic。
-class TkLayoutComponent final {
+class TkLayoutComponent final
+    : public ::termchart::core::ComponentIdentity<TkLayoutComponent>,
+      public ::termchart::core::NodeHandleHolder<TkLayoutComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkLayoutComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_layout"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_layout";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkLayoutComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkLayoutComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36501,30 +35700,20 @@ private:
 // 手工填实：tk_loop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_loop：低层语义组件，注册名 tk_loop，tier A，角色 Generic。
-class TkLoopComponent final {
+class TkLoopComponent final
+    : public ::termchart::core::ComponentIdentity<TkLoopComponent>,
+      public ::termchart::core::NodeHandleHolder<TkLoopComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkLoopComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_loop"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_loop";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkLoopComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkLoopComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36535,30 +35724,20 @@ private:
 // 手工填实：tk_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_measure：低层语义组件，注册名 tk_measure，tier A，角色 Generic。
-class TkMeasureComponent final {
+class TkMeasureComponent final
+    : public ::termchart::core::ComponentIdentity<TkMeasureComponent>,
+      public ::termchart::core::NodeHandleHolder<TkMeasureComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkMeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_measure"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_measure";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkMeasureComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkMeasureComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36569,30 +35748,20 @@ private:
 // 手工填实：tk_menu 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_menu：低层语义组件，注册名 tk_menu，tier A，角色 Generic。
-class TkMenuComponent final {
+class TkMenuComponent final
+    : public ::termchart::core::ComponentIdentity<TkMenuComponent>,
+      public ::termchart::core::NodeHandleHolder<TkMenuComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkMenuComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_menu"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_menu";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkMenuComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkMenuComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36603,30 +35772,20 @@ private:
 // 手工填实：tk_notify 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_notify：低层语义组件，注册名 tk_notify，tier A，角色 Generic。
-class TkNotifyComponent final {
+class TkNotifyComponent final
+    : public ::termchart::core::ComponentIdentity<TkNotifyComponent>,
+      public ::termchart::core::NodeHandleHolder<TkNotifyComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkNotifyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_notify"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_notify";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkNotifyComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkNotifyComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36637,30 +35796,20 @@ private:
 // 手工填实：tk_pixmap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_pixmap：低层语义组件，注册名 tk_pixmap，tier A，角色 Generic。
-class TkPixmapComponent final {
+class TkPixmapComponent final
+    : public ::termchart::core::ComponentIdentity<TkPixmapComponent>,
+      public ::termchart::core::NodeHandleHolder<TkPixmapComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkPixmapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_pixmap"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_pixmap";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkPixmapComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkPixmapComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36671,30 +35820,20 @@ private:
 // 手工填实：tk_pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_pointer：低层语义组件，注册名 tk_pointer，tier A，角色 Generic。
-class TkPointerComponent final {
+class TkPointerComponent final
+    : public ::termchart::core::ComponentIdentity<TkPointerComponent>,
+      public ::termchart::core::NodeHandleHolder<TkPointerComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkPointerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_pointer"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_pointer";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkPointerComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkPointerComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36705,30 +35844,20 @@ private:
 // 手工填实：tk_scrollbar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_scrollbar：低层语义组件，注册名 tk_scrollbar，tier A，角色 Generic。
-class TkScrollbarComponent final {
+class TkScrollbarComponent final
+    : public ::termchart::core::ComponentIdentity<TkScrollbarComponent>,
+      public ::termchart::core::NodeHandleHolder<TkScrollbarComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkScrollbarComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_scrollbar"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_scrollbar";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkScrollbarComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkScrollbarComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36739,30 +35868,20 @@ private:
 // 手工填实：tk_session 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_session：低层语义组件，注册名 tk_session，tier A，角色 Generic。
-class TkSessionComponent final {
+class TkSessionComponent final
+    : public ::termchart::core::ComponentIdentity<TkSessionComponent>,
+      public ::termchart::core::NodeHandleHolder<TkSessionComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkSessionComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_session"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_session";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkSessionComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkSessionComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36773,30 +35892,20 @@ private:
 // 手工填实：tk_shortcut 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_shortcut：低层语义组件，注册名 tk_shortcut，tier A，角色 Generic。
-class TkShortcutComponent final {
+class TkShortcutComponent final
+    : public ::termchart::core::ComponentIdentity<TkShortcutComponent>,
+      public ::termchart::core::NodeHandleHolder<TkShortcutComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkShortcutComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_shortcut"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_shortcut";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkShortcutComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkShortcutComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36807,30 +35916,20 @@ private:
 // 手工填实：tk_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_style：低层语义组件，注册名 tk_style，tier A，角色 Generic。
-class TkStyleComponent final {
+class TkStyleComponent final
+    : public ::termchart::core::ComponentIdentity<TkStyleComponent>,
+      public ::termchart::core::NodeHandleHolder<TkStyleComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkStyleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_style"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_style";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkStyleComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkStyleComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36841,30 +35940,20 @@ private:
 // 手工填实：tk_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_text：低层语义组件，注册名 tk_text，tier A，角色 Generic。
-class TkTextComponent final {
+class TkTextComponent final
+    : public ::termchart::core::ComponentIdentity<TkTextComponent>,
+      public ::termchart::core::NodeHandleHolder<TkTextComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkTextComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_text"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_text";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkTextComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkTextComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36875,30 +35964,20 @@ private:
 // 手工填实：tk_theme 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_theme：低层语义组件，注册名 tk_theme，tier A，角色 Generic。
-class TkThemeComponent final {
+class TkThemeComponent final
+    : public ::termchart::core::ComponentIdentity<TkThemeComponent>,
+      public ::termchart::core::NodeHandleHolder<TkThemeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkThemeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_theme"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_theme";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkThemeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkThemeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36909,30 +35988,20 @@ private:
 // 手工填实：tk_timer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_timer：低层语义组件，注册名 tk_timer，tier A，角色 Generic。
-class TkTimerComponent final {
+class TkTimerComponent final
+    : public ::termchart::core::ComponentIdentity<TkTimerComponent>,
+      public ::termchart::core::NodeHandleHolder<TkTimerComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkTimerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_timer"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_timer";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkTimerComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkTimerComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36943,30 +36012,20 @@ private:
 // 手工填实：tk_titlebar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_titlebar：低层语义组件，注册名 tk_titlebar，tier A，角色 Generic。
-class TkTitlebarComponent final {
+class TkTitlebarComponent final
+    : public ::termchart::core::ComponentIdentity<TkTitlebarComponent>,
+      public ::termchart::core::NodeHandleHolder<TkTitlebarComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkTitlebarComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_titlebar"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_titlebar";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkTitlebarComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkTitlebarComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -36977,30 +36036,20 @@ private:
 // 手工填实：tk_tray 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_tray：低层语义组件，注册名 tk_tray，tier A，角色 Generic。
-class TkTrayComponent final {
+class TkTrayComponent final
+    : public ::termchart::core::ComponentIdentity<TkTrayComponent>,
+      public ::termchart::core::NodeHandleHolder<TkTrayComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkTrayComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_tray"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_tray";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkTrayComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkTrayComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -37011,30 +36060,20 @@ private:
 // 手工填实：tk_wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_wheel：低层语义组件，注册名 tk_wheel，tier A，角色 Generic。
-class TkWheelComponent final {
+class TkWheelComponent final
+    : public ::termchart::core::ComponentIdentity<TkWheelComponent>,
+      public ::termchart::core::NodeHandleHolder<TkWheelComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkWheelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_wheel"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_wheel";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkWheelComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkWheelComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -37045,30 +36084,20 @@ private:
 // 手工填实：tk_widget 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // tk_widget：低层语义组件，注册名 tk_widget，tier A，角色 Generic。
-class TkWidgetComponent final {
+class TkWidgetComponent final
+    : public ::termchart::core::ComponentIdentity<TkWidgetComponent>,
+      public ::termchart::core::NodeHandleHolder<TkWidgetComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TkWidgetComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "tk_widget"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "tk_widget";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TkWidgetComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TkWidgetComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -37079,30 +36108,20 @@ private:
 // 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::tk {
 
 // window：低层语义组件，注册名 window，tier A，角色 Generic。
-class WindowComponent final {
+class WindowComponent final
+    : public ::termchart::core::ComponentIdentity<WindowComponent>,
+      public ::termchart::core::NodeHandleHolder<WindowComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr WindowComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "window"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "window";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr WindowComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<WindowComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::tk
@@ -37113,30 +36132,20 @@ private:
 // 手工填实：a11y_inject 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // a11y_inject：低层语义组件，注册名 a11y_inject，tier A，角色 Generic。
-class A11yInjectComponent final {
+class A11yInjectComponent final
+    : public ::termchart::core::ComponentIdentity<A11yInjectComponent>,
+      public ::termchart::core::NodeHandleHolder<A11yInjectComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr A11yInjectComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "a11y_inject"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "a11y_inject";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr A11yInjectComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<A11yInjectComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37147,30 +36156,20 @@ private:
 // 手工填实：animation_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // animation_frame：低层语义组件，注册名 animation_frame，tier A，角色 Generic。
-class AnimationFrameComponent final {
+class AnimationFrameComponent final
+    : public ::termchart::core::ComponentIdentity<AnimationFrameComponent>,
+      public ::termchart::core::NodeHandleHolder<AnimationFrameComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AnimationFrameComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "animation_frame"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "animation_frame";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AnimationFrameComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AnimationFrameComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37181,30 +36180,20 @@ private:
 // 手工填实：aria_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // aria_map：低层语义组件，注册名 aria_map，tier A，角色 Generic。
-class AriaMapComponent final {
+class AriaMapComponent final
+    : public ::termchart::core::ComponentIdentity<AriaMapComponent>,
+      public ::termchart::core::NodeHandleHolder<AriaMapComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AriaMapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "aria_map"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "aria_map";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AriaMapComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AriaMapComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37215,30 +36204,20 @@ private:
 // 手工填实：canvas_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // canvas_paint：低层语义组件，注册名 canvas_paint，tier A，角色 Generic。
-class CanvasPaintComponent final {
+class CanvasPaintComponent final
+    : public ::termchart::core::ComponentIdentity<CanvasPaintComponent>,
+      public ::termchart::core::NodeHandleHolder<CanvasPaintComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CanvasPaintComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "canvas_paint"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "canvas_paint";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CanvasPaintComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CanvasPaintComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37249,30 +36228,20 @@ private:
 // 手工填实：clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // clipboard：低层语义组件，注册名 clipboard，tier A，角色 Generic。
-class ClipboardComponent final {
+class ClipboardComponent final
+    : public ::termchart::core::ComponentIdentity<ClipboardComponent>,
+      public ::termchart::core::NodeHandleHolder<ClipboardComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ClipboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "clipboard";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ClipboardComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ClipboardComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37283,30 +36252,20 @@ private:
 // 手工填实：console_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // console_bridge：低层语义组件，注册名 console_bridge，tier A，角色 Generic。
-class ConsoleBridgeComponent final {
+class ConsoleBridgeComponent final
+    : public ::termchart::core::ComponentIdentity<ConsoleBridgeComponent>,
+      public ::termchart::core::NodeHandleHolder<ConsoleBridgeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ConsoleBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "console_bridge"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "console_bridge";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ConsoleBridgeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ConsoleBridgeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37317,30 +36276,20 @@ private:
 // 手工填实：css_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // css_vars：低层语义组件，注册名 css_vars，tier A，角色 Generic。
-class CssVarsComponent final {
+class CssVarsComponent final
+    : public ::termchart::core::ComponentIdentity<CssVarsComponent>,
+      public ::termchart::core::NodeHandleHolder<CssVarsComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CssVarsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "css_vars"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "css_vars";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CssVarsComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CssVarsComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37351,30 +36300,20 @@ private:
 // 手工填实：cursor_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // cursor_style：低层语义组件，注册名 cursor_style，tier A，角色 Generic。
-class CursorStyleComponent final {
+class CursorStyleComponent final
+    : public ::termchart::core::ComponentIdentity<CursorStyleComponent>,
+      public ::termchart::core::NodeHandleHolder<CursorStyleComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CursorStyleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "cursor_style"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "cursor_style";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CursorStyleComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CursorStyleComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37385,30 +36324,20 @@ private:
 // 手工填实：deeplink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // deeplink：低层语义组件，注册名 deeplink，tier A，角色 Generic。
-class DeeplinkComponent final {
+class DeeplinkComponent final
+    : public ::termchart::core::ComponentIdentity<DeeplinkComponent>,
+      public ::termchart::core::NodeHandleHolder<DeeplinkComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DeeplinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "deeplink"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "deeplink";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DeeplinkComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DeeplinkComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37419,30 +36348,20 @@ private:
 // 手工填实：dom_patch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // dom_patch：低层语义组件，注册名 dom_patch，tier A，角色 Generic。
-class DomPatchComponent final {
+class DomPatchComponent final
+    : public ::termchart::core::ComponentIdentity<DomPatchComponent>,
+      public ::termchart::core::NodeHandleHolder<DomPatchComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DomPatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dom_patch"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "dom_patch";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DomPatchComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DomPatchComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37453,30 +36372,20 @@ private:
 // 手工填实：drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // drag：低层语义组件，注册名 drag，tier A，角色 Generic。
-class DragComponent final {
+class DragComponent final
+    : public ::termchart::core::ComponentIdentity<DragComponent>,
+      public ::termchart::core::NodeHandleHolder<DragComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DragComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "drag"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "drag";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DragComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DragComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37487,30 +36396,20 @@ private:
 // 手工填实：drop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // drop：低层语义组件，注册名 drop，tier A，角色 Generic。
-class DropComponent final {
+class DropComponent final
+    : public ::termchart::core::ComponentIdentity<DropComponent>,
+      public ::termchart::core::NodeHandleHolder<DropComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DropComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "drop"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "drop";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DropComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DropComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37521,30 +36420,20 @@ private:
 // 手工填实：error_overlay 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // error_overlay：低层语义组件，注册名 error_overlay，tier A，角色 Generic。
-class ErrorOverlayComponent final {
+class ErrorOverlayComponent final
+    : public ::termchart::core::ComponentIdentity<ErrorOverlayComponent>,
+      public ::termchart::core::NodeHandleHolder<ErrorOverlayComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ErrorOverlayComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "error_overlay"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "error_overlay";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ErrorOverlayComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ErrorOverlayComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37555,30 +36444,20 @@ private:
 // 手工填实：export_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // export_hooks：低层语义组件，注册名 export_hooks，tier A，角色 Generic。
-class ExportHooksComponent final {
+class ExportHooksComponent final
+    : public ::termchart::core::ComponentIdentity<ExportHooksComponent>,
+      public ::termchart::core::NodeHandleHolder<ExportHooksComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ExportHooksComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "export_hooks"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "export_hooks";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ExportHooksComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ExportHooksComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37589,30 +36468,20 @@ private:
 // 手工填实：focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // focus：低层语义组件，注册名 focus，tier A，角色 Generic。
-class FocusComponent final {
+class FocusComponent final
+    : public ::termchart::core::ComponentIdentity<FocusComponent>,
+      public ::termchart::core::NodeHandleHolder<FocusComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FocusComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "focus"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "focus";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FocusComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FocusComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37623,30 +36492,20 @@ private:
 // 手工填实：font_metrics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // font_metrics：低层语义组件，注册名 font_metrics，tier A，角色 Generic。
-class FontMetricsComponent final {
+class FontMetricsComponent final
+    : public ::termchart::core::ComponentIdentity<FontMetricsComponent>,
+      public ::termchart::core::NodeHandleHolder<FontMetricsComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FontMetricsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "font_metrics"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "font_metrics";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FontMetricsComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FontMetricsComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37657,30 +36516,20 @@ private:
 // 手工填实：grapheme_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // grapheme_map：低层语义组件，注册名 grapheme_map，tier A，角色 Generic。
-class GraphemeMapComponent final {
+class GraphemeMapComponent final
+    : public ::termchart::core::ComponentIdentity<GraphemeMapComponent>,
+      public ::termchart::core::NodeHandleHolder<GraphemeMapComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr GraphemeMapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "grapheme_map"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "grapheme_map";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr GraphemeMapComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<GraphemeMapComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37691,30 +36540,20 @@ private:
 // 手工填实：history_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // history_sync：低层语义组件，注册名 history_sync，tier A，角色 Generic。
-class HistorySyncComponent final {
+class HistorySyncComponent final
+    : public ::termchart::core::ComponentIdentity<HistorySyncComponent>,
+      public ::termchart::core::NodeHandleHolder<HistorySyncComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HistorySyncComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "history_sync"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "history_sync";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HistorySyncComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HistorySyncComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37725,30 +36564,20 @@ private:
 // 手工填实：hit_test 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // hit_test：低层语义组件，注册名 hit_test，tier A，角色 Generic。
-class HitTestComponent final {
+class HitTestComponent final
+    : public ::termchart::core::ComponentIdentity<HitTestComponent>,
+      public ::termchart::core::NodeHandleHolder<HitTestComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HitTestComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hit_test"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "hit_test";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HitTestComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HitTestComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37759,30 +36588,20 @@ private:
 // 手工填实：hydration 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // hydration：低层语义组件，注册名 hydration，tier A，角色 Generic。
-class HydrationComponent final {
+class HydrationComponent final
+    : public ::termchart::core::ComponentIdentity<HydrationComponent>,
+      public ::termchart::core::NodeHandleHolder<HydrationComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HydrationComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "hydration"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "hydration";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HydrationComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HydrationComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37793,30 +36612,20 @@ private:
 // 手工填实：idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // idle：低层语义组件，注册名 idle，tier A，角色 Generic。
-class IdleComponent final {
+class IdleComponent final
+    : public ::termchart::core::ComponentIdentity<IdleComponent>,
+      public ::termchart::core::NodeHandleHolder<IdleComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr IdleComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "idle"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "idle";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr IdleComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<IdleComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37827,30 +36636,20 @@ private:
 // 手工填实：ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // ime：低层语义组件，注册名 ime，tier A，角色 Generic。
-class ImeComponent final {
+class ImeComponent final
+    : public ::termchart::core::ComponentIdentity<ImeComponent>,
+      public ::termchart::core::NodeHandleHolder<ImeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ImeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "ime"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "ime";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ImeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ImeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37861,30 +36660,20 @@ private:
 // 手工填实：intersection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // intersection：低层语义组件，注册名 intersection，tier A，角色 Generic。
-class IntersectionComponent final {
+class IntersectionComponent final
+    : public ::termchart::core::ComponentIdentity<IntersectionComponent>,
+      public ::termchart::core::NodeHandleHolder<IntersectionComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr IntersectionComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "intersection"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "intersection";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr IntersectionComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<IntersectionComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37895,30 +36684,20 @@ private:
 // 手工填实：keyboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // keyboard：低层语义组件，注册名 keyboard，tier A，角色 Generic。
-class KeyboardComponent final {
+class KeyboardComponent final
+    : public ::termchart::core::ComponentIdentity<KeyboardComponent>,
+      public ::termchart::core::NodeHandleHolder<KeyboardComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr KeyboardComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "keyboard"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "keyboard";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr KeyboardComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<KeyboardComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37929,30 +36708,20 @@ private:
 // 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // measure：低层语义组件，注册名 measure，tier A，角色 Generic。
-class MeasureComponent final {
+class MeasureComponent final
+    : public ::termchart::core::ComponentIdentity<MeasureComponent>,
+      public ::termchart::core::NodeHandleHolder<MeasureComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "measure"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "measure";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MeasureComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MeasureComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37963,30 +36732,20 @@ private:
 // 手工填实：perf_marks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // perf_marks：低层语义组件，注册名 perf_marks，tier A，角色 Generic。
-class PerfMarksComponent final {
+class PerfMarksComponent final
+    : public ::termchart::core::ComponentIdentity<PerfMarksComponent>,
+      public ::termchart::core::NodeHandleHolder<PerfMarksComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PerfMarksComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "perf_marks"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "perf_marks";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PerfMarksComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PerfMarksComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -37997,30 +36756,20 @@ private:
 // 手工填实：pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // pointer：低层语义组件，注册名 pointer，tier A，角色 Generic。
-class PointerComponent final {
+class PointerComponent final
+    : public ::termchart::core::ComponentIdentity<PointerComponent>,
+      public ::termchart::core::NodeHandleHolder<PointerComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PointerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "pointer"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "pointer";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PointerComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PointerComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38031,30 +36780,20 @@ private:
 // 手工填实：portal 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // portal：低层语义组件，注册名 portal，tier A，角色 Generic。
-class PortalComponent final {
+class PortalComponent final
+    : public ::termchart::core::ComponentIdentity<PortalComponent>,
+      public ::termchart::core::NodeHandleHolder<PortalComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PortalComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "portal"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "portal";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PortalComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PortalComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38065,30 +36804,20 @@ private:
 // 手工填实：print 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // print：低层语义组件，注册名 print，tier A，角色 Generic。
-class PrintComponent final {
+class PrintComponent final
+    : public ::termchart::core::ComponentIdentity<PrintComponent>,
+      public ::termchart::core::NodeHandleHolder<PrintComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PrintComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "print"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "print";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PrintComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PrintComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38099,30 +36828,20 @@ private:
 // 手工填实：resize_observe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // resize_observe：低层语义组件，注册名 resize_observe，tier A，角色 Generic。
-class ResizeObserveComponent final {
+class ResizeObserveComponent final
+    : public ::termchart::core::ComponentIdentity<ResizeObserveComponent>,
+      public ::termchart::core::NodeHandleHolder<ResizeObserveComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ResizeObserveComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "resize_observe"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "resize_observe";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ResizeObserveComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ResizeObserveComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38133,30 +36852,20 @@ private:
 // 手工填实：router_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // router_sync：低层语义组件，注册名 router_sync，tier A，角色 Generic。
-class RouterSyncComponent final {
+class RouterSyncComponent final
+    : public ::termchart::core::ComponentIdentity<RouterSyncComponent>,
+      public ::termchart::core::NodeHandleHolder<RouterSyncComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr RouterSyncComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "router_sync"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "router_sync";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr RouterSyncComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<RouterSyncComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38167,30 +36876,20 @@ private:
 // 手工填实：scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // scroll：低层语义组件，注册名 scroll，tier A，角色 Generic。
-class ScrollComponent final {
+class ScrollComponent final
+    : public ::termchart::core::ComponentIdentity<ScrollComponent>,
+      public ::termchart::core::NodeHandleHolder<ScrollComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ScrollComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "scroll"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "scroll";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ScrollComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ScrollComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38201,30 +36900,20 @@ private:
 // 手工填实：selection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // selection：低层语义组件，注册名 selection，tier A，角色 Generic。
-class SelectionComponent final {
+class SelectionComponent final
+    : public ::termchart::core::ComponentIdentity<SelectionComponent>,
+      public ::termchart::core::NodeHandleHolder<SelectionComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SelectionComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "selection"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "selection";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SelectionComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SelectionComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38235,30 +36924,20 @@ private:
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final {
+class SurfaceComponent final
+    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
+      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "surface";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38269,30 +36948,20 @@ private:
 // 手工填实：suspense 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // suspense：低层语义组件，注册名 suspense，tier A，角色 Generic。
-class SuspenseComponent final {
+class SuspenseComponent final
+    : public ::termchart::core::ComponentIdentity<SuspenseComponent>,
+      public ::termchart::core::NodeHandleHolder<SuspenseComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SuspenseComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "suspense"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "suspense";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SuspenseComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SuspenseComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38303,30 +36972,20 @@ private:
 // 手工填实：svg_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // svg_paint：低层语义组件，注册名 svg_paint，tier A，角色 Generic。
-class SvgPaintComponent final {
+class SvgPaintComponent final
+    : public ::termchart::core::ComponentIdentity<SvgPaintComponent>,
+      public ::termchart::core::NodeHandleHolder<SvgPaintComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SvgPaintComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "svg_paint"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "svg_paint";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SvgPaintComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SvgPaintComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38337,30 +36996,20 @@ private:
 // 手工填实：text_wrap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // text_wrap：低层语义组件，注册名 text_wrap，tier A，角色 Generic。
-class TextWrapComponent final {
+class TextWrapComponent final
+    : public ::termchart::core::ComponentIdentity<TextWrapComponent>,
+      public ::termchart::core::NodeHandleHolder<TextWrapComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TextWrapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "text_wrap"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "text_wrap";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TextWrapComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TextWrapComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38371,30 +37020,20 @@ private:
 // 手工填实：theme_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // theme_vars：低层语义组件，注册名 theme_vars，tier A，角色 Generic。
-class ThemeVarsComponent final {
+class ThemeVarsComponent final
+    : public ::termchart::core::ComponentIdentity<ThemeVarsComponent>,
+      public ::termchart::core::NodeHandleHolder<ThemeVarsComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ThemeVarsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "theme_vars"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "theme_vars";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ThemeVarsComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ThemeVarsComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38405,30 +37044,20 @@ private:
 // 手工填实：touch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // touch：低层语义组件，注册名 touch，tier A，角色 Generic。
-class TouchComponent final {
+class TouchComponent final
+    : public ::termchart::core::ComponentIdentity<TouchComponent>,
+      public ::termchart::core::NodeHandleHolder<TouchComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TouchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "touch"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "touch";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TouchComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TouchComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38439,30 +37068,20 @@ private:
 // 手工填实：virtual_scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // virtual_scroll：低层语义组件，注册名 virtual_scroll，tier A，角色 Generic。
-class VirtualScrollComponent final {
+class VirtualScrollComponent final
+    : public ::termchart::core::ComponentIdentity<VirtualScrollComponent>,
+      public ::termchart::core::NodeHandleHolder<VirtualScrollComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr VirtualScrollComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "virtual_scroll"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "virtual_scroll";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr VirtualScrollComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<VirtualScrollComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38473,30 +37092,20 @@ private:
 // 手工填实：visibility 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // visibility：低层语义组件，注册名 visibility，tier A，角色 Generic。
-class VisibilityComponent final {
+class VisibilityComponent final
+    : public ::termchart::core::ComponentIdentity<VisibilityComponent>,
+      public ::termchart::core::NodeHandleHolder<VisibilityComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr VisibilityComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "visibility"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "visibility";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr VisibilityComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<VisibilityComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38507,30 +37116,20 @@ private:
 // 手工填实：wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::adapter::web {
 
 // wheel：低层语义组件，注册名 wheel，tier A，角色 Generic。
-class WheelComponent final {
+class WheelComponent final
+    : public ::termchart::core::ComponentIdentity<WheelComponent>,
+      public ::termchart::core::NodeHandleHolder<WheelComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr WheelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "wheel"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "wheel";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr WheelComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<WheelComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
@@ -38569,30 +37168,20 @@ public:
 // 手工填实：a11y_sink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // a11y_sink：低层语义组件，注册名 a11y_sink，tier A，角色 Generic。
-class A11ySinkComponent final {
+class A11ySinkComponent final
+    : public ::termchart::core::ComponentIdentity<A11ySinkComponent>,
+      public ::termchart::core::NodeHandleHolder<A11ySinkComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr A11ySinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "a11y_sink"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "a11y_sink";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr A11ySinkComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<A11ySinkComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -38654,30 +37243,20 @@ struct AdapterTk {
 // 手工填实：capability 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // capability：低层语义组件，注册名 capability，tier A，角色 Generic。
-class CapabilityComponent final {
+class CapabilityComponent final
+    : public ::termchart::core::ComponentIdentity<CapabilityComponent>,
+      public ::termchart::core::NodeHandleHolder<CapabilityComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CapabilityComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "capability"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "capability";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CapabilityComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CapabilityComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -38688,30 +37267,20 @@ private:
 // 手工填实：clipboard_port 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // clipboard_port：低层语义组件，注册名 clipboard_port，tier A，角色 Generic。
-class ClipboardPortComponent final {
+class ClipboardPortComponent final
+    : public ::termchart::core::ComponentIdentity<ClipboardPortComponent>,
+      public ::termchart::core::NodeHandleHolder<ClipboardPortComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ClipboardPortComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard_port"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "clipboard_port";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ClipboardPortComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ClipboardPortComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -38722,30 +37291,20 @@ private:
 // 手工填实：clock 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // clock：低层语义组件，注册名 clock，tier A，角色 Generic。
-class ClockComponent final {
+class ClockComponent final
+    : public ::termchart::core::ComponentIdentity<ClockComponent>,
+      public ::termchart::core::NodeHandleHolder<ClockComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ClockComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clock"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "clock";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ClockComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ClockComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -38756,30 +37315,20 @@ private:
 // 手工填实：degrade 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // degrade：低层语义组件，注册名 degrade，tier A，角色 Generic。
-class DegradeComponent final {
+class DegradeComponent final
+    : public ::termchart::core::ComponentIdentity<DegradeComponent>,
+      public ::termchart::core::NodeHandleHolder<DegradeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DegradeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "degrade"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "degrade";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DegradeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DegradeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -38790,30 +37339,20 @@ private:
 // 手工填实：file_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // file_dialog：低层语义组件，注册名 file_dialog，tier A，角色 Generic。
-class FileDialogComponent final {
+class FileDialogComponent final
+    : public ::termchart::core::ComponentIdentity<FileDialogComponent>,
+      public ::termchart::core::NodeHandleHolder<FileDialogComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FileDialogComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "file_dialog"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "file_dialog";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FileDialogComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FileDialogComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -39105,30 +37644,20 @@ inline void EmbeddedHost::on_dpi_changed(double scale) noexcept {
 // 手工填实：input_source 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // input_source：低层语义组件，注册名 input_source，tier A，角色 Generic。
-class InputSourceComponent final {
+class InputSourceComponent final
+    : public ::termchart::core::ComponentIdentity<InputSourceComponent>,
+      public ::termchart::core::NodeHandleHolder<InputSourceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr InputSourceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "input_source"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "input_source";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr InputSourceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<InputSourceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -39139,30 +37668,20 @@ private:
 // 手工填实：negotiate 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // negotiate：低层语义组件，注册名 negotiate，tier A，角色 Generic。
-class NegotiateComponent final {
+class NegotiateComponent final
+    : public ::termchart::core::ComponentIdentity<NegotiateComponent>,
+      public ::termchart::core::NodeHandleHolder<NegotiateComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr NegotiateComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "negotiate"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "negotiate";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr NegotiateComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<NegotiateComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -39173,30 +37692,20 @@ private:
 // 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final {
+class SurfaceComponent final
+    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
+      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "surface"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "surface";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -39207,30 +37716,20 @@ private:
 // 手工填实：target_matrix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::host {
 
 // target_matrix：低层语义组件，注册名 target_matrix，tier A，角色 Generic。
-class TargetMatrixComponent final {
+class TargetMatrixComponent final
+    : public ::termchart::core::ComponentIdentity<TargetMatrixComponent>,
+      public ::termchart::core::NodeHandleHolder<TargetMatrixComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TargetMatrixComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "target_matrix"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "target_matrix";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TargetMatrixComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TargetMatrixComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::host
@@ -39520,30 +38019,20 @@ inline std::string num(double value) {
 // 手工填实：animation_scheduler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // animation_scheduler：低层语义组件，注册名 animation_scheduler，tier A，角色 Generic。
-class AnimationSchedulerComponent final {
+class AnimationSchedulerComponent final
+    : public ::termchart::core::ComponentIdentity<AnimationSchedulerComponent>,
+      public ::termchart::core::NodeHandleHolder<AnimationSchedulerComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AnimationSchedulerComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "animation_scheduler"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "animation_scheduler";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AnimationSchedulerComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AnimationSchedulerComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39554,30 +38043,20 @@ private:
 // 手工填实：asset_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // asset_cache：低层语义组件，注册名 asset_cache，tier A，角色 Generic。
-class AssetCacheComponent final {
+class AssetCacheComponent final
+    : public ::termchart::core::ComponentIdentity<AssetCacheComponent>,
+      public ::termchart::core::NodeHandleHolder<AssetCacheComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AssetCacheComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "asset_cache"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "asset_cache";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AssetCacheComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AssetCacheComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39588,30 +38067,20 @@ private:
 // 手工填实：clipboard_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // clipboard_export：低层语义组件，注册名 clipboard_export，tier A，角色 Generic。
-class ClipboardExportComponent final {
+class ClipboardExportComponent final
+    : public ::termchart::core::ComponentIdentity<ClipboardExportComponent>,
+      public ::termchart::core::NodeHandleHolder<ClipboardExportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ClipboardExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard_export"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "clipboard_export";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ClipboardExportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ClipboardExportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39622,30 +38091,20 @@ private:
 // 手工填实：clipboard_import 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // clipboard_import：低层语义组件，注册名 clipboard_import，tier A，角色 Generic。
-class ClipboardImportComponent final {
+class ClipboardImportComponent final
+    : public ::termchart::core::ComponentIdentity<ClipboardImportComponent>,
+      public ::termchart::core::NodeHandleHolder<ClipboardImportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ClipboardImportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "clipboard_import"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "clipboard_import";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ClipboardImportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ClipboardImportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39656,30 +38115,20 @@ private:
 // 手工填实：crypto 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // crypto：低层语义组件，注册名 crypto，tier A，角色 Generic。
-class CryptoComponent final {
+class CryptoComponent final
+    : public ::termchart::core::ComponentIdentity<CryptoComponent>,
+      public ::termchart::core::NodeHandleHolder<CryptoComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CryptoComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "crypto"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "crypto";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CryptoComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CryptoComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39690,30 +38139,20 @@ private:
 // 手工填实：csp 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // csp：低层语义组件，注册名 csp，tier A，角色 Generic。
-class CspComponent final {
+class CspComponent final
+    : public ::termchart::core::ComponentIdentity<CspComponent>,
+      public ::termchart::core::NodeHandleHolder<CspComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CspComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "csp"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "csp";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CspComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CspComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39724,30 +38163,20 @@ private:
 // 手工填实：csrf 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // csrf：低层语义组件，注册名 csrf，tier A，角色 Generic。
-class CsrfComponent final {
+class CsrfComponent final
+    : public ::termchart::core::ComponentIdentity<CsrfComponent>,
+      public ::termchart::core::NodeHandleHolder<CsrfComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CsrfComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "csrf"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "csrf";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CsrfComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CsrfComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39758,30 +38187,20 @@ private:
 // 手工填实：dom_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // dom_bridge：低层语义组件，注册名 dom_bridge，tier A，角色 Generic。
-class DomBridgeComponent final {
+class DomBridgeComponent final
+    : public ::termchart::core::ComponentIdentity<DomBridgeComponent>,
+      public ::termchart::core::NodeHandleHolder<DomBridgeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DomBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dom_bridge"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "dom_bridge";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DomBridgeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DomBridgeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39792,30 +38211,20 @@ private:
 // 手工填实：download_mgr 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // download_mgr：低层语义组件，注册名 download_mgr，tier A，角色 Generic。
-class DownloadMgrComponent final {
+class DownloadMgrComponent final
+    : public ::termchart::core::ComponentIdentity<DownloadMgrComponent>,
+      public ::termchart::core::NodeHandleHolder<DownloadMgrComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DownloadMgrComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "download_mgr"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "download_mgr";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DownloadMgrComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DownloadMgrComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39826,30 +38235,20 @@ private:
 // 手工填实：embed_code 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // embed_code：低层语义组件，注册名 embed_code，tier A，角色 Generic。
-class EmbedCodeComponent final {
+class EmbedCodeComponent final
+    : public ::termchart::core::ComponentIdentity<EmbedCodeComponent>,
+      public ::termchart::core::NodeHandleHolder<EmbedCodeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr EmbedCodeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "embed_code"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "embed_code";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr EmbedCodeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<EmbedCodeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39860,30 +38259,20 @@ private:
 // 手工填实：export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // export：低层语义组件，注册名 export，tier A，角色 Generic。
-class ExportComponent final {
+class ExportComponent final
+    : public ::termchart::core::ComponentIdentity<ExportComponent>,
+      public ::termchart::core::NodeHandleHolder<ExportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "export"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "export";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ExportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ExportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39894,30 +38283,20 @@ private:
 // 手工填实：html_snapshot 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // html_snapshot：低层语义组件，注册名 html_snapshot，tier A，角色 Generic。
-class HtmlSnapshotComponent final {
+class HtmlSnapshotComponent final
+    : public ::termchart::core::ComponentIdentity<HtmlSnapshotComponent>,
+      public ::termchart::core::NodeHandleHolder<HtmlSnapshotComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HtmlSnapshotComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "html_snapshot"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "html_snapshot";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HtmlSnapshotComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HtmlSnapshotComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39928,30 +38307,20 @@ private:
 // 手工填实：incremental 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // incremental：低层语义组件，注册名 incremental，tier A，角色 Generic。
-class IncrementalComponent final {
+class IncrementalComponent final
+    : public ::termchart::core::ComponentIdentity<IncrementalComponent>,
+      public ::termchart::core::NodeHandleHolder<IncrementalComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr IncrementalComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "incremental"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "incremental";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr IncrementalComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<IncrementalComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39962,30 +38331,20 @@ private:
 // 手工填实：json_state 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // json_state：低层语义组件，注册名 json_state，tier A，角色 Generic。
-class JsonStateComponent final {
+class JsonStateComponent final
+    : public ::termchart::core::ComponentIdentity<JsonStateComponent>,
+      public ::termchart::core::NodeHandleHolder<JsonStateComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr JsonStateComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "json_state"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "json_state";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr JsonStateComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<JsonStateComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -39996,30 +38355,20 @@ private:
 // 手工填实：layout_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // layout_measure：低层语义组件，注册名 layout_measure，tier A，角色 Generic。
-class LayoutMeasureComponent final {
+class LayoutMeasureComponent final
+    : public ::termchart::core::ComponentIdentity<LayoutMeasureComponent>,
+      public ::termchart::core::NodeHandleHolder<LayoutMeasureComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr LayoutMeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "layout_measure"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "layout_measure";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr LayoutMeasureComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<LayoutMeasureComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40030,30 +38379,20 @@ private:
 // 手工填实：memory_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // memory_bridge：低层语义组件，注册名 memory_bridge，tier A，角色 Generic。
-class MemoryBridgeComponent final {
+class MemoryBridgeComponent final
+    : public ::termchart::core::ComponentIdentity<MemoryBridgeComponent>,
+      public ::termchart::core::NodeHandleHolder<MemoryBridgeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MemoryBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "memory_bridge"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "memory_bridge";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MemoryBridgeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MemoryBridgeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40064,30 +38403,20 @@ private:
 // 手工填实：module_loader 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // module_loader：低层语义组件，注册名 module_loader，tier A，角色 Generic。
-class ModuleLoaderComponent final {
+class ModuleLoaderComponent final
+    : public ::termchart::core::ComponentIdentity<ModuleLoaderComponent>,
+      public ::termchart::core::NodeHandleHolder<ModuleLoaderComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ModuleLoaderComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "module_loader"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "module_loader";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ModuleLoaderComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ModuleLoaderComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40098,30 +38427,20 @@ private:
 // 手工填实：offscreen_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // offscreen_canvas：低层语义组件，注册名 offscreen_canvas，tier A，角色 Generic。
-class OffscreenCanvasComponent final {
+class OffscreenCanvasComponent final
+    : public ::termchart::core::ComponentIdentity<OffscreenCanvasComponent>,
+      public ::termchart::core::NodeHandleHolder<OffscreenCanvasComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr OffscreenCanvasComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "offscreen_canvas"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "offscreen_canvas";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr OffscreenCanvasComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<OffscreenCanvasComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40132,30 +38451,20 @@ private:
 // 手工填实：origin_check 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // origin_check：低层语义组件，注册名 origin_check，tier A，角色 Generic。
-class OriginCheckComponent final {
+class OriginCheckComponent final
+    : public ::termchart::core::ComponentIdentity<OriginCheckComponent>,
+      public ::termchart::core::NodeHandleHolder<OriginCheckComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr OriginCheckComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "origin_check"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "origin_check";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr OriginCheckComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<OriginCheckComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40166,30 +38475,20 @@ private:
 // 手工填实：pdf_stub 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // pdf_stub：低层语义组件，注册名 pdf_stub，tier A，角色 Generic。
-class PdfStubComponent final {
+class PdfStubComponent final
+    : public ::termchart::core::ComponentIdentity<PdfStubComponent>,
+      public ::termchart::core::NodeHandleHolder<PdfStubComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PdfStubComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "pdf_stub"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "pdf_stub";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PdfStubComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PdfStubComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40200,30 +38499,20 @@ private:
 // 手工填实：permission_prompt 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // permission_prompt：低层语义组件，注册名 permission_prompt，tier A，角色 Generic。
-class PermissionPromptComponent final {
+class PermissionPromptComponent final
+    : public ::termchart::core::ComponentIdentity<PermissionPromptComponent>,
+      public ::termchart::core::NodeHandleHolder<PermissionPromptComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PermissionPromptComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "permission_prompt"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "permission_prompt";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PermissionPromptComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PermissionPromptComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40234,30 +38523,20 @@ private:
 // 手工填实：png_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // png_export：低层语义组件，注册名 png_export，tier A，角色 Generic。
-class PngExportComponent final {
+class PngExportComponent final
+    : public ::termchart::core::ComponentIdentity<PngExportComponent>,
+      public ::termchart::core::NodeHandleHolder<PngExportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PngExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "png_export"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "png_export";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PngExportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PngExportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40268,30 +38547,20 @@ private:
 // 手工填实：runtime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // runtime：低层语义组件，注册名 runtime，tier A，角色 Generic。
-class RuntimeComponent final {
+class RuntimeComponent final
+    : public ::termchart::core::ComponentIdentity<RuntimeComponent>,
+      public ::termchart::core::NodeHandleHolder<RuntimeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr RuntimeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "runtime"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "runtime";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr RuntimeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<RuntimeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40302,30 +38571,20 @@ private:
 // 手工填实：sandbox_origin 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // sandbox_origin：低层语义组件，注册名 sandbox_origin，tier A，角色 Generic。
-class SandboxOriginComponent final {
+class SandboxOriginComponent final
+    : public ::termchart::core::ComponentIdentity<SandboxOriginComponent>,
+      public ::termchart::core::NodeHandleHolder<SandboxOriginComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SandboxOriginComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "sandbox_origin"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "sandbox_origin";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SandboxOriginComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SandboxOriginComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40336,30 +38595,20 @@ private:
 // 手工填实：scroll_observer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // scroll_observer：低层语义组件，注册名 scroll_observer，tier A，角色 Generic。
-class ScrollObserverComponent final {
+class ScrollObserverComponent final
+    : public ::termchart::core::ComponentIdentity<ScrollObserverComponent>,
+      public ::termchart::core::NodeHandleHolder<ScrollObserverComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ScrollObserverComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "scroll_observer"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "scroll_observer";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ScrollObserverComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ScrollObserverComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40370,30 +38619,20 @@ private:
 // 手工填实：secure_storage 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // secure_storage：低层语义组件，注册名 secure_storage，tier A，角色 Generic。
-class SecureStorageComponent final {
+class SecureStorageComponent final
+    : public ::termchart::core::ComponentIdentity<SecureStorageComponent>,
+      public ::termchart::core::NodeHandleHolder<SecureStorageComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SecureStorageComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "secure_storage"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "secure_storage";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SecureStorageComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SecureStorageComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40404,30 +38643,20 @@ private:
 // 手工填实：security 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // security：低层语义组件，注册名 security，tier A，角色 Generic。
-class SecurityComponent final {
+class SecurityComponent final
+    : public ::termchart::core::ComponentIdentity<SecurityComponent>,
+      public ::termchart::core::NodeHandleHolder<SecurityComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SecurityComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "security"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "security";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SecurityComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SecurityComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40438,30 +38667,20 @@ private:
 // 手工填实：share_link 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // share_link：低层语义组件，注册名 share_link，tier A，角色 Generic。
-class ShareLinkComponent final {
+class ShareLinkComponent final
+    : public ::termchart::core::ComponentIdentity<ShareLinkComponent>,
+      public ::termchart::core::NodeHandleHolder<ShareLinkComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ShareLinkComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "share_link"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "share_link";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ShareLinkComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ShareLinkComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40472,30 +38691,20 @@ private:
 // 手工填实：shim 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // shim：低层语义组件，注册名 shim，tier A，角色 Generic。
-class ShimComponent final {
+class ShimComponent final
+    : public ::termchart::core::ComponentIdentity<ShimComponent>,
+      public ::termchart::core::NodeHandleHolder<ShimComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ShimComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "shim"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "shim";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ShimComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ShimComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40506,30 +38715,20 @@ private:
 // 手工填实：storage_quota 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // storage_quota：低层语义组件，注册名 storage_quota，tier A，角色 Generic。
-class StorageQuotaComponent final {
+class StorageQuotaComponent final
+    : public ::termchart::core::ComponentIdentity<StorageQuotaComponent>,
+      public ::termchart::core::NodeHandleHolder<StorageQuotaComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr StorageQuotaComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "storage_quota"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "storage_quota";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr StorageQuotaComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<StorageQuotaComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40540,30 +38739,20 @@ private:
 // 手工填实：svg_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // svg_export：低层语义组件，注册名 svg_export，tier A，角色 Generic。
-class SvgExportComponent final {
+class SvgExportComponent final
+    : public ::termchart::core::ComponentIdentity<SvgExportComponent>,
+      public ::termchart::core::NodeHandleHolder<SvgExportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SvgExportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "svg_export"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "svg_export";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SvgExportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SvgExportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40574,30 +38763,20 @@ private:
 // 手工填实：trust_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // trust_policy：低层语义组件，注册名 trust_policy，tier A，角色 Generic。
-class TrustPolicyComponent final {
+class TrustPolicyComponent final
+    : public ::termchart::core::ComponentIdentity<TrustPolicyComponent>,
+      public ::termchart::core::NodeHandleHolder<TrustPolicyComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TrustPolicyComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "trust_policy"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "trust_policy";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TrustPolicyComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TrustPolicyComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -40608,30 +38787,20 @@ private:
 // 手工填实：worker_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::backend::web {
 
 // worker_bridge：低层语义组件，注册名 worker_bridge，tier A，角色 Generic。
-class WorkerBridgeComponent final {
+class WorkerBridgeComponent final
+    : public ::termchart::core::ComponentIdentity<WorkerBridgeComponent>,
+      public ::termchart::core::NodeHandleHolder<WorkerBridgeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr WorkerBridgeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "worker_bridge"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "worker_bridge";
+    static constexpr const char* kConcept = "C-08";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr WorkerBridgeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<WorkerBridgeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::web
@@ -50587,30 +48756,20 @@ private:
 // 手工填实：chord_timeout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::interaction {
 
 // chord_timeout：低层语义组件，注册名 chord_timeout，tier B，角色 Generic。
-class ChordTimeoutComponent final {
+class ChordTimeoutComponent final
+    : public ::termchart::core::ComponentIdentity<ChordTimeoutComponent>,
+      public ::termchart::core::NodeHandleHolder<ChordTimeoutComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ChordTimeoutComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "chord_timeout"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03 C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'B'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "chord_timeout";
+    static constexpr const char* kConcept = "C-03 C-07";
+    static constexpr char kTier = 'B';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ChordTimeoutComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ChordTimeoutComponent>(h) {}
 };
 
 }  // namespace termchart::kit::interaction
@@ -51066,30 +49225,20 @@ struct KeyEvent {
 // 手工填实：key_chord 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::interaction {
 
 // key_chord：低层语义组件，注册名 key_chord，tier B，角色 Generic。
-class KeyChordComponent final {
+class KeyChordComponent final
+    : public ::termchart::core::ComponentIdentity<KeyChordComponent>,
+      public ::termchart::core::NodeHandleHolder<KeyChordComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr KeyChordComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "key_chord"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03 C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'B'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "key_chord";
+    static constexpr const char* kConcept = "C-03 C-07";
+    static constexpr char kTier = 'B';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr KeyChordComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<KeyChordComponent>(h) {}
 };
 
 }  // namespace termchart::kit::interaction
@@ -51100,30 +49249,20 @@ private:
 // 手工填实：keymap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::interaction {
 
 // keymap：低层语义组件，注册名 keymap，tier B，角色 Generic。
-class KeymapComponent final {
+class KeymapComponent final
+    : public ::termchart::core::ComponentIdentity<KeymapComponent>,
+      public ::termchart::core::NodeHandleHolder<KeymapComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr KeymapComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "keymap"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03 C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'B'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "keymap";
+    static constexpr const char* kConcept = "C-03 C-07";
+    static constexpr char kTier = 'B';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr KeymapComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<KeymapComponent>(h) {}
 };
 
 }  // namespace termchart::kit::interaction
@@ -51134,30 +49273,20 @@ private:
 // 手工填实：keymap_presets 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::interaction {
 
 // keymap_presets：低层语义组件，注册名 keymap_presets，tier B，角色 Generic。
-class KeymapPresetsComponent final {
+class KeymapPresetsComponent final
+    : public ::termchart::core::ComponentIdentity<KeymapPresetsComponent>,
+      public ::termchart::core::NodeHandleHolder<KeymapPresetsComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr KeymapPresetsComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "keymap_presets"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03 C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'B'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "keymap_presets";
+    static constexpr const char* kConcept = "C-03 C-07";
+    static constexpr char kTier = 'B';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr KeymapPresetsComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<KeymapPresetsComponent>(h) {}
 };
 
 }  // namespace termchart::kit::interaction
@@ -51429,30 +49558,20 @@ private:
 // 手工填实：repeat_last 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::interaction {
 
 // repeat_last：低层语义组件，注册名 repeat_last，tier B，角色 Generic。
-class RepeatLastComponent final {
+class RepeatLastComponent final
+    : public ::termchart::core::ComponentIdentity<RepeatLastComponent>,
+      public ::termchart::core::NodeHandleHolder<RepeatLastComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr RepeatLastComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "repeat_last"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-03 C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'B'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "repeat_last";
+    static constexpr const char* kConcept = "C-03 C-07";
+    static constexpr char kTier = 'B';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr RepeatLastComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<RepeatLastComponent>(h) {}
 };
 
 }  // namespace termchart::kit::interaction
@@ -51901,30 +50020,20 @@ private:
 // 手工填实：baseline_align 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // baseline_align：低层语义组件，注册名 baseline_align，tier A，角色 Generic。
-class BaselineAlignComponent final {
+class BaselineAlignComponent final
+    : public ::termchart::core::ComponentIdentity<BaselineAlignComponent>,
+      public ::termchart::core::NodeHandleHolder<BaselineAlignComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr BaselineAlignComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "baseline_align"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "baseline_align";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr BaselineAlignComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<BaselineAlignComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -51935,30 +50044,20 @@ private:
 // 手工填实：breakpoint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // breakpoint：低层语义组件，注册名 breakpoint，tier A，角色 Generic。
-class BreakpointComponent final {
+class BreakpointComponent final
+    : public ::termchart::core::ComponentIdentity<BreakpointComponent>,
+      public ::termchart::core::NodeHandleHolder<BreakpointComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr BreakpointComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "breakpoint"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "breakpoint";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr BreakpointComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<BreakpointComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -51969,30 +50068,20 @@ private:
 // 手工填实：constraint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // constraint：低层语义组件，注册名 constraint，tier A，角色 Generic。
-class ConstraintComponent final {
+class ConstraintComponent final
+    : public ::termchart::core::ComponentIdentity<ConstraintComponent>,
+      public ::termchart::core::NodeHandleHolder<ConstraintComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ConstraintComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "constraint"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "constraint";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ConstraintComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ConstraintComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -52145,30 +50234,20 @@ struct BoxModel {
 // 手工填实：container_query 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // container_query：低层语义组件，注册名 container_query，tier A，角色 Generic。
-class ContainerQueryComponent final {
+class ContainerQueryComponent final
+    : public ::termchart::core::ComponentIdentity<ContainerQueryComponent>,
+      public ::termchart::core::NodeHandleHolder<ContainerQueryComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ContainerQueryComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "container_query"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "container_query";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ContainerQueryComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ContainerQueryComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -52215,30 +50294,20 @@ enum class WritingMode { Ltr, Rtl };
 // 手工填实：flex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // flex：低层语义组件，注册名 flex，tier A，角色 Generic。
-class FlexComponent final {
+class FlexComponent final
+    : public ::termchart::core::ComponentIdentity<FlexComponent>,
+      public ::termchart::core::NodeHandleHolder<FlexComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FlexComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "flex"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "flex";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FlexComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FlexComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -52388,30 +50457,20 @@ private:
 // 手工填实：intrinsic_size 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // intrinsic_size：低层语义组件，注册名 intrinsic_size，tier A，角色 Generic。
-class IntrinsicSizeComponent final {
+class IntrinsicSizeComponent final
+    : public ::termchart::core::ComponentIdentity<IntrinsicSizeComponent>,
+      public ::termchart::core::NodeHandleHolder<IntrinsicSizeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr IntrinsicSizeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "intrinsic_size"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "intrinsic_size";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr IntrinsicSizeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<IntrinsicSizeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -52422,30 +50481,20 @@ private:
 // 手工填实：layout_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // layout_cache：低层语义组件，注册名 layout_cache，tier A，角色 Generic。
-class LayoutCacheComponent final {
+class LayoutCacheComponent final
+    : public ::termchart::core::ComponentIdentity<LayoutCacheComponent>,
+      public ::termchart::core::NodeHandleHolder<LayoutCacheComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr LayoutCacheComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "layout_cache"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "layout_cache";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr LayoutCacheComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<LayoutCacheComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -52456,30 +50505,20 @@ private:
 // 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::layout::core {
 
 // measure：低层语义组件，注册名 measure，tier A，角色 Generic。
-class MeasureComponent final {
+class MeasureComponent final
+    : public ::termchart::core::ComponentIdentity<MeasureComponent>,
+      public ::termchart::core::NodeHandleHolder<MeasureComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MeasureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "measure"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "measure";
+    static constexpr const char* kConcept = "C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MeasureComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MeasureComponent>(h) {}
 };
 
 }  // namespace termchart::kit::layout::core
@@ -54740,30 +52779,20 @@ void register_all_builtin_codecs();
 // 手工填实：abort 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // abort：低层语义组件，注册名 abort，tier A，角色 Generic。
-class AbortComponent final {
+class AbortComponent final
+    : public ::termchart::core::ComponentIdentity<AbortComponent>,
+      public ::termchart::core::NodeHandleHolder<AbortComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AbortComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "abort"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "abort";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AbortComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AbortComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -54774,30 +52803,20 @@ private:
 // 手工填实：ack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // ack：低层语义组件，注册名 ack，tier A，角色 Generic。
-class AckComponent final {
+class AckComponent final
+    : public ::termchart::core::ComponentIdentity<AckComponent>,
+      public ::termchart::core::NodeHandleHolder<AckComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AckComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "ack"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "ack";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AckComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AckComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -54808,30 +52827,20 @@ private:
 // 手工填实：backpressure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // backpressure：低层语义组件，注册名 backpressure，tier A，角色 Generic。
-class BackpressureComponent final {
+class BackpressureComponent final
+    : public ::termchart::core::ComponentIdentity<BackpressureComponent>,
+      public ::termchart::core::NodeHandleHolder<BackpressureComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr BackpressureComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "backpressure"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "backpressure";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr BackpressureComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<BackpressureComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -54842,30 +52851,20 @@ private:
 // 手工填实：batch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // batch：低层语义组件，注册名 batch，tier A，角色 Generic。
-class BatchComponent final {
+class BatchComponent final
+    : public ::termchart::core::ComponentIdentity<BatchComponent>,
+      public ::termchart::core::NodeHandleHolder<BatchComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr BatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "batch"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "batch";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr BatchComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<BatchComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -54876,30 +52875,20 @@ private:
 // 手工填实：channel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // channel：低层语义组件，注册名 channel，tier A，角色 Generic。
-class ChannelComponent final {
+class ChannelComponent final
+    : public ::termchart::core::ComponentIdentity<ChannelComponent>,
+      public ::termchart::core::NodeHandleHolder<ChannelComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ChannelComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "channel"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "channel";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ChannelComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ChannelComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -54910,30 +52899,20 @@ private:
 // 手工填实：codec 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // codec：低层语义组件，注册名 codec，tier A，角色 Generic。
-class CodecComponent final {
+class CodecComponent final
+    : public ::termchart::core::ComponentIdentity<CodecComponent>,
+      public ::termchart::core::NodeHandleHolder<CodecComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CodecComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "codec"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "codec";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CodecComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CodecComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -54944,30 +52923,20 @@ private:
 // 手工填实：correlation 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // correlation：低层语义组件，注册名 correlation，tier A，角色 Generic。
-class CorrelationComponent final {
+class CorrelationComponent final
+    : public ::termchart::core::ComponentIdentity<CorrelationComponent>,
+      public ::termchart::core::NodeHandleHolder<CorrelationComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr CorrelationComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "correlation"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "correlation";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr CorrelationComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<CorrelationComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -54978,30 +52947,20 @@ private:
 // 手工填实：deserialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // deserialize：低层语义组件，注册名 deserialize，tier A，角色 Generic。
-class DeserializeComponent final {
+class DeserializeComponent final
+    : public ::termchart::core::ComponentIdentity<DeserializeComponent>,
+      public ::termchart::core::NodeHandleHolder<DeserializeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DeserializeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "deserialize"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "deserialize";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DeserializeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DeserializeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55012,30 +52971,20 @@ private:
 // 手工填实：dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // dispatch：低层语义组件，注册名 dispatch，tier A，角色 Generic。
-class DispatchComponent final {
+class DispatchComponent final
+    : public ::termchart::core::ComponentIdentity<DispatchComponent>,
+      public ::termchart::core::NodeHandleHolder<DispatchComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr DispatchComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "dispatch"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "dispatch";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr DispatchComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<DispatchComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55046,30 +52995,20 @@ private:
 // 手工填实：envelope 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // envelope：低层语义组件，注册名 envelope，tier A，角色 Generic。
-class EnvelopeComponent final {
+class EnvelopeComponent final
+    : public ::termchart::core::ComponentIdentity<EnvelopeComponent>,
+      public ::termchart::core::NodeHandleHolder<EnvelopeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr EnvelopeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "envelope"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "envelope";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr EnvelopeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<EnvelopeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55080,30 +53019,20 @@ private:
 // 手工填实：error_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // error_frame：低层语义组件，注册名 error_frame，tier A，角色 Generic。
-class ErrorFrameComponent final {
+class ErrorFrameComponent final
+    : public ::termchart::core::ComponentIdentity<ErrorFrameComponent>,
+      public ::termchart::core::NodeHandleHolder<ErrorFrameComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ErrorFrameComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "error_frame"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "error_frame";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ErrorFrameComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ErrorFrameComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55114,30 +53043,20 @@ private:
 // 手工填实：flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // flush：低层语义组件，注册名 flush，tier A，角色 Generic。
-class FlushComponent final {
+class FlushComponent final
+    : public ::termchart::core::ComponentIdentity<FlushComponent>,
+      public ::termchart::core::NodeHandleHolder<FlushComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FlushComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "flush"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "flush";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FlushComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FlushComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55148,30 +53067,20 @@ private:
 // 手工填实：framing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // framing：低层语义组件，注册名 framing，tier A，角色 Generic。
-class FramingComponent final {
+class FramingComponent final
+    : public ::termchart::core::ComponentIdentity<FramingComponent>,
+      public ::termchart::core::NodeHandleHolder<FramingComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr FramingComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "framing"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "framing";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr FramingComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<FramingComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55182,30 +53091,20 @@ private:
 // 手工填实：handshake 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // handshake：低层语义组件，注册名 handshake，tier A，角色 Generic。
-class HandshakeComponent final {
+class HandshakeComponent final
+    : public ::termchart::core::ComponentIdentity<HandshakeComponent>,
+      public ::termchart::core::NodeHandleHolder<HandshakeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HandshakeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "handshake"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "handshake";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HandshakeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HandshakeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55216,30 +53115,20 @@ private:
 // 手工填实：heartbeat 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // heartbeat：低层语义组件，注册名 heartbeat，tier A，角色 Generic。
-class HeartbeatComponent final {
+class HeartbeatComponent final
+    : public ::termchart::core::ComponentIdentity<HeartbeatComponent>,
+      public ::termchart::core::NodeHandleHolder<HeartbeatComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HeartbeatComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "heartbeat"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "heartbeat";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HeartbeatComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HeartbeatComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55250,30 +53139,20 @@ private:
 // 手工填实：inbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // inbox：低层语义组件，注册名 inbox，tier A，角色 Generic。
-class InboxComponent final {
+class InboxComponent final
+    : public ::termchart::core::ComponentIdentity<InboxComponent>,
+      public ::termchart::core::NodeHandleHolder<InboxComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr InboxComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "inbox"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "inbox";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr InboxComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<InboxComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55284,30 +53163,20 @@ private:
 // 手工填实：message 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // message：低层语义组件，注册名 message，tier A，角色 Generic。
-class MessageComponent final {
+class MessageComponent final
+    : public ::termchart::core::ComponentIdentity<MessageComponent>,
+      public ::termchart::core::NodeHandleHolder<MessageComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MessageComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "message"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "message";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MessageComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MessageComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55318,30 +53187,20 @@ private:
 // 手工填实：multiplex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // multiplex：低层语义组件，注册名 multiplex，tier A，角色 Generic。
-class MultiplexComponent final {
+class MultiplexComponent final
+    : public ::termchart::core::ComponentIdentity<MultiplexComponent>,
+      public ::termchart::core::NodeHandleHolder<MultiplexComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr MultiplexComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "multiplex"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "multiplex";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr MultiplexComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<MultiplexComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55352,30 +53211,20 @@ private:
 // 手工填实：nack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // nack：低层语义组件，注册名 nack，tier A，角色 Generic。
-class NackComponent final {
+class NackComponent final
+    : public ::termchart::core::ComponentIdentity<NackComponent>,
+      public ::termchart::core::NodeHandleHolder<NackComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr NackComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "nack"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "nack";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr NackComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<NackComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55386,30 +53235,20 @@ private:
 // 手工填实：outbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // outbox：低层语义组件，注册名 outbox，tier A，角色 Generic。
-class OutboxComponent final {
+class OutboxComponent final
+    : public ::termchart::core::ComponentIdentity<OutboxComponent>,
+      public ::termchart::core::NodeHandleHolder<OutboxComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr OutboxComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "outbox"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "outbox";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr OutboxComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<OutboxComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55420,30 +53259,20 @@ private:
 // 手工填实：protocol 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // protocol：低层语义组件，注册名 protocol，tier A，角色 Generic。
-class ProtocolComponent final {
+class ProtocolComponent final
+    : public ::termchart::core::ComponentIdentity<ProtocolComponent>,
+      public ::termchart::core::NodeHandleHolder<ProtocolComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ProtocolComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "protocol"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "protocol";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ProtocolComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ProtocolComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55454,30 +53283,20 @@ private:
 // 手工填实：publish 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // publish：低层语义组件，注册名 publish，tier A，角色 Generic。
-class PublishComponent final {
+class PublishComponent final
+    : public ::termchart::core::ComponentIdentity<PublishComponent>,
+      public ::termchart::core::NodeHandleHolder<PublishComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr PublishComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "publish"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "publish";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr PublishComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<PublishComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55488,30 +53307,20 @@ private:
 // 手工填实：queue 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // queue：低层语义组件，注册名 queue，tier A，角色 Generic。
-class QueueComponent final {
+class QueueComponent final
+    : public ::termchart::core::ComponentIdentity<QueueComponent>,
+      public ::termchart::core::NodeHandleHolder<QueueComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr QueueComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "queue"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "queue";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr QueueComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<QueueComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55522,30 +53331,20 @@ private:
 // 手工填实：reconnect 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // reconnect：低层语义组件，注册名 reconnect，tier A，角色 Generic。
-class ReconnectComponent final {
+class ReconnectComponent final
+    : public ::termchart::core::ComponentIdentity<ReconnectComponent>,
+      public ::termchart::core::NodeHandleHolder<ReconnectComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr ReconnectComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "reconnect"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "reconnect";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr ReconnectComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<ReconnectComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55556,30 +53355,20 @@ private:
 // 手工填实：retry 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // retry：低层语义组件，注册名 retry，tier A，角色 Generic。
-class RetryComponent final {
+class RetryComponent final
+    : public ::termchart::core::ComponentIdentity<RetryComponent>,
+      public ::termchart::core::NodeHandleHolder<RetryComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr RetryComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "retry"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "retry";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr RetryComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<RetryComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55590,30 +53379,20 @@ private:
 // 手工填实：route 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // route：低层语义组件，注册名 route，tier A，角色 Generic。
-class RouteComponent final {
+class RouteComponent final
+    : public ::termchart::core::ComponentIdentity<RouteComponent>,
+      public ::termchart::core::NodeHandleHolder<RouteComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr RouteComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "route"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "route";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr RouteComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<RouteComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55624,30 +53403,20 @@ private:
 // 手工填实：schema 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // schema：低层语义组件，注册名 schema，tier A，角色 Generic。
-class SchemaComponent final {
+class SchemaComponent final
+    : public ::termchart::core::ComponentIdentity<SchemaComponent>,
+      public ::termchart::core::NodeHandleHolder<SchemaComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SchemaComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "schema"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "schema";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SchemaComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SchemaComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55658,30 +53427,20 @@ private:
 // 手工填实：serialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // serialize：低层语义组件，注册名 serialize，tier A，角色 Generic。
-class SerializeComponent final {
+class SerializeComponent final
+    : public ::termchart::core::ComponentIdentity<SerializeComponent>,
+      public ::termchart::core::NodeHandleHolder<SerializeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SerializeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "serialize"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "serialize";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SerializeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SerializeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55692,30 +53451,20 @@ private:
 // 手工填实：session_token 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // session_token：低层语义组件，注册名 session_token，tier A，角色 Generic。
-class SessionTokenComponent final {
+class SessionTokenComponent final
+    : public ::termchart::core::ComponentIdentity<SessionTokenComponent>,
+      public ::termchart::core::NodeHandleHolder<SessionTokenComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SessionTokenComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "session_token"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "session_token";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SessionTokenComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SessionTokenComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55881,30 +53630,20 @@ struct HttpOptions {
 // 手工填实：stream 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // stream：低层语义组件，注册名 stream，tier A，角色 Generic。
-class StreamComponent final {
+class StreamComponent final
+    : public ::termchart::core::ComponentIdentity<StreamComponent>,
+      public ::termchart::core::NodeHandleHolder<StreamComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr StreamComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "stream"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "stream";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr StreamComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<StreamComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -55915,30 +53654,20 @@ private:
 // 手工填实：subscribe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // subscribe：低层语义组件，注册名 subscribe，tier A，角色 Generic。
-class SubscribeComponent final {
+class SubscribeComponent final
+    : public ::termchart::core::ComponentIdentity<SubscribeComponent>,
+      public ::termchart::core::NodeHandleHolder<SubscribeComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr SubscribeComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "subscribe"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "subscribe";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr SubscribeComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<SubscribeComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -56086,30 +53815,20 @@ TERMCHART_API void register_backend() noexcept;
 // 手工填实：transport 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // transport：低层语义组件，注册名 transport，tier A，角色 Generic。
-class TransportComponent final {
+class TransportComponent final
+    : public ::termchart::core::ComponentIdentity<TransportComponent>,
+      public ::termchart::core::NodeHandleHolder<TransportComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr TransportComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "transport"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "transport";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr TransportComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<TransportComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -56120,30 +53839,20 @@ private:
 // 手工填实：versioned 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // versioned：低层语义组件，注册名 versioned，tier A，角色 Generic。
-class VersionedComponent final {
+class VersionedComponent final
+    : public ::termchart::core::ComponentIdentity<VersionedComponent>,
+      public ::termchart::core::NodeHandleHolder<VersionedComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr VersionedComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "versioned"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "versioned";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr VersionedComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<VersionedComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network
@@ -56154,30 +53863,20 @@ private:
 // 手工填实：wire_format 端口/基建组件，持句柄与语义契约，零 widget 依赖。
 
 
-
-
 namespace termchart::kit::network {
 
 // wire_format：低层语义组件，注册名 wire_format，tier A，角色 Generic。
-class WireFormatComponent final {
+class WireFormatComponent final
+    : public ::termchart::core::ComponentIdentity<WireFormatComponent>,
+      public ::termchart::core::NodeHandleHolder<WireFormatComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr WireFormatComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "wire_format"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "wire_format";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr WireFormatComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<WireFormatComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network

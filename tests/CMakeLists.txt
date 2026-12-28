@@ -20,6 +20,7 @@ add_executable(termchart_tests
     unit/core/test_buffer.cpp
     unit/core/test_sub_rect.cpp
     unit/core/test_node_handle.cpp
+    unit/core/test_component_identity.cpp
     unit/core/test_unit.cpp
 
     # ── math ──

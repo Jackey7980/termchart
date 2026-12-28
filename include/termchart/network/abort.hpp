@@ -4,41 +4,23 @@
 #ifndef TERMCHART_NETWORK_ABORT_HPP
 #define TERMCHART_NETWORK_ABORT_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
-#include <cstdint>
-#include <string_view>
-
-#include "termchart/core/node_handle.hpp"
+#include "termchart/core/component_identity.hpp"
+#include "termchart/core/node_handle_holder.hpp"
 
 namespace termchart::kit::network {
 
 // abort：低层语义组件，注册名 abort，tier A，角色 Generic。
-class AbortComponent final {
+class AbortComponent final
+    : public ::termchart::core::ComponentIdentity<AbortComponent>,
+      public ::termchart::core::NodeHandleHolder<AbortComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr AbortComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "abort"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-07"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "abort";
+    static constexpr const char* kConcept = "C-07";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr AbortComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<AbortComponent>(h) {}
 };
 
 }  // namespace termchart::kit::network

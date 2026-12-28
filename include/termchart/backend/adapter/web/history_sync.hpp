@@ -4,41 +4,23 @@
 #ifndef TERMCHART_BACKEND_ADAPTER_WEB_HISTORY_SYNC_HPP
 #define TERMCHART_BACKEND_ADAPTER_WEB_HISTORY_SYNC_HPP
 
-#include <algorithm>
-#include <cstddef>
-#include <functional>
-#include <string>
-#include <unordered_map>
-#include <utility>
-#include <vector>
-
-#include <cstdint>
-#include <string_view>
-
-#include "termchart/core/node_handle.hpp"
+#include "termchart/core/component_identity.hpp"
+#include "termchart/core/node_handle_holder.hpp"
 
 namespace termchart::kit::backend::adapter::web {
 
 // history_sync：低层语义组件，注册名 history_sync，tier A，角色 Generic。
-class HistorySyncComponent final {
+class HistorySyncComponent final
+    : public ::termchart::core::ComponentIdentity<HistorySyncComponent>,
+      public ::termchart::core::NodeHandleHolder<HistorySyncComponent> {
 public:
-    // 用节点句柄构造。
-    explicit constexpr HistorySyncComponent(::termchart::NodeHandle handle) noexcept : handle_(handle) {}
-    // 节点句柄。
-    [[nodiscard]] constexpr ::termchart::NodeHandle handle() const noexcept { return handle_; }
-    // 稳定注册名。
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return "history_sync"; }
-    // 概念标记。
-    [[nodiscard]] static constexpr const char* concept_tag() noexcept { return "C-08 C-09"; }
-    // 契约档位。
-    [[nodiscard]] static constexpr char tier() noexcept { return 'A'; }
-    // 语义角色名。
-    [[nodiscard]] static constexpr const char* role() noexcept { return "Generic"; }
-    // 复位瞬态（低层组件无跨帧可变状态）。
-    void reset_transient() noexcept {}
-
-private:
-    ::termchart::NodeHandle handle_;
+    static constexpr const char* kName = "history_sync";
+    static constexpr const char* kConcept = "C-08 C-09";
+    static constexpr char kTier = 'A';
+    static constexpr const char* kRole = "Generic";
+    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
+    explicit constexpr HistorySyncComponent(::termchart::NodeHandle h) noexcept
+        : ::termchart::core::NodeHandleHolder<HistorySyncComponent>(h) {}
 };
 
 }  // namespace termchart::kit::backend::adapter::web
