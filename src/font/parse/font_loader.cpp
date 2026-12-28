@@ -12,6 +12,7 @@
 #include "src/font/parse/color_font.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
 #include "src/font/parse/woff_font.hpp"
+#include "src/font/parse/woff2_font.hpp"
 
 namespace termchart::font::parse::detail {
 namespace {
@@ -182,6 +183,21 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         }
         FontLoadResult out;
         out.backend = std::make_shared<AliasBackend>(inner->backend, "woff");
+        out.ttf = inner->ttf;
+        out.has_ttf = inner->has_ttf;
+        return out;
+    }
+    if (magic == 0x774F4632u /* wOF2 */) {
+        auto sfnt = unwoff2(data, size);
+        if (!sfnt) {
+            return Unexpected<ErrorCode>(sfnt.error());
+        }
+        auto inner = load_font(sfnt->data(), sfnt->size(), options);
+        if (!inner) {
+            return inner;
+        }
+        FontLoadResult out;
+        out.backend = std::make_shared<AliasBackend>(inner->backend, "woff2");
         out.ttf = inner->ttf;
         out.has_ttf = inner->has_ttf;
         return out;

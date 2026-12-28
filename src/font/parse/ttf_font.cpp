@@ -511,25 +511,23 @@ struct TtfFont::Impl {
             const std::uint16_t child_index = u16at(glyf + cursor + 2);
             cursor += 4;
             const bool xy = (flags & 0x0002u) != 0;         // ARGS_ARE_XY_VALUES
-            const bool long_args = (flags & 0x0001u) != 0;  // ARGS_LONG
+            const bool long_args = (flags & 0x0001u) != 0;  // ARG_1_AND_2_ARE_WORDS
             double dx = 0.0;
             double dy = 0.0;
             if (long_args) {
-                if (cursor + 8 > glyf_len) {
-                    return ErrorCode::ParseError;
-                }
-                dx = xy ? static_cast<double>(static_cast<std::int32_t>(u32at(glyf + cursor)))
-                        : 0.0;
-                dy = xy ? static_cast<double>(static_cast<std::int32_t>(u32at(glyf + cursor + 4)))
-                        : 0.0;
-                cursor += 8;
-            } else {
                 if (cursor + 4 > glyf_len) {
                     return ErrorCode::ParseError;
                 }
                 dx = xy ? static_cast<double>(i16at(glyf + cursor)) : 0.0;
                 dy = xy ? static_cast<double>(i16at(glyf + cursor + 2)) : 0.0;
                 cursor += 4;
+            } else {
+                if (cursor + 2 > glyf_len) {
+                    return ErrorCode::ParseError;
+                }
+                dx = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor])) : 0.0;
+                dy = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor + 1])) : 0.0;
+                cursor += 2;
             }
             // 非 XY 参数（点号匹配）极少用且实现代价大：按零偏移处理，
             // 其余分量照常叠加（宁可形变也不崩）。

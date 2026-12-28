@@ -56,10 +56,10 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 | --- | ---: |
 | Source modules | 31 |
 | Public headers | 811 |
-| Library source files (`include/` + `src/`) | 1,349 |
+| Library source files (`include/` + `src/`) | 1,353 |
 | Example programs | 88 |
-| Test sources | 271 |
-| Test check / assertion call sites | 11,034 |
+| Test sources | 272 |
+| Test check / assertion call sites | 11,153 |
 <!-- stats:end -->
 
 ## Why you'll like it
