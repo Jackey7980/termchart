@@ -87,7 +87,8 @@ foreach(example
         86_hevc_graph_animation
         87_hevc_annexb
         88_hevc_graph_animation
-        89_ui_runtime)
+        89_ui_runtime
+        89)
     add_executable(${example} ${example}.cpp)
     target_link_libraries(${example} PRIVATE termchart)
     termchart_set_warnings(${example})
@@ -184,7 +185,8 @@ if(TERMCHART_BUILD_TESTS)
                     86_hevc_graph_animation
                     87_hevc_annexb
                     88_hevc_graph_animation
-                    89_ui_runtime)
+                    89_ui_runtime
+                    89)
         add_test(NAME example_${example} COMMAND ${example})
     endforeach()
 endif()

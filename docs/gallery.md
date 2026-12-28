@@ -93,4 +93,5 @@
 | `87_hevc_annexb` | 自写 HEVC (H.265) 裸流（Annex-B）编码器直接用法演示 | [在浏览器里运行](editor.html?example=87_hevc_annexb) | [文本快照](gallery/87_hevc_annexb.txt) |
 | `88_hevc_graph_animation` | 自写 H.265(HEVC)「图的动画」（自包含、零渲染器依赖） | [在浏览器里运行](editor.html?example=88_hevc_graph_animation) | [文本快照](gallery/88_hevc_graph_animation.txt) |
 | `89_ui_runtime` | 阶段 10 UI 运行时一行走查 | [在浏览器里运行](editor.html?example=89_ui_runtime) | [文本快照](gallery/89_ui_runtime.txt) |
+| `89` | Mermaid 架构流程图示例：文本 -> AST -> Graph -> 终端 | [在浏览器里运行](editor.html?example=89) | [文本快照](gallery/89.txt) |
 
