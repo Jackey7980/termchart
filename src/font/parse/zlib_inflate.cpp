@@ -207,7 +207,8 @@ bool decode_block(BitReader& br, Huffman& lit, Huffman& dist,
         if (dsym < 0 || dsym >= 30) {
             return false;
         }
-        const std::size_t distance = kDistBase[dsym] + br.bits(kDistExtra[dsym]);
+        const std::size_t distance = kDistBase[static_cast<std::size_t>(dsym)] +
+                                     br.bits(kDistExtra[static_cast<std::size_t>(dsym)]);
         if (distance == 0 || distance > out.size() || length > max_output - out.size()) {
             return false;
         }

@@ -1,6 +1,7 @@
 // font_loader.cpp —— 格式嗅探与 TtfBackend（P0 底座）
 #include "src/font/parse/font_loader.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <utility>
@@ -11,6 +12,7 @@
 #include "src/font/parse/pcf_font.hpp"
 #include "src/font/parse/color_font.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
+#include "src/font/parse/type1_font.hpp"
 #include "src/font/parse/woff_font.hpp"
 #include "src/font/parse/woff2_font.hpp"
 
@@ -240,6 +242,57 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
         out.ttf = font.value();
         out.has_ttf = true;
         return out;
+    }
+    // Type 1 / CID-keyed Type 1（PFA/PFB）与 Type 42（内嵌 sfnt 的 PostScript 包）。
+    {
+        bool ps_font = data[0] == 0x80;  // PFB 分段容器
+        if (!ps_font) {
+            std::size_t i = 0;
+            while (i < size && (data[i] == ' ' || data[i] == '\t' || data[i] == '\r' ||
+                                data[i] == '\n')) {
+                ++i;
+            }
+            if (i + 2 <= size && data[i] == '%' && data[i + 1] == '!') {
+                const std::size_t lim = std::min(size, i + 8192);
+                auto has_kw = [&](const char* kw) {
+                    const std::size_t kl = std::strlen(kw);
+                    if (kl == 0 || lim - i < kl) return false;
+                    for (std::size_t p = i; p + kl <= lim; ++p) {
+                        if (std::memcmp(data + p, kw, kl) == 0) return true;
+                    }
+                    return false;
+                };
+                ps_font = has_kw("FontType") || has_kw("eexec") || has_kw("CharStrings") ||
+                          has_kw("CIDFontType");
+            }
+        }
+        if (ps_font) {
+            auto sfnt = extract_type42_sfnts(data, size);
+            if (sfnt) {
+                auto inner = load_font(sfnt->data(), sfnt->size(), options);
+                if (!inner) {
+                    return inner;
+                }
+                FontLoadResult out;
+                out.backend = std::make_shared<AliasBackend>(inner->backend, "type42");
+                out.ttf = inner->ttf;
+                out.has_ttf = inner->has_ttf;
+                return out;
+            }
+            // 分派语义：extract_type42_sfnts 只在「不像 Type 42」时返回 Unsupported
+            // （无 /sfnts 或因二进制段提前结束），此时继续尝试 Type 1；其余错误
+            // （ParseError/OutOfRange）表示「像 Type 42 但内容非法」，直接终止。
+            if (sfnt.error() != ErrorCode::Unsupported) {
+                return Unexpected<ErrorCode>(sfnt.error());
+            }
+            auto backend = std::make_shared<Type1Backend>(data, size);
+            if (!backend->valid()) {
+                return Unexpected<ErrorCode>(backend->last_error());
+            }
+            FontLoadResult out;
+            out.backend = std::move(backend);
+            return out;
+        }
     }
     // gzip 包装的点阵字体（PCF.GZ / BDF.GZ）
     if (size >= 2 && data[0] == 0x1Fu && data[1] == 0x8Bu) {

@@ -54,7 +54,6 @@ std::vector<std::uint8_t> build_fon(const std::vector<std::uint8_t>& fnt) {
     v.push_back('N'); v.push_back('E');
     for (int i = 0; i < 10; ++i) v.push_back(0);  // NE 头到 res_off 字段
     w16(v, ne + 8, 12);  // resourceTableOffset（相对 NE 头）
-    const std::size_t res = ne + 12;
     le16(v, 0);          // shift count
     le16(v, 6);          // RT_FONT
     le16(v, 1);          // count

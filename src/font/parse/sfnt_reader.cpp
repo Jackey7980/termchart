@@ -343,7 +343,7 @@ Result<std::vector<std::uint8_t>> SfntReader::rebuild_sfnt() const {
     put16(out, search_range);
     put16(out, static_cast<std::uint16_t>(selector));
     put16(out, static_cast<std::uint16_t>(16u * n - search_range));
-    std::uint32_t offset = 12 + 16 * n;
+    std::uint32_t offset = static_cast<std::uint32_t>(12 + 16 * n);
     for (const auto& e : entries) {
         put32(out, e.tag);
         put32(out, 0);  // checksum 由写侧 sfnt_writer 重算；读路径不校验。

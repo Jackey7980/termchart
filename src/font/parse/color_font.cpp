@@ -291,7 +291,7 @@ Result<TtfGlyph> ColorBackend::cbdt_glyph(std::uint16_t gid, double px) const no
                 } else {
                     const std::uint64_t bit = static_cast<std::uint64_t>(x) * depth;
                     const std::uint8_t byte = row[bit / 8];
-                    const unsigned shift = 8 - depth - (bit % 8);
+                    const unsigned shift = static_cast<unsigned>(8u - depth - (bit % 8u));
                     const std::uint8_t v = static_cast<std::uint8_t>((byte >> shift) & max_val);
                     val = static_cast<std::uint8_t>(v * 255u / max_val);
                 }

@@ -105,7 +105,7 @@ std::vector<std::uint8_t> build_cff_font_from_table(std::vector<std::uint8_t> cf
     const std::uint16_t n = rd16(ttf, 4);
     std::vector<std::pair<std::uint32_t, std::vector<std::uint8_t>>> tables;
     for (std::uint16_t i = 0; i < n; ++i) {
-        const std::size_t e = 12 + 16 * i;
+        const std::size_t e = 12u + 16u * static_cast<std::size_t>(i);
         const std::uint32_t tag = rd32(ttf, e);
         if (tag == 0x676C7966u /* glyf */ || tag == 0x6C6F6361u /* loca */) continue;
         const std::uint32_t off = rd32(ttf, e + 8);
@@ -147,7 +147,8 @@ std::vector<std::uint8_t> build_cff_font(
 
 void patch32(std::vector<std::uint8_t>& bytes, std::size_t pos, std::uint32_t value) {
     for (int i = 0; i < 4; ++i) {
-        bytes[pos + i] = static_cast<std::uint8_t>(value >> (8 * (3 - i)));
+        bytes[pos + static_cast<std::size_t>(i)] =
+            static_cast<std::uint8_t>(value >> (8 * (3 - i)));
     }
 }
 

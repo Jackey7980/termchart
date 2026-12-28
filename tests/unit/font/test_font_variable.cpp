@@ -121,7 +121,7 @@ std::vector<std::uint8_t> build_variable_font() {
     const std::uint16_t n = rd16(base, 4);
     std::vector<std::pair<std::uint32_t, std::vector<std::uint8_t>>> tables;
     for (std::uint16_t i = 0; i < n; ++i) {
-        const std::size_t e = 12 + 16 * i;
+        const std::size_t e = 12u + 16u * static_cast<std::size_t>(i);
         const std::uint32_t off = rd32(base, e + 8);
         const std::uint32_t len = rd32(base, e + 12);
         tables.emplace_back(rd32(base, e), std::vector<std::uint8_t>(base.begin() + off, base.begin() + off + len));
@@ -161,7 +161,7 @@ void patch_u32(std::vector<std::uint8_t>& bytes, std::size_t at, std::uint32_t v
 std::size_t table_offset(const std::vector<std::uint8_t>& bytes, std::uint32_t tag) {
     const std::uint16_t n = rd16(bytes, 4);
     for (std::uint16_t i = 0; i < n; ++i) {
-        const std::size_t e = 12 + 16 * i;
+        const std::size_t e = 12u + 16u * static_cast<std::size_t>(i);
         if (rd32(bytes, e) == tag) return rd32(bytes, e + 8);
     }
     return 0;

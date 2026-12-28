@@ -138,7 +138,7 @@ std::vector<std::uint8_t> build_cff2_font() {
     struct Entry { std::uint32_t tag; const std::vector<std::uint8_t>* data; };
     std::vector<Entry> entries;
     for (std::uint32_t i = 0; i < 7; ++i) {
-        const std::size_t e = 12 + 16 * i;
+        const std::size_t e = 12u + 16u * static_cast<std::size_t>(i);
         const std::uint32_t t = (static_cast<std::uint32_t>(base[e]) << 24) |
                                 (static_cast<std::uint32_t>(base[e + 1]) << 16) |
                                 (static_cast<std::uint32_t>(base[e + 2]) << 8) | base[e + 3];
@@ -173,7 +173,7 @@ std::vector<std::uint8_t> build_cff2_font() {
 std::size_t table_offset(const std::vector<std::uint8_t>& bytes, std::uint32_t tag) {
     const std::uint16_t n = static_cast<std::uint16_t>((bytes[4] << 8) | bytes[5]);
     for (std::uint16_t i = 0; i < n; ++i) {
-        const std::size_t e = 12 + 16 * i;
+        const std::size_t e = 12u + 16u * static_cast<std::size_t>(i);
         const std::uint32_t t = (static_cast<std::uint32_t>(bytes[e]) << 24) |
                                 (static_cast<std::uint32_t>(bytes[e + 1]) << 16) |
                                 (static_cast<std::uint32_t>(bytes[e + 2]) << 8) | bytes[e + 3];

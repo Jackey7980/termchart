@@ -43,7 +43,7 @@ void wr32(std::vector<std::uint8_t>& v, std::size_t at, std::uint32_t x) {
 void set_upem(std::vector<std::uint8_t>& sfnt, std::uint16_t upem) {
     const std::uint16_t n = rd16(sfnt, 4);
     for (std::uint16_t i = 0; i < n; ++i) {
-        const std::size_t entry = 12 + 16 * i;
+        const std::size_t entry = 12u + 16u * static_cast<std::size_t>(i);
         if (rd32(sfnt, entry) == 0x68656164u /* head */) {
             wr16(sfnt, rd32(sfnt, entry + 8) + 18, upem);
             return;
@@ -55,7 +55,7 @@ void append_face(std::vector<std::uint8_t>& out, std::vector<std::uint8_t> sfnt)
     const std::uint32_t base = static_cast<std::uint32_t>(out.size());
     const std::uint16_t n = rd16(sfnt, 4);
     for (std::uint16_t i = 0; i < n; ++i) {
-        const std::size_t entry = 12 + 16 * i;
+        const std::size_t entry = 12u + 16u * static_cast<std::size_t>(i);
         wr32(sfnt, entry + 8, rd32(sfnt, entry + 8) + base);
     }
     out.insert(out.end(), sfnt.begin(), sfnt.end());

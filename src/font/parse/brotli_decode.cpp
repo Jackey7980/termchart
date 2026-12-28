@@ -167,7 +167,7 @@ bool build_huffman(const std::vector<std::uint8_t>& lens, std::uint32_t alphabet
 
     std::array<std::uint32_t, 16> next_code{};
     std::uint32_t code = 0;
-    for (int l = 1; l <= 15; ++l) {
+    for (std::size_t l = 1; l <= 15; ++l) {
         code = (code + static_cast<std::uint32_t>(bl_count[l - 1])) << 1;
         next_code[l] = code;
     }
@@ -299,8 +299,8 @@ bool read_prefix_code(BitReader& br, std::uint32_t alphabet_size, Huffman* out) 
     if (cl_nonzero == 1) {
         // 只有读完整张 18 项且只有一个非零码长才允许单符号树（零长码，不消耗位）
         int single_sym = -1;
-        for (int i = 0; i < 18; ++i) {
-            if (cl_lens[i] != 0) single_sym = i;
+        for (std::size_t i = 0; i < cl_lens.size(); ++i) {
+            if (cl_lens[i] != 0) single_sym = static_cast<int>(i);
         }
         if (single_sym < 0 || cl_sum >= 32) return false;
         cl_tree.single = true;
@@ -920,40 +920,41 @@ ErrorCode Decoder::decode_compressed_block(std::uint32_t mlen, std::size_t windo
             return fail(ErrorCode::ParseError);
         }
 
+        const std::uint32_t op = cmd;
         std::uint32_t icode = 0;
         std::uint32_t ccode = 0;
         bool implicit_dist0 = false;
-        if (cmd < 128) {
+        if (op < 128) {
             implicit_dist0 = true;
-            icode = (cmd >> 3) & 7u;
-            ccode = cmd & 7u;
-            if (cmd >= 64) ccode += 8;
-        } else if (cmd < 256) {
-            std::uint32_t s = cmd - 128;
+            icode = (op >> 3) & 7u;
+            ccode = op & 7u;
+            if (op >= 64) ccode += 8;
+        } else if (op < 256) {
+            const std::uint32_t s = op - 128;
             icode = (s >> 3) & 7u;
             ccode = s & 7u;
-            if (cmd >= 192) ccode += 8;
-        } else if (cmd < 320) {
-            icode = 8 + (((cmd - 256) >> 3) & 7u);
-            ccode = cmd & 7u;
-        } else if (cmd < 384) {
-            icode = 8 + (((cmd - 320) >> 3) & 7u);
-            ccode = 8 + (cmd & 7u);
-        } else if (cmd < 448) {
-            icode = (cmd - 384) >> 3;
-            ccode = 16 + (cmd & 7u);
-        } else if (cmd < 512) {
-            icode = 16 + (((cmd - 448) >> 3) & 7u);
-            ccode = cmd & 7u;
-        } else if (cmd < 576) {
-            icode = 8 + (((cmd - 512) >> 3) & 7u);
-            ccode = 16 + (cmd & 7u);
-        } else if (cmd < 640) {
-            icode = 16 + (((cmd - 576) >> 3) & 7u);
-            ccode = 8 + (cmd & 7u);
+            if (op >= 192) ccode += 8;
+        } else if (op < 320) {
+            icode = 8 + (((op - 256) >> 3) & 7u);
+            ccode = op & 7u;
+        } else if (op < 384) {
+            icode = 8 + (((op - 320) >> 3) & 7u);
+            ccode = 8 + (op & 7u);
+        } else if (op < 448) {
+            icode = (op - 384) >> 3;
+            ccode = 16 + (op & 7u);
+        } else if (op < 512) {
+            icode = 16 + (((op - 448) >> 3) & 7u);
+            ccode = op & 7u;
+        } else if (op < 576) {
+            icode = 8 + (((op - 512) >> 3) & 7u);
+            ccode = 16 + (op & 7u);
+        } else if (op < 640) {
+            icode = 16 + (((op - 576) >> 3) & 7u);
+            ccode = 8 + (op & 7u);
         } else {
-            icode = 16 + (((cmd - 640) >> 3) & 7u);
-            ccode = 16 + (cmd & 7u);
+            icode = 16 + (((op - 640) >> 3) & 7u);
+            ccode = 16 + (op & 7u);
         }
         if (icode >= 24 || ccode >= 24) return fail(ErrorCode::ParseError);
 

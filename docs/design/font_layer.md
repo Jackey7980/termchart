@@ -92,7 +92,8 @@ FreeType（C，FTL/GPLv2 双许可，约 20 万行）是**渲染引擎能力上�
 | 唯一解析器 | `parse/ttf_font`：sfnt 版本 `0x00010000` 与 `'true'`；`'ttcf'` 只取**第一个**字体；cmap format 4（BMP）与 12（全 Unicode）；glyf 简单+复合轮廓（深度上限 8、循环防护）；loca 短/长；hhea/hmtx；二次贝塞尔自适应展平 → 非零环绕扫描线 → 4x4 超采样 → alpha；glyph cache（码点 + 0.25px 量化尺寸） | `src/font/parse/ttf_font.cpp` |
 | 数据结构 | `TtfMetrics`（ascent/descent/line_gap + `line_height()`）；`TtfGlyph`（RGBA 位图，RGB 恒 255、A 为覆盖率；left/top/advance_x）；`GlyphOutline`（扁平多边形轮廓 + advance_x/left/top） | `include/termchart/font/parse/ttf_font.hpp` |
 | 失败语义 | `ParseError`（表缺失/越界）、`Unsupported`（只有 `'CFF '` 无 `'glyf'`）、`OutOfRange`（复合过深/长度溢出）、`InvalidArgument`、`IoError`；`ErrorCode` 枚举见 `core/error.hpp` | 同上 + `include/termchart/core/error.hpp` |
-| 未支持（本计划对象） | OTF-CFF / CFF2、TTC/OTC 多 face、WOFF/WOFF2、fvar/gvar/HVAR/avar、COLR/CPAL/SVG/sbix/CBDT/CBLC、EBDT/EBLC、BDF/PCF/FNT/FON、Type1（PFA/PFB、CID-keyed、Type42）、PFR、Mac dfont、UFO、写侧（容器/转换/子集/校验） | 同上 |
+| 未支持（本计划对象） | PFR、Mac dfont、UFO、写侧（容器/转换/子集/校验） | 同上 |
+| Type 1 侧（2026-12-28 落地） | `type1_font`：PFA（十六进制 eexec）/ PFB 分段容器、eexec 与 CharString 流密码（lenIV，-1 明文）、Private/Subrs/CharStrings、解释器（hsbw/rlineto/hlineto/vlineto/rrcurveto/hvcurveto/vhcurveto/rmoveto/hmoveto/vmoveto/callsubr/seac/setcurrentpoint 等）、自适应编码数组、CID-keyed（FDArray/FDSelect/`cidNNNNN`）、Type 42（`/sfnts` 十六进制数组与字面字符串 → 内嵌 sfnt 递归加载）；`callothersubr`（flex）显式 `Unsupported` | `src/font/parse/type1_font.cpp`、`tests/unit/font/test_font_type1.cpp` |
 | 测试 | `tests/unit/font/`：`test_font_face`、`test_font_set`、`test_ttf_font`、`test_ttf_font_outline`、夹具 `synthetic_font.hpp`（程序合成确定字节流） | `tests/unit/font/` |
 
 ### 6.3 目录与文件蓝图

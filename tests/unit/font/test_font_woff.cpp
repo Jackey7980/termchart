@@ -31,13 +31,6 @@ void put_le16(std::vector<std::uint8_t>& v, std::uint16_t x) {
     v.push_back(static_cast<std::uint8_t>(x >> 8));
 }
 
-void write32(std::vector<std::uint8_t>& v, std::size_t at, std::uint32_t x) {
-    v[at] = static_cast<std::uint8_t>(x >> 24);
-    v[at + 1] = static_cast<std::uint8_t>(x >> 16);
-    v[at + 2] = static_cast<std::uint8_t>(x >> 8);
-    v[at + 3] = static_cast<std::uint8_t>(x);
-}
-
 std::uint32_t adler32(const std::vector<std::uint8_t>& src) {
     std::uint32_t a = 1;
     std::uint32_t b = 0;
@@ -68,7 +61,7 @@ std::vector<std::uint8_t> zlib_stored(const std::vector<std::uint8_t>& src) {
 std::vector<std::uint8_t> build_woff() {
     const auto sfnt = build_font();
     const std::uint16_t num_tables = static_cast<std::uint16_t>(sfnt[4] << 8 | sfnt[5]);
-    std::uint32_t total_sfnt = 12 + 16 * num_tables;
+    std::uint32_t total_sfnt = 12u + 16u * static_cast<std::uint32_t>(num_tables);
     std::vector<std::uint8_t> tables;
     for (std::uint32_t i = 0; i < num_tables; ++i) {
         const std::size_t entry = 12 + 16 * i;
@@ -81,7 +74,8 @@ std::vector<std::uint8_t> build_woff() {
     std::vector<std::uint8_t> out;
     put_u32(out, 0x774F4646u);                    // wOFF
     put_u32(out, be32(sfnt, 0));                  // flavor
-    put_u32(out, 44 + 20 * num_tables + static_cast<std::uint32_t>(tables.size()));
+    put_u32(out, 44u + 20u * static_cast<std::uint32_t>(num_tables) +
+                      static_cast<std::uint32_t>(tables.size()));
     put_u16(out, num_tables);
     put_u16(out, 0);                              // reserved
     put_u32(out, total_sfnt);
@@ -92,15 +86,16 @@ std::vector<std::uint8_t> build_woff() {
     put_u32(out, 0);
     put_u32(out, 0);                              // priv
     put_u32(out, 0);
-    std::uint32_t offset = 44 + 20 * num_tables;
+    std::uint32_t offset = 44u + 20u * static_cast<std::uint32_t>(num_tables);
     for (std::uint32_t i = 0; i < num_tables; ++i) {
         const std::size_t entry = 12 + 16 * i;
         const std::uint32_t len = be32(sfnt, entry + 12);
-        out.insert(out.end(), sfnt.begin() + entry, sfnt.begin() + entry + 4);  // tag
+        const auto at = static_cast<std::ptrdiff_t>(entry);
+        out.insert(out.end(), sfnt.begin() + at, sfnt.begin() + at + 4);  // tag
         put_u32(out, offset);
         put_u32(out, len);  // compLength == origLength
         put_u32(out, len);
-        out.insert(out.end(), sfnt.begin() + entry + 4, sfnt.begin() + entry + 8);  // checksum
+        out.insert(out.end(), sfnt.begin() + at + 4, sfnt.begin() + at + 8);  // checksum
         offset += (len + 3) & ~3u;
     }
     out.insert(out.end(), tables.begin(), tables.end());

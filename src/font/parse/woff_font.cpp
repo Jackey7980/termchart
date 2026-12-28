@@ -107,7 +107,7 @@ Result<std::vector<std::uint8_t>> unwoff(const std::uint8_t* data,
     put16(out, search_range);
     put16(out, static_cast<std::uint16_t>(selector));
     put16(out, static_cast<std::uint16_t>(16u * num_tables - search_range));
-    std::uint32_t offset = 12 + 16 * num_tables;
+    std::uint32_t offset = static_cast<std::uint32_t>(12 + 16 * num_tables);
     for (const auto& entry : entries) {
         put32(out, entry.tag);
         put32(out, 0);

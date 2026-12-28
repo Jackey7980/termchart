@@ -559,7 +559,6 @@ Result<VariationStore> VariationStore::load(const SfntReader& reader,
                     return Unexpected<ErrorCode>(ErrorCode::ParseError);
                 }
             }
-            const std::size_t serialized_data_start = serial_at;
             std::size_t header_at = base + 4;
             for (std::uint32_t t = 0; t < tuple_count; ++t) {
                 if (!in_bounds(header_at, 4, base + size)) {

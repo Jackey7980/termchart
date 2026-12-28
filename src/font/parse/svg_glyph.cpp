@@ -97,8 +97,8 @@ bool parse_color(const std::string& s, Color& out) noexcept {
                 return -1;
             };
             std::array<int, 6> d{};
-            for (int i = 0; i < 6; ++i) {
-                d[i] = h(v[static_cast<std::size_t>(i)]);
+            for (std::size_t i = 0; i < 6; ++i) {
+                d[i] = h(v[i]);
                 if (d[i] < 0) return false;
             }
             out = {static_cast<std::uint8_t>(d[0] * 16 + d[1]),
@@ -297,7 +297,7 @@ void blit(ColorF src, ColorF& dst) noexcept {
         dst = {0, 0, 0, 0};
         return;
     }
-    for (int k = 0; k < 3; ++k) {
+    for (std::size_t k = 0; k < 3; ++k) {
         dst[k] = (src[k] * sa + dst[k] * da * (1.0f - sa)) / ao;
     }
     dst[3] = ao;

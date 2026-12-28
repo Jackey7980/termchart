@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "src/font/parse/charstring_vm.hpp"
 #include "src/font/parse/glyph_rasterizer.hpp"
 #include "src/font/parse/variation_font.hpp"
 
@@ -18,9 +19,6 @@ namespace {
 
 constexpr std::uint32_t kCffTag = 0x43464620u;  // 'CFF '
 constexpr std::uint32_t kCff2Tag = 0x43464632u; // 'CFF2'
-constexpr int kMaxSubrDepth = 10;
-constexpr std::size_t kMaxOperandStack = 48;   // Type2 规范固定上限
-constexpr std::size_t kMaxInstructions = 100000;
 
 // 跨 subr 共享的解释器预算：步数与 hint stem 计数不能被递归重置。
 struct InterpretContext {
@@ -315,15 +313,6 @@ bool parse_fd_select(const std::uint8_t* d, std::size_t size, std::size_t off,
 
 }
 
-std::vector<std::uint8_t> index_bytes(const IndexResult& index, std::uint32_t i,
-                                      const std::uint8_t* data) noexcept {
-    if (i >= index.items.size()) {
-        return {};
-    }
-    const auto& item = index.items[i];
-    return std::vector<std::uint8_t>(data + item.offset, data + item.offset + item.length);
-}
-
 int subr_bias(std::size_t count) noexcept {
     if (count < 1240) return 107;
     if (count < 33900) return 1131;
@@ -445,7 +434,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                 case 10: {  // callsubr
                     const int idx = static_cast<int>(pop()) + subr_bias(local_subrs.size());
                     if (idx < 0 || static_cast<std::size_t>(idx) >= local_subrs.size()) return false;
-                    if (!interpret(local_subrs[idx], local_subrs, global_subrs, out, ctx, cff2,
+                    if (!interpret(local_subrs[static_cast<std::size_t>(idx)], local_subrs, global_subrs, out, ctx, cff2,
                                    var_store, coords, depth + 1)) return false;
                     break;
                 }
@@ -473,9 +462,9 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     if (stack.size() < need) return false;
                     const std::size_t start = stack.size() - need;
                     std::vector<double> blended;
-                    blended.reserve(n);
+                    blended.reserve(static_cast<std::size_t>(n));
                     for (int i = 0; i < n; ++i) {
-                        double value = stack[start + i];
+                        double value = stack[start + static_cast<std::size_t>(i)];
                         for (std::size_t j = 0; j < k; ++j) {
                             value += scalars[j] * stack[start + static_cast<std::size_t>(n) +
                                                         static_cast<std::size_t>(i) * k + j];
@@ -513,7 +502,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                 case 29: {  // callgsubr
                     const int idx = static_cast<int>(pop()) + subr_bias(global_subrs.size());
                     if (idx < 0 || static_cast<std::size_t>(idx) >= global_subrs.size()) return false;
-                    if (!interpret(global_subrs[idx], local_subrs, global_subrs, out, ctx, cff2,
+                    if (!interpret(global_subrs[static_cast<std::size_t>(idx)], local_subrs, global_subrs, out, ctx, cff2,
                                    var_store, coords, depth + 1)) return false;
                     break;
                 }

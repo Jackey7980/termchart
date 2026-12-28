@@ -160,15 +160,19 @@ PcfBackend::PcfBackend(std::vector<std::uint8_t> bytes) noexcept {
     const std::int16_t min_b1 = rd16s(ep + 8, e_msb);
     const std::int16_t max_b1 = rd16s(ep + 10, e_msb);
     if (min_c2 > max_c2 || min_b1 > max_b1) return;
-    const std::uint64_t n_idx = (static_cast<std::uint64_t>(max_c2) - min_c2 + 1) *
-                                (static_cast<std::uint64_t>(max_b1) - min_b1 + 1);
+    const std::uint64_t n_idx = (static_cast<std::uint64_t>(max_c2) -
+                                 static_cast<std::uint64_t>(min_c2) + 1) *
+                                (static_cast<std::uint64_t>(max_b1) -
+                                 static_cast<std::uint64_t>(min_b1) + 1);
     if (!in_bounds(14, 2ULL * n_idx, t_enc->size)) return;
     for (std::uint64_t k = 0; k < n_idx; ++k) {
         const std::uint16_t gid = rd16(ep + 14 + 2 * k, e_msb);
         if (gid == 0xFFFFu || gid >= mcount) continue;
         const std::uint64_t row = k / static_cast<std::uint64_t>(max_c2 - min_c2 + 1);
         const std::uint64_t col = k % static_cast<std::uint64_t>(max_c2 - min_c2 + 1);
-        const char32_t cp = static_cast<char32_t>((min_b1 + row) * 256 + (min_c2 + col));
+        const char32_t cp = static_cast<char32_t>(
+            (static_cast<std::uint32_t>(min_b1) + static_cast<std::uint32_t>(row)) * 256u +
+            (static_cast<std::uint32_t>(min_c2) + static_cast<std::uint32_t>(col)));
         cmap_[cp] = gid;
     }
 
