@@ -612,4 +612,40 @@ TEST_CASE("错误路径：无效目录/格式版本/结构/glif/component") {
     }
 }
 
+TEST_CASE("UFO v1 / v2 / v3 三版本最小夹具均可加载") {
+    for (const int ver : {1, 2, 3}) {
+        TempUfoDir t("ver" + std::to_string(ver));
+        const std::string meta =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>"
+            "<key>formatVersion</key><integer>" +
+            std::to_string(ver) + "</integer></dict></plist>";
+        t.write("metainfo.plist", meta);
+        t.write("fontinfo.plist",
+                "<plist version=\"1.0\"><dict><key>unitsPerEm</key><integer>1000</integer>"
+                "<key>ascender</key><integer>800</integer><key>descender</key><integer>-200</integer>"
+                "</dict></plist>");
+        t.write("glyphs/contents.plist",
+                R"(<plist version="1.0"><dict><key>A</key><string>A.glif</string></dict></plist>)");
+        // format 1：contour 直接位于 glyph 下
+        t.write("glyphs/A.glif",
+                R"(<glyph name="A" format="1"><advance width="600"/>)"
+                R"(<unicode hex="0041"/>)"
+                R"(<contour>)"
+                R"(<point x="100" y="0" type="line"/>)"
+                R"(<point x="100" y="500" type="line"/>)"
+                R"(<point x="300" y="500" type="line"/>)"
+                R"(<point x="300" y="0" type="line"/>)"
+                R"(</contour></glyph>)");
+        UfoBackend be(t.dir);
+        REQUIRE(be.valid());
+        CHECK(be.units_per_em() == doctest::Approx(1000.0));
+        CHECK(be.glyph_index(U'A') == 1);
+        CHECK(be.advance_units(1) == 600);
+        const auto g = be.glyph(U'A', 1000.0);
+        REQUIRE(g.has_value());
+        CHECK(g->bitmap.width() > 0);
+        CHECK(g->bitmap.height() > 0);
+    }
+}
+
 }  // TEST_SUITE

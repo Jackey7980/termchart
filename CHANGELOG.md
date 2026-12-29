@@ -11,6 +11,30 @@
 
 ## [Unreleased]
 
+### Added
+
+- **PFR0 字体解析**（`font/parse/pfr_font.*`）：Bitstream PFR0 头/逻辑字体/物理字体/
+  aux 名称与度量/字符表/蓝区、simple（xorus 相对坐标、直线、三次曲线、extra items）
+  与 compound（2×2 变换、缩放、平移）GPS，Y 轴翻转后走统一栅格化；版本高于 4 返回
+  `Unsupported`；`load_font` 增加 PFR0 分发。
+- **Mac dfont 资源叉**（`font/parse/dfont_font.*`）：解析 16 字节头与资源映射，
+  按资源 id 升序提取 `'sfnt'`/`'CFF '` 内嵌字体并委托 sfnt/CFF 后端；无字体资源返回
+  `Unsupported`，越界/截断返回 `ParseError`。
+- **UFO v1/v2/v3 目录解析**（`font/parse/ufo_font.*`）：只读解析 `metainfo.plist`、
+  `fontinfo.plist`、`glyphs/contents.plist` 与 glif format 1/2（contour/point、
+  component 变换闭包、二次/三次曲线展平、advance/unicode）；`FontFace::load_file`
+  对目录直接交给 UFO 后端。
+- **公共 XML 只读解析器**（`io/xml.hpp`）：元素/属性/文本、注释、处理指令、DOCTYPE
+  跳过、CDATA 与实体、UTF-8 BOM 与深度上限，供 UFO 与后续格式复用，零第三方依赖。
+- **cmap format 0 / 6 / 13**：`sfnt_reader` 与 `ttf_font` 补齐旧 Mac 与 BDF 转换常见
+  的字符映射子表，并按 12/13 > 4/6 > 0 选择。
+
+### Tests
+
+- 新增 `test_font_pfr.cpp`（5 用例）、`test_font_dfont.cpp`（3 用例）、
+  `test_font_ufo.cpp`（9 用例，含 v1/v2/v3 三版本夹具）、`test_xml.cpp`（6 用例）；
+  doctest 2005/2005 通过。
+
 ## [1.1.1] - 2026-12-10
 
 跨平台 CI 修复与文档/工具链收口版本，无库 API 行为变更。
