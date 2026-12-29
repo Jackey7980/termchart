@@ -29,6 +29,7 @@ add_executable(termchart_tests
     # ── io ──
     unit/io/test_io.cpp
     unit/io/test_io_layer.cpp
+    unit/io/test_xml.cpp
 
     # ── ingest ──（解析器已从 L01_io 迁入本层）
     unit/ingest/test_ingest.cpp
@@ -114,10 +115,12 @@ add_executable(termchart_tests
     unit/font/test_font_face.cpp
     unit/font/test_font_fnt.cpp
     unit/font/test_font_pcf.cpp
+    unit/font/test_font_pfr.cpp
     unit/font/test_font_set.cpp
     unit/font/test_font_type1.cpp
     unit/font/test_font_woff.cpp
     unit/font/test_font_woff2.cpp
+    unit/font/test_font_ufo.cpp
     unit/font/test_glyph_rasterizer.cpp
     unit/font/test_font_variable.cpp
     unit/font/test_ttf_font.cpp

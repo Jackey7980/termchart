@@ -4,10 +4,12 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <utility>
 #include <vector>
 
 #include "src/font/parse/font_loader.hpp"
+#include "src/font/parse/ufo_font.hpp"
 
 namespace termchart::font {
 
@@ -43,6 +45,16 @@ Result<FontFace> FontFace::load_file(std::string_view path, const parse::LoadOpt
     const std::filesystem::path p(u8);
 
     std::error_code ec;
+    if (std::filesystem::is_directory(p, ec) && !ec) {
+        // UFO 是目录结构而非单文件字节流：直接交给 UFO 后端扫描目录。
+        auto backend = std::make_shared<parse::detail::UfoBackend>(p);
+        if (!backend->valid()) {
+            return Unexpected<ErrorCode>(backend->last_error());
+        }
+        FontFace out;
+        out.backend_ = std::move(backend);
+        return out;
+    }
     if (!std::filesystem::is_regular_file(p, ec)) {
         return Unexpected<ErrorCode>(ErrorCode::IoError);
     }

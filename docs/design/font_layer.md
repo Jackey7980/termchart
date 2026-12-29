@@ -476,7 +476,7 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
 - **UFO v1/v2/v3**：目录形态——`metainfo.plist`（formatVersion）、`fontinfo.plist`
   （unitsPerEm/ascender/descender）、`glyphs/contents.plist`（glyph 名 → 文件）、
   `glyphs/*.glif`（`<outline>/<contour>/<point type>`、`<component base x-scale…>`、
-  `<advance width>`、`<unicode hex>`）；自持最小 XML/plist 解析（内部 `xml_lite.*`，不引第三方），
+  `<advance width>`、`<unicode hex>`）；复用 L2 公共 XML 解析器（`termchart/io/xml.hpp`，不引第三方），
   由 unicode 建 cmap、component 建闭包；只做只读解析，写侧归 §6.7。
 - **METAFONT**：**不是二进制字体格式**（宏语言源文件，需先编译为 GF/PK 点阵），
   FontTools 与 FreeType 都不直接支持；本层**不落解析器**，明确 `Unsupported`，不生成伪支持。

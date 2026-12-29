@@ -8,8 +8,10 @@
 
 #include "src/font/parse/bdf_font.hpp"
 #include "src/font/parse/cff_font.hpp"
+#include "src/font/parse/dfont_font.hpp"
 #include "src/font/parse/fnt_font.hpp"
 #include "src/font/parse/pcf_font.hpp"
+#include "src/font/parse/pfr_font.hpp"
 #include "src/font/parse/color_font.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
 #include "src/font/parse/type1_font.hpp"
@@ -170,6 +172,35 @@ Result<FontLoadResult> load_font(const std::uint8_t* data, std::size_t size,
             out.backend = std::move(backend);
             return out;
         }
+    }
+    // PFR（Portable Font Resource，Bitstream PFR0）
+    if (size >= 4 && data[0] == 'P' && data[1] == 'F' && data[2] == 'R' && data[3] == '0') {
+        auto backend = std::make_shared<PfrBackend>(data, size);
+        if (!backend->valid()) {
+            return Unexpected<ErrorCode>(backend->last_error());
+        }
+        FontLoadResult out;
+        out.backend = std::move(backend);
+        return out;
+    }
+    // Mac dfont（资源叉容器）：取出第 face_index 个 'sfnt'/'CFF ' 资源字节流，
+    // 委托下面已有的格式分支解析内嵌字体（dfont 自身不解析字体表）。
+    if (looks_like_dfont(data, size)) {
+        auto resource = extract_dfont_font(data, size, options.face_index);
+        if (!resource) {
+            return Unexpected<ErrorCode>(resource.error());
+        }
+        LoadOptions inner_options = options;
+        inner_options.face_index = 0;
+        auto inner = load_font(resource->data(), resource->size(), inner_options);
+        if (!inner) {
+            return inner;
+        }
+        FontLoadResult out;
+        out.backend = std::make_shared<AliasBackend>(inner->backend, "dfont");
+        out.ttf = inner->ttf;
+        out.has_ttf = inner->has_ttf;
+        return out;
     }
     const std::uint32_t magic = be32(data);
     const bool collection = magic == 0x74746366u /* ttcf */;

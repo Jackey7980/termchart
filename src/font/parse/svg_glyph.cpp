@@ -9,9 +9,11 @@
 #include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "termchart/core/bitmap.hpp"
+#include "termchart/io/xml.hpp"
 
 namespace termchart::font::parse::detail {
 namespace {
@@ -44,26 +46,6 @@ double to_double(const std::string& s, double def = 0.0) noexcept {
     } catch (...) {
         return def;
     }
-}
-
-std::string attr(const std::string& tag, const std::string& name) {
-    const std::string key = name + "=";
-    std::size_t pos = tag.find(key);
-    while (pos != std::string::npos) {
-        if (pos > 0 && !std::isspace(static_cast<unsigned char>(tag[pos - 1]))) {
-            pos = tag.find(key, pos + 1);
-            continue;
-        }
-        std::size_t v = pos + key.size();
-        while (v < tag.size() && std::isspace(static_cast<unsigned char>(tag[v]))) ++v;
-        if (v >= tag.size()) return {};
-        const char quote = tag[v];
-        if (quote != '"' && quote != '\'') return {};
-        const std::size_t end = tag.find(quote, v + 1);
-        if (end == std::string::npos) return {};
-        return tag.substr(v + 1, end - v - 1);
-    }
-    return {};
 }
 
 bool parse_color(const std::string& s, Color& out) noexcept {
@@ -224,69 +206,84 @@ void add_ellipse(Shape& shape, double cx, double cy, double rx, double ry) noexc
     shape.contours.push_back(std::move(pts));
 }
 
-// 扫描所有开标签，提取 viewBox 与基本形状
+// 深度优先遍历 XML DOM：提取 viewBox 与基本形状；语义与原标签扫描器一致。
+bool collect_svg_node(const io::XmlNode& node, std::vector<Shape>& shapes,
+                      double& vx, double& vy, double& vw, double& vh) noexcept {
+    if (node.name == "svg") {
+        const std::string* vb = node.attribute("viewBox");
+        if (vb != nullptr && !vb->empty()) {
+            std::size_t k = 0;
+            const auto next = [&](double& out) -> bool {
+                while (k < vb->size() && (std::isspace(static_cast<unsigned char>((*vb)[k])) ||
+                                          (*vb)[k] == ',')) {
+                    ++k;
+                }
+                if (k >= vb->size()) return false;
+                const char* b = vb->c_str() + k;
+                char* e = nullptr;
+                const double v = std::strtod(b, &e);
+                if (e == b) return false;
+                k = static_cast<std::size_t>(e - vb->c_str());
+                out = v;
+                return true;
+            };
+            if (!next(vx) || !next(vy) || !next(vw) || !next(vh) || vw <= 0 || vh <= 0) {
+                return false;
+            }
+        }
+    } else if (node.name == "path") {
+        Shape s;
+        const std::string* fill = node.attribute("fill");
+        const std::string* d = node.attribute("d");
+        if (fill == nullptr || d == nullptr) return false;
+        if (!parse_color(*fill, s.fill)) return false;
+        if (!parse_path(*d, s)) return false;
+        shapes.push_back(std::move(s));
+    } else if (node.name == "rect") {
+        Shape s;
+        const std::string* fill = node.attribute("fill");
+        if (fill == nullptr || !parse_color(*fill, s.fill)) return false;
+        const auto num = [&node](std::string_view key) {
+            const std::string* v = node.attribute(key);
+            return v != nullptr ? to_double(*v) : 0.0;
+        };
+        const double x = num("x"), y = num("y"), w = num("width"), h = num("height");
+        if (w <= 0 || h <= 0) return false;
+        s.contours.push_back({{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}, {x, y}});
+        shapes.push_back(std::move(s));
+    } else if (node.name == "circle" || node.name == "ellipse") {
+        Shape s;
+        const std::string* fill = node.attribute("fill");
+        if (fill == nullptr || !parse_color(*fill, s.fill)) return false;
+        const auto num = [&node](std::string_view key) {
+            const std::string* v = node.attribute(key);
+            return v != nullptr ? to_double(*v) : 0.0;
+        };
+        const double cx = num("cx"), cy = num("cy");
+        const double r = num("r");
+        const double rx = node.name == "circle" ? r : num("rx");
+        const double ry = node.name == "circle" ? r : num("ry");
+        add_ellipse(s, cx, cy, rx, ry);
+        if (s.contours.empty()) return false;
+        shapes.push_back(std::move(s));
+    } else if (node.name == "script" || node.name == "style" || node.name == "image" ||
+               node.name == "use") {
+        return false;  // 超出子集，明确拒绝
+    }
+    for (const io::XmlNode& child : node.children) {
+        if (!collect_svg_node(child, shapes, vx, vy, vw, vh)) return false;
+    }
+    return true;
+}
+
+// 解析 SVG 文档（由共享 io/xml 得到 DOM，再做形状子集解释）
 bool parse_svg_doc(const std::string& doc, std::vector<Shape>& shapes,
                    double& vx, double& vy, double& vw, double& vh) noexcept {
     vx = vy = 0.0;
     vw = vh = 0.0;
-    std::size_t pos = 0;
-    while ((pos = doc.find('<', pos)) != std::string::npos) {
-        const std::size_t end = doc.find('>', pos);
-        if (end == std::string::npos) break;
-        const std::string tag = doc.substr(pos + 1, end - pos - 1);
-        pos = end + 1;
-        const std::size_t sp = tag.find_first_of(" \t\r\n");
-        const std::string name = sp == std::string::npos ? tag : tag.substr(0, sp);
-        if (name == "svg") {
-            const std::string vb = attr(tag, "viewBox");
-            if (!vb.empty()) {
-                std::size_t k = 0;
-                const auto next = [&](double& out) -> bool {
-                    while (k < vb.size() && (std::isspace(static_cast<unsigned char>(vb[k])) ||
-                                             vb[k] == ',')) ++k;
-                    if (k >= vb.size()) return false;
-                    const char* b = vb.c_str() + k;
-                    char* e = nullptr;
-                    const double v = std::strtod(b, &e);
-                    if (e == b) return false;
-                    k = static_cast<std::size_t>(e - vb.c_str());
-                    out = v;
-                    return true;
-                };
-                if (!next(vx) || !next(vy) || !next(vw) || !next(vh) || vw <= 0 || vh <= 0) {
-                    return false;
-                }
-            }
-        } else if (name == "path") {
-            Shape s;
-            if (!parse_color(attr(tag, "fill"), s.fill)) return false;
-            if (!parse_path(attr(tag, "d"), s)) return false;
-            shapes.push_back(std::move(s));
-        } else if (name == "rect") {
-            Shape s;
-            if (!parse_color(attr(tag, "fill"), s.fill)) return false;
-            const double x = to_double(attr(tag, "x"));
-            const double y = to_double(attr(tag, "y"));
-            const double w = to_double(attr(tag, "width"));
-            const double h = to_double(attr(tag, "height"));
-            if (w <= 0 || h <= 0) return false;
-            s.contours.push_back({{x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}, {x, y}});
-            shapes.push_back(std::move(s));
-        } else if (name == "circle" || name == "ellipse") {
-            Shape s;
-            if (!parse_color(attr(tag, "fill"), s.fill)) return false;
-            const double cx = to_double(attr(tag, "cx"));
-            const double cy = to_double(attr(tag, "cy"));
-            const double r = to_double(attr(tag, "r"));
-            const double rx = name == "circle" ? r : to_double(attr(tag, "rx"));
-            const double ry = name == "circle" ? r : to_double(attr(tag, "ry"));
-            add_ellipse(s, cx, cy, rx, ry);
-            if (s.contours.empty()) return false;
-            shapes.push_back(std::move(s));
-        } else if (name == "script" || name == "style" || name == "image" || name == "use") {
-            return false;  // 超出子集，明确拒绝
-        }
-    }
+    auto root = io::parse_xml(doc);
+    if (!root) return false;
+    if (!collect_svg_node(*root, shapes, vx, vy, vw, vh)) return false;
     return !shapes.empty();
 }
 

@@ -120,6 +120,82 @@ bool parse_cmap12(const std::uint8_t* p, std::size_t len,
     return true;
 }
 
+bool parse_cmap0(const std::uint8_t* p, std::size_t len,
+                 std::unordered_map<std::uint32_t, std::uint16_t>& out) {
+    if (len < 262 || be16(p) != 0) {
+        return false;
+    }
+    const std::uint16_t table_len = be16(p + 2);
+    if (table_len > len || table_len < 262) {
+        return false;
+    }
+    for (std::uint32_t cp = 0; cp < 256; ++cp) {
+        const std::uint16_t gid = p[6 + cp];
+        if (gid != 0) {
+            out.emplace(cp, gid);
+        }
+    }
+    return true;
+}
+
+bool parse_cmap6(const std::uint8_t* p, std::size_t len,
+                 std::unordered_map<std::uint32_t, std::uint16_t>& out) {
+    if (len < 10 || be16(p) != 6) {
+        return false;
+    }
+    const std::uint16_t table_len = be16(p + 2);
+    const std::uint16_t first = be16(p + 6);
+    const std::uint16_t count = be16(p + 8);
+    if (table_len > len || table_len < 10 + 2ULL * count) {
+        return false;
+    }
+    if (count > kMaxCmapMappings) {
+        return false;
+    }
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const std::uint16_t gid = be16(p + 10 + 2 * i);
+        if (gid != 0) {
+            out.emplace(static_cast<std::uint32_t>(first) + i, gid);
+        }
+    }
+    return true;
+}
+
+bool parse_cmap13(const std::uint8_t* p, std::size_t len,
+                  std::unordered_map<std::uint32_t, std::uint16_t>& out) {
+    if (len < 16) {
+        return false;
+    }
+    const std::uint16_t format = be16(p);
+    const std::uint64_t table_len = be32(p + 4);
+    const std::uint64_t num_groups = be32(p + 12);
+    if (format != 13 || table_len > len || table_len < 16 + 12 * num_groups) {
+        return false;
+    }
+    std::size_t mapped = 0;
+    for (std::uint64_t i = 0; i < num_groups; ++i) {
+        const std::uint8_t* g = p + 16 + 12 * i;
+        const std::uint32_t start = be32(g);
+        const std::uint32_t end = be32(g + 4);
+        const std::uint32_t glyph = be32(g + 8);
+        if (start > end || end - start >= kMaxCmapMappings) {
+            return false;
+        }
+        if (glyph > 0xFFFFu) {
+            continue;
+        }
+        for (std::uint64_t cp = start; cp <= end; ++cp) {
+            if (mapped++ >= kMaxCmapMappings) {
+                return false;
+            }
+            if (glyph != 0) {
+                out.emplace(static_cast<std::uint32_t>(cp), static_cast<std::uint16_t>(glyph));
+            }
+        }
+    }
+    return true;
+}
+
 struct CmapRecord {
     std::uint16_t platform = 0;
     std::uint16_t encoding = 0;
@@ -153,10 +229,12 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len,
             continue;
         }
         const std::uint16_t fmt = be16(p + off);
-        if (fmt == 12) {
+        if (fmt == 12 || fmt == 13) {
             r.rank = std::min<int>(r.rank, 3);
-        } else if (fmt == 4) {
+        } else if (fmt == 4 || fmt == 6) {
             r.rank = std::min<int>(r.rank, 4);
+        } else if (fmt == 0) {
+            r.rank = std::min<int>(r.rank, 5);
         } else {
             continue;
         }
@@ -167,8 +245,14 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len,
     for (const auto& r : records) {
         const std::uint8_t* sub = p + r.offset;
         const std::size_t sub_len = len - r.offset;
-        if ((be16(sub) == 12 && parse_cmap12(sub, sub_len, out)) ||
-            (be16(sub) == 4 && parse_cmap4(sub, sub_len, out))) {
+        const std::uint16_t fmt = be16(sub);
+        const bool ok =
+            (fmt == 12 && parse_cmap12(sub, sub_len, out)) ||
+            (fmt == 13 && parse_cmap13(sub, sub_len, out)) ||
+            (fmt == 4 && parse_cmap4(sub, sub_len, out)) ||
+            (fmt == 6 && parse_cmap6(sub, sub_len, out)) ||
+            (fmt == 0 && parse_cmap0(sub, sub_len, out));
+        if (ok) {
             have_map = true;
             break;
         }

@@ -129,7 +129,71 @@ bool parse_cmap12(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
     return true;
 }
 
-// 子表选择：(3,10) > (3,1) > (0,x) > 任意 format 12 > 任意 format 4。
+bool parse_cmap0(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
+    if (len < 262 || u16at(p) != 0) {
+        return false;
+    }
+    const std::uint16_t table_len = u16at(p + 2);
+    if (table_len > len || table_len < 262) {
+        return false;
+    }
+    for (std::uint32_t c = 0; c < 256; ++c) {
+        const std::uint8_t glyph = p[6 + c];
+        if (glyph != 0) {
+            out[static_cast<char32_t>(c)] = glyph;
+        }
+    }
+    return true;
+}
+
+bool parse_cmap6(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
+    if (len < 10 || u16at(p) != 6) {
+        return false;
+    }
+    const std::uint16_t table_len = u16at(p + 2);
+    const std::uint16_t first = u16at(p + 6);
+    const std::uint16_t count = u16at(p + 8);
+    if (table_len > len || table_len < 10 + 2ULL * count) {
+        return false;
+    }
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const std::uint16_t glyph = u16at(p + 10 + 2 * i);
+        if (glyph != 0) {
+            out[static_cast<char32_t>(first + i)] = glyph;
+        }
+    }
+    return true;
+}
+
+bool parse_cmap13(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
+    if (len < 16) {
+        return false;
+    }
+    const std::uint32_t n_groups = u32at(p + 12);
+    if (16 + static_cast<std::uint64_t>(n_groups) * 12 > len) {
+        return false;
+    }
+    for (std::uint32_t g = 0; g < n_groups; ++g) {
+        const std::uint8_t* e = p + 16 + static_cast<std::uint64_t>(g) * 12;
+        const std::uint32_t start = u32at(e);
+        const std::uint32_t end = u32at(e + 4);
+        const std::uint32_t glyph = u32at(e + 8);
+        if (start > end) {
+            return false;
+        }
+        if (glyph > 0xFFFFu) {
+            continue;
+        }
+        for (std::uint64_t c = start; c <= end; ++c) {
+            if (glyph != 0) {
+                out[static_cast<char32_t>(c)] = static_cast<std::uint16_t>(glyph);
+            }
+        }
+    }
+    return true;
+}
+
+// 子表选择：(3,10) > (3,1) > (0,x) > 任意 format 12/13 > 任意 format 4/6 > 任意 format 0。
 bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
     if (len < 4) {
         return false;
@@ -141,10 +205,32 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcep
     std::int32_t best_score = -1;
     std::uint32_t best_off = 0;
     std::uint16_t best_fmt = 0;
-    std::int32_t any12 = -1;
-    std::uint32_t any12_off = 0;
-    std::int32_t any4 = -1;
-    std::uint32_t any4_off = 0;
+    struct Fallback {
+        std::int32_t present = -1;
+        std::uint32_t off = 0;
+        std::uint16_t fmt = 0;
+    };
+    auto init_fallback = [](Fallback& f, std::uint16_t format, std::uint32_t offset) {
+        if (f.present < 0) {
+            f.present = 1;
+            f.off = offset;
+            f.fmt = format;
+        }
+    };
+    Fallback any12;
+    Fallback any4;
+    Fallback any6;
+    Fallback any0;
+    auto parse_fmt = [&out](std::uint16_t fmt, const std::uint8_t* sub, std::size_t sub_len) {
+        switch (fmt) {
+            case 12: return parse_cmap12(sub, sub_len, out);
+            case 13: return parse_cmap13(sub, sub_len, out);
+            case 4: return parse_cmap4(sub, sub_len, out);
+            case 6: return parse_cmap6(sub, sub_len, out);
+            case 0: return parse_cmap0(sub, sub_len, out);
+            default: return false;
+        }
+    };
     for (std::uint16_t i = 0; i < count; ++i) {
         const std::uint8_t* rec = p + 4 + static_cast<std::size_t>(i) * 8;
         const std::uint16_t platform = u16at(rec);
@@ -162,37 +248,36 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcep
         } else if (platform == 0) {
             score = 2;
         }
-        if (format == 12) {
-            if (any12 < 0) {
-                any12 = 1;
-                any12_off = offset;
-            }
+        if (format == 12 || format == 13) {
+            init_fallback(any12, format, offset);
             if (score > best_score) {
                 best_score = score;
                 best_off = offset;
-                best_fmt = 12;
+                best_fmt = format;
             }
-        } else if (format == 4) {
-            if (any4 < 0) {
-                any4 = 1;
-                any4_off = offset;
-            }
+        } else if (format == 4 || format == 6) {
+            init_fallback(any4, format, offset);
             if (score > best_score) {
                 best_score = score;
                 best_off = offset;
-                best_fmt = 4;
+                best_fmt = format;
+            }
+        } else if (format == 0) {
+            init_fallback(any0, format, offset);
+            if (score > best_score) {
+                best_score = score;
+                best_off = offset;
+                best_fmt = format;
             }
         }
     }
     if (best_score >= 0) {
-        return best_fmt == 12 ? parse_cmap12(p + best_off, len - best_off, out)
-                              : parse_cmap4(p + best_off, len - best_off, out);
+        return parse_fmt(best_fmt, p + best_off, len - best_off);
     }
-    if (any12 >= 0) {
-        return parse_cmap12(p + any12_off, len - any12_off, out);
-    }
-    if (any4 >= 0) {
-        return parse_cmap4(p + any4_off, len - any4_off, out);
+    for (const Fallback* f : {&any12, &any4, &any6, &any0}) {
+        if (f->present >= 0 && parse_fmt(f->fmt, p + f->off, len - f->off)) {
+            return true;
+        }
     }
     return false;
 }

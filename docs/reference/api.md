@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **811 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **812 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -16,7 +16,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | math | L1 | 161 |
 | util | L1 | 18 |
 | color | L2 | 12 |
-| io | L2 | 10 |
+| io | L2 | 11 |
 | ingest | L3 | 24 |
 | scale | L3 | 11 |
 | data | L4 | 51 |
@@ -2949,6 +2949,26 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class DecodeMode : unsigned char`
 - `struct DecodedText`
+
+### `io/xml.hpp`
+
+> io/xml.hpp —— 最小 XML 只读解析器（L2，供全库复用）
+>
+> 面向 plist / SVG / DOCX / XHTML 这类"读 XML 文档结构"的通用需求，提供
+> 与载体无关的只读 DOM：元素名、属性、子元素与文本。字体层（UFO 的 glif /
+> plist、SVG 表字形）、文档层、数据摄取层都复用这一份，不在各模块里另造。
+>
+> 覆盖范围（够用即可，不做完整 XML 规范）：
+> * 元素、自闭合元素、属性（单/双引号）、文本、注释、处理指令（<?xml?>）；
+> * DOCTYPE 声明（含内部子集 [...]，整体跳过，不做 DTD 校验）；
+> * CDATA 段（内容原样并入 text）与实体（&amp; &lt; &gt; &quot; &apos;、
+> &#x..; / &#..; 数字字符引用）；
+> * 输入可带 UTF-8 BOM；输出属性/文本已解码实体，按 UTF-8 存放。
+> 明确不做：命名空间解析、DTD/外部实体（安全考虑一律不展开）、混合内容
+> 顺序保真（元素间文本按出现顺序拼接进 text）、XPath。格式错误返回
+> ErrorCode::ParseError，任何情况下不抛异常、不越界读。
+
+- `struct XmlNode`
 
 ## ingest（L3）
 
