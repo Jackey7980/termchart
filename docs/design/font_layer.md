@@ -41,8 +41,13 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 
 ## 4. 测试落点
 
-`tests/unit/font/`：`test_font_face.cpp`、`test_font_set.cpp`、
-`test_ttf_font.cpp`、`test_ttf_font_outline.cpp` 与夹具 `synthetic_font.hpp`。
+`tests/unit/font/`：`test_font_face.cpp`、`test_font_set.cpp`、`test_ttf_font.cpp`、
+`test_ttf_font_outline.cpp`、`test_glyph_rasterizer.cpp`、`test_font_backend_p0.cpp`、
+`test_font_cff.cpp`、`test_font_cff2.cpp`、`test_font_woff.cpp`、`test_font_woff2.cpp`、
+`test_font_variable.cpp`、`test_font_color.cpp`、`test_font_bdf.cpp`、`test_font_pcf.cpp`、
+`test_font_fnt.cpp`、`test_font_type1.cpp`、`test_font_pfr.cpp`、`test_font_dfont.cpp`、
+`test_font_ufo.cpp`，夹具 `synthetic_font.hpp`、`woff2_fixtures.hpp`、`zlib_fixtures.hpp`；
+公共 XML 解析器测试在 `tests/unit/io/test_xml.cpp`。
 
 ## 5. 相邻层
 
@@ -52,7 +57,7 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 
 ## 6. 扩容计划：全格式覆盖（对标 FreeType + FontTools 能力面）
 
-> 状态（2026-12-15）：**规划稿**（尚未开工；现状口径以 §2 与源码为准）。本计划的目标是
+> 状态（2026-12-30）：**P0–P4 已落地**（PFR 提前随 P4 完成；写侧 P5 尚未开工，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
 > 把字体层从"只用 TTF-glyf"扩到"FreeType 能力面的解析/渲染支撑 + FontTools 能力面的
 > 文件操作"，**全部落进既有 `font/` 架构**，不改变 `FontFace` 对上层的最小契约。
 
@@ -92,7 +97,8 @@ FreeType（C，FTL/GPLv2 双许可，约 20 万行）是**渲染引擎能力上�
 | 唯一解析器 | `parse/ttf_font`：sfnt 版本 `0x00010000` 与 `'true'`；`'ttcf'` 只取**第一个**字体；cmap format 4（BMP）与 12（全 Unicode）；glyf 简单+复合轮廓（深度上限 8、循环防护）；loca 短/长；hhea/hmtx；二次贝塞尔自适应展平 → 非零环绕扫描线 → 4x4 超采样 → alpha；glyph cache（码点 + 0.25px 量化尺寸） | `src/font/parse/ttf_font.cpp` |
 | 数据结构 | `TtfMetrics`（ascent/descent/line_gap + `line_height()`）；`TtfGlyph`（RGBA 位图，RGB 恒 255、A 为覆盖率；left/top/advance_x）；`GlyphOutline`（扁平多边形轮廓 + advance_x/left/top） | `include/termchart/font/parse/ttf_font.hpp` |
 | 失败语义 | `ParseError`（表缺失/越界）、`Unsupported`（只有 `'CFF '` 无 `'glyf'`）、`OutOfRange`（复合过深/长度溢出）、`InvalidArgument`、`IoError`；`ErrorCode` 枚举见 `core/error.hpp` | 同上 + `include/termchart/core/error.hpp` |
-| 未支持（本计划对象） | PFR、Mac dfont、UFO、写侧（容器/转换/子集/校验） | 同上 |
+| 已落地解析后端（2026-12-30） | `sfnt_reader`（表目录/校验和）、`cff_font`（CFF/CFF2）、`woff_font`（自研 inflate）、`woff2_font`（自研 brotli + glyf/loca/hmtx 还原）、`variation_font`（fvar/avar/gvar/HVAR）、`color_font`（COLR v0/v1+CPAL、SVG、sbix、CBDT/CBLC、EBDT/EBLC）、`bdf_font`、`pcf_font`、`fnt_font`（FNT/FON）、`type1_font`（PFA/PFB、CID-keyed、Type 42）、`pfr_font`（PFR0）、`dfont_font`（资源叉）、`ufo_font`（复用 `io/xml` 解析 plist/glif）；`load_font` 统一嗅探分发 | `src/font/parse/*.hpp`、`include/termchart/io/xml.hpp` |
+| 未支持（本计划对象） | 写侧（`font/transform/` 容器/转换/子集/校验、WOFF2 编码写）、METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
 | Type 1 侧（2026-12-28 落地） | `type1_font`：PFA（十六进制 eexec）/ PFB 分段容器、eexec 与 CharString 流密码（lenIV，-1 明文）、Private/Subrs/CharStrings、解释器（hsbw/rlineto/hlineto/vlineto/rrcurveto/hvcurveto/vhcurveto/rmoveto/hmoveto/vmoveto/callsubr/seac/setcurrentpoint 等）、自适应编码数组、CID-keyed（FDArray/FDSelect/`cidNNNNN`）、Type 42（`/sfnts` 十六进制数组与字面字符串 → 内嵌 sfnt 递归加载）；`callothersubr`（flex）显式 `Unsupported` | `src/font/parse/type1_font.cpp`、`tests/unit/font/test_font_type1.cpp` |
 | 测试 | `tests/unit/font/`：`test_font_face`、`test_font_set`、`test_ttf_font`、`test_ttf_font_outline`、夹具 `synthetic_font.hpp`（程序合成确定字节流） | `tests/unit/font/` |
 
@@ -145,33 +151,33 @@ tests/unit/font/
 | 能力/格式 | FontTools | FreeType driver | 本层落点（`font/parse/`） | 关键依赖/难点 | 现状 |
 | --- | --- | --- | --- | --- | --- |
 | sfnt 容器 TTF | ✅ 读写 | TrueType | `ttf_font` + 新增 `sfnt_reader` | 表目录/校验和/tag 解析公共底座 | ✅ 已有（glyf 路径） |
-| sfnt 容器 OTF | ✅ 读写 | CFF / Type1 | `cff_font`（同 sfnt 容器，换轮廓源） | CFF 'CFF ' 表 → Type2 CharString | ⛔ 显式报 `Unsupported` |
-| sfnt 集合 TTC | ✅ 读写 | TrueType 集合 | `collection_font`（`ttcf` 目录，面索引） | 现只取首个 face，需多 face 枚举 | 部分（仅首个 face） |
-| 集合 OTC | ✅ 读写 | CFF 集合 | `collection_font` | `ttcf` + CFF 表共享子表 | ⛔ 待加 |
-| Web WOFF | ✅ 读写（zlib） | WOFF | `woff_font`（容器解包后委托 sfnt） | 自带 inflate（可参考 `media/image/png.cpp` 的零依赖 inflate 思路，需抽公共或本层自持） | ⛔ 待加 |
-| Web WOFF2 | ✅ 读写（brotli） | WOFF2 | `woff2_font`（容器解包 + glyf/loca 变换还原） | **自研 brotli 解压** + 变换表（glyf/loca/hmtx 重建） | ⛔ 待加（最大工程量） |
+| sfnt 容器 OTF | ✅ 读写 | CFF / Type1 | `cff_font`（同 sfnt 容器，换轮廓源） | CFF 'CFF ' 表 → Type2 CharString | ✅ 已落地（含 CID-keyed，`test_font_cff*`） |
+| sfnt 集合 TTC | ✅ 读写 | TrueType 集合 | `collection_font`（`ttcf` 目录，面索引） | 按 `face_index` 枚举 | ✅ 已落地（`SfntReader` 按 face 取表） |
+| 集合 OTC | ✅ 读写 | CFF 集合 | `collection_font` | `ttcf` + CFF 表共享子表 | ✅ 已落地（face 二次嗅探走 CFF 后端） |
+| Web WOFF | ✅ 读写（zlib） | WOFF | `woff_font`（容器解包后委托 sfnt） | 自带 inflate | ✅ 已落地（`test_font_woff.cpp`） |
+| Web WOFF2 | ✅ 读写（brotli） | WOFF2 | `woff2_font`（容器解包 + glyf/loca 变换还原） | **自研 brotli 解压** + 变换表（glyf/loca/hmtx 重建） | ✅ 已落地（`test_font_woff2.cpp`） |
 | 轮廓 glyf | ✅ | TrueType driver | `ttf_font`（`glyf`+`loca`） | 已支持简单/复合轮廓、二次贝塞尔 | ✅ 已有 |
-| 轮廓 CFF（Type2 CharString，含 CID-keyed） | ✅ | CFF driver | `cff_font` | 立方贝塞尔（现有只展平二次）、CharString 解释器、FDArray/FDSelect、CID | ⛔ 待加 |
-| 轮廓 CFF2（可变） | ✅ | CFF2 driver | `cff_font`（CFF2 表变异路径） | CFF2 去名称/key 表，依赖 `variation` 轴插值 | ⛔ 待加 |
-| 可变字体 fvar | ✅ varLib | `fvar` 表 | `variation_font`（轴定义/命名实例） | 轴范围的归一化 | ⛔ 待加 |
-| 可变字体 gvar | ✅ varLib | `gvar` 表 | `variation_font`（glyf 增量） | 逐字形 tuple/共享元组、IUP 插值 | ⛔ 待加 |
-| 可变字体 HVAR | ✅ varLib | `HVAR` 表 | `variation_font`（水平度量增量） | 度量映射表 | ⛔ 待加 |
-| 可变字体 avar | ✅ varLib | `avar` 表 | `variation_font`（轴映射分段线性） | 归一化修正表 | ⛔ 待加 |
-| 彩色 COLR / CPAL（含 v0/v1） | ✅ | COLR v0/v1 | `color_font`（`COLR`+`CPAL` 分层） | 图层树/渐变/混合模式（v1）；输出真彩 RGBA | ⛔ 待加 |
-| 彩色 SVG 表 | ✅ | SVG | `color_font`（`SVG ` 表） | 内嵌 SVG 光栅化——L6 不能 include L16 `backend/vector/svg`（反向层号），需在 `font/parse/` 内自持最小 SVG 解析子集或延后 | ⛔ 待加（最低优先） |
-| 彩色 sbix | ✅ | sbix | `color_font`（PNG/JPEG 载荷） | 载荷解码复用 `media/image/decoder`（L5 可被 L6 使用） | ⛔ 待加 |
-| 彩色 CBDT / CBLC | ✅ | CBDT | `color_font`（位图索引 + PNG 载荷） | `CBLC` 索引 + PNG 数据复用 `media/image/png` | ⛔ 待加 |
-| 位图 BDF | ❌（不直接支持） | BDF | `bdf_font`（纯文本点阵） | 文本解析、ENCODING/BBX/BITMAP、属性 | ⛔ 待加 |
-| 位图 PCF | ❌（不直接支持） | PCF | `pcf_font`（二进制点阵） | 目录/表/压缩度量与位图（trie 可选） | ⛔ 待加 |
-| 位图 Windows FNT | ❌（不直接支持） | FNT | `fnt_font` | FNT 头 + 位图数组 | ⛔ 待加 |
-| 位图 Windows FON（NE 资源） | ❌（不直接支持） | FON | `fnt_font`（NE 容器解包 → 多个 FNT） | NE 资源表解析 | ⛔ 待加 |
-| 位图 EBDT/EBLC（含嵌入式） | ✅（底层表） | 内嵌 | `color_font` 或 `fnt_font` | 现有明确不解析，归此期补齐 | ⛔ 待加 |
-| 其他容器 UFO v1/v2/v3 | ✅ | — | `ufo_font`（目录：`plist`+`glif`） | XML 解析（已有 `io/json`，XML 需自持最小解析器）；只读 | ⛔ 待加 |
-| 其他轮廓 Type 1（PFA/PFB） | ✅ | Type 1 driver | `type1_font` | eexec 加密解密、CharString、Subrs | ⛔ 待加 |
-| Type 1 CID-keyed | ✅ | Type 1 driver | `type1_font`（CID 路径） | CIDFontInfo/CMAP/子字体 | ⛔ 待加 |
-| 其他 Type 42 | ✅ | Type 42 driver | `type1_font`（sfnt 内嵌 PostScript） | 同 Type1 + sfnt 表壳 | ⛔ 待加 |
-| 其他 PFR | ❌ | PFR driver | `pfr_font` | Bitstream 私有压缩格式，参考价值最低 | ⛔ 待加（最低优先） |
-| 其他 Mac dfont | ✅ | Mac dfont | `dfont_font`（资源叉容器） | 把 `sfnt`/`CFF` 资源包装成多 face；含资源叉布局 | ⛔ 待加 |
+| 轮廓 CFF（Type2 CharString，含 CID-keyed） | ✅ | CFF driver | `cff_font` | 立方贝塞尔、CharString 解释器、FDArray/FDSelect、CID | ✅ 已落地 |
+| 轮廓 CFF2（可变） | ✅ | CFF2 driver | `cff_font`（CFF2 表变异路径） | CFF2 去名称/key 表，依赖 `variation` 轴插值 | ✅ 已落地（CFF2 blend） |
+| 可变字体 fvar | ✅ varLib | `fvar` 表 | `variation_font`（轴定义/命名实例） | 轴范围的归一化 | ✅ 已落地 |
+| 可变字体 gvar | ✅ varLib | `gvar` 表 | `variation_font`（glyf 增量） | 逐字形 tuple/共享元组、IUP 插值 | ✅ 已落地 |
+| 可变字体 HVAR | ✅ varLib | `HVAR` 表 | `variation_font`（水平度量增量） | 度量映射表 | ✅ 已落地 |
+| 可变字体 avar | ✅ varLib | `avar` 表 | `variation_font`（轴映射分段线性） | 归一化修正表 | ✅ 已落地 |
+| 彩色 COLR / CPAL（含 v0/v1） | ✅ | COLR v0/v1 | `color_font`（`COLR`+`CPAL` 分层） | 图层树/渐变/混合模式（v1）；输出真彩 RGBA | ✅ 已落地（`colr_v1`） |
+| 彩色 SVG 表 | ✅ | SVG | `color_font`（`SVG ` 表） | 自持最小 SVG 解析子集（`svg_glyph`），不反向依赖 L16 | ✅ 已落地 |
+| 彩色 sbix | ✅ | sbix | `color_font`（PNG/JPEG 载荷） | 载荷解码复用 `media/image/decoder` | ✅ 已落地 |
+| 彩色 CBDT / CBLC | ✅ | CBDT | `color_font`（位图索引 + PNG 载荷） | `CBLC` 索引 + PNG 数据复用 `media/image/png` | ✅ 已落地 |
+| 位图 BDF | ❌（不直接支持） | BDF | `bdf_font`（纯文本点阵） | 文本解析、ENCODING/BBX/BITMAP、属性 | ✅ 已落地（`test_font_bdf.cpp`） |
+| 位图 PCF | ❌（不直接支持） | PCF | `pcf_font`（二进制点阵） | 目录/表/压缩度量与位图（trie 可选） | ✅ 已落地（`test_font_pcf.cpp`） |
+| 位图 Windows FNT | ❌（不直接支持） | FNT | `fnt_font` | FNT 头 + 位图数组 | ✅ 已落地（`test_font_fnt.cpp`） |
+| 位图 Windows FON（NE 资源） | ❌（不直接支持） | FON | `fnt_font`（NE 容器解包 → 多个 FNT） | NE 资源表解析 | ✅ 已落地 |
+| 位图 EBDT/EBLC（含嵌入式） | ✅（底层表） | 内嵌 | `color_font` 或 `fnt_font` | 现有明确不解析，归此期补齐 | ✅ 已落地 |
+| 其他容器 UFO v1/v2/v3 | ✅ | — | `ufo_font`（目录：`plist`+`glif`） | 复用公共 `io/xml` 解析器；只读，v1/v2/v3 三版本夹具 | ✅ 已落地（`test_font_ufo.cpp`） |
+| 其他轮廓 Type 1（PFA/PFB） | ✅ | Type 1 driver | `type1_font` | eexec 加密解密、CharString、Subrs | ✅ 已落地（`callothersubr` flex 显式 `Unsupported`） |
+| Type 1 CID-keyed | ✅ | Type 1 driver | `type1_font`（CID 路径） | CIDFontInfo/CMAP/子字体 | ✅ 已落地 |
+| 其他 Type 42 | ✅ | Type 42 driver | `type1_font`（sfnt 内嵌 PostScript） | 同 Type1 + sfnt 表壳 | ✅ 已落地 |
+| 其他 PFR | ❌ | PFR driver | `pfr_font` | Bitstream PFR0：simple/compound GPS、aux、字符表 | ✅ 已落地（2026-12-30，提前随 P4 完成） |
+| 其他 Mac dfont | ✅ | Mac dfont | `dfont_font`（资源叉容器） | 把 `sfnt`/`CFF` 资源包装成多 face；含资源叉布局 | ✅ 已落地（`test_font_dfont.cpp`） |
 | METAFONT | ❌（不直接支持；FreeType 亦无） | ❌ | 不落解析器 | 宏语言源文件非二进制字体格式；如需仅可支持编译产物 GF/PK（本期不做） | ⛔ 明确不支持 |
 
 > 注 1：上表把 FreeType/FontTools 两边清单合并去重；`EBDT/EBLC` 是拆分"位图字形表"的配套表，
@@ -468,8 +474,10 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
 - **Type 42**：sfnt 内嵌 `'typ1'` 表（PostScript 字体程序）。开工前按规范核对轮廓真源：
   有可用 `glyf`/`CFF` 轮廓则走对应后端，否则解 `typ1` 走 `type1_font`；无法判定即返回
   `Unsupported`，**不做猜测性解析**。
-- **PFR**：Bitstream 私有格式，按公开反向工程文档解析头/度量/位图（轮廓支持可选）；
-  价值最低，P5 收尾，缺文档的特征直接 `Unsupported`。
+- **PFR**（2026-12-30 已落地）：Bitstream PFR0 头/逻辑字体/物理字体/aux 名称与度量/
+  字符表/蓝区、simple（xorus 相对坐标、直线、三次曲线、extra items）与 compound
+  （2×2 变换、缩放 short/4096、平移）GPS、Y 轴翻转后走统一栅格化；版本高于 4 返回
+  `Unsupported`，缺文档的特征直接 `Unsupported`。
 - **Mac dfont**：资源叉容器——16 字节头（数据/映射区偏移与长度）+ 资源映射（type list、
   reference list、name list）；从 `'sfnt'`/`'CFF '` 资源中取出字体字节流，委托 `sfnt_reader`/
   `cff_font` 得到多 face；坏偏移/循环引用 → `ParseError`。
@@ -529,7 +537,7 @@ P0 底座（sfnt_reader / FontBackend / 嗅探 / TTC 多 face）
   ├─→ P3 彩色与位图（COLR/CPAL、SVG 子集、sbix、CBDT/CBLC、EBDT/EBLC、BDF、PCF、FNT/FON）
   └─→ P4 历史长尾（Type1/PFA/PFB、CID-keyed、Type42、dfont、UFO、WOFF2+brotli）
                     ↓（P0 的 sfnt 底座 + 各期产出表模型）
-              P5 写侧与边角（sfnt_writer / WOFF 写 / subset / validate / convert / PFR / 可选 SVG 子集扩展）
+              P5 写侧与边角（sfnt_writer / WOFF 写 / subset / validate / convert / 可选 SVG 子集扩展）
 ```
 
 WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模型，可与 P1–P3 并行开工；
@@ -548,11 +556,12 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
 - **P3（彩色与位图）**：`color_font`（COLR v0/v1+CPAL、SVG 子集、sbix、CBDT/CBLC、
   EBDT/EBLC，PNG 载荷复用 `media/image/png`）、`bdf_font`、`pcf_font`、`fnt_font`（FNT/FON）。
   **退出**：彩色像素断言 + 位图点阵断言 + 越界负例全绿。
-- **P4（历史与长尾）**：`type1_font`（PFA/PFB + CID-keyed + Type 42）、`dfont_font`、
-  `ufo_font`、`woff2_font`（自研 brotli 解码 + glyf/loca/hmtx 变换还原）。
+- **P4（历史与长尾，2026-12-30 完成）**：`type1_font`（PFA/PFB + CID-keyed + Type 42）、
+  `dfont_font`、`ufo_font`、`woff2_font`（自研 brotli 解码 + glyf/loca/hmtx 变换还原）、
+  `pfr_font`（Bitstream PFR0，原列于 P5，随本期补齐）。
   **退出**：各格式合成夹具、WOFF2 负例、UFO 三版本夹具全绿。
 - **P5（写侧与边角）**：`font/transform/`（`sfnt_writer` → `woff_writer` → `subset` →
-  `font_validate` → `font_convert`）、WOFF2 编码写、`pfr_font`、可选 SVG 子集扩展。
+  `font_validate` → `font_convert`）、WOFF2 编码写、可选 SVG 子集扩展。
   **退出**：round-trip（读→写→读）与校验和断言通过；未知结构不静默修复。
 - **P6（可选增强）**：TTX/XML round-trip、可变字体静态实例固化、字体合并、表级编辑等，
   逐项见 §6.12；**不阻塞 P0–P5 签收**，但接口与文件落点先预留。
