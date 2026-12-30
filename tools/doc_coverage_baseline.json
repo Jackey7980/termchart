@@ -1981,11 +1981,23 @@
    "undocumented": 0,
    "strict": 15
   },
+  "termchart/font/parse/glyph_curve.hpp": {
+   "total": 5,
+   "documented": 5,
+   "undocumented": 0,
+   "strict": 5
+  },
   "termchart/font/parse/ttf_font.hpp": {
-   "total": 27,
-   "documented": 19,
+   "total": 28,
+   "documented": 20,
    "undocumented": 8,
-   "strict": 2
+   "strict": 3
+  },
+  "termchart/font/transform/font_convert.hpp": {
+   "total": 5,
+   "documented": 5,
+   "undocumented": 0,
+   "strict": 5
   },
   "termchart/font/transform/font_validate.hpp": {
    "total": 7,

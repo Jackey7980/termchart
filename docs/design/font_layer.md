@@ -56,11 +56,11 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 
 - 下游整形：[text_shaping_layer.md](text_shaping_layer.md)（L08）。
 - GUI 侧字体使用：[gui_stack.md](gui_stack.md)；分层规则：[layering.md](layering.md)。
-- 全格式扩容计划（P0–P4 已落地，P5 写侧已落地四项）：见本文 §6。
+- 全格式扩容计划（P0–P4 已落地，P5 写侧已落地五项）：见本文 §6。
 
 ## 6. 扩容计划：全格式覆盖（对标 FreeType + FontTools 能力面）
 
-> 状态（2026-12-30）：**P0–P4 已落地，P5 写侧已落地 `sfnt_writer` / `woff_writer`（含 WOFF2 编码）/ `subset` / `font_validate`**（PFR 提前随 P4 完成；`font_convert`、UFO 写回与 METAFONT 宏语言仍待做，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
+> 状态（2026-12-30）：**P0–P4 已落地，P5 写侧已落地 `sfnt_writer` / `woff_writer`（含 WOFF2 编码）/ `subset` / `font_validate` / `font_convert`，并新增保留曲线通道 `glyph_curve`（`TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、`UfoBackend::outline_curve`）**（PFR 提前随 P4 完成；UFO 写回与 METAFONT 宏语言仍待做，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
 > 把字体层从"只用 TTF-glyf"扩到"FreeType 能力面的解析/渲染支撑 + FontTools 能力面的
 > 文件操作"，**全部落进既有 `font/` 架构**，不改变 `FontFace` 对上层的最小契约。
 
@@ -101,8 +101,8 @@ FreeType（C，FTL/GPLv2 双许可，约 20 万行）是**渲染引擎能力上�
 | 数据结构 | `TtfMetrics`（ascent/descent/line_gap + `line_height()`）；`TtfGlyph`（RGBA 位图，RGB 恒 255、A 为覆盖率；left/top/advance_x）；`GlyphOutline`（扁平多边形轮廓 + advance_x/left/top） | `include/termchart/font/parse/ttf_font.hpp` |
 | 失败语义 | `ParseError`（表缺失/越界）、`Unsupported`（只有 `'CFF '` 无 `'glyf'`）、`OutOfRange`（复合过深/长度溢出）、`InvalidArgument`、`IoError`；`ErrorCode` 枚举见 `core/error.hpp` | 同上 + `include/termchart/core/error.hpp` |
 | 已落地解析后端（2026-12-30） | `sfnt_reader`（表目录/校验和）、`cff_font`（CFF/CFF2）、`woff_font`（自研 inflate）、`woff2_font`（自研 brotli + glyf/loca/hmtx 还原）、`variation_font`（fvar/avar/gvar/HVAR）、`color_font`（COLR v0/v1+CPAL、SVG、sbix、CBDT/CBLC、EBDT/EBLC）、`bdf_font`、`pcf_font`、`fnt_font`（FNT/FON）、`type1_font`（PFA/PFB、CID-keyed、Type 42）、`pfr_font`（PFR0）、`dfont_font`（资源叉）、`ufo_font`（复用 `io/xml` 解析 plist/glif）；`load_font` 统一嗅探分发 | `src/font/parse/*.hpp`、`include/termchart/io/xml.hpp` |
-| 已落地写侧（2026-12-30） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli null transform 与 `ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写） | `include/termchart/font/transform/*.hpp`、`src/font/transform/*` |
-| 未支持（本计划对象） | `font_convert`（TTF↔OTF 曲线互转、UFO→sfnt）、UFO 写回、METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
+| 已落地写侧（2026-12-30） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli null transform 与 `ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写）、`font_convert`（TTF↔OTF 曲线互转、CFF2→CFF1 默认实例重建、WOFF/WOFF2/TTC 解包直通与 UFO→sfnt）；保留曲线通道 `glyph_curve.hpp` + 三后端 `outline_curve`/`glyph_curve_by_id` | `include/termchart/font/transform/*.hpp`、`src/font/transform/*`、`include/termchart/font/parse/glyph_curve.hpp` |
+| 未支持（本计划对象） | UFO 写回、METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
 | Type 1 侧（2026-12-28 落地） | `type1_font`：PFA（十六进制 eexec）/ PFB 分段容器、eexec 与 CharString 流密码（lenIV，-1 明文）、Private/Subrs/CharStrings、解释器（hsbw/rlineto/hlineto/vlineto/rrcurveto/hvcurveto/vhcurveto/rmoveto/hmoveto/vmoveto/callsubr/seac/setcurrentpoint 等）、自适应编码数组、CID-keyed（FDArray/FDSelect/`cidNNNNN`）、Type 42（`/sfnts` 十六进制数组与字面字符串 → 内嵌 sfnt 递归加载）；`callothersubr`（flex）显式 `Unsupported` | `src/font/parse/type1_font.cpp`、`tests/unit/font/test_font_type1.cpp` |
 | 测试 | `tests/unit/font/`：`test_font_face`、`test_font_set`、`test_ttf_font`、`test_ttf_font_outline`、夹具 `synthetic_font.hpp`（程序合成确定字节流） | `tests/unit/font/` |
 
@@ -510,8 +510,9 @@ FontTools 的另一半能力不是出像素，而是**读写/转格式/子集/�
 | 校验 | `font_validate` | 结构级校验（目录/表长度/越界/必需表/校验和）返回诊断清单，不修文件 |
 | 写回 UFO | `ufo_font`（读写双向） | v1/v2/v3 读优先、写最低优先 |
 
-落地状态（2026-12-30）：`sfnt_writer`、`woff_writer`（含 WOFF2 编码）、`subset`、`font_validate`
-已落地并各有 `test_<name>_transform.cpp`；`font_convert` 与 UFO 写回尚未落地。
+落地状态（2026-12-30）：`sfnt_writer`、`woff_writer`（含 WOFF2 编码）、`subset`、`font_validate`、
+`font_convert` 已落地并各有 `test_<name>_transform.cpp`（`font_convert` 为 `test_font_convert.cpp`）；
+UFO 写回尚未落地。
 
 - **`sfnt_writer`**：输入表集合（tag → 字节），按 tag 升序写目录；表体 4 字节对齐补零，
   重算 `searchRange`/`entrySelector`/`rangeShift`。校验和按 sfnt 规则：每表 `checkSum` =
@@ -525,9 +526,16 @@ FontTools 的另一半能力不是出像素，而是**读写/转格式/子集/�
   `COLR` 引用、变体依赖表不裁剪或整体保留）→ 重建 `cmap`/`loca`/`glyf`/`hmtx`/`maxp`/`head`；
   CFF 子集先做"字形号重映射 + CharStrings INDEX 过滤 + charset 重建"，CID 保留 FDSelect 映射。
   GSUB/GPOS 不在本层（L08 整形层不参与文件操作），子集后不做字形整形等价保证。
-- **`font_convert`**：TTF↔OTF 互转做曲线互转——二次→三次精确提升（一个二次段 = 两个三次段同值），
-  三次→二次用误差阈值细分并保留容差；转换后重新生成必需表；不得做无损承诺（会丢 hinting/变体
-  辅助表，直接丢弃并在诊断中列出）。WOFF/2 解包回 sfnt 为**无损**直通。
+- **`font_convert`**：入口 `convert_font(data, size, request, report)` 与 `convert_ufo_to_sfnt(dir, request, report)`。
+  输入统一经 `SfntReader` + `detail::unwoff/unwoff2` 解包（TTF/OTF/TTC/WOFF/WOFF2），按目标
+  `OutlineFormat{Auto,TrueType,Cff}` 分派：TTF↔OTF 走**保留曲线通道**（`glyph_curve.hpp`：
+  `Move/Line/Quadratic/Cubic/Close`，由 `TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、
+  `UfoBackend::outline_curve` 提供），二次→三次精确提升（一个二次段 = 两个三次段同值），三次→二次
+  按 `cubic_tolerance`（默认 0.5）自适应细分并在 `ConvertReport::approximated_glyphs` 计数；输出重建
+  `CFF `/`glyf`+`loca`/`head`/`hhea`/`hmtx`/`maxp`/`cmap`(4/12)/`name`/`OS/2`/`post`；hinting/变体辅助表与
+  `DSIG` 按策略丢弃并记入 `dropped_tables`，不做无损承诺；`CFF2` 源在 `Auto` 下透传、`target=Cff`
+  时按默认实例重建 CFF1；`Auto` 对 WOFF/2/TTC 仅做无损解包直通；UFO 源经 `UfoBackend` 取曲线与度量，
+  `target=Auto` 默认 TrueType。
 - **`font_validate`**：只报告不改写；检查目录/表长度/越界/必需表/校验和/偏移单调/TTC face 边界，
   输出 `std::vector<FontIssue>{severity, table_tag, message}`；与 `parse` 共享表定义，**不得**
   另写第二套解析逻辑（只读目录与头字段时可独立做严格检查）。
@@ -569,7 +577,7 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   `pfr_font`（Bitstream PFR0，原列于 P5，随本期补齐）。
   **退出**：各格式合成夹具、WOFF2 负例、UFO 三版本夹具全绿。
 - **P5（写侧与边角，2026-12-30 部分完成）**：`sfnt_writer`、`woff_writer`（含 WOFF2 编码写）、
-  `subset`、`font_validate` 已落地；`font_convert`、可选 SVG 子集扩展、UFO 写回尚未做。
+  `subset`、`font_validate`、`font_convert` 已落地；可选 SVG 子集扩展、UFO 写回尚未做。
   **退出**：round-trip（读→写→读）与校验和断言通过；未知结构不静默修复。
 - **P6（可选增强）**：TTX/XML round-trip、可变字体静态实例固化、字体合并、表级编辑等，
   逐项见 §6.12；**不阻塞 P0–P5 签收**，但接口与文件落点先预留。

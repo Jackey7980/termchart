@@ -25,6 +25,11 @@
   - `font_validate`：对 sfnt/TTC/WOFF/WOFF2 做只读结构校验（目录排序/越界/重叠、必需表、
     表校验和、`head` 魔数与 `checkSumAdjustment`、`loca` 单调性、`cmap`/`name`/`post`/`OS/2`
     结构），返回 `FontIssue` 诊断清单；`format_validation` 输出文本。
+  - `font_convert`：`convert_font`（TTF↔OTF 曲线互转：二次→三次精确提升、三次→二次按容差
+    自适应细分；`CFF2` 按默认实例重建 CFF1；WOFF/WOFF2/TTC 解包直通；重建必需表并记录丢弃
+    表/近似字形数）与 `convert_ufo_to_sfnt`（UFO 目录 → TrueType 或 OTTO-CFF）；配套新增
+    保留曲线通道 `glyph_curve.hpp` 与 `TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、
+    `UfoBackend::outline_curve`。
 - **PFR0 字体解析**（`font/parse/pfr_font.*`）：Bitstream PFR0 头/逻辑字体/物理字体/
   aux 名称与度量/字符表/蓝区、simple（xorus 相对坐标、直线、三次曲线、extra items）
   与 compound（2×2 变换、缩放、平移）GPS，Y 轴翻转后走统一栅格化；版本高于 4 返回
@@ -46,8 +51,8 @@
 - 新增 `test_font_pfr.cpp`（5 用例）、`test_font_dfont.cpp`（3 用例）、
   `test_font_ufo.cpp`（9 用例，含 v1/v2/v3 三版本夹具）、`test_xml.cpp`（6 用例）、
   写侧 `test_sfnt_writer_transform.cpp` / `test_woff_writer_transform.cpp` /
-  `test_font_validate_transform.cpp` / `test_subset_transform.cpp`（共 28 用例）；
-  doctest 2033/2033 通过。
+  `test_font_validate_transform.cpp` / `test_subset_transform.cpp` / `test_font_convert.cpp`
+  （共 33 用例）；doctest 2038/2038 通过。
 
 ## [1.1.1] - 2026-12-10
 
