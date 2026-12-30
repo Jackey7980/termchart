@@ -47,6 +47,13 @@ public:
 
     /// 按 tag 查表；缺失返回 invalid view。
     [[nodiscard]] SfntTable table(std::uint32_t tag) const noexcept;
+    /// 目录中出现的全部 tag（按原目录顺序，含重复项按出现次序保留）。
+    [[nodiscard]] const std::vector<std::uint32_t>& tags() const noexcept { return tags_; }
+    /// 解析出的码点→字形号映射（写侧子集重建 cmap 时读取）。
+    [[nodiscard]] const std::unordered_map<std::uint32_t, std::uint16_t>& cmap_map()
+        const noexcept {
+        return cmap_;
+    }
     /// 是否存在指定表。
     [[nodiscard]] bool has(std::uint32_t tag) const noexcept { return table(tag).valid(); }
 
@@ -56,6 +63,7 @@ public:
 private:
     std::vector<std::uint8_t> data_{};
     std::unordered_map<std::uint32_t, std::pair<std::uint32_t, std::uint32_t>> tables_{};
+    std::vector<std::uint32_t> tags_{};
     std::uint32_t flavor_ = 0;
     double units_per_em_ = 0.0;
     std::uint16_t glyph_count_ = 0;

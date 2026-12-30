@@ -688,11 +688,17 @@ std::vector<std::uint8_t> build_ttc(const std::vector<Entry>& entries,
         const std::size_t fo = font_offsets[f];
         const std::vector<std::uint32_t>& indices = fonts[f].indices;
         const std::size_t nt = indices.size();
+        // 重建出的 sfnt 目录按 tag 升序（WOFF2 目录内的 glyf/loca 相邻约束只在解码时检查）。
+        std::vector<std::uint32_t> ordered = indices;
+        std::stable_sort(ordered.begin(), ordered.end(),
+                         [&entries](std::uint32_t a, std::uint32_t b) {
+                             return entries[a].tag < entries[b].tag;
+                         });
         write_u32(out, fo, fonts[f].flavor);
         write_u16(out, fo + 4, static_cast<std::uint16_t>(nt));
         write_search_params(out, fo + 6, nt);
         for (std::size_t j = 0; j < nt; ++j) {
-            const std::uint32_t idx = indices[j];
+            const std::uint32_t idx = ordered[j];
             const std::size_t rec = fo + 12u + 16u * j;
             write_u32(out, rec, entries[idx].tag);
             write_u32(out, rec + 4, table_checksum(entries[idx]));
@@ -704,6 +710,29 @@ std::vector<std::uint8_t> build_ttc(const std::vector<Entry>& entries,
         if (!entries[i].data.empty()) {
             std::memcpy(out.data() + entry_offsets[i], entries[i].data.data(),
                         entries[i].data.size());
+        }
+    }
+    // 每个 face 按"自身目录 + 引用表"独立重算 head.checkSumAdjustment。
+    std::vector<bool> head_adjusted(entries.size(), false);
+    for (std::size_t f = 0; f < nf; ++f) {
+        const std::size_t fo = font_offsets[f];
+        const std::vector<std::uint32_t>& indices = fonts[f].indices;
+        const std::size_t nt = indices.size();
+        std::uint32_t sum = 0;
+        const std::size_t dir_size = 12u + 16u * nt;
+        for (std::size_t p = 0; p < dir_size; p += 4) {
+            sum += be32(out.data() + fo + p);
+        }
+        for (std::uint32_t idx : indices) {
+            sum += table_checksum(entries[idx]);
+        }
+        const std::uint32_t adjustment = 0xB1B0AFBAu - sum;
+        for (std::uint32_t idx : indices) {
+            if (entries[idx].tag == kTagHead && !head_adjusted[idx] &&
+                entries[idx].data.size() >= 12) {
+                write_u32(out, entry_offsets[idx] + 8, adjustment);
+                head_adjusted[idx] = true;
+            }
         }
     }
     return out;

@@ -333,6 +333,7 @@ Result<SfntReader> SfntReader::open(const std::uint8_t* data, std::size_t size,
             return Unexpected<ErrorCode>(ErrorCode::ParseError);
         }
         r.tables_[table_tag] = {off, len};
+        r.tags_.push_back(table_tag);
     }
     const SfntTable head = r.table(0x68656164u /* head */);
     if (!head.valid() || head.length < 54) {
