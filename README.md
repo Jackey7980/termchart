@@ -59,7 +59,7 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 | Library source files (`include/` + `src/`) | 1,380 |
 | Example programs | 88 |
 | Test sources | 282 |
-| Test check / assertion call sites | 11,924 |
+| Test check / assertion call sites | 11,936 |
 <!-- stats:end -->
 
 ## Why you'll like it

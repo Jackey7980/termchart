@@ -364,8 +364,13 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
   变换；流式输出到预算上限即停（总量 ≤ `max(64 MiB, 16 × compressed)`，超限 `OutOfRange`）。
 - **编码（P5，2026-12-30 已落地）**：规范合法的 null transform：`glyf`/`loca` 用 flags `0xCA`/`0xCB`
   （version 3），`hmtx` 用 `0x03`（version 0），其他已知表用 `(0<<6)|index`；自研 brotli 编码器
-  发 uncompressed meta-block（合法但体积不优）；支持独立字体与 `ttcf` 集合写出（集合要求
-  同 tag 表内容一致可共享，异内容显式 `Unsupported`）。变换版编码与压缩率优化留待后续。
+  （`src/font/transform/brotli_encode.*`）实现真压缩：LZ77 哈希链匹配（64 KiB 窗口、最短匹配
+  4 字节、最长匹配受 64 KiB meta-block 边界约束）+ 规范 Huffman 前缀码（literal / insert&copy /
+  distance 三棵树，复杂前缀码带零游程、单符号走简单前缀码），按 64 KiB meta-block 分块，
+  逐块比较压缩与未压缩比特数择优（不可压缩块退回 uncompressed meta-block，保证不膨胀），
+  整体再与全未压缩兜底取小；输出经外部 brotli 参考实现与自有解码器双向往返验证；
+  支持独立字体与 `ttcf` 集合写出（集合要求同 tag 表内容一致可共享，异内容显式 `Unsupported`）。
+  变换版编码（字形变换重建）留待后续。
 - **验收**：用程序合成"null transform + 手写合法 brotli 流"夹具（含一个 `ttcf` 集合夹具）测主链；
   外部真实样本只做可选集成测试（不提交大二进制）。负例覆盖坏 prefix code、ring-buffer 越界、
   超长 UIntBase128、**未知 transformVersion**、集合索引错配、`glyf`/`loca` 变换状态不一致、

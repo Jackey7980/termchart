@@ -3,9 +3,12 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
+#include "src/font/parse/brotli_decode.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
+#include "src/font/transform/brotli_encode.hpp"
 #include "src/font/parse/woff2_font.hpp"
 #include "src/font/parse/woff_font.hpp"
 #include "termchart/core/error.hpp"
@@ -186,4 +189,51 @@ TEST_CASE("woff_writer: WOFF2 集合写出可被 unwoff2 解包为多 face") {
     auto empty = write_woff2_collection({});
     REQUIRE(!empty.has_value());
     CHECK(empty.error() == ErrorCode::InvalidArgument);
+}
+
+TEST_CASE("woff2/brotli: 编码器压缩块可无损往返且显著压缩") {
+    namespace bt = termchart::font::transform::detail;
+    const std::string pattern = "the quick brown fox jumps over the lazy dog\n";
+
+    std::vector<std::uint8_t> text;
+    for (int i = 0; i < 100; ++i) {
+        text.insert(text.end(), pattern.begin(), pattern.end());
+    }
+    const auto enc = bt::brotli_encode(text.data(), text.size());
+    CHECK(enc.size() < text.size() / 2);
+    auto dec = pd::brotli_decode(enc.data(), enc.size(), text.size() * 4);
+    REQUIRE(dec.has_value());
+    CHECK(*dec == text);
+
+    // 跨 meta-block 边界（> 64 KiB）
+    std::vector<std::uint8_t> big;
+    for (int i = 0; i < 4000; ++i) {
+        big.insert(big.end(), pattern.begin(), pattern.end());
+    }
+    REQUIRE(big.size() > 65536);
+    const auto enc_big = bt::brotli_encode(big.data(), big.size());
+    CHECK(enc_big.size() < big.size() / 4);
+    auto dec_big = pd::brotli_decode(enc_big.data(), enc_big.size(), big.size() + 16);
+    REQUIRE(dec_big.has_value());
+    CHECK(*dec_big == big);
+}
+
+TEST_CASE("woff2/brotli: 空输入与不可压缩输入安全回退") {
+    namespace bt = termchart::font::transform::detail;
+    const auto enc_empty = bt::brotli_encode(nullptr, 0);
+    auto dec_empty = pd::brotli_decode(enc_empty.data(), enc_empty.size(), 16);
+    REQUIRE(dec_empty.has_value());
+    CHECK(dec_empty->empty());
+
+    std::vector<std::uint8_t> noise(4096);
+    std::uint32_t state = 0x12345678u;
+    for (auto& b : noise) {
+        state = state * 1664525u + 1013904223u;
+        b = static_cast<std::uint8_t>(state >> 24);
+    }
+    const auto enc_noise = bt::brotli_encode(noise.data(), noise.size());
+    CHECK(enc_noise.size() <= noise.size() + 16);
+    auto dec_noise = pd::brotli_decode(enc_noise.data(), enc_noise.size(), noise.size() + 16);
+    REQUIRE(dec_noise.has_value());
+    CHECK(*dec_noise == noise);
 }

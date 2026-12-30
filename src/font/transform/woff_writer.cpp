@@ -314,7 +314,7 @@ Result<std::vector<std::uint8_t>> assemble_woff2(std::uint32_t flavor,
         put_u128(dir, static_cast<std::uint32_t>(e.data.size()));
         raw.insert(raw.end(), e.data.begin(), e.data.end());
     }
-    auto compressed = detail::brotli_encode_uncompressed(raw.data(), raw.size());
+    auto compressed = detail::brotli_encode(raw.data(), raw.size());
     if (compressed.empty() || compressed.size() > 0xFFFFFFFFu) {
         return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
     }

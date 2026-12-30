@@ -17,7 +17,8 @@
   - `sfnt_writer`：TTF/OTF/TTC/OTC 打包（目录按 tag 升序、表体 4 字节对齐、校验和与
     `head.checkSumAdjustment` 重算、DSIG 默认丢弃）、`read_tables`、`normalize_sfnt`；
     TTC 可选表体去重（`head` 永不共享）。
-  - `woff_writer`：WOFF 1.0（自研 zlib 压缩）与 WOFF2（自研 brotli 未压缩 meta-block +
+  - `woff_writer`：WOFF 1.0（自研 zlib 压缩）与 WOFF2（自研 brotli **真压缩**：LZ77 哈希链
+    匹配 + 规范 Huffman 前缀码，逐 64 KiB 块压缩/未压缩择优，不可压缩块回退未压缩绝不膨胀；
     null transform）写出、`ttcf` 集合写出；`to_woff`/`to_woff2` 便捷入口。
   - `subset`：按码点/字形做闭包并重编号，重建 `glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`cmap`
     等表；支持 TrueType 与 CFF（CharStrings INDEX 过滤、charset 重建、FDSelect 保留）、
@@ -52,7 +53,7 @@
   `test_font_ufo.cpp`（9 用例，含 v1/v2/v3 三版本夹具）、`test_xml.cpp`（6 用例）、
   写侧 `test_sfnt_writer_transform.cpp` / `test_woff_writer_transform.cpp` /
   `test_font_validate_transform.cpp` / `test_subset_transform.cpp` / `test_font_convert.cpp`
-  （共 33 用例）；doctest 2038/2038 通过。
+  （共 35 用例）；doctest 2040/2040 通过（581415 断言）。
 
 ## [1.1.1] - 2026-12-10
 
