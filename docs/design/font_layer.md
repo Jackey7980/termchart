@@ -25,6 +25,7 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 | `font/font_database.hpp` + `.cpp` | `font/font_database.hpp`、`src/font/font_database.cpp` | 搜索目录、路径级解析缓存、`find_family`（文件名主干匹配）、`default_font` |
 | `font/parse/ttf_font.hpp` + `.cpp` | `font/parse/ttf_font.hpp`、`src/font/parse/ttf_font.cpp` | **唯一字体解析归口**：`TtfFont` / `TtfMetrics` / `TtfGlyph` / `GlyphOutline` |
 | 原 `media/image/ttf_font.*` | 已迁入 `font/parse/ttf_font.*` | `media` 只管图像/视频编解码，不再认识字体 |
+| `font/transform/` 写侧（2026-12-30） | `include/termchart/font/transform/{sfnt_writer,woff_writer,subset,font_validate}.hpp`、`src/font/transform/*` | 纯字节进纯字节出：TTF/OTF/TTC/OTC 打包、WOFF/WOFF2 写出、子集化、结构校验（不参与渲染主链路） |
 | `L06_font/`（规划稿中的 FreeType / HarfBuzz 子模块） | **未采用** | 自研 TTF 解析 + 上层门面；零第三方依赖；无 hinting |
 | 内置点阵回退 | `termchart_gui` 平行栈（`docs/design/gui_stack.md`） | TTF 不可用时 5×7 点阵，不进核心 `font` 模块 |
 
@@ -46,18 +47,20 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 `test_font_cff.cpp`、`test_font_cff2.cpp`、`test_font_woff.cpp`、`test_font_woff2.cpp`、
 `test_font_variable.cpp`、`test_font_color.cpp`、`test_font_bdf.cpp`、`test_font_pcf.cpp`、
 `test_font_fnt.cpp`、`test_font_type1.cpp`、`test_font_pfr.cpp`、`test_font_dfont.cpp`、
-`test_font_ufo.cpp`，夹具 `synthetic_font.hpp`、`woff2_fixtures.hpp`、`zlib_fixtures.hpp`；
+`test_font_ufo.cpp`、写侧 `test_sfnt_writer_transform.cpp`、`test_woff_writer_transform.cpp`、
+`test_font_validate_transform.cpp`、`test_subset_transform.cpp`，夹具 `synthetic_font.hpp`、
+`transform_fixture.hpp`、`woff2_fixtures.hpp`、`zlib_fixtures.hpp`；
 公共 XML 解析器测试在 `tests/unit/io/test_xml.cpp`。
 
 ## 5. 相邻层
 
 - 下游整形：[text_shaping_layer.md](text_shaping_layer.md)（L08）。
 - GUI 侧字体使用：[gui_stack.md](gui_stack.md)；分层规则：[layering.md](layering.md)。
-- 全格式扩容计划（规划稿，尚未开工）：见本文 §6。
+- 全格式扩容计划（P0–P4 已落地，P5 写侧已落地四项）：见本文 §6。
 
 ## 6. 扩容计划：全格式覆盖（对标 FreeType + FontTools 能力面）
 
-> 状态（2026-12-30）：**P0–P4 已落地**（PFR 提前随 P4 完成；写侧 P5 尚未开工，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
+> 状态（2026-12-30）：**P0–P4 已落地，P5 写侧已落地 `sfnt_writer` / `woff_writer`（含 WOFF2 编码）/ `subset` / `font_validate`**（PFR 提前随 P4 完成；`font_convert`、UFO 写回与 METAFONT 宏语言仍待做，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
 > 把字体层从"只用 TTF-glyf"扩到"FreeType 能力面的解析/渲染支撑 + FontTools 能力面的
 > 文件操作"，**全部落进既有 `font/` 架构**，不改变 `FontFace` 对上层的最小契约。
 
@@ -98,7 +101,8 @@ FreeType（C，FTL/GPLv2 双许可，约 20 万行）是**渲染引擎能力上�
 | 数据结构 | `TtfMetrics`（ascent/descent/line_gap + `line_height()`）；`TtfGlyph`（RGBA 位图，RGB 恒 255、A 为覆盖率；left/top/advance_x）；`GlyphOutline`（扁平多边形轮廓 + advance_x/left/top） | `include/termchart/font/parse/ttf_font.hpp` |
 | 失败语义 | `ParseError`（表缺失/越界）、`Unsupported`（只有 `'CFF '` 无 `'glyf'`）、`OutOfRange`（复合过深/长度溢出）、`InvalidArgument`、`IoError`；`ErrorCode` 枚举见 `core/error.hpp` | 同上 + `include/termchart/core/error.hpp` |
 | 已落地解析后端（2026-12-30） | `sfnt_reader`（表目录/校验和）、`cff_font`（CFF/CFF2）、`woff_font`（自研 inflate）、`woff2_font`（自研 brotli + glyf/loca/hmtx 还原）、`variation_font`（fvar/avar/gvar/HVAR）、`color_font`（COLR v0/v1+CPAL、SVG、sbix、CBDT/CBLC、EBDT/EBLC）、`bdf_font`、`pcf_font`、`fnt_font`（FNT/FON）、`type1_font`（PFA/PFB、CID-keyed、Type 42）、`pfr_font`（PFR0）、`dfont_font`（资源叉）、`ufo_font`（复用 `io/xml` 解析 plist/glif）；`load_font` 统一嗅探分发 | `src/font/parse/*.hpp`、`include/termchart/io/xml.hpp` |
-| 未支持（本计划对象） | 写侧（`font/transform/` 容器/转换/子集/校验、WOFF2 编码写）、METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
+| 已落地写侧（2026-12-30） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli null transform 与 `ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写） | `include/termchart/font/transform/*.hpp`、`src/font/transform/*` |
+| 未支持（本计划对象） | `font_convert`（TTF↔OTF 曲线互转、UFO→sfnt）、UFO 写回、METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
 | Type 1 侧（2026-12-28 落地） | `type1_font`：PFA（十六进制 eexec）/ PFB 分段容器、eexec 与 CharString 流密码（lenIV，-1 明文）、Private/Subrs/CharStrings、解释器（hsbw/rlineto/hlineto/vlineto/rrcurveto/hvcurveto/vhcurveto/rmoveto/hmoveto/vmoveto/callsubr/seac/setcurrentpoint 等）、自适应编码数组、CID-keyed（FDArray/FDSelect/`cidNNNNN`）、Type 42（`/sfnts` 十六进制数组与字面字符串 → 内嵌 sfnt 递归加载）；`callothersubr`（flex）显式 `Unsupported` | `src/font/parse/type1_font.cpp`、`tests/unit/font/test_font_type1.cpp` |
 | 测试 | `tests/unit/font/`：`test_font_face`、`test_font_set`、`test_ttf_font`、`test_ttf_font_outline`、夹具 `synthetic_font.hpp`（程序合成确定字节流） | `tests/unit/font/` |
 
@@ -358,9 +362,10 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
 - **自研 Brotli 解码器**（`src/font/parse/brotli_decode.{hpp,cpp}` 内部，最大工程量）：位流读取、
   meta-block 头、简单/复杂 Huffman、context modeling、静态字典与 ring buffer 回溯、距离与
   变换；流式输出到预算上限即停（总量 ≤ `max(64 MiB, 16 × compressed)`，超限 `OutOfRange`）。
-- **编码（P5）**：先用**规范合法的 null transform** 产出：`glyf`/`loca` 用 flags `0xCA`/`0xCB`
-  （version 3），`hmtx` 用 `0x03`（version 0），其他已知表用 `(0<<6)|index`；brotli 可先发
-  uncompressed meta-block（合法但体积不优），后续再做变换版编码与压缩率优化。
+- **编码（P5，2026-12-30 已落地）**：规范合法的 null transform：`glyf`/`loca` 用 flags `0xCA`/`0xCB`
+  （version 3），`hmtx` 用 `0x03`（version 0），其他已知表用 `(0<<6)|index`；自研 brotli 编码器
+  发 uncompressed meta-block（合法但体积不优）；支持独立字体与 `ttcf` 集合写出（集合要求
+  同 tag 表内容一致可共享，异内容显式 `Unsupported`）。变换版编码与压缩率优化留待后续。
 - **验收**：用程序合成"null transform + 手写合法 brotli 流"夹具（含一个 `ttcf` 集合夹具）测主链；
   外部真实样本只做可选集成测试（不提交大二进制）。负例覆盖坏 prefix code、ring-buffer 越界、
   超长 UIntBase128、**未知 transformVersion**、集合索引错配、`glyf`/`loca` 变换状态不一致、
@@ -505,6 +510,9 @@ FontTools 的另一半能力不是出像素，而是**读写/转格式/子集/�
 | 校验 | `font_validate` | 结构级校验（目录/表长度/越界/必需表/校验和）返回诊断清单，不修文件 |
 | 写回 UFO | `ufo_font`（读写双向） | v1/v2/v3 读优先、写最低优先 |
 
+落地状态（2026-12-30）：`sfnt_writer`、`woff_writer`（含 WOFF2 编码）、`subset`、`font_validate`
+已落地并各有 `test_<name>_transform.cpp`；`font_convert` 与 UFO 写回尚未落地。
+
 - **`sfnt_writer`**：输入表集合（tag → 字节），按 tag 升序写目录；表体 4 字节对齐补零，
   重算 `searchRange`/`entrySelector`/`rangeShift`。校验和按 sfnt 规则：每表 `checkSum` =
   按 4 字节补零后的大端 UInt32 累加；`head.checkSumAdjustment` = `0xB1B0AFBA −` 全字体累加
@@ -560,8 +568,8 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   `dfont_font`、`ufo_font`、`woff2_font`（自研 brotli 解码 + glyf/loca/hmtx 变换还原）、
   `pfr_font`（Bitstream PFR0，原列于 P5，随本期补齐）。
   **退出**：各格式合成夹具、WOFF2 负例、UFO 三版本夹具全绿。
-- **P5（写侧与边角）**：`font/transform/`（`sfnt_writer` → `woff_writer` → `subset` →
-  `font_validate` → `font_convert`）、WOFF2 编码写、可选 SVG 子集扩展。
+- **P5（写侧与边角，2026-12-30 部分完成）**：`sfnt_writer`、`woff_writer`（含 WOFF2 编码写）、
+  `subset`、`font_validate` 已落地；`font_convert`、可选 SVG 子集扩展、UFO 写回尚未做。
   **退出**：round-trip（读→写→读）与校验和断言通过；未知结构不静默修复。
 - **P6（可选增强）**：TTX/XML round-trip、可变字体静态实例固化、字体合并、表级编辑等，
   逐项见 §6.12；**不阻塞 P0–P5 签收**，但接口与文件落点先预留。

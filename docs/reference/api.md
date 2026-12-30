@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **812 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **816 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -22,7 +22,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | data | L4 | 51 |
 | scene | L4 | 6 |
 | media | L5 | 23 |
-| font | L6 | 5 |
+| font | L6 | 9 |
 | raster | L6 | 9 |
 | network | L7 | 5 |
 | term | L7 | 15 |
@@ -4254,6 +4254,73 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct TtfGlyph`
 - `struct GlyphOutline`
 - `class TtfFont`
+
+### `font/transform/font_validate.hpp`
+
+> font_validate.hpp —— L06 字体写侧：字体结构校验（P5）
+>
+> 只报告不改写：输入字节流可以是 sfnt（TTF/OTF）、TTC/OTC、WOFF 1.0 或 WOFF 2.0。
+> 校验项覆盖目录排序/越界/重叠、表长度、必需表、表校验和、head 魔数与
+> checkSumAdjustment、loca/glyf/hmtx/maxp/hhea 的交叉约束、cmap 可解析性、
+> TTC face 边界，以及 WOFF/WOFF2 容器头与目录。
+> 与 font/parse 共享表定义（解析骨架委托 SfntReader / unwoff / unwoff2），
+> 未知或损坏结构一律以 Error 级诊断报告，不静默修复。
+
+- `enum class FontIssueSeverity : std::uint8_t`
+- `struct FontIssue`
+- `struct FontValidation`
+
+### `font/transform/sfnt_writer.hpp`
+
+> sfnt_writer.hpp —— L06 字体写侧：sfnt / TTC / OTC 打包（P5）
+>
+> 写侧统一入口：只吃表集合（tag → 原始表字节），不内置任何解析逻辑；
+> 所有解析（cmap/glyf/CFF/…) 仍在 font/parse 唯一归口完成。
+> 规程（docs/design/font_layer.md §6.7）：
+> * 表按 tag 升序写入目录，表体 4 字节对齐补零；
+> * 重算 searchRange / entrySelector / rangeShift；
+> * 每张表按大端 UInt32 累加校验和（末尾不足 4 字节按 0 补齐）；
+> * head.checkSumAdjustment：先置 0 算全字体校验和，再回填 0xB1B0AFBA − 和；
+> * 默认丢弃 DSIG（表集合变化后旧签名必然失效，不在本层重新签名）。
+> 未知或损坏结构一律显式报错，不做静默修复。
+
+- `struct SfntTable`
+- `struct SfntFace`
+- `struct SfntWriteOptions`
+
+### `font/transform/subset.hpp`
+
+> subset.hpp —— L06 字体写侧：字体子集化（P5）
+>
+> 输入必须是 sfnt（TTF/OTF）；TTC 需用 face_index 指定 face。输出为规范 sfnt 字节流。
+> 支持：
+> * TrueType 轮廓：简单/复合字形闭包、重新编号（glyph 0 固定保留）、glyf/loca 重建、
+> hmtx/hhea/maxp/head 更新、cmap format 4/12 重建、post format 2 字形名重映射、
+> COLR v0 闭包与重映射、SVG 表字形区间重映射；
+> * CFF（OTTO）轮廓：CharStrings INDEX 过滤、charset 重建（保留 SID/字形名）、
+> 自定义 Encoding 重映射、FDArray/FDSelect/Private 与 local Subrs 原样保留；
+> * 布局表（GSUB/GPOS/GDEF/JSTF/MATH/kern）默认丢弃并记录，keep_layout_tables=true
+> 时若存在则返回 Unsupported（不做整形等价子集）；
+> * 变体表（fvar/gvar/avar/HVAR/VVAR/MVAR/cvar）默认丢弃并记录，keep_variation=true
+> 时若存在则返回 Unsupported（无法安全重编号）；
+> * 位图表（EBDT/EBLC/CBDT/CBLC/sbix）、hdmx/LTSH/VDMX、DSIG 一律丢弃并记录。
+> 未知结构不静默修复：无法安全重写的表返回 Unsupported 而不是猜测。
+
+- `struct SubsetRequest`
+- `struct SubsetReport`
+
+### `font/transform/woff_writer.hpp`
+
+> woff_writer.hpp —— L06 字体写侧：WOFF 1.0 / WOFF2 编码（P5）
+>
+> * WOFF 1.0：每表 zlib 压缩，压缩后不更小时按规范存原文（compLength == origLength）。
+> * WOFF2：先产出规范合法的 null transform（glyf/loca flags 0xCA/0xCB、hmtx flag 0x03，
+> 其余表 (0<<6)|index，未知 tag 走 index 63 转义），brotli 流使用未压缩 meta-block
+> （严格 RFC 7932 合法；压缩率优化留待后续，见 docs/design/font_layer.md §6.6.3）。
+> 输入统一先经 sfnt_writer::write_sfnt 规范化（表排序、校验和、head 调整、DSIG 丢弃），
+> 返回字节流可被 parse 层 woff/woff2 解包回等价 sfnt。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ## raster（L6）
 

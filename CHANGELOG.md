@@ -13,6 +13,18 @@
 
 ### Added
 
+- **字体写侧 `font/transform/`（P5）**：
+  - `sfnt_writer`：TTF/OTF/TTC/OTC 打包（目录按 tag 升序、表体 4 字节对齐、校验和与
+    `head.checkSumAdjustment` 重算、DSIG 默认丢弃）、`read_tables`、`normalize_sfnt`；
+    TTC 可选表体去重（`head` 永不共享）。
+  - `woff_writer`：WOFF 1.0（自研 zlib 压缩）与 WOFF2（自研 brotli 未压缩 meta-block +
+    null transform）写出、`ttcf` 集合写出；`to_woff`/`to_woff2` 便捷入口。
+  - `subset`：按码点/字形做闭包并重编号，重建 `glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`cmap`
+    等表；支持 TrueType 与 CFF（CharStrings INDEX 过滤、charset 重建、FDSelect 保留）、
+    COLR v0/SVG 重映射；布局/变体表默认丢弃并记录。
+  - `font_validate`：对 sfnt/TTC/WOFF/WOFF2 做只读结构校验（目录排序/越界/重叠、必需表、
+    表校验和、`head` 魔数与 `checkSumAdjustment`、`loca` 单调性、`cmap`/`name`/`post`/`OS/2`
+    结构），返回 `FontIssue` 诊断清单；`format_validation` 输出文本。
 - **PFR0 字体解析**（`font/parse/pfr_font.*`）：Bitstream PFR0 头/逻辑字体/物理字体/
   aux 名称与度量/字符表/蓝区、simple（xorus 相对坐标、直线、三次曲线、extra items）
   与 compound（2×2 变换、缩放、平移）GPS，Y 轴翻转后走统一栅格化；版本高于 4 返回
@@ -32,8 +44,10 @@
 ### Tests
 
 - 新增 `test_font_pfr.cpp`（5 用例）、`test_font_dfont.cpp`（3 用例）、
-  `test_font_ufo.cpp`（9 用例，含 v1/v2/v3 三版本夹具）、`test_xml.cpp`（6 用例）；
-  doctest 2005/2005 通过。
+  `test_font_ufo.cpp`（9 用例，含 v1/v2/v3 三版本夹具）、`test_xml.cpp`（6 用例）、
+  写侧 `test_sfnt_writer_transform.cpp` / `test_woff_writer_transform.cpp` /
+  `test_font_validate_transform.cpp` / `test_subset_transform.cpp`（共 28 用例）；
+  doctest 2033/2033 通过。
 
 ## [1.1.1] - 2026-12-10
 
