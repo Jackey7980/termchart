@@ -12,6 +12,7 @@
 
 #include "termchart/core/point.hpp"
 #include "termchart/font/parse/font_backend.hpp"
+#include "termchart/font/parse/glyph_curve.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
 #include "src/font/parse/variation_font.hpp"
 
@@ -45,6 +46,8 @@ public:
         if (cff2_) return "cff2";
         return cid_keyed_ ? "cff-cid" : "cff";
     }
+    /// 取保留三次贝塞尔的曲线轮廓（字体单位、y 向上），供字体转换使用。
+    [[nodiscard]] Result<GlyphCurve> outline_curve(std::uint16_t gid) const noexcept;
 
 private:
     [[nodiscard]] Result<std::vector<std::vector<Point>>> contours(std::uint16_t glyph) const noexcept;

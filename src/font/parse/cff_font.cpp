@@ -61,23 +61,113 @@ void append_cubic(std::vector<std::vector<Point>>& contours, double x0, double y
     append_cubic(contours, px, py, nx, ny, cx, cy, x3, y3, depth + 1);
 }
 
+// 曲线收集器：保留原始贝塞尔段（y 向上，字体单位），与展平输出并行收集。
+struct CurveSink {
+    GlyphCurve* curve = nullptr;
+    bool open = false;
+};
+
+void curve_close(CurveSink& sink) noexcept {
+    if (sink.curve == nullptr || !sink.open || sink.curve->contours.empty()) {
+        return;
+    }
+    CurveSegment close;
+    close.kind = CurveSegmentKind::Close;
+    sink.curve->contours.back().segments.push_back(close);
+    sink.open = false;
+}
+
+void curve_move(CurveSink& sink, double x, double y) noexcept {
+    if (sink.curve == nullptr) {
+        return;
+    }
+    curve_close(sink);
+    CurveContour contour;
+    CurveSegment move;
+    move.kind = CurveSegmentKind::Move;
+    move.x = x;
+    move.y = y;
+    contour.segments.push_back(move);
+    sink.curve->contours.push_back(std::move(contour));
+    sink.open = true;
+}
+
+void curve_ensure_open(CurveSink& sink, double x, double y) noexcept {
+    if (sink.curve != nullptr && !sink.open) {
+        curve_move(sink, x, y);
+    }
+}
+
+void curve_line(CurveSink& sink, double px, double py, double x, double y) noexcept {
+    if (sink.curve == nullptr) {
+        return;
+    }
+    curve_ensure_open(sink, px, py);
+    CurveSegment line;
+    line.kind = CurveSegmentKind::Line;
+    line.x = x;
+    line.y = y;
+    sink.curve->contours.back().segments.push_back(line);
+}
+
+void curve_cubic(CurveSink& sink, double px, double py, double cx1, double cy1, double cx2,
+                 double cy2, double x, double y) noexcept {
+    if (sink.curve == nullptr) {
+        return;
+    }
+    curve_ensure_open(sink, px, py);
+    CurveSegment cubic;
+    cubic.kind = CurveSegmentKind::Cubic;
+    cubic.x1 = cx1;
+    cubic.y1 = cy1;
+    cubic.x2 = cx2;
+    cubic.y2 = cy2;
+    cubic.x = x;
+    cubic.y = y;
+    sink.curve->contours.back().segments.push_back(cubic);
+}
+
+// 解释器状态跨递归共享：当前点与曲线收集器必须在 callsubr/callgsubr 间延续。
+struct InterpretState {
+    double x = 0.0;
+    double y = 0.0;
+    CurveSink sink;
+};
+
 bool interpret(const std::vector<std::uint8_t>& cs,
                const std::vector<std::vector<std::uint8_t>>& local_subrs,
                const std::vector<std::vector<std::uint8_t>>& global_subrs,
                std::vector<std::vector<Point>>& out, InterpretContext& ctx,
                bool cff2 = false, const ItemVariationStore* var_store = nullptr,
-               const std::vector<double>* coords = nullptr, int depth = 0) noexcept {
+               const std::vector<double>* coords = nullptr, int depth = 0,
+               InterpretState* state = nullptr) noexcept {
     if (depth > kMaxSubrDepth) {
         return false;
     }
+    InterpretState local_state;
+    InterpretState& st = state != nullptr ? *state : local_state;
+    double& x = st.x;
+    double& y = st.y;
     std::vector<double> stack;
-    double x = 0.0;
-    double y = 0.0;
     const auto pop = [&]() -> double {
         if (stack.empty()) return 0.0;
         const double v = stack.back();
         stack.pop_back();
         return v;
+    };
+    const auto emit_cubic = [&](double x0, double y0, double cx1, double cy1, double cx2,
+                                double cy2, double x3, double y3) {
+        append_cubic(out, x0, y0, cx1, cy1, cx2, cy2, x3, y3);
+        curve_cubic(st.sink, x0, y0, cx1, cy1, cx2, cy2, x3, y3);
+        x = x3;
+        y = y3;
+    };
+    const auto emit_line = [&](double dx, double dy) {
+        const double px = x, py = y;
+        x += dx;
+        y += dy;
+        append_line(out, x, y);
+        curve_line(st.sink, px, py, x, y);
     };
     std::size_t pos = 0;
     while (pos < cs.size()) {
@@ -88,10 +178,80 @@ bool interpret(const std::vector<std::uint8_t>& cs,
         if (b == 12) {
             if (pos >= cs.size()) return false;
             const std::uint8_t sub = cs[pos++];
-            if (sub == 3 || sub == 4 || sub == 35 || sub == 36 || sub == 37) {
-                return false;  // flex 系列暂不支持，fail-loud 而不是画错。
+            switch (sub) {
+                case 34: {  // hflex：两条水平三次曲线
+                    if (stack.size() != 7) return false;
+                    const double dx1 = stack[0], dx2 = stack[1], dy2 = stack[2], dx3 = stack[3];
+                    const double dx4 = stack[4], dx5 = stack[5], dx6 = stack[6];
+                    const double x0 = x, y0 = y;
+                    const double e1x = x0 + dx1 + dx2 + dx3;
+                    const double e1y = y0 + dy2;
+                    emit_cubic(x0, y0, x0 + dx1, y0, x0 + dx1 + dx2, y0 + dy2, e1x, e1y);
+                    emit_cubic(e1x, e1y, e1x + dx4, e1y, e1x + dx4 + dx5, y0, e1x + dx4 + dx5 + dx6, y0);
+                    stack.clear();
+                    break;
+                }
+                case 35: {  // flex：两条三次曲线 + flex depth（忽略 fd）
+                    if (stack.size() != 13) return false;
+                    const double x0 = x, y0 = y;
+                    const double c1x = x0 + stack[0], c1y = y0 + stack[1];
+                    const double c2x = c1x + stack[2], c2y = c1y + stack[3];
+                    const double e1x = c2x + stack[4], e1y = c2y + stack[5];
+                    const double c3x = e1x + stack[6], c3y = e1y + stack[7];
+                    const double c4x = c3x + stack[8], c4y = c3y + stack[9];
+                    const double e2x = c4x + stack[10], e2y = c4y + stack[11];
+                    emit_cubic(x0, y0, c1x, c1y, c2x, c2y, e1x, e1y);
+                    emit_cubic(e1x, e1y, c3x, c3y, c4x, c4y, e2x, e2y);
+                    stack.clear();
+                    break;
+                }
+                case 36: {  // hflex1：两条三次曲线，首尾为水平切线，终点回到起始 y
+                    if (stack.size() != 9) return false;
+                    const double x0 = x, y0 = y;
+                    const double dx1 = stack[0], dy1 = stack[1], dx2 = stack[2], dy2 = stack[3];
+                    const double dx3 = stack[4], dx4 = stack[5], dx5 = stack[6], dy5 = stack[7];
+                    const double dx6 = stack[8];
+                    const double c1x = x0 + dx1, c1y = y0 + dy1;
+                    const double c2x = c1x + dx2, c2y = c1y + dy2;
+                    const double e1x = c2x + dx3, e1y = c2y;
+                    const double c3x = e1x + dx4, c3y = e1y;
+                    const double c4x = c3x + dx5, c4y = c3y + dy5;
+                    const double e2x = c4x + dx6;
+                    emit_cubic(x0, y0, c1x, c1y, c2x, c2y, e1x, e1y);
+                    emit_cubic(e1x, e1y, c3x, c3y, c4x, c4y, e2x, y0);
+                    stack.clear();
+                    break;
+                }
+                case 37: {  // flex1：两条三次曲线，末点在较大位移轴上由 d6 决定
+                    if (stack.size() != 11) return false;
+                    const double x0 = x, y0 = y;
+                    const double dx1 = stack[0], dy1 = stack[1], dx2 = stack[2], dy2 = stack[3];
+                    const double dx3 = stack[4], dy3 = stack[5], dx4 = stack[6], dy4 = stack[7];
+                    const double dx5 = stack[8], dy5 = stack[9], d6 = stack[10];
+                    const double c1x = x0 + dx1, c1y = y0 + dy1;
+                    const double c2x = c1x + dx2, c2y = c1y + dy2;
+                    const double e1x = c2x + dx3, e1y = c2y + dy3;
+                    const double c3x = e1x + dx4, c3y = e1y + dy4;
+                    const double c4x = c3x + dx5, c4y = c3y + dy5;
+                    const double dx = dx1 + dx2 + dx3 + dx4 + dx5;
+                    const double dy = dy1 + dy2 + dy3 + dy4 + dy5;
+                    double e2x = x0, e2y = y0;
+                    if (std::abs(dx) > std::abs(dy)) {
+                        e2x = c4x + d6;
+                        e2y = y0;
+                    } else {
+                        e2x = x0;
+                        e2y = c4y + d6;
+                    }
+                    emit_cubic(x0, y0, c1x, c1y, c2x, c2y, e1x, e1y);
+                    emit_cubic(e1x, e1y, c3x, c3y, c4x, c4y, e2x, e2y);
+                    stack.clear();
+                    break;
+                }
+                default:
+                    return false;  // 其余双字节算子（and/or/dotsection 等）暂不支持。
             }
-            return false;
+            continue;
         }
         if (b <= 21) {
             switch (b) {
@@ -105,46 +265,154 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     if (!out.empty() && out.back().size() < 2) out.pop_back();
                     out.emplace_back();
                     push_point(out, x, y);
+                    curve_move(st.sink, x, y);
                     break;
                 }
                 case 5:  // rlineto：操作数按 (dx,dy) 顺序自栈底取
                     for (std::size_t i = 0; i + 1 < stack.size(); i += 2) {
+                        const double px = x;
+                        const double py = y;
                         x += stack[i];
                         y += stack[i + 1];
                         append_line(out, x, y);
+                        curve_line(st.sink, px, py, x, y);
                     }
                     stack.clear();
                     break;
                 case 6:  // hlineto
                     for (std::size_t i = 0; i < stack.size(); ++i) {
+                        const double px = x;
+                        const double py = y;
                         if (i % 2 == 0) x += stack[i]; else y += stack[i];
                         append_line(out, x, y);
+                        curve_line(st.sink, px, py, x, y);
                     }
                     stack.clear();
                     break;
                 case 7:  // vlineto
                     for (std::size_t i = 0; i < stack.size(); ++i) {
+                        const double px = x;
+                        const double py = y;
                         if (i % 2 == 0) y += stack[i]; else x += stack[i];
                         append_line(out, x, y);
+                        curve_line(st.sink, px, py, x, y);
                     }
                     stack.clear();
                     break;
-                case 8:  // rrcurveto
-                    while (stack.size() >= 6) {
-                        const double dy3 = pop(), dx3 = pop();
-                        const double dy2 = pop(), dx2 = pop();
-                        const double dy1 = pop(), dx1 = pop();
-                        append_cubic(out, x, y, x + dx1, y + dy1, x + dx1 + dx2, y + dy1 + dy2,
-                                     x + dx1 + dx2 + dx3, y + dy1 + dy2 + dy3);
-                        x += dx1 + dx2 + dx3;
-                        y += dy1 + dy2 + dy3;
+                case 8: {  // rrcurveto：多组按栈底到栈顶顺序依次应用
+                    for (std::size_t i = 0; i + 5 < stack.size(); i += 6) {
+                        const double x0 = x, y0 = y;
+                        const double dx1 = stack[i], dy1 = stack[i + 1];
+                        const double dx2 = stack[i + 2], dy2 = stack[i + 3];
+                        const double dx3 = stack[i + 4], dy3 = stack[i + 5];
+                        const double c1x = x0 + dx1, c1y = y0 + dy1;
+                        const double c2x = c1x + dx2, c2y = c1y + dy2;
+                        emit_cubic(x0, y0, c1x, c1y, c2x, c2y, c2x + dx3, c2y + dy3);
                     }
+                    stack.clear();
                     break;
+                }
+                case 24: {  // rcurveline：若干三次曲线后接一条直线
+                    if (stack.size() < 8) return false;
+                    std::size_t i = 0;
+                    while (stack.size() - i >= 8) {
+                        const double x0 = x, y0 = y;
+                        const double dx1 = stack[i], dy1 = stack[i + 1];
+                        const double dx2 = stack[i + 2], dy2 = stack[i + 3];
+                        const double dx3 = stack[i + 4], dy3 = stack[i + 5];
+                        i += 6;
+                        const double c1x = x0 + dx1, c1y = y0 + dy1;
+                        const double c2x = c1x + dx2, c2y = c1y + dy2;
+                        emit_cubic(x0, y0, c1x, c1y, c2x, c2y, c2x + dx3, c2y + dy3);
+                    }
+                    emit_line(stack[i], stack[i + 1]);
+                    stack.clear();
+                    break;
+                }
+                case 25: {  // rlinecurve：若干直线后接一条三次曲线
+                    if (stack.size() < 8) return false;
+                    std::size_t i = 0;
+                    while (stack.size() - i >= 8) {
+                        emit_line(stack[i], stack[i + 1]);
+                        i += 2;
+                    }
+                    const double x0 = x, y0 = y;
+                    const double dx1 = stack[i], dy1 = stack[i + 1];
+                    const double dx2 = stack[i + 2], dy2 = stack[i + 3];
+                    const double dx3 = stack[i + 4], dy3 = stack[i + 5];
+                    const double c1x = x0 + dx1, c1y = y0 + dy1;
+                    const double c2x = c1x + dx2, c2y = c1y + dy2;
+                    emit_cubic(x0, y0, c1x, c1y, c2x, c2y, c2x + dx3, c2y + dy3);
+                    stack.clear();
+                    break;
+                }
+                case 26: {  // vvcurveto：可选首 dx1，其后 {dya dxb dyb dyc}+
+                    std::size_t i = 0;
+                    double dx1 = 0.0;
+                    if (stack.size() % 4 == 1) {
+                        dx1 = stack[0];
+                        i = 1;
+                    }
+                    for (; i + 3 < stack.size(); i += 4) {
+                        const double x0 = x, y0 = y;
+                        const double c1x = x0 + dx1, c1y = y0 + stack[i];
+                        const double c2x = c1x + stack[i + 1], c2y = c1y + stack[i + 2];
+                        emit_cubic(x0, y0, c1x, c1y, c2x, c2y, c2x, c2y + stack[i + 3]);
+                        dx1 = 0.0;
+                    }
+                    stack.clear();
+                    break;
+                }
+                case 27: {  // hhcurveto：可选首 dy1，其后 {dxa dxb dyb dxc}+
+                    std::size_t i = 0;
+                    double dy1 = 0.0;
+                    if (stack.size() % 4 == 1) {
+                        dy1 = stack[0];
+                        i = 1;
+                    }
+                    for (; i + 3 < stack.size(); i += 4) {
+                        const double x0 = x, y0 = y;
+                        const double c1x = x0 + stack[i], c1y = y0 + dy1;
+                        const double c2x = c1x + stack[i + 1], c2y = c1y + stack[i + 2];
+                        emit_cubic(x0, y0, c1x, c1y, c2x, c2y, c2x + stack[i + 3], c2y);
+                        dy1 = 0.0;
+                    }
+                    stack.clear();
+                    break;
+                }
+                case 30:
+                case 31: {  // vhcurveto / hvcurveto：水平与垂直曲线交替，末尾可带额外分量
+                    std::size_t n = stack.size() & ~static_cast<std::size_t>(2);
+                    if (n < 4) return false;
+                    bool horizontal = (b == 31);
+                    std::size_t i = 0;
+                    while (n >= 4) {
+                        n -= 4;
+                        const double x0 = x, y0 = y;
+                        if (horizontal) {
+                            const double c1x = x0 + stack[i], c1y = y0;
+                            const double c2x = c1x + stack[i + 1], c2y = c1y + stack[i + 2];
+                            double ex = c2x, ey = c2y + stack[i + 3];
+                            if (n == 1) ex += stack[i + 4];
+                            emit_cubic(x0, y0, c1x, c1y, c2x, c2y, ex, ey);
+                        } else {
+                            const double c1x = x0, c1y = y0 + stack[i];
+                            const double c2x = c1x + stack[i + 1], c2y = c1y + stack[i + 2];
+                            double ex = c2x + stack[i + 3], ey = c2y;
+                            if (n == 1) ey += stack[i + 4];
+                            emit_cubic(x0, y0, c1x, c1y, c2x, c2y, ex, ey);
+                        }
+                        i += 4;
+                        horizontal = !horizontal;
+                    }
+                    stack.clear();
+                    break;
+                }
                 case 10: {  // callsubr
                     const int idx = static_cast<int>(pop()) + subr_bias(local_subrs.size());
                     if (idx < 0 || static_cast<std::size_t>(idx) >= local_subrs.size()) return false;
                     if (!interpret(local_subrs[static_cast<std::size_t>(idx)], local_subrs, global_subrs, out, ctx, cff2,
-                                   var_store, coords, depth + 1)) return false;
+                                   var_store, coords, depth + 1, &st)) return false;
                     break;
                 }
                 case 11:
@@ -153,6 +421,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     if (stack.size() == 4 || stack.size() == 5) {
                         return false;
                     }
+                    curve_close(st.sink);
                     return true;
                 case 15:  // CFF2 vsindex
                     if (!cff2) return false;
@@ -198,6 +467,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     if (!out.empty() && out.back().size() < 2) out.pop_back();
                     out.emplace_back();
                     push_point(out, x, y);
+                    curve_move(st.sink, x, y);
                     break;
                 }
                 case 22: {  // hmoveto
@@ -206,13 +476,14 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     if (!out.empty() && out.back().size() < 2) out.pop_back();
                     out.emplace_back();
                     push_point(out, x, y);
+                    curve_move(st.sink, x, y);
                     break;
                 }
                 case 29: {  // callgsubr
                     const int idx = static_cast<int>(pop()) + subr_bias(global_subrs.size());
                     if (idx < 0 || static_cast<std::size_t>(idx) >= global_subrs.size()) return false;
                     if (!interpret(global_subrs[static_cast<std::size_t>(idx)], local_subrs, global_subrs, out, ctx, cff2,
-                                   var_store, coords, depth + 1)) return false;
+                                   var_store, coords, depth + 1, &st)) return false;
                     break;
                 }
                 default:
@@ -564,6 +835,46 @@ Result<std::vector<std::vector<Point>>> CffBackend::contours(std::uint16_t glyph
     }
     outline_cache_[glyph] = out;
     return out;
+}
+
+Result<GlyphCurve> CffBackend::outline_curve(std::uint16_t glyph) const noexcept {
+    if (!valid_) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    if (glyph >= charstrings_.size()) {
+        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+    }
+    const std::size_t fd = fd_select_.empty() ? 0 : (glyph < fd_select_.size() ? fd_select_[glyph] : 0);
+    if (fd >= local_subrs_.size()) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    std::vector<std::vector<Point>> flat;
+    InterpretContext ctx;
+    if (cff2_) {
+        ctx.vsindex = fd < fd_vsindex_.size() ? fd_vsindex_[fd] : 0;
+    }
+    GlyphCurve curve;
+    InterpretState st;
+    st.sink.curve = &curve;
+    if (!interpret(charstrings_[glyph], local_subrs_[fd], global_subrs_, flat, ctx, cff2_,
+                   cff2_ ? &var_store_ : nullptr, cff2_ ? &coords_ : nullptr, 0, &st)) {
+        return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+    }
+    curve_close(st.sink);
+    curve.contours.erase(
+        std::remove_if(curve.contours.begin(), curve.contours.end(),
+                       [](const CurveContour& c) {
+                           for (const auto& seg : c.segments) {
+                               if (seg.kind == CurveSegmentKind::Line ||
+                                   seg.kind == CurveSegmentKind::Quadratic ||
+                                   seg.kind == CurveSegmentKind::Cubic) {
+                                   return false;
+                               }
+                           }
+                           return true;
+                       }),
+        curve.contours.end());
+    return curve;
 }
 
 Result<TtfGlyph> CffBackend::glyph(char32_t cp, double pixel_size) const noexcept {

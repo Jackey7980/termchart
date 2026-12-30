@@ -392,6 +392,178 @@ void flatten_quad_chain(std::vector<Point>& out, const Point& start,
 
 // --- component 递归展开 ---
 
+// --- GLIF 点序列 → 保留曲线的轮廓（y 向上） ---
+
+void push_quad_chain_curve(CurveContour& out, const std::vector<RawPoint>& ctrl, const Point& end) {
+    if (ctrl.empty()) {
+        CurveSegment s;
+        s.kind = CurveSegmentKind::Line;
+        s.x = end.x;
+        s.y = end.y;
+        out.segments.push_back(s);
+        return;
+    }
+    for (std::size_t i = 0; i < ctrl.size(); ++i) {
+        Point next = end;
+        if (i + 1 < ctrl.size()) {
+            next = Point{(ctrl[i].x + ctrl[i + 1].x) * 0.5, (ctrl[i].y + ctrl[i + 1].y) * 0.5};
+        }
+        CurveSegment s;
+        s.kind = CurveSegmentKind::Quadratic;
+        s.x1 = ctrl[i].x;
+        s.y1 = ctrl[i].y;
+        s.x = next.x;
+        s.y = next.y;
+        out.segments.push_back(s);
+    }
+}
+
+[[nodiscard]] ErrorCode emit_curve_contour(const std::vector<RawPoint>& raw, CurveContour& out) {
+    if (raw.empty()) return ErrorCode::Ok;
+    std::vector<RawPoint> pts = raw;
+    if (pts.front().type == PointType::OffCurve) {
+        std::size_t k = 0;
+        while (k < pts.size() && pts[k].type == PointType::OffCurve) ++k;
+        if (k == pts.size()) return ErrorCode::ParseError;
+        std::rotate(pts.begin(), pts.begin() + static_cast<std::ptrdiff_t>(k), pts.end());
+    }
+    out = CurveContour{};
+    const Point start(pts.front().x, pts.front().y);
+    {
+        CurveSegment move;
+        move.kind = CurveSegmentKind::Move;
+        move.x = start.x;
+        move.y = start.y;
+        out.segments.push_back(move);
+    }
+    Point cur = start;
+    std::vector<RawPoint> pending;
+    bool has_qcurve = pts.front().type == PointType::QCurve;
+    for (std::size_t i = 1; i < pts.size(); ++i) {
+        const RawPoint& p = pts[i];
+        if (p.type == PointType::OffCurve) {
+            pending.push_back(p);
+            continue;
+        }
+        switch (p.type) {
+            case PointType::Line: {
+                if (!pending.empty()) return ErrorCode::ParseError;
+                CurveSegment s;
+                s.kind = CurveSegmentKind::Line;
+                s.x = p.x;
+                s.y = p.y;
+                out.segments.push_back(s);
+                break;
+            }
+            case PointType::Curve: {
+                if (pending.size() != 2) return ErrorCode::ParseError;
+                CurveSegment s;
+                s.kind = CurveSegmentKind::Cubic;
+                s.x1 = pending[0].x;
+                s.y1 = pending[0].y;
+                s.x2 = pending[1].x;
+                s.y2 = pending[1].y;
+                s.x = p.x;
+                s.y = p.y;
+                out.segments.push_back(s);
+                break;
+            }
+            case PointType::QCurve:
+                has_qcurve = true;
+                push_quad_chain_curve(out, pending, Point(p.x, p.y));
+                break;
+            case PointType::Move:
+                return ErrorCode::ParseError;
+            case PointType::OffCurve:
+                break;
+        }
+        cur = Point(p.x, p.y);
+        pending.clear();
+    }
+    if (!pending.empty()) {
+        if (has_qcurve) {
+            push_quad_chain_curve(out, pending, start);
+        } else {
+            if (pending.size() != 2) return ErrorCode::ParseError;
+            CurveSegment s;
+            s.kind = CurveSegmentKind::Cubic;
+            s.x1 = pending[0].x;
+            s.y1 = pending[0].y;
+            s.x2 = pending[1].x;
+            s.y2 = pending[1].y;
+            s.x = start.x;
+            s.y = start.y;
+            out.segments.push_back(s);
+        }
+    }
+    // 尾段接回起点后闭合。
+    CurveSegment close;
+    close.kind = CurveSegmentKind::Close;
+    out.segments.push_back(close);
+    (void)cur;
+    return ErrorCode::Ok;
+}
+
+struct CurveResolver {
+    const std::vector<RawGlyph>* glyphs = nullptr;
+    const std::unordered_map<std::string, std::uint16_t>* name_to_gid = nullptr;
+    std::vector<GlyphCurve>* resolved = nullptr;
+    std::vector<std::uint8_t>* state = nullptr;
+
+    [[nodiscard]] static Point tx(const RawComponent& c, double x, double y) noexcept {
+        return Point{c.xx * x + c.yx * y + c.dx, c.xy * x + c.yy * y + c.dy};
+    }
+
+    [[nodiscard]] ErrorCode resolve(std::uint16_t gid, int depth) const {
+        std::uint8_t& st = (*state)[gid];
+        if (st == 2) return ErrorCode::Ok;
+        if (st == 1 || depth > 16) return ErrorCode::ParseError;
+        st = 1;
+        GlyphCurve& out = (*resolved)[gid];
+        out.contours.clear();
+        const RawGlyph& g = (*glyphs)[gid];
+        for (const std::vector<RawPoint>& contour : g.contours) {
+            CurveContour cc;
+            const ErrorCode e = emit_curve_contour(contour, cc);
+            if (e != ErrorCode::Ok) return e;
+            if (!cc.segments.empty()) out.contours.push_back(std::move(cc));
+        }
+        for (const RawComponent& comp : g.components) {
+            const auto it = name_to_gid->find(comp.base);
+            if (it == name_to_gid->end()) return ErrorCode::ParseError;
+            const ErrorCode e = resolve(it->second, depth + 1);
+            if (e != ErrorCode::Ok) return e;
+            for (const CurveContour& base : (*resolved)[it->second].contours) {
+                CurveContour moved;
+                for (const CurveSegment& s : base.segments) {
+                    CurveSegment t = s;
+                    if (s.kind == CurveSegmentKind::Quadratic) {
+                        const Point p = tx(comp, s.x1, s.y1);
+                        t.x1 = p.x;
+                        t.y1 = p.y;
+                    } else if (s.kind == CurveSegmentKind::Cubic) {
+                        const Point p1 = tx(comp, s.x1, s.y1);
+                        const Point p2 = tx(comp, s.x2, s.y2);
+                        t.x1 = p1.x;
+                        t.y1 = p1.y;
+                        t.x2 = p2.x;
+                        t.y2 = p2.y;
+                    }
+                    if (s.kind != CurveSegmentKind::Close) {
+                        const Point e = tx(comp, s.x, s.y);
+                        t.x = e.x;
+                        t.y = e.y;
+                    }
+                    moved.segments.push_back(t);
+                }
+                out.contours.push_back(std::move(moved));
+            }
+        }
+        st = 2;
+        return ErrorCode::Ok;
+    }
+};
+
 struct Resolver {
     const std::vector<RawGlyph>* glyphs = nullptr;
     const std::unordered_map<std::string, std::uint16_t>* name_to_gid = nullptr;
@@ -588,7 +760,19 @@ void UfoBackend::build(const std::filesystem::path& directory) noexcept {
         }
     }
 
-    // 6) 输出：y 翻转为向下（与 Type1/ttf 后端一致），建 cmap
+    // 6) 输出：y 翻转为向下（与 Type1/ttf 后端一致），建 cmap；同时保留 y 向上的曲线轮廓
+    std::vector<GlyphCurve> curves(ordered.size());
+    {
+        std::vector<std::uint8_t> cstate(ordered.size(), 0);
+        const CurveResolver cresolver{&parsed, &name_to_gid, &curves, &cstate};
+        for (std::size_t i = 0; i < ordered.size(); ++i) {
+            const ErrorCode e = cresolver.resolve(static_cast<std::uint16_t>(i), 0);
+            if (e != ErrorCode::Ok) {
+                error_ = e;
+                return;
+            }
+        }
+    }
     glyphs_.assign(ordered.size(), GlyphData{});
     for (std::size_t i = 0; i < ordered.size(); ++i) {
         const double w = parsed[i].advance;
@@ -598,6 +782,7 @@ void UfoBackend::build(const std::filesystem::path& directory) noexcept {
         }
         glyphs_[i].advance = static_cast<std::uint16_t>(
             std::min<double>(65535.0, std::round(w)));
+        glyphs_[i].curve = std::move(curves[i]);
         for (const std::vector<Point>& contour : resolved[i]) {
             std::vector<Point> flipped;
             flipped.reserve(contour.size());
@@ -639,6 +824,12 @@ Result<TtfGlyph> UfoBackend::glyph_id(std::uint16_t gid, double pixel_size) cons
     const double s = pixel_size > 0.0 ? pixel_size / upem_ : 0.0;
     const double advance_px = static_cast<double>(glyphs_[gid].advance) * s;
     return rasterize_contours(glyphs_[gid].contours, s > 0.0 ? s : 1.0, advance_px);
+}
+
+Result<GlyphCurve> UfoBackend::outline_curve(std::uint16_t gid) const noexcept {
+    if (!valid_) return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+    if (gid >= glyphs_.size()) return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
+    return glyphs_[gid].curve;
 }
 
 Result<GlyphOutline> UfoBackend::glyph_outline(char32_t codepoint,

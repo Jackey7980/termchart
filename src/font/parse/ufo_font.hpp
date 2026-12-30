@@ -29,6 +29,7 @@
 #include "termchart/core/expected.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/font/parse/font_backend.hpp"
+#include "termchart/font/parse/glyph_curve.hpp"
 
 namespace termchart::font::parse::detail {
 
@@ -59,9 +60,21 @@ public:
     /// 构造失败时的错误码（Ok 表示成功）。
     [[nodiscard]] ErrorCode last_error() const noexcept { return error_; }
 
+    /// 取保留贝塞尔曲线的轮廓（字体单位、y 向上），component 已展开变换。
+    [[nodiscard]] Result<GlyphCurve> outline_curve(std::uint16_t gid) const noexcept;
+    /// 码点 → 字形 ID 映射（UFO 的 cmap）。
+    [[nodiscard]] const std::unordered_map<char32_t, std::uint16_t>& cmap_map() const noexcept {
+        return cmap_;
+    }
+    /// fontinfo 的 ascender（字体单位）。
+    [[nodiscard]] double ascender_units() const noexcept { return ascender_; }
+    /// fontinfo 的 descender（字体单位，通常为负）。
+    [[nodiscard]] double descender_units() const noexcept { return descender_; }
+
 private:
     struct GlyphData {
         std::vector<std::vector<Point>> contours{};  // y 向下、字体单位
+        GlyphCurve curve{};                          // y 向上、保留曲线
         std::uint16_t advance = 0;
     };
 

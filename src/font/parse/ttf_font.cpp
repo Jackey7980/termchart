@@ -973,6 +973,53 @@ Result<GlyphOutline> TtfFont::glyph_outline_by_id(std::uint16_t g,
     return out;
 }
 
+Result<GlyphCurve> TtfFont::glyph_curve_by_id(std::uint16_t g) const noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    std::vector<Contour> contours;
+    const ErrorCode ec = impl_->outline(g, contours);
+    if (ec != ErrorCode::Ok) {
+        return Unexpected<ErrorCode>(ec);
+    }
+    GlyphCurve out;
+    out.contours.reserve(contours.size());
+    for (const Contour& contour : contours) {
+        if (contour.on_off.empty()) {
+            continue;
+        }
+        CurveContour cc;
+        auto add = [&cc](CurveSegmentKind kind, double x1, double y1, double x2, double y2,
+                         double x, double y) {
+            CurveSegment seg;
+            seg.kind = kind;
+            seg.x1 = x1;
+            seg.y1 = y1;
+            seg.x2 = x2;
+            seg.y2 = y2;
+            seg.x = x;
+            seg.y = y;
+            cc.segments.push_back(seg);
+        };
+        // on_off 规范形：[起点 on, 控制点, 终点 on, 控制点, 终点 on, ...]；
+        // 控制点与终点重合表示退化二次曲线，等价于直线。
+        const Vec2& start = contour.on_off[0];
+        add(CurveSegmentKind::Move, 0.0, 0.0, 0.0, 0.0, start.x, start.y);
+        for (std::size_t i = 1; i + 1 < contour.on_off.size(); i += 2) {
+            const Vec2& ctrl = contour.on_off[i];
+            const Vec2& end = contour.on_off[i + 1];
+            if (ctrl.x == end.x && ctrl.y == end.y) {
+                add(CurveSegmentKind::Line, 0.0, 0.0, 0.0, 0.0, end.x, end.y);
+            } else {
+                add(CurveSegmentKind::Quadratic, ctrl.x, ctrl.y, 0.0, 0.0, end.x, end.y);
+            }
+        }
+        add(CurveSegmentKind::Close, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        out.contours.push_back(std::move(cc));
+    }
+    return out;
+}
+
 Result<TtfGlyph> TtfFont::glyph(char32_t codepoint, double pixel_size) noexcept {
     if (impl_ == nullptr) {
         return Unexpected<ErrorCode>(ErrorCode::NotInitialized);

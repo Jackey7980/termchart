@@ -32,6 +32,7 @@
 #include "termchart/core/expected.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/export.hpp"
+#include "termchart/font/parse/glyph_curve.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
 namespace termchart::font::parse {
@@ -136,6 +137,8 @@ public:
     /// 按字形 ID 取矢量轮廓（COLR 图层按 glyph ID 引用轮廓）。
     [[nodiscard]] Result<GlyphOutline> glyph_outline_by_id(std::uint16_t glyph,
                                                            double pixel_size) const noexcept;
+    /// 按字形 ID 取保留二次贝塞尔的曲线轮廓（字体单位、y 向上），供字体转换/导出使用。
+    [[nodiscard]] Result<GlyphCurve> glyph_curve_by_id(std::uint16_t glyph) const noexcept;
 
 private:
     struct Impl;
