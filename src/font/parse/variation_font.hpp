@@ -76,11 +76,24 @@ public:
 
     /// HVAR 步进宽增量（字体单位）；无 HVAR 返回 0。
     [[nodiscard]] double advance_delta(std::uint16_t glyph) const noexcept;
+    /// 是否存在 HVAR 表（用于决定步进宽是否回退到 gvar phantom points）。
+    [[nodiscard]] bool has_hvar() const noexcept { return !hvar_store_.empty(); }
+    /// 无 HVAR 时，从 gvar 的 4 个 phantom points 计算步进宽增量（字体单位）。
+    /// point_count 为该字形真实点数（简单字形为点数，复合字形为分量数），不含 phantom。
+    [[nodiscard]] double gvar_advance_delta(std::uint16_t glyph,
+                                            std::size_t point_count) const noexcept;
 
     /// 对简单字形的字体单位点施加 gvar 增量（含 IUP）。
     /// contour_ends 为每个轮廓最后一个点的下标（闭区间），用于逐轮廓 IUP。
     [[nodiscard]] bool apply_gvar(std::uint16_t glyph, std::vector<VarPoint>& points,
                                   const std::vector<std::size_t>& contour_ends) const noexcept;
+
+    /// 通用 gvar 增量：除 points 外可选接收 4 个 phantom points 的增量。
+    /// 复合字形把 points 当作各分量偏移（contour_ends 传空，不做 IUP）。
+    [[nodiscard]] bool apply_gvar_ex(std::uint16_t glyph, std::vector<VarPoint>& points,
+                                     const std::vector<std::size_t>& contour_ends,
+                                     std::array<VarPoint, 4>* phantom,
+                                     bool apply_iup = true) const noexcept;
 
 private:
     struct Tuple {

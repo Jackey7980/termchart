@@ -627,11 +627,14 @@ Result<VariationStore> VariationStore::load(const SfntReader& reader,
                     }
                 } else {
                     // all_points 的 delta 数量依赖调用方点数，保留原始字节供 apply 解析。
+                    // 私有 point numbers 时 cursor 已经越过 `0` 标记，delta 从 cursor 开始；
+                    // 共享 point numbers 时从 tuple_at 开始。此前一律取 tuple_at 会把标记字节
+                    // 当成 delta 控制字节，导致 packed delta 解析错位。
                     const std::size_t tuple_end = tuple_at + data_size;
-                    if (tuple_end > base + size || tuple_at > tuple_end) {
+                    if (tuple_end > base + size || cursor > tuple_end) {
                         return Unexpected<ErrorCode>(ErrorCode::ParseError);
                     }
-                    tuple.raw_deltas.assign(gvar.data + tuple_at, gvar.data + tuple_end);
+                    tuple.raw_deltas.assign(gvar.data + cursor, gvar.data + tuple_end);
                 }
                 serial_at = tuple_at + data_size;
                 tuple.scalar = 1.0;
@@ -679,14 +682,78 @@ double VariationStore::advance_delta(std::uint16_t glyph) const noexcept {
     return hvar_store_.accumulate(outer, inner, coords_, delta) ? delta : 0.0;
 }
 
+double VariationStore::gvar_advance_delta(std::uint16_t glyph,
+                                          std::size_t point_count) const noexcept {
+    if (!variable() || glyphs_.empty() || glyph >= glyphs_.size()) {
+        return 0.0;
+    }
+    const GlyphData& data = glyphs_[glyph];
+    double advance = 0.0;
+    for (const Tuple& tuple : data.tuples) {
+        if (tuple.scalar == 0.0) {
+            continue;
+        }
+        // 4 个 phantom points 追加在真实点之后：pp0=lsb, pp1=lsb+advanceWidth。
+        // 步进宽增量 = dx(pp1) - dx(pp0)。
+        double dx0 = 0.0;
+        double dx1 = 0.0;
+        const std::size_t i0 = point_count;
+        const std::size_t i1 = point_count + 1;
+        if (tuple.all_points) {
+            const std::size_t count = point_count + 4;
+            std::vector<double> deltas;
+            std::size_t at = 0;
+            if (!parse_packed_deltas(tuple.raw_deltas.data(), tuple.raw_deltas.size(), at,
+                                     count * 2, deltas)) {
+                return advance;
+            }
+            if (i0 < count) {
+                dx0 = deltas[i0];
+            }
+            if (i1 < count) {
+                dx1 = deltas[i1];
+            }
+        } else {
+            for (std::size_t i = 0; i < tuple.point_numbers.size(); ++i) {
+                const std::uint16_t pn = tuple.point_numbers[i];
+                if (pn == i0) {
+                    dx0 += tuple.deltas[i];
+                } else if (pn == i1) {
+                    dx1 += tuple.deltas[i];
+                }
+            }
+        }
+        advance += tuple.scalar * (dx1 - dx0);
+    }
+    return advance;
+}
+
 bool VariationStore::apply_gvar(std::uint16_t glyph, std::vector<VarPoint>& points,
                                 const std::vector<std::size_t>& contour_ends) const noexcept {
-    if (!variable() || glyph >= glyphs_.size() || points.empty()) {
+    if (points.empty()) {
+        return false;
+    }
+    return apply_gvar_ex(glyph, points, contour_ends, nullptr, true);
+}
+
+bool VariationStore::apply_gvar_ex(std::uint16_t glyph, std::vector<VarPoint>& points,
+                                   const std::vector<std::size_t>& contour_ends,
+                                   std::array<VarPoint, 4>* phantom,
+                                   bool apply_iup) const noexcept {
+    if (!variable()) {
+        return false;
+    }
+    // 只有 fvar/avar、没有 gvar 的字体：所有字形视为无变化。
+    if (glyphs_.empty()) {
+        return true;
+    }
+    if (glyph >= glyphs_.size()) {
         return false;
     }
     const GlyphData& data = glyphs_[glyph];
+    // 无 gvar 数据的字形在可变字体中合法（保持默认轮廓）。
     if (data.tuples.empty()) {
-        return false;
+        return true;
     }
     for (const Tuple& tuple : data.tuples) {
         if (tuple.scalar == 0.0) {
@@ -694,6 +761,7 @@ bool VariationStore::apply_gvar(std::uint16_t glyph, std::vector<VarPoint>& poin
         }
         std::vector<std::uint16_t> numbers = tuple.point_numbers;
         std::vector<double> deltas = tuple.deltas;
+        const std::size_t phantom_extra = phantom != nullptr ? 4 : 0;
         if (tuple.all_points) {
             const std::size_t count = points.size() + 4;  // 含 4 个 phantom points
             numbers.clear();
@@ -713,69 +781,83 @@ bool VariationStore::apply_gvar(std::uint16_t glyph, std::vector<VarPoint>& poin
         std::vector<double> dx(points.size(), 0.0);
         std::vector<double> dy(points.size(), 0.0);
         std::vector<bool> referenced(points.size(), false);
+        double phantom_dx[4] = {0.0, 0.0, 0.0, 0.0};
+        double phantom_dy[4] = {0.0, 0.0, 0.0, 0.0};
         for (std::size_t i = 0; i < numbers.size(); ++i) {
             const std::uint16_t pn = numbers[i];
-            if (pn >= points.size()) {
-                continue;  // phantom points 由 HVAR 负责。
+            if (pn < points.size()) {
+                dx[pn] += deltas[i];
+                dy[pn] += deltas[numbers.size() + i];
+                referenced[pn] = true;
+            } else if (phantom_extra != 0 && pn >= points.size() && pn < points.size() + 4) {
+                const std::size_t pi = pn - points.size();
+                phantom_dx[pi] += deltas[i];
+                phantom_dy[pi] += deltas[numbers.size() + i];
             }
-            dx[pn] += deltas[i];
-            dy[pn] += deltas[numbers.size() + i];
-            referenced[pn] = true;
         }
-        std::size_t contour_start = 0;
-        for (std::size_t end : contour_ends) {
-            if (end >= points.size() || end < contour_start) {
-                return false;
-            }
-            const bool any = std::any_of(referenced.begin() + static_cast<std::ptrdiff_t>(contour_start),
-                                         referenced.begin() + static_cast<std::ptrdiff_t>(end + 1),
-                                         [](bool v) { return v; });
-            if (any) {
-                for (std::size_t i = contour_start; i <= end; ++i) {
-                    if (referenced[i]) {
-                        continue;
-                    }
-                    std::size_t prev = end;
-                    std::size_t next = contour_start;
-                    for (std::size_t k = i; k > contour_start; --k) {
-                        if (referenced[k - 1]) {
-                            prev = k - 1;
-                            break;
+        if (apply_iup && !contour_ends.empty()) {
+            std::size_t contour_start = 0;
+            for (std::size_t end : contour_ends) {
+                if (end >= points.size() || end < contour_start) {
+                    return false;
+                }
+                const bool any = std::any_of(
+                    referenced.begin() + static_cast<std::ptrdiff_t>(contour_start),
+                    referenced.begin() + static_cast<std::ptrdiff_t>(end + 1),
+                    [](bool v) { return v; });
+                if (any) {
+                    for (std::size_t i = contour_start; i <= end; ++i) {
+                        if (referenced[i]) {
+                            continue;
                         }
-                    }
-                    for (std::size_t k = i; k < end; ++k) {
-                        if (referenced[k + 1]) {
-                            next = k + 1;
-                            break;
+                        std::size_t prev = end;
+                        std::size_t next = contour_start;
+                        for (std::size_t k = i; k > contour_start; --k) {
+                            if (referenced[k - 1]) {
+                                prev = k - 1;
+                                break;
+                            }
                         }
-                    }
-                    if (!referenced[prev] || !referenced[next]) {
-                        prev = next = std::min(prev, next);
-                    }
-                    for (int axis = 0; axis < 2; ++axis) {
-                        const double pc = axis == 0 ? points[prev].x : points[prev].y;
-                        const double nc = axis == 0 ? points[next].x : points[next].y;
-                        const double tc = axis == 0 ? points[i].x : points[i].y;
-                        double& out = axis == 0 ? dx[i] : dy[i];
-                        const double pd = axis == 0 ? dx[prev] : dy[prev];
-                        const double nd = axis == 0 ? dx[next] : dy[next];
-                        if (pc == nc) {
-                            out = pd == nd ? pd : 0.0;
-                        } else if (tc <= std::min(pc, nc)) {
-                            out = pc < nc ? pd : nd;
-                        } else if (tc >= std::max(pc, nc)) {
-                            out = pc > nc ? pd : nd;
-                        } else {
-                            out = lerp(pd, nd, (tc - pc) / (nc - pc));
+                        for (std::size_t k = i; k < end; ++k) {
+                            if (referenced[k + 1]) {
+                                next = k + 1;
+                                break;
+                            }
+                        }
+                        if (!referenced[prev] || !referenced[next]) {
+                            prev = next = std::min(prev, next);
+                        }
+                        for (int axis = 0; axis < 2; ++axis) {
+                            const double pc = axis == 0 ? points[prev].x : points[prev].y;
+                            const double nc = axis == 0 ? points[next].x : points[next].y;
+                            const double tc = axis == 0 ? points[i].x : points[i].y;
+                            double& out = axis == 0 ? dx[i] : dy[i];
+                            const double pd = axis == 0 ? dx[prev] : dy[prev];
+                            const double nd = axis == 0 ? dx[next] : dy[next];
+                            if (pc == nc) {
+                                out = pd == nd ? pd : 0.0;
+                            } else if (tc <= std::min(pc, nc)) {
+                                out = pc < nc ? pd : nd;
+                            } else if (tc >= std::max(pc, nc)) {
+                                out = pc > nc ? pd : nd;
+                            } else {
+                                out = lerp(pd, nd, (tc - pc) / (nc - pc));
+                            }
                         }
                     }
                 }
+                contour_start = end + 1;
             }
-            contour_start = end + 1;
         }
         for (std::size_t i = 0; i < points.size(); ++i) {
             points[i].x += tuple.scalar * dx[i];
             points[i].y += tuple.scalar * dy[i];
+        }
+        if (phantom != nullptr) {
+            for (std::size_t pi = 0; pi < 4; ++pi) {
+                (*phantom)[pi].x += tuple.scalar * phantom_dx[pi];
+                (*phantom)[pi].y += tuple.scalar * phantom_dy[pi];
+            }
         }
     }
     return true;

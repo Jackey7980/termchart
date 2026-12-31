@@ -582,77 +582,100 @@ struct TtfFont::Impl {
                        : ErrorCode::ParseError;
         }
 
-        // 复合轮廓：可变字体的分量偏移增量尚未建模，明确失败，避免画错。
-        if (variation != nullptr && depth == 0) {
-            return ErrorCode::Unsupported;
-        }
-        // 复合轮廓：逐分量解析 + 变换叠加。MORE_COMPONENTS 循环，guard 兜底。
+        // 复合轮廓：先读全部分量，再按 gvar 复合语义对各分量偏移施加增量
+        // （复合字形的 gvar 点 = 每个分量一个偏移点 + 4 phantom points），
+        // 最后递归展开子字形并叠加变换。
+        struct Component {
+            std::uint16_t child_index = 0;
+            std::uint16_t flags = 0;
+            double dx = 0.0;
+            double dy = 0.0;
+            double m00 = 1.0;
+            double m01 = 0.0;
+            double m10 = 0.0;
+            double m11 = 1.0;
+        };
+        std::vector<Component> components;
         cursor += 10;
         for (int guard = 0; guard < 512; ++guard) {
             if (cursor + 4 > glyf_len) {
                 return ErrorCode::ParseError;
             }
-            const std::uint16_t flags = u16at(glyf + cursor);
-            const std::uint16_t child_index = u16at(glyf + cursor + 2);
+            Component comp;
+            comp.flags = u16at(glyf + cursor);
+            comp.child_index = u16at(glyf + cursor + 2);
             cursor += 4;
-            const bool xy = (flags & 0x0002u) != 0;         // ARGS_ARE_XY_VALUES
-            const bool long_args = (flags & 0x0001u) != 0;  // ARG_1_AND_2_ARE_WORDS
-            double dx = 0.0;
-            double dy = 0.0;
+            const bool xy = (comp.flags & 0x0002u) != 0;         // ARGS_ARE_XY_VALUES
+            const bool long_args = (comp.flags & 0x0001u) != 0;  // ARG_1_AND_2_ARE_WORDS
             if (long_args) {
                 if (cursor + 4 > glyf_len) {
                     return ErrorCode::ParseError;
                 }
-                dx = xy ? static_cast<double>(i16at(glyf + cursor)) : 0.0;
-                dy = xy ? static_cast<double>(i16at(glyf + cursor + 2)) : 0.0;
+                comp.dx = xy ? static_cast<double>(i16at(glyf + cursor)) : 0.0;
+                comp.dy = xy ? static_cast<double>(i16at(glyf + cursor + 2)) : 0.0;
                 cursor += 4;
             } else {
                 if (cursor + 2 > glyf_len) {
                     return ErrorCode::ParseError;
                 }
-                dx = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor])) : 0.0;
-                dy = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor + 1])) : 0.0;
+                comp.dx = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor])) : 0.0;
+                comp.dy = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor + 1])) : 0.0;
                 cursor += 2;
             }
             // 非 XY 参数（点号匹配）极少用且实现代价大：按零偏移处理，
             // 其余分量照常叠加（宁可形变也不崩）。
-            double m00 = 1.0;
-            double m01 = 0.0;
-            double m10 = 0.0;
-            double m11 = 1.0;
-            if ((flags & 0x0008u) != 0) {  // WE_HAVE_A_SCALE
+            if ((comp.flags & 0x0008u) != 0) {  // WE_HAVE_A_SCALE
                 if (cursor + 2 > glyf_len) {
                     return ErrorCode::ParseError;
                 }
                 const double s = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
                 cursor += 2;
-                m00 = m11 = s;
-            } else if ((flags & 0x0040u) != 0) {  // X_AND_Y_SCALE
+                comp.m00 = comp.m11 = s;
+            } else if ((comp.flags & 0x0040u) != 0) {  // X_AND_Y_SCALE
                 if (cursor + 4 > glyf_len) {
                     return ErrorCode::ParseError;
                 }
-                m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
-                m11 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
+                comp.m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
+                comp.m11 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
                 cursor += 4;
-            } else if ((flags & 0x0080u) != 0) {  // TWO_BY_TWO
+            } else if ((comp.flags & 0x0080u) != 0) {  // TWO_BY_TWO
                 if (cursor + 8 > glyf_len) {
                     return ErrorCode::ParseError;
                 }
-                m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
-                m01 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
-                m10 = static_cast<double>(i16at(glyf + cursor + 4)) / 16384.0;
-                m11 = static_cast<double>(i16at(glyf + cursor + 6)) / 16384.0;
+                comp.m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
+                comp.m01 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
+                comp.m10 = static_cast<double>(i16at(glyf + cursor + 4)) / 16384.0;
+                comp.m11 = static_cast<double>(i16at(glyf + cursor + 6)) / 16384.0;
                 cursor += 8;
             }
+            components.push_back(comp);
+            if ((comp.flags & 0x0020u) == 0) {  // MORE_COMPONENTS 清零即收尾
+                break;
+            }
+        }
+        if (variation != nullptr && variation->variable() && !components.empty()) {
+            std::vector<detail::VarPoint> offsets;
+            offsets.reserve(components.size());
+            for (const Component& comp : components) {
+                offsets.push_back(detail::VarPoint{comp.dx, comp.dy});
+            }
+            std::array<detail::VarPoint, 4> phantom{};
+            if (!variation->apply_gvar_ex(glyph_index, offsets, {}, &phantom, false)) {
+                return ErrorCode::ParseError;
+            }
+            for (std::size_t i = 0; i < components.size(); ++i) {
+                components[i].dx = offsets[i].x;
+                components[i].dy = offsets[i].y;
+            }
+        }
+        for (const Component& comp : components) {
             std::vector<Contour> child_contours;
-            const ErrorCode ec = outline(child_index, child_contours, depth + 1);
+            const ErrorCode ec = outline(comp.child_index, child_contours, depth + 1);
             if (ec != ErrorCode::Ok) {
                 return ec;
             }
-            append_transformed(child_contours, dx, dy, m00, m01, m10, m11, out);
-            if ((flags & 0x0020u) == 0) {  // MORE_COMPONENTS 清零即收尾
-                break;
-            }
+            append_transformed(child_contours, comp.dx, comp.dy, comp.m00, comp.m01, comp.m10,
+                               comp.m11, out);
         }
         return ErrorCode::Ok;
     }
