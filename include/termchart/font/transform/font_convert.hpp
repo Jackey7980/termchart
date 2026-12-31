@@ -4,6 +4,7 @@
 //   * TrueType（glyf/loca 二次贝塞尔）↔ OpenType-CFF（CFF 三次贝塞尔）；
 //   * CFF2 → CFF1（落在 CFF 写侧）；
 //   * UFO 目录 → 独立 sfnt（默认 TrueType 轮廓）；
+//   * sfnt/TTC/WOFF/WOFF2 → UFO 目录（写回，保留二次/三次轮廓曲线）；
 //   * WOFF/WOFF2/TTC/OTC → 独立 sfnt 无损解包（Auto 目标保持原轮廓格式）。
 // 规程（docs/design/font_layer.md §6.7）：转换是有损的，不承诺位级还原；
 // 轮廓格式转换时 hinting（fpgm/prep/cvt /hintmask 指令）、可变字体表与 DSIG
@@ -74,6 +75,22 @@ struct ConvertReport {
 [[nodiscard]] TERMCHART_API Result<std::vector<std::uint8_t>> convert_ufo_to_sfnt(
     const std::filesystem::path& directory, const ConvertRequest& request = {},
     ConvertReport* report = nullptr) noexcept;
+
+/// 将字体字节流（sfnt/TTC/WOFF/WOFF2）写出为 UFO v3 目录。
+///
+/// 轮廓曲线原样保留（TrueType 二次曲线 / CFF·CFF2 三次曲线，不近似不展平），
+/// 同时写出：upem / ascender / descender（hhea 或 head 的单位化度量换算回字体
+/// 单位）、familyName（name 表 nameID 1，缺失用 "Converted"）、字形名（post
+/// format 2 自定义名优先，其次首个码点 uniXXXX / uXXXXX，再次 glyphNNNNN）、
+/// 码点（cmap 反向映射，支持多码点）与步进宽度（hmtx）。UFO 不承载 hinting、
+/// layout、位图等表，这些不会写入 UFO，也不计入 dropped_tables。
+///
+/// request 仅使用 face_index；target / cubic_tolerance 忽略。
+/// 失败语义：数据过短或不是可识别字体 → Unsupported；容器/表损坏/无可用轮廓 →
+/// ParseError·Unsupported；目录创建或写入失败 → IoError。
+[[nodiscard]] TERMCHART_API Status convert_font_to_ufo(
+    const std::uint8_t* data, std::size_t size, const std::filesystem::path& directory,
+    const ConvertRequest& request = {}, ConvertReport* report = nullptr) noexcept;
 
 }  // namespace termchart::font::transform
 

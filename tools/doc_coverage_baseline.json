@@ -1994,10 +1994,10 @@
    "strict": 3
   },
   "termchart/font/transform/font_convert.hpp": {
-   "total": 5,
-   "documented": 5,
+   "total": 6,
+   "documented": 6,
    "undocumented": 0,
-   "strict": 5
+   "strict": 6
   },
   "termchart/font/transform/font_validate.hpp": {
    "total": 7,
@@ -2016,6 +2016,12 @@
    "documented": 4,
    "undocumented": 0,
    "strict": 4
+  },
+  "termchart/font/transform/ufo_writer.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 3
   },
   "termchart/font/transform/woff_writer.hpp": {
    "total": 5,

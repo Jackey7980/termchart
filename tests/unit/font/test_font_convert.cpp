@@ -34,6 +34,7 @@ using transform::OutlineFormat;
 using transform::SfntTable;
 using transform::SfntWriteOptions;
 using transform::convert_font;
+using transform::convert_font_to_ufo;
 using transform::convert_ufo_to_sfnt;
 using transform::font_tag;
 using transform::read_tables;
@@ -407,6 +408,66 @@ TEST_CASE("UFO→sfnt：默认 TrueType，target=Cff 生成 OTTO 并可回切 Tr
     CHECK(loaded2->glyph_index(U'A') == 1);
 }
 
+TEST_CASE("sfnt→UFO：写出 glif 目录并可被 UFO 后端回读与回切") {
+    const auto ttf = write_font();
+    TempUfoDir u("to_ufo");
+    ConvertReport rep;
+    auto rs = convert_font_to_ufo(ttf.data(), ttf.size(), u.dir, ConvertRequest{}, &rep);
+    REQUIRE(rs == ErrorCode::Ok);
+    CHECK(rep.source_format == "TrueType");
+    CHECK(rep.target_format == "UFO");
+    CHECK(fs::exists(u.dir / "metainfo.plist"));
+    CHECK(fs::exists(u.dir / "fontinfo.plist"));
+    CHECK(fs::exists(u.dir / "glyphs" / "contents.plist"));
+
+    parse::detail::UfoBackend ufo(u.dir);
+    REQUIRE(ufo.valid());
+    CHECK(ufo.glyph_count() == 3);
+    CHECK(ufo.glyph_index(U'A') == 1);
+    CHECK(ufo.glyph_index(U' ') == 2);
+    CHECK(ufo.advance_units(1) == 600);
+    auto curve = ufo.outline_curve(1);
+    REQUIRE(curve.has_value());
+    CHECK(!curve->contours.empty());
+
+    auto back_ttf = convert_ufo_to_sfnt(u.dir, ConvertRequest{}, &rep);
+    REQUIRE(back_ttf.has_value());
+    auto l = parse::TtfFont::load(*back_ttf);
+    REQUIRE(l.has_value());
+    REQUIRE(l->valid());
+    CHECK(l->glyph_count() == 3);
+    CHECK(l->glyph_index(U'A') == 1);
+    CHECK(l->advance_units(1) == 600);
+}
+
+TEST_CASE("CFF→UFO：三次曲线保留且二次轮廓转三次") {
+    TempUfoDir src("to_ufo_cff_src");
+    build_ufo(src);
+    ConvertRequest cff_req;
+    cff_req.target = OutlineFormat::Cff;
+    auto otto = convert_ufo_to_sfnt(src.dir, cff_req);
+    REQUIRE(otto.has_value());
+
+    TempUfoDir dst("to_ufo_cff");
+    ConvertReport rep;
+    auto rs = convert_font_to_ufo(otto->data(), otto->size(), dst.dir, ConvertRequest{}, &rep);
+    REQUIRE(rs == ErrorCode::Ok);
+    CHECK(rep.source_format == "OpenType-CFF");
+    CHECK(rep.target_format == "UFO");
+
+    parse::detail::UfoBackend ufo(dst.dir);
+    REQUIRE(ufo.valid());
+    CHECK(ufo.glyph_count() == 5);
+    CHECK(ufo.glyph_index(U'C') == 3);
+    auto c_curve = ufo.outline_curve(3);
+    REQUIRE(c_curve.has_value());
+    CHECK(count_kind(*c_curve, parse::CurveSegmentKind::Cubic) >= 1);
+    auto q_curve = ufo.outline_curve(2);
+    REQUIRE(q_curve.has_value());
+    CHECK(count_kind(*q_curve, parse::CurveSegmentKind::Cubic) >= 1);
+    CHECK(count_kind(*q_curve, parse::CurveSegmentKind::Quadratic) == 0);
+}
+
 TEST_CASE("错误语义：空输入/乱码/缺失目录") {
     ConvertReport rep;
     const std::uint8_t junk[4] = {'j', 'u', 'n', 'k'};
@@ -422,6 +483,14 @@ TEST_CASE("错误语义：空输入/乱码/缺失目录") {
     auto r3 = convert_ufo_to_sfnt(current_dir() / "termchart_no_such_ufo_dir_xyz", req);
     REQUIRE_FALSE(r3.has_value());
     CHECK(r3.error() == ErrorCode::IoError);
+
+    auto r4 = convert_font_to_ufo(junk, sizeof(junk), current_dir() / "termchart_no_ufo_out",
+                                  ConvertRequest{}, &rep);
+    REQUIRE(r4 == ErrorCode::Unsupported);
+
+    auto r5 = convert_font_to_ufo(nullptr, 0, current_dir() / "termchart_no_ufo_out",
+                                  ConvertRequest{}, nullptr);
+    REQUIRE(r5 == ErrorCode::Unsupported);
 }
 
 }  // TEST_SUITE

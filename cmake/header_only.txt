@@ -329,6 +329,7 @@ data/utils/data_algo_aux
 text_shaping/types
 text_shaping/core/script
 text_shaping/cluster_width.hpp
+font/parse/glyph_curve.hpp
 chart/spatial3d/annotation.hpp
 chart/spatial3d/axis.hpp
 chart/spatial3d/band.hpp

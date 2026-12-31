@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **818 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **819 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -22,7 +22,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | data | L4 | 51 |
 | scene | L4 | 6 |
 | media | L5 | 23 |
-| font | L6 | 11 |
+| font | L6 | 12 |
 | raster | L6 | 9 |
 | network | L7 | 5 |
 | term | L7 | 15 |
@@ -4276,6 +4276,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > * TrueType（glyf/loca 二次贝塞尔）↔ OpenType-CFF（CFF 三次贝塞尔）；
 > * CFF2 → CFF1（落在 CFF 写侧）；
 > * UFO 目录 → 独立 sfnt（默认 TrueType 轮廓）；
+> * sfnt/TTC/WOFF/WOFF2 → UFO 目录（写回，保留二次/三次轮廓曲线）；
 > * WOFF/WOFF2/TTC/OTC → 独立 sfnt 无损解包（Auto 目标保持原轮廓格式）。
 > 规程（docs/design/font_layer.md §6.7）：转换是有损的，不承诺位级还原；
 > 轮廓格式转换时 hinting（fpgm/prep/cvt /hintmask 指令）、可变字体表与 DSIG
@@ -4339,6 +4340,24 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct SubsetRequest`
 - `struct SubsetReport`
+
+### `font/transform/ufo_writer.hpp`
+
+> ufo_writer.hpp —— L06 字体写侧：UFO 目录写回（P5）
+>
+> 与 font/parse 的 UFO 只读后端互为逆过程：把保留曲线的字形轮廓（字体单位、
+> y 向上）、步进宽度、码点与基础度量写出为合法 UFO 目录，目录结构：
+> metainfo.plist          creator + formatVersion（1 / 2 / 3）
+> fontinfo.plist          familyName / unitsPerEm / ascender / descender
+> glyphs/contents.plist   字形名 → .glif 文件名
+> glyphs/*.glif           GLIF format 1（UFO 1）或 format 2（UFO 2/3）
+>
+> 轮廓曲线原样保留：Quadratic 写成 offcurve + qcurve 点，Cubic 写成两个
+> offcurve + curve 点，不展平、不近似。component 在写回时展开为轮廓。
+> 规程见 docs/design/font_layer.md §6.12（UFO 写回）。
+
+- `struct UfoFontInfo`
+- `struct UfoGlyphData`
 
 ### `font/transform/woff_writer.hpp`
 

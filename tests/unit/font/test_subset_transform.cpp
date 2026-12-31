@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -59,6 +60,58 @@ std::vector<SfntTable> base_tables() {
     auto res = read_tables(font.data(), font.size(), 0);
     REQUIRE(res.has_value());
     return *res;
+}
+
+struct SvgSpec {
+    std::uint16_t first = 1;
+    std::uint16_t last = 1;
+    std::string doc;
+};
+
+// 规范 SVG 表（version 0）：10 字节头 + 文档索引 + 文档。
+std::vector<std::uint8_t> build_svg_table(const std::vector<SvgSpec>& docs) {
+    std::vector<std::uint8_t> svg;
+    put_u16(svg, 0);   // version
+    put_u32(svg, 10);  // offsetToSVGDocIndex
+    put_u32(svg, 0);   // reserved
+    put_u16(svg, static_cast<std::uint16_t>(docs.size()));
+    std::uint32_t off = 2 + 12 * static_cast<std::uint32_t>(docs.size());
+    for (const auto& d : docs) {
+        put_u16(svg, d.first);
+        put_u16(svg, d.last);
+        put_u32(svg, off);
+        put_u32(svg, static_cast<std::uint32_t>(d.doc.size()));
+        off += static_cast<std::uint32_t>(d.doc.size());
+    }
+    for (const auto& d : docs) svg.insert(svg.end(), d.doc.begin(), d.doc.end());
+    return svg;
+}
+
+std::uint32_t crc32_calc(const std::uint8_t* p, std::size_t n) {
+    std::uint32_t c = 0xFFFFFFFFu;
+    for (std::size_t i = 0; i < n; ++i) {
+        c ^= p[i];
+        for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+    }
+    return ~c;
+}
+
+std::string gzip_stored(const std::string& doc) {
+    std::vector<std::uint8_t> out = {0x1F, 0x8B, 0x08, 0x00, 0, 0, 0, 0, 0, 0x03};
+    out.push_back(0x01);
+    const std::uint16_t len = static_cast<std::uint16_t>(doc.size());
+    const std::uint16_t nlen = static_cast<std::uint16_t>(~len);
+    out.push_back(static_cast<std::uint8_t>(len & 0xFF));
+    out.push_back(static_cast<std::uint8_t>(len >> 8));
+    out.push_back(static_cast<std::uint8_t>(nlen & 0xFF));
+    out.push_back(static_cast<std::uint8_t>(nlen >> 8));
+    out.insert(out.end(), doc.begin(), doc.end());
+    const std::uint32_t crc =
+        crc32_calc(reinterpret_cast<const std::uint8_t*>(doc.data()), doc.size());
+    const std::uint32_t isize = static_cast<std::uint32_t>(doc.size());
+    for (int i = 0; i < 4; ++i) out.push_back(static_cast<std::uint8_t>((crc >> (8 * i)) & 0xFF));
+    for (int i = 0; i < 4; ++i) out.push_back(static_cast<std::uint8_t>((isize >> (8 * i)) & 0xFF));
+    return std::string(out.begin(), out.end());
 }
 
 // 在合成 TTF 基础上追加一个复合字形（gid 3，引用 gid 2）并重建 loca/hmtx/maxp。
@@ -369,4 +422,81 @@ TEST_CASE("subset_font: 非法输入与越界字形号报错") {
     auto range = subset_font(font.data(), font.size(), req);
     REQUIRE(!range.has_value());
     CHECK(range.error() == ErrorCode::OutOfRange);
+}
+
+TEST_CASE("subset_font: SVG 表子集重映射 glyph<id> 与引用闭包") {
+    const std::string doc =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">"
+        "<defs>"
+        "<linearGradient id=\"gradA\"><stop offset=\"0\" stop-color=\"#ff0000\"/></linearGradient>"
+        "<linearGradient id=\"gradB\"><stop offset=\"0\" stop-color=\"#00ff00\"/></linearGradient>"
+        "<linearGradient id=\"unused\"><stop offset=\"0\" stop-color=\"#0000ff\"/></linearGradient>"
+        "</defs>"
+        "<g id=\"glyph1\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"url(#gradA)\"/>"
+        "<use href=\"#glyph2\"/></g>"
+        "<g id=\"glyph2\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"url(#gradB)\"/></g>"
+        "<script>alert(1)</script>"
+        "</svg>";
+    auto tables = base_tables();
+    tables.push_back(SfntTable{font_tag("SVG "), build_svg_table({{1, 2, doc}})});
+    const auto font = write_sfnt(0x00010000u, tables);
+    REQUIRE(font.has_value());
+
+    {
+        // 保留 U'A'（旧 gid 1）：旧 glyph1 保留，旧 glyph2 被裁。
+        SubsetRequest req;
+        req.codepoints = {U'A'};
+        auto res = subset_font(font->data(), font->size(), req);
+        REQUIRE(res.has_value());
+        auto reader = pd::SfntReader::open(res->data(), res->size());
+        REQUIRE(reader.has_value());
+        const auto tbl = reader->table(font_tag("SVG "));
+        REQUIRE(tbl.valid());
+        const std::string text(tbl.data, tbl.data + tbl.length);
+        CHECK(text.find("id=\"glyph1\"") != std::string::npos);
+        CHECK(text.find("glyph2") == std::string::npos);
+        CHECK(text.find("gradA") != std::string::npos);
+        CHECK(text.find("gradB") == std::string::npos);
+        CHECK(text.find("unused") == std::string::npos);
+        CHECK(text.find("script") == std::string::npos);
+        CHECK(text.find("href") == std::string::npos);
+    }
+    {
+        // 保留 U' '（旧 gid 2）：旧 glyph2 重命名为 glyph1。
+        SubsetRequest req;
+        req.codepoints = {U' '};
+        auto res = subset_font(font->data(), font->size(), req);
+        REQUIRE(res.has_value());
+        auto reader = pd::SfntReader::open(res->data(), res->size());
+        REQUIRE(reader.has_value());
+        const auto tbl = reader->table(font_tag("SVG "));
+        REQUIRE(tbl.valid());
+        const std::string text(tbl.data, tbl.data + tbl.length);
+        CHECK(text.find("id=\"glyph1\"") != std::string::npos);
+        CHECK(text.find("glyph2") == std::string::npos);
+        CHECK(text.find("gradB") != std::string::npos);
+        CHECK(text.find("gradA") == std::string::npos);
+        CHECK(text.find("unused") == std::string::npos);
+    }
+}
+
+TEST_CASE("subset_font: SVG 无 id 文档保留原样且 gzip 输入规范重建") {
+    const std::string doc =
+        "<svg viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"10\" width=\"80\" height=\"80\" fill=\"#00ff00\"/></svg>";
+    auto tables = base_tables();
+    tables.push_back(SfntTable{font_tag("SVG "), build_svg_table({{1, 1, gzip_stored(doc)}})});
+    const auto font = write_sfnt(0x00010000u, tables);
+    REQUIRE(font.has_value());
+    SubsetRequest req;
+    req.codepoints = {U'A'};
+    auto res = subset_font(font->data(), font->size(), req);
+    REQUIRE(res.has_value());
+    auto reader = pd::SfntReader::open(res->data(), res->size());
+    REQUIRE(reader.has_value());
+    const auto tbl = reader->table(font_tag("SVG "));
+    REQUIRE(tbl.valid());
+    CHECK(tbl.length >= 24u);
+    CHECK(!(tbl.data[0] == 0x1F && tbl.data[1] == 0x8B));  // 输出为规范未压缩表
+    const std::string text(tbl.data, tbl.data + tbl.length);
+    CHECK(text.find(doc) != std::string::npos);
 }

@@ -21,7 +21,10 @@
 
 #include "src/font/parse/cff_common.hpp"
 #include "src/font/parse/sfnt_reader.hpp"
+#include "src/font/parse/svg_glyph.hpp"
+#include "src/font/transform/svg_subset.hpp"
 #include "termchart/font/transform/sfnt_writer.hpp"
+#include "termchart/io/xml.hpp"
 
 namespace termchart::font::transform {
 namespace {
@@ -625,98 +628,17 @@ std::vector<std::uint8_t> build_colr_v0(const ColrV0& colr,
     return out;
 }
 
-struct SvgRange {
-    std::uint16_t first = 0;
-    std::uint16_t last = 0;
-    std::vector<std::uint8_t> doc{};
-};
+using SvgRange = SvgSubsetRange;
 
 Result<std::vector<SvgRange>> parse_svg_table(const std::vector<std::uint8_t>& t,
                                               std::uint16_t old_n) {
-    if (t.size() < 8) {
-        return Unexpected<ErrorCode>(ErrorCode::ParseError);
-    }
-    if (pd::rd16(t.data()) != 0) {
-        return Unexpected<ErrorCode>(ErrorCode::Unsupported);
-    }
-    const std::uint16_t count = pd::rd16(t.data() + 2);
-    if (!pd::in_bounds(8, 12ULL * count, t.size())) {
-        return Unexpected<ErrorCode>(ErrorCode::ParseError);
-    }
-    std::vector<SvgRange> out;
-    out.reserve(count);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uint8_t* p = t.data() + 8 + 12u * i;
-        const std::uint16_t first = pd::rd16(p);
-        const std::uint16_t last = pd::rd16(p + 2);
-        const std::uint32_t off = pd::rd32(p + 4);
-        const std::uint32_t len = pd::rd32(p + 8);
-        if (last < first || last >= old_n || !pd::in_bounds(off, len, t.size())) {
-            return Unexpected<ErrorCode>(ErrorCode::ParseError);
-        }
-        SvgRange r;
-        r.first = first;
-        r.last = last;
-        r.doc.assign(t.begin() + static_cast<std::ptrdiff_t>(off),
-                     t.begin() + static_cast<std::ptrdiff_t>(off + len));
-        out.push_back(std::move(r));
-    }
-    return out;
+    return parse_svg_ranges_for_subset(t, old_n);
 }
 
-std::vector<std::uint8_t> build_svg_table(const std::vector<SvgRange>& ranges,
-                                          const std::vector<std::uint16_t>& new_to_old,
-                                          const std::vector<std::int32_t>& old_to_new) {
-    struct NewRange {
-        std::uint16_t first;
-        std::uint16_t last;
-        std::uint32_t off;
-        std::uint32_t len;
-    };
-    std::vector<NewRange> kept;
-    std::vector<std::uint8_t> docs;
-    const std::size_t header_and_entries = 8 + 12 * ranges.size();
-    (void)header_and_entries;
-    for (const auto& r : ranges) {
-        bool found = false;
-        std::uint16_t new_first = 0;
-        std::uint16_t new_last = 0;
-        for (std::size_t ng = 0; ng < new_to_old.size(); ++ng) {
-            const std::uint16_t old = new_to_old[ng];
-            if (old < r.first || old > r.last) {
-                continue;
-            }
-            if (!found) {
-                new_first = static_cast<std::uint16_t>(ng);
-                found = true;
-            }
-            new_last = static_cast<std::uint16_t>(ng);
-        }
-        (void)old_to_new;
-        if (!found) {
-            continue;
-        }
-        NewRange nr{new_first, new_last, 0, static_cast<std::uint32_t>(r.doc.size())};
-        kept.push_back(nr);
-        docs.insert(docs.end(), r.doc.begin(), r.doc.end());
-    }
-    std::vector<std::uint8_t> out;
-    put_u16(out, 0);
-    put_u16(out, static_cast<std::uint16_t>(kept.size()));
-    put_u32(out, static_cast<std::uint32_t>(8 + 12 * kept.size()));
-    std::uint32_t off = static_cast<std::uint32_t>(8 + 12 * kept.size());
-    for (auto& nr : kept) {
-        nr.off = off;
-        off += nr.len;
-    }
-    for (const auto& nr : kept) {
-        put_u16(out, nr.first);
-        put_u16(out, nr.last);
-        put_u32(out, nr.off);
-        put_u32(out, nr.len);
-    }
-    out.insert(out.end(), docs.begin(), docs.end());
-    return out;
+Result<std::vector<std::uint8_t>> build_svg_table(const std::vector<SvgRange>& ranges,
+                                                  std::uint16_t old_n,
+                                                  const std::vector<std::int32_t>& old_to_new) {
+    return rebuild_svg_table_subset(ranges, old_n, old_to_new);
 }
 
 // ---------------------------------------------------------------------------
@@ -1860,7 +1782,9 @@ Result<std::vector<std::uint8_t>> subset_font_impl(const std::uint8_t* data, std
             new_colr = build_colr_v0(colr, new_to_old, old_to_new);
         }
         if (has_svg) {
-            new_svg = build_svg_table(svg_ranges, new_to_old, old_to_new);
+            auto svg_built = build_svg_table(svg_ranges, old_n, old_to_new);
+            if (!svg_built) return Unexpected<ErrorCode>(svg_built.error());
+            new_svg = std::move(*svg_built);
         }
     }
 

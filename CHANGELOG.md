@@ -28,9 +28,19 @@
     结构），返回 `FontIssue` 诊断清单；`format_validation` 输出文本。
   - `font_convert`：`convert_font`（TTF↔OTF 曲线互转：二次→三次精确提升、三次→二次按容差
     自适应细分；`CFF2` 按默认实例重建 CFF1；WOFF/WOFF2/TTC 解包直通；重建必需表并记录丢弃
-    表/近似字形数）与 `convert_ufo_to_sfnt`（UFO 目录 → TrueType 或 OTTO-CFF）；配套新增
-    保留曲线通道 `glyph_curve.hpp` 与 `TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、
-    `UfoBackend::outline_curve`。
+    表/近似字形数）、`convert_ufo_to_sfnt`（UFO 目录 → TrueType 或 OTTO-CFF）与
+    `convert_font_to_ufo`（sfnt/TTF/OTF/TTC/WOFF/WOFF2 → UFO v3 目录：`metainfo.plist`、
+    `fontinfo.plist`、`glyphs/contents.plist` 与 `.glif`，保留二次/三次曲线、advance 与 cmap
+    反查码点，字形名优先 post v2 否则 `uniXXXX`/`uXXXXX`/`glyphNNNNN`；乱码/空输入返回
+    `Unsupported` 且不写目录）；配套新增保留曲线通道 `glyph_curve.hpp` 与
+    `TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、`UfoBackend::outline_curve`。
+  - `subset` 的 SVG 表子集化（`font/transform/svg_subset.*`）：按旧→新字形 ID 重命名
+    `glyph<id>`、`url(#id)`/`href="#id"` 非字形引用闭包、移除被裁字形引用、丢弃
+    `<script>`/`<foreignObject>`、规范未压缩 SVG 表重建；无保留字形时返回空表。
+  - OpenType `SVG ` 彩色表按规范严格解析：10 字节头 + 文档索引 + 12 字节区间记录（升序、
+    不重叠、边界校验、reserved 必须为 0），文档支持明文 XML 与 gzip（RFC 1952 CRC32/ISIZE
+    小端校验，上限 64 MiB），按 `id="glyph<gid>"` 选字形并解析根 `viewBox`；修正
+    `gzip_inflate` 尾部字节序（大端→小端）。
 - **PFR0 字体解析**（`font/parse/pfr_font.*`）：Bitstream PFR0 头/逻辑字体/物理字体/
   aux 名称与度量/字符表/蓝区、simple（xorus 相对坐标、直线、三次曲线、extra items）
   与 compound（2×2 变换、缩放、平移）GPS，Y 轴翻转后走统一栅格化；版本高于 4 返回
@@ -53,7 +63,8 @@
   `test_font_ufo.cpp`（9 用例，含 v1/v2/v3 三版本夹具）、`test_xml.cpp`（6 用例）、
   写侧 `test_sfnt_writer_transform.cpp` / `test_woff_writer_transform.cpp` /
   `test_font_validate_transform.cpp` / `test_subset_transform.cpp` / `test_font_convert.cpp`
-  （共 35 用例）；doctest 2040/2040 通过（581415 断言）。
+  与彩色表 `test_font_color.cpp`（SVG 规范布局/gzip/按 `glyph<id>` 选字形与 UFO 写回、
+  SVG 表子集化用例）；doctest 2046/2046 通过（581504 断言）。
 
 ## [1.1.1] - 2026-12-10
 

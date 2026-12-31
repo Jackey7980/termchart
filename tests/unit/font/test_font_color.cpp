@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "src/font/parse/svg_glyph.hpp"
 #include "termchart/font/font_face.hpp"
 #include "termchart/media/image/png_encode.hpp"
 #include "unit/font/synthetic_font.hpp"
@@ -460,13 +461,60 @@ TEST_CASE("font/color: EBDT/EBLC 单色内嵌位图") {
     CHECK(glyph->bitmap.at(0, 0, 0) == 255);
 }
 
-std::vector<std::uint8_t> build_svg_table(const std::string& doc) {
+struct SvgDocSpec {
+    std::uint16_t first = 1;
+    std::uint16_t last = 1;
+    std::string doc;
+};
+
+// 规范 SVG 表（version 0）：10 字节头（version / offsetToSVGDocIndex / reserved）+ 文档索引 + 文档。
+std::vector<std::uint8_t> build_svg_table_multi(const std::vector<SvgDocSpec>& docs) {
     std::vector<std::uint8_t> svg;
-    put_u16(svg, 0); put_u16(svg, 1); put_u32(svg, 20);
-    put_u16(svg, 1); put_u16(svg, 1); put_u32(svg, 20);
-    put_u32(svg, static_cast<std::uint32_t>(doc.size()));
-    svg.insert(svg.end(), doc.begin(), doc.end());
+    put_u16(svg, 0);   // version = 0
+    put_u32(svg, 10);  // offsetToSVGDocIndex = 10
+    put_u32(svg, 0);   // reserved = 0
+    put_u16(svg, static_cast<std::uint16_t>(docs.size()));
+    std::uint32_t off = 2 + 12 * static_cast<std::uint32_t>(docs.size());
+    for (const auto& d : docs) {
+        put_u16(svg, d.first);
+        put_u16(svg, d.last);
+        put_u32(svg, off);
+        put_u32(svg, static_cast<std::uint32_t>(d.doc.size()));
+        off += static_cast<std::uint32_t>(d.doc.size());
+    }
+    for (const auto& d : docs) svg.insert(svg.end(), d.doc.begin(), d.doc.end());
     return svg;
+}
+
+std::vector<std::uint8_t> build_svg_table(const std::string& doc) {
+    return build_svg_table_multi({SvgDocSpec{1, 1, doc}});
+}
+
+std::uint32_t crc32_calc(const std::uint8_t* p, std::size_t n) {
+    std::uint32_t c = 0xFFFFFFFFu;
+    for (std::size_t i = 0; i < n; ++i) {
+        c ^= p[i];
+        for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+    }
+    return ~c;
+}
+
+// 以 deflate stored block 构造合法 gzip 流（gzip_inflate 校验 CRC32 与 ISIZE）。
+std::vector<std::uint8_t> gzip_stored(const std::string& doc) {
+    std::vector<std::uint8_t> out = {0x1F, 0x8B, 0x08, 0x00, 0, 0, 0, 0, 0, 0x03};
+    out.push_back(0x01);  // BFINAL=1, BTYPE=00(stored)
+    const std::uint16_t len = static_cast<std::uint16_t>(doc.size());
+    const std::uint16_t nlen = static_cast<std::uint16_t>(~len);
+    out.push_back(static_cast<std::uint8_t>(len & 0xFF));
+    out.push_back(static_cast<std::uint8_t>(len >> 8));
+    out.push_back(static_cast<std::uint8_t>(nlen & 0xFF));
+    out.push_back(static_cast<std::uint8_t>(nlen >> 8));
+    out.insert(out.end(), doc.begin(), doc.end());
+    const std::uint32_t crc = crc32_calc(reinterpret_cast<const std::uint8_t*>(doc.data()), doc.size());
+    const std::uint32_t isize = static_cast<std::uint32_t>(doc.size());
+    for (int i = 0; i < 4; ++i) out.push_back(static_cast<std::uint8_t>((crc >> (8 * i)) & 0xFF));
+    for (int i = 0; i < 4; ++i) out.push_back(static_cast<std::uint8_t>((isize >> (8 * i)) & 0xFF));
+    return out;
 }
 
 TEST_CASE("font/color: SVG 表 rect/path 子集") {
@@ -520,4 +568,89 @@ TEST_CASE("font/color: SVG 超子集（script）拒绝") {
     if (glyph.has_value()) {
         CHECK(glyph->bitmap.at(8, 8, 3) == 0);  // 未渲染彩色内容
     }
+}
+
+TEST_CASE("font/color: SVG 按 glyph<id> 选择字形与 gzip 文档") {
+    const std::string multi =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">"
+        "<g id=\"glyph1\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#ff0000\"/></g>"
+        "<g id=\"glyph2\"><rect x=\"0\" y=\"0\" width=\"100\" height=\"100\" fill=\"#00ff00\"/></g>"
+        "</svg>";
+    auto tables = base_tables();
+    tables.emplace_back(tag4('S', 'V', 'G', ' '), build_svg_table_multi({{1, 2, multi}}));
+    const auto bytes = assemble_font(std::move(tables));
+    const auto face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(face.has_value());
+    CHECK(face->format_name() == "svg");
+
+    const auto a = face->glyph(U'A', 16.0);
+    REQUIRE(a.has_value());
+    CHECK(a->bitmap.width() == 16);
+    CHECK(a->bitmap.at(8, 8, 0) == 255);
+    CHECK(a->bitmap.at(8, 8, 1) == 0);
+
+    const auto sp = face->glyph(U' ', 16.0);
+    REQUIRE(sp.has_value());
+    CHECK(sp->bitmap.width() == 16);
+    CHECK(sp->bitmap.at(8, 8, 1) == 255);
+    CHECK(sp->bitmap.at(8, 8, 0) == 0);
+
+    const std::string doc =
+        "<svg viewBox=\"0 0 100 100\">"
+        "<g id=\"glyph1\"><rect x=\"10\" y=\"10\" width=\"80\" height=\"80\" fill=\"#0000ff\"/></g>"
+        "</svg>";
+    const auto gz = gzip_stored(doc);
+    const std::string gz_str(gz.begin(), gz.end());
+    auto t2 = base_tables();
+    t2.emplace_back(tag4('S', 'V', 'G', ' '), build_svg_table(gz_str));
+    const auto b2 = assemble_font(std::move(t2));
+    const auto f2 = FontFace::from_memory(b2.data(), b2.size());
+    REQUIRE(f2.has_value());
+    CHECK(f2->format_name() == "svg");
+    const auto g2 = f2->glyph(U'A', 16.0);
+    REQUIRE(g2.has_value());
+    CHECK(g2->bitmap.width() == 16);
+    CHECK(g2->bitmap.at(8, 8, 2) == 255);
+    CHECK(g2->bitmap.at(8, 8, 0) == 0);
+}
+
+TEST_CASE("font/color: SVG 规范布局校验拒绝畸形表") {
+    using namespace termchart::font::parse::detail;
+    const std::string doc =
+        "<svg viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"10\" width=\"80\" height=\"80\" fill=\"#ff0000\"/></svg>";
+    auto make_span = [](const std::vector<std::uint8_t>& bytes) {
+        SfntTable span{};
+        span.data = bytes.data();
+        span.length = static_cast<std::uint32_t>(bytes.size());
+        return span;
+    };
+    const auto good = build_svg_table(doc);
+    auto ok = parse_svg_table(make_span(good));
+    REQUIRE(ok.has_value());
+    CHECK(ok->valid);
+    REQUIRE(ok->ranges.size() == 1);
+    CHECK(ok->ranges[0].offset == 10u + 2u + 12u);
+
+    auto bad_reserved = good;
+    bad_reserved[9] = 1;
+    auto r1 = parse_svg_table(make_span(bad_reserved));
+    REQUIRE_FALSE(r1.has_value());
+    CHECK(r1.error() == termchart::ErrorCode::ParseError);
+
+    auto bad_ver = good;
+    bad_ver[1] = 1;
+    auto r2 = parse_svg_table(make_span(bad_ver));
+    REQUIRE_FALSE(r2.has_value());
+    CHECK(r2.error() == termchart::ErrorCode::Unsupported);
+
+    auto overlap = build_svg_table_multi({{1, 2, doc}, {2, 3, doc}});
+    auto r3 = parse_svg_table(make_span(overlap));
+    REQUIRE_FALSE(r3.has_value());
+    CHECK(r3.error() == termchart::ErrorCode::ParseError);
+
+    auto trunc = build_svg_table(doc);
+    trunc.resize(trunc.size() - 5);
+    auto r4 = parse_svg_table(make_span(trunc));
+    REQUIRE_FALSE(r4.has_value());
+    CHECK(r4.error() == termchart::ErrorCode::ParseError);
 }

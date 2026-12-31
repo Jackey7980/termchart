@@ -5,8 +5,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -17,6 +19,7 @@
 #include "src/font/parse/woff_font.hpp"
 #include "termchart/font/parse/ttf_font.hpp"
 #include "termchart/font/transform/sfnt_writer.hpp"
+#include "termchart/font/transform/ufo_writer.hpp"
 
 namespace termchart::font::transform {
 namespace {
@@ -1462,6 +1465,357 @@ Result<std::vector<std::uint8_t>> convert_ufo_to_sfnt(const std::filesystem::pat
         return *bytes;
     } catch (...) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// sfnt → UFO 写回（P5）
+// ---------------------------------------------------------------------------
+
+namespace {
+
+inline std::uint16_t read_be16_at(const std::uint8_t* p) {
+    return static_cast<std::uint16_t>((static_cast<std::uint32_t>(p[0]) << 8) |
+                                      static_cast<std::uint32_t>(p[1]));
+}
+
+std::string decode_utf16be(const std::uint8_t* p, std::size_t n) {
+    std::string out;
+    out.reserve(n / 2);
+    auto push_cp = [&out](std::uint32_t u) {
+        if (u < 0x80u) {
+            out.push_back(static_cast<char>(u));
+        } else if (u < 0x800u) {
+            out.push_back(static_cast<char>(0xC0u | (u >> 6)));
+            out.push_back(static_cast<char>(0x80u | (u & 0x3Fu)));
+        } else if (u < 0x10000u) {
+            out.push_back(static_cast<char>(0xE0u | (u >> 12)));
+            out.push_back(static_cast<char>(0x80u | ((u >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (u & 0x3Fu)));
+        } else {
+            out.push_back(static_cast<char>(0xF0u | (u >> 18)));
+            out.push_back(static_cast<char>(0x80u | ((u >> 12) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | ((u >> 6) & 0x3Fu)));
+            out.push_back(static_cast<char>(0x80u | (u & 0x3Fu)));
+        }
+    };
+    for (std::size_t i = 0; i + 1 < n; i += 2) {
+        std::uint32_t u = (static_cast<std::uint32_t>(p[i]) << 8) | p[i + 1];
+        if (u >= 0xD800u && u <= 0xDBFFu && i + 3 < n) {
+            const std::uint32_t lo =
+                (static_cast<std::uint32_t>(p[i + 2]) << 8) | p[i + 3];
+            if (lo >= 0xDC00u && lo <= 0xDFFFu) {
+                u = 0x10000u + ((u - 0xD800u) << 10) + (lo - 0xDC00u);
+                i += 2;
+            }
+        }
+        if (u >= 0xD800u && u <= 0xDFFFu) continue;  // 孤立代理项丢弃
+        push_cp(u);
+    }
+    return out;
+}
+
+// name 表读取 familyName（nameID 1 优先，其次 typographic family 16）。
+std::string read_family_name(const std::vector<SfntTable>& src) {
+    const SfntTable* t = find_src_table(src, font_tag("name"));
+    if (t == nullptr || t->data.size() < 6) return {};
+    const std::uint8_t* d = t->data.data();
+    const std::uint16_t record_count = read_be16_at(d + 2);
+    const std::uint16_t string_offset = read_be16_at(d + 4);
+    const std::size_t record_base = 6;
+    if (record_base + static_cast<std::size_t>(record_count) * 12 > t->data.size()) return {};
+    if (string_offset > t->data.size()) return {};
+    int best_score = -1;
+    std::string best;
+    for (std::size_t i = 0; i < record_count; ++i) {
+        const std::uint8_t* r = d + record_base + i * 12;
+        const std::uint16_t platform = read_be16_at(r);
+        const std::uint16_t encoding = read_be16_at(r + 2);
+        const std::uint16_t language = read_be16_at(r + 4);
+        const std::uint16_t name_id = read_be16_at(r + 6);
+        const std::uint16_t length = read_be16_at(r + 8);
+        const std::uint16_t offset = read_be16_at(r + 10);
+        int score = -1;
+        if (name_id == 1) {
+            score = 1000;
+        } else if (name_id == 16) {
+            score = 500;
+        } else {
+            continue;
+        }
+        bool utf16 = false;
+        if (platform == 3 && (encoding == 1 || encoding == 10)) {
+            score += 100;
+            if (language == 0x0409) score += 50;
+            utf16 = true;
+        } else if (platform == 0) {
+            score += 80;
+            utf16 = true;
+        } else if (platform == 1 && encoding == 0) {
+            score += 60;
+            utf16 = false;
+        } else {
+            continue;
+        }
+        const std::size_t start = static_cast<std::size_t>(string_offset) + offset;
+        if (start + length > t->data.size()) continue;
+        std::string value;
+        if (utf16) {
+            value = decode_utf16be(d + start, length);
+        } else {
+            value.assign(reinterpret_cast<const char*>(d + start), length);
+            for (char& c : value) {
+                const unsigned char u = static_cast<unsigned char>(c);
+                if (u < 0x20 || u >= 0x7F) c = '_';
+            }
+            while (!value.empty() && (value.back() == ' ' || value.back() == '_')) value.pop_back();
+        }
+        if (value.empty()) continue;
+        if (score > best_score) {
+            best_score = score;
+            best = std::move(value);
+        }
+    }
+    return best;
+}
+
+const char* mac_glyph_name(std::size_t idx) {
+    static const char* const kNames[258] = {
+        ".notdef", ".null", "nonmarkingreturn", "space", "exclam", "quotedbl", "numbersign",
+        "dollar", "percent", "ampersand", "quotesingle", "parenleft", "parenright", "asterisk",
+        "plus", "comma", "hyphen", "period", "slash", "zero", "one", "two", "three", "four",
+        "five", "six", "seven", "eight", "nine", "colon", "semicolon", "less", "equal",
+        "greater", "question", "at", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K",
+        "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+        "bracketleft", "backslash", "bracketright", "asciicircum", "underscore", "grave", "a",
+        "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r",
+        "s", "t", "u", "v", "w", "x", "y", "z", "braceleft", "bar", "braceright", "asciitilde",
+        "Adieresis", "Aring", "Ccedilla", "Eacute", "Ntilde", "Odieresis", "Udieresis",
+        "aacute", "agrave", "acircumflex", "adieresis", "atilde", "aring", "ccedilla",
+        "eacute", "egrave", "ecircumflex", "edieresis", "iacute", "igrave", "icircumflex",
+        "idieresis", "ntilde", "oacute", "ograve", "ocircumflex", "odieresis", "otilde",
+        "uacute", "ugrave", "ucircumflex", "udieresis", "dagger", "degree", "cent", "sterling",
+        "section", "bullet", "paragraph", "germandbls", "registered", "copyright", "trademark",
+        "acute", "dieresis", "notequal", "AE", "Oslash", "infinity", "plusminus", "lessequal",
+        "greaterequal", "yen", "mu", "partialdiff", "summation", "product", "pi", "integral",
+        "ordfeminine", "ordmasculine", "Omega", "ae", "oslash", "questiondown", "exclamdown",
+        "logicalnot", "radical", "florin", "approxequal", "Delta", "guillemotleft",
+        "guillemotright", "ellipsis", "nonbreakingspace", "Agrave", "Atilde", "Otilde", "OE",
+        "oe", "endash", "emdash", "quotedblleft", "quotedblright", "quoteleft", "quoteright",
+        "divide", "lozenge", "ydieresis", "Ydieresis", "fraction", "currency", "guilsinglleft",
+        "guilsinglright", "fi", "fl", "daggerdbl", "periodcentered", "quotesinglbase",
+        "quotedblbase", "perthousand", "Acircumflex", "Ecircumflex", "Aacute", "Edieresis",
+        "Egrave", "Iacute", "Icircumflex", "Idieresis", "Igrave", "Oacute", "Ocircumflex",
+        "apple", "Ograve", "Uacute", "Ucircumflex", "Ugrave", "dotlessi", "circumflex", "tilde",
+        "macron", "breve", "dotaccent", "ring", "cedilla", "hungarumlaut", "ogonek", "caron",
+        "Lslash", "lslash", "Scaron", "scaron", "Zcaron", "zcaron", "brokenbar", "Eth", "eth",
+        "Yacute", "yacute", "Thorn", "thorn", "minus", "multiply", "onesuperior", "twosuperior",
+        "threesuperior", "onehalf", "onequarter", "threequarters", "franc", "Gbreve", "gbreve",
+        "Idotaccent", "Scedilla", "scedilla", "Cacute", "cacute", "Ccaron", "ccaron", "dcroat"};
+    if (idx >= 258) return "";
+    return kNames[idx];
+}
+
+// post format 2 自定义字形名；无 post/format 3 或损坏时返回空的名字表。
+std::vector<std::string> read_post_glyph_names(const std::vector<SfntTable>& src,
+                                               std::size_t count) {
+    std::vector<std::string> names(count);
+    const SfntTable* t = find_src_table(src, font_tag("post"));
+    if (t == nullptr || t->data.size() < 34) return names;
+    const std::uint8_t* d = t->data.data();
+    if (read_be32(d) != 0x00020000u) return names;
+    const std::size_t num = read_be16_at(d + 32);
+    if (34 + num * 2 > t->data.size()) return names;
+    std::vector<std::string> custom;
+    std::size_t p = 34 + num * 2;
+    while (p < t->data.size()) {
+        const std::size_t len = d[p++];
+        if (p + len > t->data.size()) break;
+        std::string s(reinterpret_cast<const char*>(d + p), len);
+        p += len;
+        for (char& c : s) {
+            const unsigned char u = static_cast<unsigned char>(c);
+            const bool bad = u <= 0x20 || u >= 0x7F || c == '(' || c == ')' || c == '/' ||
+                             c == '%' || c == '<' || c == '>' || c == '[' || c == ']' ||
+                             c == '{' || c == '}';
+            if (bad) c = '_';
+        }
+        custom.push_back(std::move(s));
+    }
+    const std::size_t limit = std::min(count, num);
+    for (std::size_t g = 0; g < limit; ++g) {
+        const std::size_t idx = read_be16_at(d + 34 + g * 2);
+        if (idx < 258) {
+            names[g] = mac_glyph_name(idx);
+        } else if (idx - 258 < custom.size()) {
+            names[g] = custom[idx - 258];
+        }
+    }
+    return names;
+}
+
+}  // namespace
+
+Status convert_font_to_ufo(const std::uint8_t* data, std::size_t size,
+                           const std::filesystem::path& directory, const ConvertRequest& request,
+                           ConvertReport* report) noexcept {
+    try {
+        ConvertReport local;
+        ConvertReport& rep = report != nullptr ? *report : local;
+        rep = ConvertReport{};
+        if (data == nullptr || size < 4) return ErrorCode::Unsupported;
+        const std::uint32_t magic = read_be32(data);
+        std::vector<std::uint8_t> unpacked;
+        const std::uint8_t* base = data;
+        std::size_t base_size = size;
+        if (magic == font_tag("wOFF")) {
+            auto r = parse::detail::unwoff(data, size);
+            if (!r) return r.error();
+            unpacked = std::move(*r);
+            base = unpacked.data();
+            base_size = unpacked.size();
+            rep.source_format = "WOFF";
+        } else if (magic == font_tag("wOF2")) {
+            auto r = parse::detail::unwoff2(data, size);
+            if (!r) return r.error();
+            unpacked = std::move(*r);
+            base = unpacked.data();
+            base_size = unpacked.size();
+            rep.source_format = "WOFF2";
+        } else if (magic == font_tag("ttcf")) {
+            rep.source_format = "TTC";
+        } else if (!(magic == 0x00010000u || magic == font_tag("true") ||
+                     magic == font_tag("OTTO"))) {
+            return ErrorCode::Unsupported;
+        }
+
+        auto tables_res = read_tables(base, base_size, request.face_index);
+        if (!tables_res) return tables_res.error();
+        const std::vector<SfntTable> src = std::move(*tables_res);
+        auto reader_res = parse::detail::SfntReader::open(base, base_size, request.face_index);
+        if (!reader_res) return reader_res.error();
+        const parse::detail::SfntReader& reader = *reader_res;
+        const std::uint32_t flavor = reader.flavor();
+        const bool is_otto = flavor == font_tag("OTTO");
+        if (!is_otto && flavor != 0x00010000u && flavor != font_tag("true")) {
+            return ErrorCode::Unsupported;
+        }
+        if (rep.source_format.empty()) {
+            rep.source_format = is_otto ? "OpenType-CFF" : "TrueType";
+        }
+
+        const bool has_glyf = find_src_table(src, font_tag("glyf")) != nullptr &&
+                              find_src_table(src, font_tag("loca")) != nullptr;
+        const bool has_cff2 = find_src_table(src, font_tag("CFF2")) != nullptr;
+        const bool has_cff = find_src_table(src, font_tag("CFF ")) != nullptr;
+        int outline = 0;  // 0=none 1=TrueType 2=CFF1 3=CFF2
+        if (is_otto) {
+            outline = has_cff2 ? 3 : (has_cff ? 2 : 0);
+        } else {
+            outline = has_glyf ? 1 : 0;
+        }
+        if (outline == 0) return ErrorCode::Unsupported;
+
+        const std::uint16_t n = reader.glyph_count();
+        if (n == 0) return ErrorCode::ParseError;
+        std::vector<GlyphCurve> curves;
+        curves.reserve(n);
+        if (outline == 1) {
+            auto ttf_res = parse::TtfFont::load(base, base_size, request.face_index);
+            if (!ttf_res) return ttf_res.error();
+            for (std::uint16_t g = 0; g < n; ++g) {
+                auto cr = ttf_res->glyph_curve_by_id(g);
+                if (!cr) return cr.error();
+                curves.push_back(std::move(*cr));
+            }
+        } else {
+            parse::detail::CffBackend backend(reader);
+            if (!backend.valid()) {
+                const ErrorCode ec = backend.last_error();
+                return ec == ErrorCode::Ok ? ErrorCode::ParseError : ec;
+            }
+            for (std::uint16_t g = 0; g < n; ++g) {
+                auto cr = backend.outline_curve(g);
+                if (!cr) return cr.error();
+                curves.push_back(std::move(*cr));
+            }
+        }
+
+        // 字体度量：度量以 em 归一化存储，乘回 upem 得字体单位。
+        const double upem = reader.units_per_em() > 0.0 ? reader.units_per_em() : 1000.0;
+        const parse::TtfMetrics m = reader.metrics();
+        double ascender = m.ascent * upem;
+        double descender = m.descent * upem;
+        if (!std::isfinite(ascender) || !std::isfinite(descender) ||
+            (ascender == 0.0 && descender == 0.0)) {
+            ascender = 0.8 * upem;
+            descender = -0.2 * upem;
+        }
+
+        // 码点反向映射（支持一个字形对多码点）。
+        std::vector<std::vector<char32_t>> unicodes(n);
+        for (const auto& [cp, gid] : reader.cmap_map()) {
+            if (gid < n && cp <= 0x10FFFFu) {
+                unicodes[gid].push_back(static_cast<char32_t>(cp));
+            }
+        }
+        for (std::vector<char32_t>& list : unicodes) {
+            std::sort(list.begin(), list.end());
+            list.erase(std::unique(list.begin(), list.end()), list.end());
+        }
+
+        // 字形名：post v2 名字优先，其次 uniXXXX / uXXXXX，再次 glyphNNNNN。
+        std::vector<std::string> post_names = read_post_glyph_names(src, n);
+        std::vector<UfoGlyphData> glyphs;
+        glyphs.reserve(n);
+        std::unordered_set<std::string> used_names;
+        for (std::uint16_t g = 0; g < n; ++g) {
+            std::string name;
+            if (g == 0) {
+                name = ".notdef";
+            } else if (g < post_names.size() && !post_names[g].empty()) {
+                name = post_names[g];
+            } else if (!unicodes[g].empty()) {
+                char buf[16];
+                const char32_t cp = unicodes[g].front();
+                if (cp <= 0xFFFFu) {
+                    std::snprintf(buf, sizeof(buf), "uni%04X", static_cast<unsigned>(cp));
+                } else {
+                    std::snprintf(buf, sizeof(buf), "u%05X", static_cast<unsigned>(cp));
+                }
+                name = buf;
+            } else {
+                char buf[16];
+                std::snprintf(buf, sizeof(buf), "glyph%05u", static_cast<unsigned>(g));
+                name = buf;
+            }
+            const std::string base_name = name;
+            int suffix = 1;
+            while (!used_names.insert(name).second) {
+                name = base_name + "." + std::to_string(suffix++);
+            }
+            UfoGlyphData gd;
+            gd.name = std::move(name);
+            gd.unicodes = std::move(unicodes[g]);
+            gd.advance = static_cast<double>(reader.advance_units(g));
+            gd.outline = std::move(curves[g]);
+            glyphs.push_back(std::move(gd));
+        }
+
+        UfoFontInfo info;
+        info.units_per_em = upem;
+        info.ascender = ascender;
+        info.descender = descender;
+        const std::string family = read_family_name(src);
+        info.family_name = family.empty() ? "Converted" : family;
+        info.format_version = 3;
+        rep.target_format = "UFO";
+
+        const Status st = write_ufo(directory, info, glyphs);
+        if (st != ErrorCode::Ok) return st;
+        return ErrorCode::Ok;
+    } catch (...) {
+        return ErrorCode::ParseError;
     }
 }
 

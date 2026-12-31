@@ -343,14 +343,15 @@ Result<std::vector<std::uint8_t>> gzip_inflate(const std::uint8_t* data, std::si
     if (br.consumed_bytes() + pos > trailer) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
     }
-    const std::uint32_t expected_crc = (static_cast<std::uint32_t>(data[trailer]) << 24) |
-                                       (static_cast<std::uint32_t>(data[trailer + 1]) << 16) |
-                                       (static_cast<std::uint32_t>(data[trailer + 2]) << 8) |
-                                       static_cast<std::uint32_t>(data[trailer + 3]);
-    const std::uint32_t isize = (static_cast<std::uint32_t>(data[trailer + 4]) << 24) |
-                                (static_cast<std::uint32_t>(data[trailer + 5]) << 16) |
-                                (static_cast<std::uint32_t>(data[trailer + 6]) << 8) |
-                                static_cast<std::uint32_t>(data[trailer + 7]);
+    // gzip 尾部 CRC32 与 ISIZE 均为小端（RFC 1952）。
+    const std::uint32_t expected_crc = static_cast<std::uint32_t>(data[trailer]) |
+                                       (static_cast<std::uint32_t>(data[trailer + 1]) << 8) |
+                                       (static_cast<std::uint32_t>(data[trailer + 2]) << 16) |
+                                       (static_cast<std::uint32_t>(data[trailer + 3]) << 24);
+    const std::uint32_t isize = static_cast<std::uint32_t>(data[trailer + 4]) |
+                                (static_cast<std::uint32_t>(data[trailer + 5]) << 8) |
+                                (static_cast<std::uint32_t>(data[trailer + 6]) << 16) |
+                                (static_cast<std::uint32_t>(data[trailer + 7]) << 24);
     if (expected_crc != crc32_bytes(out.data(), out.size()) ||
         isize != static_cast<std::uint32_t>(out.size())) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);

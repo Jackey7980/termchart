@@ -60,7 +60,7 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 
 ## 6. 扩容计划：全格式覆盖（对标 FreeType + FontTools 能力面）
 
-> 状态（2026-12-30）：**P0–P4 已落地，P5 写侧已落地 `sfnt_writer` / `woff_writer`（含 WOFF2 编码）/ `subset` / `font_validate` / `font_convert`，并新增保留曲线通道 `glyph_curve`（`TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、`UfoBackend::outline_curve`）**（PFR 提前随 P4 完成；UFO 写回与 METAFONT 宏语言仍待做，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
+> 状态（2026-12-31）：**P0–P4 已落地，P5 写侧已落地 `sfnt_writer` / `woff_writer`（含 WOFF2 编码）/ `subset`（含 SVG 表子集化）/ `font_validate` / `font_convert`（含 sfnt/TTC/WOFF/WOFF2→UFO 写回），并新增保留曲线通道 `glyph_curve`（`TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、`UfoBackend::outline_curve`）**（PFR 提前随 P4 完成；仅剩 METAFONT 宏语言未做，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
 > 把字体层从"只用 TTF-glyf"扩到"FreeType 能力面的解析/渲染支撑 + FontTools 能力面的
 > 文件操作"，**全部落进既有 `font/` 架构**，不改变 `FontFace` 对上层的最小契约。
 
@@ -101,8 +101,8 @@ FreeType（C，FTL/GPLv2 双许可，约 20 万行）是**渲染引擎能力上�
 | 数据结构 | `TtfMetrics`（ascent/descent/line_gap + `line_height()`）；`TtfGlyph`（RGBA 位图，RGB 恒 255、A 为覆盖率；left/top/advance_x）；`GlyphOutline`（扁平多边形轮廓 + advance_x/left/top） | `include/termchart/font/parse/ttf_font.hpp` |
 | 失败语义 | `ParseError`（表缺失/越界）、`Unsupported`（只有 `'CFF '` 无 `'glyf'`）、`OutOfRange`（复合过深/长度溢出）、`InvalidArgument`、`IoError`；`ErrorCode` 枚举见 `core/error.hpp` | 同上 + `include/termchart/core/error.hpp` |
 | 已落地解析后端（2026-12-30） | `sfnt_reader`（表目录/校验和）、`cff_font`（CFF/CFF2）、`woff_font`（自研 inflate）、`woff2_font`（自研 brotli + glyf/loca/hmtx 还原）、`variation_font`（fvar/avar/gvar/HVAR）、`color_font`（COLR v0/v1+CPAL、SVG、sbix、CBDT/CBLC、EBDT/EBLC）、`bdf_font`、`pcf_font`、`fnt_font`（FNT/FON）、`type1_font`（PFA/PFB、CID-keyed、Type 42）、`pfr_font`（PFR0）、`dfont_font`（资源叉）、`ufo_font`（复用 `io/xml` 解析 plist/glif）；`load_font` 统一嗅探分发 | `src/font/parse/*.hpp`、`include/termchart/io/xml.hpp` |
-| 已落地写侧（2026-12-30） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli null transform 与 `ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写）、`font_convert`（TTF↔OTF 曲线互转、CFF2→CFF1 默认实例重建、WOFF/WOFF2/TTC 解包直通与 UFO→sfnt）；保留曲线通道 `glyph_curve.hpp` + 三后端 `outline_curve`/`glyph_curve_by_id` | `include/termchart/font/transform/*.hpp`、`src/font/transform/*`、`include/termchart/font/parse/glyph_curve.hpp` |
-| 未支持（本计划对象） | UFO 写回、METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
+| 已落地写侧（2026-12-31） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli null transform 与 `ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建、SVG 表子集化）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写）、`font_convert`（TTF↔OTF 曲线互转、CFF2→CFF1 默认实例重建、WOFF/WOFF2/TTC 解包直通、UFO→sfnt 与 sfnt/TTC/WOFF/WOFF2→UFO 写回）；保留曲线通道 `glyph_curve.hpp` + 三后端 `outline_curve`/`glyph_curve_by_id` | `include/termchart/font/transform/*.hpp`、`src/font/transform/*`、`include/termchart/font/parse/glyph_curve.hpp` |
+| 未支持（本计划对象） | METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
 | Type 1 侧（2026-12-28 落地） | `type1_font`：PFA（十六进制 eexec）/ PFB 分段容器、eexec 与 CharString 流密码（lenIV，-1 明文）、Private/Subrs/CharStrings、解释器（hsbw/rlineto/hlineto/vlineto/rrcurveto/hvcurveto/vhcurveto/rmoveto/hmoveto/vmoveto/callsubr/seac/setcurrentpoint 等）、自适应编码数组、CID-keyed（FDArray/FDSelect/`cidNNNNN`）、Type 42（`/sfnts` 十六进制数组与字面字符串 → 内嵌 sfnt 递归加载）；`callothersubr`（flex）显式 `Unsupported` | `src/font/parse/type1_font.cpp`、`tests/unit/font/test_font_type1.cpp` |
 | 测试 | `tests/unit/font/`：`test_font_face`、`test_font_set`、`test_ttf_font`、`test_ttf_font_outline`、夹具 `synthetic_font.hpp`（程序合成确定字节流） | `tests/unit/font/` |
 
@@ -425,11 +425,16 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
   以及 VarColorList/ColorStop；按图层树深度优先合成，渐变三角形/圆心/色标按规范换算；
   **图层递归深度与节点数封顶**、环检测，超限报 `OutOfRange`。规范合法但本层未实现的 Paint
   类型 → `Unsupported`，不静默画空白。
-- **SVG 表**：`SVG ` 表记录 `startGlyphID`/`endGlyphID` 与 `svgDocOffset`/`svgDocLength`，指向表内
-  **内嵌 SVG 文档字节范围**（不是 URI）；在 `color_font` 内自持
-  **最小 SVG 子集**（`<path>` 的 M/L/C/Q/Z、`<rect>`/`<circle>`/`<ellipse>`、fill/stroke、
-  viewBox、简单 transform）；无脚本/CSS/外链。L06 不能 include L16 `backend/vector/svg`
+- **SVG 表**：按规范布局解析（10 字节头 `version`/`offsetToSVGDocIndex`/`reserved`，文档索引 +
+  12 字节区间记录 `startGlyphID`/`endGlyphID`/`svgDocOffset`/`svgDocLength`；区间升序不重叠、
+  reserved 必须为 0、越界报 `ParseError`）；文档字节为明文 XML 或 gzip 压缩（`1F 8B` 魔数，
+  `gzip_inflate` 解压，上限 64 MiB）；按 `id="glyph<gid>"` 选中字形元素（无该 ID 时兼容整份文档）。
+  在 `color_font` 内自持 **最小 SVG 子集**（`<path>` 的 M/L/C/Q/Z、`<rect>`/`<circle>`/`<ellipse>`、
+  fill/stroke、viewBox、简单 transform）；无脚本/CSS/外链。L06 不能 include L16 `backend/vector/svg`
   （反向层号）——**禁止反向依赖**；超出子集返回 `Unsupported`（列在 §6.11 非目标）。
+  `subset` 对 SVG 表做子集化：解压文档、按旧→新字形号重命名 `glyph<id>`、保留被引用的非字形 ID
+  闭包（`url(#id)`/`href="#id"`）、移除指向被裁字形的引用、丢弃 `<script>`/`<foreignObject>`，并
+  重建规范未压缩 SVG 表。
 - **sbix**：strike（ppem/ppi）→ glyph 记录（graphicType、offset/length、originOffset）；
   PNG 载荷复用 `media/image/png`，`dupe` 类型复用同 strike 前一字形的位图；JPEG 载荷在可选
   stb 缺失时、TIFF 载荷一律返回 `Unsupported`（不引入默认第三方解码器）。按请求字号选最近 strike。
@@ -510,14 +515,14 @@ FontTools 的另一半能力不是出像素，而是**读写/转格式/子集/�
 | --- | --- | --- |
 | 容器写：TTF/OTF/TTC/OTC | `sfnt_writer` | 目录重建、表对齐/校验和、复用 `parse` 读入 |
 | 容器写：WOFF / WOFF2 | `woff_writer` | WOFF zlib 压缩；WOFF2 需**自研 brotli 压缩**（解码优先） |
-| 格式转换 | `font_convert` | TTF↔OTF（二次↔三次曲线互转）、WOFF/2 解包回 sfnt、UFO→sfnt |
-| 子集化 | `subset` | 按码点/字形集合裁剪 + 复合/闭包（cmap/loca/glyf/hmtx 同步；GSUB 不在本层） |
+| 格式转换 | `font_convert` | TTF↔OTF（二次↔三次曲线互转）、WOFF/2 解包回 sfnt、UFO→sfnt、sfnt/TTC/WOFF/WOFF2→UFO |
+| 子集化 | `subset` | 按码点/字形集合裁剪 + 复合/闭包（cmap/loca/glyf/hmtx 同步；SVG 表重映射与引用闭包；GSUB 不在本层） |
 | 校验 | `font_validate` | 结构级校验（目录/表长度/越界/必需表/校验和）返回诊断清单，不修文件 |
-| 写回 UFO | `ufo_font`（读写双向） | v1/v2/v3 读优先、写最低优先 |
+| 写回 UFO | `font_convert` + `transform/ufo_writer` | UFO v3 目录写出（metainfo/fontinfo/glyphs + glif），保留二次/三次曲线 |
 
-落地状态（2026-12-30）：`sfnt_writer`、`woff_writer`（含 WOFF2 编码）、`subset`、`font_validate`、
-`font_convert` 已落地并各有 `test_<name>_transform.cpp`（`font_convert` 为 `test_font_convert.cpp`）；
-UFO 写回尚未落地。
+落地状态（2026-12-31）：`sfnt_writer`、`woff_writer`（含 WOFF2 编码）、`subset`（含 SVG 表子集化）、
+`font_validate`、`font_convert`（含 `convert_font_to_ufo` 写回 UFO）已落地并各有
+`test_<name>_transform.cpp`（`font_convert` 为 `test_font_convert.cpp`）；仅剩 METAFONT 宏语言未做。
 
 - **`sfnt_writer`**：输入表集合（tag → 字节），按 tag 升序写目录；表体 4 字节对齐补零，
   重算 `searchRange`/`entrySelector`/`rangeShift`。校验和按 sfnt 规则：每表 `checkSum` =
@@ -538,13 +543,18 @@ UFO 写回尚未落地。
   `UfoBackend::outline_curve` 提供），二次→三次精确提升（一个二次段 = 两个三次段同值），三次→二次
   按 `cubic_tolerance`（默认 0.5）自适应细分并在 `ConvertReport::approximated_glyphs` 计数；输出重建
   `CFF `/`glyf`+`loca`/`head`/`hhea`/`hmtx`/`maxp`/`cmap`(4/12)/`name`/`OS/2`/`post`；hinting/变体辅助表与
-  `DSIG` 按策略丢弃并记入 `dropped_tables`，不做无损承诺；`CFF2` 源在 `Auto` 下透传、`target=Cff`
+    `dropped_tables`，不做无损承诺；`CFF2` 源在 `Auto` 下透传、`target=Cff`
   时按默认实例重建 CFF1；`Auto` 对 WOFF/2/TTC 仅做无损解包直通；UFO 源经 `UfoBackend` 取曲线与度量，
-  `target=Auto` 默认 TrueType。
+  `target=Auto` 默认 TrueType。另提供 `convert_font_to_ufo(data, size, directory, request, report)`：
+  输入 TTF/OTF/TTC/WOFF/WOFF2（经 `unwoff`/`unwoff2` 解包）→ UFO v3 目录
+  （`metainfo.plist`/`fontinfo.plist`/`glyphs/contents.plist` 与各 `.glif`），保留二次/三次曲线，
+  字形名优先 post v2 名称，其次 `uniXXXX`/`uXXXXX`，再次 `glyphNNNNN`；最多支持 65536 字形；
+  错误语义为 `Unsupported`/`ParseError`/`IoError`。
 - **`font_validate`**：只报告不改写；检查目录/表长度/越界/必需表/校验和/偏移单调/TTC face 边界，
   输出 `std::vector<FontIssue>{severity, table_tag, message}`；与 `parse` 共享表定义，**不得**
   另写第二套解析逻辑（只读目录与头字段时可独立做严格检查）。
-- **写回 UFO**：`ufo_font` 读写双向共享同一目录/XML 模型，写侧最低优先。
+- **写回 UFO**：`convert_font_to_ufo` 与 `font/transform/ufo_writer` 实现，写出复用 `parse/ufo_font`
+  的目录/XML 模型约定（v3）；`test_font_convert.cpp` 覆盖 TTF/CFF→UFO 往返与曲线保留。
 
 > 说明：写入侧不在渲染主链路上；`font/transform` 与 `font/parse` 共享表结构定义，
 > 但**写**不要求先接 GUI 或后端。`font_convert` 与 `subset` 必须走同一份 `parse` 真源，禁止第二套解析。
@@ -558,7 +568,7 @@ P0 底座（sfnt_reader / FontBackend / 嗅探 / TTC 多 face）
   ├─→ P3 彩色与位图（COLR/CPAL、SVG 子集、sbix、CBDT/CBLC、EBDT/EBLC、BDF、PCF、FNT/FON）
   └─→ P4 历史长尾（Type1/PFA/PFB、CID-keyed、Type42、dfont、UFO、WOFF2+brotli）
                     ↓（P0 的 sfnt 底座 + 各期产出表模型）
-              P5 写侧与边角（sfnt_writer / WOFF 写 / subset / validate / convert / 可选 SVG 子集扩展）
+              P5 写侧与边角（sfnt_writer / WOFF 写 / subset 含 SVG 表 / validate / convert 含 UFO 写回）
 ```
 
 WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模型，可与 P1–P3 并行开工；
@@ -581,8 +591,9 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   `dfont_font`、`ufo_font`、`woff2_font`（自研 brotli 解码 + glyf/loca/hmtx 变换还原）、
   `pfr_font`（Bitstream PFR0，原列于 P5，随本期补齐）。
   **退出**：各格式合成夹具、WOFF2 负例、UFO 三版本夹具全绿。
-- **P5（写侧与边角，2026-12-30 部分完成）**：`sfnt_writer`、`woff_writer`（含 WOFF2 编码写）、
-  `subset`、`font_validate`、`font_convert` 已落地；可选 SVG 子集扩展、UFO 写回尚未做。
+- **P5（写侧与边角，2026-12-31 完成）**：`sfnt_writer`、`woff_writer`（含 WOFF2 编码写）、
+  `subset`（含 SVG 表子集化）、`font_validate`、`font_convert`（含 `convert_font_to_ufo` UFO 写回）已落地；
+  仅 METAFONT 宏语言源码留待后续。
   **退出**：round-trip（读→写→读）与校验和断言通过；未知结构不静默修复。
 - **P6（可选增强）**：TTX/XML round-trip、可变字体静态实例固化、字体合并、表级编辑等，
   逐项见 §6.12；**不阻塞 P0–P5 签收**，但接口与文件落点先预留。
@@ -651,3 +662,24 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
 - **文档维护**：实现进度写 `ROADMAP.md`（唯一口径）；每落地一期，把 §2/§4 与
   `docs/reference/capability_matrix.md` 的 `font` 行更新成"已落地/待加"的新事实；
   本节的 P0–P5 清单不因实现完成而删除（保留规划轨迹），在条目上标注完成日期即可。
+
+### 6.12 UFO 写回、SVG 表子集化与 P6 预留
+
+- **UFO 写回（`font/transform/ufo_writer.*`，2026-12-31 落地）**：`write_ufo` 写合法 UFO 目录：
+  `metainfo.plist`（creator + formatVersion 1/2/3）、`fontinfo.plist`
+  （familyName / unitsPerEm / ascender / descender）、`glyphs/contents.plist`
+  （字形名 → `.glif` 文件名）、`glyphs/*.glif`（UFO 1 用 GLIF format 1，UFO 2/3 用 format 2）。
+  轮廓曲线原样保留：二次曲线写 offcurve + qcurve 点，三次曲线写两个 offcurve + curve 点，
+  不展平、不近似；component 在写回时展开为轮廓。文件名由字形名安全化并保证唯一，XML 文本与
+  属性一律转义；目录不存在时递归创建，已存在时覆盖同名文件。错误语义：目录不可创建或写入失败
+  `IoError`；元数据非法（format_version 不在 1..3、units_per_em 非正、asc/desc 非有限、步进为负、
+  坐标非有限、码点越界或落在代理区）或显式字形名重复 `InvalidArgument`；字形数超过 65535
+  `OutOfRange`。`convert_font_to_ufo`（`font_convert`）支持 sfnt/TTF/OTF/TTC/WOFF/WOFF2 输入，
+  按 TrueType/CFF1/CFF2 提取保留曲线、advance 与 cmap 反查码点，字形名优先 post v2，其次
+  `uniXXXX`/`uXXXXX`，再次 `glyphNNNNN`；乱码或空输入返回 `Unsupported` 且不写目录。
+- **SVG 表子集化（2026-12-31 落地）**：`subset` 经 `src/font/transform/svg_subset.*` 实现
+  旧→新字形 ID 重命名、`url(#id)`/`href="#id"` 非字形引用闭包、被裁字形引用移除、
+  `<script>`/`<foreignObject>` 丢弃、规范未压缩 SVG 表重建；无保留字形时返回空表。gzip 文档
+  按 RFC 1952 小端 CRC32/ISIZE 校验，解压上限 64 MiB。
+- **P6 预留（未做，不阻塞 P0–P5 签收）**：TTX/XML round-trip、可变字体静态实例固化、
+  字体合并、表级编辑等。

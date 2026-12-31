@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "src/font/parse/zlib_inflate.hpp"
 #include "termchart/core/bitmap.hpp"
 #include "termchart/io/xml.hpp"
 
@@ -276,14 +277,52 @@ bool collect_svg_node(const io::XmlNode& node, std::vector<Shape>& shapes,
     return true;
 }
 
-// 解析 SVG 文档（由共享 io/xml 得到 DOM，再做形状子集解释）
-bool parse_svg_doc(const std::string& doc, std::vector<Shape>& shapes,
+// 递归查找 id 属性等于 id 的元素（规范要求每个字形为 id="glyph<gid>"）。
+const io::XmlNode* find_glyph_element(const io::XmlNode& node, const std::string& id) {
+    const std::string* v = node.attribute("id");
+    if (v != nullptr && *v == id) return &node;
+    for (const io::XmlNode& child : node.children) {
+        const io::XmlNode* found = find_glyph_element(child, id);
+        if (found != nullptr) return found;
+    }
+    return nullptr;
+}
+
+// 解析 SVG 文档（由共享 io/xml 得到 DOM，再做形状子集解释）；
+// 文档含 id="glyph<gid>" 元素时只渲染该元素，否则渲染整份文档（兼容无 id 文档）。
+bool parse_svg_doc(const std::string& doc, std::uint16_t gid, std::vector<Shape>& shapes,
                    double& vx, double& vy, double& vw, double& vh) noexcept {
     vx = vy = 0.0;
     vw = vh = 0.0;
     auto root = io::parse_xml(doc);
     if (!root) return false;
-    if (!collect_svg_node(*root, shapes, vx, vy, vw, vh)) return false;
+    const std::string want = "glyph" + std::to_string(gid);
+    const io::XmlNode* glyph_node = find_glyph_element(*root, want);
+    if (root->name == "svg") {
+        const std::string* vb = root->attribute("viewBox");
+        if (vb != nullptr && !vb->empty()) {
+            std::size_t k = 0;
+            const auto next = [&](double& out) -> bool {
+                while (k < vb->size() && (std::isspace(static_cast<unsigned char>((*vb)[k])) ||
+                                          (*vb)[k] == ',')) {
+                    ++k;
+                }
+                if (k >= vb->size()) return false;
+                const char* b = vb->c_str() + k;
+                char* e = nullptr;
+                const double v = std::strtod(b, &e);
+                if (e == b) return false;
+                k = static_cast<std::size_t>(e - vb->c_str());
+                out = v;
+                return true;
+            };
+            if (!next(vx) || !next(vy) || !next(vw) || !next(vh) || vw <= 0 || vh <= 0) {
+                vx = vy = vw = vh = 0.0;
+            }
+        }
+    }
+    const io::XmlNode& content = glyph_node != nullptr ? *glyph_node : *root;
+    if (!collect_svg_node(content, shapes, vx, vy, vw, vh)) return false;
     return !shapes.empty();
 }
 
@@ -303,25 +342,95 @@ void blit(ColorF src, ColorF& dst) noexcept {
 }  // namespace
 
 Result<SvgGlyphs> parse_svg_table(const SfntTable& svg) noexcept {
-    if (!in_bounds(0, 8, svg.length) || rd16(svg.data) != 0) {
+    // 规范表头（10 字节）：uint16 version / uint32 offsetToSVGDocIndex / uint32 reserved。
+    if (!in_bounds(0, 10, svg.length)) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    if (rd16(svg.data) != 0) {
         return Unexpected<ErrorCode>(ErrorCode::Unsupported);
     }
-    const std::uint16_t count = rd16(svg.data + 2);
-    if (!in_bounds(8, 12ULL * count, svg.length)) {
+    const std::uint32_t index_off = rd32(svg.data + 2);
+    const std::uint32_t reserved = rd32(svg.data + 6);
+    if (reserved != 0) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    if (!in_bounds(index_off, 2, svg.length)) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    const std::uint16_t count = rd16(svg.data + index_off);
+    if (!in_bounds(static_cast<std::uint64_t>(index_off) + 2, 12ULL * count, svg.length)) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
     }
     SvgGlyphs out;
     out.bytes.assign(svg.data, svg.data + svg.length);
-    out.ranges.resize(count);
+    out.ranges.reserve(count);
+    std::uint32_t prev_last = 0;
+    bool has_prev = false;
     for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uint8_t* p = svg.data + 8 + 12 * i;
+        const std::uint8_t* p = svg.data + index_off + 2 + 12 * i;
         SvgGlyphs::Range r{rd16(p), rd16(p + 2), rd32(p + 4), rd32(p + 8)};
-        if (r.last < r.first || !in_bounds(r.offset, r.length, svg.length)) {
+        if (r.last < r.first) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        if (has_prev && r.first <= prev_last) {
+            return Unexpected<ErrorCode>(ErrorCode::ParseError);  // 须升序且不重叠
+        }
+        const std::uint64_t abs = static_cast<std::uint64_t>(index_off) + r.offset;
+        if (!in_bounds(abs, r.length, svg.length)) {
             return Unexpected<ErrorCode>(ErrorCode::ParseError);
         }
-        out.ranges[i] = r;
+        r.offset = static_cast<std::uint32_t>(abs);
+        prev_last = r.last;
+        has_prev = true;
+        out.ranges.push_back(r);
     }
     out.valid = true;
+    return out;
+}
+
+Result<std::string> decode_svg_document(const std::uint8_t* data, std::size_t size) noexcept {
+    if (data == nullptr && size != 0) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    if (size >= 2 && data[0] == 0x1F && data[1] == 0x8B) {
+        auto inflated = gzip_inflate(data, size, 64ull * 1024ull * 1024ull);
+        if (!inflated) return Unexpected<ErrorCode>(ErrorCode::ParseError);
+        return std::string(reinterpret_cast<const char*>(inflated->data()), inflated->size());
+    }
+    return std::string(reinterpret_cast<const char*>(data), size);
+}
+
+std::vector<std::uint8_t> build_svg_table(const std::vector<SvgDocRecord>& records) {
+    std::vector<std::uint8_t> out;
+    // header: version=0, indexOff=10, reserved=0
+    out.push_back(0);
+    out.push_back(0);
+    const auto put32 = [&out](std::uint32_t v) {
+        out.push_back(static_cast<std::uint8_t>(v >> 24));
+        out.push_back(static_cast<std::uint8_t>((v >> 16) & 0xFF));
+        out.push_back(static_cast<std::uint8_t>((v >> 8) & 0xFF));
+        out.push_back(static_cast<std::uint8_t>(v & 0xFF));
+    };
+    const auto put16 = [&out](std::uint16_t v) {
+        out.push_back(static_cast<std::uint8_t>(v >> 8));
+        out.push_back(static_cast<std::uint8_t>(v & 0xFF));
+    };
+    put32(10);
+    put32(0);
+    if (records.size() > 0xFFFFu) return {};
+    put16(static_cast<std::uint16_t>(records.size()));
+    const std::uint64_t docs_base = 10u + 2u + 12ull * records.size();
+    std::uint64_t cursor = 0;
+    std::uint32_t prev_last = 0;
+    for (const SvgDocRecord& r : records) {
+        if (r.last < r.first) return {};
+        if (cursor != 0 && r.first <= prev_last) return {};  // 须升序且不重叠
+        put16(r.first);
+        put16(r.last);
+        // 偏移相对 index 起点（10）
+        put32(static_cast<std::uint32_t>(2u + 12ull * records.size() + cursor));
+        put32(static_cast<std::uint32_t>(r.doc.size()));
+        prev_last = r.last;
+        cursor += r.doc.size();
+    }
+    (void)docs_base;
+    for (const SvgDocRecord& r : records) {
+        out.insert(out.end(), r.doc.begin(), r.doc.end());
+    }
     return out;
 }
 
@@ -338,11 +447,14 @@ Result<TtfGlyph> render_svg_glyph(const SvgGlyphs& data, std::uint16_t gid, doub
         }
     }
     if (found == nullptr) return Unexpected<ErrorCode>(ErrorCode::Unsupported);
-    const std::string doc(reinterpret_cast<const char*>(data.bytes.data() + found->offset),
-                          found->length);
+    if (static_cast<std::size_t>(found->offset) + found->length > data.bytes.size()) {
+        return Unexpected<ErrorCode>(ErrorCode::ParseError);
+    }
+    auto doc_res = decode_svg_document(data.bytes.data() + found->offset, found->length);
+    if (!doc_res) return Unexpected<ErrorCode>(doc_res.error());
     std::vector<Shape> shapes;
     double vx = 0, vy = 0, vw = 0, vh = 0;
-    if (!parse_svg_doc(doc, shapes, vx, vy, vw, vh)) {
+    if (!parse_svg_doc(*doc_res, gid, shapes, vx, vy, vw, vh)) {
         return Unexpected<ErrorCode>(ErrorCode::Unsupported);
     }
     if (vw <= 0 || vh <= 0) {
