@@ -1,4 +1,4 @@
-// woff_writer.cpp —— WOFF 1.0 / WOFF2 编码（null transform）
+// woff_writer.cpp —— WOFF 1.0 / WOFF2 编码（WOFF2 glyf/loca 变换版 + null 回退）
 #include "termchart/font/transform/woff_writer.hpp"
 
 #include <algorithm>
@@ -19,6 +19,7 @@ constexpr std::uint32_t kHeadTag = font_tag('h', 'e', 'a', 'd');
 constexpr std::uint32_t kGlyfTag = font_tag('g', 'l', 'y', 'f');
 constexpr std::uint32_t kLocaTag = font_tag('l', 'o', 'c', 'a');
 constexpr std::uint32_t kHmtxTag = font_tag('h', 'm', 't', 'x');
+constexpr std::uint32_t kMaxpTag = font_tag('m', 'a', 'x', 'p');
 constexpr std::uint32_t kTtcfTag = font_tag('t', 't', 'c', 'f');
 constexpr std::uint32_t kWoff1Signature = 0x774F4646u;  // 'wOFF'
 constexpr std::uint32_t kWoff2Signature = 0x774F4632u;  // 'wOF2'
@@ -275,10 +276,417 @@ void put_255u16(std::vector<std::uint8_t>& out, std::uint16_t v) {
     }
 }
 
+// ── WOFF2 glyf/loca 变换版编码（W3C REC 2024-08-08 §5.1/§5.2）──────────────
+//
+// 输入原始 glyf/loca 表字节与 head.indexToLocFormat / maxp.numGlyphs；成功时
+// 产出 transformVersion 0 的 glyf 变换流（loca 的 transformLength 固定为 0，
+// 由调用方设置）。任何无法无损编码的结构（坏 loca / 坏字形头 / 坐标超限等）
+// 返回 false，由调用方回退 null transform（version 3），不输出半成品坏表。
+bool encode_glyf_transform(const std::vector<std::uint8_t>& glyf,
+                           const std::vector<std::uint8_t>& loca,
+                           std::uint16_t index_format,
+                           std::uint16_t num_glyphs,
+                           std::vector<std::uint8_t>& out_transform) noexcept {
+    out_transform.clear();
+    if (num_glyphs == 0 || glyf.empty() || loca.empty() || index_format > 1) {
+        return false;
+    }
+    const std::size_t entries = static_cast<std::size_t>(num_glyphs) + 1;
+    const std::size_t loca_need = entries * (index_format == 0 ? 2u : 4u);
+    if (loca.size() < loca_need) {
+        return false;
+    }
+    std::vector<std::uint64_t> offsets(entries, 0);
+    for (std::size_t i = 0; i < entries; ++i) {
+        offsets[i] = index_format == 0
+                         ? static_cast<std::uint64_t>(be16(loca.data() + 2 * i)) * 2u
+                         : static_cast<std::uint64_t>(be32(loca.data() + 4 * i));
+        if (offsets[i] > glyf.size()) {
+            return false;
+        }
+        if (i > 0 && offsets[i] < offsets[i - 1]) {
+            return false;
+        }
+    }
+
+    std::vector<std::uint8_t> n_contours;
+    std::vector<std::uint8_t> n_points;
+    std::vector<std::uint8_t> flag_stream;
+    std::vector<std::uint8_t> glyph_stream;
+    std::vector<std::uint8_t> comp_stream;
+    std::vector<std::uint8_t> instr_stream;
+    const std::size_t bbox_bitmap_size = ((static_cast<std::size_t>(num_glyphs) + 31) >> 5) << 2;
+    std::vector<std::uint8_t> bbox_bitmap(bbox_bitmap_size, 0);
+    std::vector<std::uint8_t> bbox_values;
+    const std::size_t overlap_bitmap_size = (static_cast<std::size_t>(num_glyphs) + 7) >> 3;
+    std::vector<std::uint8_t> overlap_bitmap(overlap_bitmap_size, 0);
+    bool has_overlap = false;
+
+    auto set_bit = [](std::vector<std::uint8_t>& bitmap, std::size_t index) {
+        bitmap[index >> 3] |= static_cast<std::uint8_t>(0x80u >> (index & 7u));
+    };
+
+    for (std::size_t gi = 0; gi < num_glyphs; ++gi) {
+        const std::size_t begin = static_cast<std::size_t>(offsets[gi]);
+        const std::size_t end = static_cast<std::size_t>(offsets[gi + 1]);
+        if (begin == end) {
+            put16(n_contours, 0);
+            continue;
+        }
+        if (end - begin < 10) {
+            return false;
+        }
+        const std::uint8_t* p = glyf.data() + begin;
+        const std::size_t len = end - begin;
+        const std::int16_t nc = static_cast<std::int16_t>(be16(p));
+        if (nc == 0) {
+            put16(n_contours, 0);
+            continue;
+        }
+        put16(n_contours, static_cast<std::uint16_t>(nc));
+        const std::int16_t bbox[4] = {
+            static_cast<std::int16_t>(be16(p + 2)), static_cast<std::int16_t>(be16(p + 4)),
+            static_cast<std::int16_t>(be16(p + 6)), static_cast<std::int16_t>(be16(p + 8))};
+
+        if (nc > 0) {
+            const std::size_t nc_count = static_cast<std::size_t>(nc);
+            if (10 + nc_count * 2 + 2 > len) {
+                return false;
+            }
+            std::vector<std::uint16_t> end_pts(nc_count, 0);
+            std::size_t cursor = 10;
+            for (std::size_t c = 0; c < nc_count; ++c) {
+                end_pts[c] = be16(p + cursor);
+                cursor += 2;
+                if (c > 0 && end_pts[c] <= end_pts[c - 1]) {
+                    return false;
+                }
+            }
+            const std::uint32_t n_pts =
+                static_cast<std::uint32_t>(end_pts.back()) + 1u;
+            if (n_pts == 0 || n_pts > 65535u) {
+                return false;
+            }
+            const std::uint16_t instr_len = be16(p + cursor);
+            cursor += 2;
+            if (cursor + instr_len > len) {
+                return false;
+            }
+            const std::uint8_t* instr = p + cursor;
+            cursor += instr_len;
+            // glyf flags（含 REPEAT）与坐标增量 -> 绝对坐标。
+            std::vector<std::uint8_t> glyf_flags;
+            glyf_flags.reserve(n_pts);
+            while (glyf_flags.size() < n_pts) {
+                if (cursor >= len) {
+                    return false;
+                }
+                const std::uint8_t f = p[cursor++];
+                glyf_flags.push_back(f);
+                if ((f & 0x08u) != 0) {
+                    if (cursor >= len) {
+                        return false;
+                    }
+                    const std::uint8_t rep = p[cursor++];
+                    for (std::uint16_t r = 0; r < rep && glyf_flags.size() < n_pts; ++r) {
+                        glyf_flags.push_back(f);
+                    }
+                }
+            }
+            if (glyf_flags.size() != n_pts) {
+                return false;
+            }
+            std::vector<std::int32_t> xs(n_pts, 0);
+            std::vector<std::int32_t> ys(n_pts, 0);
+            std::int32_t x = 0;
+            for (std::uint32_t k = 0; k < n_pts; ++k) {
+                const std::uint8_t f = glyf_flags[k];
+                if ((f & 0x02u) != 0) {
+                    if (cursor >= len) {
+                        return false;
+                    }
+                    const int dx = p[cursor++];
+                    x += (f & 0x10u) != 0 ? dx : -dx;
+                } else if ((f & 0x10u) == 0) {
+                    if (cursor + 2 > len) {
+                        return false;
+                    }
+                    x += static_cast<std::int16_t>(be16(p + cursor));
+                    cursor += 2;
+                }
+                xs[k] = x;
+            }
+            std::int32_t y = 0;
+            for (std::uint32_t k = 0; k < n_pts; ++k) {
+                const std::uint8_t f = glyf_flags[k];
+                if ((f & 0x04u) != 0) {
+                    if (cursor >= len) {
+                        return false;
+                    }
+                    const int dy = p[cursor++];
+                    y += (f & 0x20u) != 0 ? dy : -dy;
+                } else if ((f & 0x20u) == 0) {
+                    if (cursor + 2 > len) {
+                        return false;
+                    }
+                    y += static_cast<std::int16_t>(be16(p + cursor));
+                    cursor += 2;
+                }
+                ys[k] = y;
+            }
+            // nPointsStream：逐轮廓点数（255UInt16）。
+            std::size_t prev_end = 0;
+            for (std::size_t c = 0; c < nc_count; ++c) {
+                const std::size_t cnt = static_cast<std::size_t>(end_pts[c]) + 1 - prev_end;
+                if (cnt == 0 || cnt > 65535u) {
+                    return false;
+                }
+                put_255u16(n_points, static_cast<std::uint16_t>(cnt));
+                prev_end = static_cast<std::size_t>(end_pts[c]) + 1;
+            }
+            // flagStream + glyphStream：三元组增量编码（WOFF2 §5.2）。
+            std::int32_t prev_x = 0;
+            std::int32_t prev_y = 0;
+            for (std::uint32_t k = 0; k < n_pts; ++k) {
+                const std::int32_t dx = xs[k] - prev_x;
+                const std::int32_t dy = ys[k] - prev_y;
+                prev_x = xs[k];
+                prev_y = ys[k];
+                const std::uint8_t on_curve_bit =
+                    (glyf_flags[k] & 0x01u) != 0 ? 0u : 0x80u;
+                const std::uint32_t ax = static_cast<std::uint32_t>(dx < 0 ? -dx : dx);
+                const std::uint32_t ay = static_cast<std::uint32_t>(dy < 0 ? -dy : dy);
+                const std::uint8_t x_sign = dx < 0 ? 0u : 1u;
+                const std::uint8_t y_sign = dy < 0 ? 0u : 1u;
+                const std::uint8_t xy_sign = static_cast<std::uint8_t>(x_sign + 2u * y_sign);
+                if (dx == 0 && ay < 1280) {
+                    const std::uint8_t code =
+                        static_cast<std::uint8_t>(((ay & 0xF00u) >> 7) + y_sign);
+                    flag_stream.push_back(static_cast<std::uint8_t>(on_curve_bit | code));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ay & 0xFFu));
+                } else if (dy == 0 && ax < 1280) {
+                    const std::uint8_t code =
+                        static_cast<std::uint8_t>(10u + ((ax & 0xF00u) >> 7) + x_sign);
+                    flag_stream.push_back(static_cast<std::uint8_t>(on_curve_bit | code));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ax & 0xFFu));
+                } else if (ax < 65 && ay < 65) {
+                    const std::uint8_t code = static_cast<std::uint8_t>(
+                        20u + ((ax - 1u) & 0x30u) + (((ay - 1u) & 0x30u) >> 2) + xy_sign);
+                    flag_stream.push_back(static_cast<std::uint8_t>(on_curve_bit | code));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(
+                        (((ax - 1u) & 0x0Fu) << 4) | ((ay - 1u) & 0x0Fu)));
+                } else if (ax < 769 && ay < 769) {
+                    const std::uint8_t code = static_cast<std::uint8_t>(
+                        84u + 12u * (((ax - 1u) & 0x300u) >> 8) +
+                        (((ay - 1u) & 0x300u) >> 6) + xy_sign);
+                    flag_stream.push_back(static_cast<std::uint8_t>(on_curve_bit | code));
+                    glyph_stream.push_back(static_cast<std::uint8_t>((ax - 1u) & 0xFFu));
+                    glyph_stream.push_back(static_cast<std::uint8_t>((ay - 1u) & 0xFFu));
+                } else if (ax < 4096 && ay < 4096) {
+                    flag_stream.push_back(
+                        static_cast<std::uint8_t>(on_curve_bit | (120u + xy_sign)));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ax >> 4));
+                    glyph_stream.push_back(
+                        static_cast<std::uint8_t>(((ax & 0x0Fu) << 4) | (ay >> 8)));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ay & 0xFFu));
+                } else {
+                    if (ax > 0xFFFFu || ay > 0xFFFFu) {
+                        return false;
+                    }
+                    flag_stream.push_back(
+                        static_cast<std::uint8_t>(on_curve_bit | (124u + xy_sign)));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ax >> 8));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ax & 0xFFu));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ay >> 8));
+                    glyph_stream.push_back(static_cast<std::uint8_t>(ay & 0xFFu));
+                }
+            }
+            put_255u16(glyph_stream, instr_len);
+            instr_stream.insert(instr_stream.end(), instr, instr + instr_len);
+            // 简单字形：b 包围盒与点集不符时显式写 bboxStream；相等则省略
+            // （解码端由点集重算，与 fontTools 行为一致）。
+            std::int32_t min_x = xs[0], max_x = xs[0], min_y = ys[0], max_y = ys[0];
+            for (std::uint32_t k = 1; k < n_pts; ++k) {
+                min_x = std::min(min_x, xs[k]);
+                max_x = std::max(max_x, xs[k]);
+                min_y = std::min(min_y, ys[k]);
+                max_y = std::max(max_y, ys[k]);
+            }
+            if (min_x != bbox[0] || min_y != bbox[1] || max_x != bbox[2] ||
+                max_y != bbox[3]) {
+                set_bit(bbox_bitmap, gi);
+                put16(bbox_values, static_cast<std::uint16_t>(bbox[0]));
+                put16(bbox_values, static_cast<std::uint16_t>(bbox[1]));
+                put16(bbox_values, static_cast<std::uint16_t>(bbox[2]));
+                put16(bbox_values, static_cast<std::uint16_t>(bbox[3]));
+            }
+            if ((glyf_flags[0] & 0x40u) != 0) {  // OVERLAP_SIMPLE
+                set_bit(overlap_bitmap, gi);
+                has_overlap = true;
+            }
+        } else {
+            // 复合字形：分量记录原样写入 compositeStream（含 flags/gid/args/scale），
+            // 指令长度入 glyphStream、指令字节入 instructionStream。
+            std::size_t cursor = 10;
+            bool have_instr = false;
+            bool closed = false;
+            for (int guard = 0; guard < 512; ++guard) {
+                if (cursor + 4 > len) {
+                    return false;
+                }
+                const std::uint16_t cflags = be16(p + cursor);
+                const std::size_t rec_begin = cursor;
+                cursor += 4;
+                const bool words = (cflags & 0x0001u) != 0;
+                cursor += words ? 4u : 2u;
+                if ((cflags & 0x0008u) != 0) {
+                    cursor += 2;
+                } else if ((cflags & 0x0040u) != 0) {
+                    cursor += 4;
+                } else if ((cflags & 0x0080u) != 0) {
+                    cursor += 8;
+                }
+                if (cursor > len) {
+                    return false;
+                }
+                comp_stream.insert(comp_stream.end(), p + rec_begin, p + cursor);
+                if ((cflags & 0x0100u) != 0) {
+                    have_instr = true;
+                }
+                if ((cflags & 0x0020u) == 0) {
+                    closed = true;
+                    break;
+                }
+            }
+            if (!closed) {
+                return false;
+            }
+            if (have_instr) {
+                if (cursor + 2 > len) {
+                    return false;
+                }
+                const std::uint16_t instr_len = be16(p + cursor);
+                cursor += 2;
+                if (cursor + instr_len > len) {
+                    return false;
+                }
+                put_255u16(glyph_stream, instr_len);
+                instr_stream.insert(instr_stream.end(), p + cursor, p + cursor + instr_len);
+            }
+            set_bit(bbox_bitmap, gi);
+            put16(bbox_values, static_cast<std::uint16_t>(bbox[0]));
+            put16(bbox_values, static_cast<std::uint16_t>(bbox[1]));
+            put16(bbox_values, static_cast<std::uint16_t>(bbox[2]));
+            put16(bbox_values, static_cast<std::uint16_t>(bbox[3]));
+        }
+    }
+
+    const std::size_t bbox_size = bbox_bitmap.size() + bbox_values.size();
+    const std::size_t total = 36u + n_contours.size() + n_points.size() +
+                              flag_stream.size() + glyph_stream.size() + comp_stream.size() +
+                              bbox_size + instr_stream.size() +
+                              (has_overlap ? overlap_bitmap.size() : 0u);
+    out_transform.reserve(total);
+    put16(out_transform, 0);  // version
+    put16(out_transform, has_overlap ? 1u : 0u);  // optionFlags bit0 = overlapSimpleBitmap
+    put16(out_transform, num_glyphs);
+    put16(out_transform, index_format);
+    put32(out_transform, static_cast<std::uint32_t>(n_contours.size()));
+    put32(out_transform, static_cast<std::uint32_t>(n_points.size()));
+    put32(out_transform, static_cast<std::uint32_t>(flag_stream.size()));
+    put32(out_transform, static_cast<std::uint32_t>(glyph_stream.size()));
+    put32(out_transform, static_cast<std::uint32_t>(comp_stream.size()));
+    put32(out_transform, static_cast<std::uint32_t>(bbox_size));
+    put32(out_transform, static_cast<std::uint32_t>(instr_stream.size()));
+    out_transform.insert(out_transform.end(), n_contours.begin(), n_contours.end());
+    out_transform.insert(out_transform.end(), n_points.begin(), n_points.end());
+    out_transform.insert(out_transform.end(), flag_stream.begin(), flag_stream.end());
+    out_transform.insert(out_transform.end(), glyph_stream.begin(), glyph_stream.end());
+    out_transform.insert(out_transform.end(), comp_stream.begin(), comp_stream.end());
+    out_transform.insert(out_transform.end(), bbox_bitmap.begin(), bbox_bitmap.end());
+    out_transform.insert(out_transform.end(), bbox_values.begin(), bbox_values.end());
+    out_transform.insert(out_transform.end(), instr_stream.begin(), instr_stream.end());
+    if (has_overlap) {
+        out_transform.insert(out_transform.end(), overlap_bitmap.begin(), overlap_bitmap.end());
+    }
+    return true;
+}
+
 struct W2Entry {
     std::uint32_t tag = 0;
     std::vector<std::uint8_t> data{};
+    std::uint32_t orig_length = 0;  // 目录 origLength；变换版为原始表长度
+    bool transformed = false;       // glyf/loca 变换版（transformVersion 0）
 };
+
+// 变换版 loca 必须紧跟 glyf 进入表目录（WOFF2 规范）。
+void reorder_loca_after_glyf(std::vector<W2Entry>& entries) {
+    std::size_t gi = entries.size();
+    std::size_t li = entries.size();
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        if (entries[i].tag == kGlyfTag) gi = i;
+        if (entries[i].tag == kLocaTag) li = i;
+    }
+    if (gi == entries.size() || li == entries.size() || li == gi + 1) {
+        return;
+    }
+    W2Entry loca_entry = std::move(entries[li]);
+    entries.erase(entries.begin() + static_cast<std::ptrdiff_t>(li));
+    if (li < gi) {
+        --gi;
+    }
+    entries.insert(entries.begin() + static_cast<std::ptrdiff_t>(gi + 1),
+                   std::move(loca_entry));
+}
+
+// 对表集合尝试 glyf/loca 变换版编码（就地为 glyf 条目写入变换流、loca 条目清空
+// 数据并保留原始长度）；缺表/不可编码时保持 null transform（version 3）。
+void apply_glyf_loca_transform(std::vector<W2Entry>& entries) {
+    std::size_t gi = entries.size();
+    std::size_t li = entries.size();
+    const W2Entry* head = nullptr;
+    const W2Entry* maxp = nullptr;
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        if (entries[i].tag == kGlyfTag) {
+            gi = i;
+        } else if (entries[i].tag == kLocaTag) {
+            li = i;
+        } else if (entries[i].tag == kHeadTag) {
+            head = &entries[i];
+        } else if (entries[i].tag == kMaxpTag) {
+            maxp = &entries[i];
+        }
+    }
+    if (gi == entries.size() || li == entries.size() || head == nullptr ||
+        maxp == nullptr || entries[gi].transformed || entries[li].transformed) {
+        return;
+    }
+    if (head->data.size() < 54 || maxp->data.size() < 6) {
+        return;
+    }
+    const std::int16_t index_format = static_cast<std::int16_t>(be16(head->data.data() + 50));
+    if (index_format < 0 || index_format > 1) {
+        return;
+    }
+    const std::uint16_t num_glyphs = be16(maxp->data.data() + 4);
+    std::vector<std::uint8_t> transform;
+    if (!encode_glyf_transform(entries[gi].data, entries[li].data,
+                               static_cast<std::uint16_t>(index_format), num_glyphs,
+                               transform)) {
+        return;
+    }
+    entries[gi].orig_length = static_cast<std::uint32_t>(entries[gi].data.size());
+    entries[gi].data = std::move(transform);
+    entries[gi].transformed = true;
+    entries[li].orig_length = static_cast<std::uint32_t>(entries[li].data.size());
+    entries[li].data.clear();
+    entries[li].transformed = true;
+    reorder_loca_after_glyf(entries);
+}
+
+std::uint32_t w2_orig_length(const W2Entry& e) noexcept {
+    return e.orig_length != 0 ? e.orig_length : static_cast<std::uint32_t>(e.data.size());
+}
 
 std::uint32_t stream_align4(std::size_t n) noexcept {
     return static_cast<std::uint32_t>((n + 3u) & ~static_cast<std::size_t>(3u));
@@ -303,7 +711,7 @@ Result<std::vector<std::uint8_t>> assemble_woff2(std::uint32_t flavor,
         const int idx = known_tag_index(e.tag);
         std::uint8_t version = 0;
         if (e.tag == kGlyfTag || e.tag == kLocaTag) {
-            version = 3;  // null transform
+            version = e.transformed ? 0 : 3;  // 变换版 / null transform
         }
         if (idx < 0) {
             dir.push_back(static_cast<std::uint8_t>((version << 6) | 63u));
@@ -311,7 +719,11 @@ Result<std::vector<std::uint8_t>> assemble_woff2(std::uint32_t flavor,
         } else {
             dir.push_back(static_cast<std::uint8_t>((version << 6) | static_cast<unsigned>(idx)));
         }
-        put_u128(dir, static_cast<std::uint32_t>(e.data.size()));
+        put_u128(dir, w2_orig_length(e));
+        if (e.transformed) {
+            // 变换版表：origLength 之后写 transformLength（loca 恒 0）。
+            put_u128(dir, static_cast<std::uint32_t>(e.data.size()));
+        }
         raw.insert(raw.end(), e.data.begin(), e.data.end());
     }
     auto compressed = detail::brotli_encode(raw.data(), raw.size());
@@ -376,6 +788,7 @@ Result<std::vector<std::uint8_t>> write_woff2(std::uint32_t flavor,
             e.data = std::move(t.data);
             entries.push_back(std::move(e));
         }
+        apply_glyf_loca_transform(entries);
         return assemble_woff2(flavor, entries, {}, static_cast<std::uint32_t>(sfnt->size()));
     } catch (...) {
         return Unexpected<ErrorCode>(ErrorCode::ParseError);
@@ -455,6 +868,7 @@ Result<std::vector<std::uint8_t>> write_woff2_collection(
             }
         }
         // 重建 tag → 新下标映射。
+        apply_glyf_loca_transform(entries);
         std::unordered_map<std::uint32_t, std::size_t> new_index;
         for (std::size_t i = 0; i < entries.size(); ++i) {
             new_index.emplace(entries[i].tag, i);
@@ -495,7 +909,7 @@ Result<std::vector<std::uint8_t>> write_woff2_collection(
             total_sfnt += static_cast<std::uint32_t>(12u + 16u * indices.size());
         }
         for (const W2Entry& e : entries) {
-            total_sfnt += stream_align4(e.data.size());
+            total_sfnt += stream_align4(w2_orig_length(e));
         }
         return assemble_woff2(kTtcfTag, entries, blob, total_sfnt);
     } catch (...) {

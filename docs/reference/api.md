@@ -4424,10 +4424,12 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > woff_writer.hpp —— L06 字体写侧：WOFF 1.0 / WOFF2 编码（P5）
 >
 > * WOFF 1.0：每表 zlib 压缩，压缩后不更小时按规范存原文（compLength == origLength）。
-> * WOFF2：先产出规范合法的 null transform（glyf/loca flags 0xCA/0xCB、hmtx flag 0x03，
-> 其余表 (0<<6)|index，未知 tag 走 index 63 转义），brotli 流由自研编码器真正压缩
-> （LZ77 哈希链匹配 + 规范 Huffman 前缀码，逐块压缩/未压缩择优；严格 RFC 7932 合法，
-> 见 docs/design/font_layer.md §6.6.3）。
+> * WOFF2：glyf/loca 优先写成变换版（transformVersion 0：卸出简单/复合字形坐标与
+> 指令流的 §5.1/§5.2 变换，loca 的 transformLength 固定为 0）；缺头表或结构
+> 不可无损编码时自动回退 null transform（glyf/loca flags 0xCA/0xCB，hmtx flag
+> 0x03，其余表 (0<<6)|index，未知 tag 走 index 63 转义）。brotli 流由自研编码器
+> 真正压缩（LZ77 哈希链匹配 + 规范 Huffman 前缀码，逐块压缩/未压缩择优；严格
+> RFC 7932 合法，见 docs/design/font_layer.md §6.6.3）。
 > 输入统一先经 sfnt_writer::write_sfnt 规范化（表排序、校验和、head 调整、DSIG 丢弃），
 > 返回字节流可被 parse 层 woff/woff2 解包回等价 sfnt。
 

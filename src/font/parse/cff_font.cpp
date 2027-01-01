@@ -487,7 +487,7 @@ bool interpret(const std::vector<std::uint8_t>& cs,
                     break;
                 }
                 default:
-                    return false;  // flex/hvcurveto 等未实现算子，明确 Unsupported。
+                    return false;  // 未知或不支持的算子：明确 Unsupported。
             }
             continue;
         }
