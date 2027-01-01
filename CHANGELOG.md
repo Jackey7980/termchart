@@ -13,6 +13,30 @@
 
 ### Added
 
+- **字体文件操作 P6（`font/transform/`）**：
+  - `ttx`：TTX 式 XML dump/compile 往返——`dump_ttx` 把 sfnt/TTC face 写成对标
+    FontTools ttx 结构的 XML（根 `<ttFont>`、每表一个子元素），`compile_ttx` 编译回
+    独立 sfnt；结构化 head/hhea/maxp/hmtx/cmap(format 4/12)/name/loca/glyf/post-v3，
+    其余表以 raw hex 原样往返；dump→compile 表语义等价、compile→dump 幂等；
+    XML 解析复用 L2 公共 `io/xml`，打包复用 `sfnt_writer`。
+  - `instance`：可变字体静态实例固化（对标 varLib.instancer）——全轴钉住后，glyf 路径
+    走保留曲线通道重建 `glyf`/`loca`/`hmtx`（含 HVAR 增量与实例 bbox 的 head 重算），
+    CFF2 路径按 coords blend 后重建 CFF1；丢弃全部可变表与 hinting 表并逐表报告；
+    缺轴/多轴 `InvalidArgument`，非可变字体 `Unsupported`。
+  - `font_merge`：glyf TrueType 字体合并（对标 fontTools merge 安全子集）——字形号
+    顺序拼接、简单字形原始字节原样拷贝、复合字形逐分量重定基、cmap 碰撞
+    FirstWins/Error 两策略、`hmtx`/`maxp`/`head`/`cmap`(format 4+12) 重建；
+    UPEM 不一致不重缩放，直接 `InvalidArgument`。
+  - `table_edit`：表集合程序化编辑——`load_face`/`save_face`/`find_table`/
+    `replace_table`/`remove_table` 与 `rename_family`（name 表改写：nameID 1/16 替换、
+    4/6 按 family+subfamily 重算、PostScript 名安全化、缺失记录按 Windows/Mac 双组补建）。
+  - 四模块的 glyf/CFF/伴生表重建构件抽到内部私有头 `src/font/transform/sfnt_builders.*`，
+    与 `font_convert` 共用同一份表编码；新增公开头四个（均带 Doxygen 注释、每头独立
+    编译通过、已并入 `single_include`）。
+- **可变字体复合字形 gvar 支持**（`font/parse/ttf_font` + `variation_font`）：复合字形
+  此前在变体路径直接 `Unsupported`；现按 gvar 复合语义对各分量偏移施加增量（每分量一个
+  偏移点 + 4 个 phantom points）后递归展开，`VariationStore` 新增 `apply_gvar_ex` 与
+  `gvar_advance_delta`（无 HVAR 时从 phantom points 回退计算步进宽增量）。
 - **字体写侧 `font/transform/`（P5）**：
   - `sfnt_writer`：TTF/OTF/TTC/OTC 打包（目录按 tag 升序、表体 4 字节对齐、校验和与
     `head.checkSumAdjustment` 重算、DSIG 默认丢弃）、`read_tables`、`normalize_sfnt`；

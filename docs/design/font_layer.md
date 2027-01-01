@@ -26,6 +26,7 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 | `font/parse/ttf_font.hpp` + `.cpp` | `font/parse/ttf_font.hpp`、`src/font/parse/ttf_font.cpp` | **唯一字体解析归口**：`TtfFont` / `TtfMetrics` / `TtfGlyph` / `GlyphOutline` |
 | 原 `media/image/ttf_font.*` | 已迁入 `font/parse/ttf_font.*` | `media` 只管图像/视频编解码，不再认识字体 |
 | `font/transform/` 写侧（2026-12-30） | `include/termchart/font/transform/{sfnt_writer,woff_writer,subset,font_validate}.hpp`、`src/font/transform/*` | 纯字节进纯字节出：TTF/OTF/TTC/OTC 打包、WOFF/WOFF2 写出、子集化、结构校验（不参与渲染主链路） |
+| `font/transform/` 文件操作（P6，2027-01-01） | `include/termchart/font/transform/{ttx,instance,font_merge,table_edit}.hpp`、`src/font/transform/*` | TTX 式 XML 往返（dump/compile）、可变字体静态实例固化（glyf + CFF2）、glyf 字体合并、表集合读写与 `name` 表家族改名 |
 | `L06_font/`（规划稿中的 FreeType / HarfBuzz 子模块） | **未采用** | 自研 TTF 解析 + 上层门面；零第三方依赖；无 hinting |
 | 内置点阵回退 | `termchart_gui` 平行栈（`docs/design/gui_stack.md`） | TTF 不可用时 5×7 点阵，不进核心 `font` 模块 |
 
@@ -48,7 +49,9 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 `test_font_variable.cpp`、`test_font_color.cpp`、`test_font_bdf.cpp`、`test_font_pcf.cpp`、
 `test_font_fnt.cpp`、`test_font_type1.cpp`、`test_font_pfr.cpp`、`test_font_dfont.cpp`、
 `test_font_ufo.cpp`、写侧 `test_sfnt_writer_transform.cpp`、`test_woff_writer_transform.cpp`、
-`test_font_validate_transform.cpp`、`test_subset_transform.cpp`，夹具 `synthetic_font.hpp`、
+`test_font_validate_transform.cpp`、`test_subset_transform.cpp`、
+`test_ttx_transform.cpp`、`test_instance_transform.cpp`、`test_font_merge_transform.cpp`、
+`test_table_edit_transform.cpp`，夹具 `synthetic_font.hpp`、
 `transform_fixture.hpp`、`woff2_fixtures.hpp`、`zlib_fixtures.hpp`；
 公共 XML 解析器测试在 `tests/unit/io/test_xml.cpp`。
 
@@ -102,6 +105,7 @@ FreeType（C，FTL/GPLv2 双许可，约 20 万行）是**渲染引擎能力上�
 | 失败语义 | `ParseError`（表缺失/越界）、`Unsupported`（只有 `'CFF '` 无 `'glyf'`）、`OutOfRange`（复合过深/长度溢出）、`InvalidArgument`、`IoError`；`ErrorCode` 枚举见 `core/error.hpp` | 同上 + `include/termchart/core/error.hpp` |
 | 已落地解析后端（2026-12-30） | `sfnt_reader`（表目录/校验和）、`cff_font`（CFF/CFF2）、`woff_font`（自研 inflate）、`woff2_font`（自研 brotli + glyf/loca/hmtx 还原）、`variation_font`（fvar/avar/gvar/HVAR）、`color_font`（COLR v0/v1+CPAL、SVG、sbix、CBDT/CBLC、EBDT/EBLC）、`bdf_font`、`pcf_font`、`fnt_font`（FNT/FON）、`type1_font`（PFA/PFB、CID-keyed、Type 42）、`pfr_font`（PFR0）、`dfont_font`（资源叉）、`ufo_font`（复用 `io/xml` 解析 plist/glif）；`load_font` 统一嗅探分发 | `src/font/parse/*.hpp`、`include/termchart/io/xml.hpp` |
 | 已落地写侧（2026-12-31） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli null transform 与 `ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建、SVG 表子集化）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写）、`font_convert`（TTF↔OTF 曲线互转、CFF2→CFF1 默认实例重建、WOFF/WOFF2/TTC 解包直通、UFO→sfnt 与 sfnt/TTC/WOFF/WOFF2→UFO 写回）；保留曲线通道 `glyph_curve.hpp` + 三后端 `outline_curve`/`glyph_curve_by_id` | `include/termchart/font/transform/*.hpp`、`src/font/transform/*`、`include/termchart/font/parse/glyph_curve.hpp` |
+| 已落地 P6 文件操作（2027-01-01） | `ttx`（TTX 式 XML dump/compile 往返：结构化 head/hhea/maxp/hmtx/cmap/name/post/loca/glyf，其余表 raw hex 原样回写）、`instance`（可变字体静态实例固化：glyf 走保留曲线通道重建 glyf/loca/hmtx，CFF2 按 coords blend 后重建 CFF1）、`font_merge`（glyf 字体合并：字形拼接、复合分量重定基、cmap 碰撞策略、度量表重建）、`table_edit`（表集合 load/save、replace/remove、rename_family） | `include/termchart/font/transform/{ttx,instance,font_merge,table_edit}.hpp`、`src/font/transform/*`、内部共享构建件 `src/font/transform/sfnt_builders.*` |
 | 未支持（本计划对象） | METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
 | Type 1 侧（2026-12-28 落地） | `type1_font`：PFA（十六进制 eexec）/ PFB 分段容器、eexec 与 CharString 流密码（lenIV，-1 明文）、Private/Subrs/CharStrings、解释器（hsbw/rlineto/hlineto/vlineto/rrcurveto/hvcurveto/vhcurveto/rmoveto/hmoveto/vmoveto/callsubr/seac/setcurrentpoint 等）、自适应编码数组、CID-keyed（FDArray/FDSelect/`cidNNNNN`）、Type 42（`/sfnts` 十六进制数组与字面字符串 → 内嵌 sfnt 递归加载）；`callothersubr`（flex）显式 `Unsupported` | `src/font/parse/type1_font.cpp`、`tests/unit/font/test_font_type1.cpp` |
 | 测试 | `tests/unit/font/`：`test_font_face`、`test_font_set`、`test_ttf_font`、`test_ttf_font_outline`、夹具 `synthetic_font.hpp`（程序合成确定字节流） | `tests/unit/font/` |
@@ -519,10 +523,17 @@ FontTools 的另一半能力不是出像素，而是**读写/转格式/子集/�
 | 子集化 | `subset` | 按码点/字形集合裁剪 + 复合/闭包（cmap/loca/glyf/hmtx 同步；SVG 表重映射与引用闭包；GSUB 不在本层） |
 | 校验 | `font_validate` | 结构级校验（目录/表长度/越界/必需表/校验和）返回诊断清单，不修文件 |
 | 写回 UFO | `font_convert` + `transform/ufo_writer` | UFO v3 目录写出（metainfo/fontinfo/glyphs + glif），保留二次/三次曲线 |
+| TTX 式 XML 往返（P6） | `ttx` | dump（sfnt/TTC face → XML 文本）与 compile（XML → 独立 sfnt）；结构化 head/hhea/maxp/hmtx/cmap/name/post/loca/glyf，其余表 raw hex 原样往返 |
+| 可变字体静态实例（P6） | `instance` | 在钉住坐标处固化：glyf 走保留曲线通道重建 glyf/loca/hmtx，CFF2 blend 后重建 CFF1；丢弃全部可变表 |
+| 字体合并（P6） | `font_merge` | ≥2 个 glyf TrueType 合一：字形拼接 + 复合分量重定基 + cmap 碰撞策略 + 度量表重建 |
+| 表级编辑（P6） | `table_edit` | load_face / save_face / replace_table / remove_table / rename_family（name 表改写） |
 
 落地状态（2026-12-31）：`sfnt_writer`、`woff_writer`（含 WOFF2 编码）、`subset`（含 SVG 表子集化）、
 `font_validate`、`font_convert`（含 `convert_font_to_ufo` 写回 UFO）已落地并各有
 `test_<name>_transform.cpp`（`font_convert` 为 `test_font_convert.cpp`）；仅剩 METAFONT 宏语言未做。
+P6（2027-01-01）：`ttx`、`instance`、`font_merge`、`table_edit` 已落地并各有
+`test_<name>_transform.cpp`；glyf/CFF/伴生表重建构件抽到内部私有头
+`src/font/transform/sfnt_builders.*`，`font_convert` 与 P6 各模块共用同一份表编码，不产生第二套实现。
 
 - **`sfnt_writer`**：输入表集合（tag → 字节），按 tag 升序写目录；表体 4 字节对齐补零，
   重算 `searchRange`/`entrySelector`/`rangeShift`。校验和按 sfnt 规则：每表 `checkSum` =
@@ -595,8 +606,11 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   `subset`（含 SVG 表子集化）、`font_validate`、`font_convert`（含 `convert_font_to_ufo` UFO 写回）已落地；
   仅 METAFONT 宏语言源码留待后续。
   **退出**：round-trip（读→写→读）与校验和断言通过；未知结构不静默修复。
-- **P6（可选增强）**：TTX/XML round-trip、可变字体静态实例固化、字体合并、表级编辑等，
-  逐项见 §6.12；**不阻塞 P0–P5 签收**，但接口与文件落点先预留。
+- **P6（文件操作收口，2027-01-01 完成）**：`ttx`（TTX 式 XML dump/compile 往返）、
+  `instance`（可变字体静态实例固化，glyf + CFF2）、`font_merge`（glyf 字体合并）、
+  `table_edit`（表集合读写与 name 表改名）已落地，完整规格与验收见 §6.13。
+  **退出**：dump→compile 往返逐表等价且 dump 幂等、实例化点集/advance 断言、合并重定基
+  与 cmap 重映射断言、表编辑往返经 `font_validate` 通过；负例与 §6.9 错误映射一致。
 - **收尾**：把 §2 的"结构点→真实文件"、§4 测试落点、`docs/reference/capability_matrix.md`
   的 `font` 行与 `ROADMAP.md` 同步更新为已落地口径（进度唯一口径仍是 `ROADMAP.md`）。
 
@@ -606,6 +620,10 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   单次解压输出 ≤ `max(64 MiB, 16 × compressed)`、COLR v1 节点数/递归深度封顶、复合字形
   深度沿用 8、CharString 子程序深度 ≤ 10、组件闭包 ≤ 32、每实例 glyph cache 上限 4096 项
   （满则整体清空重建，保持确定性）；超限一律 `OutOfRange`，不分配超大内存。
+- **P6 增补预算**：`ttx` compile 的 XML 嵌套深度 ≤ 64、`<ttFont>` 子元素（表）≤ 4096、
+  raw hex 载荷长度与声明表长一致；`instance` 钉住轴必须与 fvar 轴一一对应（缺轴/多轴
+  `InvalidArgument`）；`font_merge` 输入 face 数 ≤ 64、合并后 numGlyphs ≤ 65535、单输入
+  沿用单文件预算；`table_edit` 表集合沿用单文件预算。超限映射见 §6.13 各小节。
 - **整数与指针**：所有偏移/长度用 `std::uint64_t` 做 checked-add/checked-mul 后再与缓冲长度比较；
   先验证越界再做指针加法；32-bit 表长与 `size_t` 转换检查；位图宽高乘法验证后再分配。
 - **解压炸弹**：inflate/brotli 都带"输出上限 + 已输出字节计数"参数；循环检测（ring buffer
@@ -638,6 +656,10 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   WOFF、WOFF2（null transform）、CFF2 + 变体、COLR/CPAL、COLR v1、sbix、CBDT/CBLC、
   BDF、PCF、FNT、FON、PFA、PFB、CID-Type1、Type42、dfont、UFO v1/2/3、PFR。
   断言 `FontFace` 嗅探正确、`advance_units`/`glyph_index`/点集/像素值符合夹具期望。
+- **P6 正向**：TTX 往返（合成字体 dump→compile 表等价 + dump 幂等）、实例化（两轴 VF 的
+  default/min/max/中间钉住 + 复合字形 VF + CFF2 VF）、合并（双字体拼接 + 碰撞两策略）、
+  表编辑（rename_family/replace/remove + save→validate 往返）；负例：坏 XML、缺轴/多轴、
+  非可变输入、UPEM 不一致、CFF 合并输入、坏 name 表、未知 root/sfntVersion。
 - **负例**：每格式至少 1 条截断、1 条偏移越界、1 条字段非法；不支持格式必须返回
   `Unsupported`，不得返回空位图"假装成功"；错误码与 §6.9 映射一致。
 - **回归**：既有 `test_ttf_font*` 输出位图逐字节锁定；`ttf()` 旁路、`FontSet::resolve()`/
@@ -656,6 +678,12 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
 - **非目标**：METAFONT 源语言；hinting 执行；GSUB/GPOS/kerning 等整形语义（L08 `text_shaping`
   负责）；第三方引擎本体 vendoring；浏览器级完整 SVG/CSS；默认 JPEG 解码（可选 stb 缺失即
   `Unsupported`）；CFF/Type1 的 hint 算子执行；VVAR/MVAR（不在用户要求清单，留扩展口）。
+- **P6 非目标**：与 fontTools TTX 输出的字节级兼容（只保证本层 dump/compile 自洽往返，
+  XML 结构对标 TTX 但属性命名/顺序不必一致）；CFF/CFF2 字体的合并（仅 glyf TrueType 可合并）；
+  可变字体部分轴钉住（保留剩余轴 gvar 的"局部实例化"——要求全轴钉住，逐轴拒绝并报告缺轴）；
+  合并时重缩放 UPEM 不一致的输入（直接 `InvalidArgument`）；GSUB/GPOS/kern 等字形号引用表
+  的合并重建（合并产物丢弃并逐表报告）；实例化/合并产物中的 hinting（fpgm/prep/cvt 与
+  glyph 指令随重建丢弃）。
 - **风险与缓解**：brotli 解码器工程量最大 → P4 独立排期、先 null transform 跑通主链；
   CID-keyed CFF/Type1 差异多 → 先非 CID 再 CID；COLR v1 Paint 图复杂 → 深度/节点封顶并逐类型
   `Unsupported`；PFR/dfont 资料散乱 → 开工前核对公开规范，宁可 `Unsupported` 不猜测。
@@ -681,5 +709,216 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   旧→新字形 ID 重命名、`url(#id)`/`href="#id"` 非字形引用闭包、被裁字形引用移除、
   `<script>`/`<foreignObject>` 丢弃、规范未压缩 SVG 表重建；无保留字形时返回空表。gzip 文档
   按 RFC 1952 小端 CRC32/ISIZE 校验，解压上限 64 MiB。
-- **P6 预留（未做，不阻塞 P0–P5 签收）**：TTX/XML round-trip、可变字体静态实例固化、
-  字体合并、表级编辑等。
+- **P6（2027-01-01 落地）**：TTX/XML 往返、可变字体静态实例固化、字体合并与表级编辑
+  已全部落地。模块落点 `font/transform/{ttx,instance,font_merge,table_edit}`，测试
+  `tests/unit/font/test_{ttx,instance,font_merge,table_edit}_transform.cpp`；完整规格、
+  边界与验收见 §6.13。
+
+### 6.13 P6 规格：TTX/XML 往返、可变字体静态实例、字体合并与表级编辑
+
+> 状态（2027-01-01）：四个能力全部落地，落点 `font/transform/`（`ttx` / `instance` /
+> `font_merge` / `table_edit`），测试 `tests/unit/font/test_{ttx,instance,font_merge,
+> table_edit}_transform.cpp`。定位对标 FontTools 的 ttx / varLib.instancer / merge 三个
+> 工具加"程序化改表"工作流；与 P5 一样纯字节进纯字节出，解析一律复用 `font/parse`
+> 唯一真源，打包一律复用 `sfnt_writer`，表重建构件复用内部私有头
+> `src/font/transform/sfnt_builders.*`（从 `font_convert` 抽出的唯一一份 glyf/CFF/伴生表编码）。
+
+**共同工程约定**（适用本节全部模块）：
+
+- 错误映射沿用 §6.9；输入预算沿用 §6.9（含 P6 增补预算）；产物确定性：同输入同选项
+  逐字节相同（SHA256 可复现），不写时间戳、不写进程相关值。
+- 公开头全部带 Doxygen 注释并过文档覆盖棘轮；实现与公开头同路径同名成对。
+- 全部模块不依赖 `FontFace` 门面（写侧不参与渲染主链路），直接经 `SfntReader` /
+  `TtfFont` / `CffBackend` / `VariationStore`（`font/parse` 私有头）取数据。
+- 集合字体（TTC/OTC）统一按 `face_index` 取单 face 处理；**产物一律是独立 sfnt**
+  （P6 不做 TTC 重组写出，需要集合用 `sfnt_writer::write_ttc` 自己拼）。
+
+#### 6.13.1 TTX 式 XML 往返（`font/transform/ttx`）
+
+- **定位**：对标 fontTools `ttx -t … -o -`（dump）与 `ttx font.ttx`（compile）的双向流。
+  XML 结构对标 TTX（根元素 `<ttFont>`、每表一个同名子元素、`<GlyphOrder>` 可选），
+  但**不承诺与 fontTools 输出字节级兼容**——目标是本层自洽 round-trip：
+  `dump → compile` 重建等价字体；`compile → dump` 幂等（同字体两次 dump 文本一致）。
+- **API**：
+  - `dump_ttx(data, size, options, report)` → `Result<std::string>`；
+    `TtxDumpOptions{ face_index }`；`TtxReport{ structured_tables, raw_tables, glyph_count }`
+    分别记录结构化表 tag、原样表 tag 与字形数（即使失败也可能已部分填写）。
+  - `compile_ttx(xml)` → `Result<std::vector<std::uint8_t>>`；输出独立 sfnt
+    （`sfnt_writer::write_sfnt` 打包，校验和与 `checkSumAdjustment` 按规范重算）。
+- **结构化表**（逐字段重建，compile 时校验字段合法性）：
+  - `head`：version/fontRevision/checkSumAdjustment/magicNumber/flags/unitsPerEm/
+    created/modified（8 字节整型原值）/xMin..yMax/macStyle/lowestRecPPEM/
+    fontDirectionHint/indexToLocFormat/glyphDataFormat；compile 时
+    `checkSumAdjustment` 一律重算（XML 里的值仅作展示）。
+  - `hhea`：version/ascent/descent/lineGap/advanceWidthMax/minLeftSideBearing/
+    minRightSideBearing/xMaxExtent/caretSlopeRise/caretSlopeRun/caretOffset/
+    reserved×4/metricDataFormat/numberOfHMetrics。
+  - `maxp`：version/numGlyphs；version 1.0 额外字段 maxPoints/maxContours/
+    maxCompositePoints/maxCompositeContours/maxZones/maxTwilightPoints/maxStorage/
+    maxFunctionDefs/maxInstructionDefs/maxStackElements/maxSizeOfInstructions/
+    maxComponentElements/maxComponentDepth。
+  - `hmtx`：按字形号列表 `<mtx gid="N" advance="A" lsb="L"/>`；compile 时
+    `numberOfHMetrics` 与条目数一致性自检（末条步进覆盖规则由读取方处理，写出按
+    全量 metric 重排）。
+  - `cmap`：`<cmapFormat4 platformID platEncID language>` / `<cmapFormat12 …>`，映射
+    条目统一 `<map code="0xXXXX" gid="N"/>`；compile 按 platform/encoding 组装子表
+    （(3,1) → format 4、(3,10)/(0,4)/(0,6) → format 12），格式与平台不匹配 →
+    `ParseError`。
+  - `name`：`<namerecord nameID platformID platEncID langID>text</namerecord>`；
+    compile 按 platform 重建编码串（platform 0/3 → UTF-16BE，platform 1 → ASCII，
+    非 ASCII 字符按 '?' 记入并在报告外不校验——round-trip 时 platform 1 的非 ASCII
+    记录**原字节不保**，dump 阶段即解码显示；这是有损项，见"往返保证"）。
+  - `loca`：`<entry index="N" offset="M"/>` 全量条目；compile 时与 `glyf` 长度自检。
+  - `glyf`：`<glyph id="N">`；简单字形 `<contour><pt x=".." y=".." on="1"/></contour>`
+    + 可选 `<instructions><hexdata>…</hexdata></instructions>`；复合字形
+    `<component gid="M" dx=".." dy=".." [scale/matrix flags]/>` + 指令；bbox 由
+    compile 重算（XML 里的 bbox 仅展示）。
+  - `post`：version/italicAngle/underlinePosition/underlineThickness/isFixedPitch/
+    memUseFontSize(4 字段)/fontFormat（version 3.0）；**version 1.0/2.0/2.5 不做结构化**
+    （2.0 需内嵌 258 条 Mac 标准字形名表），按 raw hex 原样往返。
+- **原样表**：结构化清单之外的**全部表**（OS/2、`CFF `、GSUB、GPOS、gasp…）dump 为
+  `<raw tag="OS/2"><hexdata>…</hexdata></raw>`（大写十六进制，每行换行仅美化），
+  compile 时**逐字节原样回写**——往返无损。dump 报告把这两类分别记进
+  `structured_tables` / `raw_tables`。
+- **`<GlyphOrder>`**：dump 可选产出（按字形号列出 glyphNNNNN 名）；compile 忽略该
+  元素（字形号即顺序），存在与否不影响结果。
+- **XML 细节**：文本/属性一律 XML 转义（`& < > " '`）；hexdata 允许任意空白分隔；
+  嵌套深度 ≤ 64、根下表元素 ≤ 4096（§6.9 P6 预算）；未知根属性忽略，未知子元素 →
+  `ParseError`（不猜测）；空 `sfntVersion` 缺失 → `ParseError`。
+- **往返保证**：对结构化清单之外的表，`compile(dump(x))` 表字节逐字节相等；对结构化表，
+  `compile(dump(x))` 再 `dump` 的 XML 与直接 dump 逐字节一致（幂等），表语义等价
+  （同 cmap 映射、同轮廓点集），但编码细节可能规范化（loca 短/长统一为长、glyf 表体
+  4 字节对齐、hmtx 全量重排）；`head.checkSumAdjustment` 恒为重算值。
+- **错误映射**：XML 语法/结构非法、hex 非法、cmap 平台-格式错配、字段越界
+  （如 unitsPerEm 超出 §6.6.1 范围）→ `ParseError`；表元素重复 → `ParseError`；
+  root 非 `<ttFont>` → `ParseError`；`face_index` 越界 → `OutOfRange`。
+- **验收**：合成字体（§6.10 夹具）dump→compile 后 `read_tables` 逐表对比：raw 表逐字节
+  相等、结构化表语义等价且二次 dump 幂等；cmap/name/glyf 语义断言；负例覆盖坏 XML、
+  坏 hex、重复表元素、未知子元素、unitsPerEm 越界、`face_index` 越界。
+
+#### 6.13.2 可变字体静态实例固化（`font/transform/instance`）
+
+- **定位**：对标 fontTools `varLib.instancer`：把可变字体在给定轴坐标处"烤干"为静态
+  字体——产物不含任何可变表，默认实例行为与静态字体一致。
+- **API**：`instantiate_font(data, size, request, report)` →
+  `Result<std::vector<std::uint8_t>>`；
+  `InstanceRequest{ face_index, coords, family_name, cubic_tolerance }`（`coords` 为
+  `parse::VariationCoords`，用户坐标，加载时按 fvar 轴范围钳制——与读侧同一语义；
+  `family_name` 非空时以 `build_name_table` 重建 name 表，空则原样保留）；
+  `InstanceReport{ source_format, pinned_axes, dropped_tables, approximated_glyphs }`。
+- **轴完整性**：钉住轴集合必须与 fvar 轴集合**一一对应**——缺轴/多轴均
+  `InvalidArgument`（不做"部分钉住保留剩余 gvar"的局部实例化，见 §6.11 P6 非目标）。
+  `pinned_axes` 按输入顺序回填成功钉住的轴 tag。
+- **glyf 路径**（源含 `glyf`+`fvar`+`gvar`）：
+  1. `TtfFont::load(data, size, LoadOptions{face_index, coords})`——gvar 简单字形点集
+     增量（含 IUP）、复合字形分量偏移增量（+4 phantom points）、HVAR 步进增量全部由
+     读侧唯一真源施加（§6.6.5）；
+  2. 逐字形 `glyph_curve_by_id` 取保留曲线（字体单位、y 向上）；
+  3. 曲线→glyf 轮廓→`build_glyf_tables` 重建 `glyf`/`loca`（长 loca），head 按实例
+     bbox 重建（`make_head`，`indexToLocFormat=1`），maxp 按 maxPoints/maxContours
+     重建；
+  4. `hmtx` 全量重建：advances 取实例化后 `advance_units`（已含 HVAR），lsb 取各字形
+     实例轮廓 xMin；
+  5. 丢弃 `fvar`/`gvar`/`avar`/`cvar`/`HVAR`/`VVAR`/`MVAR`/`DSIG` 及 hinting 表
+     （`fpgm`/`prep`/`cvt `/`gasp`/`hdmx`/`LTSH`/`VDMX`，进 `dropped_tables`）；
+     其余表（`cmap`/`name`/`OS/2`/`post` 等）原样保留。
+  输出 flavor `0x00010000`。
+- **CFF2 路径**（源含 `CFF2`+`fvar`）：`CffBackend(reader, LoadOptions)` 按 coords
+  blend（VarStore `blend` 运算符插值，§6.6.4）→ 逐字形 `outline_curve` →
+  `build_cff_table` 重建 CFF1（默认实例语义）；hmtx 重建同上（CFF2 的步进宽增量
+  同样经 HVAR）；丢弃 `CFF2`/`fvar`/`gvar`/…/`DSIG` 与 hinting 表，保留
+  `cmap`/`name`/`OS/2`/`post`；输出 flavor `'OTTO'`。三次→二次无近似（CFF1 保留三次），
+  `approximated_glyphs` 在 CFF2 路径恒 0。
+- **边界与错误映射**：非可变字体（无 `fvar`）→ `Unsupported`（不假装固化）；coords
+  缺轴/多轴 → `InvalidArgument`；coords 值非有限 → `InvalidArgument`；`face_index`
+  越界 → `OutOfRange`；容器/表损坏 → `ParseError`（透传读侧）；字形曲线提取失败 →
+  透传底层错误码；单字形点数/轮廓数超 `maxp` 容量 → `OutOfRange`。
+- **验收**：合成两轴 VF（wght 100..900 默认 400，gvar 含中间区域与 IUP）在
+  default/min/max/中间坐标钉住，断言轮廓点集与 `advance_units` 等于读侧同坐标加载的
+  期望值；复合字形 VF（分量偏移随 gvar 移动）钉住后轮廓逐点正确；CFF2 VF → CFF1
+  静态字形曲线与 advance 断言；产物经 `font_validate` 无 Error 级诊断、且再加载无
+  fvar；负例：缺轴、多轴、非可变输入、坏 gvar。
+
+#### 6.13.3 字体合并（`font/transform/font_merge`）
+
+- **定位**：对标 fontTools `merge` 的安全子集：把 ≥2 个 glyf 轮廓 TrueType 合成一个
+  字体，字形号顺序拼接、码点重映射、复合分量重定基；不重缩放、不合并整形表。
+- **API**：`merge_fonts(inputs, options, report)` → `Result<std::vector<std::uint8_t>>`；
+  `MergeInput{ data, size, face_index }`；`MergeOptions{ cmap_collisions, family_name }`
+  （碰撞策略 `FirstWins`（先输入赢，冲突计数进报告）/`Error`（冲突即
+  `InvalidArgument`）；`family_name` 非空时重建 name 表）；
+  `MergeReport{ input_faces, glyph_counts, codepoint_conflicts, dropped_tables,
+  num_glyphs }`。
+- **输入约束**：≥ 2 个输入（少了 `InvalidArgument`）；每个输入必须是 glyf 轮廓 sfnt
+  （`0x00010000`/`'true'`/`'ttcf'` 按 face_index）——CFF/位图/Type1/UFO 输入
+  `Unsupported`；全部输入 `head.unitsPerEm` 必须一致（不一致 `InvalidArgument`，
+  **不重缩放**）；合并后 numGlyphs > 65535 → `OutOfRange`。
+- **字形拼接与重定基**：第 i 个输入的字形整体平移 `base_i`（= 前 i 个输入字形数之和）；
+  **简单字形原始字节原样拷贝**（点结构、指令字节零改动）；**复合字形逐分量重定基**：
+  解析组件记录（`ARGS_ARE_XY_VALUES`/字参数/SCALE/XY_SCALE/2×2/WE_HAVE_INSTRUCTIONS
+  全套旗标语义与读侧一致），`child_index += base_i`，其余字节（旗标/变换/指令）原样
+  保留重编码；重定基后 child_index 越出新 numGlyphs → `OutOfRange`。
+- **cmap 重建**：各输入 `SfntReader::cmap_map()` 平移 `base_i` 后合入；同一码点冲突按
+  策略处理（FirstWins 跳过并计数 / Error 报错）；统一重建为 format 12 子表
+  （platform (3,10)），BMP 范围内且 ≤ 65535 映射时另产 format 4 子表（platform (3,1)）
+  ——与 `build_cmap_table` 同一编码构件。
+- **度量表重建**：`hmtx` 全量重建（各输入 `advance_units` 平移后拼接，`lsb` 取源轮廓
+  xMin；numberOfHMetrics = 新 numGlyphs）；`maxp`/`head` 重建（head bbox 取并集、
+  `indexToLocFormat=1`）；`hhea` 取首输入的行高度量、`numberOfHMetrics` 改写为新
+  numGlyphs；`OS/2` 保留首输入（如有，记录进报告说明不合并统计字段）；`post` 重写为
+  v3.0（重定基后 v2 字形名失效，诚实丢弃而非伪造映射）。
+- **丢弃表**：引用字形号/跨字体语义的表一律丢弃并入 `dropped_tables`：
+  `kern`/`GSUB`/`GPOS`/`GSUB` 族布局表、`morx`/`mort`、`bdat`/`bloc`/`EBDT`/`EBLC`/
+  `sbix`/`COLR`/`CPAL`（彩色/位图引用字形号）、`VDMX`/`LTSH`/`hdmx`/`gasp`、
+  可变表 `fvar`/`gvar`/`avar`/`cvar`/`HVAR`/`VVAR`/`MVAR`、`DSIG`；`name` 取首输入
+  （或按 `family_name` 重建），`cvt `/`fpgm`/`prep` 随 hinting 丢弃。
+- **错误映射**：输入 < 2 / 空输入 / family_name 含非法字符（非 UTF-8）→
+  `InvalidArgument`；CFF/位图输入、UFO 目录 → `Unsupported`；UPEM 不一致、碰撞策略
+  Error 且真有碰撞 → `InvalidArgument`；numGlyphs 溢出、重定基越界 → `OutOfRange`；
+  输入容器损坏 → `ParseError`。
+- **验收**：两个合成字体（各自 cmap/glyf + 一个带复合字形的字体）合并后：字形数 =
+  两输入之和、码点→新字形号重映射正确、复合字形轮廓（展开后）逐点等于预期、
+  碰撞 FirstWins 计数与 Error 报错两分支断言；产物 `font_validate` 无 Error 级诊断；
+  负例：单输入、UPEM 不一致、CFF 输入、numGlyphs 溢出。
+
+#### 6.13.4 表级编辑（`font/transform/table_edit`）
+
+- **定位**：TTX"打开文件改一张表再存回"工作流的程序化等价物——`sfnt_writer`
+  表集合 API 之上的薄封装，不引入第二套解析。
+- **API**（类型复用 `sfnt_writer` 的 `SfntFace`/`SfntTable`/`SfntWriteOptions`）：
+  - `load_face(data, size, face_index)` → `Result<SfntFace>`（复用 `read_tables`，
+    flavor 一并回填；TTC 按 face 取单 face）；
+  - `save_face(face, options)` → `Result<std::vector<std::uint8_t>>`
+    （复用 `write_sfnt`，校验和/`checkSumAdjustment` 重算）；
+  - `find_table(face, tag)` → `const SfntTable*`（缺失 nullptr）；
+  - `replace_table(face, tag, bytes)` → `Status`（存在则原地替换，不存在则追加；
+    tag 重复条目视为损坏 `ParseError`）；
+  - `remove_table(face, tag)` → `Status`（不存在 → `InvalidArgument`）；
+  - `rename_family(face, family)` → `Status`：解析 `name` 表（format 0），把
+    nameID 1（family）/4（full）/6（PostScript 名）/16（typographic family）/17
+    （typographic subfamily）记录替换为新文本——PostScript 名另行安全化
+    （非 ASCII/空白 → '-'，截断至 63 字符）；platform 0/3 记录写 UTF-16BE，
+    platform 1 记录写 ASCII（非 ASCII 字符以 '?' 记入）；其余记录原样保留；
+    记录按 (platformID, platEncID, langID, nameID) 稳定排序、stringOffset 重排；
+    无 `name` 表时新建最小 name 表（format 0，Windows (3,1) + Mac (1,0) 各一组
+    nameID 1/4/6）。
+- **边界与错误映射**：`name` 表格式非 0、记录截断、stringOffset/length 越界、
+  记录数与表长不符 → `ParseError`；`family` 为空 / 含非法 UTF-8 → `InvalidArgument`；
+  `face_index` 越界 → `OutOfRange`；face 无任何表（损坏）→ `ParseError`。
+  编辑产物必须能被 `font_validate` 通过（无 Error 级诊断）。
+- **验收**：rename_family 后逐记录断言（1/4/6/16 替换、其余保留、编码正确），FontFace
+  重新加载 `family_name()` 生效；replace/remove/save 往返 + `font_validate` 通过；
+  负例：坏 name 表（截断/越界/格式非 0）、remove 不存在 tag、空 family。
+
+#### 6.13.5 P6 验收清单（签收口径）
+
+- **正向**：§6.13.1–§6.13.4 各自的合成夹具断言全绿；TTX 往返幂等；实例化四坐标
+  点集/advance 断言；合并重定基与碰撞两策略；表编辑 name 记录逐条断言。
+- **回归**：P0–P5 既有测试零变化（`test_ttf_font*` 位图逐字节锁定、写侧
+  round-trip 全绿）；`font_convert` 重构到 `sfnt_builders` 后行为不变（由既有
+  `test_font_convert`/`test_sfnt_writer`/`test_woff_writer`/`test_subset` 锁死）。
+- **工程门禁**：`tools/check_layers.py`（font 仍 L06，无新模块）、
+  `tools/check_doc_coverage.py`（4 个新公开头全文档）、`check_headers`（每头独立编译）、
+  `gen_single_header`（单头与公开头同笔重生成）、全量构建 + `ctest` 全绿。
+- **不做**（显式登记，防止"假支持"）：CFF 合并、部分轴钉住、TTC 重组写出、
+  fontTools TTX 字节级兼容、UPEM 重缩放、GSUB 族合并重建。
