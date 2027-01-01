@@ -314,7 +314,11 @@ constexpr const char* kSystemFontCandidates[] = {
     "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",  // CJK
+    // CJK：优先 TrueType 轮廓（glyf）。Noto CJK 系列是 CFF/OTC，无 glyf，本解析器读不了，
+    // 故把 Droid Sans Fallback（TrueType，49382 字形，含全 CJK）与文鼎简宋排在其前面。
+    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+    "/usr/share/fonts/truetype/arphic-gbsn00lp/gbsn00lp.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",  // CJK（CFF，可能不可用）
     "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
     "/usr/share/fonts/wenquanyi/wqy-zenhei/wqy-zenhei.ttc",

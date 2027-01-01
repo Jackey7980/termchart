@@ -193,8 +193,10 @@ void SceneRenderer::emit_text(const scene::TextOp& text) {
     PendingText t;
     t.x = to_px_x(text.at.x) / static_cast<double>(ss_);
     t.y = to_px_y(text.at.y) / static_cast<double>(ss_);
-    t.cell_w = opts_.text_cell_w * view_scale_;
-    t.cell_h = opts_.text_cell_h * view_scale_;
+    // 分级字号：font_scale 缩放基准格。1.0 与原行为完全一致。
+    const double fs = (text.font_scale > 0.0) ? text.font_scale : 1.0;
+    t.cell_w = opts_.text_cell_w * view_scale_ * fs;
+    t.cell_h = opts_.text_cell_h * view_scale_ * fs;
     t.color = resolve_color(text.style.fg(), resolve_);
     t.text = text.text;
     texts_.push_back(std::move(t));

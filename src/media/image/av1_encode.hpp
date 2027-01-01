@@ -45,6 +45,14 @@ struct Av1FrameEncodeOptions {
     // 当前公开的整帧入口默认只做预测选择：残差熵在多块纹理帧上
     // 尚未逐像素闭合，不作为一致性承诺。
     bool prediction_only = true;
+    // 显示尺寸（render size）。0 表示与编码尺寸一致，不写 have_render_size。
+    // 编码尺寸通常按 64/8 对齐补齐（如 1420→1472），但真实画面只有 1420 行，
+    // 这里填 1280x1420，播放器就会按真实尺寸显示、裁掉补齐边。
+    int render_width = 0;
+    int render_height = 0;
+    // IVF 头里的帧率（分子/分母）。默认 30/1 保持旧行为；20fps 素材传 20/1。
+    int fps_num = 30;
+    int fps_den = 1;
 };
 
 // 解码端应得到的 YUV420 像素（已裁到源帧尺寸）。

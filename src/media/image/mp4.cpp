@@ -76,7 +76,7 @@ Parsed parse_annexb(const std::string& b, bool is_hevc) {
                     if (type == 32) r.vps = nal;
                     else if (type == 33) r.sps = nal;
                     else if (type == 34) r.pps = nal;
-                    else if (type == 19 || type == 20) {  // IDR / IDR_RADL
+                    else if (type <= 31) {  // 所有 VCL 片：IDR(19/20) + TRAIL_R 等非 IDR P/B 片
                         std::string sample;
                         put_u32(sample, static_cast<uint32_t>(nal.size()));
                         sample += nal;

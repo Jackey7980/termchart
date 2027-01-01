@@ -88,9 +88,14 @@ struct TextOp {
     Point at;
     std::string text;
     Style style;
+    // 字号倍率（相对 RenderOptions::text_cell_h 的基准格）。1.0 = 沿用全局格，
+    // 向后兼容：为 1.0 时渲染结果与加入本字段之前逐像素一致。
+    // 需要分级字号（大标题 + 小注释）时按比例放大，SceneRenderer 据此缩放 cell。
+    double font_scale = 1.0;
 
     bool operator==(const TextOp& other) const noexcept {
-        return at == other.at && text == other.text && style == other.style;
+        return at == other.at && text == other.text && style == other.style &&
+               font_scale == other.font_scale;
     }
 };
 

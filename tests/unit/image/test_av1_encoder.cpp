@@ -31,7 +31,7 @@ termchart::media::image::Bitmap texture(int w, int h) {
 
 }  // namespace
 
-TEST_CASE("av1 encoder: RGB 转 BT.601 全范围 4:2:0") {
+TEST_CASE("av1 encoder: RGB 转 BT.601 限幅 4:2:0") {
     termchart::media::image::Bitmap red(2, 2, 3);
     for (std::uint32_t y = 0; y < 2; ++y) {
         for (std::uint32_t x = 0; x < 2; ++x) {
@@ -44,9 +44,13 @@ TEST_CASE("av1 encoder: RGB 转 BT.601 全范围 4:2:0") {
     REQUIRE(frame.y.size() == 4);
     REQUIRE(frame.u.size() == 1);
     REQUIRE(frame.v.size() == 1);
-    for (auto v : frame.y) CHECK(v == 77);
-    CHECK(frame.u[0] == 85);
-    CHECK(frame.v[0] == 255);
+    // 序列头写的是 color_range=0（限幅），转换就必须按限幅算，两处必须一致：
+    // 声明限幅却按满幅给像素，播放器按限幅还原时整帧发灰、高光被压。
+    // 红 (255,0,0) 的限幅 BT.601：Y=16+round(66*255/256)=82、
+    // U=128+round(-38*255/256)=90、V=128+round(112*255/256)=240。
+    for (auto v : frame.y) CHECK(v == 82);
+    CHECK(frame.u[0] == 90);
+    CHECK(frame.v[0] == 240);
 }
 
 TEST_CASE("av1 encoder: 非整超级块尺寸显式拒绝") {

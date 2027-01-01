@@ -1,6 +1,8 @@
 #include "range_coder.hpp"
 
 #include <bit>
+#include <cstdio>
+#include <cstdlib>
 
 namespace termchart::media::encoder::av1 {
 namespace {
@@ -81,6 +83,14 @@ std::vector<std::uint16_t>& RangeEncoder::cdf_shadow_bool(const std::uint16_t* c
     return it->second;
 }
 
+namespace {
+inline bool esym_on() {
+    static const bool on = std::getenv("TERMCHART_AV1_SYM") != nullptr;
+    return on;
+}
+inline int esym_next() { static int i = 0; return i++; }
+}  // namespace
+
 void RangeEncoder::write_cdf(const std::uint16_t* cdf, int n, int symbol) {
     if (finished_ || n <= 1) return;
     if (symbol < 0) symbol = 0;
@@ -101,12 +111,23 @@ void RangeEncoder::write_cdf(const std::uint16_t* cdf, int n, int symbol) {
         s == 0 ? r : range_split(r8, cdf[s - 1], N - s + 1);
     const unsigned v = s < N ? range_split(r8, cdf[s], N - s) : 0u;
     normalize(low_ + (r - u), u - v);
+    if (esym_on())  /* TC_ESYM */
+        // 这里必须打 cdf[0]/cdf[1]，不能打 cdf[s-1]/cdf[s]：后者是当前符号的上下
+        // 切点，和解码端 msac 桩打的「整行头两项」不是同一个量，逐行对拍时每个
+        // 非零符号都会显示成假分叉（早期几轮对拍一直"错位"就是这个原因）。
+        std::fprintf(stderr, "SYM id=%d i=%d n=%u s=%u c0=%u c1=%u rng=%u low=%llu\n", trace_id_, trace_i_++,
+                     static_cast<unsigned>(N), s, static_cast<unsigned>(cdf[0]),
+                     static_cast<unsigned>(N >= 1 ? cdf[1] : 0), rng_,
+                     static_cast<unsigned long long>(low_));
 }
 
 void RangeEncoder::write_bool(int bit, unsigned f_one) {
     const unsigned v = ((rng_ >> 8) * (f_one >> 6) >> 1) + 4u;  // bit == 1 的区间长度
     if (finished_ || v == 0 || v >= rng_) return;
     normalize(low_ + (bit != 0 ? rng_ - v : 0u), bit != 0 ? v : rng_ - v);
+    if (esym_on())  /* TC_ESYM */
+        std::fprintf(stderr, "SYMB id=%d i=%d n=1 s=%d f=%u rng=%u low=%llu\n", trace_id_, trace_i_++,
+                     bit, f_one, rng_, static_cast<unsigned long long>(low_));
 }
 
 std::string RangeEncoder::finish() {

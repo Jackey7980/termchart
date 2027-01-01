@@ -18,7 +18,8 @@ void put_le64(std::string& out, std::uint64_t v) {
 
 }  // namespace
 
-std::string write_ivf_header(int width, int height, int frame_rate, std::uint32_t frame_count) {
+std::string write_ivf_header(int width, int height, int frame_rate,
+                             std::uint32_t frame_count, int timebase_den) {
     std::string out;
     out.reserve(32);
     out.append("DKIF", 4);
@@ -28,7 +29,8 @@ std::string write_ivf_header(int width, int height, int frame_rate, std::uint32_
     put_le16(out, static_cast<std::uint16_t>(width));
     put_le16(out, static_cast<std::uint16_t>(height));
     put_le32(out, static_cast<std::uint32_t>(frame_rate > 0 ? frame_rate : 30));
-    put_le32(out, 1);  // timebase scale
+    // IVF 的 timebase scale 是帧率分母；非法值回退 1，避免写出 0 分母。
+    put_le32(out, static_cast<std::uint32_t>(timebase_den > 0 ? timebase_den : 1));
     put_le32(out, frame_count);
     put_le32(out, 0);  // unused
     return out;

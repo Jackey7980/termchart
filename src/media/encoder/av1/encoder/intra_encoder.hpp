@@ -34,8 +34,10 @@ struct IntraEncodeOptions {
     int lambda_div = 4;
     bool rdo_mode = true;       // 关掉则固定 SMOOTH_PRED（仅用于回归基线）
     bool rdo_partition = true;  // 关掉则 16x16 单元一律 SPLIT 到 4 个 8x8
-    // 仅做预测选择、不写残差：当前残差熵在多块纹理帧上尚未逐像素闭合，
-    // 该模式保证码流可被 libdav1d 逐像素一致重建。
+    // 仅做预测选择、不写残差：码流只剩帧内预测，体积极小（512x512 约 124 字节），
+    // 只适合当"模式图/结构基线"，不是能看的图片。
+    // 注意：残差路径现已与 libdav1d 逐像素闭合——512x512 / 1280x1420 / 多帧动画
+    // 实测解码端与本文重建 MAE 全为 0（PSNR 打到上限）。真要出图就关掉本项。
     bool prediction_only = false;
 };
 

@@ -105,6 +105,7 @@ std::string write_frame_header(const FrameHeaderConfig& cfg) {
     // 结果解码端实际拿到的是 qidx>>1 的 dequant 与 Q 上下文，非平坦残差必然偏。
     w.u(static_cast<unsigned>(cfg.base_q_idx), 8);
     w.u(0, 1);   // DeltaQYDc delta_coded
+    w.u(0, 1);   // DeltaQUDc delta_coded（NumPlanes=3 时无条件读，与 separate_uv_delta_q 无关）
     w.u(0, 1);   // DeltaQUAc delta_coded
     w.u(0, 1);   // using_qmatrix（separate_uv_delta_q=0 ⇒ 不读 qm_v）
     // segmentation_params()
@@ -203,7 +204,16 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
         w.u(0, 1);   // frame_size_override
         if (cfg.order_hint)
             w.u(static_cast<unsigned>(cfg.frame_offset), cfg.order_hint_bits);
-        w.u(0, 1);   // have_render_size（read_frame_size 的必备字段）
+        // have_render_size 后面紧跟两个 16 位的 render 尺寸（-1）。
+        // 编码尺寸是对齐后的（1420 补到 1424），真实画面只有 1420 行时必须写，
+        // 不然播放器按编码尺寸显示，底部多出一条复制填充行。
+        const bool rs_key = cfg.render_width > 0 && cfg.render_height > 0 &&
+                            (cfg.render_width != cfg.width || cfg.render_height != cfg.height);
+        w.u(rs_key ? 1 : 0, 1);   // have_render_size（read_frame_size 的必备字段）
+        if (rs_key) {
+            w.u(static_cast<unsigned>(cfg.render_width - 1), 16);
+            w.u(static_cast<unsigned>(cfg.render_height - 1), 16);
+        }
         // allow_screen_content_tools = 0 ⇒ 不读 allow_intrabc
     } else {
         w.u(1, 2);   // frame_type = INTER_FRAME
@@ -226,7 +236,13 @@ std::string write_frame_header_inter(const FrameHeaderConfig& cfg) {
             w.u(0, 1);   // frame_ref_short_signaling = 0
         for (int i = 0; i < 7; ++i) w.u(0, 3);  // ref_frame_idx[0..6] 全指向槽 0
         // frame_size_override = 0 / superres = 0 ⇒ read_frame_size 只读 1 bit
-        w.u(0, 1);   // have_render_size
+        const bool rs_inter = cfg.render_width > 0 && cfg.render_height > 0 &&
+                               (cfg.render_width != cfg.width || cfg.render_height != cfg.height);
+        w.u(rs_inter ? 1 : 0, 1);   // have_render_size
+        if (rs_inter) {
+            w.u(static_cast<unsigned>(cfg.render_width - 1), 16);
+            w.u(static_cast<unsigned>(cfg.render_height - 1), 16);
+        }
         w.u(1, 1);   // high_precision_mv
         w.u(0, 1);   // subpel_filter_mode 非 switchable
         w.u(static_cast<unsigned>(cfg.interp_filter & 3), 2);

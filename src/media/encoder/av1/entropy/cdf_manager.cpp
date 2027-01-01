@@ -1,5 +1,8 @@
 #include "cdf_manager.hpp"
 
+#include <cstdio>
+#include <cstdlib>
+
 #include "default_cdf.hpp"
 
 namespace termchart::media::encoder::av1 {

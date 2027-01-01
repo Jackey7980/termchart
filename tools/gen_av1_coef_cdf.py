@@ -29,11 +29,12 @@ DAV1D = os.environ.get('DAV1D_SRC', 'D:/tools/dav1d') + '/src'
 # 只保留本仓需要的字段（8x8 亮度 + 4x4 色度，2D 变换类）。
 # (字段名, 声明维度) —— 维度取自 dav1d src/cdf.h 的 CdfCoefContext。
 SHAPES = [
+    ('eob_bin_16', (2, 2, 8)),
     ('eob_bin_64', (2, 2, 8)),
     ('eob_base_tok', (5, 2, 4, 4)),
     ('base_tok', (5, 2, 41, 4)),
     ('br_tok', (4, 2, 21, 4)),
-    ('eob_hi_bit', (5, 2, 9, 2)),
+    ('eob_hi_bit', (5, 2, 11, 2)),
     ('skip', (5, 13, 2)),
     ('dc_sign', (2, 3, 2)),
 ]
@@ -173,7 +174,7 @@ def main():
     chk('eob_bin_64[0][0]', row_of(q2['eob_bin_64'], (0, 0), 8),
         [30394, 29996, 28185, 25492, 20480, 13062, 0, 0])
     chk('eob_hi_bit[1][0][0..4]',
-        [row_of(q2['eob_hi_bit'], (1, 0, k), 2)[0] for k in range(5)],
+        [row_of(q2['eob_hi_bit'], (1, 0, k + 2), 2)[0] for k in range(5)],
         [13629, 11281, 13809, 11858, 13679])
     chk('eob_base_tok[1][0][0]', row_of(q2['eob_base_tok'], (1, 0, 0), 4),
         [14719, 2279, 0, 0])
@@ -219,7 +220,7 @@ def main():
     A('// eob_hi_bit[txctx=1 (TX_8X8)][chroma=0][bin][2]（bool：概率 + count）')
     A('inline constexpr std::uint16_t kCoefEobHiBitQ[4][9][2] = {')
     for qc in range(4):
-        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_hi_bit'], (1, 0, k), 2)) + '}'
+        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_hi_bit'], (1, 0, k + 2), 2)) + '}'
                 for k in range(9)]
         A('    {' + ', '.join(rows) + '},')
     A('};')
@@ -278,6 +279,80 @@ def main():
                     for s in range(13)]
             A('        {' + ', '.join(rows) + '},')
         A('    },')
+    A('};')
+    A('')
+
+    # ---------------------------------------------------------------
+    # 色度 4x4（TX_4X4，chroma=1）。
+    # 4:2:0 下每个 8x8 亮度块对应一个 4x4 色度块，txctx=0。
+    # 此前 CoefCdfSet 只搬了亮度那一套，色度残差没有可用的 CDF，
+    # 编码器只能在 tile_group 里恒写 txb_skip=1，画面因此丢色成灰。
+    # ---------------------------------------------------------------
+    A('// ---- 色度 4x4（TX_4X4，chroma=1）----')
+    A('// 4:2:0 下 8x8 亮度块对应 4x4 色度块，txctx=0。亮度那套 CDF 不能复用到')
+    A('// 色度：AV1 的 coeff_base/eob/br 三族 CDF 首维就是 plane，两侧分布不同。')
+    A('')
+
+    A('// eob_bin_16[chroma=1][class=2D][8]；4x4 变换块的 eob 基数（最大 16）')
+    A('inline constexpr std::uint16_t kCoefEobBin16ChromaQ[4][8] = {')
+    for qc in range(4):
+        A('    {' + ', '.join(str(v) for v in row_of(q[qc]['eob_bin_16'], (1, 0), 8)) + '},')
+    A('};')
+    A('')
+
+    A('// eob_bin_64[chroma=1][class=2D][8]')
+    A('inline constexpr std::uint16_t kCoefEobBin64ChromaQ[4][8] = {')
+    for qc in range(4):
+        A('    {' + ', '.join(str(v) for v in row_of(q[qc]['eob_bin_64'], (1, 0), 8)) + '},')
+    A('};')
+    A('')
+
+    A('// eob_hi_bit[txctx=0 (TX_4X4)][chroma=1][bin][2]')
+    A('inline constexpr std::uint16_t kCoefEobHiBitChromaQ[4][9][2] = {')
+    for qc in range(4):
+        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_hi_bit'], (0, 1, k + 2), 2)) + '}'
+                for k in range(9)]
+        A('    {' + ', '.join(rows) + '},')
+    A('};')
+    A('')
+
+    A('// eob_base_tok[txctx=0][chroma=1][eob_ctx=4][4]')
+    A('inline constexpr std::uint16_t kCoefEobBaseTokChromaQ[4][4][4] = {')
+    for qc in range(4):
+        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_base_tok'], (0, 1, j), 4)) + '}'
+                for j in range(4)]
+        A('    {' + ', '.join(rows) + '},')
+    A('};')
+    A('')
+
+    A('// base_tok[txctx=0][chroma=1][level ctx=41][4]')
+    A('inline constexpr std::uint16_t kCoefBaseTokChromaQ[4][41][4] = {')
+    for qc in range(4):
+        A('    {')
+        for j in range(41):
+            A('        {' + ', '.join(str(v) for v in
+                                     row_of(q[qc]['base_tok'], (0, 1, j), 4)) + '},')
+        A('    },')
+    A('};')
+    A('')
+
+    A('// br_tok[txctx=0][chroma=1][high ctx=21][4]')
+    A('inline constexpr std::uint16_t kCoefBrTokChromaQ[4][21][4] = {')
+    for qc in range(4):
+        A('    {')
+        for j in range(21):
+            A('        {' + ', '.join(str(v) for v in
+                                     row_of(q[qc]['br_tok'], (0, 1, j), 4)) + '},')
+        A('    },')
+    A('};')
+    A('')
+
+    A('// dc_sign[chroma=1][dc_sign_ctx=3][2]（bool：概率 + count）')
+    A('inline constexpr std::uint16_t kCoefDcSignChromaQ[4][3][2] = {')
+    for qc in range(4):
+        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['dc_sign'], (1, j), 2)) + '}'
+                for j in range(3)]
+        A('    {' + ', '.join(rows) + '},')
     A('};')
     A('')
 

@@ -276,7 +276,10 @@ TEST_CASE("capi: AV1 single-frame IVF and frame encoding") {
     tc_image_handle av1 = tc_image_create(64, 64, 3, &err);
     REQUIRE(av1 != nullptr);
     std::string ivf;
-    for (const char* fmt : {"av1", "ivf", "avif"}) {
+    // 这里只放多帧容器：av1 / ivf 注册的都是 PassthroughMuxer + MuxKind::MultiFrame。
+    // avif 是单帧容器（AvifMuxer::kind()==SingleFrame），走多帧接口时
+    // is_multiframe("avif") 为假、会直接返回 TC_ERR_UNSUPPORTED，另有断言在下面单帧处验。
+    for (const char* fmt : {"av1", "ivf"}) {
         need = 0;
         CHECK(tc_image_encode_frames(&av1, 1, fmt, 85, 30, nullptr, 0, &need, &err) == TC_OK);
         CHECK(need > 32);
@@ -293,6 +296,12 @@ TEST_CASE("capi: AV1 single-frame IVF and frame encoding") {
     CHECK(tc_image_encode(av1, "av1", 85, nullptr, 0, &need, &err)
           == TC_ERR_BUFFER_TOO_SMALL);
     CHECK(need == ivf.size());
+    // avif 走单帧入口：AVIF 封装的是单张图，不是帧序列。单帧入口传 buf=nullptr
+    // 是"只查长度"，约定返回 TC_ERR_BUFFER_TOO_SMALL（同上面的 av1 单帧断言）。
+    need = 0;
+    CHECK(tc_image_encode(av1, "avif", 85, nullptr, 0, &need, &err)
+          == TC_ERR_BUFFER_TOO_SMALL);
+    CHECK(need > 32);
 
     // 多帧：IVF 头第 24..27 字节是帧数；每帧一个 12 字节 IVF frame 头。
     tc_image_handle frames2[2] = {av1, tc_image_create(64, 64, 3, &err)};

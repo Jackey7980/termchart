@@ -130,7 +130,7 @@ std::uint8_t map_pixel(const Palette& pal, std::uint32_t c,
     const std::uint8_t b = static_cast<std::uint8_t>(c & 0xFF);
     std::uint8_t idx = 0;
     if (pal.exact) {
-        for (std::uint8_t i = 0; i < static_cast<std::uint8_t>(pal.colors.size()); ++i) {
+        for (int i = 0; i < static_cast<int>(pal.colors.size()); ++i) {
             if (pal.colors[i].r == r && pal.colors[i].g == g && pal.colors[i].b == b) {
                 idx = i;
                 break;
@@ -138,7 +138,7 @@ std::uint8_t map_pixel(const Palette& pal, std::uint32_t c,
         }
     } else {
         int best = 0, bestd = 1 << 30;
-        for (std::uint8_t i = 0; i < static_cast<std::uint8_t>(pal.colors.size()); ++i) {
+        for (int i = 0; i < static_cast<int>(pal.colors.size()); ++i) {
             const int dr = pal.colors[i].r - r, dg = pal.colors[i].g - g, db = pal.colors[i].b - b;
             const int d = dr * dr + dg * dg + db * db;
             if (d < bestd) {
@@ -209,7 +209,7 @@ void lzw_compress(const std::vector<std::uint8_t>& in, int mcs, std::string& out
             if (code_str.size() <= static_cast<size_t>(next_code)) code_str.resize(static_cast<std::size_t>(next_code) + 1);
             code_str[static_cast<std::size_t>(next_code)] = key;
             ++next_code;
-            if (next_code == (1 << code_size) && code_size < 12) ++code_size;
+            if (next_code > (1 << code_size) && code_size < 12) ++code_size;
             if (next_code == 4096) {
                 bw.put(clear, code_size);
                 reset();

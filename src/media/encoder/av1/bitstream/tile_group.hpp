@@ -28,7 +28,8 @@ struct Residual8x8 {
 // 同一张表在一个 tile 内被用第二次时两者才会分歧，8x8 单块看似无关但必须成对。
 std::string write_tile_group_8x8(bool cdf_update = true);
 
-// 残差实验路径：8x8 亮度变换系数的熵编码（自闭环已验证，跨解码器对拍仍在收敛）。
+// 残差路径：8x8 亮度变换系数的熵编码。已与 libdav1d 跨解码器逐像素闭合
+// （64x64 / 512x512 / 1280x1420 / 多帧，MAE 全 0）。
 std::string write_tile_group_8x8(const Residual8x8& residual, bool cdf_update = true);
 
 // 用与本编码器相同的反量化 / 反 DCT8 路径算出期望亮度平面，供像素级对拍。
@@ -206,12 +207,16 @@ Frame16x16 reconstruct_inter_16x16(const Frame16x16& ref, int mv_x, int mv_y,
 struct Blocks16x16 {
     std::array<BlockMode8x8, 4> modes{};
     std::array<Residual8x8, 4> residuals{};
+    // 每个 8x8 亮度子块对应一个 4x4 色度块（4:2:0）。
+    std::array<Residual8x8, 4> residuals_u{};
+    std::array<Residual8x8, 4> residuals_v{};
     // 1 = 无变换层符号（块重建只等于帧内预测）。
     std::array<int, 4> skip{};
 };
 
 std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
-                                               CdfShadowStore* adapt = nullptr);
+                                               CdfShadowStore* adapt = nullptr,
+                                               int base_q_idx = 100);
 Frame16x16 reconstruct_intra_16x16_split(const Blocks16x16& blocks);
 
 // 16x16 帧 PARTITION_SPLIT + 四个 8x8 NEWMV 子块，光栅顺序 (0,0)/(8,0)/(0,8)/(8,8)；
@@ -231,18 +236,51 @@ std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs,
 struct FrameBlock8x8 {
     BlockMode8x8 mode;
     Residual8x8 residual;
+    // 4:2:0 下每个 8x8 亮度块对应一个 4x4 色度块；这两份残差只用前 16 项
+    // （按 kScan4x4 的 4x4 光栅索引）。全零时码流写 txb_skip=1。
+    Residual8x8 residual_u;
+    Residual8x8 residual_v;
     int skip = 1;  // 1 = 只写模式，不写变换层符号
+};
+
+// 16x16 一档的残差：亮度一个 16x16 变换块。系数按 AV1 的转置布局存
+// （idx = col * 16 + row），与扫描表 rc 同一口径；色度那两个 8x8 变换块
+// 仍用 Residual8x8（前 64 项）。
+struct Residual16x16 {
+    std::array<std::int16_t, 256> coeff{};
+};
+
+// 32x32 一档的残差：亮度一个 32x32 变换块（1024 项，列主序 idx = col * 32 + row，
+// 与 kScan32x32 同一口径）。色度是 4:2:0 下的两个 16x16 变换块，直接复用
+// Residual16x16（256 项）——三个平面共用 base_q_idx 的步长，重建走同一条 IDCT16。
+struct Residual32x32 {
+    std::array<std::int16_t, 1024> coeff{};
 };
 
 // 一帧的帧内编码计划，按 16x16 单元组织：
 // split16=1 ⇒ 四个 8x8 子块各带模式与残差；
-// split16=0 ⇒ 单个 16x16 块（skip=1、无残差，仅模式）。
+// split16=0 ⇒ 单个 16x16 块（TX_MODE_LARGEST 下就是一个 16x16 变换块），
+// 残差放在 res16 / res16_u / res16_v，skip 由 skip16 给（三平面共享）。
 struct IntraFramePlan {
     int width = 8;
     int height = 8;
     std::vector<std::uint8_t> split16;                  // ceil(w/16)*ceil(h/16)
     std::vector<BlockMode8x8> mode16;                   // 同上长度
     std::vector<std::array<FrameBlock8x8, 4>> blocks16;  // 同上长度，子块 z 序
+    std::vector<std::uint8_t> skip16;                   // 16x16 单元的整块 skip
+    std::vector<Residual16x16> res16;                   // 亮度 16x16 系数
+    std::vector<Residual8x8> res16_u;                   // 色度 U 8x8 系数
+    std::vector<Residual8x8> res16_v;                   // 色度 V 8x8 系数
+    // 32x32 层：split32 = 1 ⇒ 下面四个 16x16 单元继续按 split16 走；
+    // split32 = 0 ⇒ 单个 32x32 块（TX_MODE_LARGEST 下亮度是一个 32x32 txb、
+    // 色度各一个 16x16 txb），残差在 res32 / res32_u / res32_v。
+    // 留空表示"32x32 一律切到 16x16"，老调用方不用改。
+    std::vector<std::uint8_t> split32;                   // ceil(w/32)*ceil(h/32)
+    std::vector<BlockMode8x8> mode32;
+    std::vector<std::uint8_t> skip32;
+    std::vector<Residual32x32> res32;                    // 亮度 32x32 系数
+    std::vector<Residual16x16> res32_u;                  // 色度 U 16x16 系数
+    std::vector<Residual16x16> res32_v;                  // 色度 V 16x16 系数
 };
 
 // 按 64x64 超级块遍历写出整帧 tile：64/32 层按边界隐式 SPLIT，
@@ -260,11 +298,32 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
 std::array<std::int32_t, 64> av1_intra_residual_signal_8x8(
     const Residual8x8& residual, int base_q_idx = 100);
 
+// 16x16 亮度 / 8x8 色度的重建信号（反量化 + 定点 IDCT，移位档按尺寸走）。
+std::array<std::int32_t, 256> av1_intra_residual_signal_16x16(
+    const Residual16x16& residual, int base_q_idx = 100);
+std::array<std::int32_t, 64> av1_intra_residual_signal_8x8_chroma(
+    const Residual8x8& residual, int base_q_idx = 100);
+// 32x32 亮度的重建信号（反量化 + 定点 IDCT32，移位档按 32 走）。
+std::array<std::int32_t, 1024> av1_intra_residual_signal_32x32(
+    const Residual32x32& residual, int base_q_idx = 100);
+
 // 真实码率探针：把「模式 + 残差」写进独立 RangeEncoder 后返回字节数。
 // 供 RDO 用真实熵编码估比特，而不是幅值位数近似。
 std::size_t av1_measure_block_bytes(const BlockMode8x8& mode, int above_ctx,
                                     int left_ctx, int skip_ctx, int skip,
                                     const Residual8x8& residual);
+
+// 16x16 单元（亮度 16x16 + 色度两个 8x8）的真实字节数探针。
+std::size_t av1_measure_unit16_bytes(const BlockMode8x8& mode, int above_ctx,
+                                     int left_ctx, int skip_ctx, int skip,
+                                     const Residual16x16& y, const Residual8x8& u,
+                                     const Residual8x8& v, int base_q_idx = 100);
+
+// 32x32 单元（亮度 32x32 + 色度两个 16x16）的真实字节数探针。
+std::size_t av1_measure_unit32_bytes(const BlockMode8x8& mode, int above_ctx,
+                                     int left_ctx, int skip_ctx, int skip,
+                                     const Residual32x32& y, const Residual16x16& u,
+                                     const Residual16x16& v, int base_q_idx = 100);
 
 // 帧内模式 → kfym 上/左上下文（与解码端 CDF 选表同一张折叠表）。
 int av1_intra_mode_context(int mode);

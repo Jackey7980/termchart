@@ -1615,8 +1615,12 @@ static bool image_name_from_registry(const char* raw, std::string* out) {
 
 // 单帧入口的历史契约：静态图 + 静态 AV1；mp4 等动态容器只走多帧入口。
 static bool is_single_frame_format(const std::string& name) {
+    // 这里的名单要和 media 注册表里的 MuxKind::SingleFrame 对齐：新增一个单帧容器
+    // 只改 C++ 枚举与注册表、忘了改这里，C API 就会把该格式判成"不支持"。
+    // avif 是这类漏网的典型（AVIF 封装单张图，AvifMuxer::kind()==SingleFrame）。
     return name == "png" || name == "jpeg" || name == "jpg" ||
-           name == "gif" || name == "webp" || name == "av1" || name == "ivf";
+           name == "gif" || name == "webp" || name == "av1" || name == "ivf" ||
+           name == "avif";
 }
 
 static std::string extension_of(const std::string& path) {
@@ -1649,7 +1653,7 @@ static tc_status encode_to_buffer(tc_image_handle image, const char* format, uin
     std::string name;
     if (!image_name_from_registry(format, &name) || !is_single_frame_format(name)) {
         return fail(err, "image encode: unsupported format '" + std::string(format ? format : "") +
-        "' (png / jpeg / gif / webp / av1)",
+        "' (png / jpeg / gif / webp / av1 / ivf / avif)",
                     TC_ERR_UNSUPPORTED);
     }
     std::string bytes;

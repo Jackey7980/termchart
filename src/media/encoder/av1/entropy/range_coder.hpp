@@ -76,6 +76,8 @@ private:
 
     void normalize(std::uint64_t low, unsigned rng);
 
+    int trace_id_ = [] { static int n = 0; return ++n; }();
+    int trace_i_ = 0;
     std::vector<std::uint8_t> buf_;  // 已固化的整字节（进位就地回传）
     std::uint64_t low_ = 0;
     unsigned rng_ = 0x8000;

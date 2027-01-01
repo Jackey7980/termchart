@@ -100,15 +100,33 @@ void av1_forward_transform_2d(const std::int32_t* residual, std::int16_t* coeff,
     std::int32_t row_in[64], col_in[64];
     w = std::clamp(w, 2, 64);
     h = std::clamp(h, 2, 64);
+    // 两遍之间的那个 <<1 对应逆变换里"两遍之间 (x+1)>>1"那一级，档位必须跟
+    // 逆变换的 inv_txfm_fn* 第三个参数一一对上：4x4 是 0、8x8 是 1、16x16 及
+    // 更大是 2（inv_txfm_fn16( , 16, 16, 2)）。
+    // [以前不分尺寸一律 <<1，4x4 等于增益翻倍（色度重建恒为残差两倍，源 U=157
+    //  的纯色块解出来是 U=186，还跟解码端一模一样，所以对拍永远 0 差，只有看图
+    //  才发现——彩块边缘过冲、暗部泛红绿）。16x16 反过来是少移一位，同一档 q
+    //  的系数小一半，画面整片发糊。]
+    const int m = std::max(w, h);
+    const int inter_shift = m <= 4 ? 0 : (m <= 8 ? 1 : 2);
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) row_in[x] = residual[y * w + x] << 4;
         forward_1d(row_in, row_out, w, tx);
-        for (int x = 0; x < w; ++x) tmp[y][x] = row_out[x] << 1;
+        for (int x = 0; x < w; ++x) tmp[y][x] = row_out[x] << inter_shift;
     }
     for (int x = 0; x < w; ++x) {
         for (int y = 0; y < h; ++y) col_in[y] = tmp[y][x];
         forward_1d(col_in, col_out, h, ty);
-        for (int y = 0; y < h; ++y) coeff[y * w + x] = col_out[y];
+        // 32x32 及更大：系数再放大 2^(log2 m - 4) 倍。解码端（dav1d 7.12.3）
+        // 反量化是按 (dq * level) >> dq_shift 算的，dq_shift = max(0, ctx - 2)，
+        // 于是 32x32 的解码系数只有 16x16 那套口径的一半、64x64 只有四分之一。
+        // 不补这个倍数，同一组 level 在解码端重建出来的残差就只有编码端的一半：
+        // 纯 DC 的 32x32 块 ours 140 / dav1d 134，看着像"量化偏淡"，其实是增益
+        // 少了一半。这里放大 2 倍、重建那边同步右移 1 位，两边口径才对齐。
+        const int extra = m >= 64 ? 2 : (m >= 32 ? 1 : 0);
+        for (int y = 0; y < h; ++y)
+            coeff[y * w + x] = static_cast<std::int16_t>(
+                std::clamp(static_cast<int>(col_out[y]) << extra, -32768, 32767));
     }
 }
 

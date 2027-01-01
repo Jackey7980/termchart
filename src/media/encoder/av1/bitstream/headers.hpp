@@ -29,6 +29,12 @@ struct FrameHeaderConfig {
     int base_q_idx = 100;  // >0 ⇒ 非无损，tx_mode 可由 1 bit 选 LARGEST
     int width = 8;         // 仅用于推导 tile_info 的 max_log2_cols / max_log2_rows
     int height = 8;
+    // 显示尺寸（render_width/height）。0 表示不写 have_render_size，播放器按编码尺寸显示。
+    // 编码尺寸是 8/64 对齐的（比如 1420 要补到 1424），但画面真实只有 1420 行，
+    // 不写渲染尺寸的话播放器会把填充行也显示出来，底部多出一条复制边。
+    // 注意：只有 render 与编码尺寸不同时才会真的写 1，相同就保持 0，省一个 bit。
+    int render_width = 0;
+    int render_height = 0;
     int frame_type = 0;       // 0 = KEY_FRAME，1 = INTER_FRAME
     int global_mv_x = 0;      // INTER_FRAME 的全局平移 MV（1/8 像素）
     int global_mv_y = 0;

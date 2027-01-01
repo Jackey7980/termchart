@@ -18,6 +18,24 @@ std::int32_t signal_at(const std::int16_t* coeff, int w, int h,
     return (out[static_cast<std::size_t>(i)] + 8) >> 4;
 }
 
+// 正变换→反变换的往返增益不是固定 16（>>4），它随尺寸变：
+// forward 里有 <<4 的起点、按 max(w,h) 分档的 inter_shift（4x4=0、8x8=1、
+// 16x16 起=2）、以及 32x32/64x64 为对齐解码端 dq_shift 补的 extra（1/2）。
+// 合起来往返右移位数 = 3 + inter_shift + extra：
+//   2x2/4x4 → 3、8x8 → 4、16x16 → 5、32x32 → 6、64x64 → 7。
+// 旧断言一律写 >>4（那是 8x8 的口径），于是 4x4 差一半、16x16 起差两倍，
+// 全表误报成"往返不闭合"，其实逐档折算后误差为 0。
+constexpr int roundtrip_shift(int w, int h) noexcept {
+    const int m = w > h ? w : h;
+    const int inter = m <= 4 ? 0 : (m <= 8 ? 1 : 2);
+    const int extra = m >= 64 ? 2 : (m >= 32 ? 1 : 0);
+    return 3 + inter + extra;
+}
+
+constexpr int roundtrip_round(int w, int h) noexcept {
+    return 1 << (roundtrip_shift(w, h) - 1);
+}
+
 }  // namespace
 
 TEST_CASE("av1 transform: DCT8 DC matches the bit-exact IDCT8 kernel") {
@@ -42,8 +60,10 @@ TEST_CASE("av1 transform: identity roundtrip on every block size") {
         av1_inverse_transform_2d(coeff.data(), out.data(), n, n,
                                  Av1Transform1d::Identity,
                                  Av1Transform1d::Identity);
+        const int sh = roundtrip_shift(n, n);
+        const int rnd = roundtrip_round(n, n);
         for (int i = 0; i < n * n; ++i) {
-            const int got = (out[static_cast<std::size_t>(i)] + 8) >> 4;
+            const int got = (out[static_cast<std::size_t>(i)] + rnd) >> sh;
             CHECK(std::abs(got - residual[static_cast<std::size_t>(i)]) <= 1);
         }
     }
@@ -66,8 +86,10 @@ TEST_CASE("av1 transform: DCT/ADST roundtrip and rectangular blocks") {
                     std::array<std::int32_t, 256> out{};
                     av1_inverse_transform_2d(coeff.data(), out.data(), w, h,
                                              tx, ty);
+                    const int sh = roundtrip_shift(w, h);
+                    const int rnd = roundtrip_round(w, h);
                     for (int i = 0; i < w * h; ++i) {
-                        const int got = (out[static_cast<std::size_t>(i)] + 8) >> 4;
+                        const int got = (out[static_cast<std::size_t>(i)] + rnd) >> sh;
                         CHECK(std::abs(got - residual[static_cast<std::size_t>(i)]) <= 3);
                     }
                 }

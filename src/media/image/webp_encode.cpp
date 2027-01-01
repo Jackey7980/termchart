@@ -134,9 +134,28 @@ inline void append_le32(std::string& s, std::uint32_t v) {
     s.push_back(static_cast<char>((v >> 24) & 0xFF));
 }
 
+// 24 位小端字段（动画容器的画布宽高、帧矩形、时长都用它）。
+inline void append_le24(std::string& s, std::uint32_t v) {
+    s.push_back(static_cast<char>(v & 0xFF));
+    s.push_back(static_cast<char>((v >> 8) & 0xFF));
+    s.push_back(static_cast<char>((v >> 16) & 0xFF));
+}
+
+// 打一个 RIFF chunk：tag(4) + size(4) + payload + 奇数长度补 pad。
+// RIFF 规定 size 不含 pad 字节，而 pad 计入父容器长度——漏了 pad
+// 会让严格解析器（ffmpeg / libwebp）判 image data not found。
+inline std::string riff_chunk(const char* tag, const std::string& payload) {
+    std::string c;
+    c.append(tag, 4);
+    append_le32(c, static_cast<std::uint32_t>(payload.size()));
+    c += payload;
+    if ((payload.size() & 1u) != 0) c.push_back('\0');
+    return c;
+}
+
 }  // namespace
 
-std::string encode_webp(std::span<const Bitmap> frames, const EncodeOptions&) {
+std::string encode_webp(std::span<const Bitmap> frames, const EncodeOptions& opts) {
     if (frames.empty()) {
         return {};
     }
@@ -146,6 +165,11 @@ std::string encode_webp(std::span<const Bitmap> frames, const EncodeOptions&) {
     if (w == 0 || h == 0 || w > 16383 || h > 16383) {
         return {};  // 14-bit 尺寸字段上限
     }
+    // 一帧的纯 VP8L 熵流（不含 RIFF 容器）：单帧与动画帧共用同一份生成逻辑，
+    // 保证「动画的每一帧」和「单帧文件」是逐字节同构的 VP8L。
+    const auto make_vp8l = [](const Bitmap& img) -> std::string {
+    const std::uint32_t w = img.width();
+    const std::uint32_t h = img.height();
     const bool has_alpha = (img.channels() == 4);
 
     // 码长码 canonical（4 个符号各 2-bit），所有树共用。
@@ -218,7 +242,63 @@ std::string encode_webp(std::span<const Bitmap> frames, const EncodeOptions&) {
     // —— 组装 RIFF/WEBP/VP8L 容器 ——
     // RIFF 规定 chunk 数据长度为奇数时须补一个 pad 字节：不计入 chunk_size，
     // 但计入 RIFF 总长度。缺了它会令严格解析器（如 ffmpeg）报 image data not found。
-    const std::string vp8l = bw.out;
+    return bw.out;
+    };
+
+    // ── 多帧：真动画容器（VP8X 动画标志 + ANIM + 逐帧 ANMF/VP8L）──
+    // 每帧都是完整画布（不透明），因此 ANMF 用「不混合、无处置」，
+    // 解码端逐帧整幅替换，不会出现残影叠加。
+    if (frames.size() > 1) {
+        const std::uint32_t cw = frames[0].width();
+        const std::uint32_t chh = frames[0].height();
+        const bool alpha_any = (frames[0].channels() == 4);
+        for (const Bitmap& f : frames) {
+            if (f.width() != cw || f.height() != chh) return {};  // 动画要求同尺寸
+        }
+
+        std::string body;
+        {
+            std::string vp8x;
+            std::uint8_t flags = 0x02;  // bit1 = 动画
+            if (alpha_any) flags |= 0x10;  // bit4 = alpha
+            vp8x.push_back(static_cast<char>(flags));
+            vp8x.append(3, '\0');
+            append_le24(vp8x, cw - 1);
+            append_le24(vp8x, chh - 1);
+            body += riff_chunk("VP8X", vp8x);
+        }
+        {
+            std::string anim(6, '\0');  // background BGRA(4) + loop(2)；loop=0 无限
+            body += riff_chunk("ANIM", anim);
+        }
+
+        const std::uint32_t duration =
+            opts.delay_ms > 0
+                ? static_cast<std::uint32_t>(opts.delay_ms)
+                : static_cast<std::uint32_t>(1000 / (opts.fps > 0 ? opts.fps : 25));
+
+        for (const Bitmap& f : frames) {
+            std::string anmf;
+            append_le24(anmf, 0);  // frame x（单位 2px）
+            append_le24(anmf, 0);  // frame y
+            append_le24(anmf, cw - 1);
+            append_le24(anmf, chh - 1);
+            append_le24(anmf, duration);
+            anmf.push_back(static_cast<char>(0x02));  // bit1=1 不混合（整幅覆盖）
+            anmf += riff_chunk("VP8L", make_vp8l(f));
+            body += riff_chunk("ANMF", anmf);
+        }
+
+        std::string file;
+        file.reserve(12 + body.size());
+        file += "RIFF";
+        append_le32(file, static_cast<std::uint32_t>(4 + body.size()));
+        file += "WEBP";
+        file += body;
+        return file;
+    }
+
+    const std::string vp8l = make_vp8l(img);
     const std::uint32_t vp8l_size = static_cast<std::uint32_t>(vp8l.size());
     const std::uint32_t pad = vp8l_size & 1u;
     std::string file;

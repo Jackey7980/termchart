@@ -20,6 +20,7 @@ constexpr std::string_view format_name(ImageFormat format) noexcept {
         case ImageFormat::Gif:  return "gif";
         case ImageFormat::Webp: return "webp";
         case ImageFormat::Av1:  return "av1";
+        case ImageFormat::Avif: return "avif";
     }
     return {};
 }

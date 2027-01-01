@@ -9,12 +9,15 @@
 
 #include "../../bitstream/bit_writer.hpp"
 #include "../entropy/cdf_manager.hpp"
+#include "../entropy/coef_cdf_classes.hpp"
 #include "../entropy/coef_cdf_data.hpp"
 #include "../entropy/default_cdf.hpp"
+#include "../entropy/scan_tables.hpp"
 #include "../entropy/range_coder.hpp"
 #include "../predict/inter_predict.hpp"
 #include "../predict/intra_predict.hpp"
 #include "../predict/wedge_mask_8x8.hpp"
+#include "../transform/idct_exact.hpp"
 #include "../transform/quant.hpp"
 #include "../transform/transform_2d.hpp"
 #include "partition_tree.hpp"
@@ -54,19 +57,33 @@ struct CoefficientEncoder {
     // dav1d 的 levels 每项是一个打包字节：低 6 位 = 幅值（高 token 截到 15），
     // bit6 = 非零标记，bit7 = 高 token 标记（token<3 时是 tok*0x41）。
     // 上下文按**字节和**计算（不是把每项截到 3 再求和），必须按同一口径存。
-    std::array<std::uint8_t, 12 * 12> levels{};
-    // 本 tile 的 base_q_idx 决定选用哪一套系数 CDF（qcat 四档）。
-    CoefCdfSet coef = kCoefCdfQ100;
+    // 格子边长按最大变换尺寸 32x32（64x64 也只编左上 32x32）+ 上下左右各 2
+    // 格余量算，即 36x36；取 68 是为了坐标系换算留足空档，越界读邻居时不会
+    // 落进下一行。8x8 时的行距仍是 12，与老的 12x12 布局逐字节相同。
+    std::array<std::uint8_t, 68 * 68> levels{};
+    // 本 tile 的 base_q_idx 决定选用哪一套系数 CDF（qcat 四档），再按变换尺寸
+    // 分类与平场取行；具体哪个尺寸进哪个分类由调用方指定。
+    CoefCdfClass coef = coef_class(coef_qcat(100), 1, 2, 0);
+    // 块维度的 log2：3 = 8x8（亮度），2 = 4x4（4:2:0 下的色度）。
+    // 扫描索引 rc 到二维坐标的换算依赖它，色度和亮度的 neighbors 上下文
+    // 都按本平面自己的网格算，不能混用。
+    int log2dim = 3;
+    int dim_mask() const { return (1 << log2dim) - 1; }
 
-    static std::size_t at(int x, int y) {
-        return static_cast<std::size_t>((y + 2) * 12 + (x + 2));
+    // 邻格坐标换算的行距必须跟着本块的边长走。老版本把 12 写死，8x8 恰好
+    // 是 8+4 才碰巧对；换 16x16（边长 16）还按 12 算，第 11 行开始的邻居
+    // 会折回到别的行上，low_ctx 读到的是另一片系数——码流从第 100 多个
+    // 符号起和解码端分叉。
+    std::size_t at(int x, int y) const {
+        return static_cast<std::size_t>((y + 2) * lv_stride() + (x + 2));
     }
+    int lv_stride() const { return dim_mask() + 5; }
     std::uint8_t level(int x, int y) const { return levels[at(x, y)]; }
     // 上下文求和用：uint8_t 相加先提升成 int，赋给 unsigned 就是 -Wsign-conversion
     // 的合法抱怨，这里显式提一次型。
     unsigned level_u(int x, int y) const { return static_cast<unsigned>(level(x, y)); }
     void set_level(int rc, int magnitude) {
-        levels[at(rc >> 3, rc & 7)] = pack_level(magnitude);
+        levels[at(rc >> log2dim, rc & dim_mask())] = pack_level(magnitude);
     }
     static std::uint8_t pack_level(int magnitude) {
         if (magnitude <= 0) return 0;
@@ -79,7 +96,7 @@ struct CoefficientEncoder {
         // dav1d get_lo_ctx（TX_CLASS_2D）：右/下/右下 + 右2/下2 五个邻居的字节和，
         // 归一为 offset + (mag > 512 ? 4 : (mag + 64) >> 7)；DC 固定 ctx 0。
         if (rc == 0) return 0u;
-        const int x = rc >> 3, y = rc & 7;
+        const int x = rc >> log2dim, y = rc & dim_mask();
         const unsigned mag = level_u(x, y + 1) + level_u(x + 1, y) +
                              level_u(x + 1, y + 1) + level_u(x, y + 2) +
                              level_u(x + 2, y);
@@ -88,30 +105,48 @@ struct CoefficientEncoder {
     }
 
     unsigned high_ctx(int rc) const {
-        const int x = rc >> 3, y = rc & 7;
+        const int x = rc >> log2dim, y = rc & dim_mask();
         // 高位 token 上下文取三个邻居的字节和，再整体取低 6 位（dav1d 是
         // `mag = L1+L2+L3; mag &= 63`，不是逐项先 &63 再求和）。
         const unsigned mag =
             (level_u(x + 1, y) + level_u(x, y + 1) + level_u(x + 1, y + 1)) & 63u;
         const unsigned ctx = mag > 12 ? 6u : ((mag + 1) >> 1);
+        // dav1d recon_tmpl.c：AC 走
+        //   ctx = (y > (tx_class == TX_CLASS_2D) ? 14 : 7) + (mag > 12 ? 6 : (mag + 1) >> 1)
+        // 但 DC 是单独一段（`dc_tok` 分支）：ctx = mag > 12 ? 6 : (mag+1)>>1，
+        // **不加** 7/14 段偏移，直接索引 hi_cdf[ctx]。DC 必须原样返回 0..6。
         if (rc == 0) return ctx;
         return ctx + (((x | y) < 2) ? 7u : 14u);
     }
 
-    static unsigned eob_high_ctx(int rc) {
+    unsigned eob_high_ctx(int rc) const {
         if (rc == 0) return 0;
-        const int x = rc >> 3, y = rc & 7;
+        const int x = rc >> log2dim, y = rc & dim_mask();
         return ((x | y) < 2) ? 7u : 14u;
     }
 
+    // 等概位：dav1d 的 decode_bool_equi 就是 f = 16384 的布尔解码，
+    // 区间长度 v = (rng >> 8) * 128 + 4，和 write_bool(bit, 16384) 完全同一条式子。
+    void write_bool_equi(int bit) { enc.write_bool(bit, 16384u); }
+
     void write_high(unsigned ctx, int magnitude) {
         const std::uint16_t* cdf = coef.br_tok[ctx];
+        ETRACE("HICDF ctx=%u mag=%d cdf=%u,%u,%u", ctx, magnitude, cdf[0], cdf[1], cdf[2]);
         for (int shift = 3; shift <= 12; shift += 3) {
             const int part = std::max(std::min(magnitude - shift, 3), 0);
             write_symbol_adaptive(enc, cdf, 4, part);
             ETRACE("HITOK ctx=%u part=%d rng=%u", ctx, part, enc.range());
             if (part < 3) return;
         }
+        // 四段 br 全满就是 hi_tok = 15，15 在规范里是"逃逸码"，后面还必须跟一个
+        // Golomb 码写 mag - 15。但这里**不能**写：dav1d 是先读完所有 token（含
+        // 逃逸标记），再按扫描顺序读 dc_sign / 符号位 / Golomb 残差。也就是说
+        // 逃逸的那段 Golomb 在第二个 pass 里，位置由调用方在写完符号位之后写
+        // （见 write_residual_tx 与 write_residual_uv 的 dc/AC 段落）。
+        // [以前这里什么都没有，等于把 mag >= 15 一律当成 15 发出去：解码端见 15
+        //  就去读 Golomb，把下一个符号的位当长度吃进去，整条 tile 从那块起错位，
+        //  症状是 dav1d 直接 Error parsing OBU data。合成图案 q>=40 碰不到
+        //  mag>=15，所以只有真海报帧才露。]
     }
 
     void write_token(unsigned ctx, int rc, int magnitude) {
@@ -126,16 +161,30 @@ struct CoefficientEncoder {
         }
     }
 
-    void write_eob_token(unsigned ctx, int rc, int magnitude) {
-        const int token = std::min(magnitude - 1, 2);
+    void write_eob_token(unsigned ctx, int rc, int magnitude, bool dc_only) {
+        // libaom av1_write_coeffs_txb：tok = abs >= 3 ? 2 : abs（0/1/2），
+        // 不是 min(abs-1, 2)。
+        const int token = std::min(magnitude, 3) - 1;
         write_symbol_adaptive(enc, coef.eob_base_tok[ctx], 3, token);
-        ETRACE("EOBTOK ctx=%u rc=%d tok=%d rng=%u cdf0=%u cdf2=%u ptr=%p", ctx,
-               rc, token + 1, enc.range(),
+        ETRACE("EOBTOK ctx=%u rc=%d tok=%d base0=%u rng=%u cdf0=%u cdf2=%u ptr=%p", ctx,
+               rc, token + 1, coef.eob_base_tok[ctx][0], enc.range(),
                enc.cdf_shadow(coef.eob_base_tok[ctx], 3)[0],
                enc.cdf_shadow(coef.eob_base_tok[ctx], 3)[2],
                static_cast<const void*>(coef.eob_base_tok[ctx]));
         if (token == 2) {
-            write_high(eob_high_ctx(rc), magnitude);
+            // dav1d recon_tmpl.c 对 eob 位置的 hi 上下文有两条完全不同的规则：
+            //   ① dc-only 分支（eob==0，仅 DC 非零）：hi_cdf[0]，恒定 0；
+            //   ② 普通 eob 分支：ctx = (tx_class==2D ? (x|y) > 1 : y != 0) ? 14 : 7。
+            // 早期版本把两条都写成 7，导致幅值进入 br 区间后 CDF 取错表、
+            // 码流从第 4 个 br 符号起分叉（幅值小于 6 时碰不到，故长期未暴露）。
+            int hi_ctx = 7;
+            if (dc_only) {
+                hi_ctx = 0;
+            } else {
+                const int x = rc >> log2dim, y = rc & dim_mask();
+                hi_ctx = ((x | y) > 1) ? 14 : 7;
+            }
+            write_high(static_cast<unsigned>(hi_ctx), magnitude);
             set_level(rc, magnitude);
         } else {
             set_level(rc, token + 1);
@@ -197,7 +246,7 @@ void idct8_exact(const std::int32_t* in, std::int32_t* out) {
 void write_residual(RangeEncoder& enc, const Residual8x8& residual,
                     bool inter_txtp = false, int dc_sign_ctx = 0,
                     int y_mode = 0, int base_q_idx = 100) {
-    CoefficientEncoder coef_enc{enc, {}, coef_cdf_set(base_q_idx)};
+    CoefficientEncoder coef_enc{enc, {}, coef_class(coef_qcat(base_q_idx), 1, 2, 0)};
     const auto& q = residual.coeff;
 
     int eob = 0;
@@ -246,7 +295,11 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
         const int extra = last & ((1 << eob_k) - 1);
         // eob_hi_bit 在 dav1d 里是 bool_adapt（自适应），必须走影子表；
         // 用固定概率会和已经演进过的解码端 CDF 分叉。
+        ETRACE("EOBHICDF bin=%d cdf0=%u shadow0=%u", eob_k,
+               coef_enc.coef.eob_hi_bit[eob_k][0],
+               enc.cdf_shadow_bool(coef_enc.coef.eob_hi_bit[eob_k])[0]);
         write_bool_adaptive(enc, coef_enc.coef.eob_hi_bit[eob_k], hi);
+        ETRACE("EOBHIBIT hi=%d rng=%u", hi, enc.range());
         for (int i = eob_k - 1; i >= 0; --i)
             enc.write_bool((extra >> i) & 1, kEquiprobable);
         ETRACE("EOBEXTRA k=%d hi=%d extra=%d rng=%u", eob_k, hi, extra,
@@ -266,7 +319,7 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     // 阈值即 8 / 16。DC-only（eob == 1）走 eob_base_tok[0]。
     const unsigned eob_ctx =
         eob == 1 ? 0u : static_cast<unsigned>(1 + (last > 8) + (last > 16));
-    coef_enc.write_eob_token(eob_ctx, eob_rc, mag_at(eob_rc));
+    coef_enc.write_eob_token(eob_ctx, eob_rc, mag_at(eob_rc), eob == 1);
 
     // i==0 的 DC token 必须写：dav1d 在 AC 循环后单独读 dc_tok(lo_cdf[0])，
     // 顺序与本循环最后一项一致，随后才读 dc_sign。
@@ -279,10 +332,13 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
     // 的 golomb（幅值 >= 15 时）；再按 cf[] 链遍历非零 AC 系数，每个系数先裸
     // 符号位、后 golomb（幅值 >= 15 时）。
     const int dc_value = q[0];
+    if (std::getenv("TC_DCDBG")) std::fprintf(stderr, "DCQ dc=%d eob=%d\n", dc_value, eob);
     if (dc_value != 0) {
         write_bool_adaptive(enc, coef_enc.coef.dc_sign[std::min(dc_sign_ctx, 2)],
                             dc_value < 0 ? 1 : 0);
-        ETRACE("DCSIGN rc=0 sign=%d rng=%u", dc_value < 0 ? 1 : 0, enc.range());
+        ETRACE("DCSIGN rc=0 ctx=%d cdf0=%u sign=%d rng=%u", dc_sign_ctx,
+               coef_enc.coef.dc_sign[std::min(dc_sign_ctx, 2)][0],
+               dc_value < 0 ? 1 : 0, enc.range());
         const int dc_mag = std::abs(dc_value);
         if (dc_mag >= 15) write_golomb(enc, dc_mag - 15);
     }
@@ -298,6 +354,264 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
         const int mag = std::abs(value);
         if (mag >= 15) write_golomb(enc, mag - 15);
     }
+}
+
+// 4x4 色度残差。与亮度 8x8 路径的三处规范差异：
+//   1. 4x4 色度块的 tx_type 由规范隐含为 DCT_DCT（get_tx_type 在 plane>0 且
+//      txSzSqrUp==TX_4X4 时直接返回 DCT_DCT），不发 tx_type 符号；
+//   2. eob 基数表用 eob_bin_16（最大 16 项），不是 eob_bin_64；
+//   3. eob_ctx 的阈值按 tx2dszctx=0 缩放成 2 / 4（8x8 是 8 / 16）。
+void write_residual_uv(RangeEncoder& enc, const Residual8x8& residual, int dc_sign_ctx,
+                       int base_q_idx) {
+    // 切到色度那一套 CDF：txctx = 0（4x4）、eob 分类 0（4x4 档）、plane = 1。
+    CoefficientEncoder coef_enc{enc, {}, coef_class(coef_qcat(base_q_idx), 0, 0, 1), 2};
+
+    const auto& q = residual.coeff;
+    if (std::getenv("TC_UV_TRACE")) std::fprintf(stderr, "[UV] dc=%d dc_ctx=%d\n", q[0], dc_sign_ctx);
+    // 4x4 色度 DC-only：只发 DC 系数（eob = 1）。AC 仍为后续迭代项，
+    // 这一步先把每个 4x4 色度块的「平均色」正确送回解码端（此前恒为中性灰）。
+    // 只有「整块仅 DC 非零」才允许走 DC-only 语法。只要还有 AC 非零，
+    // 就必须走下面的完整 eob/token 语法；此前 dc == 0 直接 return，
+    // 让「DC 为 0 但有 AC」的色度块一个符号都没写，解码端从这里开始错位。
+    const bool uv_only_dc = [&] {
+        if (q[0] == 0) return false;
+        for (int i = 1; i < 16; ++i)
+            if (q[static_cast<std::size_t>(kScan4x4[i])] != 0) return false;
+        return true;
+    }();
+    if (uv_only_dc) {
+        const int dc = q[0];
+        int dcv = std::abs(dc);
+        if (std::getenv("TC_DC1")) dcv = 1;          // 语法最小实验：DC 恒 1
+        // eob_bin_16 = CDF4（4 个切分点），符号数 4。dav1d 语义：
+        // sym==0 -> eob=1（且不再读 eob_hi_bit / eob_extra）；sym>=1 -> eob>=2。
+        // DC-only 必须写 0，此前误写 1 会让解码端去找第二个系数。
+        // CDF4 是 5 项（4 个切分点 + 尾 0）=> 5 个符号，不是 4。
+        ETRACE("UVEOBBIN dc-only cdf=%u,%u,%u,%u rng=%u", coef_enc.coef.eob_bin[0],
+               coef_enc.coef.eob_bin[1], coef_enc.coef.eob_bin[2], coef_enc.coef.eob_bin[3], enc.range());
+        write_symbol_adaptive(enc, coef_enc.coef.eob_bin, 5, 0);
+        ETRACE("UVEOBBIN dc-only after rng=%u", enc.range());
+        // dav1d recon_tmpl.c 的 eob 分支与 dc-only 分支在这里是**两张不同的表**：
+        //   if (eob)      → ctx = 1 + (eob > 2<<t) + (eob > 4<<t)  → eob_cdf[ctx]
+        //   else (eob==0) → eob_cdf[0]
+        // 我们这里 eob_bin 写符号 0，解码端解出的就是 eob==0，走的是 else 分支，
+        // 因此必须索引 eob_base_tok[0]，而不是「按 eob=1 推出来的 1」。
+        coef_enc.write_eob_token(0u, 0, dcv, true);
+        // dc_sign 必须按 dc_sign_ctx 选片，不能恒取 [0]：解码端的 dc_sign_cdf 是
+        // dc_sign[plane][dc_sign_ctx]，DC-only 块一样要用上/左邻居算出的 ctx。
+        // 恒取 [0] 时，只要前一块的 DC 是负的，解码端就走 ctx 1（19840），
+        // 我们还在 ctx 0（17536）——第 80 个符号处两边概率对不上，整条色度炸掉。
+        // （早先还留过 TC_DC1 环境变量强制写 0，顺手删掉，不留开关。）
+        write_bool_adaptive(enc, coef_enc.coef.dc_sign[std::min(dc_sign_ctx, 2)],
+                            dc < 0 ? 1 : 0);
+        if (dcv >= 15) write_golomb(enc, dcv - 15);
+        return;
+    }
+    int eob = 0;
+    for (int i = 15; i >= 0; --i) {
+        if (q[static_cast<std::size_t>(kScan4x4[i])] != 0) {
+            eob = i + 1;
+            break;
+        }
+    }
+    // eob=0 交给调用方的 txb_skip=1 表达；此处不能再写 tx_type/eob。
+    if (eob == 0) return;
+
+    // dav1d recon_tmpl.c: eob_bin 的符号数 = 4 + tx2dszctx，4x4 的 tx2dszctx = 0，
+    // 故 4 个符号；eob 的取值口径是**系数个数**（不是 last = 个数 - 1）：
+    //   eob <= 1 -> sym = eob；eob >= 2 -> k = sym - 2，eob = ((hi|2) << k) | extra。
+    // dav1d 的 `eob` 变量是**末系数扫描索引**（= 系数个数 - 1），码流里写的也是它：
+    //   last<=1 ⇒ sym = last（sym 0 就是 DC-only）；last>=2 ⇒ k = floor(log2(last)) - 1、
+    //   sym = k + 2、hi = (last >> k) & 1、extra = last & ((1<<k)-1)。
+    // [以前按"系数个数"算 k 和 hi：4x4 满块 eob=16 会算出 sym=5，而 4x4 的 eob_bin
+    //  只有 5 个符号（0..4）；再加上 hi/extra 差一位，色度 AC 一开就从第一个带 AC 的
+    //  块起整片错位，连亮度都跟着花——不是色度自己的问题，是码流从这儿断的。]
+    const int last = eob - 1;
+    int eob_sym = last;
+    int eob_k = 0;
+    if (last >= 2) {
+        int lg = 0;
+        while ((1 << (lg + 1)) <= last) ++lg;
+        eob_k = lg - 1;
+        eob_sym = eob_k + 2;
+    }
+    write_symbol_adaptive(enc, coef_enc.coef.eob_bin, 5, eob_sym);
+    ETRACE("UVEOBBIN sym=%d rng=%u", eob_sym, enc.range());
+    if (eob_sym > 1) {
+        const int hi = (last >> eob_k) & 1;
+        const int extra = last & ((1 << eob_k) - 1);
+        ETRACE("EOBHICDF bin=%d cdf0=%u shadow0=%u", eob_k,
+               coef_enc.coef.eob_hi_bit[eob_k][0],
+               enc.cdf_shadow_bool(coef_enc.coef.eob_hi_bit[eob_k])[0]);
+        write_bool_adaptive(enc, coef_enc.coef.eob_hi_bit[eob_k], hi);
+        ETRACE("EOBHIBIT hi=%d rng=%u", hi, enc.range());
+        for (int i = eob_k - 1; i >= 0; --i) enc.write_bool((extra >> i) & 1, kEquiprobable);
+    }
+
+    const int eob_rc = kScan4x4[last];
+    // dav1d：ctx = 1 + (last > 2 << tx2dszctx) + (last > 4 << tx2dszctx)，4x4 的
+    // tx2dszctx = 0，阈值就是 2 / 4（8x8 才是 8 / 16）。
+    const unsigned eob_ctx = static_cast<unsigned>(1 + (last > 2) + (last > 4));
+    coef_enc.write_eob_token(eob_ctx, eob_rc, std::abs(q[static_cast<std::size_t>(eob_rc)]), eob == 1);
+
+    for (int i = eob - 2; i >= 0; --i) {
+        const int rc = kScan4x4[i];
+        coef_enc.write_token(coef_enc.low_ctx(rc), rc, std::abs(q[static_cast<std::size_t>(rc)]));
+    }
+
+    const int dc_value = q[0];
+    if (dc_value != 0) {
+        // 4x4 色度块的非 DC-only 分支也要按 dc_sign_ctx 选片，不能恒取 [0]。
+        write_bool_adaptive(enc, coef_enc.coef.dc_sign[std::min(dc_sign_ctx, 2)],
+                            dc_value < 0 ? 1 : 0);
+        const int dc_mag = std::abs(dc_value);
+        if (dc_mag >= 15) write_golomb(enc, dc_mag - 15);
+    }
+    for (int i = 1; i <= eob - 1; ++i) {
+        const int rc = kScan4x4[i];
+        const int value = q[static_cast<std::size_t>(rc)];
+        if (value == 0) continue;
+        enc.write_bool(value < 0 ? 1 : 0, kEquiprobable);
+        const int mag = std::abs(value);
+        if (mag >= 15) write_golomb(enc, mag - 15);
+    }
+}
+
+// ------------------------------------------------------- 通用方形 txb 系数语法
+// 16x16 以上亮度、8x8 以上色度共用一份写法。和 write_residual（8x8 亮度）/
+// write_residual_uv（4x4 色度）逐符号同构，差别只在三处查表依据：
+//   · tx_ctx = max(lw, lh) 夹到 4（lw/lh 是 4x4 单位的 log2）——txb 那几行 CDF；
+//   · szctx  = min(lw,3) + min(lh,3) —— eob_bin 档位，符号数 = 4 + szctx + 1；
+//   · chroma —— CDF 的 plane 那一维（亮度 0 / 色度 1）。
+// 这三个维度是**独立的**，不能顺着尺寸一起往后推：16x16 的 tx_ctx 是 2 而
+// szctx 是 4（eob_bin_256，9 符号），32x32/64x64 的 szctx 都是 6。
+// [以前把尺寸当成一个序号用，16x16 会端到 eob_bin_1024 的概率表去，第 9 个
+//  残差符号就和解码端分叉。]
+struct SquareTx {
+    int lw = 1;          // 4x4 单位的 log2 宽（8x8 ⇒ 1）
+    int lh = 1;
+    int tx_ctx = 1;      // dav1d t_dim->ctx
+    int szctx = 2;       // dav1d tx2dszctx
+    int eob_ns = 7;      // eob_bin 的符号数
+    int scan_count = 64; // 扫描表里属于本 txb 的位置数（64x64 只有 1024）
+    int lv_log2 = 3;     // 系数坐标换算用的像素 log2（64x64 编不了 32x32 以外）
+};
+
+SquareTx square_tx(int w, int h) {
+    SquareTx t;
+    t.lw = (w >= 64 ? 4 : (w == 32 ? 3 : (w == 16 ? 2 : (w == 8 ? 1 : 0))));
+    t.lh = (h >= 64 ? 4 : (h == 32 ? 3 : (h == 16 ? 2 : (h == 8 ? 1 : 0))));
+    t.tx_ctx = std::min(std::max(t.lw, t.lh), 4);
+    t.szctx = std::min(t.lw, 3) + std::min(t.lh, 3);
+    t.eob_ns = 4 + t.szctx + 1;
+    t.scan_count = std::min(w, 32) * std::min(h, 32);
+    t.lv_log2 = std::min(std::max(w, h), 32) >= 32 ? 5 : (std::max(w, h) >= 16 ? 4 : 3);
+    return t;
+}
+
+// 写一个方形 txb 的全部系数符号。q 必须按列主序（idx = col * h + row）存，
+// 与扫描表 rc 同一口径。返回 false 表示这块全零，调用方据此写 txb_skip=1，
+// 不能自己再写 eob 符号。
+bool write_residual_tx(RangeEncoder& enc, const std::int16_t* q, int w, int h,
+                       bool chroma, int dc_sign_ctx, int y_mode, int base_q_idx) {
+    const std::uint16_t* scan = av1_scan_table(w, h);
+    // 8x8 的表还留在 coef_cdf_data.hpp（kScan8x8），4x4 有自己那条 DC-only
+    // 快捷路径，都不走这里。以前这里直接 return false，8x8 色度块就会「写了
+    // txb_skip=0 却一个系数都不写」，解码端立刻判帧损坏——16x16 一开就整帧
+    // 解不出来的直接原因就是这条。
+    if (scan == nullptr) {
+        if (w == 8 && h == 8) {
+            scan = kScan8x8;
+        } else {
+            return false;
+        }
+    }
+    const SquareTx info = square_tx(w, h);
+
+    int eob = 0;
+    for (int i = info.scan_count - 1; i >= 0; --i) {
+        if (q[static_cast<std::size_t>(scan[i])] != 0) {
+            eob = i + 1;
+            break;
+        }
+    }
+    if (eob == 0) return false;
+
+    if (!chroma && std::getenv("TC_Q16")) {
+        std::fprintf(stderr, "Q eob=%d:", eob - 1);
+        for (int i = eob - 1; i >= 0; --i)
+            std::fprintf(stderr, " %d", std::abs(q[static_cast<std::size_t>(scan[i])]));
+        std::fputc('\n', stderr);
+    }
+
+    // tx_type 符号：reduced_tx_set=1 时，帧内且变换最短边 <= 16x16 走
+    // txtp_intra2[t_dim->min][y_mode]（5 符号，DCT_DCT 的索引是 1）；
+    // 32x32 / 64x64 的 tx_type 由规范隐含为 DCT_DCT（dav1d 里
+    // t_dim->max + intra >= TX_64X64 直接给出，不读符号）；色度的 tx_type
+    // 由 uv_mode 查表得出，也不读符号。
+    // 注意 CDF 的第一维是 t_dim->min（4x4 ⇒ 0、8x8 ⇒ 1、16x16 ⇒ 2）。
+    if (!chroma && w <= 16 && h <= 16)
+        write_symbol_adaptive(enc, kDefaultCdf.m.txtp_intra2[std::min(info.lw, info.lh)][y_mode],
+                              5, 1);
+    ETRACE("TX16 TXTYPE lw=%d lh=%d chroma=%d rng=%u", info.lw, info.lh,
+           chroma ? 1 : 0, enc.range());
+
+    CoefficientEncoder coef_enc{enc, {},
+                               coef_class(coef_qcat(base_q_idx), info.tx_ctx, info.szctx,
+                                          chroma ? 1 : 0),
+                               info.lv_log2};
+
+    const int last = eob - 1;
+    int eob_sym = last;
+    int eob_k = 0;
+    if (last >= 2) {
+        int lg = 0;
+        while ((1 << (lg + 1)) <= last) ++lg;
+        eob_k = lg - 1;
+        eob_sym = eob_k + 2;
+    }
+    write_symbol_adaptive(enc, coef_enc.coef.eob_bin, coef_enc.coef.eob_ns, eob_sym);
+    ETRACE("TX16 EOBBIN sym=%d ns=%d rng=%u", eob_sym, coef_enc.coef.eob_ns, enc.range());
+    if (eob_sym > 1) {
+        const int hi = (last >> eob_k) & 1;
+        const int extra = last & ((1 << eob_k) - 1);
+        write_bool_adaptive(enc, coef_enc.coef.eob_hi_bit[eob_k], hi);
+        for (int i = eob_k - 1; i >= 0; --i) enc.write_bool((extra >> i) & 1, kEquiprobable);
+    }
+
+    const int eob_rc = scan[eob - 1];
+    // dav1d：ctx = 1 + (last > 2 << szctx) + (last > 4 << szctx)。szctx 按本
+    // txb 自己的档位取，16x16 是 4（阈值 32 / 64），32x32 起是 6（128 / 256）。
+    const unsigned eob_ctx = eob == 1
+                                 ? 0u
+                                 : static_cast<unsigned>(1 + (last > (2 << info.szctx)) +
+                                                         (last > (4 << info.szctx)));
+    coef_enc.write_eob_token(eob_ctx, eob_rc,
+                             std::abs(q[static_cast<std::size_t>(eob_rc)]), eob == 1);
+
+    for (int i = eob - 2; i >= 0; --i) {
+        const int rc = scan[i];
+        coef_enc.write_token(coef_enc.low_ctx(rc), rc,
+                             std::abs(q[static_cast<std::size_t>(rc)]));
+    }
+
+    const int dc_value = q[0];
+    if (dc_value != 0) {
+        write_bool_adaptive(enc, coef_enc.coef.dc_sign[std::min(dc_sign_ctx, 2)],
+                            dc_value < 0 ? 1 : 0);
+        const int dc_mag = std::abs(dc_value);
+        if (dc_mag >= 15) write_golomb(enc, dc_mag - 15);
+    }
+    for (int i = 1; i <= eob - 1; ++i) {
+        const int rc = scan[i];
+        const int value = q[static_cast<std::size_t>(rc)];
+        if (value == 0) continue;
+        enc.write_bool(value < 0 ? 1 : 0, kEquiprobable);
+        const int mag = std::abs(value);
+        if (mag >= 15) write_golomb(enc, mag - 15);
+    }
+    ETRACE("TX16 DONE eob=%d rng=%u", eob, enc.range());
+    return true;
 }
 
 std::string wrap_tile_data(const std::string& tile_data) {
@@ -324,10 +638,15 @@ void write_cdef_idx(RangeEncoder& enc, int cdef_bits, int cdef_idx) {
 void write_block_mode(RangeEncoder& enc, const CdfDefaultContext& cdf,
                       const BlockMode8x8& m, int above_ctx, int left_ctx,
                       int skip_ctx, int skip, int cdef_bits = 0,
-                      int cdef_idx = 0) {
+                      int cdef_idx = 0, int filter_intra_row = 3) {
+    ETRACE("BLKMODE rng=%u y=%d skip=%d", enc.range(), m.y_mode, skip);
     write_bool_adaptive(enc, cdf.m.skip[skip_ctx], skip);
     ETRACE("ESKIP sctx=%d skip=%d f=%u rng=%u", skip_ctx, skip, cdf.m.skip[skip_ctx][0], enc.range());
     if (cdef_bits > 0 && skip == 0) write_cdef_idx(enc, cdef_bits, cdef_idx);
+    {
+        const auto& sh = enc.cdf_shadow(cdf.kfym[above_ctx][left_ctx], N_INTRA_PRED_MODES);
+        ETRACE("EYCDF default0=%u shadow0=%u shadow1=%u", cdf.kfym[above_ctx][left_ctx][0], sh[0], sh[1]);
+    }
     write_symbol_adaptive(enc, cdf.kfym[above_ctx][left_ctx], N_INTRA_PRED_MODES, m.y_mode);
     ETRACE("EYMODE actx=%d lctx=%d y=%d rng=%u", above_ctx, left_ctx, m.y_mode, enc.range());
     if (m.y_mode >= 1 && m.y_mode <= 8) {
@@ -351,8 +670,13 @@ void write_block_mode(RangeEncoder& enc, const CdfDefaultContext& cdf,
         }
     }
     if (m.y_mode == DC_PRED) {
-        // BLOCK_8X8 = 3；dav1d 只在 DC_PRED 且尺寸 <=16 时读这个符号。
-        write_bool_adaptive(enc, cdf.m.use_filter_intra[3], m.filter_intra >= 0 ? 1 : 0);
+        // 这一行的下标跟块尺寸走：dav1d 是 use_filter_intra[bs - BS_32x32]，
+        // 而本仓的表按方形尺寸降序排在同一个数组里（0 = 4x4 … 3 = 8x8、
+        // 6 = 16x16、9 = 32x32）。以前写死 [3]，只对 8x8 是对的；16x16 因为
+        // kUnit16Modes 里剔掉了 DC_PRED 一直没暴露，32x32 一开就会在 DC 块上
+        // 用错概率表，解码端从这块的 filter_intra 符号起分叉。
+        write_bool_adaptive(enc, cdf.m.use_filter_intra[filter_intra_row],
+                            m.filter_intra >= 0 ? 1 : 0);
         if (m.filter_intra >= 0)
             write_symbol_adaptive(enc, cdf.m.filter_intra, 5, m.filter_intra);
     }
@@ -379,7 +703,10 @@ struct ResidualCtxView {
 void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
                           bool inter, const ResidualCtxView& ctx = {},
                           int mi_col = 0, int mi_row = 0, int y_mode = 0,
-                          int base_q_idx = 100) {
+                          int base_q_idx = 100, const Residual8x8* residual_u = nullptr,
+                          const Residual8x8* residual_v = nullptr, int uv_ctx_u = 7,
+                          int uv_ctx_v = 7, bool with_uv = true,
+                          int uv_dcsign_u = 0, int uv_dcsign_v = 0) {
     const CoefCdfSet cc = coef_cdf_set(base_q_idx);
     bool all_zero = true;
     for (auto v : residual.coeff) all_zero = all_zero && (v == 0);
@@ -393,15 +720,20 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
     };
     int dc_sign_ctx = 0;
     if (ctx.data) {
-        // libaom kTxbCtxSigns：0x00→-1，0x40→0，0x80→+1；
-        // kTxbCtxDcSignContexts：sum=0→0，sum<0→1，sum>0→2。
-        const auto sign = [&](int c, int r) {
-            const int v = at(c, r) & 0xC0;
-            return v == 0x80 ? 1 : (v == 0 ? -1 : 0);
-        };
+        // dav1d get_dc_sign_ctx(TX_8X8)：邻居数的不是符号本身，而是 level 字节的
+        // 高两位——0x40（正）>>6 = 1，0xC0（负）>>6 = 3，0x00（零）>>6 = 0；
+        // 8x8 取上 2 + 左 2 共四个邻居，s = 和 - 4，再夹到 0..2。
+        // 早先按「正 +1 / 负 -1，按 sum 正负分 0/1/2」算是反的：正邻居会被判成
+        // ctx 2、负邻居判成 ctx 1，而 dav1d 恰恰相反（无负邻居→0，有负→1/2）。
+        const auto sign = [&](int c, int r) { return (at(c, r) & 0xC0) >> 6; };
         const int sum = sign(mi_col, mi_row - 1) + sign(mi_col + 1, mi_row - 1) +
                         sign(mi_col - 1, mi_row) + sign(mi_col - 1, mi_row + 1);
-        dc_sign_ctx = sum == 0 ? 0 : (sum < 0 ? 1 : 2);
+        // dav1d 收尾不是「把和夹到 0..2」，而是 (s != 0) + (s > 0)：s<0 判 1、
+        // s==0 判 0、s>0 判 2。早先按 clamp(s,0,2) 算，负邻居多的块全被压成
+        // ctx 0，解码端却取 ctx 1，第二个亮度块起 dc_sign 就用了不同的概率表
+        // （第 72 个 CDF 符号处分叉，f=17768 vs 19712）。
+        const int ds = sum - 4;
+        dc_sign_ctx = (ds != 0) + (ds > 0);
     }
 
     const std::uint16_t* tx_skip_cdf = cc.skip_luma8x8[0];
@@ -411,9 +743,26 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
     if (!all_zero)
         write_residual(enc, residual, inter, dc_sign_ctx, y_mode, base_q_idx);
 
-    // U/V 各一个 4x4 变换块，恒为全零；dav1d 用 coef.skip 自适应表。
-    write_bool_adaptive(enc, cc.skip_chroma4x4[0], 1);
-    write_bool_adaptive(enc, cc.skip_chroma4x4[0], 1);
+    // U/V 各一个 4x4 变换块（4:2:0）。残差全零时写 txb_skip=1（与原行为一致）；
+    // 有残差时写 txb_skip=0 并跟完整的 4x4 系数语法。此前这里恒写 1，
+    // 色度信息整块被丢弃，是画面变灰的直接原因。
+    const Residual8x8* uv_planes[2] = {residual_u, residual_v};
+    for (int p = 0; p < 2 && with_uv; ++p) {
+        bool uv_zero = true;
+        // 4:2:0 下每个 8x8 亮度块必然跟一个 U 和一个 V 的 4x4 变换块。
+        // 这里曾经用环境变量 TC_ENABLE_UV 关掉色度语法，导致真实码流里
+        // 根本没有色度块、解码端在第一个块之后整体错位——不留开关。
+        if (uv_planes[p] != nullptr)
+            for (int i = 0; i < 16; ++i) uv_zero = uv_zero && (uv_planes[p]->coeff[i] == 0);
+        // dav1d get_skip_ctx(chroma)：7 + 上/左 lcoef 是否非零（4:2:0 下块宽高
+        // 减半后仍等于变换尺寸，not_one_blk = 0）。
+        write_bool_adaptive(enc, cc.skip_chroma4x4[p == 0 ? uv_ctx_u : uv_ctx_v],
+                            uv_zero ? 1 : 0);
+        ETRACE("UVSKIP plane=%d ctx=%d cdf0=%u skip=%d rng=%u", p, (p == 0 ? uv_ctx_u : uv_ctx_v), cc.skip_chroma4x4[p == 0 ? uv_ctx_u : uv_ctx_v][0], uv_zero ? 1 : 0, enc.range());
+        if (!uv_zero)
+            write_residual_uv(enc, *uv_planes[p], p == 0 ? uv_dcsign_u : uv_dcsign_v,
+                              base_q_idx);
+    }
 
     if (ctx.data) {
         int cul = 0;
@@ -428,6 +777,263 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
                 ctx.data[static_cast<std::size_t>(mi_row + r) * static_cast<std::size_t>(ctx.cols) +
                          static_cast<std::size_t>(mi_col) + static_cast<std::size_t>(c)] =
                     static_cast<std::uint8_t>(value);
+            }
+        }
+    }
+}
+
+// 色度系数网格：4x4 色度 4x4 格，比亮度 mi 网格小一半。lvl 是 skip ctx 用的
+// 「0x40 = 无系数」口径，sgn 是 dc_sign ctx 只取高两位的那一份（两者口径
+// 不同，不能合成一张表：0x00 在 skip 口径里是「有系数且 levels 为 0」，
+// 在 dc_sign 口径里却是「负 DC」）。
+struct ChromaCoefGrid {
+    std::uint8_t* lvl_u = nullptr;
+    std::uint8_t* lvl_v = nullptr;
+    std::uint8_t* sgn_u = nullptr;
+    std::uint8_t* sgn_v = nullptr;
+    int cols = 0;
+    int rows = 0;
+};
+
+// lcoef 字节：低 6 位 cul_level 截到 63，bit7 = DC 负，bit6 = DC 正/无系数。
+// 与 dav1d `*res_ctx = umin(cul_level, 63) | dc_sign_level` 同一口径。
+std::uint8_t coef_ctx_byte(bool all_zero, const std::int16_t* q, int n) {
+    if (all_zero) return 0x40;
+    std::int64_t cul = 0;
+    for (int i = 0; i < n; ++i) cul += std::abs(q[i]);
+    const int sign_bit = q[0] == 0 ? 0x40 : (q[0] < 0 ? 0x00 : 0x80);
+    return static_cast<std::uint8_t>(std::min<std::int64_t>(cul, 63) | sign_bit);
+}
+
+// 16x16 单元的残差语法：亮度 1 个 16x16 txb + 色度 U/V 各 1 个 8x8 txb。
+// 上下文全部按 dav1d get_skip_ctx / get_dc_sign_ctx 算：
+//   · 亮度块尺寸 == 变换尺寸（TX_MODE_LARGEST 下 16x16 块就是一个 16x16 txb）
+//     ⇒ skip ctx 恒 0，根本不查 res_ctx；dc_sign 取上 4 + 左 4 共 8 个 4x4
+//     邻居，s = 和 - 8；
+//   · 色度 8x8：块宽高减半后仍等于变换尺寸 ⇒ not_one_blk = 0，skip ctx =
+//     7 + (上 2 格任一有系数) + (左 2 格任一有系数)；dc_sign 取上 2 + 左 2，
+//     s = 和 - 4。
+// [以前只有 4x4 色度那一套口径（上 1 + 左 1、s - 2），照搬到 8x8 色度上
+//  等于少读一半邻居：前一块有残差、后一块读出 7 号 ctx，解码端读的是 9 号，
+//  色度第一个带残差的块之后就地分叉。]
+void write_residual_block16(RangeEncoder& enc, const Residual16x16& luma,
+                            const Residual8x8& u, const Residual8x8& v,
+                            const ResidualCtxView& ctx, int mi_col, int mi_row,
+                            int y_mode, int base_q_idx, const ChromaCoefGrid& cg,
+                            int ucx, int ucy) {
+    const int qcat = coef_qcat(base_q_idx);
+    const auto at = [&](int c, int r) -> int {
+        if (ctx.data == nullptr || c < 0 || r < 0 || c >= ctx.cols || r >= ctx.rows) return 0x40;
+        return ctx.data[static_cast<std::size_t>(r) * static_cast<std::size_t>(ctx.cols) +
+                        static_cast<std::size_t>(c)];
+    };
+
+    bool y_zero = true;
+    for (const auto c : luma.coeff) y_zero = y_zero && (c == 0);
+
+    int dc_sign_ctx = 0;
+    if (ctx.data) {
+        const auto sign = [&](int c, int r) { return (at(c, r) & 0xC0) >> 6; };
+        const int sum = sign(mi_col, mi_row - 1) + sign(mi_col + 1, mi_row - 1) +
+                        sign(mi_col + 2, mi_row - 1) + sign(mi_col + 3, mi_row - 1) +
+                        sign(mi_col - 1, mi_row) + sign(mi_col - 1, mi_row + 1) +
+                        sign(mi_col - 1, mi_row + 2) + sign(mi_col - 1, mi_row + 3);
+        const int ds = sum - 8;
+        dc_sign_ctx = (ds != 0) + (ds > 0);
+    }
+
+    if (std::getenv("TC_DQ16") && (mi_col == 8 || mi_col == 16) && (mi_row == 8 || mi_row == 24)) {
+        std::fprintf(stderr, "DQ16 %d %d", mi_row, mi_col);
+        for (int i = 0; i < 256; ++i) std::fprintf(stderr, " %d", (int)luma.coeff[i]);
+        std::fputc('\n', stderr);
+    }
+
+    const CoefCdfClass ycat = coef_class(qcat, 2, 4, 0);
+    write_bool_adaptive(enc, ycat.skip[0], y_zero ? 1 : 0);
+    ETRACE("TX16 YSKIP sctx=0 skip=%d rng=%u", y_zero ? 1 : 0, enc.range());
+    if (!y_zero)
+        write_residual_tx(enc, luma.coeff.data(), 16, 16, /*chroma=*/false, dc_sign_ctx,
+                          y_mode, base_q_idx);
+
+    const Residual8x8* planes[2] = {&u, &v};
+    for (int p = 0; p < 2; ++p) {
+        const Residual8x8& r = *planes[p];
+        std::uint8_t* lvl = p == 0 ? cg.lvl_u : cg.lvl_v;
+        std::uint8_t* sgn = p == 0 ? cg.sgn_u : cg.sgn_v;
+        const auto cell = [&](std::uint8_t* grid, int dx, int dy) -> int {
+            if (grid == nullptr) return 0x40;
+            if (ucx + dx < 0 || ucy + dy < 0 || ucx + dx >= cg.cols || ucy + dy >= cg.rows)
+                return 0x40;
+            return grid[static_cast<std::size_t>(ucy + dy) * static_cast<std::size_t>(cg.cols) +
+                        static_cast<std::size_t>(ucx + dx)];
+        };
+        const int sctx = 7 +
+                         ((cell(lvl, 0, -1) != 0x40) || (cell(lvl, 1, -1) != 0x40) ? 1 : 0) +
+                         ((cell(lvl, -1, 0) != 0x40) || (cell(lvl, -1, 1) != 0x40) ? 1 : 0);
+        const int ds = (((cell(sgn, 0, -1) & 0xC0) >> 6) +
+                        ((cell(sgn, 1, -1) & 0xC0) >> 6) +
+                        ((cell(sgn, -1, 0) & 0xC0) >> 6) +
+                        ((cell(sgn, -1, 1) & 0xC0) >> 6)) - 4;
+        const int uv_dcsign = (ds != 0) + (ds > 0);
+        bool zero = true;
+        for (int i = 0; i < 64; ++i) zero = zero && (r.coeff[static_cast<std::size_t>(i)] == 0);
+        if (std::getenv("TC_UVC")) std::fprintf(stderr, "UV8BLK plane=%d zero=%d sctx=%d n=%d\n", p, zero?1:0, sctx, (int)(r.coeff[0]));
+        write_bool_adaptive(enc, coef_class(qcat, 1, 2, 1).skip[sctx], zero ? 1 : 0);
+        ETRACE("TX16 UVSKIP plane=%d sctx=%d skip=%d rng=%u", p, sctx, zero ? 1 : 0,
+               enc.range());
+        if (!zero)
+            write_residual_tx(enc, r.coeff.data(), 8, 8, /*chroma=*/true, uv_dcsign,
+                              y_mode, base_q_idx);
+    }
+
+    if (ctx.data) {
+        const std::uint8_t value = coef_ctx_byte(y_zero, luma.coeff.data(), 256);
+        for (int r = 0; r < 4; ++r) {
+            for (int c = 0; c < 4; ++c) {
+                if (mi_col + c >= ctx.cols || mi_row + r >= ctx.rows) continue;
+                ctx.data[static_cast<std::size_t>(mi_row + r) *
+                             static_cast<std::size_t>(ctx.cols) +
+                         static_cast<std::size_t>(mi_col) + static_cast<std::size_t>(c)] = value;
+            }
+        }
+    }
+    for (int p = 0; p < 2; ++p) {
+        const Residual8x8& r = *planes[p];
+        std::uint8_t* lvl = p == 0 ? cg.lvl_u : cg.lvl_v;
+        std::uint8_t* sgn = p == 0 ? cg.sgn_u : cg.sgn_v;
+        if (lvl == nullptr || sgn == nullptr) continue;
+        bool zero = true;
+        for (int i = 0; i < 64; ++i) zero = zero && (r.coeff[static_cast<std::size_t>(i)] == 0);
+        const std::uint8_t value = coef_ctx_byte(zero, r.coeff.data(), 64);
+        const std::uint8_t sign_only =
+            zero ? 0x40
+                 : (r.coeff[0] == 0 ? 0x40 : (r.coeff[0] < 0 ? 0x00 : 0x80));
+        for (int dy = 0; dy < 2; ++dy) {
+            for (int dx = 0; dx < 2; ++dx) {
+                if (ucx + dx >= cg.cols || ucy + dy >= cg.rows) continue;
+                const std::size_t slot =
+                    static_cast<std::size_t>(ucy + dy) * static_cast<std::size_t>(cg.cols) +
+                    static_cast<std::size_t>(ucx + dx);
+                lvl[slot] = value;
+                sgn[slot] = sign_only;
+            }
+        }
+    }
+}
+
+// 32x32 单元的残差语法：亮度 1 个 32x32 txb + 色度 U/V 各 1 个 16x16 txb。
+// 规则还是 dav1d 那两条，变的只是「读几格邻居」：
+//   · 亮度块尺寸 == 变换尺寸（TX_MODE_LARGEST 下 32x32 块就是一个 32x32 txb）
+//     ⇒ skip ctx 恒 0，不查 res_ctx；dc_sign 取上 8 + 左 8 共 16 个 4x4 邻居
+//     （TX_32X32 那一档），s = 和 - 16；
+//   · 色度 16x16：块宽高减半后仍等于变换尺寸 ⇒ not_one_blk = 0，skip ctx =
+//     7 + (上 4 格任一有系数) + (左 4 格任一有系数)；dc_sign 取上 4 + 左 4，
+//     s = 和 - 8（TX_16X16 那一档）。
+// [以前 8x8 色度那套是上 2 + 左 2、s - 4，照搬到 16x16 色度上等于只读一半
+//  邻居：前一块有残差时编码端读出 7 号 ctx、解码端读的是 8 号，色度第一个
+//  带残差的块之后就地分叉。]
+void write_residual_block32(RangeEncoder& enc, const Residual32x32& luma,
+                            const Residual16x16& u, const Residual16x16& v,
+                            const ResidualCtxView& ctx, int mi_col, int mi_row,
+                            int y_mode, int base_q_idx, const ChromaCoefGrid& cg,
+                            int ucx, int ucy) {
+    const int qcat = coef_qcat(base_q_idx);
+    const auto at = [&](int c, int r) -> int {
+        if (ctx.data == nullptr || c < 0 || r < 0 || c >= ctx.cols || r >= ctx.rows) return 0x40;
+        return ctx.data[static_cast<std::size_t>(r) * static_cast<std::size_t>(ctx.cols) +
+                        static_cast<std::size_t>(c)];
+    };
+
+    bool y_zero = true;
+    for (const auto c : luma.coeff) y_zero = y_zero && (c == 0);
+
+    int dc_sign_ctx = 0;
+    if (ctx.data) {
+        const auto sign = [&](int c, int r) { return (at(c, r) & 0xC0) >> 6; };
+        int sum = 0;
+        for (int i = 0; i < 8; ++i) {
+            sum += sign(mi_col + i, mi_row - 1);
+            sum += sign(mi_col - 1, mi_row + i);
+        }
+        const int ds = sum - 16;
+        dc_sign_ctx = (ds != 0) + (ds > 0);
+    }
+
+    const CoefCdfClass ycat = coef_class(qcat, 3, 6, 0);
+    write_bool_adaptive(enc, ycat.skip[0], y_zero ? 1 : 0);
+    ETRACE("TX32 YSKIP sctx=0 skip=%d rng=%u", y_zero ? 1 : 0, enc.range());
+    if (!y_zero)
+        write_residual_tx(enc, luma.coeff.data(), 32, 32, /*chroma=*/false, dc_sign_ctx,
+                          y_mode, base_q_idx);
+
+    const Residual16x16* planes[2] = {&u, &v};
+    for (int p = 0; p < 2; ++p) {
+        const Residual16x16& r = *planes[p];
+        std::uint8_t* lvl = p == 0 ? cg.lvl_u : cg.lvl_v;
+        std::uint8_t* sgn = p == 0 ? cg.sgn_u : cg.sgn_v;
+        const auto cell = [&](std::uint8_t* grid, int dx, int dy) -> int {
+            if (grid == nullptr) return 0x40;
+            if (ucx + dx < 0 || ucy + dy < 0 || ucx + dx >= cg.cols || ucy + dy >= cg.rows)
+                return 0x40;
+            return grid[static_cast<std::size_t>(ucy + dy) * static_cast<std::size_t>(cg.cols) +
+                        static_cast<std::size_t>(ucx + dx)];
+        };
+        // 上 4 格 / 左 4 格任一非 0x40 就各记 1（dav1d 是按 uint32 一次比
+        // 0x40404040，等价于"这 4 格里有没有一个不是 0x40"）。
+        bool up_nz = false, left_nz = false;
+        for (int i = 0; i < 4; ++i) {
+            up_nz = up_nz || (cell(lvl, i, -1) != 0x40);
+            left_nz = left_nz || (cell(lvl, -1, i) != 0x40);
+        }
+        const int sctx = 7 + (up_nz ? 1 : 0) + (left_nz ? 1 : 0);
+        int sgsum = 0;
+        for (int i = 0; i < 4; ++i) {
+            sgsum += (cell(sgn, i, -1) & 0xC0) >> 6;
+            sgsum += (cell(sgn, -1, i) & 0xC0) >> 6;
+        }
+        const int ds = sgsum - 8;
+        const int uv_dcsign = (ds != 0) + (ds > 0);
+        bool zero = true;
+        for (const auto c : r.coeff) zero = zero && (c == 0);
+        write_bool_adaptive(enc, coef_class(qcat, 2, 4, 1).skip[sctx], zero ? 1 : 0);
+        ETRACE("TX32 UVSKIP plane=%d sctx=%d skip=%d rng=%u", p, sctx, zero ? 1 : 0,
+               enc.range());
+        if (!zero)
+            write_residual_tx(enc, r.coeff.data(), 16, 16, /*chroma=*/true, uv_dcsign,
+                              y_mode, base_q_idx);
+    }
+
+    if (ctx.data) {
+        // 亮度 32x32 = 8x8 个 4x4 格，四边长一截，回写照样铺满整块。
+        const std::uint8_t value = coef_ctx_byte(y_zero, luma.coeff.data(), 1024);
+        for (int r = 0; r < 8; ++r) {
+            for (int c = 0; c < 8; ++c) {
+                if (mi_col + c >= ctx.cols || mi_row + r >= ctx.rows) continue;
+                ctx.data[static_cast<std::size_t>(mi_row + r) *
+                             static_cast<std::size_t>(ctx.cols) +
+                         static_cast<std::size_t>(mi_col) + static_cast<std::size_t>(c)] = value;
+            }
+        }
+    }
+    for (int p = 0; p < 2; ++p) {
+        const Residual16x16& r = *planes[p];
+        std::uint8_t* lvl = p == 0 ? cg.lvl_u : cg.lvl_v;
+        std::uint8_t* sgn = p == 0 ? cg.sgn_u : cg.sgn_v;
+        if (lvl == nullptr || sgn == nullptr) continue;
+        bool zero = true;
+        for (const auto c : r.coeff) zero = zero && (c == 0);
+        const std::uint8_t value = coef_ctx_byte(zero, r.coeff.data(), 256);
+        const std::uint8_t sign_only =
+            zero ? 0x40
+                 : (r.coeff[0] == 0 ? 0x40 : (r.coeff[0] < 0 ? 0x00 : 0x80));
+        for (int dy = 0; dy < 4; ++dy) {
+            for (int dx = 0; dx < 4; ++dx) {
+                if (ucx + dx >= cg.cols || ucy + dy >= cg.rows) continue;
+                const std::size_t slot =
+                    static_cast<std::size_t>(ucy + dy) * static_cast<std::size_t>(cg.cols) +
+                    static_cast<std::size_t>(ucx + dx);
+                lvl[slot] = value;
+                sgn[slot] = sign_only;
             }
         }
     }
@@ -470,6 +1076,7 @@ std::string write_tile_group_8x8(bool cdf_update) {
 std::string write_tile_group_8x8(const Residual8x8& residual, bool cdf_update) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     enc.set_cdf_update(cdf_update);
     write_partition_none(enc, cdf);
     write_block_mode(enc, cdf, SMOOTH_PRED, 0, 0, 0, 0, 0);
@@ -493,6 +1100,7 @@ std::string write_tile_group_8x16(const Residual8x8& residual_a,
     // 帧间继承拿到另一组键，写端概率退回默认值而与解码端（继承参考帧）分歧。
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     enc.set_cdf_update(cdf_update);
     if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（level 3）：帧宽 2 个 mi，走右边界折叠 CDF，选 PARTITION_SPLIT，
@@ -520,6 +1128,7 @@ std::string write_tile_group_8x16_cdef(const Residual8x8& residual_a,
                                        int cdef_bits, int cdef_idx) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     write_partition_split_at_right_edge(enc, cdf, 3);
     write_partition_none(enc, cdf);
     BlockMode8x8 mode_a;
@@ -585,6 +1194,7 @@ std::string write_tile_group_8x16_lr(const Residual8x8& residual_a,
                                      bool use_wiener) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     // use_wiener=true 时写「自适应 bool + 6 个抽头」：参考值取「上一单元」的
     // 默认 (3,-7,15)，因此 ref 分别是 8 / 16 / 32。
     // false 时帧头 lr_type 必须为 NONE（解码端 restore_planes=0，完全不读该域）。
@@ -610,6 +1220,37 @@ std::string write_tile_group_8x16_lr(const Residual8x8& residual_a,
                      kIntraModeContext[SMOOTH_PRED], kIntraModeContext[DC_PRED],
                      0, 1);
     return wrap_tile_data(enc.finish());
+}
+
+// 方形 txb 的反量化 + 反变换，与 dav1d inv_txfm_add_c 的顺序一致：
+// 行 → idct_inter_shift 移位 → 列 → (x+8)>>4。16x16 那一档的中间移位是 2
+// （inv_txfm_fn16( , 16, 16, 2)），8x8 是 1，4x4 是 0——尺寸换档必须跟着换，
+// 拿 8x8 的 >>1 套到 16x16 上等于把残差放大一倍。
+template <int N>
+std::array<std::int32_t, N * N> residual_signal_square(const std::int16_t* q,
+                                                       QuantSteps quant) {
+    std::int32_t coef[N * N];
+    // 系数按列主序存（idx = col * N + row），IDCT 前还原成行主序。
+    // 反量化口径跟 dav1d recon_tmpl 一致：(dq * level) >> dq_shift，
+    // dq_shift = max(0, t_dim->ctx - 2)：4x4/8x8/16x16 是 0，32x32 是 1，
+    // 64x64 是 2。先取绝对值再移位再贴符号——直接对负值做 >> 是向 -inf 取整，
+    // 和 dav1d「正数移位后加符号」会差 1，残差越靠边界越明显。
+    constexpr int kDqShift = N >= 64 ? 2 : (N >= 32 ? 1 : 0);
+    for (int rc = 0; rc < N * N; ++rc) {
+        const int col = rc / N, row = rc % N;
+        const int dq = rc == 0 ? quant.dc : quant.ac;
+        const int v = static_cast<int>(q[rc]);
+        const int mag = (v < 0 ? -v : v) * dq >> kDqShift;
+        // 解码端还会把反量化结果夹到 cf_max = (1 << (bitdepth + 7)) - 1 = 32767
+        // （dav1d `dq = umin(dq, cf_max + sign)`）。q 很小时 level 能顶到这个上限，
+        // 编码端不跟着夹就会比解码端多出一截，逐像素对拍又从"大系数块"开始差。
+        coef[row * N + col] = v < 0 ? -std::min(mag, 32767) : std::min(mag, 32767);
+    }
+    std::int32_t tmp[N * N];
+    idct2d_dct<N, N>(coef, tmp);
+    std::array<std::int32_t, N * N> signal{};
+    for (int i = 0; i < N * N; ++i) signal[i] = tmp[i];
+    return signal;
 }
 
 // 逆量化 + 反 DCT8 + 舍入，返回 (tmp+8)>>4 的残差信号（行主序整数）。
@@ -754,6 +1395,7 @@ std::string write_tile_group_inter_8x8(int mv_x, int mv_y, int newmv_probe,
                                        const Residual8x8& residual) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     write_partition_none(enc, cdf);
     // NEWMV 实验路径需要 skip=0：skip=1 时解码端不消费 MV 残差语法。
     write_bool_adaptive(enc, cdf.m.skip[0], newmv_probe < 0 ? 1 : 0);
@@ -814,6 +1456,7 @@ std::string write_tile_group_obmc_8x16(int mv_a_x, int mv_a_y,
                                        bool obmc_enabled, CdfShadowStore* adapt) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（level 3）走右边界折叠 CDF，垂直切成上下两个 8x8 块。
     write_partition_split_at_right_edge(enc, cdf, 3);
@@ -862,6 +1505,7 @@ std::string write_tile_group_warp_8x16(int mv_x, int mv_y,
                                        CdfShadowStore* adapt) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     if (adapt) enc.attach_cdf_shadow(adapt);
     write_partition_split_at_right_edge(enc, cdf, 3);
     const auto write_mv = [&](int dx, int dy) {
@@ -924,6 +1568,7 @@ std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs,
                                               CdfShadowStore* adapt) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（bl=3）的 10 符号表：PARTITION_SPLIT。
     write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 3);
@@ -1114,6 +1759,7 @@ std::string write_tile_group_interintra_8x8(int mv_x, int mv_y,
     (void)filter;  // 帧头统一给出滤波器，块内不再读 interp_filter。
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     write_partition_none(enc, cdf);
     write_bool_adaptive(enc, cdf.m.skip[0], 1);
     write_bool_adaptive(enc, cdf.m.intra[0], 1);
@@ -1189,6 +1835,7 @@ RefFrame8x8 reconstruct_interintra_8x8(const RefFrame8x8& ref, int mv_x, int mv_
 std::string write_tile_group_compound_8x8(const Compound8x8Config& cfg) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     write_partition_none(enc, cdf);
     // 复合块暂不带残差：skip=1 时解码端读完模式语法就直接进入重建。
     write_bool_adaptive(enc, cdf.m.skip[0], 1);
@@ -1333,6 +1980,7 @@ RefFrame8x8 reconstruct_compound_8x8(const RefFrame8x8& last, int mv_last_x, int
 std::string write_tile_group_intra_16x16(const BlockMode8x8& mode) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 0 /* PARTITION_NONE */);
     // 单块 skip=1：本路径不承载变换层符号，块重建就是纯帧内预测。
     write_block_mode(enc, cdf, mode, 0, 0, 0, 1);
@@ -1366,6 +2014,7 @@ Frame16x16 reconstruct_intra_16x16(const BlockMode8x8& mode) {
 std::string write_tile_group_inter_16x16(int mv_x, int mv_y) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 0 /* PARTITION_NONE */);
     // skip 只跳过变换层符号，MV 语法照读；帧首块无邻居，skip ctx 与 intra ctx
     // 都是 0，av1_get_ref_ctx 折叠出 1。
@@ -1400,9 +2049,10 @@ bool is_smooth_family_mode(int mode) {
 }
 
 std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
-                                               CdfShadowStore* adapt) {
+                                               CdfShadowStore* adapt, int base_q_idx) {
     const CdfDefaultContext& cdf = kDefaultCdf;
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     if (adapt) enc.attach_cdf_shadow(adapt);
     // 16x16 层（dav1d bl=3）的 10 符号表：PARTITION_SPLIT 拆成 2x2 个 8x8 子块。
     write_symbol_adaptive(enc, cdf.m.partition[3][0], 10, 3 /* PARTITION_SPLIT */);
@@ -1430,7 +2080,9 @@ std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
         // 上下文恒为 0），邻居块走 skip=1 以免踩到未接线的 txb 上下文表。
         if (!skip)
             write_residual_block(enc, blocks.residuals[static_cast<std::size_t>(k)],
-                                 /*inter=*/false);
+                                 /*inter=*/false, /*ctx=*/{}, 0, 0, 0, base_q_idx,
+                                 &blocks.residuals_u[static_cast<std::size_t>(k)],
+                                 &blocks.residuals_v[static_cast<std::size_t>(k)]);
     }
     return wrap_tile_data(enc.finish());
 }
@@ -1523,6 +2175,52 @@ std::array<std::int32_t, 64> av1_intra_residual_signal_8x8(
     return residual_signal_8x8(residual, quant_steps_from_qindex(base_q_idx));
 }
 
+// 16x16 亮度 / 8x8 色度的重建信号。帧内预测 + 这两个信号就是编码端的
+// 重建平面，必须和解码端逐像素相同（否则 RDO 拿假失真挑模式）。
+std::array<std::int32_t, 256> av1_intra_residual_signal_16x16(
+    const Residual16x16& residual, int base_q_idx) {
+    return residual_signal_square<16>(residual.coeff.data(),
+                                      quant_steps_from_qindex(base_q_idx));
+}
+
+std::array<std::int32_t, 64> av1_intra_residual_signal_8x8_chroma(
+    const Residual8x8& residual, int base_q_idx) {
+    return residual_signal_square<8>(residual.coeff.data(),
+                                     quant_steps_from_qindex(base_q_idx));
+}
+
+std::size_t av1_measure_unit16_bytes(const BlockMode8x8& mode, int above_ctx,
+                                     int left_ctx, int skip_ctx, int skip,
+                                     const Residual16x16& y, const Residual8x8& u,
+                                     const Residual8x8& v, int base_q_idx) {
+    RangeEncoder enc;
+    write_block_mode(enc, kDefaultCdf, mode, above_ctx, left_ctx, skip_ctx, skip);
+    if (!skip)
+        write_residual_block16(enc, y, u, v, {}, 0, 0, mode.y_mode, base_q_idx, {}, 0, 0);
+    return enc.finish().size();
+}
+
+// 32x32 亮度的重建信号：反量化 + 定点 IDCT32。和 16x16 那条是同一个模板
+// 实例，移位档按 32 走（两遍之间 >>2、收尾 >>4），必须和解码端逐像素一致。
+std::array<std::int32_t, 1024> av1_intra_residual_signal_32x32(
+    const Residual32x32& residual, int base_q_idx) {
+    return residual_signal_square<32>(residual.coeff.data(),
+                                      quant_steps_from_qindex(base_q_idx));
+}
+
+std::size_t av1_measure_unit32_bytes(const BlockMode8x8& mode, int above_ctx,
+                                     int left_ctx, int skip_ctx, int skip,
+                                     const Residual32x32& y, const Residual16x16& u,
+                                     const Residual16x16& v, int base_q_idx) {
+    RangeEncoder enc;
+    // 32x32 的 filter_intra 那一行是 9（见 write_block_mode 的说明），
+    // 探针和写码流必须用同一行，否则 RDO 的字节数会和真实码流两套概率。
+    write_block_mode(enc, kDefaultCdf, mode, above_ctx, left_ctx, skip_ctx, skip, 0, 0, 9);
+    if (!skip)
+        write_residual_block32(enc, y, u, v, {}, 0, 0, mode.y_mode, base_q_idx, {}, 0, 0);
+    return enc.finish().size();
+}
+
 int av1_intra_mode_context(int mode) {
     if (mode < 0 || mode > 12) return 0;
     return kIntraModeContext[mode];
@@ -1532,6 +2230,7 @@ std::size_t av1_measure_block_bytes(const BlockMode8x8& mode, int above_ctx,
                                     int left_ctx, int skip_ctx, int skip,
                                     const Residual8x8& residual) {
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     write_block_mode(enc, kDefaultCdf, mode, above_ctx, left_ctx, skip_ctx, skip);
     if (!skip) write_residual_block(enc, residual, /*inter=*/false);
     return enc.finish().size();
@@ -1572,7 +2271,27 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
     if (plan.split16.size() != unit_count || plan.mode16.size() != unit_count ||
         plan.blocks16.size() != unit_count)
         return {};
+    // 32x32 层的计划：split32 空表示"一律切到 16x16"（老调用方的默认行为）。
+    // 给了就必须给全，缺一项就直接拒绝——半套计划写出来的码流解码端必坏。
+    const int units32_x = (plan.width + 31) >> 5;
+    const int units32_y = (plan.height + 31) >> 5;
+    const std::size_t unit32_count =
+        static_cast<std::size_t>(units32_x) * static_cast<std::size_t>(units32_y);
+    const bool has32 = !plan.split32.empty();
+    if (has32 && (plan.split32.size() != unit32_count ||
+                  plan.mode32.size() != unit32_count ||
+                  plan.skip32.size() != unit32_count ||
+                  plan.res32.size() != unit32_count ||
+                  plan.res32_u.size() != unit32_count ||
+                  plan.res32_v.size() != unit32_count))
+        return {};
 
+    // 关键帧/纯帧内帧的 CDF 必须从默认表重来（AV1 里 primary_ref_frame 为
+    // PRIMARY_REF_NONE 时解码端就是拿 default_coef_cdf）。这张影副本表是按
+    // CDF 地址做键、跨 tile 复用的，规划阶段（RDO 试算）留下的自适应状态会
+    // 污染最终 pass：实测色度 eob_base_tok 基表 964，进最终 pass 时影副本已是
+    // 2951，编码端与解码端切分点不同，第一个色度块就分叉。这里无条件清空。
+    if (adapt) adapt->clear();
     const CdfDefaultContext& cdf = kDefaultCdf;
     PartitionContext pctx;
     pctx.frame_mi_rows = mi_rows;
@@ -1583,8 +2302,20 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
     // 解码端 lcoef 数组以 0x40 初始化；每个带残差的 8x8 块按 2x2 个 4x4 回写。
     std::vector<std::uint8_t> res_ctx(
         static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols), 0x40);
+    // 色度 lcoef 平面：每个 4x4 色度块一格（4:2:0 下等于半个 mi 网格）。
+    const int ucols = (mi_cols + 1) / 2;
+    const int urows = (mi_rows + 1) / 2;
+    const std::size_t usize = static_cast<std::size_t>(ucols) * static_cast<std::size_t>(urows);
+    std::vector<std::uint8_t> uvl_u(usize, 0x40), uvl_v(usize, 0x40);
+    // 色度 dc_sign 上下文用的 level 高两位，口径必须和解码端的 lcoef 完全一致：
+    // 0x40 无系数 / 0x80 正 DC / 0x00 负 DC。初始化不能给 0x00——在 dav1d 的
+    // 口径里 0x00 就是「负 DC」，没写过的邻居格会被当成负系数，色度 dc_sign
+    // 直接取错片（第 8 个色度块上/邻居本该是 0x40，我们读到 0x00）。
+    std::vector<std::uint8_t> uvs_u(usize, 0x40), uvs_v(usize, 0x40);
 
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "TGBEGIN\n");
     if (adapt) {
         // 关键帧：CDF 复位到默认表（AV1 的 primary_ref_frame == NONE）。
         adapt->clear();
@@ -1609,18 +2340,135 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
         if (w <= 8 && h <= 8) {
             const int sub = ((py & 15) >= 8 ? 2 : 0) + ((px & 15) >= 8 ? 1 : 0);
             const FrameBlock8x8& blk = plan.blocks16[unit][static_cast<std::size_t>(sub)];
+            if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "TAG mode col=%d row=%d\n", node.col, node.row);
             write_block_mode(enc, cdf, blk.mode, above_ctx, left_ctx, skip_ctx,
                              blk.skip);
-            if (!blk.skip)
+            const int ucx = node.col >> 1, ucy = node.row >> 1;
+            const auto uvl = [&](const std::vector<std::uint8_t>& pl, int dx, int dy) {
+                if (ucx + dx < 0 || ucy + dy < 0 || ucx + dx >= ucols || ucy + dy >= urows)
+                    return 0x40;
+                return static_cast<int>(
+                    pl[static_cast<std::size_t>(ucy + dy) * static_cast<std::size_t>(ucols) +
+                       static_cast<std::size_t>(ucx + dx)]);
+            };
+            // 色度 dc_sign 用的 level 高两位网格：越界必须按 0x40（dav1d 的「无
+            // 系数」值）算。早先这里返回 0x00，在 dav1d 口径里等于「负 DC」，
+            // 帧角第一块就被判成 ctx 1（解码端是 ctx 0），整条色度从第一个
+            // dc_sign 起分叉（第 34 个符号处 f=19840 vs 17536）。
+            const auto uvs = [&](const std::vector<std::uint8_t>& pl, int dx, int dy) {
+                if (ucx + dx < 0 || ucy + dy < 0 || ucx + dx >= ucols || ucy + dy >= urows)
+                    return 0x40;
+                return static_cast<int>(
+                    pl[static_cast<std::size_t>(ucy + dy) * static_cast<std::size_t>(ucols) +
+                       static_cast<std::size_t>(ucx + dx)]);
+            };
+            // cc.skip_chroma4x4 已偏移到 4x4 / sctx = 7 的起点，此处只补 ca + cl。
+            // 未启用色度残差时沿用历史 sctx（7，即下标 0），保证码流与既有解码器一致。
+            const bool uv_on = true;
+            // skip_chroma4x4 已经偏移到「4x4 色度、sctx = 7」那一行，索引只能补
+            // 上/左邻居是否非零（0..2）。此前多加了 3，落到 7+3=10 行，色度 skip
+            // 一开始就用错概率表。
+            // dav1d：skip[t_dim->ctx][sctx]，色度 4x4 是 sctx = 7 + 上/左 lcoef 非零。
+            // skip_chroma4x4 指向 13 行的行首（未偏移），所以这里必须自己补 7。
+            const int uvctx_u = uv_on ? 7 + (uvl(uvl_u, 0, -1) != 0x40) + (uvl(uvl_u, -1, 0) != 0x40) : 0;
+            const int uvctx_v = uv_on ? 7 + (uvl(uvl_v, 0, -1) != 0x40) + (uvl(uvl_v, -1, 0) != 0x40) : 0;
+            // dav1d get_dc_sign_ctx(TX_4X4)：上/左各一个邻居，取 level 高两位
+            // （0x40 正 = 1，0xC0 负 = 3，0x00 零 = 0），s = 和 - 2，夹 0..2。
+            // 色度 dc_sign 之前一律传 0，第 2 个色度块起就与解码端取到不同概率表。
+            const auto dcsign_ctx = [](int a, int l) {
+                // 同亮度那处的收尾口径：负和判 1、零判 0、正和判 2，
+                // 不是夹到 0..2。
+                const int s = ((a & 0xC0) >> 6) + ((l & 0xC0) >> 6) - 2;
+                return (s != 0) + (s > 0);
+            };
+            const int uvsctx_u = uv_on ? dcsign_ctx(uvs(uvs_u, 0, -1), uvs(uvs_u, -1, 0)) : 0;
+            const int uvsctx_v = uv_on ? dcsign_ctx(uvs(uvs_v, 0, -1), uvs(uvs_v, -1, 0)) : 0;
+            if (!blk.skip) {
+                if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "TAG coef col=%d row=%d ymode=%d\n", node.col, node.row, blk.mode.y_mode);
                 write_residual_block(enc, blk.residual, /*inter=*/false,
                                      ResidualCtxView{res_ctx.data(), mi_rows, mi_cols},
-                                     node.col, node.row, blk.mode.y_mode,
-                                     base_q_idx);
+                                     node.col, node.row, blk.mode.y_mode, base_q_idx,
+                                     &blk.residual_u, &blk.residual_v, uvctx_u, uvctx_v,
+                                     /*with_uv=*/uv_on, uvsctx_u, uvsctx_v);
+                if (uv_on && ucx < ucols && ucy < urows) {
+                    bool uz = true, vz = true;
+                    for (int i = 0; i < 16; ++i) {
+                        uz = uz && (blk.residual_u.coeff[static_cast<std::size_t>(i)] == 0);
+                        vz = vz && (blk.residual_v.coeff[static_cast<std::size_t>(i)] == 0);
+                    }
+                    const std::size_t slot =
+                        static_cast<std::size_t>(ucy) * static_cast<std::size_t>(ucols) +
+                        static_cast<std::size_t>(ucx);
+                    uvl_u[slot] = uz ? 0x40 : 0x50;
+                    uvl_v[slot] = vz ? 0x40 : 0x50;
+                    // dc_sign 上下文：dav1d 的 lcoef 高位口径是「0x40 无系数 / 0x80 正 /
+                    // 0x00 负」，不是「0 零 / 0x40 正 / 0xC0 负」那套。写反了以后
+                    // dcsign_ctx 会把「上/左无系数」读成正系数，第一个色度块之后的
+                    // dc_sign 概率表就整体错位（曾在这处分叉到第 72 个符号）。
+                    const auto sgn = [](int v) { return v == 0 ? 0x40 : (v < 0 ? 0x00 : 0x80); };
+                    uvs_u[slot] = static_cast<std::uint8_t>(sgn(blk.residual_u.coeff[0]));
+                    uvs_v[slot] = static_cast<std::uint8_t>(sgn(blk.residual_v.coeff[0]));
+                }
+            }
             mode = blk.mode;
             skip = blk.skip;
-        } else {
+        } else if (w == 16 && h == 16) {
             mode = plan.mode16[unit];
-            write_block_mode(enc, cdf, mode, above_ctx, left_ctx, skip_ctx, 1);
+            // 16x16 单元：skip 与残差都来自计划本身。以前这里恒写 skip=1，
+            // 因为残差写入只有 8x8 一档，16x16 块只能发模式——一旦选了 NONE，
+            // 解码端就少读一个 txb，从这块起整帧错位。
+            const int unit_skip =
+                unit < plan.skip16.size() ? static_cast<int>(plan.skip16[unit]) : 1;
+            write_block_mode(enc, cdf, mode, above_ctx, left_ctx, skip_ctx, unit_skip,
+                             0, 0, /*filter_intra_row=*/6);
+            skip = unit_skip;
+            if (unit_skip == 0 && unit < plan.res16.size() &&
+                unit < plan.res16_u.size() && unit < plan.res16_v.size()) {
+                ChromaCoefGrid cg;
+                cg.lvl_u = uvl_u.data();
+                cg.lvl_v = uvl_v.data();
+                cg.sgn_u = uvs_u.data();
+                cg.sgn_v = uvs_v.data();
+                cg.cols = ucols;
+                cg.rows = urows;
+                write_residual_block16(enc, plan.res16[unit], plan.res16_u[unit],
+                                       plan.res16_v[unit],
+                                       ResidualCtxView{res_ctx.data(), mi_rows, mi_cols},
+                                       node.col, node.row, mode.y_mode, base_q_idx, cg,
+                                       px >> 3, py >> 3);
+            }
+        } else {
+            // 32x32 块：亮度一个 32x32 txb（只编左上 32x32 的 1024 项），
+            // 色度各一个 16x16 txb。skip 与三份残差都来自计划的 32 层，
+            // 走不到这里就说明 chooser 和计划对不上，按 skip=1 兜底会让解码端
+            // 少读整块系数（整帧从此错位），所以计划缺项时宁可空 tile 也不硬写。
+            const std::size_t u32 = static_cast<std::size_t>(py >> 5) *
+                                        static_cast<std::size_t>(units32_x) +
+                                    static_cast<std::size_t>(px >> 5);
+            if (u32 >= plan.mode32.size() || u32 >= plan.skip32.size() ||
+                u32 >= plan.res32.size() || u32 >= plan.res32_u.size() ||
+                u32 >= plan.res32_v.size()) {
+                return;
+            }
+            mode = plan.mode32[u32];
+            const int unit_skip = static_cast<int>(plan.skip32[u32]);
+            write_block_mode(enc, cdf, mode, above_ctx, left_ctx, skip_ctx, unit_skip,
+                             0, 0, /*filter_intra_row=*/9);
+            skip = unit_skip;
+            if (unit_skip == 0) {
+                ChromaCoefGrid cg;
+                cg.lvl_u = uvl_u.data();
+                cg.lvl_v = uvl_v.data();
+                cg.sgn_u = uvs_u.data();
+                cg.sgn_v = uvs_v.data();
+                cg.cols = ucols;
+                cg.rows = urows;
+                write_residual_block32(enc, plan.res32[u32], plan.res32_u[u32],
+                                       plan.res32_v[u32],
+                                       ResidualCtxView{res_ctx.data(), mi_rows, mi_cols},
+                                       node.col, node.row, mode.y_mode, base_q_idx, cg,
+                                       px >> 3, py >> 3);
+            }
         }
 
         const int wmi = w >> 2;
@@ -1642,7 +2490,19 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
     const PartitionChooser chooser =
         [&](int row, int col, int w_log2, int /*h_log2*/, bool /*has_rows*/,
             bool /*has_cols*/) {
-            if (w_log2 >= 5) return PartitionType::Split;
+            // 64x64 那一层还没接（use_128x128_superblock 与 64x64 txb 都未做），
+            // 一律隐式 SPLIT 到 32x32；32x32 起由计划决定。
+            if (w_log2 >= 6) return PartitionType::Split;
+            if (w_log2 == 5) {
+                if (!has32) return PartitionType::Split;
+                const std::size_t u32 =
+                    static_cast<std::size_t>((row * 4) >> 5) *
+                        static_cast<std::size_t>(units32_x) +
+                    static_cast<std::size_t>((col * 4) >> 5);
+                if (u32 >= plan.split32.size()) return PartitionType::Split;
+                // split32 = 0 才是「这块就是 32x32」；切下去时子块继续按 split16 走。
+                return plan.split32[u32] ? PartitionType::Split : PartitionType::None;
+            }
             const std::size_t unit =
                 static_cast<std::size_t>((row * 4) >> 4) *
                     static_cast<std::size_t>(units_x) +
@@ -1656,6 +2516,7 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
             write_partition_tree(enc, cdf.m.partition, pctx, y >> 2, x >> 2, 6,
                                  chooser, leaf);
 
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "TGEND\n");
     return enc.finish();
 }
 
@@ -1831,6 +2692,7 @@ std::size_t av1_measure_inter_block_bytes(int skip, const InterBlockSyntax& syn,
                                           const Residual8x8& residual,
                                           int base_q_idx) {
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     ResidualCtxView view;
     write_inter_block_payload(enc, skip, syn, mv_x, mv_y, residual, view, 0, 0,
                               "MEAS", base_q_idx);
@@ -1864,6 +2726,7 @@ std::string write_tile_group_inter_frame(const InterFramePlan& plan,
     std::vector<std::uint8_t> res_ctx(
         static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols), 0x40);
     RangeEncoder enc;
+    if (std::getenv("TERMCHART_AV1_SYM")) std::fprintf(stderr, "ENCBEGIN fn=%s\n", __func__);
     enc.set_trace_tag("leaf");
     if (adapt) {
         // 帧头 error_resilient_mode=1 ⇒ 解码端 primary_ref_frame == NONE

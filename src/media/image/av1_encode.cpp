@@ -75,6 +75,17 @@ bool av1_frame_size_ok(int w, int h) noexcept {
     return w >= 64 && h >= 64;
 }
 
+bool av1_qidx_ok(int qidx) noexcept {
+    // qindex=0 在 AV1 里不是"量化最细"，而是触发 CodedLossless 切换：
+    // 解码端此时的 TxMode 被强制成 ONLY_4X4，且框头里 loop_filter_params /
+    // cdef_params / lr_params / read_tx_mode / frame_reference_mode /
+    // skip_mode_params 这六段一概不再读取。本编码器只实现了有损帧内路径，
+    // 帧头仍按有损写满这六段、变换也仍是自适应尺寸，一旦 qidx=0 整条位流就位移，
+    // dav1d 直接报 "Error parsing OBU data"。这里显式拒绝，不做静默降级：
+    // 近无损请用 qidx=1（实测 Y 62dB、max 差 2，肉眼等价无损）。
+    return qidx >= 1 && qidx <= 255;
+}
+
 // 一帧的 OBU 序列（TD + [seq] + TD + frame header + tile group）。
 // with_sequence_header 仅首帧为真：AV1 的序列头只需出现一次。
 std::string make_av1_frame_stream(const Bitmap& frame,
@@ -84,6 +95,7 @@ std::string make_av1_frame_stream(const Bitmap& frame,
     const int w = static_cast<int>(frame.width());
     const int h = static_cast<int>(frame.height());
     if (!av1_frame_size_ok(w, h)) return {};
+    if (!av1_qidx_ok(options.base_q_idx)) return {};
 
     media::encoder::av1::IntraEncodeOptions intra;
     intra.base_q_idx = options.base_q_idx;
@@ -103,6 +115,9 @@ std::string make_av1_frame_stream(const Bitmap& frame,
     fh.base_q_idx = options.base_q_idx;
     fh.width = w;
     fh.height = h;
+    // 显示尺寸只在与编码尺寸不同时才写进帧头（headers.cpp 内部再判一次）。
+    fh.render_width = options.render_width;
+    fh.render_height = options.render_height;
 
     std::string stream = media::encoder::av1::make_temporal_delimiter();
     if (with_sequence_header) {
@@ -158,7 +173,8 @@ std::string encode_av1_ivf(const Bitmap& frame,
     if (!av1_frame_size_ok(w, h)) return {};
     const std::string stream = make_av1_frame_stream(frame, options, true, expected);
     if (stream.empty()) return {};
-    std::string out = media::encoder::av1::write_ivf_header(w, h, 30, 1);
+    std::string out = media::encoder::av1::write_ivf_header(
+        w, h, options.fps_num, 1, options.fps_den);
     out += media::encoder::av1::write_ivf_frame(stream, 0);
     return out;
 }
@@ -170,8 +186,9 @@ std::string encode_av1_ivf(std::span<const Bitmap> frames,
     const int h = static_cast<int>(frames[0].height());
     if (!av1_frame_size_ok(w, h)) return {};
 
-    std::string out = media::encoder::av1::write_ivf_header(w, h, 30,
-                                                    static_cast<std::uint32_t>(frames.size()));
+    std::string out = media::encoder::av1::write_ivf_header(w, h, options.fps_num,
+                                                    static_cast<std::uint32_t>(frames.size()),
+                                                    options.fps_den);
     for (std::size_t i = 0; i < frames.size(); ++i) {
         const Bitmap& frame = frames[i];
         if (static_cast<int>(frame.width()) != w || static_cast<int>(frame.height()) != h)

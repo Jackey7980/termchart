@@ -1,5 +1,5 @@
-// AV1 ²Ð²î±àÂëËùÐèµÄ¹æ·¶±í¡£Óë base_q_idx Ïà¹ØµÄÏµÊý CDF °´ qcat ·Ö 4 Ì×£¬
-// ¼û coef_qcat_data.hpp£¨Éú³ÉÎï£©£»±¾ÎÄ¼þÖ»·ÅÓë qidx ÎÞ¹ØµÄ³£Á¿ÓëÑ¡±íÈë¿Ú¡£
+// AV1 ï¿½Ð²ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¹æ·¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ base_q_idx ï¿½ï¿½Øµï¿½Ïµï¿½ï¿½ CDF ï¿½ï¿½ qcat ï¿½ï¿½ 4 ï¿½×£ï¿½
+// ï¿½ï¿½ coef_qcat_data.hppï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï£©ï¿½ï¿½ï¿½ï¿½ï¿½Ä¼ï¿½Ö»ï¿½ï¿½ï¿½ï¿½ qidx ï¿½Þ¹ØµÄ³ï¿½ï¿½ï¿½ï¿½ï¿½Ñ¡ï¿½ï¿½ï¿½ï¿½Ú¡ï¿½
 #ifndef TERMCHART_AV1_COEF_TABLES_HPP
 #define TERMCHART_AV1_COEF_TABLES_HPP
 #include <cstdint>
@@ -7,13 +7,23 @@
 #include "coef_qcat_data.hpp"
 
 namespace termchart::media::encoder::av1 {
+// AV1 Default_Scan_4x4 (spec 8.2.4): diagonal scan order for 4x4 transform
+// blocks. In 4:2:0 the chroma block is exactly 4x4, so eob/coeff scanning
+// for chroma goes through this table.
+inline constexpr std::uint16_t kScan4x4[16] = {
+    // Same layout convention as kScan8x8 below: the value is the col-major
+    // coefficient index (rc = col * 4 + row), not the raster position.
+    // Derived from AV1 Default_Scan_4x4 by rc = (pos % 4) * 4 + (pos / 4).
+    0, 4, 1, 2, 5, 8, 12, 9, 6, 3, 7, 10, 13, 14, 11, 15,
+};
+
 inline constexpr std::uint16_t kScan8x8[64] = {
     0, 8, 1, 2, 9, 16, 24, 17, 10, 3, 4, 11, 18, 25, 32, 40,
     33, 26, 19, 12, 5, 6, 13, 20, 27, 34, 41, 48, 56, 49, 42, 35,
     28, 21, 14, 7, 15, 22, 29, 36, 43, 50, 57, 58, 51, 44, 37, 30,
     23, 31, 38, 45, 52, 59, 60, 53, 46, 39, 47, 54, 61, 62, 55, 63,
 };
-// ÁÁ¶È skip ÉÏÏÂÎÄ£ºÐÐÈ¡ÉÏ·½Á½¸ö 4x4 µÄ level ºÍ£¬ÁÐÈ¡×ó·½Á½¸ö£¬¾ù½Øµ½ 4¡£
+// ï¿½ï¿½ï¿½ï¿½ skip ï¿½ï¿½ï¿½ï¿½ï¿½Ä£ï¿½ï¿½ï¿½È¡ï¿½Ï·ï¿½ï¿½ï¿½ï¿½ï¿½ 4x4 ï¿½ï¿½ level ï¿½Í£ï¿½ï¿½ï¿½È¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Øµï¿½ 4ï¿½ï¿½
 inline constexpr std::uint8_t kSkipCtxLuma[5][5] = {
     {1, 2, 2, 2, 3},
     {2, 4, 4, 4, 5},
@@ -21,14 +31,14 @@ inline constexpr std::uint8_t kSkipCtxLuma[5][5] = {
     {2, 4, 4, 4, 5},
     {3, 5, 5, 5, 6},
 };
-// reduced_tx_set=1 ? txtp_intra2£¬4 ·ûºÅ¾ùÔÈ CDF£»DCT_DCT µÄË÷ÒýÎª 1¡£
+// reduced_tx_set=1 ? txtp_intra2ï¿½ï¿½4 ï¿½ï¿½ï¿½Å¾ï¿½ï¿½ï¿½ CDFï¿½ï¿½DCT_DCT ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îª 1ï¿½ï¿½
 inline constexpr std::uint16_t kTxTypeIntra8x8Smooth[4] = {
     26214, 19661, 13107, 6554,
 };
-// Ö¡¼ä 8x8 ÔÚ reduced_txp_set ÏÂ×ß txtp_inter3[t_dim->min=1] ÕâÌõ 2 ·ûºÅÂ·¾¶
-// £¨·ûºÅ 1 ? DCT_DCT£¬0 ? IDTX£©¡£Ä¬ÈÏ CDF ¸ø·ûºÅ 0 µÄ¸ÅÂÊÊÇ 4167/32768£¬
-// ±¾²Ö write_bool µÄµÚ¶þ¸ö²ÎÊýÊÇ¡¸·ûºÅ 1 µÄ¸ÅÂÊ¡¹£¬¹ÊÈ¡ 32768-4167¡£
-// ²¼¶û CDF Á½Ïî£º[f_one, count]£»dav1d txtp_inter3 µÄ×ÔÊÊÓ¦±í¡£
+// Ö¡ï¿½ï¿½ 8x8 ï¿½ï¿½ reduced_txp_set ï¿½ï¿½ï¿½ï¿½ txtp_inter3[t_dim->min=1] ï¿½ï¿½ï¿½ï¿½ 2 ï¿½ï¿½ï¿½ï¿½Â·ï¿½ï¿½
+// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 1 ? DCT_DCTï¿½ï¿½0 ? IDTXï¿½ï¿½ï¿½ï¿½Ä¬ï¿½ï¿½ CDF ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 0 ï¿½Ä¸ï¿½ï¿½ï¿½ï¿½ï¿½ 4167/32768ï¿½ï¿½
+// ï¿½ï¿½ï¿½ï¿½ write_bool ï¿½ÄµÚ¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç¡ï¿½ï¿½ï¿½ï¿½ï¿½ 1 ï¿½Ä¸ï¿½ï¿½Ê¡ï¿½ï¿½ï¿½ï¿½ï¿½È¡ 32768-4167ï¿½ï¿½
+// ï¿½ï¿½ï¿½ï¿½ CDF ï¿½ï¿½ï¿½î£º[f_one, count]ï¿½ï¿½dav1d txtp_inter3 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó¦ï¿½ï¿½ï¿½ï¿½
 inline constexpr std::uint16_t kTxTypeInter8x8[2] = {
     28601, 0,
 };
@@ -37,19 +47,30 @@ inline constexpr std::uint8_t kLoCtxOffsetSquare[5][5] = {
     {6, 21, 21, 21, 21}, {21, 21, 21, 21, 21},
 };
 
-// Ò»Ì×Óë base_q_idx °ó¶¨µÄÏµÊý CDF ÊÓÍ¼¡£dav1d °´
+// Ò»ï¿½ï¿½ï¿½ï¿½ base_q_idx ï¿½ó¶¨µï¿½Ïµï¿½ï¿½ CDF ï¿½ï¿½Í¼ï¿½ï¿½dav1d ï¿½ï¿½
 //   qcat = (qidx > 20) + (qidx > 60) + (qidx > 120)
-// ´Ó default_coef_cdf[4] Ñ¡±í£¬Òò´Ë 20/60/120 Á½²àµÄÂëÁ÷ÍêÈ«²»Í¬£¬Ñ¡´í±í
-// »áÈÃ½âÂë¶Ë´ÓµÚÒ»¸ö·ûºÅÆð¾Í·Ö²æ¡£
+// ï¿½ï¿½ default_coef_cdf[4] Ñ¡ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 20/60/120 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È«ï¿½ï¿½Í¬ï¿½ï¿½Ñ¡ï¿½ï¿½ï¿½ï¿½
+// ï¿½ï¿½ï¿½Ã½ï¿½ï¿½ï¿½Ë´Óµï¿½Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í·Ö²æ¡£
 struct CoefCdfSet {
-    const std::uint16_t* eob_bin;               // [8]£¬7 ¸ö·ûºÅ
+    const std::uint16_t* eob_bin;               // [8]ï¿½ï¿½7 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     const std::uint16_t (*eob_hi_bit)[2];       // [9][2]
-    const std::uint16_t (*eob_base_tok)[4];     // [4][4]£¬3 ¸ö·ûºÅ
-    const std::uint16_t (*base_tok)[4];         // [41][4]£¬4 ¸ö·ûºÅ
-    const std::uint16_t (*br_tok)[4];           // [21][4]£¬4 ¸ö·ûºÅ
+    const std::uint16_t (*eob_base_tok)[4];     // [4][4]ï¿½ï¿½3 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    const std::uint16_t (*base_tok)[4];         // [41][4]ï¿½ï¿½4 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+    const std::uint16_t (*br_tok)[4];           // [21][4]ï¿½ï¿½4 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     const std::uint16_t (*dc_sign)[2];          // [3][2]
     const std::uint16_t (*skip_luma8x8)[2];     // [13][2]
-    const std::uint16_t (*skip_chroma4x4)[2];   // [1][2]
+    const std::uint16_t (*skip_chroma4x4)[2];
+    // ---- chroma TX_4X4 set (plane=1) ----
+    // AV1 keeps a separate CDF row per plane for coeff_base / eob / br / dc_sign.
+    // The luma tables cannot stand in here: the first symbol would diverge from
+    // the decoder's default table and every following symbol would desync.
+    const std::uint16_t* eob_bin_chroma;      // [8]  eob_bin_64 (8x8)
+    const std::uint16_t* eob_bin_16_chroma;   // [8]  eob_bin_16 (4x4)
+    const std::uint16_t (*eob_hi_bit_chroma)[2];
+    const std::uint16_t (*eob_base_tok_chroma)[4];
+    const std::uint16_t (*base_tok_chroma)[4];
+    const std::uint16_t (*br_tok_chroma)[4];
+    const std::uint16_t (*dc_sign_chroma)[2];   // [1][2]
 };
 
 constexpr int coef_qcat(int base_q_idx) noexcept {
@@ -65,8 +86,17 @@ constexpr CoefCdfSet coef_cdf_set(int base_q_idx) noexcept {
         kCoefBaseTokQ[q],
         kCoefBrTokQ[q],
         kCoefDcSignQ[q],
-        kCoefSkipQ[q][1],       // ÁÁ¶È 8x8 ¡ú t_dim->ctx = 1
-        &kCoefSkipQ[q][0][7],   // É«¶È 4x4 ¡ú t_dim->ctx = 0¡¢Ê×¿é sctx = 7
+        kCoefSkipQ[q][1],       // ï¿½ï¿½ï¿½ï¿½ 8x8 ï¿½ï¿½ t_dim->ctx = 1
+        &kCoefSkipQ[q][0][0],   // åŸºå€ç»™ ctx=0 çš„ç¬¬ä¸€è¡Œï¼Œè°ƒç”¨å¤„å†ç”¨ sctx ç´¢å¼•ï¼›
+        // ä¹‹å‰å†™æˆ [0][7] åˆåœ¨å¤–å±‚æŒ‰ sctx ä¸‹æ ‡ï¼Œç­‰äºŽäºŒæ¬¡åç§» 7 è¡Œï¼ˆ-14 ä¸ª uint16ï¼‰ï¼Œ
+        // å–åˆ°äº† ctx1/sctx1 é‚£ä¸€è¡Œï¼Œè‰²åº¦ skip æ¦‚çŽ‡æ•´é”™ã€‚
+        kCoefEobBin64ChromaQ[q],
+        kCoefEobBin16ChromaQ[q],
+        kCoefEobHiBitChromaQ[q],
+        kCoefEobBaseTokChromaQ[q],
+        kCoefBaseTokChromaQ[q],
+        kCoefBrTokChromaQ[q],
+        kCoefDcSignChromaQ[q],   // É«ï¿½ï¿½ 4x4 ï¿½ï¿½ t_dim->ctx = 0ï¿½ï¿½ï¿½×¿ï¿½ sctx = 7
     };
 }
 

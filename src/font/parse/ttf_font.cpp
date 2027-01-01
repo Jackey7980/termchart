@@ -479,22 +479,23 @@ struct TtfFont::Impl {
             const bool long_args = (flags & 0x0001u) != 0;  // ARGS_LONG
             double dx = 0.0;
             double dy = 0.0;
+            // ARGS_ARE_WORDS(0x0001)：参数为 int16×2（4 字节）；否则 int8×2（2 字节）。
+            // 早先按 int32/8 字节与 int16/4 字节读，整体错位一格，后续 flags 全乱，
+            // 复合字形只剩第一个分量（"件/份/行"被画成"亻"）。
             if (long_args) {
-                if (cursor + 8 > glyf_len) {
-                    return ErrorCode::ParseError;
-                }
-                dx = xy ? static_cast<double>(static_cast<std::int32_t>(u32at(glyf + cursor)))
-                        : 0.0;
-                dy = xy ? static_cast<double>(static_cast<std::int32_t>(u32at(glyf + cursor + 4)))
-                        : 0.0;
-                cursor += 8;
-            } else {
                 if (cursor + 4 > glyf_len) {
                     return ErrorCode::ParseError;
                 }
                 dx = xy ? static_cast<double>(i16at(glyf + cursor)) : 0.0;
                 dy = xy ? static_cast<double>(i16at(glyf + cursor + 2)) : 0.0;
                 cursor += 4;
+            } else {
+                if (cursor + 2 > glyf_len) {
+                    return ErrorCode::ParseError;
+                }
+                dx = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor])) : 0.0;
+                dy = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor + 1])) : 0.0;
+                cursor += 2;
             }
             // 非 XY 参数（点号匹配）极少用且实现代价大：按零偏移处理，
             // 其余分量照常叠加（宁可形变也不崩）。

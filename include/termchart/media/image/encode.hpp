@@ -28,6 +28,7 @@ enum class ImageFormat {
     Gif,  // 自写 GIF89a（median-cut 调色板 + LZW），支持多帧动画
     Webp, // 自写 VP8L lossless（零依赖），单帧无损；动画/有损后续增强
     Av1,  // 自写 AV1 帧内编码，IVF 容器 + OBU；单帧，宽高取 64 的倍数
+    Avif, // 自写 AV1 码流 + 真 ISO-BMFF 封装（ftyp/meta/mdat，av1C 带 sequence header）
     };
 
 // 视频/动画内部码流选择（自写编码器，零依赖）。
@@ -39,11 +40,13 @@ enum class VideoCodec {
 
 // 视频编码档位。Pcm 是一条完整独立的无损 I_PCM 路径，不参与真压缩档的分层
 // 拆分（media/encoder/hevc/*），始终保留为可选档与字节级黄金回归基线。
-// Pcm / Intra 已落地；Inter 是阶段二占位，请求时显式返回空串，不静默降级。
+// 帧间：P 片 + 运动搜索（hevc_subpel_me / hevc_multi_ref / hevc_b_slice 可选）。
+    // 注：多参考档（≥2 参考）解码端参考链仍有缺陷，生产请用单参考。
 enum class VideoEncodeMode {
     Pcm,    // I_PCM 无损档（默认；码流字节级稳定）
     Intra,  // 阶段一：真帧内压缩（变换/量化 + 残差 CABAC + 35 模式决策）
-    Inter,  // 阶段二占位：帧间预测 + 参考帧管理尚未实现（fail-loud）
+    Inter,  // 帧间：P 片 + 运动搜索（hevc_subpel_me / hevc_multi_ref / hevc_b_slice 可选）。
+    // 注：多参考档（≥2 参考）解码端参考链仍有缺陷，生产请用单参考。
 };
 
 // 该视频码流是否已实现（encode_mp4 / encode_av1_ivf 能否真正产出该码流）。
