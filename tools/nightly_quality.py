@@ -137,6 +137,10 @@ def build_checks(out_dir: pathlib.Path) -> list[Check]:
         Check("核心与工程", "外部解码器认证（PIL / ffprobe）",
               [py, "-c", PIL_CHECK], 300, cwd=tests,
               note="WebP 样本由 PIL 真解码，非自家往返"),
+        # ── 系统字体全量压测（Linux /usr/share/fonts 3000+ 真实文件，含 0B）────
+        Check("字体系统语料压测", "系统字体全量 fuzz（含 0B 空文件）",
+              [py, "tools/fuzz_system_fonts.py", "--fuzz-dir", "build/ninja/fuzz"], 3600,
+              note="系统全部字体文件分批喂 4 个字体 fuzz 目标，无崩溃/超时"),
         # ── AV1 工业级对拍（ffmpeg / libdav1d 真解码）────────────────
         Check("AV1 工业级对拍", "一期 + 帧内/帧间/OBMC/分区/滤波/环路全模式逐像素",
               [py, "tools/verify_av1_minimal.py"], 3600,

@@ -669,7 +669,13 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   metainfo/fontinfo/contents/glif 选择式替换后 `FontFace::load_file`）。三档运行：`--self-test`
   （确定性语料进 ctest，`TERMCHART_ENABLE_FUZZING=ON` 时）、`--iterations N`（确定性 PRNG）、
   `<file>...` 复现；要求无崩溃/OOM/超时，`Unsupported`/`ParseError` 是合法终止。ASan/UBSan 经
-  `cmake/Sanitizers.cmake` 开关提供（CI 用 clang/gcc；本机 MinGW 无 ASan 运行时）。**对拍**：
+  `cmake/Sanitizers.cmake` 开关提供（CI 用 clang/gcc；本机 MinGW 无 ASan 运行时）。
+  **CI/nightly 落地**：`.github/workflows/ci.yml` 的 `font` job 编 4 个目标并跑
+  `--self-test` + 各 200 组随机迭代 + WOFF2 双向对拍；`.github/workflows/nightly.yml`
+  开启 `TERMCHART_ENABLE_FUZZING=ON`，`tools/nightly_quality.py` 增「字体系统语料压测」
+  项，由 `tools/fuzz_system_fonts.py` 把 Linux 系统字体目录（`/usr/share/fonts` 等，
+  Ubuntu runner 3000+ 真实文件）**全部**分批喂给 4 个目标，**0B 空文件同样计入**
+  并单独计数（4 目标已实证 0B 输入安全退出），断链/不可读文件跳过。**对拍**：
   WOFF2 解码方向 `tools/verify_woff2_parity.py`（fontTools 夹具→本库 `unwoff2`），编码方向
   `tools/verify_woff2_encode_parity.py` + `tools/woff2_encode_probe.cpp`（本库 `to_woff2`→fontTools
   解压→目录/语义比对），夹具由 `tools/gen_woff2_fixtures.py` 生成到 build 目录（不提交二进制）。

@@ -72,6 +72,42 @@ jobs:
           python tools/gen_gallery.py --verify-build --build-dir build/ninja
           python tools/gen_gallery.py --png --verify-build --build-dir build/ninja
 
+  font:
+    name: font layer (fuzz + fontTools parity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 字体对拍依赖
+        run: pip install fonttools brotli
+      - name: 配置（含字体 fuzz 目标）
+        run: cmake --preset ninja -DTERMCHART_ENABLE_FUZZING=ON
+      - name: 构建字体测试与 fuzz 目标
+        run: |
+          cmake --build build/ninja --target termchart_tests \
+            fuzz_font_parse fuzz_font_write fuzz_font_ttx fuzz_font_ufo -j 4
+      - name: 字体单测与 fuzz 自测
+        run: |
+          build/ninja/tests/termchart_tests \
+            --test-case='*font/ttx*,*font/instance*,*font/merge*,*font/table_edit*,*woff*,*ttf/glyph_outline*'
+          ctest --test-dir build/ninja --output-on-failure -R '^fuzz_font_.*_self_test$'
+      - name: 字体 fuzz 随机迭代
+        run: |
+          for t in fuzz_font_parse fuzz_font_write fuzz_font_ttx fuzz_font_ufo; do
+            build/ninja/fuzz/$t --iterations 200
+          done
+      - name: WOFF2 编解码 fontTools 双向对拍
+        run: |
+          WOFF2_FIXTURE_OUT="$PWD/build/woff2-fixtures" python tools/gen_woff2_fixtures.py
+          git checkout -- tests/unit/font/woff2_fixtures.hpp
+          PYTHONPATH="$PWD/tools" python tools/verify_woff2_parity.py \
+            --fixtures build/woff2-fixtures --work build/woff2-parity --lib build/ninja/libtermchart.a
+          PYTHONPATH="$PWD/tools" python tools/verify_woff2_encode_parity.py \
+            --fixtures build/woff2-fixtures --work build/woff2-encode-parity --lib build/ninja/libtermchart.a
+
   linux:
     name: ubuntu (gcc)
     runs-on: ubuntu-latest
