@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "termchart/core/error.hpp"
+#include "termchart/font/font_face.hpp"
 #include "termchart/font/parse/font_backend.hpp"
 #include "termchart/font/parse/ttf_font.hpp"
 #include "termchart/font/transform/font_validate.hpp"
@@ -26,6 +27,8 @@ using termchart::font::transform::instantiate_font;
 using termchart::font::transform::InstanceReport;
 using termchart::font::transform::InstanceRequest;
 using termchart::font::transform::read_tables;
+using termchart::font::FontFace;
+using termchart::testing::build_cff2_variable_font;
 using termchart::testing::build_composite_vf;
 using termchart::testing::build_font;
 using termchart::testing::build_variable_font;
@@ -227,4 +230,61 @@ TEST_CASE("font/instance: 负例——缺轴 / 多轴 / 非可变 / 非有限坐
         CHECK(instantiate_font(bytes.data(), bytes.size(), request).error() ==
               ErrorCode::InvalidArgument);
     }
+}
+
+TEST_CASE("font/instance: CFF2 可变字体按坐标 blend 后固化为静态 CFF1") {
+    const auto bytes = build_cff2_variable_font();
+    auto src_face = FontFace::from_memory(bytes.data(), bytes.size());
+    REQUIRE(src_face.has_value());
+    CHECK(src_face->format_name() == "cff2");
+
+    InstanceRequest request;
+    request.variations.emplace_back(kWght, 900.0);
+    InstanceReport report;
+    auto out = instantiate_font(bytes.data(), bytes.size(), request, &report);
+    REQUIRE_MESSAGE(out.has_value(),
+                    "CFF2 instance err=", static_cast<int>(out.error()));
+    CHECK(report.source_format == "OpenType-CFF2");
+    auto tables = read_tables(out->data(), out->size());
+    REQUIRE(tables.has_value());
+    CHECK_FALSE(has_table(*tables, tag4('C', 'F', 'F', '2')));
+    CHECK_FALSE(has_table(*tables, tag4('f', 'v', 'a', 'r')));
+    CHECK(has_table(*tables, font_tag("CFF ")));
+
+    auto face = FontFace::from_memory(out->data(), out->size());
+    REQUIRE(face.has_value());
+    CHECK(face->format_name() == "cff");
+    auto inst_outline = face->glyph_outline(U'A', 1000.0);
+    REQUIRE(inst_outline.has_value());
+    const BBox got = outline_bbox(*inst_outline);
+    // blend [200,100,1] 在 wght=900（scalar=1）→ x=300；方框宽 200 → [300,500]。
+    CHECK(got.min_x == doctest::Approx(300.0));
+    CHECK(got.max_x == doctest::Approx(500.0));
+
+    // 与源可变字体在 wght=900 的读侧轮廓逐边一致。
+    auto ref_face = FontFace::from_memory(bytes.data(), bytes.size(), coords(900.0));
+    REQUIRE(ref_face.has_value());
+    auto ref_outline = ref_face->glyph_outline(U'A', 1000.0);
+    REQUIRE(ref_outline.has_value());
+    const BBox ref_box = outline_bbox(*ref_outline);
+    CHECK(got.min_x == doctest::Approx(ref_box.min_x));
+    CHECK(got.max_x == doctest::Approx(ref_box.max_x));
+    CHECK(got.min_y == doctest::Approx(ref_box.min_y));
+    CHECK(got.max_y == doctest::Approx(ref_box.max_y));
+
+    // 默认实例（wght=400，scalar=0）→ [200,400]。
+    InstanceRequest def_req;
+    def_req.variations.emplace_back(kWght, 400.0);
+    auto out_def = instantiate_font(bytes.data(), bytes.size(), def_req);
+    REQUIRE(out_def.has_value());
+    auto def_face = FontFace::from_memory(out_def->data(), out_def->size());
+    REQUIRE(def_face.has_value());
+    auto def_outline = def_face->glyph_outline(U'A', 1000.0);
+    REQUIRE(def_outline.has_value());
+    const BBox def_box = outline_bbox(*def_outline);
+    CHECK(def_box.min_x == doctest::Approx(200.0));
+    CHECK(def_box.max_x == doctest::Approx(400.0));
+
+    // 负例：CFF2 可变字体缺轴同样 InvalidArgument。
+    CHECK(instantiate_font(bytes.data(), bytes.size()).error() == ErrorCode::InvalidArgument);
 }

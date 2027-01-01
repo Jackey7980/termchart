@@ -209,6 +209,29 @@ TEST_CASE("font/ttx: 复合字形往返与重定基无关的坐标保留") {
     CHECK(max_x == doctest::Approx(330.0));
 }
 
+TEST_CASE("font/ttx: 字节点号匹配复合分量（ARGS_ARE_XY_VALUES=0）往返保留") {
+    const auto bytes = termchart::testing::build_point_match_font();
+    auto xml = dump_ttx(bytes.data(), bytes.size());
+    REQUIRE(xml.has_value());
+    CHECK(xml->find("<component flags=\"0x0000\" gid=\"1\" arg1=\"2\" arg2=\"0\"/>") !=
+          std::string::npos);
+    auto compiled = compile_ttx(*xml);
+    REQUIRE_MESSAGE(compiled.has_value(), "compile err=", static_cast<int>(compiled.error()));
+    auto font_res = TtfFont::load(compiled->data(), compiled->size());
+    REQUIRE(font_res.has_value());
+    auto outline = font_res->glyph_outline_by_id(2, 1000.0);
+    REQUIRE(outline.has_value());
+    double min_x = 1e9, max_x = -1e9;
+    for (const auto& contour : outline->contours) {
+        for (const auto& p : contour) {
+            min_x = std::min(min_x, p.x);
+            max_x = std::max(max_x, p.x);
+        }
+    }
+    CHECK(min_x == doctest::Approx(200.0));
+    CHECK(max_x == doctest::Approx(600.0));
+}
+
 TEST_CASE("font/ttx: 负例——坏 XML / 未知元素 / 重复表 / 坏 hex / 零表 / 越界 face") {
     const auto bytes = build_font();
 
@@ -232,6 +255,46 @@ TEST_CASE("font/ttx: 负例——坏 XML / 未知元素 / 重复表 / 坏 hex / 
     TtxDumpOptions bad_face;
     bad_face.face_index = 9;
     CHECK(dump_ttx(bytes.data(), bytes.size(), bad_face).error() == ErrorCode::OutOfRange);
+}
+
+TEST_CASE("font/ttx: compile 忽略旧 loca 偏移、按重编码 glyf 重建（条目数仍须匹配）") {
+    // 真实字体中 glyf 坐标重编码会改变字形字节长度（如短向量→16 位增量、
+    // REPEAT 展开、复合分量规范化），旧 loca 偏移必然失效；compile 只校验
+    // loca 条目数，输出 loca 必须由重编码后的 glyf offsets 重建。
+    const auto bytes = build_font_full();
+    auto xml = dump_ttx(bytes.data(), bytes.size());
+    REQUIRE(xml.has_value());
+    const auto baseline = compile_ttx(*xml);
+    REQUIRE(baseline.has_value());
+
+    // 用同样的条目数、故意写错的旧 loca 偏移（例如 0 / 100 / 200 / ...）。
+    std::string stale = *xml;
+    const std::size_t b = stale.find("  <loca>\n");
+    const std::size_t e = stale.find("  </loca>\n", b);
+    REQUIRE(b != std::string::npos);
+    REQUIRE(e != std::string::npos);
+    std::string replacement = "  <loca>\n";
+    const std::size_t entries = 4;  // build_font_full 3 个字形 + 末尾哨兵
+    for (std::size_t i = 0; i < entries; ++i) {
+        replacement += "    <entry index=\"" + std::to_string(i) + "\" offset=\"" +
+                       std::to_string(i * 100 + 37) + "\"/>\n";
+    }
+    stale.replace(b, e - b, replacement);
+    auto compiled = compile_ttx(stale);
+    REQUIRE_MESSAGE(compiled.has_value(),
+                    "stale loca compile err=", static_cast<int>(compiled.error()));
+    // 输出 font 与原 compile 完全一致（包括 loca 重建结果）。
+    CHECK(*compiled == *baseline);
+    auto font_res = TtfFont::load(compiled->data(), compiled->size());
+    REQUIRE(font_res.has_value());
+    CHECK(font_res->glyph_index(U'A') == 1);
+
+    // 条目数不符仍必须拒绝。
+    std::string fewer = *xml;
+    const std::size_t fb = fewer.find("  <loca>\n");
+    const std::size_t fe = fewer.find("  </loca>\n", fb);
+    fewer.replace(fb, fe - fb, "  <loca>\n    <entry index=\"0\" offset=\"0\"/>\n");
+    CHECK(compile_ttx(fewer).error() == ErrorCode::ParseError);
 }
 
 TEST_CASE("font/ttx: head 字段校验（unitsPerEm 越界被拒绝）") {

@@ -1651,24 +1651,20 @@ Result<std::vector<std::uint8_t>> compile_ttx(std::string_view xml) noexcept {
         std::vector<std::uint8_t> glyf_bytes;
         std::vector<std::uint64_t> offsets(glyphs.size() + 1, 0);
         for (std::size_t i = 0; i < glyphs.size(); ++i) {
-        std::vector<std::uint8_t> bytes = encode_xml_glyph(glyphs[i]);
-        if (!bytes.empty()) {
-            // 字形字节原样落位（glyf 字形间无对齐要求；短 loca 的偶数约束在
-            // loca 编码处按 head.indexToLocFormat 校验）。
-            glyf_bytes.insert(glyf_bytes.end(), bytes.begin(), bytes.end());
-            offsets[i + 1] = glyf_bytes.size();
-        } else {
-            offsets[i + 1] = glyf_bytes.size();
-        }
-        }
-        if (xml_loca.size() == offsets.size()) {
-            for (std::size_t i = 0; i < offsets.size(); ++i) {
-                if (xml_loca[i] != offsets[i]) {
-                    return Unexpected<ErrorCode>(ErrorCode::ParseError);
+            std::vector<std::uint8_t> bytes = encode_xml_glyph(glyphs[i]);
+            if (!bytes.empty()) {
+                // 字形字节原样落位并按 2 字节对齐（短 loca 以 offset/2 存储，
+                // 真实字体经坐标重编码后字形长度会变化，loca 必须按重算 offsets 重建）。
+                glyf_bytes.insert(glyf_bytes.end(), bytes.begin(), bytes.end());
+                if ((glyf_bytes.size() & 1u) != 0) {
+                    glyf_bytes.push_back(0);
                 }
             }
-        } else if (!xml_loca.empty()) {
-            return Unexpected<ErrorCode>(ErrorCode::ParseError);  // 条目数不符
+            offsets[i + 1] = glyf_bytes.size();
+        }
+        // 只校验 XML 中旧 loca 的条目数；旧偏移必然随 glyf 重编码失效，不要求逐点相等。
+        if (!xml_loca.empty() && xml_loca.size() != offsets.size()) {
+            return Unexpected<ErrorCode>(ErrorCode::ParseError);
         }
         const std::int16_t loc_fmt = have_head ? loc_format_from_head : 1;
         std::vector<std::uint8_t> loca_bytes;
