@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **819 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **823 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -22,7 +22,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | data | L4 | 51 |
 | scene | L4 | 6 |
 | media | L5 | 23 |
-| font | L6 | 12 |
+| font | L6 | 16 |
 | raster | L6 | 9 |
 | network | L7 | 5 |
 | term | L7 | 15 |
@@ -4287,6 +4287,22 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct ConvertRequest`
 - `struct ConvertReport`
 
+### `font/transform/font_merge.hpp`
+
+> font_merge.hpp —— L06 字体写侧：glyf 字体合并（P6）
+>
+> 对标 FontTools merge 的安全子集：把 ≥2 个 glyf 轮廓 TrueType 合成一个字体——
+> 字形号顺序拼接、码点重映射、复合字形分量重定基；不重缩放、不合并整形表。
+> 规程（docs/design/font_layer.md §6.13.3）：输入必须全部是 glyf 轮廓 sfnt 且
+> unitsPerEm 一致；简单字形原始字节原样拷贝（点结构零改动），复合字形逐分量
+> 重定基（child_index += base）；cmap 重建带碰撞策略；引用字形号的表（kern/
+> GSUB/GPOS/彩色/位图/可变等）一律丢弃并入报告；解析复用 font/parse 唯一真源，
+> 打包复用 sfnt_writer。
+
+- `struct MergeInput`
+- `struct MergeOptions`
+- `struct MergeReport`
+
 ### `font/transform/font_validate.hpp`
 
 > font_validate.hpp —— L06 字体写侧：字体结构校验（P5）
@@ -4301,6 +4317,22 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class FontIssueSeverity : std::uint8_t`
 - `struct FontIssue`
 - `struct FontValidation`
+
+### `font/transform/instance.hpp`
+
+> instance.hpp —— L06 字体写侧：可变字体静态实例固化（P6）
+>
+> 对标 FontTools varLib.instancer：把 fvar/gvar/avar/HVAR 可变字体（glyf 路径）
+> 与 fvar/VarStore blend 可变字体（CFF2 路径）在给定轴坐标处"烤干"为静态字体。
+> 产物不含任何可变表；默认实例行为与静态字体一致。
+> 规程（docs/design/font_layer.md §6.13.2）：坐标语义与读侧一致（用户坐标按 fvar
+> 轴范围钳制、经 avar 修正）；钉住轴必须与 fvar 轴一一对应（缺轴/多轴
+> InvalidArgument，不做局部实例化）；glyf 走保留曲线通道重建 glyf/loca/hmtx，
+> CFF2 按 coords blend 后重建 CFF1；解析复用 font/parse 唯一真源，打包复用
+> sfnt_writer。
+
+- `struct InstanceRequest`
+- `struct InstanceReport`
 
 ### `font/transform/sfnt_writer.hpp`
 
@@ -4340,6 +4372,34 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `struct SubsetRequest`
 - `struct SubsetReport`
+
+### `font/transform/table_edit.hpp`
+
+> table_edit.hpp —— L06 字体写侧：表级编辑（P6）
+>
+> TTX"打开文件改一张表再存回"工作流的程序化等价物：读出表集合 → 调用方
+> 增/删/换表 → 重打包。是 sfnt_writer 表集合 API 之上的薄封装，不引入第二套
+> 解析；解析复用 font/parse 唯一真源，打包复用 sfnt_writer。
+> 规程（docs/design/font_layer.md §6.13.4）：产物必须是 font_validate 无 Error
+> 级诊断的合法 sfnt；TTC 输入按 face_index 取单 face，产物一律独立 sfnt。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `font/transform/ttx.hpp`
+
+> ttx.hpp —— L06 字体写侧：TTX 式 XML dump / compile 往返（P6）
+>
+> 对标 FontTools ttx 的双向流：dump 把 sfnt/TTC face 变成 TTX 风格 XML 文本，
+> compile 把 XML 编译回独立 sfnt。XML 结构对标 TTX（根元素 <ttFont>、每表一个
+> 同名子元素），但不承诺与 fontTools 输出字节级兼容——目标是本层自洽往返：
+> * dump → compile 重建等价字体（结构化清单之外的表逐字节原样回写）；
+> * compile → dump 幂等（同字体两次 dump 文本一致）。
+> 规程（docs/design/font_layer.md §6.13.1）：结构化表 = head/hhea/maxp/hmtx/cmap
+> (format 4/12)/name/loca/glyf/post(v3.0)，其余表 <raw><hexdata> 原样往返。
+> 解析复用 font/parse 唯一真源，打包复用 sfnt_writer；错误一律显式返回，不静默修复。
+
+- `struct TtxDumpOptions`
+- `struct TtxReport`
 
 ### `font/transform/ufo_writer.hpp`
 

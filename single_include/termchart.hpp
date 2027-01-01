@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 819 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 823 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -37674,6 +37674,77 @@ struct ConvertReport {
 
 }  // namespace termchart::font::transform
 
+// ===== include/termchart/font/transform/font_merge.hpp =====
+// font_merge.hpp —— L06 字体写侧：glyf 字体合并（P6）
+//
+// 对标 FontTools merge 的安全子集：把 ≥2 个 glyf 轮廓 TrueType 合成一个字体——
+// 字形号顺序拼接、码点重映射、复合字形分量重定基；不重缩放、不合并整形表。
+// 规程（docs/design/font_layer.md §6.13.3）：输入必须全部是 glyf 轮廓 sfnt 且
+// unitsPerEm 一致；简单字形原始字节原样拷贝（点结构零改动），复合字形逐分量
+// 重定基（child_index += base）；cmap 重建带碰撞策略；引用字形号的表（kern/
+// GSUB/GPOS/彩色/位图/可变等）一律丢弃并入报告；解析复用 font/parse 唯一真源，
+// 打包复用 sfnt_writer。
+
+
+
+namespace termchart::font::transform {
+
+/// 一个待合并的输入字体。
+struct MergeInput {
+    /// 字体字节流（不允许 nullptr + 非零长度）。
+    const std::uint8_t* data = nullptr;
+    /// 字节长度。
+    std::size_t size = 0;
+    /// 集合字体（TTC/OTC）中选择的 face 索引，默认 0。
+    std::uint32_t face_index = 0;
+};
+
+/// 合并选项。
+struct MergeOptions {
+    /// cmap 码点碰撞处理策略。
+    enum class CollisionPolicy : std::uint8_t {
+        /// 先输入赢：冲突码点保留最先出现的映射，计数进报告。
+        FirstWins = 0,
+        /// 冲突即失败：存在碰撞码点 → InvalidArgument。
+        Error = 1,
+    };
+    /// cmap 碰撞策略，默认 FirstWins。
+    CollisionPolicy cmap_collisions = CollisionPolicy::FirstWins;
+    /// 非空时以该家族名重建 name 表；空则保留首输入的 name 表。
+    std::string family_name{};
+};
+
+/// 合并报告。
+struct MergeReport {
+    /// 实际参与合并的输入 face 数。
+    std::size_t input_faces = 0;
+    /// 每个输入贡献的字形数（按输入顺序）。
+    std::vector<std::uint16_t> glyph_counts{};
+    /// FirstWins 策略下被跳过的碰撞码点数（Error 策略恒 0）。
+    std::uint32_t codepoint_conflicts = 0;
+    /// 合并中丢弃的表 tag（去重升序；引用字形号/可变/hinting/DSIG 等）。
+    std::vector<std::uint32_t> dropped_tables{};
+    /// 合并产物字形总数（含 .notdef）。
+    std::uint16_t num_glyphs = 0;
+};
+
+/// 将多个 glyf TrueType 合并为一个独立 sfnt 字节流。
+///
+/// 产物：glyf/loca（长 loca）、head（bbox 并集）、maxp、hmtx（全量重建）、
+/// cmap（format 12，BMP 范围另产 format 4）、hhea（首输入行高 + numberOfHMetrics
+/// 改写）、post v3.0（重定基后 v2 字形名失效）、OS/2/name 保留首输入（name 受
+/// family_name 控制）。
+///
+/// 失败语义：输入 < 2 / 空输入指针 / family_name 非 UTF-8 → InvalidArgument；
+/// CFF/位图等非 glyf 输入 → Unsupported；unitsPerEm 不一致、碰撞策略 Error 且
+/// 真有碰撞 → InvalidArgument；合并后 numGlyphs > 65535 或分量重定基越界 →
+/// OutOfRange；输入容器损坏 → ParseError。输入 face 数 > 64 → OutOfRange。
+[[nodiscard]] TERMCHART_API Result<std::vector<std::uint8_t>> merge_fonts(
+    const std::vector<MergeInput>& inputs, const MergeOptions& options = {},
+    MergeReport* report = nullptr) noexcept;
+
+}  // namespace termchart::font::transform
+
 // ===== include/termchart/font/transform/font_validate.hpp =====
 // font_validate.hpp —— L06 字体写侧：字体结构校验（P5）
 //
@@ -37884,6 +37955,118 @@ struct SubsetReport {
 [[nodiscard]] TERMCHART_API Result<std::vector<std::uint8_t>> subset_font_by_codepoints(
     const std::uint8_t* data, std::size_t size, const std::vector<char32_t>& codepoints,
     std::uint32_t face_index = 0, SubsetReport* report = nullptr) noexcept;
+
+}  // namespace termchart::font::transform
+
+// ===== include/termchart/font/transform/table_edit.hpp =====
+// table_edit.hpp —— L06 字体写侧：表级编辑（P6）
+//
+// TTX"打开文件改一张表再存回"工作流的程序化等价物：读出表集合 → 调用方
+// 增/删/换表 → 重打包。是 sfnt_writer 表集合 API 之上的薄封装，不引入第二套
+// 解析；解析复用 font/parse 唯一真源，打包复用 sfnt_writer。
+// 规程（docs/design/font_layer.md §6.13.4）：产物必须是 font_validate 无 Error
+// 级诊断的合法 sfnt；TTC 输入按 face_index 取单 face，产物一律独立 sfnt。
+
+
+
+namespace termchart::font::transform {
+
+/// 从字体字节流（sfnt/TTC）按 face_index 读出表集合。
+///
+/// 失败语义：数据过短或不是可识别字体 → Unsupported；容器/目录损坏或 tag 重复
+/// → ParseError；face_index 越界 → OutOfRange。
+[[nodiscard]] TERMCHART_API Result<SfntFace> load_face(
+    const std::uint8_t* data, std::size_t size, std::uint32_t face_index = 0) noexcept;
+
+/// 将表集合重新打包为独立 sfnt（校验和与 head.checkSumAdjustment 重算）。
+///
+/// 失败语义：缺 head 表或 tag 重复 → InvalidArgument；表数 > 65535 或总长越界
+/// → OutOfRange（透传 sfnt_writer）。
+[[nodiscard]] TERMCHART_API Result<std::vector<std::uint8_t>> save_face(
+    const SfntFace& face, const SfntWriteOptions& options = {}) noexcept;
+
+/// 按 tag 查表；缺失返回 nullptr。
+[[nodiscard]] TERMCHART_API const SfntTable* find_table(const SfntFace& face,
+                                                        std::uint32_t tag) noexcept;
+
+/// 替换或追加一张表：tag 已存在则原地替换字节，不存在则追加。
+///
+/// 失败语义：tag 为 0 或 bytes 为空 → InvalidArgument；face 中已有重复 tag 条目
+/// → ParseError（防御损坏集合，不猜测改哪一份）。
+[[nodiscard]] TERMCHART_API Status replace_table(SfntFace& face, std::uint32_t tag,
+                                                 std::vector<std::uint8_t> bytes) noexcept;
+
+/// 删除一张表。
+///
+/// 失败语义：tag 不存在 → InvalidArgument。
+[[nodiscard]] TERMCHART_API Status remove_table(SfntFace& face, std::uint32_t tag) noexcept;
+
+/// 解析 name 表并把家族相关记录改为 family。
+///
+/// nameID 1（family）/16（typographic family）替换为 family；nameID 4（full name）
+/// 与 6（PostScript 名）按 family + 现有 subfamily（nameID 2/17，缺省 "Regular"）
+/// 重算——PostScript 名另行安全化（非 ASCII/空白字符 → '-'，截断至 63 字符）；
+/// 其余记录原样保留（记录元数据与文本都不动）。platform 0/3 记录写 UTF-16BE，
+/// platform 1 记录写 ASCII（family 非 ASCII 字符以 '?' 记入）。记录按
+/// (platformID, platEncID, langID, nameID) 稳定排序、stringOffset 重排。
+/// 无 name 表时新建最小 name 表（Windows (3,1) 与 Mac (1,0) 各一组 nameID 1/4/6）。
+///
+/// 失败语义：name 表格式非 0、记录截断、stringOffset/length 越界 → ParseError；
+/// family 为空或含非法 UTF-8 序列 → InvalidArgument。
+[[nodiscard]] TERMCHART_API Status rename_family(SfntFace& face, std::string_view family) noexcept;
+
+}  // namespace termchart::font::transform
+
+// ===== include/termchart/font/transform/ttx.hpp =====
+// ttx.hpp —— L06 字体写侧：TTX 式 XML dump / compile 往返（P6）
+//
+// 对标 FontTools ttx 的双向流：dump 把 sfnt/TTC face 变成 TTX 风格 XML 文本，
+// compile 把 XML 编译回独立 sfnt。XML 结构对标 TTX（根元素 <ttFont>、每表一个
+// 同名子元素），但不承诺与 fontTools 输出字节级兼容——目标是本层自洽往返：
+//   * dump → compile 重建等价字体（结构化清单之外的表逐字节原样回写）；
+//   * compile → dump 幂等（同字体两次 dump 文本一致）。
+// 规程（docs/design/font_layer.md §6.13.1）：结构化表 = head/hhea/maxp/hmtx/cmap
+// (format 4/12)/name/loca/glyf/post(v3.0)，其余表 <raw><hexdata> 原样往返。
+// 解析复用 font/parse 唯一真源，打包复用 sfnt_writer；错误一律显式返回，不静默修复。
+
+
+
+namespace termchart::font::transform {
+
+/// TTX dump 选项。
+struct TtxDumpOptions {
+    /// 集合字体（TTC/OTC）中选择的 face 索引，默认 0。
+    std::uint32_t face_index = 0;
+};
+
+/// dump 报告：结构化表 / 原样表清单与字形数。
+struct TtxReport {
+    /// 走结构化（逐字段）编码的表 tag（按 dump 输出顺序）。
+    std::vector<std::uint32_t> structured_tables{};
+    /// 以 raw hex 原样往返的表 tag（按 dump 输出顺序）。
+    std::vector<std::uint32_t> raw_tables{};
+    /// glyf 字形数（无 glyf 时为 0）。
+    std::size_t glyph_count = 0;
+};
+
+/// 将字体字节流（sfnt/TTC 按 face_index）dump 为 TTX 式 XML 文本。
+///
+/// 失败语义：数据过短或不是可识别字体 → Unsupported；容器/表损坏或结构化表
+/// 字段非法 → ParseError；face_index 越界 → OutOfRange。report 非空时写回
+/// 结构化/原样表清单（即使失败也可能已部分填写）。
+[[nodiscard]] TERMCHART_API Result<std::string> dump_ttx(
+    const std::uint8_t* data, std::size_t size, const TtxDumpOptions& options = {},
+    TtxReport* report = nullptr) noexcept;
+
+/// 将 TTX 式 XML 文本编译为独立 sfnt 字节流。
+///
+/// 校验和与 head.checkSumAdjustment 按规范重算。<glyf> 元素存在时 loca 由编译
+/// 结果重建；显式 <loca> 与编译结果不一致 → ParseError。
+/// 失败语义：XML 语法/结构非法、hex 载荷非法、字段越界、表元素重复、未知子元素
+/// → ParseError；root 非 <ttFont> 或零表 → ParseError / InvalidArgument；
+/// 输出表数 > 4096 或 XML 嵌套深度 > 64 → OutOfRange。
+[[nodiscard]] TERMCHART_API Result<std::vector<std::uint8_t>> compile_ttx(
+    std::string_view xml) noexcept;
 
 }  // namespace termchart::font::transform
 
@@ -43036,6 +43219,65 @@ private:
 };
 
 }  // namespace termchart::font
+
+// ===== include/termchart/font/transform/instance.hpp =====
+// instance.hpp —— L06 字体写侧：可变字体静态实例固化（P6）
+//
+// 对标 FontTools varLib.instancer：把 fvar/gvar/avar/HVAR 可变字体（glyf 路径）
+// 与 fvar/VarStore blend 可变字体（CFF2 路径）在给定轴坐标处"烤干"为静态字体。
+// 产物不含任何可变表；默认实例行为与静态字体一致。
+// 规程（docs/design/font_layer.md §6.13.2）：坐标语义与读侧一致（用户坐标按 fvar
+// 轴范围钳制、经 avar 修正）；钉住轴必须与 fvar 轴一一对应（缺轴/多轴
+// InvalidArgument，不做局部实例化）；glyf 走保留曲线通道重建 glyf/loca/hmtx，
+// CFF2 按 coords blend 后重建 CFF1；解析复用 font/parse 唯一真源，打包复用
+// sfnt_writer。
+
+
+
+namespace termchart::font::transform {
+
+/// 实例化请求。
+struct InstanceRequest {
+    /// 集合字体（TTC/OTC）中选择的 face 索引，默认 0。
+    std::uint32_t face_index = 0;
+    /// 钉住坐标：键为 4 字节轴 tag、值为用户坐标；必须覆盖 fvar 全部轴（缺轴/
+    /// 多轴 InvalidArgument）。空 coords + 存在 fvar 轴同样缺轴报错。
+    /// 字段名与 LoadOptions::variations 一致。
+    parse::VariationCoords variations{};
+    /// 非空时以该家族名重建 name 表；空则原样保留源 name 表。
+    std::string family_name{};
+    /// CFF2 路径保留（CFF1 输出保留三次曲线，无三次→二次近似）；当前无生效点，
+    /// 预留与 font_convert 同名的容差语义。
+    double cubic_tolerance = 0.5;
+};
+
+/// 实例化报告。
+struct InstanceReport {
+    /// 输入格式："TrueType-glyf" / "OpenType-CFF2"。
+    std::string source_format{};
+    /// 成功钉住的轴 tag（按输入 coords 顺序）。
+    std::vector<std::uint32_t> pinned_axes{};
+    /// 实例化中丢弃的源表 tag（可变表 + hinting 表 + DSIG 等，按源表顺序）。
+    std::vector<std::uint32_t> dropped_tables{};
+    /// CFF2 路径恒 0（保留三次曲线）；预留与 font_convert 同名的统计语义。
+    std::uint32_t approximated_glyphs = 0;
+};
+
+/// 将可变字体在给定坐标处固化为静态字体字节流。
+///
+/// 输出：glyf 路径 → sfnt 版本 0x00010000（glyf/loca 长格式重建，head 按实例
+/// bbox 重算，hmtx 按 HVAR 增量后 advances + 实例轮廓 xMin 重建）；CFF2 路径 →
+/// 'OTTO'（CFF1 重建，hmtx 同上）。cmap/name/OS/2/post 原样保留（name 受
+/// family_name 控制）。
+///
+/// 失败语义：非可变字体（无 fvar）→ Unsupported；coords 缺轴/多轴/值非有限 →
+/// InvalidArgument；face_index 越界 → OutOfRange；容器/表损坏 → ParseError；
+/// 字形曲线提取失败或点数超 maxp 容量 → 透传底层错误码 / OutOfRange。
+[[nodiscard]] TERMCHART_API Result<std::vector<std::uint8_t>> instantiate_font(
+    const std::uint8_t* data, std::size_t size, const InstanceRequest& request = {},
+    InstanceReport* report = nullptr) noexcept;
+
+}  // namespace termchart::font::transform
 
 // ===== include/termchart/gui/cells.hpp =====
 // cells.hpp —— 字符网格（CellBuffer）→ 位图：把"终端里看到的画面"直接存成 PNG

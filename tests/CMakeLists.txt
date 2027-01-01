@@ -131,6 +131,10 @@ add_executable(termchart_tests
     unit/font/test_font_validate_transform.cpp
     unit/font/test_subset_transform.cpp
     unit/font/test_font_convert.cpp
+    unit/font/test_ttx_transform.cpp
+    unit/font/test_instance_transform.cpp
+    unit/font/test_font_merge_transform.cpp
+    unit/font/test_table_edit_transform.cpp
     unit/text_shaping/test_script_analyzer.cpp
     unit/text_shaping/test_shaping.cpp
     unit/text_shaping/test_shape_pipeline.cpp
