@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1499 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1512 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -16,13 +16,13 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | math | L1 | 162 |
 | util | L1 | 25 |
 | color | L2 | 12 |
-| io | L2 | 10 |
+| io | L2 | 11 |
 | ingest | L3 | 24 |
 | scale | L3 | 11 |
 | data | L4 | 51 |
 | scene | L4 | 6 |
 | media | L5 | 23 |
-| font | L6 | 4 |
+| font | L6 | 16 |
 | raster | L6 | 9 |
 | network | L7 | 39 |
 | term | L7 | 15 |
@@ -3038,6 +3038,26 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `enum class DecodeMode : unsigned char`
 - `struct DecodedText`
 
+### `io/xml.hpp`
+
+> io/xml.hpp —— 最小 XML 只读解析器（L2，供全库复用）
+>
+> 面向 plist / SVG / DOCX / XHTML 这类"读 XML 文档结构"的通用需求，提供
+> 与载体无关的只读 DOM：元素名、属性、子元素与文本。字体层（UFO 的 glif /
+> plist、SVG 表字形）、文档层、数据摄取层都复用这一份，不在各模块里另造。
+>
+> 覆盖范围（够用即可，不做完整 XML 规范）：
+> * 元素、自闭合元素、属性（单/双引号）、文本、注释、处理指令（<?xml?>）；
+> * DOCTYPE 声明（含内部子集 [...]，整体跳过，不做 DTD 校验）；
+> * CDATA 段（内容原样并入 text）与实体（&amp; &lt; &gt; &quot; &apos;、
+> &#x..; / &#..; 数字字符引用）；
+> * 输入可带 UTF-8 BOM；输出属性/文本已解码实体，按 UTF-8 存放。
+> 明确不做：命名空间解析、DTD/外部实体（安全考虑一律不展开）、混合内容
+> 顺序保真（元素间文本按出现顺序拼接进 text）、XPath。格式错误返回
+> ErrorCode::ParseError，任何情况下不抛异常、不越界读。
+
+- `struct XmlNode`
+
 ## ingest（L3）
 
 ### `ingest/adapters/adapter_base.hpp`
@@ -4276,6 +4296,35 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class TERMCHART_API FontSet`
 
+### `font/parse/font_backend.hpp`
+
+> font_backend.hpp —— 格式无关的字体后端接口与加载选项
+>
+> 本接口是 font/parse/ 多格式扩容的公共缝：FontFace 只持有 FontBackend，
+> 不关心字节来自 glyf / CFF / 位图 / 容器；每种格式在 font/parse/ 下提供
+> 一个实现。所有查询构造后只读，错误走 Result/Unexpected，不抛异常。
+>
+> 这里刻意使用运行时多态：后端由字节流嗅探后在运行时选择，且 FontFace 跨
+> 格式统一持有；它不是 S8 之后 scene/widget 那种"无虚表 Node 树"，那些树
+> 的遍历是编译期已知的组合。静态 concept 无法在单一 FontFace 句柄里承载
+> 异构后端，故保留这条有边界的虚接口。
+
+- `struct LoadOptions`
+- `class FontBackend`
+
+### `font/parse/glyph_curve.hpp`
+
+> glyph_curve.hpp —— 保留曲线的字形轮廓（字体单位、y 向上）
+>
+> 与 GlyphOutline（已按 pixel_size 缩放并展平为折线）不同，GlyphCurve 保留
+> 二次/三次贝塞尔曲线段，供字体转换（TTF↔OTF）、子集重建与 UFO 导出使用。
+> 坐标约定：字体单位、y 向上、每个轮廓以 Move 开头、Close 结尾。
+
+- `enum class CurveSegmentKind : std::uint8_t`
+- `struct CurveSegment`
+- `struct CurveContour`
+- `struct GlyphCurve`
+
 ### `font/parse/ttf_font.hpp`
 
 > ttf_font.hpp —— 自主 TTF 解析（sfnt 目录 + cmap + glyf/loca + hmtx + 二次
@@ -4301,10 +4350,178 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 错误：表缺失、目录/表体越界读取 → ParseError；'CFF ' 无 glyf → Unsupported；
 > 复合轮廓过深或表长度声明溢出 → OutOfRange。
 
+- `struct LoadOptions`
 - `struct TtfMetrics`
 - `struct TtfGlyph`
 - `struct GlyphOutline`
 - `class TtfFont`
+
+### `font/transform/font_convert.hpp`
+
+> font_convert.hpp —— L06 字体写侧：跨格式转换（P5）
+>
+> 转换只做「轮廓格式」层面的事：
+> * TrueType（glyf/loca 二次贝塞尔）↔ OpenType-CFF（CFF 三次贝塞尔）；
+> * CFF2 → CFF1（落在 CFF 写侧）；
+> * UFO 目录 → 独立 sfnt（默认 TrueType 轮廓）；
+> * sfnt/TTC/WOFF/WOFF2 → UFO 目录（写回，保留二次/三次轮廓曲线）；
+> * WOFF/WOFF2/TTC/OTC → 独立 sfnt 无损解包（Auto 目标保持原轮廓格式）。
+> 规程（docs/design/font_layer.md §6.7）：转换是有损的，不承诺位级还原；
+> 轮廓格式转换时 hinting（fpgm/prep/cvt /hintmask 指令）、可变字体表与 DSIG
+> 会被丢弃并在 ConvertReport::dropped_tables 中列出；Auto 透传仅解包并丢弃
+> DSIG。解析一律复用 font/parse 的唯一真源。
+
+- `enum class OutlineFormat : std::uint8_t`
+- `struct ConvertRequest`
+- `struct ConvertReport`
+
+### `font/transform/font_merge.hpp`
+
+> font_merge.hpp —— L06 字体写侧：glyf 字体合并（P6）
+>
+> 对标 FontTools merge 的安全子集：把 ≥2 个 glyf 轮廓 TrueType 合成一个字体——
+> 字形号顺序拼接、码点重映射、复合字形分量重定基；不重缩放、不合并整形表。
+> 规程（docs/design/font_layer.md §6.13.3）：输入必须全部是 glyf 轮廓 sfnt 且
+> unitsPerEm 一致；简单字形原始字节原样拷贝（点结构零改动），复合字形逐分量
+> 重定基（child_index += base）；cmap 重建带碰撞策略；引用字形号的表（kern/
+> GSUB/GPOS/彩色/位图/可变等）一律丢弃并入报告；解析复用 font/parse 唯一真源，
+> 打包复用 sfnt_writer。
+
+- `struct MergeInput`
+- `struct MergeOptions`
+- `struct MergeReport`
+
+### `font/transform/font_validate.hpp`
+
+> font_validate.hpp —— L06 字体写侧：字体结构校验（P5）
+>
+> 只报告不改写：输入字节流可以是 sfnt（TTF/OTF）、TTC/OTC、WOFF 1.0 或 WOFF 2.0。
+> 校验项覆盖目录排序/越界/重叠、表长度、必需表、表校验和、head 魔数与
+> checkSumAdjustment、loca/glyf/hmtx/maxp/hhea 的交叉约束、cmap 可解析性、
+> TTC face 边界，以及 WOFF/WOFF2 容器头与目录。
+> 与 font/parse 共享表定义（解析骨架委托 SfntReader / unwoff / unwoff2），
+> 未知或损坏结构一律以 Error 级诊断报告，不静默修复。
+
+- `enum class FontIssueSeverity : std::uint8_t`
+- `struct FontIssue`
+- `struct FontValidation`
+
+### `font/transform/instance.hpp`
+
+> instance.hpp —— L06 字体写侧：可变字体静态实例固化（P6）
+>
+> 对标 FontTools varLib.instancer：把 fvar/gvar/avar/HVAR 可变字体（glyf 路径）
+> 与 fvar/VarStore blend 可变字体（CFF2 路径）在给定轴坐标处"烤干"为静态字体。
+> 产物不含任何可变表；默认实例行为与静态字体一致。
+> 规程（docs/design/font_layer.md §6.13.2）：坐标语义与读侧一致（用户坐标按 fvar
+> 轴范围钳制、经 avar 修正）；钉住轴必须与 fvar 轴一一对应（缺轴/多轴
+> InvalidArgument，不做局部实例化）；glyf 走保留曲线通道重建 glyf/loca/hmtx，
+> CFF2 按 coords blend 后重建 CFF1；解析复用 font/parse 唯一真源，打包复用
+> sfnt_writer。
+
+- `struct InstanceRequest`
+- `struct InstanceReport`
+
+### `font/transform/sfnt_writer.hpp`
+
+> sfnt_writer.hpp —— L06 字体写侧：sfnt / TTC / OTC 打包（P5）
+>
+> 写侧统一入口：只吃表集合（tag → 原始表字节），不内置任何解析逻辑；
+> 所有解析（cmap/glyf/CFF/…) 仍在 font/parse 唯一归口完成。
+> 规程（docs/design/font_layer.md §6.7）：
+> * 表按 tag 升序写入目录，表体 4 字节对齐补零；
+> * 重算 searchRange / entrySelector / rangeShift；
+> * 每张表按大端 UInt32 累加校验和（末尾不足 4 字节按 0 补齐）；
+> * head.checkSumAdjustment：先置 0 算全字体校验和，再回填 0xB1B0AFBA − 和；
+> * 默认丢弃 DSIG（表集合变化后旧签名必然失效，不在本层重新签名）。
+> 未知或损坏结构一律显式报错，不做静默修复。
+
+- `struct SfntTable`
+- `struct SfntFace`
+- `struct SfntWriteOptions`
+
+### `font/transform/subset.hpp`
+
+> subset.hpp —— L06 字体写侧：字体子集化（P5）
+>
+> 输入必须是 sfnt（TTF/OTF）；TTC 需用 face_index 指定 face。输出为规范 sfnt 字节流。
+> 支持：
+> * TrueType 轮廓：简单/复合字形闭包、重新编号（glyph 0 固定保留）、glyf/loca 重建、
+> hmtx/hhea/maxp/head 更新、cmap format 4/12 重建、post format 2 字形名重映射、
+> COLR v0 闭包与重映射、SVG 表字形区间重映射；
+> * CFF（OTTO）轮廓：CharStrings INDEX 过滤、charset 重建（保留 SID/字形名）、
+> 自定义 Encoding 重映射、FDArray/FDSelect/Private 与 local Subrs 原样保留；
+> * 布局表（GSUB/GPOS/GDEF/JSTF/MATH/kern）默认丢弃并记录，keep_layout_tables=true
+> 时若存在则返回 Unsupported（不做整形等价子集）；
+> * 变体表（fvar/gvar/avar/HVAR/VVAR/MVAR/cvar）默认丢弃并记录，keep_variation=true
+> 时若存在则返回 Unsupported（无法安全重编号）；
+> * 位图表（EBDT/EBLC/CBDT/CBLC/sbix）、hdmx/LTSH/VDMX、DSIG 一律丢弃并记录。
+> 未知结构不静默修复：无法安全重写的表返回 Unsupported 而不是猜测。
+
+- `struct SubsetRequest`
+- `struct SubsetReport`
+
+### `font/transform/table_edit.hpp`
+
+> table_edit.hpp —— L06 字体写侧：表级编辑（P6）
+>
+> TTX"打开文件改一张表再存回"工作流的程序化等价物：读出表集合 → 调用方
+> 增/删/换表 → 重打包。是 sfnt_writer 表集合 API 之上的薄封装，不引入第二套
+> 解析；解析复用 font/parse 唯一真源，打包复用 sfnt_writer。
+> 规程（docs/design/font_layer.md §6.13.4）：产物必须是 font_validate 无 Error
+> 级诊断的合法 sfnt；TTC 输入按 face_index 取单 face，产物一律独立 sfnt。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `font/transform/ttx.hpp`
+
+> ttx.hpp —— L06 字体写侧：TTX 式 XML dump / compile 往返（P6）
+>
+> 对标 FontTools ttx 的双向流：dump 把 sfnt/TTC face 变成 TTX 风格 XML 文本，
+> compile 把 XML 编译回独立 sfnt。XML 结构对标 TTX（根元素 <ttFont>、每表一个
+> 同名子元素），但不承诺与 fontTools 输出字节级兼容——目标是本层自洽往返：
+> * dump → compile 重建等价字体（结构化清单之外的表逐字节原样回写）；
+> * compile → dump 幂等（同字体两次 dump 文本一致）。
+> 规程（docs/design/font_layer.md §6.13.1）：结构化表 = head/hhea/maxp/hmtx/cmap
+> (format 4/12)/name/loca/glyf/post(v3.0)，其余表 <raw><hexdata> 原样往返。
+> 解析复用 font/parse 唯一真源，打包复用 sfnt_writer；错误一律显式返回，不静默修复。
+
+- `struct TtxDumpOptions`
+- `struct TtxReport`
+
+### `font/transform/ufo_writer.hpp`
+
+> ufo_writer.hpp —— L06 字体写侧：UFO 目录写回（P5）
+>
+> 与 font/parse 的 UFO 只读后端互为逆过程：把保留曲线的字形轮廓（字体单位、
+> y 向上）、步进宽度、码点与基础度量写出为合法 UFO 目录，目录结构：
+> metainfo.plist          creator + formatVersion（1 / 2 / 3）
+> fontinfo.plist          familyName / unitsPerEm / ascender / descender
+> glyphs/contents.plist   字形名 → .glif 文件名
+> glyphs/*.glif           GLIF format 1（UFO 1）或 format 2（UFO 2/3）
+>
+> 轮廓曲线原样保留：Quadratic 写成 offcurve + qcurve 点，Cubic 写成两个
+> offcurve + curve 点，不展平、不近似。component 在写回时展开为轮廓。
+> 规程见 docs/design/font_layer.md §6.12（UFO 写回）。
+
+- `struct UfoFontInfo`
+- `struct UfoGlyphData`
+
+### `font/transform/woff_writer.hpp`
+
+> woff_writer.hpp —— L06 字体写侧：WOFF 1.0 / WOFF2 编码（P5）
+>
+> * WOFF 1.0：每表 zlib 压缩，压缩后不更小时按规范存原文（compLength == origLength）。
+> * WOFF2：glyf/loca 优先写成变换版（transformVersion 0：卸出简单/复合字形坐标与
+> 指令流的 §5.1/§5.2 变换，loca 的 transformLength 固定为 0）；缺头表或结构
+> 不可无损编码时自动回退 null transform（glyf/loca flags 0xCA/0xCB，hmtx flag
+> 0x03，其余表 (0<<6)|index，未知 tag 走 index 63 转义）。brotli 流由自研编码器
+> 真正压缩（LZ77 哈希链匹配 + 规范 Huffman 前缀码，逐块压缩/未压缩择优；严格
+> RFC 7932 合法，见 docs/design/font_layer.md §6.6.3）。
+> 输入统一先经 sfnt_writer::write_sfnt 规范化（表排序、校验和、head 调整、DSIG 丢弃），
+> 返回字节流可被 parse 层 woff/woff2 解包回等价 sfnt。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ## raster（L6）
 

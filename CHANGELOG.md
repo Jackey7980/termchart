@@ -11,6 +11,93 @@
 
 ## [Unreleased]
 
+### Added
+
+- **字体层收尾扩容与加固（2027-01-01，分支「字体层分支」）**：
+  - `ttf_font`：补齐复合分量点匹配（`ARGS_ARE_XY_VALUES=0`：先施加分量线性变换，再按父/子原始点号求平移，与 fontTools `_getCoordinates` 一致；越界回退零偏移）；修正 `cff_font` 过期算子注释。
+  - `woff_writer`：WOFF2 `glyf`/`loca` 变换版编码（transformVersion 0：36 字节头 + 7 流 + 可选 overlapSimpleBitmap，loca `transformLength=0` 并紧跟 glyf；结构不可编码时整份回退 null transform；单字体与 `ttcf` 集合均支持）。
+  - `ttx`：修复 `compile_ttx` 核心漏洞——旧实现对 XML 旧 `loca` 偏移与重编码 `glyf` 偏移逐点强制相等，真实字体坐标重编码后字形字节长度变化（如 200B→353B）必然 `ParseError`；现只校验 `loca` 条目数，按重编码 `glyf` 的 `offsets` 重建 `loca`（2 字节对齐），并补回归测试。
+  - `tests/fuzz`：`fuzz_font_parse` / `fuzz_font_write` / `fuzz_font_ttx` / `fuzz_font_ufo` 四目标与结构感知变异种子 `font_fuzz_seeds.hpp`，`--self-test` 进 ctest、`--iterations` 压测与文件复现。
+  - `tools/verify_woff2_encode_parity.py` + `woff2_encode_probe.cpp`：WOFF2 编码方向 fontTools 对拍（与既有解码方向 `verify_woff2_parity.py` 互补）。
+  - 测试补齐：CFF2 可变字体 instance 路径、点匹配复合字形轮廓与 TTX 往返、WOFF2 变换版目录/轮廓等价与回退、集合变换；文档同步 `font_layer.md`（状态行/蓝图落点/`FontBackend` 公开头路径/§6.6.1/§6.6.3/§6.9/§6.10/§6.13.1）、`capability_matrix`、`ROADMAP`。
+
+- **字体文件操作 P6（`font/transform/`）**：
+  - `ttx`：TTX 式 XML dump/compile 往返——`dump_ttx` 把 sfnt/TTC face 写成对标
+    FontTools ttx 结构的 XML（根 `<ttFont>`、每表一个子元素），`compile_ttx` 编译回
+    独立 sfnt；结构化 head/hhea/maxp/hmtx/cmap(format 4/12)/name/loca/glyf/post-v3，
+    其余表以 raw hex 原样往返；dump→compile 表语义等价、compile→dump 幂等；
+    XML 解析复用 L2 公共 `io/xml`，打包复用 `sfnt_writer`。
+  - `instance`：可变字体静态实例固化（对标 varLib.instancer）——全轴钉住后，glyf 路径
+    走保留曲线通道重建 `glyf`/`loca`/`hmtx`（含 HVAR 增量与实例 bbox 的 head 重算），
+    CFF2 路径按 coords blend 后重建 CFF1；丢弃全部可变表与 hinting 表并逐表报告；
+    缺轴/多轴 `InvalidArgument`，非可变字体 `Unsupported`。
+  - `font_merge`：glyf TrueType 字体合并（对标 fontTools merge 安全子集）——字形号
+    顺序拼接、简单字形原始字节原样拷贝、复合字形逐分量重定基、cmap 碰撞
+    FirstWins/Error 两策略、`hmtx`/`maxp`/`head`/`cmap`(format 4+12) 重建；
+    UPEM 不一致不重缩放，直接 `InvalidArgument`。
+  - `table_edit`：表集合程序化编辑——`load_face`/`save_face`/`find_table`/
+    `replace_table`/`remove_table` 与 `rename_family`（name 表改写：nameID 1/16 替换、
+    4/6 按 family+subfamily 重算、PostScript 名安全化、缺失记录按 Windows/Mac 双组补建）。
+  - 四模块的 glyf/CFF/伴生表重建构件抽到内部私有头 `src/font/transform/sfnt_builders.*`，
+    与 `font_convert` 共用同一份表编码；新增公开头四个（均带 Doxygen 注释、每头独立
+    编译通过、已并入 `single_include`）。
+- **可变字体复合字形 gvar 支持**（`font/parse/ttf_font` + `variation_font`）：复合字形
+  此前在变体路径直接 `Unsupported`；现按 gvar 复合语义对各分量偏移施加增量（每分量一个
+  偏移点 + 4 个 phantom points）后递归展开，`VariationStore` 新增 `apply_gvar_ex` 与
+  `gvar_advance_delta`（无 HVAR 时从 phantom points 回退计算步进宽增量）。
+- **字体写侧 `font/transform/`（P5）**：
+  - `sfnt_writer`：TTF/OTF/TTC/OTC 打包（目录按 tag 升序、表体 4 字节对齐、校验和与
+    `head.checkSumAdjustment` 重算、DSIG 默认丢弃）、`read_tables`、`normalize_sfnt`；
+    TTC 可选表体去重（`head` 永不共享）。
+  - `woff_writer`：WOFF 1.0（自研 zlib 压缩）与 WOFF2（自研 brotli **真压缩**：LZ77 哈希链
+    匹配 + 规范 Huffman 前缀码，逐 64 KiB 块压缩/未压缩择优，不可压缩块回退未压缩绝不膨胀；
+    null transform）写出、`ttcf` 集合写出；`to_woff`/`to_woff2` 便捷入口。
+  - `subset`：按码点/字形做闭包并重编号，重建 `glyf`/`loca`/`hmtx`/`hhea`/`maxp`/`cmap`
+    等表；支持 TrueType 与 CFF（CharStrings INDEX 过滤、charset 重建、FDSelect 保留）、
+    COLR v0/SVG 重映射；布局/变体表默认丢弃并记录。
+  - `font_validate`：对 sfnt/TTC/WOFF/WOFF2 做只读结构校验（目录排序/越界/重叠、必需表、
+    表校验和、`head` 魔数与 `checkSumAdjustment`、`loca` 单调性、`cmap`/`name`/`post`/`OS/2`
+    结构），返回 `FontIssue` 诊断清单；`format_validation` 输出文本。
+  - `font_convert`：`convert_font`（TTF↔OTF 曲线互转：二次→三次精确提升、三次→二次按容差
+    自适应细分；`CFF2` 按默认实例重建 CFF1；WOFF/WOFF2/TTC 解包直通；重建必需表并记录丢弃
+    表/近似字形数）、`convert_ufo_to_sfnt`（UFO 目录 → TrueType 或 OTTO-CFF）与
+    `convert_font_to_ufo`（sfnt/TTF/OTF/TTC/WOFF/WOFF2 → UFO v3 目录：`metainfo.plist`、
+    `fontinfo.plist`、`glyphs/contents.plist` 与 `.glif`，保留二次/三次曲线、advance 与 cmap
+    反查码点，字形名优先 post v2 否则 `uniXXXX`/`uXXXXX`/`glyphNNNNN`；乱码/空输入返回
+    `Unsupported` 且不写目录）；配套新增保留曲线通道 `glyph_curve.hpp` 与
+    `TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、`UfoBackend::outline_curve`。
+  - `subset` 的 SVG 表子集化（`font/transform/svg_subset.*`）：按旧→新字形 ID 重命名
+    `glyph<id>`、`url(#id)`/`href="#id"` 非字形引用闭包、移除被裁字形引用、丢弃
+    `<script>`/`<foreignObject>`、规范未压缩 SVG 表重建；无保留字形时返回空表。
+  - OpenType `SVG ` 彩色表按规范严格解析：10 字节头 + 文档索引 + 12 字节区间记录（升序、
+    不重叠、边界校验、reserved 必须为 0），文档支持明文 XML 与 gzip（RFC 1952 CRC32/ISIZE
+    小端校验，上限 64 MiB），按 `id="glyph<gid>"` 选字形并解析根 `viewBox`；修正
+    `gzip_inflate` 尾部字节序（大端→小端）。
+- **PFR0 字体解析**（`font/parse/pfr_font.*`）：Bitstream PFR0 头/逻辑字体/物理字体/
+  aux 名称与度量/字符表/蓝区、simple（xorus 相对坐标、直线、三次曲线、extra items）
+  与 compound（2×2 变换、缩放、平移）GPS，Y 轴翻转后走统一栅格化；版本高于 4 返回
+  `Unsupported`；`load_font` 增加 PFR0 分发。
+- **Mac dfont 资源叉**（`font/parse/dfont_font.*`）：解析 16 字节头与资源映射，
+  按资源 id 升序提取 `'sfnt'`/`'CFF '` 内嵌字体并委托 sfnt/CFF 后端；无字体资源返回
+  `Unsupported`，越界/截断返回 `ParseError`。
+- **UFO v1/v2/v3 目录解析**（`font/parse/ufo_font.*`）：只读解析 `metainfo.plist`、
+  `fontinfo.plist`、`glyphs/contents.plist` 与 glif format 1/2（contour/point、
+  component 变换闭包、二次/三次曲线展平、advance/unicode）；`FontFace::load_file`
+  对目录直接交给 UFO 后端。
+- **公共 XML 只读解析器**（`io/xml.hpp`）：元素/属性/文本、注释、处理指令、DOCTYPE
+  跳过、CDATA 与实体、UTF-8 BOM 与深度上限，供 UFO 与后续格式复用，零第三方依赖。
+- **cmap format 0 / 6 / 13**：`sfnt_reader` 与 `ttf_font` 补齐旧 Mac 与 BDF 转换常见
+  的字符映射子表，并按 12/13 > 4/6 > 0 选择。
+
+### Tests
+
+- 新增 `test_font_pfr.cpp`（5 用例）、`test_font_dfont.cpp`（3 用例）、
+  `test_font_ufo.cpp`（9 用例，含 v1/v2/v3 三版本夹具）、`test_xml.cpp`（6 用例）、
+  写侧 `test_sfnt_writer_transform.cpp` / `test_woff_writer_transform.cpp` /
+  `test_font_validate_transform.cpp` / `test_subset_transform.cpp` / `test_font_convert.cpp`
+  与彩色表 `test_font_color.cpp`（SVG 规范布局/gzip/按 `glyph<id>` 选字形与 UFO 写回、
+  SVG 表子集化用例）；doctest 2046/2046 通过（581504 断言）。
+
 ## [1.1.1] - 2026-12-10
 
 跨平台 CI 修复与文档/工具链收口版本，无库 API 行为变更。

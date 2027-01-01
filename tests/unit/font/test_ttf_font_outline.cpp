@@ -8,6 +8,7 @@
 #include <cmath>
 #include <vector>
 
+#include "unit/font/p6_fixture.hpp"
 #include "unit/font/synthetic_font.hpp"
 #include "termchart/core/expected.hpp"
 #include "termchart/font/parse/ttf_font.hpp"
@@ -80,4 +81,28 @@ TEST_CASE("ttf/glyph_outline: 像素尺寸缩放正确") {
     for (const auto& p : small->contours[0]) small_min_x = std::min(small_min_x, p.x);
     for (const auto& p : large->contours[0]) large_min_x = std::min(large_min_x, p.x);
     CHECK(large_min_x / small_min_x == doctest::Approx(20.0).epsilon(1e-3));
+}
+
+TEST_CASE("ttf/glyph_outline: 复合分量点匹配（ARGS_ARE_XY_VALUES=0）按匹配点求平移") {
+    const auto font = TtfFont::load(termchart::testing::build_point_match_font());
+    REQUIRE(font.has_value());
+    // glyph 2 = 方形（分量1 原点）+ 方形（分量2 点匹配：父点 2(400,200) 对齐子点 0(200,0)
+    // → 平移 (200,200)，落于 (400,200)-(600,400)）。
+    const auto outline = font->glyph_outline_by_id(2, 1000.0);
+    REQUIRE(outline.has_value());
+    CHECK(outline->contours.size() == 2);
+    double min_x = 1e9, max_x = -1e9, min_y = 1e9, max_y = -1e9;
+    for (const auto& contour : outline->contours) {
+        for (const auto& p : contour) {
+            min_x = std::min(min_x, p.x);
+            max_x = std::max(max_x, p.x);
+            min_y = std::min(min_y, p.y);
+            max_y = std::max(max_y, p.y);
+        }
+    }
+    // 像素空间 y 向下：字体 x 200..600 / y 0..400 → 像素 x 200..600 / y -400..0。
+    CHECK(min_x == doctest::Approx(200.0));
+    CHECK(max_x == doctest::Approx(600.0));
+    CHECK(min_y == doctest::Approx(-400.0));
+    CHECK(max_y == doctest::Approx(0.0).epsilon(1e-6));
 }

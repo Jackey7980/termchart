@@ -30,6 +30,7 @@ add_executable(termchart_tests
     # ── io ──
     unit/io/test_io.cpp
     unit/io/test_io_layer.cpp
+    unit/io/test_xml.cpp
 
     # ── ingest ──（解析器已从 L01_io 迁入本层）
     unit/ingest/test_ingest.cpp
@@ -107,10 +108,34 @@ add_executable(termchart_tests
     unit/scale/test_scale_discrete.cpp
 
     # ── font / text_shaping ──
+    unit/font/test_font_backend_p0.cpp
+    unit/font/test_font_bdf.cpp
+    unit/font/test_font_cff.cpp
+    unit/font/test_font_cff2.cpp
+    unit/font/test_font_color.cpp
+    unit/font/test_font_dfont.cpp
     unit/font/test_font_face.cpp
+    unit/font/test_font_fnt.cpp
+    unit/font/test_font_pcf.cpp
+    unit/font/test_font_pfr.cpp
     unit/font/test_font_set.cpp
+    unit/font/test_font_type1.cpp
+    unit/font/test_font_woff.cpp
+    unit/font/test_font_woff2.cpp
+    unit/font/test_font_ufo.cpp
+    unit/font/test_glyph_rasterizer.cpp
+    unit/font/test_font_variable.cpp
     unit/font/test_ttf_font.cpp
     unit/font/test_ttf_font_outline.cpp
+    unit/font/test_sfnt_writer_transform.cpp
+    unit/font/test_woff_writer_transform.cpp
+    unit/font/test_font_validate_transform.cpp
+    unit/font/test_subset_transform.cpp
+    unit/font/test_font_convert.cpp
+    unit/font/test_ttx_transform.cpp
+    unit/font/test_instance_transform.cpp
+    unit/font/test_font_merge_transform.cpp
+    unit/font/test_table_edit_transform.cpp
     unit/text_shaping/test_script_analyzer.cpp
     unit/text_shaping/test_shaping.cpp
     unit/text_shaping/test_shape_pipeline.cpp
@@ -346,6 +371,7 @@ target_link_libraries(termchart_tests PRIVATE termchart termchart_gui termchart_
 # 测试要覆盖 Trace 级日志：编译期开关默认只到 Info（见 util/logging.hpp）。
 # TERMCHART_GOLDEN_DEFAULT_DIR：快照目录的编译期默认值，让用例与 cwd 无关。
 target_compile_definitions(termchart_tests PRIVATE
+    DOCTEST_CONFIG_USE_STD_HEADERS
     TERMCHART_MAX_LOG_LEVEL=5
     TERMCHART_GOLDEN_DEFAULT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../tests/golden"
     # 同理：夹具目录用编译期常量，解析样例不依赖 cwd。

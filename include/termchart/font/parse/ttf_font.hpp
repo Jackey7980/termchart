@@ -32,9 +32,12 @@
 #include "termchart/core/expected.hpp"
 #include "termchart/core/point.hpp"
 #include "termchart/export.hpp"
+#include "termchart/font/parse/glyph_curve.hpp"
 #include "termchart/media/image/bitmap.hpp"
 
 namespace termchart::font::parse {
+
+struct LoadOptions;  // 定义在 font_backend.hpp，避免公开头循环包含。
 
 // 行高度量（像素单位，按 pixel_size 从字体单位缩放）。
 struct TtfMetrics {
@@ -72,16 +75,28 @@ struct GlyphOutline {
     std::int32_t top = 0;
 };
 
+// 位图语义的通用别名：新格式后端与旧调用方共用同一结构，避免破坏源码兼容。
+using GlyphBitmap = TtfGlyph;
+
 // 已解析的 TrueType 字体。拷贝共享同一份解析结果（表目录 + cmap 映射 +
 // cache），拷贝便宜；glyph() 带 cache 且无锁——多线程请每线程独立 load，
 // 或只调 advance()。
 class TtfFont {
 public:
     static Result<TtfFont> load(const std::uint8_t* data, std::size_t size) noexcept;
+    // 字体集合（'ttcf'）按 face_index 选择；非集合字体只有 face 0，其余 OutOfRange。
+    static Result<TtfFont> load(const std::uint8_t* data, std::size_t size,
+                                std::uint32_t face_index) noexcept;
+    // 可变字体实例加载（face 索引 + 轴坐标）；非可变字体等价于 face_index 重载。
+    static Result<TtfFont> load(const std::uint8_t* data, std::size_t size,
+                                const LoadOptions& options) noexcept;
     static Result<TtfFont> load(std::string_view bytes) noexcept;
     static Result<TtfFont> load(const std::vector<std::uint8_t>& bytes) noexcept {
         return load(bytes.data(), bytes.size());
     }
+    // 集合中的 face 数；非集合字体返回 1，数据过短返回 0。
+    [[nodiscard]] static std::uint32_t face_count(const std::uint8_t* data,
+                                                  std::size_t size) noexcept;
 
     TtfFont() = default;
     TtfFont(TtfFont&&) noexcept = default;
@@ -96,6 +111,8 @@ public:
     // 取字形位图（带 cache；码点缺失回退 .notdef，再不行回退空白位图）。
     // 按值返回（Result 不能承载引用）；pixel_size 按 0.25px 量化后查 cache。
     [[nodiscard]] Result<TtfGlyph> glyph(char32_t codepoint, double pixel_size) noexcept;
+    /// 按字形 ID 取位图（码点无关，供 COLR 图层使用）。
+    [[nodiscard]] Result<TtfGlyph> glyph_by_id(std::uint16_t glyph, double pixel_size) noexcept;
 
     // 步进宽度（像素），不生成位图——文本测量/排版用。
     [[nodiscard]] double advance(char32_t codepoint, double pixel_size) const noexcept;
@@ -117,6 +134,11 @@ public:
     // 用于把文字转成自包含矢量路径（SVG/PDF 文字轮廓化），不再依赖渲染端字体。
     [[nodiscard]] Result<GlyphOutline> glyph_outline(char32_t codepoint,
                                                      double pixel_size) const noexcept;
+    /// 按字形 ID 取矢量轮廓（COLR 图层按 glyph ID 引用轮廓）。
+    [[nodiscard]] Result<GlyphOutline> glyph_outline_by_id(std::uint16_t glyph,
+                                                           double pixel_size) const noexcept;
+    /// 按字形 ID 取保留二次贝塞尔的曲线轮廓（字体单位、y 向上），供字体转换/导出使用。
+    [[nodiscard]] Result<GlyphCurve> glyph_curve_by_id(std::uint16_t glyph) const noexcept;
 
 private:
     struct Impl;

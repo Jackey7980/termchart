@@ -44,6 +44,9 @@
 // 且真非阻塞（Windows 控制台句柄不支持 O_NONBLOCK，裸 ReadFile/_read 无输入时会阻塞等键，
 // 那正是当初 fread 卡死的根因）。其余平台用 fcntl 把 stdin 设为 O_NONBLOCK 单字节读。
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 // windows.h 把 near/far 定义成宏，会破坏 termchart 头里 cam.near/cam.far 的成员访问。
 #undef near

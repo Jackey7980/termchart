@@ -3950,10 +3950,10 @@
    "strict": 0
   },
   "termchart/font/font_face.hpp": {
-   "total": 16,
-   "documented": 8,
+   "total": 22,
+   "documented": 14,
    "undocumented": 8,
-   "strict": 0
+   "strict": 6
   },
   "termchart/font/font_set.hpp": {
    "total": 12,
@@ -3961,11 +3961,83 @@
    "undocumented": 7,
    "strict": 0
   },
+  "termchart/font/parse/font_backend.hpp": {
+   "total": 15,
+   "documented": 15,
+   "undocumented": 0,
+   "strict": 15
+  },
+  "termchart/font/parse/glyph_curve.hpp": {
+   "total": 5,
+   "documented": 5,
+   "undocumented": 0,
+   "strict": 5
+  },
   "termchart/font/parse/ttf_font.hpp": {
-   "total": 22,
-   "documented": 14,
+   "total": 28,
+   "documented": 20,
    "undocumented": 8,
-   "strict": 0
+   "strict": 3
+  },
+  "termchart/font/transform/font_convert.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 6
+  },
+  "termchart/font/transform/font_merge.hpp": {
+   "total": 5,
+   "documented": 5,
+   "undocumented": 0,
+   "strict": 5
+  },
+  "termchart/font/transform/font_validate.hpp": {
+   "total": 7,
+   "documented": 7,
+   "undocumented": 0,
+   "strict": 7
+  },
+  "termchart/font/transform/instance.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 3
+  },
+  "termchart/font/transform/sfnt_writer.hpp": {
+   "total": 9,
+   "documented": 9,
+   "undocumented": 0,
+   "strict": 9
+  },
+  "termchart/font/transform/subset.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 4
+  },
+  "termchart/font/transform/table_edit.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 6
+  },
+  "termchart/font/transform/ttx.hpp": {
+   "total": 4,
+   "documented": 4,
+   "undocumented": 0,
+   "strict": 4
+  },
+  "termchart/font/transform/ufo_writer.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 3
+  },
+  "termchart/font/transform/woff_writer.hpp": {
+   "total": 5,
+   "documented": 5,
+   "undocumented": 0,
+   "strict": 5
   },
   "termchart/fwd.hpp": {
    "total": 6,
@@ -4632,6 +4704,12 @@
    "documented": 3,
    "undocumented": 2,
    "strict": 0
+  },
+  "termchart/io/xml.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 6
   },
   "termchart/layout/annotation.hpp": {
    "total": 7,

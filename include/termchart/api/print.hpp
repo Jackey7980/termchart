@@ -10,6 +10,7 @@
 #define TERMCHART_API_PRINT_HPP
 
 #include <cstdio>
+#include <string>
 #include <string_view>
 
 #include "termchart/core/expected.hpp"

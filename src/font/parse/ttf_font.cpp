@@ -3,7 +3,11 @@
 // sfnt 全大端。load 时整份数据拷进 Impl，各表指针直接指进去（调用方释放原
 // 缓冲无影响）。所有读取做边界检查：畸形字体返回 ParseError，不越界读。
 #include "termchart/font/parse/ttf_font.hpp"
+#include "termchart/font/parse/font_backend.hpp"
 #include "termchart/math/interpolate/interpolate.hpp"  // 二次贝塞尔求值（与 canvas/Path 共用唯一真源）
+#include "src/font/parse/glyph_rasterizer.hpp"
+#include "src/font/parse/variation_font.hpp"
+#include "src/font/parse/sfnt_reader.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -11,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -124,7 +129,71 @@ bool parse_cmap12(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
     return true;
 }
 
-// 子表选择：(3,10) > (3,1) > (0,x) > 任意 format 12 > 任意 format 4。
+bool parse_cmap0(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
+    if (len < 262 || u16at(p) != 0) {
+        return false;
+    }
+    const std::uint16_t table_len = u16at(p + 2);
+    if (table_len > len || table_len < 262) {
+        return false;
+    }
+    for (std::uint32_t c = 0; c < 256; ++c) {
+        const std::uint8_t glyph = p[6 + c];
+        if (glyph != 0) {
+            out[static_cast<char32_t>(c)] = glyph;
+        }
+    }
+    return true;
+}
+
+bool parse_cmap6(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
+    if (len < 10 || u16at(p) != 6) {
+        return false;
+    }
+    const std::uint16_t table_len = u16at(p + 2);
+    const std::uint16_t first = u16at(p + 6);
+    const std::uint16_t count = u16at(p + 8);
+    if (table_len > len || table_len < 10 + 2ULL * count) {
+        return false;
+    }
+    for (std::uint32_t i = 0; i < count; ++i) {
+        const std::uint16_t glyph = u16at(p + 10 + 2 * i);
+        if (glyph != 0) {
+            out[static_cast<char32_t>(first + i)] = glyph;
+        }
+    }
+    return true;
+}
+
+bool parse_cmap13(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
+    if (len < 16) {
+        return false;
+    }
+    const std::uint32_t n_groups = u32at(p + 12);
+    if (16 + static_cast<std::uint64_t>(n_groups) * 12 > len) {
+        return false;
+    }
+    for (std::uint32_t g = 0; g < n_groups; ++g) {
+        const std::uint8_t* e = p + 16 + static_cast<std::uint64_t>(g) * 12;
+        const std::uint32_t start = u32at(e);
+        const std::uint32_t end = u32at(e + 4);
+        const std::uint32_t glyph = u32at(e + 8);
+        if (start > end) {
+            return false;
+        }
+        if (glyph > 0xFFFFu) {
+            continue;
+        }
+        for (std::uint64_t c = start; c <= end; ++c) {
+            if (glyph != 0) {
+                out[static_cast<char32_t>(c)] = static_cast<std::uint16_t>(glyph);
+            }
+        }
+    }
+    return true;
+}
+
+// 子表选择：(3,10) > (3,1) > (0,x) > 任意 format 12/13 > 任意 format 4/6 > 任意 format 0。
 bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcept {
     if (len < 4) {
         return false;
@@ -136,10 +205,32 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcep
     std::int32_t best_score = -1;
     std::uint32_t best_off = 0;
     std::uint16_t best_fmt = 0;
-    std::int32_t any12 = -1;
-    std::uint32_t any12_off = 0;
-    std::int32_t any4 = -1;
-    std::uint32_t any4_off = 0;
+    struct Fallback {
+        std::int32_t present = -1;
+        std::uint32_t off = 0;
+        std::uint16_t fmt = 0;
+    };
+    auto init_fallback = [](Fallback& f, std::uint16_t format, std::uint32_t offset) {
+        if (f.present < 0) {
+            f.present = 1;
+            f.off = offset;
+            f.fmt = format;
+        }
+    };
+    Fallback any12;
+    Fallback any4;
+    Fallback any6;
+    Fallback any0;
+    auto parse_fmt = [&out](std::uint16_t fmt, const std::uint8_t* sub, std::size_t sub_len) {
+        switch (fmt) {
+            case 12: return parse_cmap12(sub, sub_len, out);
+            case 13: return parse_cmap13(sub, sub_len, out);
+            case 4: return parse_cmap4(sub, sub_len, out);
+            case 6: return parse_cmap6(sub, sub_len, out);
+            case 0: return parse_cmap0(sub, sub_len, out);
+            default: return false;
+        }
+    };
     for (std::uint16_t i = 0; i < count; ++i) {
         const std::uint8_t* rec = p + 4 + static_cast<std::size_t>(i) * 8;
         const std::uint16_t platform = u16at(rec);
@@ -157,37 +248,36 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcep
         } else if (platform == 0) {
             score = 2;
         }
-        if (format == 12) {
-            if (any12 < 0) {
-                any12 = 1;
-                any12_off = offset;
-            }
+        if (format == 12 || format == 13) {
+            init_fallback(any12, format, offset);
             if (score > best_score) {
                 best_score = score;
                 best_off = offset;
-                best_fmt = 12;
+                best_fmt = format;
             }
-        } else if (format == 4) {
-            if (any4 < 0) {
-                any4 = 1;
-                any4_off = offset;
-            }
+        } else if (format == 4 || format == 6) {
+            init_fallback(any4, format, offset);
             if (score > best_score) {
                 best_score = score;
                 best_off = offset;
-                best_fmt = 4;
+                best_fmt = format;
+            }
+        } else if (format == 0) {
+            init_fallback(any0, format, offset);
+            if (score > best_score) {
+                best_score = score;
+                best_off = offset;
+                best_fmt = format;
             }
         }
     }
     if (best_score >= 0) {
-        return best_fmt == 12 ? parse_cmap12(p + best_off, len - best_off, out)
-                              : parse_cmap4(p + best_off, len - best_off, out);
+        return parse_fmt(best_fmt, p + best_off, len - best_off);
     }
-    if (any12 >= 0) {
-        return parse_cmap12(p + any12_off, len - any12_off, out);
-    }
-    if (any4 >= 0) {
-        return parse_cmap4(p + any4_off, len - any4_off, out);
+    for (const Fallback* f : {&any12, &any4, &any6, &any0}) {
+        if (f->present >= 0 && parse_fmt(f->fmt, p + f->off, len - f->off)) {
+            return true;
+        }
     }
     return false;
 }
@@ -195,7 +285,9 @@ bool parse_cmap_table(const std::uint8_t* p, std::size_t len, Cmap& out) noexcep
 // ── glyf：简单轮廓 ───────────────────────────────────────────────────────────
 // 解析到"标准二次贝塞尔序列"（隐中点补齐）。cursor 前进到轮廓数据末尾。
 bool load_simple_glyph(const std::uint8_t* p, std::size_t len, std::size_t& cursor,
-                       std::vector<Contour>& out) noexcept {
+                       std::vector<Contour>& out, std::uint16_t glyph_index,
+                       const detail::VariationStore* variation,
+                       std::vector<Vec2>* raw_points = nullptr) noexcept {
     if (cursor + 10 > len) {
         return false;
     }
@@ -284,6 +376,39 @@ bool load_simple_glyph(const std::uint8_t* p, std::size_t len, std::size_t& curs
     }
     cursor = i;
 
+    // gvar 的点号指向原始 glyf 点；必须在 on/off 展开之前施加增量。
+    if (variation != nullptr && variation->variable()) {
+        std::vector<detail::VarPoint> points(total);
+        for (std::size_t k = 0; k < total; ++k) {
+            points[k] = {static_cast<double>(xs[k]), static_cast<double>(ys[k])};
+        }
+        std::vector<std::size_t> contour_ends;
+        for (std::size_t c = 0; c < nc; ++c) {
+            const std::size_t end = u16at(p + end_pts_begin + c * 2);
+            if (end >= total) {
+                return false;
+            }
+            contour_ends.push_back(end);
+        }
+        if (!variation->apply_gvar(glyph_index, points, contour_ends)) {
+            return false;
+        }
+        for (std::size_t k = 0; k < total; ++k) {
+            xs[k] = static_cast<std::int32_t>(points[k].x + (points[k].x >= 0 ? 0.5 : -0.5));
+            ys[k] = static_cast<std::int32_t>(points[k].y + (points[k].y >= 0 ? 0.5 : -0.5));
+        }
+    }
+
+    // 原始点列（供复合分量点匹配使用）：按 glyf 存储顺序，含 off-curve 点，
+    // 已施加 gvar 增量；坐标在该字形自身坐标系。
+    if (raw_points != nullptr) {
+        raw_points->clear();
+        raw_points->reserve(total);
+        for (std::size_t k = 0; k < total; ++k) {
+            raw_points->push_back({static_cast<double>(xs[k]), static_cast<double>(ys[k])});
+        }
+    }
+
     std::size_t begin = 0;
     for (std::size_t c = 0; c < nc; ++c) {
         const std::size_t end = static_cast<std::size_t>(u16at(p + end_pts_begin + c * 2));
@@ -363,6 +488,97 @@ void append_transformed(const std::vector<Contour>& child, double dx, double dy,
     }
 }
 
+// 复合字形单个分量。ARGS_ARE_XY_VALUES 置位时用 dx/dy（已含符号）；
+// 未置位时为点匹配：point_arg1 指父字形（此前已叠加的分量点集）点号，
+// point_arg2 指子字形原始点号（均按 glyf 存储点序，含 off-curve 点）。
+struct CompositeComponent {
+    std::uint16_t child_index = 0;
+    std::uint16_t flags = 0;
+    bool xy_values = false;
+    double dx = 0.0;
+    double dy = 0.0;
+    std::uint16_t point_arg1 = 0;
+    std::uint16_t point_arg2 = 0;
+    double m00 = 1.0;
+    double m01 = 0.0;
+    double m10 = 0.0;
+    double m11 = 1.0;
+};
+
+// 解析复合字形分量表（glyf_start 指向字形数据起点；跳过 10 字节头）。
+bool parse_composite_components(const std::uint8_t* glyf, std::size_t glyf_len,
+                                std::size_t glyf_start,
+                                std::vector<CompositeComponent>& out) noexcept {
+    out.clear();
+    std::size_t cursor = glyf_start + 10;
+    for (int guard = 0; guard < 512; ++guard) {
+        if (cursor + 4 > glyf_len) {
+            return false;
+        }
+        CompositeComponent comp;
+        comp.flags = u16at(glyf + cursor);
+        comp.child_index = u16at(glyf + cursor + 2);
+        cursor += 4;
+        const bool xy = (comp.flags & 0x0002u) != 0;         // ARGS_ARE_XY_VALUES
+        const bool long_args = (comp.flags & 0x0001u) != 0;  // ARG_1_AND_2_ARE_WORDS
+        comp.xy_values = xy;
+        if (long_args) {
+            if (cursor + 4 > glyf_len) {
+                return false;
+            }
+            if (xy) {
+                comp.dx = static_cast<double>(i16at(glyf + cursor));
+                comp.dy = static_cast<double>(i16at(glyf + cursor + 2));
+            } else {
+                comp.point_arg1 = u16at(glyf + cursor);
+                comp.point_arg2 = u16at(glyf + cursor + 2);
+            }
+            cursor += 4;
+        } else {
+            if (cursor + 2 > glyf_len) {
+                return false;
+            }
+            if (xy) {
+                comp.dx = static_cast<double>(static_cast<std::int8_t>(glyf[cursor]));
+                comp.dy = static_cast<double>(static_cast<std::int8_t>(glyf[cursor + 1]));
+            } else {
+                comp.point_arg1 = static_cast<std::uint16_t>(glyf[cursor]);
+                comp.point_arg2 = static_cast<std::uint16_t>(glyf[cursor + 1]);
+            }
+            cursor += 2;
+        }
+        if ((comp.flags & 0x0008u) != 0) {  // WE_HAVE_A_SCALE
+            if (cursor + 2 > glyf_len) {
+                return false;
+            }
+            const double s = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
+            cursor += 2;
+            comp.m00 = comp.m11 = s;
+        } else if ((comp.flags & 0x0040u) != 0) {  // X_AND_Y_SCALE
+            if (cursor + 4 > glyf_len) {
+                return false;
+            }
+            comp.m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
+            comp.m11 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
+            cursor += 4;
+        } else if ((comp.flags & 0x0080u) != 0) {  // TWO_BY_TWO
+            if (cursor + 8 > glyf_len) {
+                return false;
+            }
+            comp.m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
+            comp.m01 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
+            comp.m10 = static_cast<double>(i16at(glyf + cursor + 4)) / 16384.0;
+            comp.m11 = static_cast<double>(i16at(glyf + cursor + 6)) / 16384.0;
+            cursor += 8;
+        }
+        out.push_back(comp);
+        if ((comp.flags & 0x0020u) == 0) {  // MORE_COMPONENTS 清零即收尾
+            break;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 }  // namespace termchart::font::parse
@@ -383,6 +599,7 @@ struct TtfFont::Impl {
     std::uint16_t num_glyphs = 0;
     bool loca_long = false;
     std::unordered_map<std::uint64_t, TtfGlyph> cache;
+    std::unique_ptr<detail::VariationStore> variation{};
 
     // 取表体指针（越界声明返回 nullptr）；length 出参。
     [[nodiscard]] const std::uint8_t* table_ptr(std::uint32_t tag, std::uint32_t& length)
@@ -462,79 +679,170 @@ struct TtfFont::Impl {
             return ErrorCode::Ok;  // 空字形（SPACE 等）——不是复合轮廓！
         }
         if (num_contours > 0) {
-            return load_simple_glyph(glyf, glyf_len, cursor, out) ? ErrorCode::Ok
-                                                                 : ErrorCode::ParseError;
+            return load_simple_glyph(glyf, glyf_len, cursor, out, glyph_index, variation.get())
+                       ? ErrorCode::Ok
+                       : ErrorCode::ParseError;
         }
 
-        // 复合轮廓：逐分量解析 + 变换叠加。MORE_COMPONENTS 循环，guard 兜底。
-        cursor += 10;
-        for (int guard = 0; guard < 512; ++guard) {
-            if (cursor + 4 > glyf_len) {
+        // 复合轮廓：先读全部分量，再按 gvar 复合语义对各分量偏移施加增量
+        // （复合字形的 gvar 点 = 每个分量一个偏移点 + 4 phantom points），
+        // 最后递归展开子字形并叠加变换；ARGS_ARE_XY_VALUES 未置位的分量按
+        // 父子字形原始点索引求平移（匹配点偏移在分量缩放之后，与规范一致）。
+        std::vector<CompositeComponent> components;
+        if (!parse_composite_components(glyf, glyf_len, static_cast<std::size_t>(g0),
+                                        components)) {
+            return ErrorCode::ParseError;
+        }
+        std::vector<detail::VarPoint> offsets;
+        offsets.reserve(components.size());
+        for (const CompositeComponent& comp : components) {
+            offsets.push_back(detail::VarPoint{comp.dx, comp.dy});
+        }
+        if (variation != nullptr && variation->variable() && !components.empty()) {
+            std::array<detail::VarPoint, 4> phantom{};
+            if (!variation->apply_gvar_ex(glyph_index, offsets, {}, &phantom, false)) {
                 return ErrorCode::ParseError;
             }
-            const std::uint16_t flags = u16at(glyf + cursor);
-            const std::uint16_t child_index = u16at(glyf + cursor + 2);
-            cursor += 4;
-            const bool xy = (flags & 0x0002u) != 0;         // ARGS_ARE_XY_VALUES
-            const bool long_args = (flags & 0x0001u) != 0;  // ARGS_LONG
-            double dx = 0.0;
-            double dy = 0.0;
-            // ARGS_ARE_WORDS(0x0001)：参数为 int16×2（4 字节）；否则 int8×2（2 字节）。
-            // 早先按 int32/8 字节与 int16/4 字节读，整体错位一格，后续 flags 全乱，
-            // 复合字形只剩第一个分量（"件/份/行"被画成"亻"）。
-            if (long_args) {
-                if (cursor + 4 > glyf_len) {
-                    return ErrorCode::ParseError;
-                }
-                dx = xy ? static_cast<double>(i16at(glyf + cursor)) : 0.0;
-                dy = xy ? static_cast<double>(i16at(glyf + cursor + 2)) : 0.0;
-                cursor += 4;
-            } else {
-                if (cursor + 2 > glyf_len) {
-                    return ErrorCode::ParseError;
-                }
-                dx = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor])) : 0.0;
-                dy = xy ? static_cast<double>(static_cast<std::int8_t>(glyf[cursor + 1])) : 0.0;
-                cursor += 2;
+        }
+        bool needs_point_match = false;
+        for (const CompositeComponent& comp : components) {
+            if (!comp.xy_values) {
+                needs_point_match = true;
             }
-            // 非 XY 参数（点号匹配）极少用且实现代价大：按零偏移处理，
-            // 其余分量照常叠加（宁可形变也不崩）。
-            double m00 = 1.0;
-            double m01 = 0.0;
-            double m10 = 0.0;
-            double m11 = 1.0;
-            if ((flags & 0x0008u) != 0) {  // WE_HAVE_A_SCALE
-                if (cursor + 2 > glyf_len) {
-                    return ErrorCode::ParseError;
+        }
+        std::vector<Vec2> parent_points;
+        for (std::size_t ci = 0; ci < components.size(); ++ci) {
+            const CompositeComponent& comp = components[ci];
+            double dx = offsets[ci].x;
+            double dy = offsets[ci].y;
+            if (needs_point_match) {
+                std::vector<Vec2> child_raw;
+                const ErrorCode raw_ec = raw_points(comp.child_index, child_raw, depth + 1);
+                if (raw_ec != ErrorCode::Ok) {
+                    return raw_ec;
                 }
-                const double s = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
-                cursor += 2;
-                m00 = m11 = s;
-            } else if ((flags & 0x0040u) != 0) {  // X_AND_Y_SCALE
-                if (cursor + 4 > glyf_len) {
-                    return ErrorCode::ParseError;
+                for (Vec2& pt : child_raw) {
+                    const double nx = comp.m00 * pt.x + comp.m01 * pt.y;
+                    const double ny = comp.m10 * pt.x + comp.m11 * pt.y;
+                    pt = {nx, ny};
                 }
-                m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
-                m11 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
-                cursor += 4;
-            } else if ((flags & 0x0080u) != 0) {  // TWO_BY_TWO
-                if (cursor + 8 > glyf_len) {
-                    return ErrorCode::ParseError;
+                if (!comp.xy_values) {
+                    double match_dx = 0.0;
+                    double match_dy = 0.0;
+                    if (static_cast<std::size_t>(comp.point_arg1) < parent_points.size() &&
+                        static_cast<std::size_t>(comp.point_arg2) < child_raw.size()) {
+                        const Vec2& pp = parent_points[comp.point_arg1];
+                        const Vec2& cp = child_raw[comp.point_arg2];
+                        match_dx = pp.x - cp.x;
+                        match_dy = pp.y - cp.y;
+                    }
+                    dx += match_dx;
+                    dy += match_dy;
                 }
-                m00 = static_cast<double>(i16at(glyf + cursor)) / 16384.0;
-                m01 = static_cast<double>(i16at(glyf + cursor + 2)) / 16384.0;
-                m10 = static_cast<double>(i16at(glyf + cursor + 4)) / 16384.0;
-                m11 = static_cast<double>(i16at(glyf + cursor + 6)) / 16384.0;
-                cursor += 8;
+                for (const Vec2& pt : child_raw) {
+                    parent_points.push_back({pt.x + dx, pt.y + dy});
+                }
             }
             std::vector<Contour> child_contours;
-            const ErrorCode ec = outline(child_index, child_contours, depth + 1);
+            const ErrorCode ec = outline(comp.child_index, child_contours, depth + 1);
             if (ec != ErrorCode::Ok) {
                 return ec;
             }
-            append_transformed(child_contours, dx, dy, m00, m01, m10, m11, out);
-            if ((flags & 0x0020u) == 0) {  // MORE_COMPONENTS 清零即收尾
-                break;
+            append_transformed(child_contours, dx, dy, comp.m00, comp.m01, comp.m10, comp.m11,
+                               out);
+        }
+        return ErrorCode::Ok;
+    }
+
+    // 取字形原始点列（未归一化：按 glyf 存储顺序含 off-curve 点；gvar 与
+    // 复合分量变换/点匹配均已施加，坐标在字形自身坐标系）。
+    [[nodiscard]] ErrorCode raw_points(std::uint16_t glyph_index, std::vector<Vec2>& out,
+                                       int depth = 0) const noexcept {
+        if (depth > 8 || glyph_index >= num_glyphs) {
+            return ErrorCode::OutOfRange;
+        }
+        std::uint32_t loca_len = 0;
+        const std::uint8_t* loca = table_ptr(0x6C6F6361u /* loca */, loca_len);
+        std::uint32_t glyf_len = 0;
+        const std::uint8_t* glyf = table_ptr(0x676C7966u /* glyf */, glyf_len);
+        if (loca == nullptr || glyf == nullptr) {
+            return ErrorCode::Unsupported;
+        }
+        const std::size_t entry = loca_long ? 4u : 2u;
+        if (static_cast<std::size_t>(glyph_index + 1) * entry > loca_len) {
+            return ErrorCode::ParseError;
+        }
+        const std::uint8_t* loca_at = loca + static_cast<std::size_t>(glyph_index) * entry;
+        std::uint64_t g0 = loca_long ? u32at(loca_at)
+                                     : static_cast<std::uint64_t>(u16at(loca_at)) * 2;
+        std::uint64_t g1 = loca_long ? u32at(loca_at + 4)
+                                     : static_cast<std::uint64_t>(u16at(loca_at + 2)) * 2;
+        if (g1 < g0 || g1 > glyf_len) {
+            return ErrorCode::ParseError;
+        }
+        if (g0 == g1) {
+            return ErrorCode::Ok;
+        }
+        std::size_t cursor = static_cast<std::size_t>(g0);
+        if (cursor + 10 > glyf_len) {
+            return ErrorCode::ParseError;
+        }
+        const std::int16_t num_contours = i16at(glyf + cursor);
+        if (num_contours == 0) {
+            return ErrorCode::Ok;
+        }
+        if (num_contours > 0) {
+            std::vector<Contour> ignored;
+            return load_simple_glyph(glyf, glyf_len, cursor, ignored, glyph_index,
+                                     variation.get(), &out)
+                       ? ErrorCode::Ok
+                       : ErrorCode::ParseError;
+        }
+        std::vector<CompositeComponent> components;
+        if (!parse_composite_components(glyf, glyf_len, static_cast<std::size_t>(g0),
+                                        components)) {
+            return ErrorCode::ParseError;
+        }
+        std::vector<detail::VarPoint> offsets;
+        offsets.reserve(components.size());
+        for (const CompositeComponent& comp : components) {
+            offsets.push_back(detail::VarPoint{comp.dx, comp.dy});
+        }
+        if (variation != nullptr && variation->variable() && !components.empty()) {
+            std::array<detail::VarPoint, 4> phantom{};
+            if (!variation->apply_gvar_ex(glyph_index, offsets, {}, &phantom, false)) {
+                return ErrorCode::ParseError;
+            }
+        }
+        for (std::size_t ci = 0; ci < components.size(); ++ci) {
+            const CompositeComponent& comp = components[ci];
+            std::vector<Vec2> child;
+            const ErrorCode ec = raw_points(comp.child_index, child, depth + 1);
+            if (ec != ErrorCode::Ok) {
+                return ec;
+            }
+            for (Vec2& pt : child) {
+                const double nx = comp.m00 * pt.x + comp.m01 * pt.y;
+                const double ny = comp.m10 * pt.x + comp.m11 * pt.y;
+                pt = {nx, ny};
+            }
+            double dx = offsets[ci].x;
+            double dy = offsets[ci].y;
+            if (!comp.xy_values) {
+                double match_dx = 0.0;
+                double match_dy = 0.0;
+                if (static_cast<std::size_t>(comp.point_arg1) < out.size() &&
+                    static_cast<std::size_t>(comp.point_arg2) < child.size()) {
+                    const Vec2& pp = out[comp.point_arg1];
+                    const Vec2& cp = child[comp.point_arg2];
+                    match_dx = pp.x - cp.x;
+                    match_dy = pp.y - cp.y;
+                }
+                dx += match_dx;
+                dy += match_dy;
+            }
+            for (const Vec2& pt : child) {
+                out.push_back({pt.x + dx, pt.y + dy});
             }
         }
         return ErrorCode::Ok;
@@ -543,7 +851,26 @@ struct TtfFont::Impl {
 
 TtfFont::TtfFont(std::shared_ptr<Impl> impl) noexcept : impl_(std::move(impl)) {}
 
+std::uint32_t TtfFont::face_count(const std::uint8_t* data, std::size_t size) noexcept {
+    if (data == nullptr || size < 12) {
+        return 0;
+    }
+    if (u32at(data) != 0x74746366u /* ttcf */) {
+        return 1;
+    }
+    if (size < 16) {
+        return 0;
+    }
+    const std::uint32_t n = u32at(data + 8);
+    return n > 0 && static_cast<std::uint64_t>(12) + 4ULL * n <= size ? n : 0;
+}
+
 Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size) noexcept {
+    return load(data, size, 0);
+}
+
+Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size,
+                              std::uint32_t face_index) noexcept {
     auto impl = std::make_shared<Impl>();
     impl->data.assign(data, data + size);
 
@@ -562,14 +889,17 @@ Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size) noexce
         if (tag == kTrue || tag == kTrue2) {
             num_tables = u16at(d.data() + 4);
         } else if (tag == kTtcf) {
-            if (d.size() < 16) {
-                return Unexpected<ErrorCode>(ErrorCode::ParseError);
+            const std::uint32_t nfaces = face_count(d.data(), d.size());
+            if (nfaces == 0 || face_index >= nfaces) {
+                return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
             }
-            base = u32at(d.data() + 12);
+            base = u32at(d.data() + 12 + 4 * face_index);
             if (static_cast<std::uint64_t>(base) + 12 > d.size()) {
                 return Unexpected<ErrorCode>(ErrorCode::ParseError);
             }
             num_tables = u16at(d.data() + base + 4);
+        } else if (face_index != 0) {
+            return Unexpected<ErrorCode>(ErrorCode::OutOfRange);
         } else {
             return Unexpected<ErrorCode>(ErrorCode::Unsupported);  // 'OTTO'/CFF 等
         }
@@ -581,7 +911,15 @@ Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size) noexce
             const std::uint8_t* e = d.data() + dir_begin + static_cast<std::uint64_t>(i) * 16;
             impl->tables[u32at(e)] = {u32at(e + 8), u32at(e + 12)};
         }
-        impl->sfnt_base = base;
+        // CFF/OTC 没有 glyf/loca：TtfFont 不能构造空壳，否则上层会把每个字形
+        // 都当成 Unsupported 但 load 成功，渲染整页空白且无报错。
+        if (impl->tables.find(0x676C7966u /* glyf */) == impl->tables.end() ||
+            impl->tables.find(0x6C6F6361u /* loca */) == impl->tables.end()) {
+            return Unexpected<ErrorCode>(ErrorCode::Unsupported);
+        }
+        // TTC 目录里的表偏移是从整个文件头算起的绝对偏移（不是相对 sfnt 子表头），
+        // 故这里只把 base 用于定位目录；取表时不能再加一次 base。
+        impl->sfnt_base = 0;
     }
 
     // ── head ───────────────────────────────────────────────────────────────
@@ -652,6 +990,28 @@ Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size) noexce
     return TtfFont{std::move(impl)};
 }
 
+Result<TtfFont> TtfFont::load(const std::uint8_t* data, std::size_t size,
+                              const LoadOptions& options) noexcept {
+    auto font = load(data, size, options.face_index);
+    if (!font) {
+        return font;
+    }
+    auto reader = detail::SfntReader::open(data, size, options.face_index);
+    if (!reader) {
+        return Unexpected<ErrorCode>(reader.error());
+    }
+    auto variation = detail::VariationStore::load(*reader, options);
+    if (!variation) {
+        return Unexpected<ErrorCode>(variation.error());
+    }
+    if (variation->variable()) {
+        TtfFont& loaded = font.value();
+        loaded.impl_->variation = std::make_unique<detail::VariationStore>(std::move(*variation));
+        loaded.impl_->id = detail::next_backend_identity();
+    }
+    return font;
+}
+
 Result<TtfFont> TtfFont::load(std::string_view bytes) noexcept {
     return load(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size());
 }
@@ -686,7 +1046,9 @@ std::uint16_t TtfFont::advance_units(std::uint16_t glyph_index) const noexcept {
     if (impl_ == nullptr || glyph_index >= impl_->advances.size()) {
         return 0;
     }
-    return impl_->advances[glyph_index];
+    const double delta = impl_->variation ? impl_->variation->advance_delta(glyph_index) : 0.0;
+    const double value = static_cast<double>(impl_->advances[glyph_index]) + delta;
+    return static_cast<std::uint16_t>(std::clamp(value, 0.0, 65535.0));
 }
 
 std::uint64_t TtfFont::identity() const noexcept { return impl_ != nullptr ? impl_->id : 0; }
@@ -719,13 +1081,57 @@ void flatten_glyph_contour(const Contour& c, double s, std::vector<Point>& out) 
         cur = p2;
     }
 }
+
+// glyf 与 CFF 共用 rasterize_contours：先把二次贝塞尔在字体单位空间展平，
+// y 翻转后交给同一个 16.16 定点扫描线实现，杜绝两条浮点/定点路径漂移。
+void flatten_contours_font_units(const std::vector<Contour>& contours,
+                                 std::vector<std::vector<Point>>& out) {
+    for (const Contour& c : contours) {
+        const std::size_t n = c.on_off.size();
+        if (n < 3) {
+            continue;
+        }
+        std::vector<Point> poly;
+        const auto to_point = [](const Vec2& v) { return Point{v.x, -v.y}; };
+        poly.push_back(to_point(c.on_off.front()));
+        Vec2 cur = c.on_off.front();
+        for (std::size_t k = 1; k + 1 < n; k += 2) {
+            const Vec2 p0 = cur;
+            const Vec2 p1 = c.on_off[k];
+            const Vec2 p2 = c.on_off[k + 1];
+            const double len = std::sqrt((p2.x - p1.x) * (p2.x - p1.x) +
+                                         (p2.y - p1.y) * (p2.y - p1.y) +
+                                         (p1.x - p0.x) * (p1.x - p0.x) +
+                                         (p1.y - p0.y) * (p1.y - p0.y));
+            const int steps = std::clamp<int>(static_cast<int>(len / 8.0) + 2, 2, 32);
+            for (int i = 1; i <= steps; ++i) {
+                const double t = static_cast<double>(i) / steps;
+                const Vec2 cp{math::quadratic_bezier(p0.x, p1.x, p2.x, t),
+                              math::quadratic_bezier(p0.y, p1.y, p2.y, t)};
+                poly.push_back(to_point(cp));
+            }
+            cur = p2;
+        }
+        out.push_back(std::move(poly));
+    }
+}
 }  // namespace
 
 Result<GlyphOutline> TtfFont::glyph_outline(char32_t codepoint, double pixel_size) const noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    return glyph_outline_by_id(impl_->glyph_for(codepoint), pixel_size);
+}
+
+Result<GlyphOutline> TtfFont::glyph_outline_by_id(std::uint16_t g,
+                                                  double pixel_size) const noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
     if (!(pixel_size > 0.0)) {
         return Unexpected<ErrorCode>(ErrorCode::InvalidArgument);
     }
-    const std::uint16_t g = impl_->glyph_for(codepoint);
     std::vector<Contour> contours;
     const ErrorCode ec = impl_->outline(g, contours);
     if (ec != ErrorCode::Ok) {
@@ -734,7 +1140,7 @@ Result<GlyphOutline> TtfFont::glyph_outline(char32_t codepoint, double pixel_siz
     GlyphOutline out;
     const double s = impl_->scale(pixel_size);
     if (g < impl_->advances.size()) {
-        out.advance_x = static_cast<double>(impl_->advances[g]) * s;
+        out.advance_x = static_cast<double>(advance_units(g)) * s;
     }
     if (contours.empty()) {
         return out;  // 空字形（空格等）：无轮廓，advance 仍有效
@@ -758,14 +1164,70 @@ Result<GlyphOutline> TtfFont::glyph_outline(char32_t codepoint, double pixel_siz
     return out;
 }
 
+Result<GlyphCurve> TtfFont::glyph_curve_by_id(std::uint16_t g) const noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    std::vector<Contour> contours;
+    const ErrorCode ec = impl_->outline(g, contours);
+    if (ec != ErrorCode::Ok) {
+        return Unexpected<ErrorCode>(ec);
+    }
+    GlyphCurve out;
+    out.contours.reserve(contours.size());
+    for (const Contour& contour : contours) {
+        if (contour.on_off.empty()) {
+            continue;
+        }
+        CurveContour cc;
+        auto add = [&cc](CurveSegmentKind kind, double x1, double y1, double x2, double y2,
+                         double x, double y) {
+            CurveSegment seg;
+            seg.kind = kind;
+            seg.x1 = x1;
+            seg.y1 = y1;
+            seg.x2 = x2;
+            seg.y2 = y2;
+            seg.x = x;
+            seg.y = y;
+            cc.segments.push_back(seg);
+        };
+        // on_off 规范形：[起点 on, 控制点, 终点 on, 控制点, 终点 on, ...]；
+        // 控制点与终点重合表示退化二次曲线，等价于直线。
+        const Vec2& start = contour.on_off[0];
+        add(CurveSegmentKind::Move, 0.0, 0.0, 0.0, 0.0, start.x, start.y);
+        for (std::size_t i = 1; i + 1 < contour.on_off.size(); i += 2) {
+            const Vec2& ctrl = contour.on_off[i];
+            const Vec2& end = contour.on_off[i + 1];
+            if (ctrl.x == end.x && ctrl.y == end.y) {
+                add(CurveSegmentKind::Line, 0.0, 0.0, 0.0, 0.0, end.x, end.y);
+            } else {
+                add(CurveSegmentKind::Quadratic, ctrl.x, ctrl.y, 0.0, 0.0, end.x, end.y);
+            }
+        }
+        add(CurveSegmentKind::Close, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        out.contours.push_back(std::move(cc));
+    }
+    return out;
+}
+
 Result<TtfGlyph> TtfFont::glyph(char32_t codepoint, double pixel_size) noexcept {
-    const std::uint64_t key = (static_cast<std::uint64_t>(codepoint) << 32) |
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    return glyph_by_id(impl_->glyph_for(codepoint), pixel_size);
+}
+
+Result<TtfGlyph> TtfFont::glyph_by_id(std::uint16_t g, double pixel_size) noexcept {
+    if (impl_ == nullptr) {
+        return Unexpected<ErrorCode>(ErrorCode::NotInitialized);
+    }
+    const std::uint64_t key = (static_cast<std::uint64_t>(g) << 32) |
                               static_cast<std::uint64_t>(impl_->quantize(pixel_size));
     if (const auto it = impl_->cache.find(key); it != impl_->cache.end()) {
         return it->second;
     }
 
-    const std::uint16_t g = impl_->glyph_for(codepoint);
     std::vector<Contour> contours;
     const ErrorCode ec = impl_->outline(g, contours);
     if (ec != ErrorCode::Ok) {
@@ -774,162 +1236,20 @@ Result<TtfGlyph> TtfFont::glyph(char32_t codepoint, double pixel_size) noexcept 
     TtfGlyph entry;
     const double s = impl_->scale(pixel_size);
     if (g < impl_->advances.size()) {
-        entry.advance_x = static_cast<double>(impl_->advances[g]) * s;
+        entry.advance_x = static_cast<double>(advance_units(g)) * s;
     }
     if (contours.empty()) {
         impl_->cache.emplace(key, entry);
         return impl_->cache.at(key);
     }
 
-    // 轮廓 → 像素空间（y 翻转），外接框（含极值点）。
-    double min_x = std::numeric_limits<double>::max();
-    double min_y = std::numeric_limits<double>::max();
-    double max_x = std::numeric_limits<double>::lowest();
-    double max_y = std::numeric_limits<double>::lowest();
-    for (const Contour& c : contours) {
-        for (const Vec2& v : c.on_off) {
-            const double px = v.x * s;
-            const double py = -v.y * s;
-            min_x = std::min(min_x, px);
-            min_y = std::min(min_y, py);
-            max_x = std::max(max_x, px);
-            max_y = std::max(max_y, py);
-        }
+    std::vector<std::vector<Point>> paths;
+    flatten_contours_font_units(contours, paths);
+    auto raster = detail::rasterize_contours(paths, s, entry.advance_x);
+    if (!raster) {
+        return raster;
     }
-    // 控制点外的曲线极值最多外扩 1px；位图至少 1px。
-    const std::int32_t bw = std::max(1, static_cast<std::int32_t>(std::floor(max_x - min_x)) + 2);
-    const std::int32_t bh = std::max(1, static_cast<std::int32_t>(std::floor(max_y - min_y)) + 2);
-    if (bw > 4096 || bh > 4096) {
-        return Unexpected<ErrorCode>(ErrorCode::OutOfRange);  // 病态尺寸不渲染
-    }
-    entry.bitmap.resize(static_cast<std::uint32_t>(bw), static_cast<std::uint32_t>(bh), 4);
-    entry.left = static_cast<std::int32_t>(std::floor(min_x)) - 1;
-    entry.top = static_cast<std::int32_t>(std::floor(min_y)) - 1;
-
-    // ── 光栅化：二次贝塞尔展平 → 扫描线非零环绕 → 4x4 超采样 → alpha ────────
-    constexpr int kSuper = 4;
-    struct Edge {
-        double x0;
-        double y0;
-        double x1;
-        double y1;
-    };
-    std::vector<Edge> edges;
-    // 像素坐标 → 超采样坐标（左上角为 0,0；每像素 kSuper 个样本）。
-    const auto to_ss = [&](Vec2 v) {
-        return Vec2{(v.x * s - min_x + 1.0) * kSuper, (-v.y * s - min_y + 1.0) * kSuper};
-    };
-    auto add_edge = [&](Vec2 a, Vec2 b) {
-        Vec2 sa = to_ss(a);
-        Vec2 sb = to_ss(b);
-        // 展平"直线段"时 (1-t)+t != 1 带来 1e-14 级抖动：近水平段会漏过水平
-        // 剔除、近垂直段交点落在边界内侧一丝，本该整覆盖的像素出现一条
-        // 63/255 的缝。近轴对齐的段两端共同吸附到中点旁的整数——展平前的真值
-        // 必是网格对齐的整数（to_ss = 整数*4），抖动恢复它；真正的非整数位置
-        // （亚像素 AA 边）不触发（|m - round(m)| 远大）。
-        constexpr double kAxisEps = 1e-9;
-        constexpr double kIntEps = 1e-6;
-        if (std::abs(sa.x - sb.x) < kAxisEps) {
-            const double m = (sa.x + sb.x) / 2.0;
-            const double snapped = std::round(m);
-            if (std::abs(m - snapped) < kIntEps) {
-                sa.x = sb.x = snapped;
-            }
-        }
-        if (std::abs(sa.y - sb.y) < kAxisEps) {
-            const double m = (sa.y + sb.y) / 2.0;
-            const double snapped = std::round(m);
-            if (std::abs(m - snapped) < kIntEps) {
-                sa.y = sb.y = snapped;
-            }
-        }
-        if (sa.y == sb.y) {
-            return;  // 水平边不贡献覆盖率
-        }
-        edges.push_back(Edge{sa.x, sa.y, sb.x, sb.y});
-    };
-    auto flatten_quad = [&](Vec2 p0, Vec2 p1, Vec2 p2) {
-        const double len = std::sqrt((p2.x - p1.x) * (p2.x - p1.x) +
-                                     (p2.y - p1.y) * (p2.y - p1.y) +
-                                     (p1.x - p0.x) * (p1.x - p0.x) +
-                                     (p1.y - p0.y) * (p1.y - p0.y));
-        const int steps = std::clamp<int>(static_cast<int>(len * s / 8.0) + 2, 2, 32);
-        Vec2 prev = p0;
-        for (int k = 1; k <= steps; ++k) {
-            const double t = static_cast<double>(k) / steps;
-            const Vec2 cur{math::quadratic_bezier(p0.x, p1.x, p2.x, t),
-                           math::quadratic_bezier(p0.y, p1.y, p2.y, t)};
-            add_edge(prev, cur);
-            prev = cur;
-        }
-    };
-    for (const Contour& c : contours) {
-        const std::size_t n = c.on_off.size();
-        if (n < 3) {
-            continue;
-        }
-        const Vec2 start = c.on_off.front();
-        Vec2 cur = start;
-        for (std::size_t k = 1; k + 1 < n; k += 2) {
-            flatten_quad(cur, c.on_off[k], c.on_off[k + 1]);
-            cur = c.on_off[k + 1];
-        }
-        add_edge(cur, start);  // 闭合
-    }
-
-    const int sh = bh * kSuper;  // 超采样网格（行 = y，样本中心在 row + 0.5）
-    const int sw = bw * kSuper;
-    std::vector<double> acc(static_cast<std::size_t>(sh) * static_cast<std::size_t>(sw), 0.0);
-    std::vector<double> xs;
-    for (int row = 0; row < sh; ++row) {
-        xs.clear();
-        const double sy = static_cast<double>(row) + 0.5;
-        for (const Edge& e : edges) {
-            const double lo = std::min(e.y0, e.y1);
-            const double hi = std::max(e.y0, e.y1);
-            if (sy < lo || sy >= hi) {
-                continue;
-            }
-            const double t = (sy - e.y0) / (e.y1 - e.y0);
-            xs.push_back(e.x0 + (e.x1 - e.x0) * t);
-        }
-        if (xs.size() < 2) {
-            continue;
-        }
-        std::sort(xs.begin(), xs.end());
-        for (std::size_t k = 0; k + 1 < xs.size(); k += 2) {
-            int x0 = std::clamp(static_cast<int>(std::floor(xs[k])), 0, sw);
-            int x1 = std::clamp(static_cast<int>(std::ceil(xs[k + 1])), 0, sw);
-            for (int x = x0; x < x1; ++x) {
-                acc[static_cast<std::size_t>(row) * static_cast<std::size_t>(sw) +
-                    static_cast<std::size_t>(x)] += 1.0;
-            }
-        }
-    }
-    // 4x4 盒式降采样 → 8-bit alpha（覆盖整格才算 255）。
-    for (std::int32_t y = 0; y < bh; ++y) {
-        for (std::int32_t x = 0; x < bw; ++x) {
-            double sum = 0.0;
-            for (int sy2 = 0; sy2 < kSuper; ++sy2) {
-                for (int sx = 0; sx < kSuper; ++sx) {
-                    sum += acc[static_cast<std::size_t>(y * kSuper + sy2) *
-                                   static_cast<std::size_t>(sw) +
-                               static_cast<std::size_t>(x * kSuper + sx)];
-                }
-            }
-            const double alpha = sum / static_cast<double>(kSuper * kSuper);
-            const auto a = static_cast<std::uint8_t>(std::clamp(alpha, 0.0, 1.0) * 255.0);
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 0,
-                             255);  // RGB 恒白，覆盖率走 alpha
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 1,
-                             255);
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 2,
-                             255);
-            entry.bitmap.set(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 3,
-                             a);
-        }
-    }
-    impl_->cache.emplace(key, std::move(entry));
+    impl_->cache.emplace(key, std::move(*raster));
     return impl_->cache.at(key);
 }
 

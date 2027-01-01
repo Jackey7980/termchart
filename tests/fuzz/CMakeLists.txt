@@ -22,12 +22,16 @@ set(_termchart_fuzz_targets
     fuzz_h265
     fuzz_av1
     fuzz_mermaid
-    fuzz_dsl_lexer)
+    fuzz_dsl_lexer
+    fuzz_font_parse
+    fuzz_font_write
+    fuzz_font_ttx
+    fuzz_font_ufo)
 
 foreach(fuzz ${_termchart_fuzz_targets})
     add_executable(${fuzz} ${fuzz}.cpp)
     target_link_libraries(${fuzz} PRIVATE termchart)
-    target_include_directories(${fuzz} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src")
+    target_include_directories(${fuzz} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/tests")
     termchart_set_warnings(${fuzz})
     termchart_apply_sanitizers(${fuzz})
     set_target_properties(${fuzz} PROPERTIES
