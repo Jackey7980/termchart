@@ -13,6 +13,14 @@
 
 ### Added
 
+- **字体层收尾扩容与加固（2027-01-01，分支「字体层分支」）**：
+  - `ttf_font`：补齐复合分量点匹配（`ARGS_ARE_XY_VALUES=0`：先施加分量线性变换，再按父/子原始点号求平移，与 fontTools `_getCoordinates` 一致；越界回退零偏移）；修正 `cff_font` 过期算子注释。
+  - `woff_writer`：WOFF2 `glyf`/`loca` 变换版编码（transformVersion 0：36 字节头 + 7 流 + 可选 overlapSimpleBitmap，loca `transformLength=0` 并紧跟 glyf；结构不可编码时整份回退 null transform；单字体与 `ttcf` 集合均支持）。
+  - `ttx`：修复 `compile_ttx` 核心漏洞——旧实现对 XML 旧 `loca` 偏移与重编码 `glyf` 偏移逐点强制相等，真实字体坐标重编码后字形字节长度变化（如 200B→353B）必然 `ParseError`；现只校验 `loca` 条目数，按重编码 `glyf` 的 `offsets` 重建 `loca`（2 字节对齐），并补回归测试。
+  - `tests/fuzz`：`fuzz_font_parse` / `fuzz_font_write` / `fuzz_font_ttx` / `fuzz_font_ufo` 四目标与结构感知变异种子 `font_fuzz_seeds.hpp`，`--self-test` 进 ctest、`--iterations` 压测与文件复现。
+  - `tools/verify_woff2_encode_parity.py` + `woff2_encode_probe.cpp`：WOFF2 编码方向 fontTools 对拍（与既有解码方向 `verify_woff2_parity.py` 互补）。
+  - 测试补齐：CFF2 可变字体 instance 路径、点匹配复合字形轮廓与 TTX 往返、WOFF2 变换版目录/轮廓等价与回退、集合变换；文档同步 `font_layer.md`（状态行/蓝图落点/`FontBackend` 公开头路径/§6.6.1/§6.6.3/§6.9/§6.10/§6.13.1）、`capability_matrix`、`ROADMAP`。
+
 - **字体文件操作 P6（`font/transform/`）**：
   - `ttx`：TTX 式 XML dump/compile 往返——`dump_ttx` 把 sfnt/TTC face 写成对标
     FontTools ttx 结构的 XML（根 `<ttFont>`、每表一个子元素），`compile_ttx` 编译回

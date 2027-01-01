@@ -53,17 +53,20 @@ L06 段落的**落地对照表**。层号 `font=6`，与 `raster` 同层；所�
 `test_ttx_transform.cpp`、`test_instance_transform.cpp`、`test_font_merge_transform.cpp`、
 `test_table_edit_transform.cpp`，夹具 `synthetic_font.hpp`、
 `transform_fixture.hpp`、`woff2_fixtures.hpp`、`zlib_fixtures.hpp`；
-公共 XML 解析器测试在 `tests/unit/io/test_xml.cpp`。
+公共 XML 解析器测试在 `tests/unit/io/test_xml.cpp`。字体层 fuzz 目标在
+`tests/fuzz/fuzz_font_{parse,write,ttx,ufo}.cpp`（共享种子 `tests/fuzz/font_fuzz_seeds.hpp`）；
+WOFF2 fontTools 对拍脚本在 `tools/verify_woff2_parity.py`（解码）与
+`tools/verify_woff2_encode_parity.py`（编码）。
 
 ## 5. 相邻层
 
 - 下游整形：[text_shaping_layer.md](text_shaping_layer.md)（L08）。
 - GUI 侧字体使用：[gui_stack.md](gui_stack.md)；分层规则：[layering.md](layering.md)。
-- 全格式扩容计划（P0–P4 已落地，P5 写侧已落地五项）：见本文 §6。
+- 全格式扩容计划（P0–P6 已落地，含 WOFF2 变换版编码与复合点匹配）：见本文 §6。
 
 ## 6. 扩容计划：全格式覆盖（对标 FreeType + FontTools 能力面）
 
-> 状态（2026-12-31）：**P0–P4 已落地，P5 写侧已落地 `sfnt_writer` / `woff_writer`（含 WOFF2 编码）/ `subset`（含 SVG 表子集化）/ `font_validate` / `font_convert`（含 sfnt/TTC/WOFF/WOFF2→UFO 写回），并新增保留曲线通道 `glyph_curve`（`TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、`UfoBackend::outline_curve`）**（PFR 提前随 P4 完成；仅剩 METAFONT 宏语言未做，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
+> 状态（2027-01-01）：**P0–P4 已落地，P5 写侧已落地 `sfnt_writer` / `woff_writer`（含 WOFF2 编码与 glyf/loca 变换版编码）/ `subset`（含 SVG 表子集化）/ `font_validate` / `font_convert`（含 sfnt/TTC/WOFF/WOFF2→UFO 写回），并新增保留曲线通道 `glyph_curve`（`TtfFont::glyph_curve_by_id`、`CffBackend::outline_curve`、`UfoBackend::outline_curve`）；P6 文件操作（`ttx` / `instance` / `font_merge` / `table_edit`）与复合分量点匹配落地，字体层 fuzz 目标与 WOFF2 编解码 fontTools 对拍脚本入册**（PFR 提前随 P4 完成；仅剩 METAFONT 宏语言未做，现状口径以 §2、§6.2、§6.4 与源码为准）。本计划的目标是
 > 把字体层从"只用 TTF-glyf"扩到"FreeType 能力面的解析/渲染支撑 + FontTools 能力面的
 > 文件操作"，**全部落进既有 `font/` 架构**，不改变 `FontFace` 对上层的最小契约。
 
@@ -104,7 +107,7 @@ FreeType（C，FTL/GPLv2 双许可，约 20 万行）是**渲染引擎能力上�
 | 数据结构 | `TtfMetrics`（ascent/descent/line_gap + `line_height()`）；`TtfGlyph`（RGBA 位图，RGB 恒 255、A 为覆盖率；left/top/advance_x）；`GlyphOutline`（扁平多边形轮廓 + advance_x/left/top） | `include/termchart/font/parse/ttf_font.hpp` |
 | 失败语义 | `ParseError`（表缺失/越界）、`Unsupported`（只有 `'CFF '` 无 `'glyf'`）、`OutOfRange`（复合过深/长度溢出）、`InvalidArgument`、`IoError`；`ErrorCode` 枚举见 `core/error.hpp` | 同上 + `include/termchart/core/error.hpp` |
 | 已落地解析后端（2026-12-30） | `sfnt_reader`（表目录/校验和）、`cff_font`（CFF/CFF2）、`woff_font`（自研 inflate）、`woff2_font`（自研 brotli + glyf/loca/hmtx 还原）、`variation_font`（fvar/avar/gvar/HVAR）、`color_font`（COLR v0/v1+CPAL、SVG、sbix、CBDT/CBLC、EBDT/EBLC）、`bdf_font`、`pcf_font`、`fnt_font`（FNT/FON）、`type1_font`（PFA/PFB、CID-keyed、Type 42）、`pfr_font`（PFR0）、`dfont_font`（资源叉）、`ufo_font`（复用 `io/xml` 解析 plist/glif）；`load_font` 统一嗅探分发 | `src/font/parse/*.hpp`、`include/termchart/io/xml.hpp` |
-| 已落地写侧（2026-12-31） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli null transform 与 `ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建、SVG 表子集化）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写）、`font_convert`（TTF↔OTF 曲线互转、CFF2→CFF1 默认实例重建、WOFF/WOFF2/TTC 解包直通、UFO→sfnt 与 sfnt/TTC/WOFF/WOFF2→UFO 写回）；保留曲线通道 `glyph_curve.hpp` + 三后端 `outline_curve`/`glyph_curve_by_id` | `include/termchart/font/transform/*.hpp`、`src/font/transform/*`、`include/termchart/font/parse/glyph_curve.hpp` |
+| 已落地写侧（2026-12-31） | `font/transform/`：`sfnt_writer`（TTF/OTF/TTC/OTC 打包、表对齐/校验和、DSIG 默认丢弃、`read_tables`/`normalize_sfnt`）、`woff_writer`（WOFF 1.0 zlib、WOFF2 自研 brotli 与 glyf/loca 变换版编码、`ttcf` 集合写出）、`subset`（glyf/CFF 子集闭包与表重建、SVG 表子集化）、`font_validate`（sfnt/TTC/WOFF/WOFF2 结构校验诊断，只报告不改写）、`font_convert`（TTF↔OTF 曲线互转、CFF2→CFF1 默认实例重建、WOFF/WOFF2/TTC 解包直通、UFO→sfnt 与 sfnt/TTC/WOFF/WOFF2→UFO 写回）；保留曲线通道 `glyph_curve.hpp` + 三后端 `outline_curve`/`glyph_curve_by_id` | `include/termchart/font/transform/*.hpp`、`src/font/transform/*`、`include/termchart/font/parse/glyph_curve.hpp` |
 | 已落地 P6 文件操作（2027-01-01） | `ttx`（TTX 式 XML dump/compile 往返：结构化 head/hhea/maxp/hmtx/cmap/name/post/loca/glyf，其余表 raw hex 原样回写）、`instance`（可变字体静态实例固化：glyf 走保留曲线通道重建 glyf/loca/hmtx，CFF2 按 coords blend 后重建 CFF1）、`font_merge`（glyf 字体合并：字形拼接、复合分量重定基、cmap 碰撞策略、度量表重建）、`table_edit`（表集合 load/save、replace/remove、rename_family） | `include/termchart/font/transform/{ttx,instance,font_merge,table_edit}.hpp`、`src/font/transform/*`、内部共享构建件 `src/font/transform/sfnt_builders.*` |
 | 未支持（本计划对象） | METAFONT 宏语言源码 | `docs/design/font_layer.md` §6.4 |
 | Type 1 侧（2026-12-28 落地） | `type1_font`：PFA（十六进制 eexec）/ PFB 分段容器、eexec 与 CharString 流密码（lenIV，-1 明文）、Private/Subrs/CharStrings、解释器（hsbw/rlineto/hlineto/vlineto/rrcurveto/hvcurveto/vhcurveto/rmoveto/hmoveto/vmoveto/callsubr/seac/setcurrentpoint 等）、自适应编码数组、CID-keyed（FDArray/FDSelect/`cidNNNNN`）、Type 42（`/sfnts` 十六进制数组与字面字符串 → 内嵌 sfnt 递归加载）；`callothersubr`（flex）显式 `Unsupported` | `src/font/parse/type1_font.cpp`、`tests/unit/font/test_font_type1.cpp` |
@@ -120,8 +123,8 @@ include/termchart/font/
   parse/                                             # 唯一解析归口
     ttf_font.hpp          # 已有：sfnt/glyf + 二次光栅化 + cache
     glyph_rasterizer.hpp  # 新增：二次/三次展平 + 扫描线 + 4x4 超采样（共享光栅器）
-    sfnt_reader.hpp       # 新增：sfnt 目录/表访问/集合面索引/校验（内部共享底座）
-    collection_font.hpp   # 新增：TTC/OTC 多 face 枚举（ttcf）
+    sfnt_reader.hpp       # 新增：sfnt 目录/表访问/集合面索引/校验（内部共享底座；TTC/OTC 面索引并入此文件）
+    font_backend.hpp      # 公开缝：FontBackend 抽象接口 + LoadOptions + VariationCoords（入 single_include）
     cff_font.hpp          # 新增：OTF-CFF / CFF2（Type2 CharString、CID）
     woff_font.hpp         # 新增：WOFF 解包（zlib inflate）
     woff2_font.hpp        # 新增：WOFF2 解包（brotli + glyf/loca/hmtx 变换还原）
@@ -142,15 +145,17 @@ include/termchart/font/
     font_validate.hpp     # 结构校验
 src/font/
   font_face.cpp / font_set.cpp / font_database.cpp   # 既有
-  parse/font_backend.hpp  # 内部接口（src 私有头，不进公开 include/single_include）
-  parse/<format>_font.cpp # 与公开头一一对应
+  parse/<format>_font.cpp # 与公开头一一对应；各格式后端实现类在此私有头
+  parse/font_backend.cpp  # FontBackend 虚表锚点（接口声明在公开头 font_backend.hpp）
   transform/<name>.cpp
 tests/unit/font/
   synthetic_font.hpp      # 已有 TTF 合成夹具
   test_<format>_font.cpp  # 每格式至少一个（见 §6.10）
 ```
 
-约定：公开头只暴露值类型与门面，`FontBackend` 等实现细节放 `src/font/parse/` 私有头；
+约定：公开头只暴露值类型与门面（格式无关抽象缝 `FontBackend` 与 `LoadOptions`/`VariationCoords`
+声明在公开头 `include/termchart/font/parse/font_backend.hpp`），各格式后端实现类（`CffBackend` /
+`UfoBackend` 等）放 `src/font/parse/` 私有头；
 公开头不得出现平台 `#ifdef`；所有 `.cpp` 编译为相同 C++ 标准、无异常抛出（`noexcept` 接口）、
 不引入 RTTI 依赖。新增公开头必须带文档注释并过文档覆盖棘轮（§6.10）。
 
@@ -160,8 +165,8 @@ tests/unit/font/
 | --- | --- | --- | --- | --- | --- |
 | sfnt 容器 TTF | ✅ 读写 | TrueType | `ttf_font` + 新增 `sfnt_reader` | 表目录/校验和/tag 解析公共底座 | ✅ 已有（glyf 路径） |
 | sfnt 容器 OTF | ✅ 读写 | CFF / Type1 | `cff_font`（同 sfnt 容器，换轮廓源） | CFF 'CFF ' 表 → Type2 CharString | ✅ 已落地（含 CID-keyed，`test_font_cff*`） |
-| sfnt 集合 TTC | ✅ 读写 | TrueType 集合 | `collection_font`（`ttcf` 目录，面索引） | 按 `face_index` 枚举 | ✅ 已落地（`SfntReader` 按 face 取表） |
-| 集合 OTC | ✅ 读写 | CFF 集合 | `collection_font` | `ttcf` + CFF 表共享子表 | ✅ 已落地（face 二次嗅探走 CFF 后端） |
+| sfnt 集合 TTC | ✅ 读写 | TrueType 集合 | `sfnt_reader`（`SfntReader::open(face_index)` 面索引；无独立 collection_font 文件） | 按 `face_index` 枚举 | ✅ 已落地（`SfntReader` 按 face 取表） |
+| 集合 OTC | ✅ 读写 | CFF 集合 | `sfnt_reader` + `cff_font` | `ttcf` + CFF 表共享子表 | ✅ 已落地（face 二次嗅探走 CFF 后端） |
 | Web WOFF | ✅ 读写（zlib） | WOFF | `woff_font`（容器解包后委托 sfnt） | 自带 inflate | ✅ 已落地（`test_font_woff.cpp`） |
 | Web WOFF2 | ✅ 读写（brotli） | WOFF2 | `woff2_font`（容器解包 + glyf/loca 变换还原） | **自研 brotli 解压** + 变换表（glyf/loca/hmtx 重建） | ✅ 已落地（`test_font_woff2.cpp`） |
 | 轮廓 glyf | ✅ | TrueType driver | `ttf_font`（`glyf`+`loca`） | 已支持简单/复合轮廓、二次贝塞尔 | ✅ 已有 |
@@ -219,9 +224,10 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
 - **集合（TTC/OTC）**：`'ttcf'` 目录给出各 face 的 offset table 位置；face 0 为默认（与现状
   "取第一个字体"兼容），新增 `LoadOptions::face_index` 供调用方显式选择，越界返回 `OutOfRange`。
 
-#### 6.5.2 `FontBackend`（内部接口，`src/font/parse/font_backend.hpp`）
+#### 6.5.2 `FontBackend`（公开抽象缝，`include/termchart/font/parse/font_backend.hpp`）
 
-- 只放**实现细节**，不进公开头、不参与 `single_include`、不受公开头文档覆盖门禁；公开的
+- 抽象缝声明在公开头 `include/termchart/font/parse/font_backend.hpp`（入 `single_include` 与文档覆盖门禁）；
+  各格式后端实现类（`CffBackend` / `UfoBackend` 等）放 `src/font/parse/` 私有头；公开的
   各格式 `XxxFont` 类保持与 `TtfFont` 一致的外观（`load` / `valid` / `metrics` / `glyph` /
   `advance` / `glyph_outline` / UPEM 查询 / `identity`），由 `FontFace` 按嗅探结果适配。
 - 最小虚接口（全部 `noexcept`，错误用 `ErrorCode`/`Result`，不抛异常）：
@@ -308,11 +314,14 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
   `numberOfHMetrics` 在 `[1, numGlyphs]`，末条步进重复覆盖剩余字形；`loca` 长度 ≥ `(numGlyphs+1)`
   项、偏移单调不降且 ≤ `glyf` 长度；`cmap` 按 §6.5.1 选择与扩展。`name` 可选解析用于
   `family_name()`（UTF-16BE 解码，遇到坏记录忽略该记录而非整字体失败）。
-- **glyf 增量**：现有简单/复合轮廓保持；补齐复合分量点匹配（`ARGS_ARE_XY_VALUES=0` 时按
-  匹配点求平移；现状按 0 偏移处理）、`WE_HAVE_INSTRUCTIONS` 跳过指令区、复合深度/分量数上限
-  沿用现有防护；`USE_MY_METRICS` 只影响度量读取，不引入 hinting。
-- **TTC/OTC**：`collection_font` 枚举 face（供 `FontDatabase` 展示与 `face_index` 选择），默认
-  face 0 与现状一致；OTC 的 CFF 共享表只解析一次、按 face 取 charstrings 集。
+- **glyf 增量**：现有简单/复合轮廓保持；**复合分量点匹配已实现**（`ARGS_ARE_XY_VALUES=0`：先
+  施加分量线性变换，再按父子字形原始存储点号求平移——`arg1` 为父字形此前已叠加分量的点集索引、
+  `arg2` 为子字形原始点索引，父点与子变换后点对齐，与 fontTools `_getCoordinates` 语义一致；
+  索引越界回退零偏移），`WE_HAVE_INSTRUCTIONS` 跳过指令区、复合深度/分量数上限沿用现有防护；
+  `USE_MY_METRICS` 只影响度量读取，不引入 hinting。
+- **TTC/OTC**：`SfntReader::open(face_index)` 枚举/选择 face（供 `FontDatabase` 展示与 `face_index`
+  选择；未单列 `collection_font.hpp`），默认 face 0 与现状一致；OTC 的 CFF 共享表只解析一次、
+  按 face 取 charstrings 集。
 - **验收**：既有 `test_ttf_font*` 全绿且位图逐字节不变；新增 TTC 合成夹具（两个 face 不同
   cmap/UPEM）验证 `face_index` 0/1 与越界；OTF/CFF 合成夹具验证 `FontFace` 嗅探后走 CFF 后端。
 
@@ -366,7 +375,7 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
 - **自研 Brotli 解码器**（`src/font/parse/brotli_decode.{hpp,cpp}` 内部，最大工程量）：位流读取、
   meta-block 头、简单/复杂 Huffman、context modeling、静态字典与 ring buffer 回溯、距离与
   变换；流式输出到预算上限即停（总量 ≤ `max(64 MiB, 16 × compressed)`，超限 `OutOfRange`）。
-- **编码（P5，2026-12-30 已落地）**：规范合法的 null transform：`glyf`/`loca` 用 flags `0xCA`/`0xCB`
+- **编码（P5/P6 落地）**：规范合法的 null transform（变换版不可用时回退）：`glyf`/`loca` 用 flags `0xCA`/`0xCB`
   （version 3），`hmtx` 用 `0x03`（version 0），其他已知表用 `(0<<6)|index`；自研 brotli 编码器
   （`src/font/transform/brotli_encode.*`）实现真压缩：LZ77 哈希链匹配（64 KiB 窗口、最短匹配
   4 字节、最长匹配受 64 KiB meta-block 边界约束）+ 规范 Huffman 前缀码（literal / insert&copy /
@@ -374,7 +383,15 @@ UPEM 度量契约、线程契约与旧调用方（`raster`、`gui`、矢量后�
   逐块比较压缩与未压缩比特数择优（不可压缩块退回 uncompressed meta-block，保证不膨胀），
   整体再与全未压缩兜底取小；输出经外部 brotli 参考实现与自有解码器双向往返验证；
   支持独立字体与 `ttcf` 集合写出（集合要求同 tag 表内容一致可共享，异内容显式 `Unsupported`）。
-  变换版编码（字形变换重建）留待后续。
+  **变换版编码（2027-01-01 落地）**：`glyf`/`loca` 输出 transformVersion 0（glyf 变换流，loca
+  `transformLength=0`；`loca` 紧跟在 `glyf` 之后入目录）：36 字节变换头 + 7 流（nContour /
+  nPoints / flag / glyph / composite / bbox(bitmap+值) / instruction）+ 可选 overlapSimpleBitmap；
+  简单字形按 §5.1 逐点三元组增量编码（1/2/3/4 字节全分支、`OVERLAP_SIMPLE` 进位图、指令长度进
+  glyphStream、指令字节进 instructionStream、与点集一致的 bbox 省略由解码端重算），复合字形
+  分量记录原样入 compositeStream（含 `WE_HAVE_INSTRUCTIONS` 分量指令长度入 glyphStream）、强制显式
+  bbox；结构不可无损编码（坏 loca/坏字形头/非法点数/坐标超出可编码范围）时整份回退 null
+  transform（version 3），不产出半成品坏表。编码产物由 `tools/verify_woff2_encode_parity.py`
+  （fontTools 独立解压 + 目录/语义比对）与自有解码器双轨对拍。
 - **验收**：用程序合成"null transform + 手写合法 brotli 流"夹具（含一个 `ttcf` 集合夹具）测主链；
   外部真实样本只做可选集成测试（不提交大二进制）。负例覆盖坏 prefix code、ring-buffer 越界、
   超长 UIntBase128、**未知 transformVersion**、集合索引错配、`glyf`/`loca` 变换状态不一致、
@@ -643,9 +660,19 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
 - **确定性**：表按 tag 排序、遍历顺序与容器顺序一致；不使用地址/时间作为输出；光栅化误差
   阈值固定；`identity()` 虽是进程内递增值，但只用于缓存键，不写进导出文件。写侧产物在
   相同输入与选项下逐字节相同（SHA256 可复现）。
-- **Fuzz**：新增 `tests/fuzz/` 下的字体解析 fuzz 目标（sfnt、WOFF、WOFF2、CFF、BDF/PCF、
-  Type1、UFO 目录条目），byte-level + 结构感知变异；用 ASan/UBSan 跑语料，要求无崩溃、
-  无 OOM、无超时；`Unsupported`/`ParseError` 是合法终止。
+- **Fuzz（2027-01-01 落地）**：`tests/fuzz/` 四个字体目标 + 共享种子 `font_fuzz_seeds.hpp`
+  （合法 TTF/可变/复合/点匹配 + WOFF/WOFF2(变换版)/OTF-CFF 现场写出 + BDF/PCF/Type1 最小夹具，
+  再派生截断/位翻转/尾部追加等结构感知变异）：`fuzz_font_parse`（嗅探全格式装载、`TtfFont`
+  轮廓与 `validate_font`、WOFF2 解包）、`fuzz_font_write`（`read_tables`/`write_woff`/`write_woff2`/
+  `table_edit`/`subset_font`/`convert_font`/`dump_ttx`→`compile_ttx`）、`fuzz_font_ttx`
+  （`compile_ttx` XML 编译 + dump→compile 幂等路径）、`fuzz_font_ufo`（临时目录四条目
+  metainfo/fontinfo/contents/glif 选择式替换后 `FontFace::load_file`）。三档运行：`--self-test`
+  （确定性语料进 ctest，`TERMCHART_ENABLE_FUZZING=ON` 时）、`--iterations N`（确定性 PRNG）、
+  `<file>...` 复现；要求无崩溃/OOM/超时，`Unsupported`/`ParseError` 是合法终止。ASan/UBSan 经
+  `cmake/Sanitizers.cmake` 开关提供（CI 用 clang/gcc；本机 MinGW 无 ASan 运行时）。**对拍**：
+  WOFF2 解码方向 `tools/verify_woff2_parity.py`（fontTools 夹具→本库 `unwoff2`），编码方向
+  `tools/verify_woff2_encode_parity.py` + `tools/woff2_encode_probe.cpp`（本库 `to_woff2`→fontTools
+  解压→目录/语义比对），夹具由 `tools/gen_woff2_fixtures.py` 生成到 build 目录（不提交二进制）。
 
 ### 6.10 测试、门禁与验收（每期签收条件）
 
@@ -666,6 +693,11 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
   `fingerprint()` 行为不变；新增格式不得让旧字体变慢（UPEM 度量与进度路径保持 O(1)/O(log n)）。
 - **写侧 round-trip**：`sfnt_writer` / `woff_writer` / `subset` / `font_convert` / `font_validate`
   必须"读→写→读"后关键表等价、校验和自检通过；转换的有损项写进诊断清单，不做无损承诺。
+- **字体对拍**：WOFF2 编/解码双向对拍用 fontTools 作为独立基准——`tools/verify_woff2_parity.py`
+  （解码：fontTools 生成夹具 → 本库 `unwoff2` → 目录/语义比对）与
+  `tools/verify_woff2_encode_parity.py`（编码：本库 `to_woff2` → fontTools 解压 → 比对；
+  断言 glyf/loca transformVersion 0、loca transformLength 0、语义逐表逐字形一致）；
+  夹具由 `tools/gen_woff2_fixtures.py` 生成（`WOFF2_FIXTURE_OUT` 放 build 目录，不入库）。
 - **工程门禁**：`tools/check_layers.py`（层号/禁止边不变，font 仍 L06）、
   `tools/check_doc_coverage.py`（新增公开头 Doxygen 棘轮）、
   `cmake` 全量构建 + `ctest` 全绿；若新增公开头则同步重生成 `single_include`。
@@ -768,7 +800,11 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
     compile 按 platform 重建编码串（platform 0/3 → UTF-16BE，platform 1 → ASCII，
     非 ASCII 字符按 '?' 记入并在报告外不校验——round-trip 时 platform 1 的非 ASCII
     记录**原字节不保**，dump 阶段即解码显示；这是有损项，见"往返保证"）。
-  - `loca`：`<entry index="N" offset="M"/>` 全量条目；compile 时与 `glyf` 长度自检。
+  - `loca`：`<entry index="N" offset="M"/>` 全量条目；compile **只校验条目数**（
+    `numGlyphs+1`），旧 `offset` 不作为约束——glyf 是结构化坐标重编码，字形字节长度
+    必然变化（如短向量/REPEAT 展开为 16 位增量），`loca` 一律按重编码后的 glyf
+    `offsets` 重建（每字形 2 字节对齐，短 loca 以 `offset/2` 存储，超 131070 报
+    `ParseError`）。
   - `glyf`：`<glyph id="N">`；简单字形 `<contour><pt x=".." y=".." on="1"/></contour>`
     + 可选 `<instructions><hexdata>…</hexdata></instructions>`；复合字形
     `<component gid="M" dx=".." dy=".." [scale/matrix flags]/>` + 指令；bbox 由
@@ -788,7 +824,7 @@ WOFF2 的 brotli 解码器只依赖 P0 的 sfnt 底座与 §6.6.3 的目录模�
 - **往返保证**：对结构化清单之外的表，`compile(dump(x))` 表字节逐字节相等；对结构化表，
   `compile(dump(x))` 再 `dump` 的 XML 与直接 dump 逐字节一致（幂等），表语义等价
   （同 cmap 映射、同轮廓点集），但编码细节可能规范化（loca 短/长统一为长、glyf 表体
-  4 字节对齐、hmtx 全量重排）；`head.checkSumAdjustment` 恒为重算值。
+  2 字节对齐、hmtx 全量重排）；`head.checkSumAdjustment` 恒为重算值。
 - **错误映射**：XML 语法/结构非法、hex 非法、cmap 平台-格式错配、字段越界
   （如 unitsPerEm 超出 §6.6.1 范围）→ `ParseError`；表元素重复 → `ParseError`；
   root 非 `<ttFont>` → `ParseError`；`face_index` 越界 → `OutOfRange`。
