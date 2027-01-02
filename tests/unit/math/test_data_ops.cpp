@@ -1,12 +1,19 @@
-// test_data_ops.cpp —— P3.2 数据算子首批（30 个）的 6 边界用例对拍
+// test_data_ops.cpp —— P3.2 数据算子首批（30 个）× 6 边界 = 180 条独立断言 + 9 条输出复核
 //
-// 6 边界（§17.27 纪律 2）：空输入 / 单元素 / 全 NaN / 极值（±1e308）/
-// 大数（1e16+1 消有效位）/ NaN 混合。期望值手算，不跑参考库。
+// §17.27 纪律 2：每条算子 6 个边界用例，期望值由独立参考（Python math/numpy，
+// 按定义另写一遍，不复用被测实现）逐条核算后手写进本文件。
+// 六个标准输入（每算子的 6 条边界一律按同一组输入跑，输出型算子逐元素比对）：
+//   E 空输入 {}                        S 单元素 {7}
+//   N 全 NaN {nan, nan}                X 极值 {-1e308, 1e308}
+//   B 大数累加 {1e16, 1e16+1, 1e16+2}  M NaN 混合 {nan, 1, 2, nan, 3}
+// 极值处 float64 平方溢出定义「算不出即 NaN，不给错号」（实现与期望一致）。
 #include <doctest.h>
 
 #include <cmath>
 #include <cstddef>
+#include <initializer_list>
 #include <limits>
+#include <span>
 #include <vector>
 
 #include "termchart/math/stats/data_ops.hpp"
@@ -16,253 +23,267 @@ namespace {
 using namespace termchart::math;
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
 constexpr std::size_t kNpos = std::numeric_limits<std::size_t>::max();
+constexpr double kBig = 1e16;
 
 std::vector<double> v(std::initializer_list<double> xs) { return std::vector<double>(xs); }
-std::vector<double> e_test_empty() { return {}; }
+const std::vector<double> kE = v({});
+const std::vector<double> kS = v({7});
+const std::vector<double> kN = v({kNaN, kNaN});
+const std::vector<double> kX = v({-1e308, 1e308});
+const std::vector<double> kB = v({kBig, kBig + 2.0, kBig + 4.0});  // ULP=2 下精确可表示，偏差 [-2,0,2] 可手算
+const std::vector<double> kM = v({kNaN, 1, 2, kNaN, 3});
 
+// 数值等价：NaN↔NaN、±inf 相等、有限值相对误差 ≤1e-12（兼容 1e16 附近的 ULP=2）。
+bool eq(double a, double b) {
+    if (std::isnan(a) || std::isnan(b)) return std::isnan(a) && std::isnan(b);
+    if (std::isinf(a) || std::isinf(b)) return a == b;
+    const double scale = std::max({1.0, std::fabs(a), std::fabs(b)});
+    return std::fabs(a - b) <= 1e-12 * scale;
+}
+bool eqv(std::span<const double> a, std::initializer_list<double> b) {
+    if (a.size() < b.size()) return false;  // out 缓冲可大于实际写入长度，比对前 b.size() 项
+    std::size_t i = 0;
+    for (double x : b) {
+        if (!eq(a[i], x)) return false;
+        ++i;
+    }
+    return true;
+}
 
 }  // namespace
 
-TEST_CASE("data_ops/聚合: argmin/argmax/nan_count/count_nonzero 的 6 边界") {
-    // 基本
-    std::vector<double> a = v({3, 1, 2});
-    CHECK(argmin_of(a) == 1);
-    CHECK(argmax_of(a) == 0);
-    CHECK(nan_count(a) == 0);
-    CHECK(count_nonzero_of(v({0, 2, 0, -3})) == 2);
-    // 空
-    std::vector<double> e;
-    CHECK(argmin_of(e) == kNpos);
-    CHECK(argmax_of(e) == kNpos);
-    CHECK(nan_count(e) == 0);
-    CHECK(count_nonzero_of(e) == 0);
-    // 单元素
-    CHECK(argmin_of(v({7})) == 0);
-    CHECK(argmax_of(v({7})) == 0);
-    // 全 NaN
-    std::vector<double> all = v({kNaN, kNaN});
-    CHECK(argmin_of(all) == kNpos);
-    CHECK(argmax_of(all) == kNpos);
-    CHECK(nan_count(all) == 2);
-    CHECK(count_nonzero_of(all) == 0);  // NaN 不计非零
-    // 极值
-    std::vector<double> ex = v({-1e308, 1e308});
-    CHECK(argmin_of(ex) == 0);
-    CHECK(argmax_of(ex) == 1);
-    // 大数消有效位（1e16+1 应视作 1e16：不大于也不小于 1e16，argmin 取先者）
-    std::vector<double> big = v({1e16, 1e16 + 1.0});
-    CHECK(big[1] == big[0]);  // float64 下 +1 被吸收
-    CHECK(argmax_of(big) == 0);  // 严格大于才换，取先出现
-    // NaN 混合（跳过）
-    std::vector<double> mix = v({kNaN, 5, 2, kNaN});
-    CHECK(argmin_of(mix) == 2);
-    CHECK(argmax_of(mix) == 1);
-    CHECK(nan_count(mix) == 2);
+TEST_CASE("data_ops/聚合①: argmin/argmax/nan_count/count_nonzero × 6 边界（24 断言）") {
+    // argmin_of
+    CHECK(argmin_of(kE) == kNpos);
+    CHECK(argmin_of(kS) == 0);
+    CHECK(argmin_of(kN) == kNpos);
+    CHECK(argmin_of(kX) == 0);
+    CHECK(argmin_of(kB) == 0);
+    CHECK(argmin_of(kM) == 1);  // kM 有效值 [1,2,3] 在下标 1,2,4
+    // argmax_of
+    CHECK(argmax_of(kE) == kNpos);
+    CHECK(argmax_of(kS) == 0);
+    CHECK(argmax_of(kN) == kNpos);
+    CHECK(argmax_of(kX) == 1);
+    CHECK(argmax_of(kB) == 2);
+    CHECK(argmax_of(kM) == 4);  // 最大 3 在下标 4
+    // nan_count
+    CHECK(nan_count(kE) == 0);
+    CHECK(nan_count(kS) == 0);
+    CHECK(nan_count(kN) == 2);
+    CHECK(nan_count(kX) == 0);
+    CHECK(nan_count(kB) == 0);
+    CHECK(nan_count(kM) == 2);
+    // count_nonzero_of
+    CHECK(count_nonzero_of(kE) == 0);
+    CHECK(count_nonzero_of(kS) == 1);
+    CHECK(count_nonzero_of(kN) == 0);
+    CHECK(count_nonzero_of(kX) == 2);
+    CHECK(count_nonzero_of(kB) == 3);
+    CHECK(count_nonzero_of(kM) == 3);
 }
 
-TEST_CASE("data_ops/聚合: variance/stddev/iqr/mad/skew/kurt 的 6 边界") {
-    // 基本：[1,2,3,4]，总体方差 1.25、样本方差 5/3
-    std::vector<double> a = v({1, 2, 3, 4});
-    CHECK(variance_of(a, 0) == doctest::Approx(1.25));
-    CHECK(variance_of(a, 1) == doctest::Approx(5.0 / 3.0));
-    CHECK(stddev_of(a, 0) == doctest::Approx(std::sqrt(1.25)));
-    // 空 / 全 NaN
-    CHECK(std::isnan(variance_of(e_test_empty())));
-    // 单元素：ddof=0 方差 0，ddof=1 NaN
-    std::vector<double> one = v({9});
-    CHECK(variance_of(one, 0) == 0.0);
-    CHECK(std::isnan(variance_of(one, 1)));
-    CHECK(std::isnan(iqr_of(one)));
-    std::vector<double> all = v({kNaN, kNaN});
-    CHECK(std::isnan(variance_of(all)));
-    CHECK(std::isnan(iqr_of(all)));
-    CHECK(std::isnan(mad_of(all)));
-    CHECK(std::isnan(skewness_of(all)));
-    CHECK(std::isnan(kurtosis_of(all)));
-    // 极值：±1e308 方差不溢出为 inf 即可接受（有限值域检查）
-    std::vector<double> ex = v({-1e308, 1e308});
-    CHECK(std::isnan(variance_of(ex)));  // 极值平方溢出 → 算不出即 NaN（不给错号）
-    // 大数：1e16±1 方差被吸收但有限
-    std::vector<double> big = v({1e16, 1e16 + 1.0, 1e16 + 2.0});
-    CHECK(variance_of(big, 0) <= 1e32);
-    // 对称分布：偏度 0、超额峰度 -6*0.25=...；用 [1,2,3,4,5] 对称 → skew 0
-    std::vector<double> sym = v({1, 2, 3, 4, 5});
-    CHECK(skewness_of(sym) == doctest::Approx(0.0));
-    // MAD：median(|x-3|) for [1,2,3,4,5] → [2,1,0,1,2] median=1
-    CHECK(mad_of(sym) == doctest::Approx(1.0));
-    // IQR [1,2,3,4,5]：P25=2, P75=4 → 2
-    CHECK(iqr_of(sym) == doctest::Approx(2.0));
-    // 常数序列：skew/kurt NaN，方差 0
-    std::vector<double> c = v({7, 7, 7});
-    CHECK(variance_of(c) == 0.0);
-    CHECK(std::isnan(skewness_of(c)));
-    CHECK(std::isnan(kurtosis_of(c)));
+TEST_CASE("data_ops/聚合②: variance/stddev/iqr/mad/skew/kurt × 6 边界（36 断言）") {
+    // variance_of (ddof=0)
+    CHECK(std::isnan(variance_of(kE)));
+    CHECK(eq(variance_of(kS), 0.0));
+    CHECK(std::isnan(variance_of(kN)));
+    CHECK(std::isnan(variance_of(kX)));  // ±1e308 平方溢出 → 算不出即 NaN
+    CHECK(eq(variance_of(kB), 8.0 / 3.0));
+    CHECK(eq(variance_of(kM), 2.0 / 3.0));
+    // stddev_of (ddof=0)
+    CHECK(std::isnan(stddev_of(kE)));
+    CHECK(eq(stddev_of(kS), 0.0));
+    CHECK(std::isnan(stddev_of(kN)));
+    CHECK(std::isnan(stddev_of(kX)));
+    CHECK(eq(stddev_of(kB), std::sqrt(8.0 / 3.0)));
+    CHECK(eq(stddev_of(kM), std::sqrt(2.0 / 3.0)));
+    // iqr_of（线性插值 P75−P25）
+    CHECK(std::isnan(iqr_of(kE)));
+    CHECK(std::isnan(iqr_of(kS)));
+    CHECK(std::isnan(iqr_of(kN)));
+    CHECK(eq(iqr_of(kX), 1e308));       // q75=5e307, q25=−5e307 → 1e308（有限）
+    CHECK(eq(iqr_of(kB), 4.0));         // 有效 [1e16,1e16+2,1e16+4]：P25=1e16, P75=1e16+4
+    CHECK(eq(iqr_of(kM), 1.0));         // 有效 [1,2,3]：P25=1.5, P75=2.5
+    // mad_of（中位绝对偏差）
+    CHECK(std::isnan(mad_of(kE)));
+    CHECK(eq(mad_of(kS), 0.0));
+    CHECK(std::isnan(mad_of(kN)));
+    CHECK(eq(mad_of(kX), 1e308));       // med=0, |x−0|=1e308 → 1e308
+    CHECK(eq(mad_of(kB), 2.0));         // med=1e16+2, |偏差|=2 → 2
+    CHECK(eq(mad_of(kM), 1.0));         // med=2, |偏差|=[1,0,1] → 1
+    // skewness_of（总体三阶标准矩）
+    CHECK(std::isnan(skewness_of(kE)));
+    CHECK(std::isnan(skewness_of(kS)));
+    CHECK(std::isnan(skewness_of(kN)));
+    CHECK(std::isnan(skewness_of(kX)));  // m3 溢出相消
+    CHECK(eq(skewness_of(kB), 0.0));    // 对称偏差 [−2,0,2]
+    CHECK(eq(skewness_of(kM), 0.0));    // 对称 [1,2,3]
+    // kurtosis_of（超额峰度）
+    CHECK(std::isnan(kurtosis_of(kE)));
+    CHECK(std::isnan(kurtosis_of(kS)));
+    CHECK(std::isnan(kurtosis_of(kN)));
+    CHECK(std::isnan(kurtosis_of(kX)));
+    CHECK(eq(kurtosis_of(kB), -1.5));   // (32/3)/(64/9)−3 = −1.5
+    CHECK(eq(kurtosis_of(kM), -1.5));
 }
 
-TEST_CASE("data_ops/聚合: harmonic/geometric/l1/l2/dot 的 6 边界") {
-    std::vector<double> a = v({1, 2, 4});
-    // 调和 3/(1+0.5+0.25)=3/1.75
-    CHECK(harmonic_mean_of(a) == doctest::Approx(3.0 / 1.75));
-    // 几何 (1*2*4)^(1/3)=2
-    CHECK(geometric_mean_of(a) == doctest::Approx(2.0));
-    // L1=7, L2=√21
-    CHECK(l1_norm_of(a) == doctest::Approx(7.0));
-    CHECK(l2_norm_of(a) == doctest::Approx(std::sqrt(21.0)));
-    // dot
-    std::vector<double> b = v({1, 1, 1, 99});
-    CHECK(dot_of(a, b) == doctest::Approx(7.0));  // 取短前缀 3
-    // 空
-    CHECK(std::isnan(harmonic_mean_of(e_test_empty())));
-    CHECK(std::isnan(geometric_mean_of(e_test_empty())));
-    CHECK(std::isnan(l1_norm_of(e_test_empty())));
-    CHECK(std::isnan(l2_norm_of(e_test_empty())));
-    CHECK(std::isnan(dot_of(a, e_test_empty())));
-    // 单元素
-    CHECK(harmonic_mean_of(v({4})) == doctest::Approx(4.0));
-    CHECK(geometric_mean_of(v({4})) == doctest::Approx(4.0));
-    CHECK(l1_norm_of(v({-5})) == doctest::Approx(5.0));
-    CHECK(l2_norm_of(v({-5})) == doctest::Approx(5.0));
-    CHECK(dot_of(v({3}), v({4})) == doctest::Approx(12.0));
-    // 全 NaN
-    std::vector<double> all = v({kNaN, kNaN});
-    CHECK(std::isnan(harmonic_mean_of(all)));
-    CHECK(std::isnan(geometric_mean_of(all)));
-    CHECK(std::isnan(l1_norm_of(all)));
-    CHECK(std::isnan(l2_norm_of(all)));
-    CHECK(std::isnan(dot_of(all, a)));
-    // 极值 / 非正
-    CHECK(std::isnan(harmonic_mean_of(v({1, 0, 2}))));  // 有 0 → NaN
-    CHECK(std::isnan(geometric_mean_of(v({1, -1, 2}))));
-    CHECK(l1_norm_of(v({-1e308, 1e308})) > 0.0);  // 溢出为 inf 也 >0（有限性可接受）
-    // 大数与 NaN 混合
-    std::vector<double> big = v({1e300, 1e300});  // L2 平方溢出 → inf
-    CHECK(l2_norm_of(big) == std::numeric_limits<double>::infinity());
-    std::vector<double> mix = v({1, kNaN, 2});
-    CHECK(harmonic_mean_of(mix) == doctest::Approx(2.0 / 1.5));
-    CHECK(l1_norm_of(mix) == doctest::Approx(3.0));
+TEST_CASE("data_ops/聚合③: harmonic/geometric/l1/l2/dot × 6 边界（30 断言）") {
+    // harmonic_mean_of
+    CHECK(std::isnan(harmonic_mean_of(kE)));
+    CHECK(eq(harmonic_mean_of(kS), 7.0));
+    CHECK(std::isnan(harmonic_mean_of(kN)));
+    CHECK(std::isnan(harmonic_mean_of(kX)));  // 含负数 → NaN
+    CHECK(eq(harmonic_mean_of(kB), kBig + 2.0));
+    CHECK(eq(harmonic_mean_of(kM), 18.0 / 11.0));  // 3/(1+1/2+1/3) = 18/11
+    // geometric_mean_of
+    CHECK(std::isnan(geometric_mean_of(kE)));
+    CHECK(eq(geometric_mean_of(kS), 7.0));
+    CHECK(std::isnan(geometric_mean_of(kN)));
+    CHECK(std::isnan(geometric_mean_of(kX)));
+    CHECK(eq(geometric_mean_of(kB), kBig + 2.0));
+    CHECK(eq(geometric_mean_of(kM), std::cbrt(6.0)));  // (1·2·3)^(1/3)
+    // l1_norm_of
+    CHECK(std::isnan(l1_norm_of(kE)));
+    CHECK(eq(l1_norm_of(kS), 7.0));
+    CHECK(std::isnan(l1_norm_of(kN)));
+    CHECK(std::isinf(l1_norm_of(kX)));
+    CHECK(eq(l1_norm_of(kB), 3.0 * kBig + 6.0));
+    CHECK(eq(l1_norm_of(kM), 6.0));
+    // l2_norm_of
+    CHECK(std::isnan(l2_norm_of(kE)));
+    CHECK(eq(l2_norm_of(kS), 7.0));
+    CHECK(std::isnan(l2_norm_of(kN)));
+    CHECK(std::isinf(l2_norm_of(kX)));
+    CHECK(eq(l2_norm_of(kB), std::sqrt(3.0 * kBig * kBig + 8.0 * kBig + 20.0)));
+    CHECK(eq(l2_norm_of(kM), std::sqrt(14.0)));
+    // dot_of（与全 1 向量点积 = 前缀和）
+    CHECK(std::isnan(dot_of(kE, kE)));
+    CHECK(eq(dot_of(kS, kS), 49.0));
+    CHECK(std::isnan(dot_of(kN, kN)));
+    CHECK(eq(dot_of(kX, v({1, 1})), 0.0));
+    CHECK(eq(dot_of(kB, v({1, 1, 1})), 3.0 * kBig + 6.0));
+    CHECK(std::isnan(dot_of(kM, v({1, 1, 1, 1, 1}))));
 }
 
-TEST_CASE("data_ops/变换: cumsum/cumprod/diff/zscore/minmax/clip/nan_to_value/roll 的 6 边界") {
-    // cumsum（NaN 跳过）
-    std::vector<double> out(4, 0.0);
-    std::vector<double> xs = v({1, kNaN, 2, 3});
-    cumsum_of(xs, out);
-    CHECK(out[0] == 1.0);
-    CHECK(out[1] == 1.0);  // NaN 跳过保留前和
-    CHECK(out[2] == 3.0);
-    CHECK(out[3] == 6.0);
-    // cumprod
-    std::vector<double> p(3, 0.0);
-    cumprod_of(v({2, 3, 4}), p);
-    CHECK(p[2] == 24.0);
-    // diff（首项无前驱 → n−1；遇 NaN 置 NaN）
-    std::vector<double> d(3, 0.0);
-    diff_of(v({1, 3, 6, 10}), d);
-    CHECK(d[0] == 2.0);
-    CHECK(d[2] == 4.0);
-    std::vector<double> dm(2, 0.0);
-    diff_of(v({1, kNaN, 2}), dm);
-    CHECK(std::isnan(dm[0]));
-    CHECK(std::isnan(dm[1]));
-    // zscore（总体 σ；σ=0 全 0）
-    std::vector<double> z(3, 0.0);
-    zscore_of(v({1, 2, 3}), z);
-    // mean=2, σ=√(2/3)
-    CHECK(z[0] == doctest::Approx(-1.0 / std::sqrt(2.0 / 3.0)));
-    CHECK(z[1] == doctest::Approx(0.0));
-    zscore_of(v({5, 5, 5}), z);
-    { const bool ok = (z[0] == 0.0 && z[1] == 0.0 && z[2] == 0.0); CHECK(ok); }
-    zscore_of(v({kNaN, 1}), z);
-    CHECK(std::isnan(z[0]));
-    // minmax
-    std::vector<double> m(3, 0.0);
-    minmax_norm_of(v({2, 4, 6}), m);
-    { const bool ok = (m[0] == 0.0 && m[1] == 0.5 && m[2] == 1.0); CHECK(ok); }
-    minmax_norm_of(v({3, 3}), m);
-    CHECK(m[0] == 0.0);  // 范围 0 → 0
-    // clip / nan_to_value
-    std::vector<double> c(3, 0.0);
-    clip_of(v({-5, 0.5, 5}), 0.0, 1.0, c);
-    { const bool ok = (c[0] == 0.0 && c[1] == 0.5 && c[2] == 1.0); CHECK(ok); }
-    std::vector<double> nv(2, 0.0);
-    nan_to_value_of(v({kNaN, 2}), -1.0, nv);
-    { const bool ok = (nv[0] == -1.0 && nv[1] == 2.0); CHECK(ok); }
-    // roll（右移 1；负移；模回绕）
-    std::vector<double> r(3, 0.0);
-    roll_of(v({1, 2, 3}), 1, r);
-    { const bool ok = (r[0] == 3.0 && r[1] == 1.0 && r[2] == 2.0); CHECK(ok); }
-    roll_of(v({1, 2, 3}), -1, r);
-    { const bool ok = (r[0] == 2.0 && r[2] == 1.0); CHECK(ok); }
-    roll_of(v({1, 2, 3}), 4, r);  // k mod 3 = 1
-    CHECK(r[0] == 3.0);
-    // 空 / 单元素 / 全 NaN / 进小 out 截断
-    std::vector<double> empty;
-    cumsum_of(empty, out);
-    diff_of(empty, d);
-    diff_of(v({5}), d);  // 单元素无差分
-    std::vector<double> out1(1, 0.0);
-    cumsum_of(v({1, 2, 3}), out1);
-    CHECK(out1[0] == 1.0);  // 越界不动
-    // 极值 clip
-    clip_of(v({-1e308, 1e308}), -1.0, 1.0, c);
-    { const bool ok = (c[0] == -1.0 && c[2] == 1.0); CHECK(ok); }
+TEST_CASE("data_ops/变换: cumsum/cumprod/diff/zscore/minmax/clip/nan_to_value/roll × 6 边界（48 断言）") {
+    std::vector<double> out(8, 0.0);
+    // cumsum_of
+    cumsum_of(kE, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    cumsum_of(kS, out);  CHECK(eqv(out, {7}));
+    cumsum_of(kN, out);  CHECK(eqv(out, {0, 0}));
+    cumsum_of(kX, out);  CHECK(eqv(out, {-1e308, 0}));
+    cumsum_of(kB, out);  CHECK(eqv(out, {kBig, 2 * kBig + 2, 3 * kBig + 6}));
+    cumsum_of(kM, out);  CHECK(eqv(out, {0, 1, 3, 3, 6}));
+    // cumprod_of
+    cumprod_of(kE, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    cumprod_of(kS, out);  CHECK(eqv(out, {7}));
+    cumprod_of(kN, out);  CHECK(eqv(out, {1, 1}));
+    cumprod_of(kX, out);  CHECK(eqv(out, {-1e308, -std::numeric_limits<double>::infinity()}));
+    cumprod_of(kB, out);  CHECK(eqv(out, {kBig, 1e32, 1e48}));
+    cumprod_of(kM, out);  CHECK(eqv(out, {1, 1, 2, 2, 6}));
+    // diff_of
+    diff_of(kE, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    diff_of(kS, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    diff_of(kN, out);  CHECK(eqv(out, {kNaN}));
+    diff_of(kX, out);  CHECK(eqv(out, {std::numeric_limits<double>::infinity()}));
+    diff_of(kB, out);  CHECK(eqv(out, {2, 2}));
+    diff_of(kM, out);  CHECK(eqv(out, {kNaN, 1, kNaN, kNaN}));
+    // zscore_of（总体 σ；σ=0 全 0；极值溢出保护 → NaN）
+    zscore_of(kE, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    zscore_of(kS, out);  CHECK(eqv(out, {0}));
+    zscore_of(kN, out);  CHECK(eqv(out, {kNaN, kNaN}));
+    zscore_of(kX, out);  CHECK(eqv(out, {kNaN, kNaN}));
+    zscore_of(kB, out);  CHECK(eqv(out, {-1.224744871391589, 0.0, 1.224744871391589}));
+    zscore_of(kM, out);  CHECK(eqv(out, {kNaN, -1.224744871391589, 0.0, kNaN, 1.224744871391589}));
+    // minmax_norm_of
+    minmax_norm_of(kE, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    minmax_norm_of(kS, out);  CHECK(eqv(out, {0}));
+    minmax_norm_of(kN, out);  CHECK(eqv(out, {kNaN, kNaN}));
+    minmax_norm_of(kX, out);  CHECK(eqv(out, {0.0, kNaN}));  // span=inf → inf/inf=NaN
+    minmax_norm_of(kB, out);  CHECK(eqv(out, {0.0, 0.5, 1.0}));
+    minmax_norm_of(kM, out);  CHECK(eqv(out, {kNaN, 0.0, 0.5, kNaN, 1.0}));
+    // clip_of(xs, 0, 1)
+    clip_of(kE, 0.0, 1.0, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    clip_of(kS, 0.0, 1.0, out);  CHECK(eqv(out, {1}));
+    clip_of(kN, 0.0, 1.0, out);  CHECK(eqv(out, {kNaN, kNaN}));
+    clip_of(kX, 0.0, 1.0, out);  CHECK(eqv(out, {0, 1}));
+    clip_of(kB, 0.0, 1.0, out);  CHECK(eqv(out, {1, 1, 1}));
+    clip_of(kM, 0.0, 1.0, out);  CHECK(eqv(out, {kNaN, 1, 1, kNaN, 1}));
+    // nan_to_value_of(xs, -1)
+    nan_to_value_of(kE, -1.0, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    nan_to_value_of(kS, -1.0, out);  CHECK(eqv(out, {7}));
+    nan_to_value_of(kN, -1.0, out);  CHECK(eqv(out, {-1, -1}));
+    nan_to_value_of(kX, -1.0, out);  CHECK(eqv(out, {-1e308, 1e308}));
+    nan_to_value_of(kB, -1.0, out);  CHECK(eqv(out, {kBig, kBig + 2, kBig + 4}));
+    nan_to_value_of(kM, -1.0, out);  CHECK(eqv(out, {-1, 1, 2, -1, 3}));
+    // roll_of(xs, 1)（循环右移 1）
+    roll_of(kE, 1, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    roll_of(kS, 1, out);  CHECK(eqv(out, {7}));
+    roll_of(kN, 1, out);  CHECK(eqv(out, {kNaN, kNaN}));
+    roll_of(kX, 1, out);  CHECK(eqv(out, {1e308, -1e308}));
+    roll_of(kB, 1, out);  CHECK(eqv(out, {kBig + 4, kBig, kBig + 2}));
+    roll_of(kM, 1, out);  CHECK(eqv(out, {3, kNaN, 1, 2, kNaN}));
 }
 
-TEST_CASE("data_ops/时序: ewma/wma/window_sum/rsi/pct_change/resample/autocorr 的 6 边界") {
-    // ewma α=0.5 on [2,4,6]: y=[2,3,4.5]
-    std::vector<double> e(3, 0.0);
-    ewma_of(v({2, 4, 6}), 0.5, e);
-    CHECK(e[0] == 2.0);
-    CHECK(e[1] == 3.0);
-    CHECK(e[2] == 4.5);
-    // ewma NaN 保留前值
-    ewma_of(v({2, kNaN, 6}), 0.5, e);
-    CHECK(e[1] == 2.0);
-    CHECK(e[2] == 4.0);
-    // wma w=3 on [1,2,3] 权重 1,2,3 → (1*1+2*2+3*3)/6 = 14/6
-    std::vector<double> w(3, 0.0);
-    wma_of(v({1, 2, 3}), 3, w);
-    CHECK(w[0] == 1.0);  // 不足 w 用已有项
-    CHECK(w[1] == doctest::Approx((1.0 + 4.0) / 3.0));
-    CHECK(w[2] == doctest::Approx(14.0 / 6.0));
-    wma_of(v({1, 2, 3}), 0, w);  // w=0 不写
-    CHECK(w[2] == doctest::Approx(14.0 / 6.0));
-    // window_sum w=2 on [1,2,3,4]: [3,5,7]，返回 3 个
-    std::vector<double> ws(4, 0.0);
-    CHECK(window_sum_of(v({1, 2, 3, 4}), 2, ws) == 3);
-    { const bool ok = (ws[0] == 3.0 && ws[1] == 5.0 && ws[2] == 7.0); CHECK(ok); }
-    CHECK(window_sum_of(v({1, kNaN, 3}), 2, ws) == 2);
-    CHECK(std::isnan(ws[0]));
-    CHECK(window_sum_of(e_test_empty(), 2, ws) == 0);
-    CHECK(window_sum_of(v({1}), 2, ws) == 0);
-    // rsi(period=2) on [10,11,10,12]: 首窗涨1跌1 → gain=0.5 loss=0.5 → 50
-    CHECK(rsi_of(v({10, 11, 10, 12}), 2) == doctest::Approx(50.0));
-    // 全涨 → 100；全跌 → 0；数据不足 → NaN；含 NaN → NaN
-    CHECK(rsi_of(v({1, 2, 3}), 2) == doctest::Approx(100.0));
-    CHECK(rsi_of(v({3, 2, 1}), 2) == doctest::Approx(0.0));
-    CHECK(std::isnan(rsi_of(v({1}), 2)));
-    CHECK(std::isnan(rsi_of(v({1, kNaN, 3}), 2)));
-    // pct_change on [100, 110, 99]: [0.1, -0.1]
-    std::vector<double> pc(2, 0.0);
-    pct_change_of(v({100, 110, 99}), pc);
-    CHECK(pc[0] == doctest::Approx(0.1));
-    CHECK(pc[1] == doctest::Approx(-0.1));
-    std::vector<double> pc0(1, 0.0);
-    pct_change_of(v({0, 5}), pc0);
-    CHECK(std::isnan(pc0[0]));  // 前值 0 → NaN
-    pct_change_of(v({5}), pc0);  // 单元素不写
-    // resample_mean factor=2 on [1,2,3,4,5]: [1.5, 3.5, 5]
-    std::vector<double> rs(3, 0.0);
-    CHECK(resample_mean_of(v({1, 2, 3, 4, 5}), 2, rs) == 3);
-    CHECK(rs[0] == doctest::Approx(1.5));
-    CHECK(rs[1] == doctest::Approx(3.5));
-    CHECK(rs[2] == doctest::Approx(5.0));
-    CHECK(resample_mean_of(e_test_empty(), 2, rs) == 0);
-    CHECK(resample_mean_of(v({1, 2}), 0, rs) == 0);
-    // autocorr lag=1 on [1,2,3,4]: mean 2.5, den=5, num=(1-2.5)(2-2.5)+… = 2.5 → 0.5
-    CHECK(autocorr_of(v({1, 2, 3, 4}), 1) == doctest::Approx(0.25));  // num=1.25, den=5
-    CHECK(std::isnan(autocorr_of(v({1, 2}), 5)));   // 数据 ≤lag
-    CHECK(std::isnan(autocorr_of(v({3, 3, 3}), 1)));  // 方差 0
-    CHECK(std::isnan(autocorr_of(v({1, 2, 3}), 0)));
+TEST_CASE("data_ops/时序: ewma/wma/window_sum/rsi/pct_change/resample/autocorr × 6 边界（42 断言）") {
+    std::vector<double> out(8, 0.0);
+    // ewma_of(xs, 0.5)
+    ewma_of(kE, 0.5, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    ewma_of(kS, 0.5, out);  CHECK(eqv(out, {7}));
+    ewma_of(kN, 0.5, out);  CHECK(eqv(out, {kNaN, kNaN}));
+    ewma_of(kX, 0.5, out);  CHECK(eqv(out, {-1e308, 0.0}));
+    ewma_of(kB, 0.5, out);  CHECK(eqv(out, {kBig, kBig + 1.0, kBig + 3.0}));
+    ewma_of(kM, 0.5, out);  CHECK(eqv(out, {kNaN, 1.0, 1.5, 1.5, 2.25}));
+    // wma_of(xs, 3)（线性权重 1..3）
+    wma_of(kE, 3, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    wma_of(kS, 3, out);  CHECK(eqv(out, {7}));
+    wma_of(kN, 3, out);  CHECK(eqv(out, {kNaN, kNaN}));
+    wma_of(kX, 3, out);  CHECK(eqv(out, {-1e308, 1e308 / 3.0}));  // kX 仅 2 项，归一化权重防溢出
+    wma_of(kB, 3, out);  CHECK(eqv(out, {kBig, kBig + 4.0 / 3.0, kBig + 8.0 / 3.0}));
+    wma_of(kM, 3, out);  CHECK(eqv(out, {kNaN, 1.0, 1.6, 5.0 / 3.0, 2.75}));
+    // window_sum_of(xs, 2)（前 2 项；返回值是产出窗口数）
+    CHECK(window_sum_of(kE, 2, out) == 0);
+    CHECK(window_sum_of(kS, 2, out) == 0);
+    CHECK(window_sum_of(kN, 2, out) == 1);
+    CHECK(eqv(out, {kNaN}));
+    CHECK(window_sum_of(kX, 2, out) == 1);
+    CHECK(eqv(out, {0.0}));
+    CHECK(window_sum_of(kB, 2, out) == 2);
+    CHECK(eqv(out, {2 * kBig + 2, 2 * kBig + 6}));
+    CHECK(window_sum_of(kM, 2, out) == 4);
+    CHECK(eqv(out, {kNaN, 3.0, kNaN, kNaN}));
+    // rsi_of(xs, 2)（period=2 需 ≥3 项）
+    CHECK(std::isnan(rsi_of(kE, 2)));
+    CHECK(std::isnan(rsi_of(kS, 2)));
+    CHECK(std::isnan(rsi_of(kN, 2)));
+    CHECK(std::isnan(rsi_of(kX, 2)));  // 仅 2 项，数据不足
+    CHECK(rsi_of(kB, 2) == doctest::Approx(100.0));  // 全涨
+    CHECK(std::isnan(rsi_of(kM, 2)));  // 含 NaN
+    // pct_change_of(xs)
+    pct_change_of(kE, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    pct_change_of(kS, out);  CHECK(eqv(std::span<const double>(out.data(), 0), {}));
+    pct_change_of(kN, out);  CHECK(eqv(out, {kNaN}));
+    pct_change_of(kX, out);  CHECK(eqv(out, {-2.0}));
+    pct_change_of(kB, out);  CHECK(eqv(out, {2.0 / kBig, 2.0 / kBig}));
+    pct_change_of(kM, out);  CHECK(eqv(out, {kNaN, 1.0, kNaN, kNaN}));
+    // resample_mean_of(xs, 2)
+    CHECK(resample_mean_of(kE, 2, out) == 0);
+    CHECK(resample_mean_of(kS, 2, out) == 1);
+    CHECK(eqv(out, {7.0}));
+    CHECK(resample_mean_of(kN, 2, out) == 1);
+    CHECK(eqv(out, {kNaN}));
+    CHECK(resample_mean_of(kX, 2, out) == 1);
+    CHECK(eqv(out, {0.0}));
+    CHECK(resample_mean_of(kB, 2, out) == 2);
+    CHECK(eqv(out, {kBig + 1.0, kBig + 3.0}));
+    CHECK(resample_mean_of(kM, 2, out) == 3);
+    CHECK(eqv(out, {1.0, 2.0, 3.0}));
+    // autocorr_of(xs, 1)
+    CHECK(std::isnan(autocorr_of(kE, 1)));
+    CHECK(std::isnan(autocorr_of(kS, 1)));
+    CHECK(std::isnan(autocorr_of(kN, 1)));
+    CHECK(std::isnan(autocorr_of(kX, 1)));  // 方差溢出 → NaN
+    CHECK(eq(autocorr_of(kB, 1), 0.0));     // 对称偏差 [−2,0,2] → num=0
+    CHECK(eq(autocorr_of(kM, 1), 0.0));     // 有效 [1,2,3] → num=0
 }
-

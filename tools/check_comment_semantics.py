@@ -34,6 +34,7 @@ def main() -> int:
     bad_concept: list[str] = []
     bad_head: list[str] = []
     bad_three: list[str] = []
+    marked = 0  # 带『本文件落地：』标记的 P1 改写头（三问必答适用范围）
     for rel in files:
         p = ROOT / rel
         if not p.is_file():
@@ -53,7 +54,8 @@ def main() -> int:
             bad_head.append(rel)
         # 规则 1（P1 修正）：P1 改写的头必须三问必答——调用/拒绝/出错各一行。
         # 适用范围：头注释含『本文件落地：』标记的文件（其余既有头不强制）。
-        if "本文件落地：" in text.splitlines()[0] if text.splitlines() else False:
+        if text.splitlines() and "本文件落地：" in text.splitlines()[0]:
+            marked += 1
             block = "\n".join(text.splitlines()[:12])
             for key in THREE_KEYS:
                 if key not in block:
@@ -67,7 +69,7 @@ def main() -> int:
     if bad_adj or bad_concept or bad_head or bad_three:
         print(f"P1 注释语义机检失败：形容词 {len(bad_adj)} / 裸编号 {len(bad_concept)} / 中文头缺 {len(bad_head)} / 三问缺 {len(bad_three)}")
         return 1
-    print(f"P1 注释语义机检通过（{len(files)} 头：形容词 0 / 裸编号 0 / 中文头覆盖 100% / 三问 272 头全齐）")
+    print(f"P1 注释语义机检通过（{len(files)} 头：形容词 0 / 裸编号 0 / 中文头覆盖 100% / 三问 {marked} 头全齐）")
     return 0
 
 

@@ -2377,13 +2377,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 口径与 stats.hpp 一致：输入 std::span<const double>；NaN 视为缺失跳过（除非
 > 算子语义要求传播）；空输入或全 NaN 返回 quiet NaN（索引类返回 npos）；
 > 不抛异常、不分配堆内存（输出型算子写进调用方给的 out 缓冲）。
+> 命名：统一 _of 后缀，避免与 std/numpy 同名冲突（nan_count 沿用 stats.hpp 既有口径）。
 > 首批 30 个（§17.30 反偷懒：数量不够就砍族，不许凑数——家族与条数写在本注释，
 > 目录账见 docs/reference/data_ops_catalog.md）。
 > 聚合（numpy）：argmin_of / argmax_of / nan_count / variance_of / stddev_of /
 > iqr_of / mad_of / skewness_of / kurtosis_of / harmonic_mean_of / geometric_mean_of /
 > count_nonzero_of / l1_norm_of / l2_norm_of / dot_of
 > 变换（numpy）：cumsum_of / cumprod_of / diff_of / zscore_of / minmax_norm_of /
-> clip_of / nan_to_value / roll_of
+> clip_of / nan_to_value_of / roll_of
 > 时序/金融：ewma_of / wma_of / window_sum_of / rsi_of / pct_change_of /
 > resample_mean_of / autocorr_of
 > 每算子 6 条边界用例（空输入 / 单元素 / 全 NaN / 极值 / 大数累加 / NaN 混合）
