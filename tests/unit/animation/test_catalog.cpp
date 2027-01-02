@@ -74,7 +74,9 @@ TEST_CASE("catalog/records: 312 × 维度展开恰为 1,028 条，逐组计数�
 }
 
 TEST_CASE("catalog/golden: 1,028 条记录清单与 golden 逐字节一致") {
-    std::ifstream f("tests/golden/animation_catalog.txt");
+    std::ifstream f(std::string("tests/golden/animation_catalog.txt"));
+    if (!f.is_open()) f.open(std::string("../../tests/golden/animation_catalog.txt"));    // cwd=build/ninja
+    if (!f.is_open()) f.open(std::string("../../../tests/golden/animation_catalog.txt"));  // cwd=build/ninja/tests
     REQUIRE(f.is_open());
     std::size_t lines = 0;
     std::string line;

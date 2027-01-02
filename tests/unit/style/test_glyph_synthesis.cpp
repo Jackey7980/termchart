@@ -133,7 +133,9 @@ TEST_CASE("glyph/pending: 其余 672 码位目录齐、位图待合成（不虚�
 }
 
 TEST_CASE("glyph/golden: 416 个就绪码位与 golden 快照逐字节一致") {
-    std::ifstream f("tests/golden/glyph_synthesis_8x8.txt");
+    std::ifstream f(std::string("tests/golden/glyph_synthesis_8x8.txt"));
+    if (!f.is_open()) f.open(std::string("../../tests/golden/glyph_synthesis_8x8.txt"));    // cwd=build/ninja
+    if (!f.is_open()) f.open(std::string("../../../tests/golden/glyph_synthesis_8x8.txt"));  // cwd=build/ninja/tests
     REQUIRE(f.is_open());
     std::string line;
     std::size_t n = 0;

@@ -62,7 +62,9 @@ TEST_CASE("symbol_catalog/lookup: 码位与 TeX 命令 fail-loud 查询") {
 }
 
 TEST_CASE("symbol_catalog/golden: 2022 行与 golden 逐字节一致") {
-    std::ifstream f("tests/golden/symbol_catalog.txt");
+    std::ifstream f(std::string("tests/golden/symbol_catalog.txt"));
+    if (!f.is_open()) f.open(std::string("../../tests/golden/symbol_catalog.txt"));    // cwd=build/ninja
+    if (!f.is_open()) f.open(std::string("../../../tests/golden/symbol_catalog.txt"));  // cwd=build/ninja/tests
     REQUIRE(f.is_open());
     std::size_t n = 0;
     std::string line;

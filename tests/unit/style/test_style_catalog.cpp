@@ -46,7 +46,9 @@ TEST_CASE("style_catalog/lookup: 按编号查真样式，未命中返回 nullptr
 }
 
 TEST_CASE("style_catalog/golden: 1221 条样式参数与 golden 逐字节一致") {
-    std::ifstream f("tests/golden/style_catalog.txt");
+    std::ifstream f(std::string("tests/golden/style_catalog.txt"));
+    if (!f.is_open()) f.open(std::string("../../tests/golden/style_catalog.txt"));    // cwd=build/ninja
+    if (!f.is_open()) f.open(std::string("../../../tests/golden/style_catalog.txt"));  // cwd=build/ninja/tests
     REQUIRE(f.is_open());
     std::size_t n = 0;
     std::string line;
