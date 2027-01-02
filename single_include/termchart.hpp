@@ -35043,9 +35043,11 @@ constexpr bool is_ascii_space(char c) noexcept {
 namespace termchart::animation {
 
 /// 12 组编号（A..L）。
+/// P3.4 catalog 真源（§7.1），语义见文件头与本条注释。
 enum class VerbGroup : std::uint8_t { A, B, C, D, E, F, G, H, I, J, K, L };
 
 /// 一条基础动画动词（不掺维度参数；维度由 catalog 记录展开）。
+/// P3.4 catalog 真源（§7.1），语义见文件头与本条注释。
 struct VerbBase {
     std::string_view code;   // 如 A01
     VerbGroup group;
@@ -35380,6 +35382,7 @@ inline constexpr VerbBase kVerbBases[kVerbBaseCount] = {
 }
 
 /// 某组的维度展开数（A/B=4, C/D/F/G=2, E/I/L=4, H=5, J/K=3）。
+/// 某组的维度展开数（A/B/E/I/L=4, C/D/F/G=2, H=5, J/K=3）。
 [[nodiscard]] constexpr std::size_t group_variants(VerbGroup g) noexcept {
     switch (g) {
         case VerbGroup::A: case VerbGroup::B: case VerbGroup::E:
@@ -35410,8 +35413,7 @@ void for_each_verb_record(Fn&& fn) {
     static constexpr std::uint8_t kOffset[12] = {0,0,4,6,8,12,14,16,21,25,28,8};
         const std::size_t off = kOffset[static_cast<std::size_t>(v.group)];
         for (std::size_t k = 0; k < n; ++k) {
-            /// P3.4 catalog 真源（§7.1），语义见文件头与本条注释。
-            fn(idx++, v.code, v, kVariants[off + k]);
+            fn(idx++, v.code, v, kVariants[off + k]);  /// 逐条回调 catalog 记录
         }
     }
 }

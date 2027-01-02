@@ -785,7 +785,6 @@ scale/linear
 scale/log
 scale/time
 scene/command.hpp
-style/color_names
 style/glyph_synthesis
 style/style_catalog
 style/symbol_catalog

@@ -1,0 +1,17 @@
+{
+  "concepts": {
+    "C-11": 1,
+    "C-12": 1
+  },
+  "case": {
+    "fixture": "golden/glyph_synthesis_8x8",
+    "input": "tests/golden/golden_runner.cpp",
+    "size": [
+      80,
+      24
+    ],
+    "capabilities": {
+      "color": "truecolor"
+    }
+  }
+}

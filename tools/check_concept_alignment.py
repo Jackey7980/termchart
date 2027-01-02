@@ -34,7 +34,7 @@ def code_concepts() -> set[str]:
         for line in text.splitlines():
             match = re.match(r"\s*//\s*@concept\s+(.+)$", line)
             if match:
-                found.update(match.group(1).split())
+                found.update(re.findall(r"C-\d+", match.group(1)))  # P1：@concept 行后接中文语义句，只取 C-NN 编号
     return found
 
 
