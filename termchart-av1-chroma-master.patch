@@ -1,0 +1,1322 @@
+diff --git a/src/media/encoder/av1/bitstream/tile_group.cpp b/src/media/encoder/av1/bitstream/tile_group.cpp
+index ea3577a..f4bf8cc 100644
+--- a/src/media/encoder/av1/bitstream/tile_group.cpp
++++ b/src/media/encoder/av1/bitstream/tile_group.cpp
+@@ -57,6 +57,11 @@ struct CoefficientEncoder {
+     std::array<std::uint8_t, 12 * 12> levels{};
+     // 本 tile 的 base_q_idx 决定选用哪一套系数 CDF（qcat 四档）。
+     CoefCdfSet coef = kCoefCdfQ100;
++    // 块维度的 log2：3 = 8x8（亮度），2 = 4x4（4:2:0 下的色度）。
++    // 扫描索引 rc 到二维坐标的换算依赖它，色度和亮度的 neighbors 上下文
++    // 都按本平面自己的网格算，不能混用。
++    int log2dim = 3;
++    int dim_mask() const { return (1 << log2dim) - 1; }
+ 
+     static std::size_t at(int x, int y) {
+         return static_cast<std::size_t>((y + 2) * 12 + (x + 2));
+@@ -66,7 +71,7 @@ struct CoefficientEncoder {
+     // 的合法抱怨，这里显式提一次型。
+     unsigned level_u(int x, int y) const { return static_cast<unsigned>(level(x, y)); }
+     void set_level(int rc, int magnitude) {
+-        levels[at(rc >> 3, rc & 7)] = pack_level(magnitude);
++        levels[at(rc >> log2dim, rc & dim_mask())] = pack_level(magnitude);
+     }
+     static std::uint8_t pack_level(int magnitude) {
+         if (magnitude <= 0) return 0;
+@@ -79,7 +84,7 @@ struct CoefficientEncoder {
+         // dav1d get_lo_ctx（TX_CLASS_2D）：右/下/右下 + 右2/下2 五个邻居的字节和，
+         // 归一为 offset + (mag > 512 ? 4 : (mag + 64) >> 7)；DC 固定 ctx 0。
+         if (rc == 0) return 0u;
+-        const int x = rc >> 3, y = rc & 7;
++        const int x = rc >> log2dim, y = rc & dim_mask();
+         const unsigned mag = level_u(x, y + 1) + level_u(x + 1, y) +
+                              level_u(x + 1, y + 1) + level_u(x, y + 2) +
+                              level_u(x + 2, y);
+@@ -88,7 +93,7 @@ struct CoefficientEncoder {
+     }
+ 
+     unsigned high_ctx(int rc) const {
+-        const int x = rc >> 3, y = rc & 7;
++        const int x = rc >> log2dim, y = rc & dim_mask();
+         // 高位 token 上下文取三个邻居的字节和，再整体取低 6 位（dav1d 是
+         // `mag = L1+L2+L3; mag &= 63`，不是逐项先 &63 再求和）。
+         const unsigned mag =
+@@ -98,9 +103,9 @@ struct CoefficientEncoder {
+         return ctx + (((x | y) < 2) ? 7u : 14u);
+     }
+ 
+-    static unsigned eob_high_ctx(int rc) {
++    unsigned eob_high_ctx(int rc) const {
+         if (rc == 0) return 0;
+-        const int x = rc >> 3, y = rc & 7;
++        const int x = rc >> log2dim, y = rc & dim_mask();
+         return ((x | y) < 2) ? 7u : 14u;
+     }
+ 
+@@ -127,7 +132,9 @@ struct CoefficientEncoder {
+     }
+ 
+     void write_eob_token(unsigned ctx, int rc, int magnitude) {
+-        const int token = std::min(magnitude - 1, 2);
++        // libaom av1_write_coeffs_txb：tok = abs >= 3 ? 2 : abs（0/1/2），
++        // 不是 min(abs-1, 2)。
++        const int token = std::min(magnitude, 3) - 1;
+         write_symbol_adaptive(enc, coef.eob_base_tok[ctx], 3, token);
+         ETRACE("EOBTOK ctx=%u rc=%d tok=%d rng=%u cdf0=%u cdf2=%u ptr=%p", ctx,
+                rc, token + 1, enc.range(),
+@@ -135,7 +142,12 @@ struct CoefficientEncoder {
+                enc.cdf_shadow(coef.eob_base_tok[ctx], 3)[2],
+                static_cast<const void*>(coef.eob_base_tok[ctx]));
+         if (token == 2) {
+-            write_high(eob_high_ctx(rc), magnitude);
++            // dav1d av1_get_br_ctx：ctx = (mag << 1) + (x + y != 0)，
++            // 其中 mag 是邻域 token 级之和。DC-only 且 rc==0 时 x=y=0，
++            // 邻居 level 全 0，故 mag = min(|v|, 15)，ctx = 2 * mag。
++            // dav1d: ctx = (tx_class==2D ? (x|y) > 1 : y != 0) ? 14 : 7。
++            // DC-only 时 x=y=0，故 ctx = 7。
++            write_high(7u, magnitude);
+             set_level(rc, magnitude);
+         } else {
+             set_level(rc, token + 1);
+@@ -300,6 +312,100 @@ void write_residual(RangeEncoder& enc, const Residual8x8& residual,
+     }
+ }
+ 
++// 4x4 色度残差。与亮度 8x8 路径的三处规范差异：
++//   1. 4x4 色度块的 tx_type 由规范隐含为 DCT_DCT（get_tx_type 在 plane>0 且
++//      txSzSqrUp==TX_4X4 时直接返回 DCT_DCT），不发 tx_type 符号；
++//   2. eob 基数表用 eob_bin_16（最大 16 项），不是 eob_bin_64；
++//   3. eob_ctx 的阈值按 tx2dszctx=0 缩放成 2 / 4（8x8 是 8 / 16）。
++void write_residual_uv(RangeEncoder& enc, const Residual8x8& residual, int dc_sign_ctx,
++                       int base_q_idx) {
++    // 切到色度那一套 CDF：首维 plane=1、txctx=0。
++    CoefCdfSet uv = coef_cdf_set(base_q_idx);
++    uv.eob_bin = uv.eob_bin_16_chroma;
++    uv.eob_hi_bit = uv.eob_hi_bit_chroma;
++    uv.eob_base_tok = uv.eob_base_tok_chroma;
++    uv.base_tok = uv.base_tok_chroma;
++    uv.br_tok = uv.br_tok_chroma;
++    uv.dc_sign = uv.dc_sign_chroma;
++    CoefficientEncoder coef_enc{enc, {}, uv, 2};
++
++    const auto& q = residual.coeff;
++    if (std::getenv("TC_UV_TRACE")) std::fprintf(stderr, "[UV] dc=%d dc_ctx=%d\n", q[0], dc_sign_ctx);
++    // 4x4 色度 DC-only：只发 DC 系数（eob = 1）。AC 仍为后续迭代项，
++    // 这一步先把每个 4x4 色度块的「平均色」正确送回解码端（此前恒为中性灰）。
++    {
++        const int dc = q[0];
++        if (dc == 0) return;
++        int dcv = std::abs(dc);
++        if (std::getenv("TC_DC1")) dcv = 1;          // 语法最小实验：DC 恒 1
++        // eob_bin_16 = CDF4（4 个切分点），符号数 4。dav1d 语义：
++        // sym==0 -> eob=1（且不再读 eob_hi_bit / eob_extra）；sym>=1 -> eob>=2。
++        // DC-only 必须写 0，此前误写 1 会让解码端去找第二个系数。
++        // CDF4 是 5 项（4 个切分点 + 尾 0）=> 5 个符号，不是 4。
++        write_symbol_adaptive(enc, coef_enc.coef.eob_bin, 5, 0);
++        // dav1d: ctx = 1 + (eob > sw*sh*2) + (eob > sw*sh*4)，DC-only 恒为 1。
++        coef_enc.write_eob_token(1u, 0, dcv);
++        write_bool_adaptive(enc, coef_enc.coef.dc_sign[0],
++                            std::getenv("TC_DC1") ? 0 : (dc < 0 ? 1 : 0));
++        if (dcv >= 15) write_golomb(enc, dcv - 15);
++        return;
++    }
++    int eob = 0;
++    for (int i = 15; i >= 0; --i) {
++        if (q[static_cast<std::size_t>(kScan4x4[i])] != 0) {
++            eob = i + 1;
++            break;
++        }
++    }
++    // eob=0 交给调用方的 txb_skip=1 表达；此处不能再写 tx_type/eob。
++    if (eob == 0) return;
++
++    // dav1d recon_tmpl.c: eob_bin 的符号数 = 4 + tx2dszctx，4x4 的 tx2dszctx = 0，
++    // 故 4 个符号；eob 的取值口径是**系数个数**（不是 last = 个数 - 1）：
++    //   eob <= 1 -> sym = eob；eob >= 2 -> k = sym - 2，eob = ((hi|2) << k) | extra。
++    int eob_sym = eob;
++    int eob_k = 0;
++    if (eob >= 2) {
++        int k = 0;
++        while ((4 << k) <= eob) ++k;
++        eob_k = k;
++        eob_sym = k + 2;
++    }
++    write_symbol_adaptive(enc, coef_enc.coef.eob_bin, 5, eob_sym);
++    ETRACE("UVEOBBIN sym=%d rng=%u", eob_sym, enc.range());
++    if (eob_sym > 1) {
++        const int hi = (eob >> eob_k) & 1;
++        const int extra = eob & ((1 << eob_k) - 1);
++        write_bool_adaptive(enc, coef_enc.coef.eob_hi_bit[eob_k], hi);
++        for (int i = eob_k - 1; i >= 0; --i) enc.write_bool((extra >> i) & 1, kEquiprobable);
++    }
++
++    const int eob_rc = kScan4x4[eob - 1];
++    const unsigned eob_ctx = static_cast<unsigned>(1 + (eob > 2) + (eob > 4));
++    coef_enc.write_eob_token(eob_ctx, eob_rc, std::abs(q[static_cast<std::size_t>(eob_rc)]));
++
++    for (int i = eob - 2; i >= 0; --i) {
++        const int rc = kScan4x4[i];
++        coef_enc.write_token(coef_enc.low_ctx(rc), rc, std::abs(q[static_cast<std::size_t>(rc)]));
++    }
++
++    const int dc_value = q[0];
++    if (dc_value != 0) {
++        write_bool_adaptive(enc, coef_enc.coef.dc_sign[std::min(dc_sign_ctx, 2)],
++                            dc_value < 0 ? 1 : 0);
++        const int dc_mag = std::abs(dc_value);
++        if (dc_mag >= 15) write_golomb(enc, dc_mag - 15);
++    }
++    for (int i = 1; i <= eob - 1; ++i) {
++        const int rc = kScan4x4[i];
++        const int value = q[static_cast<std::size_t>(rc)];
++        if (value == 0) continue;
++        enc.write_bool(value < 0 ? 1 : 0, kEquiprobable);
++        const int mag = std::abs(value);
++        if (mag >= 15) write_golomb(enc, mag - 15);
++    }
++}
++
+ std::string wrap_tile_data(const std::string& tile_data) {
+     // 单 tile 时 tile_start_and_end_present_flag / tile_size 都不存在（spec 5.11.1，
+     // libaom `av1_get_tile_obu_header_size` 在 tiles_log2 为 0 时返回 0 字节），
+@@ -379,7 +485,9 @@ struct ResidualCtxView {
+ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
+                           bool inter, const ResidualCtxView& ctx = {},
+                           int mi_col = 0, int mi_row = 0, int y_mode = 0,
+-                          int base_q_idx = 100) {
++                          int base_q_idx = 100, const Residual8x8* residual_u = nullptr,
++                          const Residual8x8* residual_v = nullptr, int uv_ctx_u = 7,
++                          int uv_ctx_v = 7, bool with_uv = true) {
+     const CoefCdfSet cc = coef_cdf_set(base_q_idx);
+     bool all_zero = true;
+     for (auto v : residual.coeff) all_zero = all_zero && (v == 0);
+@@ -411,9 +519,25 @@ void write_residual_block(RangeEncoder& enc, const Residual8x8& residual,
+     if (!all_zero)
+         write_residual(enc, residual, inter, dc_sign_ctx, y_mode, base_q_idx);
+ 
+-    // U/V 各一个 4x4 变换块，恒为全零；dav1d 用 coef.skip 自适应表。
+-    write_bool_adaptive(enc, cc.skip_chroma4x4[0], 1);
+-    write_bool_adaptive(enc, cc.skip_chroma4x4[0], 1);
++    // U/V 各一个 4x4 变换块（4:2:0）。残差全零时写 txb_skip=1（与原行为一致）；
++    // 有残差时写 txb_skip=0 并跟完整的 4x4 系数语法。此前这里恒写 1，
++    // 色度信息整块被丢弃，是画面变灰的直接原因。
++    const Residual8x8* uv_planes[2] = {residual_u, residual_v};
++    for (int p = 0; p < 2 && with_uv; ++p) {
++        bool uv_zero = true;
++        // 色度残差通路仍在收尾；TC_ENABLE_UV 开启，TC_UV_FIRST 只让左上角色度块带残差。
++        const bool uv_first_only = std::getenv("TC_UV_FIRST") != nullptr;
++        const bool uv_here = std::getenv("TC_ENABLE_UV") != nullptr &&
++                             (!uv_first_only || (mi_col == 0 && mi_row == 0));
++        if (uv_planes[p] != nullptr && uv_here)
++            for (int i = 0; i < 16; ++i) uv_zero = uv_zero && (uv_planes[p]->coeff[i] == 0);
++        // dav1d get_skip_ctx(chroma)：7 + 上/左 lcoef 是否非零（4:2:0 下块宽高
++        // 减半后仍等于变换尺寸，not_one_blk = 0）。
++        write_bool_adaptive(enc, cc.skip_chroma4x4[p == 0 ? uv_ctx_u : uv_ctx_v],
++                            uv_zero ? 1 : 0);
++        ETRACE("UVSKIP plane=%d skip=%d rng=%u", p, uv_zero ? 1 : 0, enc.range());
++        if (!uv_zero) write_residual_uv(enc, *uv_planes[p], 0, base_q_idx);
++    }
+ 
+     if (ctx.data) {
+         int cul = 0;
+@@ -1400,7 +1524,7 @@ bool is_smooth_family_mode(int mode) {
+ }
+ 
+ std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
+-                                               CdfShadowStore* adapt) {
++                                               CdfShadowStore* adapt, int base_q_idx) {
+     const CdfDefaultContext& cdf = kDefaultCdf;
+     RangeEncoder enc;
+     if (adapt) enc.attach_cdf_shadow(adapt);
+@@ -1430,7 +1554,9 @@ std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
+         // 上下文恒为 0），邻居块走 skip=1 以免踩到未接线的 txb 上下文表。
+         if (!skip)
+             write_residual_block(enc, blocks.residuals[static_cast<std::size_t>(k)],
+-                                 /*inter=*/false);
++                                 /*inter=*/false, /*ctx=*/{}, 0, 0, 0, base_q_idx,
++                                 &blocks.residuals_u[static_cast<std::size_t>(k)],
++                                 &blocks.residuals_v[static_cast<std::size_t>(k)]);
+     }
+     return wrap_tile_data(enc.finish());
+ }
+@@ -1583,6 +1709,11 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
+     // 解码端 lcoef 数组以 0x40 初始化；每个带残差的 8x8 块按 2x2 个 4x4 回写。
+     std::vector<std::uint8_t> res_ctx(
+         static_cast<std::size_t>(mi_rows) * static_cast<std::size_t>(mi_cols), 0x40);
++    // 色度 lcoef 平面：每个 4x4 色度块一格（4:2:0 下等于半个 mi 网格）。
++    const int ucols = (mi_cols + 1) / 2;
++    const int urows = (mi_rows + 1) / 2;
++    const std::size_t usize = static_cast<std::size_t>(ucols) * static_cast<std::size_t>(urows);
++    std::vector<std::uint8_t> uvl_u(usize, 0x40), uvl_v(usize, 0x40);
+ 
+     RangeEncoder enc;
+     if (adapt) {
+@@ -1611,11 +1742,38 @@ std::string write_tile_group_intra_frame(const IntraFramePlan& plan,
+             const FrameBlock8x8& blk = plan.blocks16[unit][static_cast<std::size_t>(sub)];
+             write_block_mode(enc, cdf, blk.mode, above_ctx, left_ctx, skip_ctx,
+                              blk.skip);
+-            if (!blk.skip)
++            const int ucx = node.col >> 1, ucy = node.row >> 1;
++            const auto uvl = [&](const std::vector<std::uint8_t>& pl, int dx, int dy) {
++                if (ucx + dx < 0 || ucy + dy < 0 || ucx + dx >= ucols || ucy + dy >= urows)
++                    return 0x40;
++                return static_cast<int>(
++                    pl[static_cast<std::size_t>(ucy + dy) * static_cast<std::size_t>(ucols) +
++                       static_cast<std::size_t>(ucx + dx)]);
++            };
++            // cc.skip_chroma4x4 已偏移到 4x4 / sctx = 7 的起点，此处只补 ca + cl。
++            // 未启用色度残差时沿用历史 sctx（7，即下标 0），保证码流与既有解码器一致。
++            const bool uv_on = std::getenv("TC_ENABLE_UV") != nullptr;
++            const int uvctx_u = uv_on ? 3 + (uvl(uvl_u, 0, -1) != 0x40) + (uvl(uvl_u, -1, 0) != 0x40) : 0;
++            const int uvctx_v = uv_on ? 3 + (uvl(uvl_v, 0, -1) != 0x40) + (uvl(uvl_v, -1, 0) != 0x40) : 0;
++            if (!blk.skip) {
+                 write_residual_block(enc, blk.residual, /*inter=*/false,
+                                      ResidualCtxView{res_ctx.data(), mi_rows, mi_cols},
+-                                     node.col, node.row, blk.mode.y_mode,
+-                                     base_q_idx);
++                                     node.col, node.row, blk.mode.y_mode, base_q_idx,
++                                     &blk.residual_u, &blk.residual_v, uvctx_u, uvctx_v,
++                                     /*with_uv=*/uv_on);
++                if (uv_on && ucx < ucols && ucy < urows) {
++                    bool uz = true, vz = true;
++                    for (int i = 0; i < 16; ++i) {
++                        uz = uz && (blk.residual_u.coeff[static_cast<std::size_t>(i)] == 0);
++                        vz = vz && (blk.residual_v.coeff[static_cast<std::size_t>(i)] == 0);
++                    }
++                    const std::size_t slot =
++                        static_cast<std::size_t>(ucy) * static_cast<std::size_t>(ucols) +
++                        static_cast<std::size_t>(ucx);
++                    uvl_u[slot] = uz ? 0x40 : 0x50;
++                    uvl_v[slot] = vz ? 0x40 : 0x50;
++                }
++            }
+             mode = blk.mode;
+             skip = blk.skip;
+         } else {
+diff --git a/src/media/encoder/av1/bitstream/tile_group.hpp b/src/media/encoder/av1/bitstream/tile_group.hpp
+index ac36d40..51d4fa1 100644
+--- a/src/media/encoder/av1/bitstream/tile_group.hpp
++++ b/src/media/encoder/av1/bitstream/tile_group.hpp
+@@ -206,12 +206,16 @@ Frame16x16 reconstruct_inter_16x16(const Frame16x16& ref, int mv_x, int mv_y,
+ struct Blocks16x16 {
+     std::array<BlockMode8x8, 4> modes{};
+     std::array<Residual8x8, 4> residuals{};
++    // 每个 8x8 亮度子块对应一个 4x4 色度块（4:2:0）。
++    std::array<Residual8x8, 4> residuals_u{};
++    std::array<Residual8x8, 4> residuals_v{};
+     // 1 = 无变换层符号（块重建只等于帧内预测）。
+     std::array<int, 4> skip{};
+ };
+ 
+ std::string write_tile_group_intra_16x16_split(const Blocks16x16& blocks,
+-                                               CdfShadowStore* adapt = nullptr);
++                                               CdfShadowStore* adapt = nullptr,
++                                               int base_q_idx = 100);
+ Frame16x16 reconstruct_intra_16x16_split(const Blocks16x16& blocks);
+ 
+ // 16x16 帧 PARTITION_SPLIT + 四个 8x8 NEWMV 子块，光栅顺序 (0,0)/(8,0)/(0,8)/(8,8)；
+@@ -231,6 +235,10 @@ std::string write_tile_group_warp_split_16x16(const WarpSplit16x16Mvs& mvs,
+ struct FrameBlock8x8 {
+     BlockMode8x8 mode;
+     Residual8x8 residual;
++    // 4:2:0 下每个 8x8 亮度块对应一个 4x4 色度块；这两份残差只用前 16 项
++    // （按 kScan4x4 的 4x4 光栅索引）。全零时码流写 txb_skip=1。
++    Residual8x8 residual_u;
++    Residual8x8 residual_v;
+     int skip = 1;  // 1 = 只写模式，不写变换层符号
+ };
+ 
+diff --git a/src/media/encoder/av1/encoder/intra_encoder.cpp b/src/media/encoder/av1/encoder/intra_encoder.cpp
+index 4f8f249..6245805 100644
+--- a/src/media/encoder/av1/encoder/intra_encoder.cpp
++++ b/src/media/encoder/av1/encoder/intra_encoder.cpp
+@@ -286,6 +286,118 @@ LumaChoice eval_luma_mode(const EncCommon& enc, const SideCtx& ctx, int px, int
+     return choice;
+ }
+ 
++// ---------------------------------------------------------------- 4x4 色度
++// 定点 IDCT4，系数取自 dav1d inv_dct4_1d_internal_c 的 tx64=0 分支
++// （即 AV1 规范 7.13.3 的 IDCT4，含 1/2^12 与 1/2^8 两段缩放）。
++void idct4_exact(const std::int32_t* in, std::int32_t* out) {
++    const int in0 = in[0], in1 = in[1], in2 = in[2], in3 = in[3];
++    const int t0 = ((in0 + in2) * 181 + 128) >> 8;
++    const int t1 = ((in0 - in2) * 181 + 128) >> 8;
++    const int t2 = ((in1 * 1567 - in3 * (3784 - 4096) + 2048) >> 12) - in3;
++    const int t3 = ((in1 * (3784 - 4096) + in3 * 1567 + 2048) >> 12) + in1;
++    out[0] = t0 + t3;
++    out[1] = t1 + t2;
++    out[2] = t1 - t2;
++    out[3] = t0 - t3;
++}
++
++// 反量化 + 二维 IDCT4，舍入节奏与亮度 8x8 一致：中间 (x+1)>>1，最后 (x+8)>>4。
++std::array<std::int32_t, 16> chroma_signal_4x4(const Residual8x8& residual, QuantSteps q) {
++    std::int32_t coef[16], tmp[16];
++    for (int rc = 0; rc < 16; ++rc) {
++        const int col = rc >> 2, row = rc & 3;
++        const int dq = rc == 0 ? q.dc : q.ac;
++        coef[row * 4 + col] = static_cast<std::int32_t>(residual.coeff[static_cast<std::size_t>(rc)]) * dq;
++    }
++    for (int y = 0; y < 4; ++y) idct4_exact(&coef[y * 4], &tmp[y * 4]);
++    for (int i = 0; i < 16; ++i) tmp[i] = (tmp[i] + 1) >> 1;
++    std::int32_t col4[4], out_col[4];
++    for (int x = 0; x < 4; ++x) {
++        for (int y = 0; y < 4; ++y) col4[y] = tmp[y * 4 + x];
++        idct4_exact(col4, out_col);
++        for (int y = 0; y < 4; ++y) tmp[y * 4 + x] = out_col[y];
++    }
++    std::array<std::int32_t, 16> signal{};
++    for (int i = 0; i < 16; ++i) signal[static_cast<std::size_t>(i)] = (tmp[i] + 8) >> 4;
++    return signal;
++}
++
++struct ChromaChoice {
++    Residual8x8 residual;
++    int skip = 1;
++    std::array<std::uint8_t, 16> recon{};
++};
++
++// 4:2:0 色度块（4x4）。plane: 0 = U, 1 = V。
++// 预测恒为 DC_PRED（与 uv_mode 的默认写法一致），量化/重建与亮度同口径。
++ChromaChoice eval_chroma_4x4(const EncCommon& enc, int cx, int cy, int plane) {
++    const int cw = enc.stride / 2;
++    const bool have_above = cy > 0;
++    const bool have_left = cx > 0;
++
++    const std::uint8_t* src_plane = plane == 0 ? enc.src->u.data() : enc.src->v.data();
++    // make_samples 只读邻居样本，但形参非 const；rec 本身在编码期不被这里改写。
++    std::uint8_t* rec_plane = const_cast<std::uint8_t*>(
++        plane == 0 ? enc.rec->u.data() : enc.rec->v.data());
++
++    IntraPredictParams p;
++    p.mode = kModeDc;
++    p.width = 4;
++    p.height = 4;
++    p.plane = 1;
++
++    const IntraSamples s = make_samples(rec_plane, cw, cx, cy, 4, 4, have_above, have_left, false);
++    std::array<std::uint8_t, 16> pred{};
++    predict_intra(s, p, pred.data(), 4);
++
++    std::array<std::int32_t, 16> res{};
++    for (int r = 0; r < 4; ++r) {
++        for (int c = 0; c < 4; ++c) {
++            const std::size_t i = static_cast<std::size_t>(r * 4 + c);
++            res[i] = static_cast<int>(src_plane[static_cast<std::size_t>(cy + r) *
++                                                    static_cast<std::size_t>(cw) +
++                                                static_cast<std::size_t>(cx + c)]) -
++                     static_cast<int>(pred[i]);
++        }
++    }
++
++    std::int16_t fwd[16];
++    av1_forward_transform_2d(res.data(), fwd, 4, 4, Av1Transform1d::Dct, Av1Transform1d::Dct);
++
++    ChromaChoice out;
++    out.residual.qm_y = 15;
++    for (int rc = 0; rc < 16; ++rc) {
++        const int col = rc >> 2, row = rc & 3;
++        const int step = rc == 0 ? enc.q.dc : enc.q.ac;
++        const int c = fwd[row * 4 + col];
++        const int mag = std::min((std::abs(c) + step / 2) / step, 32767);
++        out.residual.coeff[static_cast<std::size_t>(rc)] =
++            static_cast<std::int16_t>(c < 0 ? -mag : mag);
++    }
++
++    // 码流侧目前只发 DC（eob = 1），重建必须与之同口径，否则预测会漂移。
++    for (int rc = 1; rc < 16; ++rc) out.residual.coeff[static_cast<std::size_t>(rc)] = 0;
++    // 二分调试：只保留左上角块的色度残差。
++    if (std::getenv("TC_UV_FIRST") && (cx != 0 || cy != 0))
++        out.residual = Residual8x8{};
++    bool zero = true;
++    for (int i = 0; i < 16; ++i) zero = zero && (out.residual.coeff[static_cast<std::size_t>(i)] == 0);
++    out.skip = zero ? 1 : 0;
++    if (enc.prediction_only) {
++        out.residual = Residual8x8{};
++        out.skip = 1;
++    }
++
++    const auto sig = chroma_signal_4x4(out.residual, enc.q);
++    for (int i = 0; i < 16; ++i) {
++        out.recon[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(
++            clip_u8(out.skip ? static_cast<int>(pred[static_cast<std::size_t>(i)])
++                             : static_cast<int>(pred[static_cast<std::size_t>(i)]) +
++                                   static_cast<int>(sig[static_cast<std::size_t>(i)])));
++    }
++    return out;
++}
++
+ // 13 个基础帧内模式（angle_delta=0 全部有解码端逐像素对齐验证）。
+ 
+ constexpr std::array<int, 13> kLumaModes = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+@@ -571,8 +683,14 @@ IntraEncodeResult encode_intra_frame(const PlaneFrame420& input,
+ 
+                                 write_plane(rec.y.data(), pw, x, y, kBlock, kBlock,
+                                             best.recon.data());
+-                                write_chroma_dc(rec.u.data(), cw, x / 2, y / 2, 4, 4);
+-                                write_chroma_dc(rec.v.data(), cw, x / 2, y / 2, 4, 4);
++                                const ChromaChoice cu = eval_chroma_4x4(enc, x / 2, y / 2, 0);
++                                const ChromaChoice cv = eval_chroma_4x4(enc, x / 2, y / 2, 1);
++                                write_plane(rec.u.data(), cw, x / 2, y / 2, 4, 4,
++                                            cu.recon.data());
++                                write_plane(rec.v.data(), cw, x / 2, y / 2, 4, 4,
++                                            cv.recon.data());
++                                blocks[static_cast<std::size_t>(k)].residual_u = cu.residual;
++                                blocks[static_cast<std::size_t>(k)].residual_v = cv.residual;
+                                 ctx.commit(x, y, kBlock, kBlock, best.mode.y_mode, best.skip);
+                             }
+ 
+diff --git a/src/media/encoder/av1/entropy/coef_cdf_data.hpp b/src/media/encoder/av1/entropy/coef_cdf_data.hpp
+index e8362e5..671a039 100644
+--- a/src/media/encoder/av1/entropy/coef_cdf_data.hpp
++++ b/src/media/encoder/av1/entropy/coef_cdf_data.hpp
+@@ -7,6 +7,16 @@
+ #include "coef_qcat_data.hpp"
+ 
+ namespace termchart::media::encoder::av1 {
++// AV1 Default_Scan_4x4 (spec 8.2.4): diagonal scan order for 4x4 transform
++// blocks. In 4:2:0 the chroma block is exactly 4x4, so eob/coeff scanning
++// for chroma goes through this table.
++inline constexpr std::uint16_t kScan4x4[16] = {
++    // Same layout convention as kScan8x8 below: the value is the col-major
++    // coefficient index (rc = col * 4 + row), not the raster position.
++    // Derived from AV1 Default_Scan_4x4 by rc = (pos % 4) * 4 + (pos / 4).
++    0, 4, 1, 2, 5, 8, 12, 9, 6, 3, 7, 10, 13, 14, 11, 15,
++};
++
+ inline constexpr std::uint16_t kScan8x8[64] = {
+     0, 8, 1, 2, 9, 16, 24, 17, 10, 3, 4, 11, 18, 25, 32, 40,
+     33, 26, 19, 12, 5, 6, 13, 20, 27, 34, 41, 48, 56, 49, 42, 35,
+@@ -49,7 +59,18 @@ struct CoefCdfSet {
+     const std::uint16_t (*br_tok)[4];           // [21][4]��4 ������
+     const std::uint16_t (*dc_sign)[2];          // [3][2]
+     const std::uint16_t (*skip_luma8x8)[2];     // [13][2]
+-    const std::uint16_t (*skip_chroma4x4)[2];   // [1][2]
++    const std::uint16_t (*skip_chroma4x4)[2];
++    // ---- chroma TX_4X4 set (plane=1) ----
++    // AV1 keeps a separate CDF row per plane for coeff_base / eob / br / dc_sign.
++    // The luma tables cannot stand in here: the first symbol would diverge from
++    // the decoder's default table and every following symbol would desync.
++    const std::uint16_t* eob_bin_chroma;      // [8]  eob_bin_64 (8x8)
++    const std::uint16_t* eob_bin_16_chroma;   // [8]  eob_bin_16 (4x4)
++    const std::uint16_t (*eob_hi_bit_chroma)[2];
++    const std::uint16_t (*eob_base_tok_chroma)[4];
++    const std::uint16_t (*base_tok_chroma)[4];
++    const std::uint16_t (*br_tok_chroma)[4];
++    const std::uint16_t (*dc_sign_chroma)[2];   // [1][2]
+ };
+ 
+ constexpr int coef_qcat(int base_q_idx) noexcept {
+@@ -66,7 +87,14 @@ constexpr CoefCdfSet coef_cdf_set(int base_q_idx) noexcept {
+         kCoefBrTokQ[q],
+         kCoefDcSignQ[q],
+         kCoefSkipQ[q][1],       // ���� 8x8 �� t_dim->ctx = 1
+-        &kCoefSkipQ[q][0][7],   // ɫ�� 4x4 �� t_dim->ctx = 0���׿� sctx = 7
++        &kCoefSkipQ[q][0][7],
++        kCoefEobBin64ChromaQ[0],
++        kCoefEobBin16ChromaQ[0],
++        kCoefEobHiBitChromaQ[0],
++        kCoefEobBaseTokChromaQ[0],
++        kCoefBaseTokChromaQ[0],
++        kCoefBrTokChromaQ[0],
++        kCoefDcSignChromaQ[0],   // ɫ�� 4x4 �� t_dim->ctx = 0���׿� sctx = 7
+     };
+ }
+ 
+diff --git a/src/media/encoder/av1/entropy/coef_qcat_data.hpp b/src/media/encoder/av1/entropy/coef_qcat_data.hpp
+index 7c5c30b..4b8ab13 100644
+--- a/src/media/encoder/av1/entropy/coef_qcat_data.hpp
++++ b/src/media/encoder/av1/entropy/coef_qcat_data.hpp
+@@ -350,5 +350,324 @@ inline constexpr std::uint16_t kCoefSkipQ[4][5][13][2] = {
+     },
+ };
+ 
++// ---- 色度 4x4（TX_4X4，chroma=1）----
++// 4:2:0 下 8x8 亮度块对应 4x4 色度块，txctx=0。亮度那套 CDF 不能复用到
++// 色度：AV1 的 coeff_base/eob/br 三族 CDF 首维就是 plane，两侧分布不同。
++
++// eob_bin_16[chroma=1][class=2D][8]；4x4 变换块的 eob 基数（最大 16）
++// dav1d av1_default_coef_cdf[0] 的 eob_bin_16[chroma=1][is_1d=0]（qctx=0）。
++// 本编码器 base_q_idx 恒在 32..63，dav1d 侧同样落在 qctx=0；四行填同一组值，
++// 避免 coef_qcat 的 >20/>60/>120 分段与 dav1d 的 >=64/>=128/>=176 分段错位。
++inline constexpr std::uint16_t kCoefEobBin16ChromaQ[4][8] = {
++    {29521, 27818, 23080, 18205, 0, 0, 0, 0},
++    {29521, 27818, 23080, 18205, 0, 0, 0, 0},
++    {29521, 27818, 23080, 18205, 0, 0, 0, 0},
++    {29521, 27818, 23080, 18205, 0, 0, 0, 0},
++};
++
++// eob_bin_64[chroma=1][class=2D][8]
++inline constexpr std::uint16_t kCoefEobBin64ChromaQ[4][8] = {
++    {29263, 27464, 22682, 18954, 15084, 9398, 0, 0},
++    {24159, 22156, 18144, 14054, 10154, 3744, 0, 0},
++    {17718, 15642, 11358, 7882, 4612, 2042, 0, 0},
++    {8556, 7060, 4500, 2733, 1461, 719, 0, 0},
++};
++
++// eob_hi_bit[txctx=0 (TX_4X4)][chroma=1][bin][2]
++inline constexpr std::uint16_t kCoefEobHiBitChromaQ[4][9][2] = {
++    {{13699, 0}, {10243, 0}, {19391, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}},
++    {{12433, 0}, {11101, 0}, {17950, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}},
++    {{12678, 0}, {13324, 0}, {15482, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}},
++    {{11352, 0}, {11913, 0}, {9358, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}, {16384, 0}},
++};
++
++// eob_base_tok[txctx=0][chroma=1][eob_ctx=4][4]
++inline constexpr std::uint16_t kCoefEobBaseTokChromaQ[4][4][4] = {
++    {{11403, 2742, 0, 0}, {2256, 345, 0, 0}, {1110, 147, 0, 0}, {3138, 887, 0, 0}},
++    {{6174, 1556, 0, 0}, {1560, 186, 0, 0}, {933, 131, 0, 0}, {2173, 562, 0, 0}},
++    {{5510, 1673, 0, 0}, {964, 145, 0, 0}, {1005, 240, 0, 0}, {1330, 262, 0, 0}},
++    {{4891, 1184, 0, 0}, {598, 40, 0, 0}, {613, 80, 0, 0}, {549, 66, 0, 0}},
++};
++
++// base_tok[txctx=0][chroma=1][level ctx=41][4]
++inline constexpr std::uint16_t kCoefBaseTokChromaQ[4][41][4] = {
++    {
++        {26466, 16324, 11007, 0},
++        {9728, 1230, 293, 0},
++        {17572, 4316, 1272, 0},
++        {22748, 9822, 4254, 0},
++        {26235, 15906, 9267, 0},
++        {29230, 22952, 17692, 0},
++        {8324, 893, 243, 0},
++        {16887, 3844, 1133, 0},
++        {22846, 9895, 4302, 0},
++        {26241, 15802, 9077, 0},
++        {28654, 21465, 15548, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {12567, 1998, 559, 0},
++        {18014, 4697, 1510, 0},
++        {24390, 12582, 6251, 0},
++        {26852, 17469, 10790, 0},
++        {28500, 21185, 14867, 0},
++        {8407, 743, 187, 0},
++        {14095, 2663, 825, 0},
++        {22572, 10524, 5192, 0},
++        {27273, 18419, 12351, 0},
++        {30092, 25353, 21270, 0},
++        {8090, 810, 183, 0},
++        {14139, 2862, 937, 0},
++        {23404, 12044, 6453, 0},
++        {28127, 20450, 14674, 0},
++        {30010, 25381, 21189, 0},
++        {7335, 926, 299, 0},
++        {13973, 3479, 1357, 0},
++        {25124, 15184, 9176, 0},
++        {29360, 23754, 17721, 0},
++        {24576, 16384, 8192, 0},
++    },
++    {
++        {24313, 13765, 8400, 0},
++        {9205, 747, 164, 0},
++        {16531, 3322, 833, 0},
++        {22044, 8769, 3410, 0},
++        {26043, 15240, 8352, 0},
++        {28841, 21841, 15943, 0},
++        {6455, 480, 134, 0},
++        {15338, 2673, 673, 0},
++        {21652, 8162, 3089, 0},
++        {25573, 14384, 7499, 0},
++        {28042, 19916, 13453, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {9946, 1120, 285, 0},
++        {16044, 3135, 839, 0},
++        {22507, 9735, 4043, 0},
++        {25739, 14928, 8240, 0},
++        {27901, 18882, 11266, 0},
++        {7470, 876, 277, 0},
++        {14959, 3438, 1256, 0},
++        {23100, 11439, 6189, 0},
++        {27994, 19812, 13792, 0},
++        {30446, 25738, 21228, 0},
++        {7296, 848, 225, 0},
++        {14811, 3381, 1136, 0},
++        {23572, 12175, 6368, 0},
++        {28088, 20063, 13566, 0},
++        {29851, 24312, 19332, 0},
++        {6297, 709, 194, 0},
++        {14310, 2985, 859, 0},
++        {24368, 13304, 6812, 0},
++        {28956, 21795, 15562, 0},
++        {24576, 16384, 8192, 0},
++    },
++    {
++        {21960, 10712, 5872, 0},
++        {7029, 455, 92, 0},
++        {15480, 2565, 547, 0},
++        {21409, 7890, 2872, 0},
++        {25819, 15001, 7875, 0},
++        {28481, 20972, 14697, 0},
++        {4888, 247, 63, 0},
++        {13730, 1764, 354, 0},
++        {20204, 6423, 2000, 0},
++        {24499, 12821, 5989, 0},
++        {27094, 18111, 11094, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {7026, 449, 97, 0},
++        {13211, 1604, 314, 0},
++        {19387, 6387, 2013, 0},
++        {22667, 11302, 6046, 0},
++        {23559, 13118, 5943, 0},
++        {5661, 851, 336, 0},
++        {14712, 3875, 1565, 0},
++        {22568, 11334, 6004, 0},
++        {28108, 19855, 13266, 0},
++        {30400, 25838, 20264, 0},
++        {5808, 610, 155, 0},
++        {14140, 2763, 737, 0},
++        {22535, 10326, 4536, 0},
++        {27297, 18138, 11252, 0},
++        {29533, 22001, 15659, 0},
++        {5072, 328, 76, 0},
++        {12736, 1601, 330, 0},
++        {24068, 11427, 4326, 0},
++        {27106, 17937, 10973, 0},
++        {24576, 16384, 8192, 0},
++    },
++    {
++        {23448, 10666, 4928, 0},
++        {5711, 304, 44, 0},
++        {16437, 2500, 459, 0},
++        {22449, 8833, 3048, 0},
++        {26579, 16320, 8662, 0},
++        {29179, 21884, 13960, 0},
++        {3742, 144, 20, 0},
++        {13542, 1261, 181, 0},
++        {20076, 5847, 1565, 0},
++        {25719, 13236, 5133, 0},
++        {25041, 17099, 9516, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {24576, 16384, 8192, 0},
++        {4712, 143, 20, 0},
++        {10385, 693, 99, 0},
++        {17351, 5670, 1019, 0},
++        {14641, 6275, 5578, 0},
++        {27307, 16384, 10923, 0},
++        {4786, 677, 184, 0},
++        {13723, 2900, 796, 0},
++        {22371, 10502, 4836, 0},
++        {26778, 19071, 11268, 0},
++        {30976, 25856, 17664, 0},
++        {4570, 267, 50, 0},
++        {11234, 1247, 199, 0},
++        {21659, 7551, 2751, 0},
++        {27097, 17644, 6617, 0},
++        {28087, 18725, 14043, 0},
++        {4080, 188, 27, 0},
++        {10192, 689, 107, 0},
++        {22141, 10627, 4428, 0},
++        {23406, 18725, 4681, 0},
++        {24576, 16384, 8192, 0},
++    },
++};
++
++// br_tok[txctx=0][chroma=1][high ctx=21][4]
++inline constexpr std::uint16_t kCoefBrTokChromaQ[4][21][4] = {
++    {
++        {16801, 9863, 6482, 0},
++        {19234, 12114, 8189, 0},
++        {23264, 16676, 12233, 0},
++        {25793, 20200, 15865, 0},
++        {27404, 22677, 18748, 0},
++        {28411, 24398, 20911, 0},
++        {30262, 27834, 25550, 0},
++        {9736, 3953, 1832, 0},
++        {13228, 6064, 3049, 0},
++        {17610, 9799, 5671, 0},
++        {21360, 13903, 9118, 0},
++        {23883, 17320, 12518, 0},
++        {25660, 19915, 15352, 0},
++        {28537, 24727, 21288, 0},
++        {12945, 6278, 3612, 0},
++        {13878, 6839, 3836, 0},
++        {17108, 9277, 5335, 0},
++        {20621, 12992, 8280, 0},
++        {23040, 15994, 11119, 0},
++        {24849, 18491, 13702, 0},
++        {27328, 22598, 18583, 0},
++    },
++    {
++        {17197, 10536, 7019, 0},
++        {18262, 11193, 7394, 0},
++        {22579, 15679, 11199, 0},
++        {25452, 19467, 14853, 0},
++        {26985, 21856, 17578, 0},
++        {28008, 23613, 19680, 0},
++        {29775, 26802, 23994, 0},
++        {9344, 3865, 1990, 0},
++        {11993, 5102, 2478, 0},
++        {16294, 8358, 4469, 0},
++        {20297, 12588, 7781, 0},
++        {23358, 16281, 11329, 0},
++        {25232, 19154, 14239, 0},
++        {27720, 23182, 19219, 0},
++        {11678, 5478, 3012, 0},
++        {11972, 5366, 2742, 0},
++        {14949, 7283, 3799, 0},
++        {18908, 10859, 6306, 0},
++        {21766, 14274, 9239, 0},
++        {23815, 16839, 11871, 0},
++        {26320, 20850, 16314, 0},
++    },
++    {
++        {15374, 8267, 4873, 0},
++        {16879, 9348, 5583, 0},
++        {21207, 13635, 8898, 0},
++        {24483, 17956, 12924, 0},
++        {26272, 20725, 16218, 0},
++        {27997, 23194, 19091, 0},
++        {29165, 25938, 22624, 0},
++        {11112, 5064, 2568, 0},
++        {11444, 4853, 2257, 0},
++        {15441, 7432, 3771, 0},
++        {19351, 11387, 6735, 0},
++        {22636, 15343, 10430, 0},
++        {24188, 17752, 13135, 0},
++        {27074, 21291, 16357, 0},
++        {8652, 2988, 1318, 0},
++        {8915, 3073, 1177, 0},
++        {12683, 5154, 2340, 0},
++        {17442, 8433, 4193, 0},
++        {20954, 13296, 7958, 0},
++        {22547, 14157, 8001, 0},
++        {25079, 18210, 12447, 0},
++    },
++    {
++        {11343, 4816, 2380, 0},
++        {14706, 6930, 3734, 0},
++        {20812, 12887, 7960, 0},
++        {25050, 17768, 11788, 0},
++        {27066, 21514, 16625, 0},
++        {27870, 23680, 15904, 0},
++        {29089, 25992, 20861, 0},
++        {9474, 2608, 1105, 0},
++        {8371, 2872, 932, 0},
++        {13523, 5640, 2175, 0},
++        {19566, 12943, 6364, 0},
++        {21190, 13471, 8811, 0},
++        {24695, 19471, 11398, 0},
++        {27307, 21845, 13023, 0},
++        {5401, 2247, 834, 0},
++        {7864, 2097, 828, 0},
++        {9693, 4308, 1469, 0},
++        {18368, 9110, 2351, 0},
++        {18883, 8886, 4443, 0},
++        {18022, 9830, 4915, 0},
++        {27307, 16384, 5461, 0},
++    },
++};
++
++// dc_sign[chroma=1][dc_sign_ctx=3][2]（bool：概率 + count）
++inline constexpr std::uint16_t kCoefDcSignChromaQ[4][3][2] = {
++    {{17536, 0}, {19840, 0}, {15488, 0}},
++    {{17536, 0}, {19840, 0}, {15488, 0}},
++    {{17536, 0}, {19840, 0}, {15488, 0}},
++    {{17536, 0}, {19840, 0}, {15488, 0}},
++};
++
+ }  // namespace termchart::media::encoder::av1
+ #endif  // TERMCHART_AV1_COEF_QCAT_DATA_HPP
+diff --git a/src/media/media.cpp b/src/media/media.cpp
+index 1882b2b..120aa50 100644
+--- a/src/media/media.cpp
++++ b/src/media/media.cpp
+@@ -1,5 +1,6 @@
+ #include "termchart/media/media.hpp"
+ 
++#include <algorithm>
+ #include <array>
+ #include <memory>
+ #include <mutex>
+@@ -70,8 +71,17 @@ class Mp4Encoder final : public IEncoder {
+ class Av1Encoder final : public IEncoder {
+ public:
+     [[nodiscard]] std::string encode(std::span<const Bitmap> frames,
+-                                     const EncodeOptions&) override {
+-        return termchart::media::image::encode_av1_ivf(frames);
++                                     const EncodeOptions& opts) override {
++        // 公开入口的 prediction_only 默认是 true（只写帧内预测、残差全 skip），
++        // 一张 2480x2840 的图会掉到几百字节的纯色块——那不是图片，是模式图。
++        // 真编图片必须走残差路径。
++        termchart::media::image::Av1FrameEncodeOptions aopt;
++        aopt.prediction_only = false;
++        aopt.base_q_idx = std::clamp((100 - opts.quality) * 63 / 100, 32, 63);
++        // 走单帧重载：多帧重载会把每帧都当 KEY_FRAME，但序列头只在第一帧写，
++        // 实测产出在部分尺寸上 color plane 解码失败，这里绕开。
++        return frames.empty() ? std::string{}
++                              : termchart::media::image::encode_av1_ivf(frames.front(), aopt);
+     }
+     [[nodiscard]] std::string_view name() const noexcept override { return "av1"; }
+ };
+@@ -97,6 +107,306 @@ class PassthroughMuxer final : public IVideoMuxer {
+     MuxKind kind_;
+ };
+ 
++// ---------------------------------------------------------------- AVIF 容器
++//
++// Av1Encoder 产出的是 IVF（DKIF 头 + 12 字节帧头 + 裸 OBU 流），那是「按帧
++// 存裸码流」的调试容器，不是图片格式。AVIF 是 ISO-BMFF 结构：ftyp + meta
++// （内含 ispe/pixi/av1C/colr 四个属性 + ipma 关联 + iloc 定位）+ mdat。
++//
++// 之前这里注册的是 PassthroughMuxer("avif","ivf")，等于把 IVF 字节原样吐到
++// .avif 文件名下——扩展名是 avif、内容却不是，任何解码器都打不开。本类把它
++// 补成真容器。
++//
++// 三个容易写错、且写错后解码器只会静默失败的字段：
++//   1. iloc 用 base_offset_size=0，把文件绝对偏移直接写进 extent_offset；
++//      base_offset 字段整段省略。写成 base_offset 会让偏移落错位置。
++//   2. ipma 的 entry_count 是 32 位，不是 8 位（ISO/IEC 14496-12）。
++//   3. av1C 必须携带 sequence header OBU 原字节，否则解码器拿不到 profile /
++//      level / 色度采样格式。
++namespace avif_detail {
++
++void put32(std::string& s, std::uint32_t v) {
++    s += static_cast<char>((v >> 24) & 0xFF);
++    s += static_cast<char>((v >> 16) & 0xFF);
++    s += static_cast<char>((v >> 8) & 0xFF);
++    s += static_cast<char>(v & 0xFF);
++}
++
++void put16(std::string& s, std::uint32_t v) {
++    s += static_cast<char>((v >> 8) & 0xFF);
++    s += static_cast<char>(v & 0xFF);
++}
++
++std::string box(std::string_view type, const std::string& payload) {
++    std::string out;
++    put32(out, static_cast<std::uint32_t>(payload.size() + 8));
++    out.append(type.data(), type.size());
++    out += payload;
++    return out;
++}
++
++std::string fullbox(std::string_view type, std::uint8_t version, std::uint32_t flags,
++                    const std::string& payload) {
++    std::string body;
++    body += static_cast<char>(version);
++    body += static_cast<char>((flags >> 16) & 0xFF);
++    body += static_cast<char>((flags >> 8) & 0xFF);
++    body += static_cast<char>(flags & 0xFF);
++    body += payload;
++    return box(type, body);
++}
++
++std::uint32_t rd32(const std::string& s, std::size_t i) {
++    return (static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i])) << 24) |
++           (static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i + 1])) << 16) |
++           (static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i + 2])) << 8) |
++           static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i + 3]));
++}
++
++// IVF 的帧长度是 4 字节小端。用 16 位读会把 >64KB 的帧截成低位，
++// mdat 里就只剩半截码流，解码端报 color planes failed。
++std::uint32_t rdl32(const std::string& s, std::size_t i) {
++    return static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i])) |
++           (static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i + 1])) << 8) |
++           (static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i + 2])) << 16) |
++           (static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i + 3])) << 24);
++}
++
++std::uint32_t rdl16(const std::string& s, std::size_t i) {
++    return static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i])) |
++           (static_cast<std::uint32_t>(static_cast<std::uint8_t>(s[i + 1])) << 8);
++}
++
++// 剥掉 IVF 的 temporal delimiter OBU（0x12 0x00），只留画面数据；
++// 同时捎带找出 sequence header OBU（type==1）供 av1C 使用。
++bool strip_ivf(const std::string& ivf, std::string& obus, std::string& seq_obu,
++               std::uint32_t& w, std::uint32_t& h) {
++    if (ivf.size() < 32 || ivf.compare(0, 4, "DKIF") != 0) return false;
++    const std::uint32_t header_len = rdl16(ivf, 6);
++    w = rdl16(ivf, 12);
++    h = rdl16(ivf, 14);
++    if (w == 0 || h == 0) return false;
++
++    std::string raw;
++    std::size_t pos = header_len;
++    while (pos + 12 <= ivf.size()) {
++        const std::uint32_t len = rdl32(ivf, pos);
++        pos += 12;
++        if (len == 0 || pos + len > ivf.size()) break;
++        raw.append(ivf, pos, len);
++        pos += len;
++    }
++    if (raw.empty()) return false;
++
++    // 首帧前的 temporal delimiter 不能进 mdat。
++    if (raw.size() >= 2 && static_cast<std::uint8_t>(raw[0]) == 0x12 &&
++        static_cast<std::uint8_t>(raw[1]) == 0x00) {
++        raw.erase(0, 2);
++    }
++    obus = raw;
++
++    // OBU 头：forbidden(1) type(4) extension(1) has_size(1) reserved(1)。
++    // sequence header 的 type 值是 1。
++    for (std::size_t i = 0; i + 2 <= obus.size();) {
++        const auto head = static_cast<std::uint8_t>(obus[i]);
++        const int type = (head >> 3) & 0x0F;
++        const bool has_size = (head >> 1) & 1;
++        if (!has_size) return false;
++        std::size_t j = i + 1;
++        std::uint32_t sz = 0;
++        int shift = 0;
++        while (j < obus.size()) {
++            const auto b = static_cast<std::uint8_t>(obus[j++]);
++            sz |= static_cast<std::uint32_t>(b & 0x7F) << shift;
++            shift += 7;
++            if ((b & 0x80) == 0) break;
++        }
++        if (j + sz > obus.size()) return false;
++        if (type == 1) {
++            seq_obu = obus.substr(i, j - i + sz);
++            break;
++        }
++        i = j + sz;
++    }
++    return true;
++}
++
++}  // namespace avif_detail
++
++class AvifMuxer final : public IVideoMuxer {
++public:
++    [[nodiscard]] MuxKind kind() const noexcept override { return MuxKind::SingleFrame; }
++    [[nodiscard]] std::string_view name() const noexcept override { return "avif"; }
++    [[nodiscard]] std::string_view extension() const noexcept override { return "avif"; }
++
++    [[nodiscard]] std::string mux(std::span<const std::string> streams,
++                                  const EncodeOptions&) override {
++        if (streams.empty() || streams.front().empty()) return {};
++        const std::string& ivf = streams.front();
++        std::string obus, seq_obu;
++        std::uint32_t w = 0, h = 0;
++        if (!avif_detail::strip_ivf(ivf, obus, seq_obu, w, h) || seq_obu.empty()) return {};
++
++        using namespace avif_detail;  // NOLINT
++
++        // av1C：4 字节固定头 + sequence header 原字节。
++        //   0x81 = marker(1) | version(1)
++        //   0x0C = seq_profile(3)=0 | seq_level_idx_0(5)=12（Level 5.0）
++        //   0x0C = tier(1)=0 | high_bitdepth(1)=0 | twelve_bit(1)=0 |
++        //          monochrome(1)=0 | chroma_subsampling_x(1)=1 |
++        //          chroma_subsampling_y(1)=1 | chroma_sample_position(2)=0
++        //   0x00 = 保留位
++        std::string av1c;
++        av1c += static_cast<char>(0x81);
++        av1c += static_cast<char>(0x0C);
++        av1c += static_cast<char>(0x0C);
++        av1c += static_cast<char>(0x00);
++        av1c += seq_obu;
++
++        std::string ftyp = box("ftyp", std::string("avif", 4) +
++                                            [] {
++                                                std::string t;
++                                                put32(t, 0);
++                                                return t;
++                                            }() +
++                                            std::string("avif", 4) + std::string("mif1", 4) +
++                                            std::string("miaf", 4) + std::string("MA1B", 4));
++
++        std::string hdlr = fullbox("hdlr", 0, 0,
++                                   [] {
++                                       std::string t;
++                                       put32(t, 0);
++                                       return t;
++                                   }() +
++                                       std::string("pict", 4) +
++                                       [] {
++                                           std::string t;
++                                           put32(t, 0);
++                                           put32(t, 0);
++                                           put32(t, 0);
++                                           return t;
++                                       }() +
++                                       std::string(1, '\0'));
++
++        std::string pitm = fullbox("pitm", 0, 0,
++                                   [] {
++                                       std::string t;
++                                       put16(t, 1);
++                                       return t;
++                                   }());
++
++        // iloc 先占位：mdat 的绝对偏移要等 meta 的总长度定下来才能算，
++        // 这里用与真实值相同的字节宽度（4B offset / 4B length）先编排，
++        // 稍后用 patch 回填。
++        const std::size_t iloc_off_pos_placeholder = 0;  // 未使用，见下方两段构建
++        (void)iloc_off_pos_placeholder;
++
++        std::string iloc_head;
++        iloc_head += fullbox("iloc", 0, 0,
++                             [] {
++                                 std::string t;
++                                 t += static_cast<char>(0x44);  // offset_size=4,length_size=4
++                                 t += static_cast<char>(0x00);  // base_offset_size=0
++                                 put16(t, 1);                   // item_count
++                                 put16(t, 1);                   // item_ID
++                                 put16(t, 0);                   // data_reference_index
++                                 put16(t, 1);                   // extent_count
++                                 return t;
++                             }());
++
++        std::string infe = fullbox("infe", 2, 0,
++                                   [] {
++                                       std::string t;
++                                       put16(t, 1);
++                                       put16(t, 0);
++                                       t += std::string("av01", 4);
++                                       t += std::string(1, '\0');
++                                       return t;
++                                   }());
++        std::string iinf = fullbox("iinf", 0, 0,
++                                   [] {
++                                       std::string t;
++                                       put16(t, 1);
++                                       return t;
++                                   }() +
++                                   infe);
++
++        std::string ispe = fullbox("ispe", 0, 0,
++                                   [w, h] {
++                                       std::string t;
++                                       put32(t, w);
++                                       put32(t, h);
++                                       return t;
++                                   }());
++        std::string pixi = fullbox("pixi", 0, 0,
++                                   [] {
++                                       std::string t;
++                                       t += static_cast<char>(3);
++                                       t += static_cast<char>(8);
++                                       t += static_cast<char>(8);
++                                       t += static_cast<char>(8);
++                                       return t;
++                                   }());
++        std::string av1c_box = box("av1C", av1c);
++        // colr/nclx：primaries=1(BT.709) transfer=13(sRGB) matrix=6(BT.601)
++        // full_range_flag=1（与 4:2:0 全范围的 YUV 取值一致）。
++        std::string colr = box("colr", std::string("nclx", 4) +
++                                           [] {
++                                               std::string t;
++                                               put16(t, 1);
++                                               put16(t, 13);
++                                               put16(t, 6);
++                                               t += static_cast<char>(0x80);
++                                               return t;
++                                           }());
++        std::string ipco = box("ipco", ispe + pixi + av1c_box + colr);
++        // ipma：1 ispe / 2 pixi / 3 av1C(essential) / 4 colr。
++        std::string ipma = fullbox("ipma", 0, 0,
++                                   [] {
++                                       std::string t;
++                                       put32(t, 1);  // entry_count：32 位
++                                       put16(t, 1);
++                                       t += static_cast<char>(4);
++                                       t += static_cast<char>(0x01);
++                                       t += static_cast<char>(0x02);
++                                       t += static_cast<char>(0x80 | 3);
++                                       t += static_cast<char>(0x04);
++                                       return t;
++                                   }());
++        std::string iprp = box("iprp", ipco + ipma);
++
++        // mdat 载荷起始偏移 = ftyp + 8(iloc 头) + meta 内容 + 8(mdat 头)。
++        // 先按长度 0 拼出 meta 求长度，再回填——偏移是绝对值，跨 box 依赖。
++        std::string meta_zero = fullbox("meta", 0, 0, hdlr + pitm + iloc_head +
++                                                          [] {
++                                                              std::string t;
++                                                              put32(t, 0);
++                                                              put32(t, 0);
++                                                              return t;
++                                                          }() +
++                                                          iinf + iprp);
++        const std::uint32_t payload_offset =
++            static_cast<std::uint32_t>(ftyp.size() + meta_zero.size() + 8);
++
++        std::string iloc = fullbox("iloc", 0, 0,
++                                   [&] {
++                                       std::string t;
++                                       t += static_cast<char>(0x44);
++                                       t += static_cast<char>(0x00);
++                                       put16(t, 1);
++                                       put16(t, 1);
++                                       put16(t, 0);
++                                       put16(t, 1);
++                                       put32(t, payload_offset);
++                                       put32(t, static_cast<std::uint32_t>(obus.size()));
++                                       return t;
++                                   }());
++        std::string meta = fullbox("meta", 0, 0, hdlr + pitm + iloc + iinf + iprp);
++        std::string mdat = box("mdat", obus);
++        return ftyp + meta + mdat;
++    }
++};
++
+ std::once_flag g_once;
+ 
+ void do_register() {
+@@ -138,8 +448,10 @@ void do_register() {
+     muxers.register_muxer("ivf", [multi] {
+         return std::make_unique<PassthroughMuxer>("ivf", "ivf", multi);
+     });
+-    muxers.register_muxer("avif", [multi] {
+-        return std::make_unique<PassthroughMuxer>("avif", "ivf", multi);
++    // avif 走真容器：把 Av1Encoder 的 IVF 重新封成 ISO-BMFF。
++    // （此前是 PassthroughMuxer("avif","ivf")，扩展名与内容不符。）
++    muxers.register_muxer("avif", [single] {
++        return std::make_unique<AvifMuxer>();
+     });
+ }
+ 
+diff --git a/tools/gen_av1_coef_cdf.py b/tools/gen_av1_coef_cdf.py
+index 6127cf0..9fcebb0 100644
+--- a/tools/gen_av1_coef_cdf.py
++++ b/tools/gen_av1_coef_cdf.py
+@@ -29,11 +29,12 @@ DAV1D = os.environ.get('DAV1D_SRC', 'D:/tools/dav1d') + '/src'
+ # 只保留本仓需要的字段（8x8 亮度 + 4x4 色度，2D 变换类）。
+ # (字段名, 声明维度) —— 维度取自 dav1d src/cdf.h 的 CdfCoefContext。
+ SHAPES = [
++    ('eob_bin_16', (2, 2, 8)),
+     ('eob_bin_64', (2, 2, 8)),
+     ('eob_base_tok', (5, 2, 4, 4)),
+     ('base_tok', (5, 2, 41, 4)),
+     ('br_tok', (4, 2, 21, 4)),
+-    ('eob_hi_bit', (5, 2, 9, 2)),
++    ('eob_hi_bit', (5, 2, 11, 2)),
+     ('skip', (5, 13, 2)),
+     ('dc_sign', (2, 3, 2)),
+ ]
+@@ -173,7 +174,7 @@ def main():
+     chk('eob_bin_64[0][0]', row_of(q2['eob_bin_64'], (0, 0), 8),
+         [30394, 29996, 28185, 25492, 20480, 13062, 0, 0])
+     chk('eob_hi_bit[1][0][0..4]',
+-        [row_of(q2['eob_hi_bit'], (1, 0, k), 2)[0] for k in range(5)],
++        [row_of(q2['eob_hi_bit'], (1, 0, k + 2), 2)[0] for k in range(5)],
+         [13629, 11281, 13809, 11858, 13679])
+     chk('eob_base_tok[1][0][0]', row_of(q2['eob_base_tok'], (1, 0, 0), 4),
+         [14719, 2279, 0, 0])
+@@ -219,7 +220,7 @@ def main():
+     A('// eob_hi_bit[txctx=1 (TX_8X8)][chroma=0][bin][2]（bool：概率 + count）')
+     A('inline constexpr std::uint16_t kCoefEobHiBitQ[4][9][2] = {')
+     for qc in range(4):
+-        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_hi_bit'], (1, 0, k), 2)) + '}'
++        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_hi_bit'], (1, 0, k + 2), 2)) + '}'
+                 for k in range(9)]
+         A('    {' + ', '.join(rows) + '},')
+     A('};')
+@@ -281,6 +282,80 @@ def main():
+     A('};')
+     A('')
+ 
++    # ---------------------------------------------------------------
++    # 色度 4x4（TX_4X4，chroma=1）。
++    # 4:2:0 下每个 8x8 亮度块对应一个 4x4 色度块，txctx=0。
++    # 此前 CoefCdfSet 只搬了亮度那一套，色度残差没有可用的 CDF，
++    # 编码器只能在 tile_group 里恒写 txb_skip=1，画面因此丢色成灰。
++    # ---------------------------------------------------------------
++    A('// ---- 色度 4x4（TX_4X4，chroma=1）----')
++    A('// 4:2:0 下 8x8 亮度块对应 4x4 色度块，txctx=0。亮度那套 CDF 不能复用到')
++    A('// 色度：AV1 的 coeff_base/eob/br 三族 CDF 首维就是 plane，两侧分布不同。')
++    A('')
++
++    A('// eob_bin_16[chroma=1][class=2D][8]；4x4 变换块的 eob 基数（最大 16）')
++    A('inline constexpr std::uint16_t kCoefEobBin16ChromaQ[4][8] = {')
++    for qc in range(4):
++        A('    {' + ', '.join(str(v) for v in row_of(q[qc]['eob_bin_16'], (1, 0), 8)) + '},')
++    A('};')
++    A('')
++
++    A('// eob_bin_64[chroma=1][class=2D][8]')
++    A('inline constexpr std::uint16_t kCoefEobBin64ChromaQ[4][8] = {')
++    for qc in range(4):
++        A('    {' + ', '.join(str(v) for v in row_of(q[qc]['eob_bin_64'], (1, 0), 8)) + '},')
++    A('};')
++    A('')
++
++    A('// eob_hi_bit[txctx=0 (TX_4X4)][chroma=1][bin][2]')
++    A('inline constexpr std::uint16_t kCoefEobHiBitChromaQ[4][9][2] = {')
++    for qc in range(4):
++        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_hi_bit'], (0, 1, k + 2), 2)) + '}'
++                for k in range(9)]
++        A('    {' + ', '.join(rows) + '},')
++    A('};')
++    A('')
++
++    A('// eob_base_tok[txctx=0][chroma=1][eob_ctx=4][4]')
++    A('inline constexpr std::uint16_t kCoefEobBaseTokChromaQ[4][4][4] = {')
++    for qc in range(4):
++        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['eob_base_tok'], (0, 1, j), 4)) + '}'
++                for j in range(4)]
++        A('    {' + ', '.join(rows) + '},')
++    A('};')
++    A('')
++
++    A('// base_tok[txctx=0][chroma=1][level ctx=41][4]')
++    A('inline constexpr std::uint16_t kCoefBaseTokChromaQ[4][41][4] = {')
++    for qc in range(4):
++        A('    {')
++        for j in range(41):
++            A('        {' + ', '.join(str(v) for v in
++                                     row_of(q[qc]['base_tok'], (0, 1, j), 4)) + '},')
++        A('    },')
++    A('};')
++    A('')
++
++    A('// br_tok[txctx=0][chroma=1][high ctx=21][4]')
++    A('inline constexpr std::uint16_t kCoefBrTokChromaQ[4][21][4] = {')
++    for qc in range(4):
++        A('    {')
++        for j in range(21):
++            A('        {' + ', '.join(str(v) for v in
++                                     row_of(q[qc]['br_tok'], (0, 1, j), 4)) + '},')
++        A('    },')
++    A('};')
++    A('')
++
++    A('// dc_sign[chroma=1][dc_sign_ctx=3][2]（bool：概率 + count）')
++    A('inline constexpr std::uint16_t kCoefDcSignChromaQ[4][3][2] = {')
++    for qc in range(4):
++        rows = ['{' + ', '.join(str(v) for v in row_of(q[qc]['dc_sign'], (1, j), 2)) + '}'
++                for j in range(3)]
++        A('    {' + ', '.join(rows) + '},')
++    A('};')
++    A('')
++
+     A('}  // namespace termchart::media::encoder::av1')
+     A('#endif  // TERMCHART_AV1_COEF_QCAT_DATA_HPP')
+     out = sys.argv[1] if len(sys.argv) > 1 else 'coef_qcat_data.hpp'

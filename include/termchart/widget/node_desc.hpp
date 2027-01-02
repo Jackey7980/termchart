@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include "termchart/layout/core/constraints.hpp"
+#include "termchart/widget/contract.hpp"
 #include "termchart/widget/role.hpp"
 
 namespace termchart::widget {
@@ -230,38 +231,6 @@ template <std::size_t N>
     d.children = std::span<const NodeDesc>(children, N);
     d.where = std::source_location{};
     return d;
-}
-
-// 契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
-struct WidgetContract {
-    char tier = 'A';                    // A 纯组合 / B 定制测量 / C 叶子渲染
-    std::string_view primitives;
-    bool has_measure = false;
-    bool has_hit = false;
-    std::string_view capabilities;
-    std::string_view states;
-    std::uint8_t keys = 0;
-    std::string_view golden;
-    std::uint32_t budget = 0;
-    std::string_view containment;
-    bool overflow_visible = false;
-    Role role = Role::None;
-    LabelSource label_source = LabelSource::None;
-    std::string_view container;
-};
-
-[[nodiscard]] constexpr bool valid_contract(const WidgetContract& c) noexcept {
-    if (c.tier != 'A' && c.tier != 'B' && c.tier != 'C') return false;
-    if (c.tier == 'B' && (!c.has_measure || !c.has_hit)) return false;
-    if (c.tier == 'C' && c.budget == 0) return false;
-    // 叶子必须 contain:size；容器必须 contain:layout + paint。
-    if (c.tier == 'C' && c.containment.find("size") == std::string_view::npos) return false;
-    if (c.tier == 'A' &&
-        (c.containment.find("layout") == std::string_view::npos ||
-         c.containment.find("paint") == std::string_view::npos)) return false;
-    // 有 role 必填可读名来源。
-    if (c.role != Role::None && c.label_source == LabelSource::None) return false;
-    return true;
 }
 
 }  // namespace termchart::widget

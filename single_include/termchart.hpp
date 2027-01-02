@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 1520 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 1531 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -107,6 +107,75 @@ class ApiOptions;
 }  // namespace api
 
 }  // namespace termchart
+
+// ===== include/termchart/node_handle.hpp =====
+// node_handle.hpp —— 组件树的 64 位代际句柄（header-only，P0 自 core/ 迁入顶层：
+// 它被 461 个文件 include 且不属于任何 kit 子空间——§17.34.2 第 1 步）
+//
+// 为什么不是 32 位（20 位槽 + 12 位代）：虚拟化列表每秒几百次槽复用，
+// 12 位代际 4096 次就耗尽，"槽退役"会从理论路径变成常见路径，池必漏。
+// 32+32 的复用在每秒 1000 次下也要 136 年才耗尽，退役退回理论路径。
+//
+// 约定：
+//   * `index == 0` 是**空句柄**（kNullNode），因此槽 0 不分配给真实节点，
+//     分配器从 1 起。这样 `if (!h)` 就是唯一的有效性判断，不需要额外标志位。
+//   * 句柄 8 字节、按值传、constexpr 可比较可哈希——可以直接当 map/键用。
+//   * **跨帧只许持句柄**：`Widget*` 只在一次调用栈内有效（销毁延迟到帧末，
+//     见分块 arena 的三条纪律）；后台线程连句柄都不许持，只持"数据 id + 版本号"。
+
+#include <cstddef>
+#include <functional>
+
+namespace termchart {
+
+/// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+struct NodeHandle {
+    std::uint32_t index = 0;    // 槽下标；0 = 空
+    std::uint32_t version = 0;  // 槽代际；槽每次回收 +1
+
+    /// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+    constexpr NodeHandle() noexcept = default;
+    /// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+    constexpr NodeHandle(std::uint32_t index_, std::uint32_t version_) noexcept
+        : index(index_), version(version_) {}
+
+    // 有效性只看 index：空句柄的 version 恒为 0。
+    [[nodiscard]] constexpr bool valid() const noexcept { return index != 0; }
+    /// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+    [[nodiscard]] constexpr explicit operator bool() const noexcept { return valid(); }
+
+    /// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+    constexpr bool operator==(const NodeHandle&) const noexcept = default;
+    /// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+    constexpr bool operator!=(const NodeHandle&) const noexcept = default;
+
+    // 打包成 64 位整数：便于日志、序列化、以及"用 64 位键做 unordered_map"。
+    [[nodiscard]] constexpr std::uint64_t raw() const noexcept {
+        return (static_cast<std::uint64_t>(index) << 32) |
+               static_cast<std::uint64_t>(version);
+    }
+    /// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+    [[nodiscard]] static constexpr NodeHandle from_raw(std::uint64_t v) noexcept {
+        return NodeHandle{static_cast<std::uint32_t>(v >> 32),
+                          static_cast<std::uint32_t>(v & 0xFFFFFFFFu)};
+    }
+};
+
+// 空句柄。所有"没有 / 由树根拥有"的语义都用它，不用 nullptr 也不用 0。
+inline constexpr NodeHandle kNullNode{};
+
+}  // namespace termchart
+
+template <>
+/// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+struct std::hash<termchart::NodeHandle> {
+    /// P0 迁入（§17.34.2 第 1 步）；语义与逐行实现见原 behaviors.hpp / core/node_handle.hpp 注释。
+    [[nodiscard]] std::size_t operator()(const termchart::NodeHandle& h) const noexcept {
+        // 混合高低 32 位：直接用 raw() 会让"同 index 不同 version"的桶过近。
+        const std::uint64_t v = h.raw();
+        return static_cast<std::size_t>(v ^ (v >> 32));
+    }
+};
 
 // ===== include/termchart/version.hpp =====
 // version.hpp —— 版本宏
@@ -395,7 +464,6 @@ inline constexpr char32_t kBrailleBlank = U'\u2800';
 // 只提供 Grapheme_Cluster_Break 属性（UAX #29 简化版）的区间数据。
 // 分割算法在 util/grapheme.hpp（L1）；core/grapheme.hpp 只定义数据结构。
 
-#include <cstddef>
 
 namespace termchart::detail {
 
@@ -2886,62 +2954,8 @@ private:
 }  // namespace termchart
 
 // ===== include/termchart/core/node_handle.hpp =====
-// node_handle.hpp —— 组件树的 64 位代际句柄（header-only）
-//
-// 为什么不是 32 位（20 位槽 + 12 位代）：虚拟化列表每秒几百次槽复用，
-// 12 位代际 4096 次就耗尽，"槽退役"会从理论路径变成常见路径，池必漏。
-// 32+32 的复用在每秒 1000 次下也要 136 年才耗尽，退役退回理论路径。
-//
-// 约定：
-//   * `index == 0` 是**空句柄**（kNullNode），因此槽 0 不分配给真实节点，
-//     分配器从 1 起。这样 `if (!h)` 就是唯一的有效性判断，不需要额外标志位。
-//   * 句柄 8 字节、按值传、constexpr 可比较可哈希——可以直接当 map/键用。
-//   * **跨帧只许持句柄**：`Widget*` 只在一次调用栈内有效（销毁延迟到帧末，
-//     见分块 arena 的三条纪律）；后台线程连句柄都不许持，只持"数据 id + 版本号"。
-
-#include <functional>
-
-namespace termchart {
-
-struct NodeHandle {
-    std::uint32_t index = 0;    // 槽下标；0 = 空
-    std::uint32_t version = 0;  // 槽代际；槽每次回收 +1
-
-    constexpr NodeHandle() noexcept = default;
-    constexpr NodeHandle(std::uint32_t index_, std::uint32_t version_) noexcept
-        : index(index_), version(version_) {}
-
-    // 有效性只看 index：空句柄的 version 恒为 0。
-    [[nodiscard]] constexpr bool valid() const noexcept { return index != 0; }
-    [[nodiscard]] constexpr explicit operator bool() const noexcept { return valid(); }
-
-    constexpr bool operator==(const NodeHandle&) const noexcept = default;
-    constexpr bool operator!=(const NodeHandle&) const noexcept = default;
-
-    // 打包成 64 位整数：便于日志、序列化、以及"用 64 位键做 unordered_map"。
-    [[nodiscard]] constexpr std::uint64_t raw() const noexcept {
-        return (static_cast<std::uint64_t>(index) << 32) |
-               static_cast<std::uint64_t>(version);
-    }
-    [[nodiscard]] static constexpr NodeHandle from_raw(std::uint64_t v) noexcept {
-        return NodeHandle{static_cast<std::uint32_t>(v >> 32),
-                          static_cast<std::uint32_t>(v & 0xFFFFFFFFu)};
-    }
-};
-
-// 空句柄。所有"没有 / 由树根拥有"的语义都用它，不用 nullptr 也不用 0。
-inline constexpr NodeHandle kNullNode{};
-
-}  // namespace termchart
-
-template <>
-struct std::hash<termchart::NodeHandle> {
-    [[nodiscard]] std::size_t operator()(const termchart::NodeHandle& h) const noexcept {
-        // 混合高低 32 位：直接用 raw() 会让"同 index 不同 version"的桶过近。
-        const std::uint64_t v = h.raw();
-        return static_cast<std::size_t>(v ^ (v >> 32));
-    }
-};
+// core/node_handle.hpp —— 兼容转发：真身已迁至 termchart/node_handle.hpp（P0）。
+// 461 个既有 include 不动；新增代码请直接 include "termchart/node_handle.hpp"。
 
 // ===== include/termchart/core/node_handle_holder.hpp =====
 // @concept C-02 C-08
@@ -70442,6 +70456,162 @@ constexpr Contain& operator|=(Contain& a, Contain b) noexcept {
 
 }  // namespace termchart::widget
 
+// ===== include/termchart/widget/contract.hpp =====
+// @concept C-12
+// contract.hpp —— 组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
+// 自 role.hpp 与 node_desc.hpp；§17.34.2 第 1 步"迁出真东西"）。
+//
+// Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
+// 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
+// 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
+// "忘了填" 与 "刻意填了泛型"。
+//
+// LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
+//   Text         —— 取控件自己的文本（按钮标题、输入框值）
+//   Value        —— 取当前值（滑块 42%）
+//   ChildrenText —— 拼接子件文本（容器/列表项）
+//   None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
+//
+// WidgetContract 是契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
+
+
+namespace termchart::widget {
+
+/// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
+enum class Role : std::uint8_t {
+    None = 0,  // 未声明（catalog 门禁会红）
+    Generic,
+    Group,
+    Button,
+    ToggleButton,
+    Checkbox,
+    Radio,
+    Switch,
+    TextBox,
+    SearchBox,
+    List,
+    ListItem,
+    Tree,
+    TreeItem,
+    Grid,
+    GridCell,
+    Menu,
+    MenuItem,
+    MenuBar,
+    Tab,
+    TabPanel,
+    Dialog,
+    Alert,
+    ProgressBar,
+    Separator,
+    ScrollBar,
+    Image,
+    Link,
+};
+
+/// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
+enum class LabelSource : std::uint8_t {
+    None = 0,      // 无名字（必须 hit=none）
+    Text,          // 控件自身文本
+    Value,         // 当前值
+    ChildrenText,  // 子件文本拼接
+};
+
+/// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+[[nodiscard]] constexpr const char* role_name(Role r) noexcept {
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    switch (r) {
+        case Role::None: return "none";
+        case Role::Generic: return "generic";
+        case Role::Group: return "group";
+        case Role::Button: return "button";
+        case Role::ToggleButton: return "toggle-button";
+        case Role::Checkbox: return "checkbox";
+        case Role::Radio: return "radio";
+        case Role::Switch: return "switch";
+        case Role::TextBox: return "text-box";
+        case Role::SearchBox: return "search-box";
+        case Role::List: return "list";
+        case Role::ListItem: return "list-item";
+        case Role::Tree: return "tree";
+        case Role::TreeItem: return "tree-item";
+        case Role::Grid: return "grid";
+        case Role::GridCell: return "grid-cell";
+        case Role::Menu: return "menu";
+        case Role::MenuItem: return "menu-item";
+        case Role::MenuBar: return "menu-bar";
+        case Role::Tab: return "tab";
+        case Role::TabPanel: return "tab-panel";
+        case Role::Dialog: return "dialog";
+        case Role::Alert: return "alert";
+        case Role::ProgressBar: return "progress-bar";
+        case Role::Separator: return "separator";
+        case Role::ScrollBar: return "scroll-bar";
+        case Role::Image: return "image";
+        case Role::Link: return "link";
+        default: return "unknown";
+    }
+}
+
+/// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+[[nodiscard]] constexpr const char* label_source_name(LabelSource s) noexcept {
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    switch (s) {
+        case LabelSource::Text: return "text";
+        case LabelSource::Value: return "value";
+        case LabelSource::ChildrenText: return "children-text";
+        case LabelSource::None:
+        default: return "none";
+    }
+}
+
+// 装饰性内容（分隔线、背景、图标）必须同时满足：role 无名字 + hit=none。
+[[nodiscard]] constexpr bool is_decorative(Role r, LabelSource s) noexcept {
+    return r != Role::None && s == LabelSource::None;
+}
+
+
+
+
+// 契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
+struct WidgetContract {
+    char tier = 'A';                    // A 纯组合 / B 定制测量 / C 叶子渲染
+    std::string_view primitives;
+    bool has_measure = false;
+    bool has_hit = false;
+    std::string_view capabilities;
+    std::string_view states;
+    std::uint8_t keys = 0;
+    std::string_view golden;
+    std::uint32_t budget = 0;
+    std::string_view containment;
+    bool overflow_visible = false;
+    Role role = Role::None;
+    LabelSource label_source = LabelSource::None;
+    std::string_view container;
+};
+
+/// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+[[nodiscard]] constexpr bool valid_contract(const WidgetContract& c) noexcept {
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    if (c.tier != 'A' && c.tier != 'B' && c.tier != 'C') return false;
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    if (c.tier == 'B' && (!c.has_measure || !c.has_hit)) return false;
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    if (c.tier == 'C' && c.budget == 0) return false;
+    // 叶子必须 contain:size；容器必须 contain:layout + paint。
+    if (c.tier == 'C' && c.containment.find("size") == std::string_view::npos) return false;
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    if (c.tier == 'A' &&
+        (c.containment.find("layout") == std::string_view::npos ||
+         c.containment.find("paint") == std::string_view::npos)) return false;
+    // 有 role 必填可读名来源。
+    if (c.role != Role::None && c.label_source == LabelSource::None) return false;
+    return true;
+}
+
+}  // namespace termchart::widget
+
 // ===== include/termchart/widget/core/animation_driver.hpp =====
 // @concept C-01
 // animation_driver.hpp.hpp —— 动画驱动
@@ -71855,111 +72025,8 @@ template <typename T>
 }  // namespace termchart::widget
 
 // ===== include/termchart/widget/role.hpp =====
-// @concept C-12
-// role.hpp —— 无障碍角色与标签来源（header-only）
-//
-// Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
-// 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
-// 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
-// "忘了填" 与 "刻意填了泛型"。
-//
-// LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
-//   Text         —— 取控件自己的文本（按钮标题、输入框值）
-//   Value        —— 取当前值（滑块 42%）
-//   ChildrenText —— 拼接子件文本（容器/列表项）
-//   None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
-
-
-namespace termchart::widget {
-
-enum class Role : std::uint8_t {
-    None = 0,  // 未声明（catalog 门禁会红）
-    Generic,
-    Group,
-    Button,
-    ToggleButton,
-    Checkbox,
-    Radio,
-    Switch,
-    TextBox,
-    SearchBox,
-    List,
-    ListItem,
-    Tree,
-    TreeItem,
-    Grid,
-    GridCell,
-    Menu,
-    MenuItem,
-    MenuBar,
-    Tab,
-    TabPanel,
-    Dialog,
-    Alert,
-    ProgressBar,
-    Separator,
-    ScrollBar,
-    Image,
-    Link,
-};
-
-enum class LabelSource : std::uint8_t {
-    None = 0,      // 无名字（必须 hit=none）
-    Text,          // 控件自身文本
-    Value,         // 当前值
-    ChildrenText,  // 子件文本拼接
-};
-
-[[nodiscard]] constexpr const char* role_name(Role r) noexcept {
-    switch (r) {
-        case Role::None: return "none";
-        case Role::Generic: return "generic";
-        case Role::Group: return "group";
-        case Role::Button: return "button";
-        case Role::ToggleButton: return "toggle-button";
-        case Role::Checkbox: return "checkbox";
-        case Role::Radio: return "radio";
-        case Role::Switch: return "switch";
-        case Role::TextBox: return "text-box";
-        case Role::SearchBox: return "search-box";
-        case Role::List: return "list";
-        case Role::ListItem: return "list-item";
-        case Role::Tree: return "tree";
-        case Role::TreeItem: return "tree-item";
-        case Role::Grid: return "grid";
-        case Role::GridCell: return "grid-cell";
-        case Role::Menu: return "menu";
-        case Role::MenuItem: return "menu-item";
-        case Role::MenuBar: return "menu-bar";
-        case Role::Tab: return "tab";
-        case Role::TabPanel: return "tab-panel";
-        case Role::Dialog: return "dialog";
-        case Role::Alert: return "alert";
-        case Role::ProgressBar: return "progress-bar";
-        case Role::Separator: return "separator";
-        case Role::ScrollBar: return "scroll-bar";
-        case Role::Image: return "image";
-        case Role::Link: return "link";
-        default: return "unknown";
-    }
-}
-
-[[nodiscard]] constexpr const char* label_source_name(LabelSource s) noexcept {
-    switch (s) {
-        case LabelSource::Text: return "text";
-        case LabelSource::Value: return "value";
-        case LabelSource::ChildrenText: return "children-text";
-        case LabelSource::None:
-        default: return "none";
-    }
-}
-
-// 装饰性内容（分隔线、背景、图标）必须同时满足：role 无名字 + hit=none。
-[[nodiscard]] constexpr bool is_decorative(Role r, LabelSource s) noexcept {
-    return r != Role::None && s == LabelSource::None;
-}
-
-}  // namespace termchart::widget
+// role.hpp —— 兼容转发：Role / LabelSource / role_name 真身已迁至
+// termchart/widget/contract.hpp（P0 §17.34.2 第 1 步）。既有 include 不动。
 
 // ===== include/termchart/widget/node_desc.hpp =====
 // @concept C-11 C-12
@@ -72187,38 +72254,6 @@ template <std::size_t N>
     d.children = std::span<const NodeDesc>(children, N);
     d.where = std::source_location{};
     return d;
-}
-
-// 契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
-struct WidgetContract {
-    char tier = 'A';                    // A 纯组合 / B 定制测量 / C 叶子渲染
-    std::string_view primitives;
-    bool has_measure = false;
-    bool has_hit = false;
-    std::string_view capabilities;
-    std::string_view states;
-    std::uint8_t keys = 0;
-    std::string_view golden;
-    std::uint32_t budget = 0;
-    std::string_view containment;
-    bool overflow_visible = false;
-    Role role = Role::None;
-    LabelSource label_source = LabelSource::None;
-    std::string_view container;
-};
-
-[[nodiscard]] constexpr bool valid_contract(const WidgetContract& c) noexcept {
-    if (c.tier != 'A' && c.tier != 'B' && c.tier != 'C') return false;
-    if (c.tier == 'B' && (!c.has_measure || !c.has_hit)) return false;
-    if (c.tier == 'C' && c.budget == 0) return false;
-    // 叶子必须 contain:size；容器必须 contain:layout + paint。
-    if (c.tier == 'C' && c.containment.find("size") == std::string_view::npos) return false;
-    if (c.tier == 'A' &&
-        (c.containment.find("layout") == std::string_view::npos ||
-         c.containment.find("paint") == std::string_view::npos)) return false;
-    // 有 role 必填可读名来源。
-    if (c.role != Role::None && c.label_source == LabelSource::None) return false;
-    return true;
 }
 
 }  // namespace termchart::widget
@@ -72592,6 +72627,701 @@ protected:
     std::uint8_t inherited_ = 0;
     std::uint32_t state_version_ = 1;  // 构造即有初始内容版本（非空壳）
     std::string text_;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/common.hpp =====
+// behavior/common.hpp —— 8 类 Behavior 共用的 Node IR 构建工具（P0 拆分自
+// behaviors.hpp；只有这三条共享 helper，各 Behavior 的算法在各自文件里）。
+
+
+
+namespace termchart::widget {
+
+// 把一个 CellLength 写进 SubRect 的宽/高（1/64 定点 → 整数格，向下取整）。
+inline void set_box_w(SubRect& b, CellLength w) noexcept { b.w = w.floor_units(); }
+inline void set_box_h(SubRect& b, CellLength h) noexcept { b.h = h.floor_units(); }
+
+// 追加一个内容节点：content/text/box/state 都是真值。
+inline Node& AddContent(Node& parent, ContentKind kind, std::string_view text,
+                        int x, int y, int w, int h, std::uint8_t state) {
+    parent.children.emplace_back();
+    Node& n = parent.children.back();
+    n.content = kind;
+    n.text = text;
+    n.box = SubRect{x, y, w, h};
+    n.state = state;
+    n.content_version = static_cast<std::uint32_t>(parent.content_version + 1);
+    return n;
+}
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/chart.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/chart.hpp —— 图表：chart / sparkline（数据 → 轴/刻度/标签/柱）
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+图表：chart / sparkline（数据 → 轴/刻度/标签/柱）------------
+// 真实柱状图：Y 轴(Line) + X 轴(Line) + 上下刻度标签(Text) + 按可用宽度均分的
+// 柱(Fill)。绘图高度由 set_height 或约束 max_h 决定，柱宽 = 数据区宽度 / 点数。
+class ChartBehavior final : public Behavior {
+public:
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    ChartBehavior(NodeHandle h, std::string_view n, Role role, std::vector<double> data = {})
+        : Behavior(h, n, BehaviorKind::Glyph, role), data_(std::move(data)) {}
+
+    void set_height(int rows) noexcept { height_ = std::max(3, rows); }
+    void set_width(int cols) noexcept { width_ = std::max(2, cols); }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    [[nodiscard]] int plot_height(const Constraints& c) const noexcept {
+        const int maxh = c.max_h.floor_units();
+        return maxh > 0 ? std::max(3, std::min(height_, maxh)) : height_;
+    }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    [[nodiscard]] int plot_width(const Constraints& c) const noexcept {
+        const int maxw = c.max_w.floor_units();
+        return maxw > 0 ? std::max(2, std::min(width_, maxw)) : width_;
+    }
+
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.children.clear();
+        out.content_version = state_version();
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (data_.empty()) return;
+
+        const std::uint8_t st = node_state();
+        const int H = plot_height(ctx.constraints);
+        const int W = plot_width(ctx.constraints);
+        const int axis_x = 0;         // Y 轴在第 0 列
+        const int base_y = H - 2;     // X 轴在倒数第二行，末行为刻度标签
+        const int plot_w = W - 1;     // 除去 Y 轴后的绘图宽度
+        const double hi = *std::max_element(data_.begin(), data_.end());
+        const double lo = *std::min_element(data_.begin(), data_.end());
+        const double span = hi - lo;
+
+        // Y 轴（Line）+ X 轴（Line）。
+        AddContent(out, ContentKind::Line, {}, axis_x, 0, 1, base_y + 1, st);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        AddContent(out, ContentKind::Line, {}, axis_x, base_y, W, 1, st);
+        // Y 轴上下刻度标签（Text）。
+        AddContent(out, ContentKind::Text, fmt(hi), axis_x + 1, 0,
+                   std::max(1, static_cast<int>(fmt(hi).size())), 1, st);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (span > 0) {
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            AddContent(out, ContentKind::Text, fmt(lo), axis_x + 1, base_y - 1,
+                       std::max(1, static_cast<int>(fmt(lo).size())), 1, st);
+        }
+        // 柱：按绘图区宽度均分，柱宽至少 1 格，柱高按 (v-lo)/span 缩放。
+        const std::size_t n = data_.size();
+        const int bar_w = std::max(1, plot_w / static_cast<int>(n));
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t i = 0; i < n; ++i) {
+            const int bx = axis_x + 1 + static_cast<int>(i) * bar_w;
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            if (bx >= W) break;
+            const int bw = std::min(bar_w, W - bx);
+            const int bar_h = scale_to_cells(data_[i], lo, hi, base_y - 1);
+            const int h = std::max(1, std::min(bar_h, base_y - 1));
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            AddContent(out, ContentKind::Fill, {}, bx, base_y - h, bw, h, st);
+            // X 轴刻度标签（首点与末点，避免拥挤）。
+            if (i == 0 || i == n - 1) {
+                /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+                AddContent(out, ContentKind::Text, std::to_string(i + 1), bx, base_y + 1,
+                           std::min(bw, 4), 1, st);
+            }
+        }
+    }
+protected:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    Size measure_content(const Constraints& c) const noexcept override {
+        return Size{CellLength::cell(plot_width(c)), CellLength::cell(plot_height(c))};
+    }
+private:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    static std::string fmt(double v) {
+        char buf[32];
+        std::snprintf(buf, sizeof(buf), "%.1f", v);
+        return std::string(buf);
+    }
+    int height_ = 8;  // 默认高度，可配置/受约束收缩
+    int width_ = 24;  // 默认宽度，可配置/受约束收缩
+    std::vector<double> data_;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/container.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/container.hpp —— 布局容器：hbox / vbox / grid / dock
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+布局容器：hbox / vbox / grid / dock -------------------------
+// 容器不再画 1×1 点阵：它遍历孩子的真实尺寸，按布局模式聚合得到自身尺寸，
+// 并把每个孩子摆到真实 box 上。孩子尺寸由 child_sizes_ 提供（measure 的结果）。
+class ContainerBehavior final : public Behavior {
+public:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    enum class Layout : std::uint8_t { HBox, VBox, Grid, Dock };
+
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    ContainerBehavior(NodeHandle h, std::string_view n, Role role, std::size_t children = 1)
+        : Behavior(h, n, BehaviorKind::Container, role) { set_count(children); }
+
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void set_layout(Layout l) noexcept { layout_ = l; }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    [[nodiscard]] Layout layout() const noexcept { return layout_; }
+    void set_gap(int cells) noexcept { gap_ = std::max(0, cells); }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void set_child_size(std::size_t i, int w, int h) {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (child_sizes_.size() <= i) child_sizes_.resize(i + 1);
+        child_sizes_[i] = {w, h};
+    }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    [[nodiscard]] std::pair<int, int> child_size(std::size_t i) const noexcept {
+        return i < child_sizes_.size() ? child_sizes_[i] : std::pair<int, int>{1, 1};
+    }
+
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.children.clear();
+        const std::uint8_t st = node_state();
+        int x = 0, y = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t i = 0; i < count(); ++i) {
+            const auto [w, h] = child_size(i);
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            if (w <= 0 || h <= 0) continue;
+            int cx = x, cy = y;
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            switch (layout_) {
+                case Layout::HBox: x += w + gap_; break;
+                case Layout::VBox: y += h + gap_; break;
+                case Layout::Grid: {
+                    const int cols = std::max(1, grid_cols_);
+                    cx = (static_cast<int>(i) % cols) * (max_child_w() + gap_);
+                    cy = (static_cast<int>(i) / cols) * (max_child_h() + gap_);
+                    break;
+                }
+                case Layout::Dock: cx = 0; cy = 0; break;  // 停靠边：全部贴左上角叠放
+            }
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            AddContent(out, ContentKind::Fill, {}, cx, cy, w, h, st);
+        }
+        out.content_version = state_version();
+        (void)ctx;
+    }
+protected:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    Size measure_content(const Constraints&) const noexcept override {
+        int w = 0, h = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        switch (layout_) {
+            case Layout::HBox:
+                w = static_cast<int>(count()) > 0 ? -gap_ : 0;
+                /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+                for (std::size_t i = 0; i < count(); ++i) {
+                    const auto [cw, ch] = child_size(i);
+                    w += cw + gap_;
+                    h = std::max(h, ch);
+                }
+                break;
+            case Layout::VBox:
+                h = static_cast<int>(count()) > 0 ? -gap_ : 0;
+                /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+                for (std::size_t i = 0; i < count(); ++i) {
+                    const auto [cw, ch] = child_size(i);
+                    h += ch + gap_;
+                    w = std::max(w, cw);
+                }
+                break;
+            case Layout::Grid: {
+                const int cols = std::max(1, grid_cols_);
+                const int rows = (static_cast<int>(count()) + cols - 1) / cols;
+                w = cols * (max_child_w() + gap_) - gap_;
+                h = rows * (max_child_h() + gap_) - gap_;
+                break;
+            }
+            case Layout::Dock:
+                w = max_child_w();
+                h = max_child_h();
+                break;
+        }
+        return Size{CellLength::cell(std::max(0, w)), CellLength::cell(std::max(0, h))};
+    }
+private:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    int max_child_w() const noexcept {
+        int m = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t i = 0; i < count(); ++i) m = std::max(m, child_size(i).first);
+        return m;
+    }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    int max_child_h() const noexcept {
+        int m = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t i = 0; i < count(); ++i) m = std::max(m, child_size(i).second);
+        return m;
+    }
+    Layout layout_ = Layout::HBox;
+    int gap_ = 0;
+    int grid_cols_ = 2;
+    std::vector<std::pair<int, int>> child_sizes_;
+};
+
+}  // namespace termchart::widget
+
+#endif  // TERMCHART_WIDGET_BEHAVIORS_HPP
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/continuous.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/continuous.hpp —— 连续值：slider / progress / scrollbar
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+连续值：slider / progress / scrollbar ----------------------
+/// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
+class ContinuousBehavior final : public Behavior {
+public:
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    ContinuousBehavior(NodeHandle h, std::string_view n, Role role,
+                       double lo = 0, double hi = 100, double step = 1)
+        : Behavior(h, n, BehaviorKind::Continuous, role) { set_range(lo, hi, step); }
+
+    // 轨道宽度（格）：默认 24，可配置；既用于 build 画轨道，也用于 measure。
+    void set_track_cells(int cells) noexcept { track_cells_ = std::max(2, cells); }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    [[nodiscard]] int track_cells() const noexcept { return track_cells_; }
+
+    // 实际轨道列数：受宽度约束收缩，但不小于 2 格（轨道 + 游标各至少 1 格）。
+    [[nodiscard]] int effective_track(const Constraints& c) const noexcept {
+        const int cap = c.max_w.floor_units();
+        return std::max(2, std::min(track_cells_, cap));
+    }
+
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.text = {};
+        out.children.clear();
+        const std::uint8_t st = node_state();
+        const int track = effective_track(ctx.constraints);
+        const int filled = scale_to_cells(value_, min_, max_, track);
+        // 游标必须落在合法列 0..track-1；value==max 时落在最右一列而非轨道外。
+        const int pos = std::clamp(filled, 0, track - 1);
+        // 轨道（Fill）+ 已填充段（Fill）+ 游标（Glyph）
+        AddContent(out, ContentKind::Fill, {}, 0, 0, track, 1, st);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (pos > 0) AddContent(out, ContentKind::Fill, {}, 0, 0, pos, 1, st);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        AddContent(out, ContentKind::Glyph, "\xe2\x94\x82", pos, 0, 1, 1, st);
+        out.content_version = state_version();
+    }
+
+protected:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    Size measure_content(const Constraints& c) const noexcept override {
+        return Size{CellLength::cell(effective_track(c)), CellLength::cell(1)};
+    }
+private:
+    int track_cells_ = 24;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/discrete.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/discrete.hpp —— 离散选择：tabs / radio / segmented
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+离散选择：tabs / radio / segmented -------------------------
+/// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
+class DiscreteBehavior final : public Behavior {
+public:
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    DiscreteBehavior(NodeHandle h, std::string_view n, Role role,
+                     std::vector<std::string> items = {})
+        : Behavior(h, n, BehaviorKind::Discrete, role), items_(std::move(items)) {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        set_count(items_.size());
+    }
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void set_item(std::size_t i, std::string t) {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (i >= items_.size()) items_.resize(i + 1);
+        items_[i] = std::move(t);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        set_count(items_.size());
+    }
+
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.children.clear();
+        int x = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t i = 0; i < items_.size(); ++i) {
+            const bool on = i == selected_;
+            std::uint8_t st = on ? (node_state() | kStateSelected) : node_state();
+            const int w = std::max(1, static_cast<int>(text_width(items_[i]).floor_units()) + 2);
+            Node& tab = AddContent(out, ContentKind::Text, items_[i], x, 0, w, 1, st);
+            tab.role = Role::Tab;
+            x += w;
+        }
+        out.content_version = state_version();
+        (void)ctx;
+    }
+
+protected:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    Size measure_content(const Constraints&) const noexcept override {
+        int w = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (const auto& s : items_) w += std::max(1, static_cast<int>(text_width(s).floor_units()) + 2);
+        return Size{CellLength::cell(w), CellLength::cell(1)};
+    }
+private:
+    std::vector<std::string> items_;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/push.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/push.hpp —— 简单按钮：button / checkbox / toggle
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+简单按钮：button / checkbox / toggle ------------------------
+/// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
+class PushBehavior final : public Behavior {
+public:
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    PushBehavior(NodeHandle h, std::string_view n, Role role, std::string label = {})
+        : Behavior(h, n, BehaviorKind::Push, role), label_(std::move(label)) {}
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.children.clear();
+        const int w = std::max(1, static_cast<int>(text_width(label_).floor_units()) + 2);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        AddContent(out, ContentKind::Text, label_, 0, 0, w, 1, node_state());
+        out.content_version = state_version();
+        (void)ctx;
+    }
+protected:
+    /// P0 迁入；语义与算法逐行保留（见 behaviors.hpp 头注）。
+    Size measure_content(const Constraints&) const noexcept override {
+        return Size{CellLength::cell(std::max(1, static_cast<int>(text_width(label_).floor_units()) + 2)),
+                    CellLength::cell(1)};
+    }
+private:
+    std::string label_;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/table.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/table.hpp —— 二维滚动：data_table / grid
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+二维滚动：data_table / grid --------------------------------
+// 真实表格：表头行 + 列分隔线 + 四边框 + 可见数据行。可见行数由视口约束决定
+// （set_viewport 或 Constraints::max_h），不再写死 24。
+class TableBehavior final : public Behavior {
+public:
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    TableBehavior(NodeHandle h, std::string_view n, Role role,
+                  std::size_t rows = 1, std::size_t cols = 1)
+        : Behavior(h, n, BehaviorKind::Table, role) { set_extent(rows, cols); }
+
+    /// 写一格（越界自动扩表）。
+    void set_cell(std::size_t r, std::size_t c, std::string v) {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (cells_.size() <= r) cells_.resize(r + 1);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (cells_[r].size() <= c) cells_[r].resize(c + 1);
+        cells_[r][c] = std::move(v);
+    }
+    /// 写表头列（有表头时 build 加表头行与分隔线）。
+    void set_header(std::size_t c, std::string v) {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (header_.size() <= c) header_.resize(c + 1);
+        header_[c] = std::move(v);
+    }
+    void set_col_width(int cells) noexcept { col_width_ = CellLength::cell(std::max(1, cells)); }
+    // 视口高度（数据行数）：0 表示跟随约束 max_h，未设上限时显示全部 rows_。
+    void set_viewport(std::size_t rows) noexcept { viewport_ = rows; }
+
+    /// 可见数据行数 = min(rows_, viewport_, max_h)。
+    [[nodiscard]] std::size_t visible_rows(const Constraints& c) const noexcept {
+        std::size_t cap = rows_;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (viewport_) cap = std::min(cap, viewport_);
+        const int maxh = c.max_h.floor_units();
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (maxh > 0) cap = std::min(cap, static_cast<std::size_t>(maxh));
+        return cap;
+    }
+
+    /// 上下框 + 表头行 + 分隔线 + 数据行 + 列线（全部真实 Line/Text 节点）。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.children.clear();
+        const std::uint8_t st = node_state();
+        const int cw = col_width_.floor_units();
+        const int total_w = static_cast<int>(cols_) * cw + static_cast<int>(cols_) + 1;  // 含列线
+
+        // 上边框（Line）。
+        AddContent(out, ContentKind::Line, {}, 0, 0, total_w, 1, st);
+        int y = 1;
+        // 表头行（Text）。
+        if (!header_.empty()) {
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            for (std::size_t c = 0; c < cols_; ++c) {
+                const std::string_view hv = c < header_.size() ? std::string_view(header_[c]) : std::string_view{};
+                /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+                AddContent(out, ContentKind::Text, hv, static_cast<int>(c) * (cw + 1) + 1, y, cw, 1,
+                           st | kStateFocusWithin);
+            }
+            // 表头与数据分隔线（Line）。
+            AddContent(out, ContentKind::Line, {}, 0, y + 1, total_w, 1, st);
+            y += 2;
+        }
+        // 数据行 + 列分隔线（Line）。
+        const std::size_t data_rows = visible_rows(ctx.constraints);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t r = 0; r < data_rows; ++r) {
+            const std::size_t row = scroll_top_ + r;
+            const std::uint8_t rst = (row == selected_) ? (st | kStateSelected) : st;
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            for (std::size_t c = 0; c < cols_; ++c) {
+                /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+                AddContent(out, ContentKind::Text, cell(row, c), static_cast<int>(c) * (cw + 1) + 1,
+                           y, cw, 1, rst);
+            }
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            for (std::size_t c = 0; c <= cols_; ++c) {
+                /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+                AddContent(out, ContentKind::Line, {}, static_cast<int>(c) * (cw + 1), y, 1, 1, st);
+            }
+            ++y;
+        }
+        // 下边框（Line）。
+        AddContent(out, ContentKind::Line, {}, 0, y, total_w, 1, st);
+        out.content_version = state_version();
+    }
+protected:
+    /// 宽 = 列数×列宽+列线；高 = 可见行 + 表头 2 行 + 上下框。
+    Size measure_content(const Constraints& c) const noexcept override {
+        const int cw = col_width_.floor_units();
+        const int total_w = static_cast<int>(cols_) * cw + static_cast<int>(cols_) + 1;
+        const int total_h = static_cast<int>(visible_rows(c)) + (header_.empty() ? 0 : 2) + 2;
+        return Size{CellLength::cell(total_w), CellLength::cell(total_h)};
+    }
+private:
+    /// 读格（越界返回空视图，不抛）。
+    std::string_view cell(std::size_t r, std::size_t c) const {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (r < cells_.size() && c < cells_[r].size()) return cells_[r][c];
+        return {};
+    }
+    std::vector<std::vector<std::string>> cells_;
+    std::vector<std::string> header_;
+    CellLength col_width_ = CellLength::cell(8);
+    std::size_t viewport_ = 0;
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/text_edit.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/text_edit.hpp —— 文本编辑：text_input / text_area
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+文本编辑：text_input / text_area ----------------------------
+/// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
+class TextEditBehavior final : public Behavior {
+public:
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    TextEditBehavior(NodeHandle h, std::string_view n, Role role, std::string initial = {})
+        : Behavior(h, n, BehaviorKind::TextEdit, role) { set_text(initial); set_cursor(initial.size()); }
+
+    /// 文本 + 光标 Fill 节点（真实位置，非装饰占位）。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.children.clear();
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        AddContent(out, ContentKind::Text, text(), 0, 0,
+                   std::max(1, static_cast<int>(text_width(text()).floor_units())), 1, node_state());
+        // 光标：在 cursor 处的一个 Fill 节点（真实位置，不是装饰占位）。
+        const auto prefix = text().substr(0, cursor());
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        AddContent(out, ContentKind::Fill, {}, static_cast<int>(text_width(prefix).floor_units()),
+                   0, 1, 1, node_state() | kStateFocusWithin);
+        out.content_version = state_version();
+        (void)ctx;
+    }
+protected:
+    /// 宽 = 文本宽 + 光标 1 格。
+    Size measure_content(const Constraints&) const noexcept override {
+        return Size{CellLength::cell(std::max(1, static_cast<int>(text_width(text()).floor_units()) + 1)),
+                    CellLength::cell(1)};
+    }
+};
+
+}  // namespace termchart::widget
+
+// ===== include/termchart/widget/behavior/tree.hpp =====
+// @concept C-02 C-09 C-11
+// behavior/tree.hpp —— 层级展开：tree_view / menu
+// （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+// 算法逐行保留——measure/build/键位不是转发。）
+
+
+namespace termchart::widget {
+
+层级展开：tree_view / menu ---------------------------------
+/// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
+class TreeBehavior final : public Behavior {
+public:
+    /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+    TreeBehavior(NodeHandle h, std::string_view n, Role role, std::size_t rows = 1)
+        : Behavior(h, n, BehaviorKind::Tree, role) { set_count(rows); }
+    // 设置第 i 行的文本与缩进层级（0=根，1=子，2=孙...）。
+    void set_row(std::size_t i, std::string t, std::size_t depth = 0) {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (rows_text_.size() <= i) { rows_text_.resize(i + 1); depths_.resize(i + 1); }
+        rows_text_[i] = std::move(t);
+        depths_[i] = depth;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        set_count(rows_text_.size());
+    }
+    /// 单独改第 i 行缩进层级（0=根）。
+    void set_depth(std::size_t i, std::size_t depth) noexcept {
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        if (i < depths_.size()) depths_[i] = depth;
+    }
+    /// 读第 i 行层级。
+    [[nodiscard]] std::size_t depth(std::size_t i) const noexcept {
+        return i < depths_.size() ? depths_[i] : 0;
+    }
+    /// 展开/收起切换。
+    void toggle(std::size_t row) noexcept { set_expanded(row, !expanded(row)); }
+
+    // 某行是否可见：沿深度回退找最近一层祖先，若该祖先未展开则本行被折叠隐藏。
+    [[nodiscard]] bool visible(std::size_t i) const noexcept {
+        const std::size_t d = depth(i);
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t j = i; j-- > 0;) {
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            if (depth(j) < d && !expanded(j)) return false;
+        }
+        return true;
+    }
+
+    /// 只产可见行（折叠祖先的后代不进 IR）；每层缩进 2 格。
+    void build(const BuildContext& ctx, Node& out) override {
+        out.content = ContentKind::Children;
+        out.role = role_;
+        out.label_source = label_source_;
+        out.state = node_state();
+        out.children.clear();
+        int y = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t i = 0; i < rows_text_.size(); ++i) {
+            if (!visible(i)) continue;  // 折叠的祖先：后代不进入显示 IR
+            std::uint8_t st = node_state();
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            if (i == selected_) st |= kStateFocusWithin;
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            if (expanded(i)) st |= kStateExpanded;
+            const int indent = static_cast<int>(depth(i)) * 2;  // 每层缩进 2 格
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            AddContent(out, ContentKind::Text, rows_text_[i], indent, y,
+                       std::max(1, static_cast<int>(text_width(rows_text_[i]).floor_units())), 1, st);
+            ++y;
+        }
+        out.content_version = state_version();
+        (void)ctx;
+    }
+protected:
+    /// 宽 = 可见行最宽（含缩进），高 = 可见行数。
+    Size measure_content(const Constraints&) const noexcept override {
+        std::int32_t w = 0;
+        std::size_t visible_rows = 0;
+        /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+        for (std::size_t i = 0; i < rows_text_.size(); ++i) {
+            /// 见类注释（P0 迁入，语义见 behaviors.hpp 头注）。
+            if (!visible(i)) continue;
+            ++visible_rows;
+            w = std::max(w, text_width(rows_text_[i]).floor_units() +
+                            static_cast<std::int32_t>(depth(i)) * 2);
+        }
+        return Size{CellLength::cell(std::max<std::int32_t>(1, w)), CellLength::cell(static_cast<int>(visible_rows))};
+    }
+private:
+    std::vector<std::string> rows_text_;
+    std::vector<std::size_t> depths_;
 };
 
 }  // namespace termchart::widget

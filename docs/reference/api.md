@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1520 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1531 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -10,7 +10,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 | 模块 | 层 | 头文件数 |
 | --- | --- | --- |
-| （顶层头） | — | 7 |
+| （顶层头） | — | 8 |
 | detail | L-1 | 9 |
 | core | L0 | 19 |
 | math | L1 | 167 |
@@ -38,7 +38,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | interaction | L15 | 27 |
 | backend | L16 | 194 |
 | dsl | L17 | 15 |
-| widget | L18 | 334 |
+| widget | L18 | 344 |
 | plugin | L19 | 23 |
 | app | L20 | 163 |
 | api | L21 | 7 |
@@ -111,6 +111,24 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 它们层号高于 math(1)，聚合进来会让本头反向依赖上层。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `node_handle.hpp`
+
+> node_handle.hpp —— 组件树的 64 位代际句柄（header-only，P0 自 core/ 迁入顶层：
+> 它被 461 个文件 include 且不属于任何 kit 子空间——§17.34.2 第 1 步）
+>
+> 为什么不是 32 位（20 位槽 + 12 位代）：虚拟化列表每秒几百次槽复用，
+> 12 位代际 4096 次就耗尽，"槽退役"会从理论路径变成常见路径，池必漏。
+> 32+32 的复用在每秒 1000 次下也要 136 年才耗尽，退役退回理论路径。
+>
+> 约定：
+> * `index == 0` 是**空句柄**（kNullNode），因此槽 0 不分配给真实节点，
+> 分配器从 1 起。这样 `if (!h)` 就是唯一的有效性判断，不需要额外标志位。
+> * 句柄 8 字节、按值传、constexpr 可比较可哈希——可以直接当 map/键用。
+> * **跨帧只许持句柄**：`Widget*` 只在一次调用栈内有效（销毁延迟到帧末，
+> 见分块 arena 的三条纪律）；后台线程连句柄都不许持，只持"数据 id + 版本号"。
+
+- `struct NodeHandle`
 
 ### `termchart.hpp`
 
@@ -374,20 +392,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `core/node_handle.hpp`
 
-> node_handle.hpp —— 组件树的 64 位代际句柄（header-only）
->
-> 为什么不是 32 位（20 位槽 + 12 位代）：虚拟化列表每秒几百次槽复用，
-> 12 位代际 4096 次就耗尽，"槽退役"会从理论路径变成常见路径，池必漏。
-> 32+32 的复用在每秒 1000 次下也要 136 年才耗尽，退役退回理论路径。
->
-> 约定：
-> * `index == 0` 是**空句柄**（kNullNode），因此槽 0 不分配给真实节点，
-> 分配器从 1 起。这样 `if (!h)` 就是唯一的有效性判断，不需要额外标志位。
-> * 句柄 8 字节、按值传、constexpr 可比较可哈希——可以直接当 map/键用。
-> * **跨帧只许持句柄**：`Widget*` 只在一次调用栈内有效（销毁延迟到帧末，
-> 见分块 arena 的三条纪律）；后台线程连句柄都不许持，只持"数据 id + 版本号"。
+> core/node_handle.hpp —— 兼容转发：真身已迁至 termchart/node_handle.hpp（P0）。
+> 461 个既有 include 不动；新增代码请直接 include "termchart/node_handle.hpp"。
 
-- `struct NodeHandle`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `core/node_handle_holder.hpp`
 
@@ -11280,6 +11288,85 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `class TagComponent final : public ::termchart::widget::ComponentBase<TagComponent, ContainerBehavior>`
 
+### `widget/behavior/chart.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/chart.hpp —— 图表：chart / sparkline（数据 → 轴/刻度/标签/柱）
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/common.hpp`
+
+> behavior/common.hpp —— 8 类 Behavior 共用的 Node IR 构建工具（P0 拆分自
+> behaviors.hpp；只有这三条共享 helper，各 Behavior 的算法在各自文件里）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/container.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/container.hpp —— 布局容器：hbox / vbox / grid / dock
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/continuous.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/continuous.hpp —— 连续值：slider / progress / scrollbar
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/discrete.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/discrete.hpp —— 离散选择：tabs / radio / segmented
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/push.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/push.hpp —— 简单按钮：button / checkbox / toggle
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/table.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/table.hpp —— 二维滚动：data_table / grid
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/text_edit.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/text_edit.hpp —— 文本编辑：text_input / text_area
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `widget/behavior/tree.hpp`
+
+> @concept C-02 C-09 C-11
+> behavior/tree.hpp —— 层级展开：tree_view / menu
+> （P0 拆分自 behaviors.hpp，§17.34.2 第 1 步：8 个 Behavior 各自独立成头，
+> 算法逐行保留——measure/build/键位不是转发。）
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `widget/behavior.hpp`
 
 > @concept C-02 C-09 C-11
@@ -11561,6 +11648,29 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 不会出现 `contain_size && !contain_layout` 的组合爆炸分支。
 
 - `enum class Contain : std::uint8_t`
+
+### `widget/contract.hpp`
+
+> @concept C-12
+> contract.hpp —— 组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
+> 自 role.hpp 与 node_desc.hpp；§17.34.2 第 1 步"迁出真东西"）。
+>
+> Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
+> 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
+> 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
+> "忘了填" 与 "刻意填了泛型"。
+>
+> LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
+> Text         —— 取控件自己的文本（按钮标题、输入框值）
+> Value        —— 取当前值（滑块 42%）
+> ChildrenText —— 拼接子件文本（容器/列表项）
+> None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
+>
+> WidgetContract 是契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
+
+- `enum class Role : std::uint8_t`
+- `enum class LabelSource : std::uint8_t`
+- `struct WidgetContract`
 
 ### `widget/controls.hpp`
 
@@ -12952,7 +13062,6 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct SizeIntent`
 - `struct A11yTraits`
 - `struct NodeDesc`
-- `struct WidgetContract`
 
 ### `widget/overlay/alert_dialog.hpp`
 
@@ -13144,22 +13253,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/role.hpp`
 
-> @concept C-12
-> role.hpp —— 无障碍角色与标签来源（header-only）
->
-> Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
-> 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
-> 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
-> "忘了填" 与 "刻意填了泛型"。
->
-> LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
-> Text         —— 取控件自己的文本（按钮标题、输入框值）
-> Value        —— 取当前值（滑块 42%）
-> ChildrenText —— 拼接子件文本（容器/列表项）
-> None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
+> role.hpp —— 兼容转发：Role / LabelSource / role_name 真身已迁至
+> termchart/widget/contract.hpp（P0 §17.34.2 第 1 步）。既有 include 不动。
 
-- `enum class Role : std::uint8_t`
-- `enum class LabelSource : std::uint8_t`
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `widget/screen.hpp`
 
