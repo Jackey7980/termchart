@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：签名校验（记录插件签名是否有效）
 // signature.hpp.hpp —— 签名校验
-// 手工填实：记录插件签名是否有效。
+// 本文件：记录插件签名是否有效。
 #ifndef TERMCHART_PLUGIN_SIGNATURE_HPP
 #define TERMCHART_PLUGIN_SIGNATURE_HPP
 

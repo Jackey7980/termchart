@@ -1,3 +1,4 @@
+// vector_surface —— vector_surface.hpp —— 曲面上的切向矢量：把 3D 场投影到曲面切平面后画箭头
 // vector_surface.hpp —— 曲面上的切向矢量：把 3D 场投影到曲面切平面后画箭头
 #ifndef TERMCHART_CHART_SPATIAL3D_VECTOR_SURFACE_HPP
 #define TERMCHART_CHART_SPATIAL3D_VECTOR_SURFACE_HPP

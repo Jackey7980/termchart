@@ -1,3 +1,4 @@
+// stream —— stream.hpp —— 流线：RK4 自适应步长 + 四条终止条件（含回环检测）+ 弧长重采样
 // stream.hpp —— 流线：RK4 自适应步长 + 四条终止条件（含回环检测）+ 弧长重采样
 #ifndef TERMCHART_CHART_SPATIAL3D_STREAM_HPP
 #define TERMCHART_CHART_SPATIAL3D_STREAM_HPP

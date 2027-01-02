@@ -1,3 +1,4 @@
+// glyph —— glyph.hpp —— 张量字形：按特征值定形的超二次椭球线框
 // glyph.hpp —— 张量字形：按特征值定形的超二次椭球线框
 #ifndef TERMCHART_CHART_SPATIAL3D_GLYPH_HPP
 #define TERMCHART_CHART_SPATIAL3D_GLYPH_HPP

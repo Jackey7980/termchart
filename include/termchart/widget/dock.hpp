@@ -1,3 +1,4 @@
+// dock —— dock.hpp —— 五区停靠布局（top/bottom/left/right/center）
 // dock.hpp —— 五区停靠布局（top/bottom/left/right/center）
 #ifndef TERMCHART_WIDGET_DOCK_HPP
 #define TERMCHART_WIDGET_DOCK_HPP

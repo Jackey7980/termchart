@@ -1,3 +1,4 @@
+// text_backend —— backend/snapshot/text_backend.hpp —— CellBuffer → 纯文本（无 SGR）
 // backend/snapshot/text_backend.hpp —— CellBuffer → 纯文本（无 SGR）
 #ifndef TERMCHART_BACKEND_SNAPSHOT_TEXT_BACKEND_HPP
 #define TERMCHART_BACKEND_SNAPSHOT_TEXT_BACKEND_HPP

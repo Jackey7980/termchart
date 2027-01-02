@@ -1,3 +1,4 @@
+// waterfall —— waterfall.hpp —— 瀑布图：等距错位的一列剖面，层序 = 数据序 = 绘制序
 // waterfall.hpp —— 瀑布图：等距错位的一列剖面，层序 = 数据序 = 绘制序
 #ifndef TERMCHART_CHART_SPATIAL3D_WATERFALL_HPP
 #define TERMCHART_CHART_SPATIAL3D_WATERFALL_HPP

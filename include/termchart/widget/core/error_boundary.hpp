@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：错误边界（记录捕获的错误信息）
 // error_boundary.hpp.hpp —— 错误边界
-// 手工填实：记录捕获的错误信息。
+// 本文件：记录捕获的错误信息。
 #ifndef TERMCHART_WIDGET_CORE_ERROR_BOUNDARY_HPP
 #define TERMCHART_WIDGET_CORE_ERROR_BOUNDARY_HPP
 

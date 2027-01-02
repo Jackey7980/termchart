@@ -1,3 +1,4 @@
+// schema_builder —— ingest/schema/schema_builder.hpp —— Fluent schema 构造（L3，纯头）
 // ingest/schema/schema_builder.hpp —— Fluent schema 构造（L3，纯头）
 #ifndef TERMCHART_INGEST_SCHEMA_SCHEMA_BUILDER_HPP
 #define TERMCHART_INGEST_SCHEMA_SCHEMA_BUILDER_HPP

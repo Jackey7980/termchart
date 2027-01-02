@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：主题加载器（把主题文本载入键值表）
 // theme_loader.hpp.hpp —— 主题加载器
-// 手工填实：把主题文本载入键值表。
+// 本文件：把主题文本载入键值表。
 #ifndef TERMCHART_WIDGET_THEME_THEME_LOADER_HPP
 #define TERMCHART_WIDGET_THEME_THEME_LOADER_HPP
 

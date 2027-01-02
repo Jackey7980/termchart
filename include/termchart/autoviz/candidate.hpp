@@ -1,3 +1,4 @@
+// candidate —— autoviz/candidate.hpp —— 候选图：规格 + 惰性建图闭包 + 打分槽位（L21）
 // autoviz/candidate.hpp —— 候选图：规格 + 惰性建图闭包 + 打分槽位（L21）
 #ifndef TERMCHART_AUTOVIZ_CANDIDATE_HPP
 #define TERMCHART_AUTOVIZ_CANDIDATE_HPP

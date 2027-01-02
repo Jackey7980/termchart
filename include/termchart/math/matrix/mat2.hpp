@@ -1,3 +1,4 @@
+// mat2 —— math/matrix/mat2.hpp —— 2×2 矩阵（header-only）
 // math/matrix/mat2.hpp —— 2×2 矩阵（header-only）
 #ifndef TERMCHART_MATH_MATRIX_MAT2_HPP
 #define TERMCHART_MATH_MATRIX_MAT2_HPP

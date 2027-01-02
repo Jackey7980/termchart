@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：圆角标度（按序号生成圆角半径）
 // radius_scale.hpp.hpp —— 圆角标度
-// 手工填实：按序号生成圆角半径。
+// 本文件：按序号生成圆角半径。
 #ifndef TERMCHART_WIDGET_THEME_RADIUS_SCALE_HPP
 #define TERMCHART_WIDGET_THEME_RADIUS_SCALE_HPP
 

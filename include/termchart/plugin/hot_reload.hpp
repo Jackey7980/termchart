@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：热重载（记录模块文件的版本戳）
 // hot_reload.hpp.hpp —— 热重载
-// 手工填实：记录模块文件的版本戳。
+// 本文件：记录模块文件的版本戳。
 #ifndef TERMCHART_PLUGIN_HOT_RELOAD_HPP
 #define TERMCHART_PLUGIN_HOT_RELOAD_HPP
 

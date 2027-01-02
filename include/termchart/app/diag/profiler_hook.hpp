@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：性能分析钩子（登记进入/退出回调供采样）
 // profiler_hook.hpp.hpp —— 性能分析钩子
-// 手工填实：登记进入/退出回调供采样。
+// 本文件：登记进入/退出回调供采样。
 #ifndef TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
 #define TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
 

@@ -1,3 +1,4 @@
+// camera_path —— camera_path.hpp —— 相机关键帧：位置线性、朝向 slerp；匀速需按弧长重参数化
 // camera_path.hpp —— 相机关键帧：位置线性、朝向 slerp；匀速需按弧长重参数化
 #ifndef TERMCHART_CHART_SPATIAL3D_CAMERA_PATH_HPP
 #define TERMCHART_CHART_SPATIAL3D_CAMERA_PATH_HPP

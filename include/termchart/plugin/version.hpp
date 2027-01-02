@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件版本（解析与比较三段版本号）
 // version.hpp.hpp —— 插件版本
-// 手工填实：解析与比较三段版本号。
+// 本文件：解析与比较三段版本号。
 #ifndef TERMCHART_PLUGIN_VERSION_HPP
 #define TERMCHART_PLUGIN_VERSION_HPP
 

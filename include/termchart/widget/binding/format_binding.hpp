@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：格式绑定（按格式模板渲染值）
 // format_binding.hpp.hpp —— 格式绑定
-// 手工填实：按格式模板渲染值。
+// 本文件：按格式模板渲染值。
 #ifndef TERMCHART_WIDGET_BINDING_FORMAT_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_FORMAT_BINDING_HPP
 

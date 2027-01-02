@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：ARIA 实时区域（保存实时播报策略）
 // aria_live.hpp.hpp —— ARIA 实时区域
-// 手工填实：保存实时播报策略。
+// 本文件：保存实时播报策略。
 #ifndef TERMCHART_WIDGET_A11Y_ARIA_LIVE_HPP
 #define TERMCHART_WIDGET_A11Y_ARIA_LIVE_HPP
 

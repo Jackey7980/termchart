@@ -1,3 +1,4 @@
+// band —— band.hpp —— 置信带 / 误差带：上下界张成并缝合
 // band.hpp —— 置信带 / 误差带：上下界张成并缝合
 #ifndef TERMCHART_CHART_SPATIAL3D_BAND_HPP
 #define TERMCHART_CHART_SPATIAL3D_BAND_HPP

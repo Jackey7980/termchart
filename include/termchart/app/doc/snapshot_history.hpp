@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：快照历史（按版本保存文档文本快照）
 // snapshot_history.hpp.hpp —— 快照历史
-// 手工填实：按版本保存文档文本快照。
+// 本文件：按版本保存文档文本快照。
 #ifndef TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
 #define TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
 

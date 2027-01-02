@@ -1,3 +1,4 @@
+// compare3 —— compare3.hpp —— 多曲面错位对比（小倍数 + 共享坐标）
 // compare3.hpp —— 多曲面错位对比（小倍数 + 共享坐标）
 #ifndef TERMCHART_CHART_SPATIAL3D_COMPARE3_HPP
 #define TERMCHART_CHART_SPATIAL3D_COMPARE3_HPP

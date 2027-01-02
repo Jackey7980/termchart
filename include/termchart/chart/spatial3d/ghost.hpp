@@ -1,3 +1,4 @@
+// ghost —— ghost.hpp —— 幽灵参照：半透明背景轮廓/对照层（depth_write=false）
 // ghost.hpp —— 幽灵参照：半透明背景轮廓/对照层（depth_write=false）
 #ifndef TERMCHART_CHART_SPATIAL3D_GHOST_HPP
 #define TERMCHART_CHART_SPATIAL3D_GHOST_HPP

@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：崩溃会话（记录异常退出前的会话标记）
 // crash_session.hpp.hpp —— 崩溃会话
-// 手工填实：记录异常退出前的会话标记。
+// 本文件：记录异常退出前的会话标记。
 #ifndef TERMCHART_APP_SESSION_CRASH_SESSION_HPP
 #define TERMCHART_APP_SESSION_CRASH_SESSION_HPP
 

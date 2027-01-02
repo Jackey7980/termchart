@@ -1,3 +1,4 @@
+// grid —— grid.hpp —— 网格线（虚线），在刻度位置铺背景参照
 // grid.hpp —— 网格线（虚线），在刻度位置铺背景参照
 #ifndef TERMCHART_LAYOUT_GRID_HPP
 #define TERMCHART_LAYOUT_GRID_HPP

@@ -1,3 +1,4 @@
+// mesh —— mesh.hpp —— 三角网格绘制：几何来自调用方，只做着色、排序、投影与深度
 // mesh.hpp —— 三角网格绘制：几何来自调用方，只做着色、排序、投影与深度
 #ifndef TERMCHART_CHART_SPATIAL3D_MESH_HPP
 #define TERMCHART_CHART_SPATIAL3D_MESH_HPP

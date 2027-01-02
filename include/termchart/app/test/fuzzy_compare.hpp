@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：模糊比较（按容差比较两个浮点数）
 // fuzzy_compare.hpp.hpp —— 模糊比较
-// 手工填实：按容差比较两个浮点数。
+// 本文件：按容差比较两个浮点数。
 #ifndef TERMCHART_APP_TEST_FUZZY_COMPARE_HPP
 #define TERMCHART_APP_TEST_FUZZY_COMPARE_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：用法文本生成器（把选项说明表拼成对齐的用法文本）
 // usage_gen.hpp —— 用法文本生成器
-// 手工填实：把选项说明表拼成对齐的用法文本。
+// 本文件：把选项说明表拼成对齐的用法文本。
 #ifndef TERMCHART_APP_CONFIG_USAGE_GEN_HPP
 #define TERMCHART_APP_CONFIG_USAGE_GEN_HPP
 

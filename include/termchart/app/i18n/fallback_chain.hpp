@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：语言回退链（按优先级生成语言回退序列）
 // fallback_chain.hpp.hpp —— 语言回退链
-// 手工填实：按优先级生成语言回退序列。
+// 本文件：按优先级生成语言回退序列。
 #ifndef TERMCHART_APP_I18N_FALLBACK_CHAIN_HPP
 #define TERMCHART_APP_I18N_FALLBACK_CHAIN_HPP
 

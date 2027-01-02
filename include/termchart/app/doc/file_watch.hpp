@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文件监视（记录被监视路径及其版本戳）
 // file_watch.hpp.hpp —— 文件监视
-// 手工填实：记录被监视路径及其版本戳。
+// 本文件：记录被监视路径及其版本戳。
 #ifndef TERMCHART_APP_DOC_FILE_WATCH_HPP
 #define TERMCHART_APP_DOC_FILE_WATCH_HPP
 

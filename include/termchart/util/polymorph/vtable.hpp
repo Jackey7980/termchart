@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：手写虚表（构造/析构/调用三个函数指针）
 // vtable.hpp.hpp —— 手写虚表
-// 手工填实：构造/析构/调用三个函数指针。
+// 本文件：构造/析构/调用三个函数指针。
 #ifndef TERMCHART_UTIL_POLYMORPH_VTABLE_HPP
 #define TERMCHART_UTIL_POLYMORPH_VTABLE_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：属性表（按名字保存组件属性）
 // props.hpp.hpp —— 属性表
-// 手工填实：按名字保存组件属性。
+// 本文件：按名字保存组件属性。
 #ifndef TERMCHART_WIDGET_CORE_PROPS_HPP
 #define TERMCHART_WIDGET_CORE_PROPS_HPP
 

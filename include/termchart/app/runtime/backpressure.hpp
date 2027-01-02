@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：背压水位计（按高/低水位在生产者与消费者间施加背压）
 // backpressure.hpp —— 背压水位计
-// 手工填实：按高/低水位在生产者与消费者间施加背压。
+// 本文件：按高/低水位在生产者与消费者间施加背压。
 #ifndef TERMCHART_APP_RUNTIME_BACKPRESSURE_HPP
 #define TERMCHART_APP_RUNTIME_BACKPRESSURE_HPP
 

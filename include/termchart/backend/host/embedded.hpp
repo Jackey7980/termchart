@@ -1,4 +1,4 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：嵌入宿主五坑（S13.10，header-only）
 // embedded.hpp —— 嵌入宿主五坑（S13.10，header-only）
 //
 // 嵌入形态不拥有事件循环：宿主先销毁、被动重绘、键盘焦点、IME 坐标、

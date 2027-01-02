@@ -1,3 +1,4 @@
+// stream —— stream.hpp —— 4D 流线：4D 积分后走两阶段投影；回环检测与步数上限
 // stream.hpp —— 4D 流线：4D 积分后走两阶段投影；回环检测与步数上限
 #ifndef TERMCHART_CHART_SPATIAL4D_STREAM_HPP
 #define TERMCHART_CHART_SPATIAL4D_STREAM_HPP

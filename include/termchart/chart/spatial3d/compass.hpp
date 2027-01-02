@@ -1,3 +1,4 @@
+// compass —— compass.hpp —— 朝向罗盘：把视点变换后的三轴画成角标（2D 覆盖层）
 // compass.hpp —— 朝向罗盘：把视点变换后的三轴画成角标（2D 覆盖层）
 #ifndef TERMCHART_CHART_SPATIAL3D_COMPASS_HPP
 #define TERMCHART_CHART_SPATIAL3D_COMPASS_HPP

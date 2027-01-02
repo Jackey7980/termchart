@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：换行检测（识别文本使用的换行符）
 // newline_detect.hpp.hpp —— 换行检测
-// 手工填实：识别文本使用的换行符。
+// 本文件：识别文本使用的换行符。
 #ifndef TERMCHART_APP_DOC_NEWLINE_DETECT_HPP
 #define TERMCHART_APP_DOC_NEWLINE_DETECT_HPP
 

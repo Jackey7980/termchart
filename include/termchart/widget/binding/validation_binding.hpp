@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：校验绑定（按校验函数判断值是否合法）
 // validation_binding.hpp.hpp —— 校验绑定
-// 手工填实：按校验函数判断值是否合法。
+// 本文件：按校验函数判断值是否合法。
 #ifndef TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP
 

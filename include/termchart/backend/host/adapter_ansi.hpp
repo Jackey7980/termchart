@@ -1,6 +1,6 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：ANSI 适配器登记（记录 ANSI 适配器是否已登记）
 // adapter_ansi.hpp.hpp —— ANSI 适配器登记
-// 手工填实：记录 ANSI 适配器是否已登记。
+// 本文件：记录 ANSI 适配器是否已登记。
 #ifndef TERMCHART_BACKEND_HOST_ADAPTER_ANSI_HPP
 #define TERMCHART_BACKEND_HOST_ADAPTER_ANSI_HPP
 

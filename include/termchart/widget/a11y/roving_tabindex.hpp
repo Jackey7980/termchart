@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：Roving Tabindex（在一组 id 中维护单一 tab 停靠点）
 // roving_tabindex.hpp.hpp —— Roving Tabindex
-// 手工填实：在一组 id 中维护单一 tab 停靠点。
+// 本文件：在一组 id 中维护单一 tab 停靠点。
 #ifndef TERMCHART_WIDGET_A11Y_ROVING_TABINDEX_HPP
 #define TERMCHART_WIDGET_A11Y_ROVING_TABINDEX_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：生命周期钩子（按阶段登记并触发回调）
 // lifecycle_hooks.hpp —— 生命周期钩子
-// 手工填实：按阶段登记并触发回调。
+// 本文件：按阶段登记并触发回调。
 #ifndef TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
 #define TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
 

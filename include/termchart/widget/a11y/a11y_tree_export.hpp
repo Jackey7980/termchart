@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：无障碍树导出（把节点名与角色拼成文本树）
 // a11y_tree_export.hpp.hpp —— 无障碍树导出
-// 手工填实：把节点名与角色拼成文本树。
+// 本文件：把节点名与角色拼成文本树。
 #ifndef TERMCHART_WIDGET_A11Y_A11Y_TREE_EXPORT_HPP
 #define TERMCHART_WIDGET_A11Y_A11Y_TREE_EXPORT_HPP
 

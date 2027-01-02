@@ -1,3 +1,4 @@
+// lattice —— lattice.hpp —— 4D 点阵 / 超立方网格（w 层错位堆叠）
 // lattice.hpp —— 4D 点阵 / 超立方网格（w 层错位堆叠）
 #ifndef TERMCHART_CHART_SPATIAL4D_LATTICE_HPP
 #define TERMCHART_CHART_SPATIAL4D_LATTICE_HPP

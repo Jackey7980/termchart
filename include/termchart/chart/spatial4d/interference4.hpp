@@ -1,3 +1,4 @@
+// interference4 —— interference4.hpp —— 4D 波干涉：相位场切片 + 强度着色
 // interference4.hpp —— 4D 波干涉：相位场切片 + 强度着色
 #ifndef TERMCHART_CHART_SPATIAL4D_INTERFERENCE4_HPP
 #define TERMCHART_CHART_SPATIAL4D_INTERFERENCE4_HPP

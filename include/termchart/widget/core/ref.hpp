@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：引用标记（以 64 位 id 表示组件引用）
 // ref.hpp.hpp —— 引用标记
-// 手工填实：以 64 位 id 表示组件引用。
+// 本文件：以 64 位 id 表示组件引用。
 #ifndef TERMCHART_WIDGET_CORE_REF_HPP
 #define TERMCHART_WIDGET_CORE_REF_HPP
 

@@ -1,3 +1,4 @@
+// mesh_prim —— math/mesh_prim.hpp —— 基础网格生成（header-only）
 // math/mesh_prim.hpp —— 基础网格生成（header-only）
 #ifndef TERMCHART_MATH_MESH_PRIM_HPP
 #define TERMCHART_MATH_MESH_PRIM_HPP

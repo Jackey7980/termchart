@@ -1,3 +1,4 @@
+// ray —— math/geom/ray.hpp —— 射线（header-only）
 // math/geom/ray.hpp —— 射线（header-only）
 #ifndef TERMCHART_MATH_GEOM_RAY_HPP
 #define TERMCHART_MATH_GEOM_RAY_HPP

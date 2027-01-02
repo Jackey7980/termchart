@@ -1,4 +1,4 @@
-// @concept C-09
+// @concept C-09 —— 本文件落地：content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
 // box_model.hpp —— content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
 //
 // 盒模型是**唯一**做 padding/border/margin 减法的地方：容器不再各写一套，

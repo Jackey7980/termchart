@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：计算状态（按版本号缓存计算结果）
 // computed.hpp.hpp —— 计算状态
-// 手工填实：按版本号缓存计算结果。
+// 本文件：按版本号缓存计算结果。
 #ifndef TERMCHART_WIDGET_STATE_COMPUTED_HPP
 #define TERMCHART_WIDGET_STATE_COMPUTED_HPP
 

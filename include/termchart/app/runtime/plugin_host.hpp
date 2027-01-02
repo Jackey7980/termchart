@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件宿主（登记插件描述符并按名字查询）
 // plugin_host.hpp —— 插件宿主
-// 手工填实：登记插件描述符并按名字查询。
+// 本文件：登记插件描述符并按名字查询。
 #ifndef TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP
 #define TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP
 

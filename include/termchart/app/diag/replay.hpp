@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：回放记录（记录用于回放的输入序列）
 // replay.hpp.hpp —— 回放记录
-// 手工填实：记录用于回放的输入序列。
+// 本文件：记录用于回放的输入序列。
 #ifndef TERMCHART_APP_DIAG_REPLAY_HPP
 #define TERMCHART_APP_DIAG_REPLAY_HPP
 

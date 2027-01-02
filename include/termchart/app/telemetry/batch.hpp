@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：遥测批处理（攒够一批后交给回调）
 // batch.hpp.hpp —— 遥测批处理
-// 手工填实：攒够一批后交给回调。
+// 本文件：攒够一批后交给回调。
 #ifndef TERMCHART_APP_TELEMETRY_BATCH_HPP
 #define TERMCHART_APP_TELEMETRY_BATCH_HPP
 

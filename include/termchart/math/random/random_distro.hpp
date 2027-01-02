@@ -1,3 +1,4 @@
+// random_distro —— math/random_distro.hpp —— 几何分布采样（header-only）
 // math/random_distro.hpp —— 几何分布采样（header-only）
 #ifndef TERMCHART_MATH_RANDOM_DISTRO_HPP
 #define TERMCHART_MATH_RANDOM_DISTRO_HPP

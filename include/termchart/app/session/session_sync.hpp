@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：会话同步（按版本号同步会话状态）
 // session_sync.hpp.hpp —— 会话同步
-// 手工填实：按版本号同步会话状态。
+// 本文件：按版本号同步会话状态。
 #ifndef TERMCHART_APP_SESSION_SESSION_SYNC_HPP
 #define TERMCHART_APP_SESSION_SESSION_SYNC_HPP
 

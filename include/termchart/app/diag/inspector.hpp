@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：状态检查器（按名字登记可检查的状态快照）
 // inspector.hpp.hpp —— 状态检查器
-// 手工填实：按名字登记可检查的状态快照。
+// 本文件：按名字登记可检查的状态快照。
 #ifndef TERMCHART_APP_DIAG_INSPECTOR_HPP
 #define TERMCHART_APP_DIAG_INSPECTOR_HPP
 

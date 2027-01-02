@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：配置校验器（按模式检查配置表，产出缺失与类型错误）
 // config_validate.hpp —— 配置校验器
-// 手工填实：按模式检查配置表，产出缺失与类型错误。
+// 本文件：按模式检查配置表，产出缺失与类型错误。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_VALIDATE_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_VALIDATE_HPP
 

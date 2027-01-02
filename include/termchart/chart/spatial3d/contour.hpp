@@ -1,3 +1,4 @@
+// contour —— contour.hpp —— 切片等值线 + 吊帘：marching squares 逐层提取，最后画吊帘
 // contour.hpp —— 切片等值线 + 吊帘：marching squares 逐层提取，最后画吊帘
 #ifndef TERMCHART_CHART_SPATIAL3D_CONTOUR_HPP
 #define TERMCHART_CHART_SPATIAL3D_CONTOUR_HPP

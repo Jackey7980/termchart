@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：冲突解决策略（按策略选择本地或远端版本）
 // conflict_resolve.hpp.hpp —— 冲突解决策略
-// 手工填实：按策略选择本地或远端版本。
+// 本文件：按策略选择本地或远端版本。
 #ifndef TERMCHART_APP_DOC_CONFLICT_RESOLVE_HPP
 #define TERMCHART_APP_DOC_CONFLICT_RESOLVE_HPP
 

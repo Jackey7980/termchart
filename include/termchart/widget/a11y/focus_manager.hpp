@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：焦点管理（按 id 记录当前焦点）
 // focus_manager.hpp.hpp —— 焦点管理
-// 手工填实：按 id 记录当前焦点。
+// 本文件：按 id 记录当前焦点。
 #ifndef TERMCHART_WIDGET_A11Y_FOCUS_MANAGER_HPP
 #define TERMCHART_WIDGET_A11Y_FOCUS_MANAGER_HPP
 

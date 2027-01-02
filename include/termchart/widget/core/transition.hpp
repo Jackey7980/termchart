@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：过渡标记（记录过渡是否进行中）
 // transition.hpp.hpp —— 过渡标记
-// 手工填实：记录过渡是否进行中。
+// 本文件：记录过渡是否进行中。
 #ifndef TERMCHART_WIDGET_CORE_TRANSITION_HPP
 #define TERMCHART_WIDGET_CORE_TRANSITION_HPP
 

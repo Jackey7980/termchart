@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件生命周期（记录插件状态机）
 // lifecycle.hpp.hpp —— 插件生命周期
-// 手工填实：记录插件状态机。
+// 本文件：记录插件状态机。
 #ifndef TERMCHART_PLUGIN_LIFECYCLE_HPP
 #define TERMCHART_PLUGIN_LIFECYCLE_HPP
 

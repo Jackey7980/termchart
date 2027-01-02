@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：快捷键作用域（按作用域登记快捷键）
 // hotkey_scope.hpp.hpp —— 快捷键作用域
-// 手工填实：按作用域登记快捷键。
+// 本文件：按作用域登记快捷键。
 #ifndef TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP
 #define TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP
 

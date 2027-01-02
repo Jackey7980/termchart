@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：遥测端点（保存上传地址与可用性）
 // endpoint.hpp.hpp —— 遥测端点
-// 手工填实：保存上传地址与可用性。
+// 本文件：保存上传地址与可用性。
 #ifndef TERMCHART_APP_TELEMETRY_ENDPOINT_HPP
 #define TERMCHART_APP_TELEMETRY_ENDPOINT_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：键盘导航（按方向键产生导航意图）
 // keyboard_nav.hpp.hpp —— 键盘导航
-// 手工填实：按方向键产生导航意图。
+// 本文件：按方向键产生导航意图。
 #ifndef TERMCHART_WIDGET_A11Y_KEYBOARD_NAV_HPP
 #define TERMCHART_WIDGET_A11Y_KEYBOARD_NAV_HPP
 

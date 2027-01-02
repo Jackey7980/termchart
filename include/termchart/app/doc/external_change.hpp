@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：外部变更记录（记录外部编辑的路径与检测时刻）
 // external_change.hpp.hpp —— 外部变更记录
-// 手工填实：记录外部编辑的路径与检测时刻。
+// 本文件：记录外部编辑的路径与检测时刻。
 #ifndef TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP
 #define TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP
 

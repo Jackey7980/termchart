@@ -1,3 +1,4 @@
+// dispatcher —— dispatcher.hpp —— 事件分发（订阅顺序即优先级，被消费即停）
 // dispatcher.hpp —— 事件分发（订阅顺序即优先级，被消费即停）
 #ifndef TERMCHART_INTERACTION_DISPATCHER_HPP
 #define TERMCHART_INTERACTION_DISPATCHER_HPP

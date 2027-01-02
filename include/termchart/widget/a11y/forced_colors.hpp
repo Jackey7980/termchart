@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：强制颜色（标记系统是否接管配色）
 // forced_colors.hpp.hpp —— 强制颜色
-// 手工填实：标记系统是否接管配色。
+// 本文件：标记系统是否接管配色。
 #ifndef TERMCHART_WIDGET_A11Y_FORCED_COLORS_HPP
 #define TERMCHART_WIDGET_A11Y_FORCED_COLORS_HPP
 

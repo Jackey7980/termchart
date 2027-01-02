@@ -1,3 +1,4 @@
+// exploded —— exploded.hpp —— 爆炸视图：质心方向投影到主导轴离散化 + 包围盒归一位移 + 虚线引导
 // exploded.hpp —— 爆炸视图：质心方向投影到主导轴离散化 + 包围盒归一位移 + 虚线引导
 #ifndef TERMCHART_CHART_SPATIAL3D_EXPLODED_HPP
 #define TERMCHART_CHART_SPATIAL3D_EXPLODED_HPP

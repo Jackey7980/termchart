@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：减少动效（标记是否要求减少动效）
 // reduced_motion.hpp.hpp —— 减少动效
-// 手工填实：标记是否要求减少动效。
+// 本文件：标记是否要求减少动效。
 #ifndef TERMCHART_WIDGET_A11Y_REDUCED_MOTION_HPP
 #define TERMCHART_WIDGET_A11Y_REDUCED_MOTION_HPP
 

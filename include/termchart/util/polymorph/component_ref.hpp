@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：组件引用（以 64 位 id 表示组件引用）
 // component_ref.hpp.hpp —— 组件引用
-// 手工填实：以 64 位 id 表示组件引用。
+// 本文件：以 64 位 id 表示组件引用。
 #ifndef TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP
 #define TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP
 

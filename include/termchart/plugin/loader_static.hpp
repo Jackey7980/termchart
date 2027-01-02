@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：静态加载器（登记静态注册的插件名）
 // loader_static.hpp.hpp —— 静态加载器
-// 手工填实：登记静态注册的插件名。
+// 本文件：登记静态注册的插件名。
 #ifndef TERMCHART_PLUGIN_LOADER_STATIC_HPP
 #define TERMCHART_PLUGIN_LOADER_STATIC_HPP
 

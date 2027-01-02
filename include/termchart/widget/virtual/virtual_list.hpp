@@ -1,4 +1,5 @@
 // @concept C-09 C-01
+// virtual_list —— virtual_list.hpp —— 复用池、列虚拟化、滚动链与三个防呆（规格 1.12.5–1.12.10，header-only）
 // virtual_list.hpp —— 复用池、列虚拟化、滚动链与三个防呆（规格 1.12.5–1.12.10，header-only）
 #ifndef TERMCHART_WIDGET_VIRTUAL_VIRTUAL_LIST_HPP
 #define TERMCHART_WIDGET_VIRTUAL_VIRTUAL_LIST_HPP

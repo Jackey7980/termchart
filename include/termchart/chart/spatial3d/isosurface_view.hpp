@@ -1,3 +1,4 @@
+// isosurface_view —— isosurface_view.hpp —— 等值面呈现：几何来自 math::marching_*，本图种只着色/排序/投影
 // isosurface_view.hpp —— 等值面呈现：几何来自 math::marching_*，本图种只着色/排序/投影
 #ifndef TERMCHART_CHART_SPATIAL3D_ISOSURFACE_VIEW_HPP
 #define TERMCHART_CHART_SPATIAL3D_ISOSURFACE_VIEW_HPP

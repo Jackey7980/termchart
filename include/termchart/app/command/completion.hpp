@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令补全（按前缀列出候选命令）
 // completion.hpp.hpp —— 命令补全
-// 手工填实：按前缀列出候选命令。
+// 本文件：按前缀列出候选命令。
 #ifndef TERMCHART_APP_COMMAND_COMPLETION_HPP
 #define TERMCHART_APP_COMMAND_COMPLETION_HPP
 

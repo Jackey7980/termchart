@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：依赖声明（记录插件名与版本约束）
 // dependency.hpp.hpp —— 依赖声明
-// 手工填实：记录插件名与版本约束。
+// 本文件：记录插件名与版本约束。
 #ifndef TERMCHART_PLUGIN_DEPENDENCY_HPP
 #define TERMCHART_PLUGIN_DEPENDENCY_HPP
 

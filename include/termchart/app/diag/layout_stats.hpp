@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：布局统计（统计测量与排列次数）
 // layout_stats.hpp.hpp —— 布局统计
-// 手工填实：统计测量与排列次数。
+// 本文件：统计测量与排列次数。
 #ifndef TERMCHART_APP_DIAG_LAYOUT_STATS_HPP
 #define TERMCHART_APP_DIAG_LAYOUT_STATS_HPP
 

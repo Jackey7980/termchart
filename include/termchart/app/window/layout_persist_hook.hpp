@@ -1,6 +1,6 @@
-// @concept C-03
+// @concept C-03 —— 本文件落地：布局持久化钩子（登记保存布局的回调）
 // layout_persist_hook.hpp.hpp —— 布局持久化钩子
-// 手工填实：登记保存布局的回调。
+// 本文件：登记保存布局的回调。
 #ifndef TERMCHART_APP_WINDOW_LAYOUT_PERSIST_HOOK_HPP
 #define TERMCHART_APP_WINDOW_LAYOUT_PERSIST_HOOK_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：脚本运行器（按行执行脚本命令）
 // script_runner.hpp.hpp —— 脚本运行器
-// 手工填实：按行执行脚本命令。
+// 本文件：按行执行脚本命令。
 #ifndef TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP
 #define TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP
 

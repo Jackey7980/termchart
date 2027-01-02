@@ -1,3 +1,4 @@
+// error_bar —— error_bar.hpp —— 三维误差棒：主轴 + 三向端帽
 // error_bar.hpp —— 三维误差棒：主轴 + 三向端帽
 #ifndef TERMCHART_CHART_SPATIAL3D_ERROR_BAR_HPP
 #define TERMCHART_CHART_SPATIAL3D_ERROR_BAR_HPP

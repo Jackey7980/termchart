@@ -1,3 +1,4 @@
+// hist_surface —— hist_surface.hpp —— 双变量密度曲面：2D 分箱 → 高度即频数，底面投等高阴影
 // hist_surface.hpp —— 双变量密度曲面：2D 分箱 → 高度即频数，底面投等高阴影
 #ifndef TERMCHART_CHART_SPATIAL3D_HIST_SURFACE_HPP
 #define TERMCHART_CHART_SPATIAL3D_HIST_SURFACE_HPP

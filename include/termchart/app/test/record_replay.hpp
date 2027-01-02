@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：录制回放（录制输入并原样回放）
 // record_replay.hpp.hpp —— 录制回放
-// 手工填实：录制输入并原样回放。
+// 本文件：录制输入并原样回放。
 #ifndef TERMCHART_APP_TEST_RECORD_REPLAY_HPP
 #define TERMCHART_APP_TEST_RECORD_REPLAY_HPP
 

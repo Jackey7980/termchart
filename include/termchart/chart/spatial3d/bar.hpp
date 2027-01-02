@@ -1,3 +1,4 @@
+// bar —— bar.hpp —— 三维柱：基座 + 四侧面 + 顶面，底面不写深度
 // bar.hpp —— 三维柱：基座 + 四侧面 + 顶面，底面不写深度
 #ifndef TERMCHART_CHART_SPATIAL3D_BAR_HPP
 #define TERMCHART_CHART_SPATIAL3D_BAR_HPP

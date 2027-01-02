@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令守卫（按条件决定是否允许执行命令）
 // guard.hpp.hpp —— 命令守卫
-// 手工填实：按条件决定是否允许执行命令。
+// 本文件：按条件决定是否允许执行命令。
 #ifndef TERMCHART_APP_COMMAND_GUARD_HPP
 #define TERMCHART_APP_COMMAND_GUARD_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：令牌解析（按名字解析令牌值）
 // token_resolver.hpp.hpp —— 令牌解析
-// 手工填实：按名字解析令牌值。
+// 本文件：按名字解析令牌值。
 #ifndef TERMCHART_WIDGET_THEME_TOKEN_RESOLVER_HPP
 #define TERMCHART_WIDGET_THEME_TOKEN_RESOLVER_HPP
 

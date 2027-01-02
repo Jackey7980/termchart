@@ -1,3 +1,4 @@
+// segment —— math/geom/segment.hpp —— 线段度量与相交（header-only）
 // math/geom/segment.hpp —— 线段度量与相交（header-only）
 #ifndef TERMCHART_MATH_GEOM_SEGMENT_HPP
 #define TERMCHART_MATH_GEOM_SEGMENT_HPP

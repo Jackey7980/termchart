@@ -33,7 +33,7 @@ using termchart::interaction::KeyEvent;
 using termchart::layout::core::Constraints;
 using termchart::layout::core::Size;
 
-// 行为模式：决定 measure/build/键位的真实算法走哪一支。
+// 行为模式：决定 measure/build/键位的逐行算法走哪一支。
 enum class BehaviorKind : std::uint8_t {
     Continuous,   // slider / progress / scrollbar：value∈[min,max]，步长
     Discrete,     // tabs / radio / segmented：selected 索引

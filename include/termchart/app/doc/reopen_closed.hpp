@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：重开记录（保存最近关闭的文档 id 供重开）
 // reopen_closed.hpp.hpp —— 重开记录
-// 手工填实：保存最近关闭的文档 id 供重开。
+// 本文件：保存最近关闭的文档 id 供重开。
 #ifndef TERMCHART_APP_DOC_REOPEN_CLOSED_HPP
 #define TERMCHART_APP_DOC_REOPEN_CLOSED_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：配置字段模式（声明一个配置字段的类型与是否必填）
 // config_schema.hpp —— 配置字段模式
-// 手工填实：声明一个配置字段的类型与是否必填。
+// 本文件：声明一个配置字段的类型与是否必填。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP
 

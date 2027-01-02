@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：挂载状态（记录组件是否已挂载）
 // mount.hpp.hpp —— 挂载状态
-// 手工填实：记录组件是否已挂载。
+// 本文件：记录组件是否已挂载。
 #ifndef TERMCHART_WIDGET_CORE_MOUNT_HPP
 #define TERMCHART_WIDGET_CORE_MOUNT_HPP
 

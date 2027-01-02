@@ -1,3 +1,4 @@
+// aabb —— math/geom/aabb.hpp —— 轴对齐包围盒（header-only）
 // math/geom/aabb.hpp —— 轴对齐包围盒（header-only）
 #ifndef TERMCHART_MATH_GEOM_AABB_HPP
 #define TERMCHART_MATH_GEOM_AABB_HPP

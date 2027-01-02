@@ -1,3 +1,4 @@
+// box —— box.hpp —— 三维箱线：四分位盒 + 须 + 离群点
 // box.hpp —— 三维箱线：四分位盒 + 须 + 离群点
 #ifndef TERMCHART_CHART_SPATIAL3D_BOX_HPP
 #define TERMCHART_CHART_SPATIAL3D_BOX_HPP

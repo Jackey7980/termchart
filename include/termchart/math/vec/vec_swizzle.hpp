@@ -1,3 +1,4 @@
+// vec_swizzle —— math/vec/swizzle.hpp —— 分量重组/洗牌（header-only）
 // math/vec/swizzle.hpp —— 分量重组/洗牌（header-only）
 #ifndef TERMCHART_MATH_VEC_SWIZZLE_HPP
 #define TERMCHART_MATH_VEC_SWIZZLE_HPP

@@ -1,3 +1,4 @@
+// cell_shade —— cell_shade.hpp —— 4D 单元着色：w 距离 + 面法线 → 明度（整数级量化）
 // cell_shade.hpp —— 4D 单元着色：w 距离 + 面法线 → 明度（整数级量化）
 #ifndef TERMCHART_CHART_SPATIAL4D_CELL_SHADE_HPP
 #define TERMCHART_CHART_SPATIAL4D_CELL_SHADE_HPP

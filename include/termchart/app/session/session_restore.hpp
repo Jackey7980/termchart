@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：会话恢复（记录最近会话 id）
 // session_restore.hpp.hpp —— 会话恢复
-// 手工填实：记录最近会话 id。
+// 本文件：记录最近会话 id。
 #ifndef TERMCHART_APP_SESSION_SESSION_RESTORE_HPP
 #define TERMCHART_APP_SESSION_SESSION_RESTORE_HPP
 

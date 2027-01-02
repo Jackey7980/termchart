@@ -1,6 +1,6 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：信任存储（登记受信任的实体）
 // trust_store.hpp.hpp —— 信任存储
-// 手工填实：登记受信任的实体。
+// 本文件：登记受信任的实体。
 #ifndef TERMCHART_APP_SECURITY_TRUST_STORE_HPP
 #define TERMCHART_APP_SECURITY_TRUST_STORE_HPP
 

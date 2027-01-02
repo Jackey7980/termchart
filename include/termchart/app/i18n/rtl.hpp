@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：RTL 方向判定（按语言码判断是否为从右到左）
 // rtl.hpp.hpp —— RTL 方向判定
-// 手工填实：按语言码判断是否为从右到左。
+// 本文件：按语言码判断是否为从右到左。
 #ifndef TERMCHART_APP_I18N_RTL_HPP
 #define TERMCHART_APP_I18N_RTL_HPP
 

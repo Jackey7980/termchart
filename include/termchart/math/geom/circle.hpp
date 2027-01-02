@@ -1,3 +1,4 @@
+// circle —— math/geom/circle.hpp —— 圆（header-only）
 // math/geom/circle.hpp —— 圆（header-only）
 #ifndef TERMCHART_MATH_GEOM_CIRCLE_HPP
 #define TERMCHART_MATH_GEOM_CIRCLE_HPP

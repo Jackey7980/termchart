@@ -1,3 +1,4 @@
+// vec_utils —— math/vec/utils.hpp —— 向量插值、限长、反射/折射、投影、正交（header-only）
 // math/vec/utils.hpp —— 向量插值、限长、反射/折射、投影、正交（header-only）
 #ifndef TERMCHART_MATH_VEC_UTILS_HPP
 #define TERMCHART_MATH_VEC_UTILS_HPP

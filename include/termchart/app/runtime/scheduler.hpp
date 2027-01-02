@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：定时器调度器（按到期时间排序的定时任务）
 // scheduler.hpp —— 定时器调度器
-// 手工填实：按到期时间排序的定时任务。
+// 本文件：按到期时间排序的定时任务。
 #ifndef TERMCHART_APP_RUNTIME_SCHEDULER_HPP
 #define TERMCHART_APP_RUNTIME_SCHEDULER_HPP
 

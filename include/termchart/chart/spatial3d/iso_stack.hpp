@@ -1,3 +1,4 @@
+// iso_stack —— iso_stack.hpp —— 嵌套等值面堆叠：阈值层序 = 数据序 = 绘制序
 // iso_stack.hpp —— 嵌套等值面堆叠：阈值层序 = 数据序 = 绘制序
 #ifndef TERMCHART_CHART_SPATIAL3D_ISO_STACK_HPP
 #define TERMCHART_CHART_SPATIAL3D_ISO_STACK_HPP

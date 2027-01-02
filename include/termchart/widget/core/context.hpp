@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：上下文（按名字保存跨组件共享值）
 // context.hpp.hpp —— 上下文
-// 手工填实：按名字保存跨组件共享值。
+// 本文件：按名字保存跨组件共享值。
 #ifndef TERMCHART_WIDGET_CORE_CONTEXT_HPP
 #define TERMCHART_WIDGET_CORE_CONTEXT_HPP
 

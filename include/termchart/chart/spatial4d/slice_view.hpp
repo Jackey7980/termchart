@@ -1,3 +1,4 @@
+// slice_view —— slice_view.hpp —— 4D 切片 → 3D 呈现：几何由调用方给定，本图种只投影与着色
 // slice_view.hpp —— 4D 切片 → 3D 呈现：几何由调用方给定，本图种只投影与着色
 #ifndef TERMCHART_CHART_SPATIAL4D_SLICE_VIEW_HPP
 #define TERMCHART_CHART_SPATIAL4D_SLICE_VIEW_HPP

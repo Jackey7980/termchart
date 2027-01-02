@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：ARIA 属性表（按名字保存 ARIA 属性）
 // aria.hpp.hpp —— ARIA 属性表
-// 手工填实：按名字保存 ARIA 属性。
+// 本文件：按名字保存 ARIA 属性。
 #ifndef TERMCHART_WIDGET_A11Y_ARIA_HPP
 #define TERMCHART_WIDGET_A11Y_ARIA_HPP
 

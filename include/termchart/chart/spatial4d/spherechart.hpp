@@ -1,3 +1,4 @@
+// spherechart —— spherechart.hpp —— 超球面片参数化：S³ 上的函数分布投影
 // spherechart.hpp —— 超球面片参数化：S³ 上的函数分布投影
 #ifndef TERMCHART_CHART_SPATIAL4D_SPHERECHART_HPP
 #define TERMCHART_CHART_SPATIAL4D_SPHERECHART_HPP

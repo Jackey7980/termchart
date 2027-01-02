@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：分屏视图（保存左右两个视图的分割比例）
 // split_view.hpp.hpp —— 分屏视图
-// 手工填实：保存左右两个视图的分割比例。
+// 本文件：保存左右两个视图的分割比例。
 #ifndef TERMCHART_APP_DOC_SPLIT_VIEW_HPP
 #define TERMCHART_APP_DOC_SPLIT_VIEW_HPP
 

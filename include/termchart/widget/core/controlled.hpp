@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：受控标记（记录组件是否受控）
 // controlled.hpp.hpp —— 受控标记
-// 手工填实：记录组件是否受控。
+// 本文件：记录组件是否受控。
 #ifndef TERMCHART_WIDGET_CORE_CONTROLLED_HPP
 #define TERMCHART_WIDGET_CORE_CONTROLLED_HPP
 

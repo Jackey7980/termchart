@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：任意属性表（按名字保存任意属性标记）
 // any_props.hpp.hpp —— 任意属性表
-// 手工填实：按名字保存任意属性标记。
+// 本文件：按名字保存任意属性标记。
 #ifndef TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
 #define TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：传送门标记（记录目标容器名）
 // portal.hpp.hpp —— 传送门标记
-// 手工填实：记录目标容器名。
+// 本文件：记录目标容器名。
 #ifndef TERMCHART_WIDGET_CORE_PORTAL_HPP
 #define TERMCHART_WIDGET_CORE_PORTAL_HPP
 

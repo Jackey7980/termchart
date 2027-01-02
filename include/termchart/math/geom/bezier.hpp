@@ -1,3 +1,4 @@
+// bezier —— math/geom/bezier.hpp —— 二次/三次贝塞尔（header-only）
 // math/geom/bezier.hpp —— 二次/三次贝塞尔（header-only）
 #ifndef TERMCHART_MATH_GEOM_BEZIER_HPP
 #define TERMCHART_MATH_GEOM_BEZIER_HPP

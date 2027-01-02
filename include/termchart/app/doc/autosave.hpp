@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：自动保存状态（记录脏标记与上次保存时刻）
 // autosave.hpp.hpp —— 自动保存状态
-// 手工填实：记录脏标记与上次保存时刻。
+// 本文件：记录脏标记与上次保存时刻。
 #ifndef TERMCHART_APP_DOC_AUTOSAVE_HPP
 #define TERMCHART_APP_DOC_AUTOSAVE_HPP
 

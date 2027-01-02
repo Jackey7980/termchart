@@ -1,3 +1,5 @@
+// webp_decode —— 原生零依赖 VP8L lossless WebP 解码。
+// 调用：decode_webp(字节) → 像素；拒绝：非 RIFF/WEBP 或非 VP8L 流即返回失败。
 #ifndef TERMCHART_IMAGE_WEBP_DECODE_HPP
 #define TERMCHART_IMAGE_WEBP_DECODE_HPP
 

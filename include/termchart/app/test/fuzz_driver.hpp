@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：模糊测试驱动（按种子产生伪随机输入）
 // fuzz_driver.hpp.hpp —— 模糊测试驱动
-// 手工填实：按种子产生伪随机输入。
+// 本文件：按种子产生伪随机输入。
 #ifndef TERMCHART_APP_TEST_FUZZ_DRIVER_HPP
 #define TERMCHART_APP_TEST_FUZZ_DRIVER_HPP
 

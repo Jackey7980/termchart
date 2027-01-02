@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：懒加载标记（记录是否已加载）
 // lazy.hpp.hpp —— 懒加载标记
-// 手工填实：记录是否已加载。
+// 本文件：记录是否已加载。
 #ifndef TERMCHART_WIDGET_CORE_LAZY_HPP
 #define TERMCHART_WIDGET_CORE_LAZY_HPP
 

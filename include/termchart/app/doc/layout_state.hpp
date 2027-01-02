@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：布局状态（保存文档的滚动位置与光标段落索引）
 // layout_state.hpp.hpp —— 布局状态
-// 手工填实：保存文档的滚动位置与光标段落索引。
+// 本文件：保存文档的滚动位置与光标段落索引。
 #ifndef TERMCHART_APP_DOC_LAYOUT_STATE_HPP
 #define TERMCHART_APP_DOC_LAYOUT_STATE_HPP
 

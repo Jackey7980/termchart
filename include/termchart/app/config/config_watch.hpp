@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：配置变更监听（登记基线快照并检测变化的键）
 // config_watch.hpp —— 配置变更监听
-// 手工填实：登记基线快照并检测变化的键。
+// 本文件：登记基线快照并检测变化的键。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
 

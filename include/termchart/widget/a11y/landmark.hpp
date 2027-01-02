@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：地标标记（保存地标角色名）
 // landmark.hpp.hpp —— 地标标记
-// 手工填实：保存地标角色名。
+// 本文件：保存地标角色名。
 #ifndef TERMCHART_WIDGET_A11Y_LANDMARK_HPP
 #define TERMCHART_WIDGET_A11Y_LANDMARK_HPP
 

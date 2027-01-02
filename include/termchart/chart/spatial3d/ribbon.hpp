@@ -1,3 +1,4 @@
+// ribbon —— ribbon.hpp —— 流带 / 时间带：两条边界张成，逐段缝合
 // ribbon.hpp —— 流带 / 时间带：两条边界张成，逐段缝合
 #ifndef TERMCHART_CHART_SPATIAL3D_RIBBON_HPP
 #define TERMCHART_CHART_SPATIAL3D_RIBBON_HPP

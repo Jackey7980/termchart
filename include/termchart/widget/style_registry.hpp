@@ -1,4 +1,4 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
 // style_registry.hpp —— 核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
 //
 // 核心表编译期固定、拼错即报错、可生成文档；扩展表 ext 运行期开放、查不到给默认值。

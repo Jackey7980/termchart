@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件权限（按插件名记录权限位）
 // permissions.hpp.hpp —— 插件权限
-// 手工填实：按插件名记录权限位。
+// 本文件：按插件名记录权限位。
 #ifndef TERMCHART_PLUGIN_PERMISSIONS_HPP
 #define TERMCHART_PLUGIN_PERMISSIONS_HPP
 

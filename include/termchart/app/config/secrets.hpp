@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：密钥脱敏（登记敏感键并把其值替换为掩码）
 // secrets.hpp —— 密钥脱敏
-// 手工填实：登记敏感键并把其值替换为掩码。
+// 本文件：登记敏感键并把其值替换为掩码。
 #ifndef TERMCHART_APP_CONFIG_SECRETS_HPP
 #define TERMCHART_APP_CONFIG_SECRETS_HPP
 

@@ -1,3 +1,4 @@
+// mat3 —— math/matrix/mat3.hpp —— 3×3 矩阵（header-only）
 // math/matrix/mat3.hpp —— 3×3 矩阵（header-only）
 #ifndef TERMCHART_MATH_MATRIX_MAT3_HPP
 #define TERMCHART_MATH_MATRIX_MAT3_HPP

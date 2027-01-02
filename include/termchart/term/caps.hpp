@@ -1,4 +1,4 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：终端能力探测
 // caps.hpp —— 终端能力探测
 //
 // 优先级规则见 docs/reference/terminal_capabilities.md：

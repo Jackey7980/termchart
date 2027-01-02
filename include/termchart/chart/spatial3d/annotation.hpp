@@ -1,3 +1,4 @@
+// annotation —— annotation.hpp —— 3D 标注：引线、气泡、局部放大
 // annotation.hpp —— 3D 标注：引线、气泡、局部放大
 #ifndef TERMCHART_CHART_SPATIAL3D_ANNOTATION_HPP
 #define TERMCHART_CHART_SPATIAL3D_ANNOTATION_HPP

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：焦点陷阱（记录陷阱范围的首尾 id）
 // focus_trap.hpp.hpp —— 焦点陷阱
-// 手工填实：记录陷阱范围的首尾 id。
+// 本文件：记录陷阱范围的首尾 id。
 #ifndef TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP
 #define TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP
 

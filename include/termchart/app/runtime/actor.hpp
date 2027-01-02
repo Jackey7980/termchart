@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：Actor 消息处理器（持有邮箱与处理函数，逐个处理消息）
 // actor.hpp —— Actor 消息处理器
-// 手工填实：持有邮箱与处理函数，逐个处理消息。
+// 本文件：持有邮箱与处理函数，逐个处理消息。
 #ifndef TERMCHART_APP_RUNTIME_ACTOR_HPP
 #define TERMCHART_APP_RUNTIME_ACTOR_HPP
 

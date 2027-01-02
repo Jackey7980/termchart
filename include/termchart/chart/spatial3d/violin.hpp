@@ -1,3 +1,4 @@
+// violin —— violin.hpp —— 三维小提琴：核密度轮廓（高斯核，逐样本累加，索引升序固定）
 // violin.hpp —— 三维小提琴：核密度轮廓（高斯核，逐样本累加，索引升序固定）
 #ifndef TERMCHART_CHART_SPATIAL3D_VIOLIN_HPP
 #define TERMCHART_CHART_SPATIAL3D_VIOLIN_HPP

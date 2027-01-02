@@ -1,3 +1,4 @@
+// tube —— tube.hpp —— 沿曲线扫掠圆截面：逐段法向用相邻切线叉乘构建，顶点复用
 // tube.hpp —— 沿曲线扫掠圆截面：逐段法向用相邻切线叉乘构建，顶点复用
 #ifndef TERMCHART_CHART_SPATIAL3D_TUBE_HPP
 #define TERMCHART_CHART_SPATIAL3D_TUBE_HPP

@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：组件键（以 64 位 id 表示组件身份键）
 // key.hpp.hpp —— 组件键
-// 手工填实：以 64 位 id 表示组件身份键。
+// 本文件：以 64 位 id 表示组件身份键。
 #ifndef TERMCHART_WIDGET_CORE_KEY_HPP
 #define TERMCHART_WIDGET_CORE_KEY_HPP
 

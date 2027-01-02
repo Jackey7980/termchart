@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令宏（把宏名展开为命令序列）
 // macro.hpp.hpp —— 命令宏
-// 手工填实：把宏名展开为命令序列。
+// 本文件：把宏名展开为命令序列。
 #ifndef TERMCHART_APP_COMMAND_MACRO_HPP
 #define TERMCHART_APP_COMMAND_MACRO_HPP
 

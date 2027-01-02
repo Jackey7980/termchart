@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：记忆缓存（按版本缓存计算结果）
 // memo.hpp.hpp —— 记忆缓存
-// 手工填实：按版本缓存计算结果。
+// 本文件：按版本缓存计算结果。
 #ifndef TERMCHART_WIDGET_CORE_MEMO_HPP
 #define TERMCHART_WIDGET_CORE_MEMO_HPP
 

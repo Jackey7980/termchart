@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：工作区（按名字登记文档 id 集合）
 // workspace.hpp.hpp —— 工作区
-// 手工填实：按名字登记文档 id 集合。
+// 本文件：按名字登记文档 id 集合。
 #ifndef TERMCHART_APP_DOC_WORKSPACE_HPP
 #define TERMCHART_APP_DOC_WORKSPACE_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：高对比度（标记高对比度模式）
 // high_contrast.hpp.hpp —— 高对比度
-// 手工填实：标记高对比度模式。
+// 本文件：标记高对比度模式。
 #ifndef TERMCHART_WIDGET_A11Y_HIGH_CONTRAST_HPP
 #define TERMCHART_WIDGET_A11Y_HIGH_CONTRAST_HPP
 

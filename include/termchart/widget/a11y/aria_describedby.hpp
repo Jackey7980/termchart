@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：ARIA 描述引用（保存描述元素的 id）
 // aria_describedby.hpp.hpp —— ARIA 描述引用
-// 手工填实：保存描述元素的 id。
+// 本文件：保存描述元素的 id。
 #ifndef TERMCHART_WIDGET_A11Y_ARIA_DESCRIBEDBY_HPP
 #define TERMCHART_WIDGET_A11Y_ARIA_DESCRIBEDBY_HPP
 

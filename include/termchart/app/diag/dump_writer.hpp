@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：转储写入器（把键值表拼成可落盘的转储文本）
 // dump_writer.hpp.hpp —— 转储写入器
-// 手工填实：把键值表拼成可落盘的转储文本。
+// 本文件：把键值表拼成可落盘的转储文本。
 #ifndef TERMCHART_APP_DIAG_DUMP_WRITER_HPP
 #define TERMCHART_APP_DIAG_DUMP_WRITER_HPP
 

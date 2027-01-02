@@ -1,3 +1,4 @@
+// ellipse —— math/geom/ellipse.hpp —— 椭圆（header-only）
 // math/geom/ellipse.hpp —— 椭圆（header-only）
 #ifndef TERMCHART_MATH_GEOM_ELLIPSE_HPP
 #define TERMCHART_MATH_GEOM_ELLIPSE_HPP

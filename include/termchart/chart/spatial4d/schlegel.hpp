@@ -1,3 +1,4 @@
+// schlegel —— schlegel.hpp —— 施莱格尔图：把一个胞腔投到 3D 内部，其余胞腔环绕
 // schlegel.hpp —— 施莱格尔图：把一个胞腔投到 3D 内部，其余胞腔环绕
 #ifndef TERMCHART_CHART_SPATIAL4D_SCHLEGEL_HPP
 #define TERMCHART_CHART_SPATIAL4D_SCHLEGEL_HPP

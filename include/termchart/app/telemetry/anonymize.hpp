@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：匿名化（把 id 映射为匿名编号）
 // anonymize.hpp.hpp —— 匿名化
-// 手工填实：把 id 映射为匿名编号。
+// 本文件：把 id 映射为匿名编号。
 #ifndef TERMCHART_APP_TELEMETRY_ANONYMIZE_HPP
 #define TERMCHART_APP_TELEMETRY_ANONYMIZE_HPP
 

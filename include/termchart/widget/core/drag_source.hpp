@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：拖拽源标记（记录拖拽负载名）
 // drag_source.hpp.hpp —— 拖拽源标记
-// 手工填实：记录拖拽负载名。
+// 本文件：记录拖拽负载名。
 #ifndef TERMCHART_WIDGET_CORE_DRAG_SOURCE_HPP
 #define TERMCHART_WIDGET_CORE_DRAG_SOURCE_HPP
 

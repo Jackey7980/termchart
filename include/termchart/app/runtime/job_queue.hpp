@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：作业队列（FIFO 作业队列，支持批量取走）
 // job_queue.hpp —— 作业队列
-// 手工填实：FIFO 作业队列，支持批量取走。
+// 本文件：FIFO 作业队列，支持批量取走。
 #ifndef TERMCHART_APP_RUNTIME_JOB_QUEUE_HPP
 #define TERMCHART_APP_RUNTIME_JOB_QUEUE_HPP
 

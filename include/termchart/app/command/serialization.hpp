@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令序列化（把命令与参数拼成文本）
 // serialization.hpp.hpp —— 命令序列化
-// 手工填实：把命令与参数拼成文本。
+// 本文件：把命令与参数拼成文本。
 #ifndef TERMCHART_APP_COMMAND_SERIALIZATION_HPP
 #define TERMCHART_APP_COMMAND_SERIALIZATION_HPP
 

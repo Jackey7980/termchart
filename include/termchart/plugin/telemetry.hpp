@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件遥测（按插件名累计调用次数）
 // telemetry.hpp.hpp —— 插件遥测
-// 手工填实：按插件名累计调用次数。
+// 本文件：按插件名累计调用次数。
 #ifndef TERMCHART_PLUGIN_TELEMETRY_HPP
 #define TERMCHART_PLUGIN_TELEMETRY_HPP
 

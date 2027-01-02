@@ -1,3 +1,4 @@
+// quiver —— quiver.hpp —— 4D 矢量场：w 分量参与长度修正，投影后画箭头
 // quiver.hpp —— 4D 矢量场：w 分量参与长度修正，投影后画箭头
 #ifndef TERMCHART_CHART_SPATIAL4D_QUIVER_HPP
 #define TERMCHART_CHART_SPATIAL4D_QUIVER_HPP

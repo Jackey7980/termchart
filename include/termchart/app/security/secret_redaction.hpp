@@ -1,6 +1,6 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：密钥脱敏（按前缀识别并遮蔽密钥）
 // secret_redaction.hpp.hpp —— 密钥脱敏
-// 手工填实：按前缀识别并遮蔽密钥。
+// 本文件：按前缀识别并遮蔽密钥。
 #ifndef TERMCHART_APP_SECURITY_SECRET_REDACTION_HPP
 #define TERMCHART_APP_SECURITY_SECRET_REDACTION_HPP
 

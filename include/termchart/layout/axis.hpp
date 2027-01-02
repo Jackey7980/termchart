@@ -1,3 +1,4 @@
+// axis —— axis.hpp —— 坐标轴绘制（左 y 轴 / 下 x 轴）：轴体 + 刻度 + 数字标签 + 轴名
 // axis.hpp —— 坐标轴绘制（左 y 轴 / 下 x 轴）：轴体 + 刻度 + 数字标签 + 轴名
 #ifndef TERMCHART_LAYOUT_AXIS_HPP
 #define TERMCHART_LAYOUT_AXIS_HPP

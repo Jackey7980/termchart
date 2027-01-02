@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文档视图（把文档 id 与滚动状态绑定成一个视图）
 // document_view.hpp.hpp —— 文档视图
-// 手工填实：把文档 id 与滚动状态绑定成一个视图。
+// 本文件：把文档 id 与滚动状态绑定成一个视图。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_VIEW_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_VIEW_HPP
 

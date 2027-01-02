@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：片段标记（以 id 表示片段）
 // fragment.hpp.hpp —— 片段标记
-// 手工填实：以 id 表示片段。
+// 本文件：以 id 表示片段。
 #ifndef TERMCHART_WIDGET_CORE_FRAGMENT_HPP
 #define TERMCHART_WIDGET_CORE_FRAGMENT_HPP
 

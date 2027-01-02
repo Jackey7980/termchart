@@ -1,6 +1,6 @@
-// @concept C-03
+// @concept C-03 —— 本文件落地：焦点路由（按窗口 id 记录焦点归属）
 // focus_router.hpp.hpp —— 焦点路由
-// 手工填实：按窗口 id 记录焦点归属。
+// 本文件：按窗口 id 记录焦点归属。
 #ifndef TERMCHART_APP_WINDOW_FOCUS_ROUTER_HPP
 #define TERMCHART_APP_WINDOW_FOCUS_ROUTER_HPP
 

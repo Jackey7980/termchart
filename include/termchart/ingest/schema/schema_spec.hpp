@@ -1,3 +1,4 @@
+// schema_spec —— ingest/schema/schema_spec.hpp —— Schema 描述（L3，纯头）
 // ingest/schema/schema_spec.hpp —— Schema 描述（L3，纯头）
 #ifndef TERMCHART_INGEST_SCHEMA_SCHEMA_SPEC_HPP
 #define TERMCHART_INGEST_SCHEMA_SCHEMA_SPEC_HPP

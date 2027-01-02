@@ -1,3 +1,4 @@
+// trajectory —— trajectory.hpp —— 3D 轨迹：位置序列 + 时间渐变 + 尾迹衰减
 // trajectory.hpp —— 3D 轨迹：位置序列 + 时间渐变 + 尾迹衰减
 #ifndef TERMCHART_CHART_SPATIAL3D_TRAJECTORY_HPP
 #define TERMCHART_CHART_SPATIAL3D_TRAJECTORY_HPP

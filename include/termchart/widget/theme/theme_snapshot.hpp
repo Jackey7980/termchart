@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：主题快照（保存主题键值表副本）
 // theme_snapshot.hpp.hpp —— 主题快照
-// 手工填实：保存主题键值表副本。
+// 本文件：保存主题键值表副本。
 #ifndef TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP
 #define TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP
 

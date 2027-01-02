@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：命令行参数解析器（把 argv 解析为选项表与位置参数，不依赖 UI 节点）
 // cli_parser.hpp —— 命令行参数解析器
-// 手工填实：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
+// 本文件：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
 #ifndef TERMCHART_APP_CONFIG_CLI_PARSER_HPP
 #define TERMCHART_APP_CONFIG_CLI_PARSER_HPP
 

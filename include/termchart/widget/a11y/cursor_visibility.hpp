@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：光标可见性（保存光标是否可见）
 // cursor_visibility.hpp.hpp —— 光标可见性
-// 手工填实：保存光标是否可见。
+// 本文件：保存光标是否可见。
 #ifndef TERMCHART_WIDGET_A11Y_CURSOR_VISIBILITY_HPP
 #define TERMCHART_WIDGET_A11Y_CURSOR_VISIBILITY_HPP
 

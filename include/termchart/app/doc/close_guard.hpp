@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：关闭守卫（按脏标记决定是否允许关闭）
 // close_guard.hpp.hpp —— 关闭守卫
-// 手工填实：按脏标记决定是否允许关闭。
+// 本文件：按脏标记决定是否允许关闭。
 #ifndef TERMCHART_APP_DOC_CLOSE_GUARD_HPP
 #define TERMCHART_APP_DOC_CLOSE_GUARD_HPP
 

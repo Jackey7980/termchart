@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：帧时间线（记录每帧耗时）
 // frame_timeline.hpp.hpp —— 帧时间线
-// 手工填实：记录每帧耗时。
+// 本文件：记录每帧耗时。
 #ifndef TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
 #define TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
 

@@ -1,4 +1,4 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：无 RTTI 的编译期类型标识（S14.2，header-only）
 // type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
 #ifndef TERMCHART_UTIL_POLYMORPH_TYPE_ID_HPP
 #define TERMCHART_UTIL_POLYMORPH_TYPE_ID_HPP

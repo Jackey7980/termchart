@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：测试标识（保存测试用标识字符串）
 // test_id.hpp.hpp —— 测试标识
-// 手工填实：保存测试用标识字符串。
+// 本文件：保存测试用标识字符串。
 #ifndef TERMCHART_WIDGET_CORE_TEST_ID_HPP
 #define TERMCHART_WIDGET_CORE_TEST_ID_HPP
 

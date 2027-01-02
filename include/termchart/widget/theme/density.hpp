@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：密度（保存密度系数）
 // density.hpp.hpp —— 密度
-// 手工填实：保存密度系数。
+// 本文件：保存密度系数。
 #ifndef TERMCHART_WIDGET_THEME_DENSITY_HPP
 #define TERMCHART_WIDGET_THEME_DENSITY_HPP
 

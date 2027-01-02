@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：堆分配跟踪（记录分配与释放次数）
 // heap_track.hpp.hpp —— 堆分配跟踪
-// 手工填实：记录分配与释放次数。
+// 本文件：记录分配与释放次数。
 #ifndef TERMCHART_APP_DIAG_HEAP_TRACK_HPP
 #define TERMCHART_APP_DIAG_HEAP_TRACK_HPP
 

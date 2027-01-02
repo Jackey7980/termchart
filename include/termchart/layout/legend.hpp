@@ -1,3 +1,4 @@
+// legend —— legend.hpp —— 图例：色块 + 名称，水平排布在给定矩形内
 // legend.hpp —— 图例：色块 + 名称，水平排布在给定矩形内
 #ifndef TERMCHART_LAYOUT_LEGEND_HPP
 #define TERMCHART_LAYOUT_LEGEND_HPP

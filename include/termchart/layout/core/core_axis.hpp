@@ -1,4 +1,4 @@
-// @concept C-09
+// @concept C-09 —— 本文件落地：主轴/交叉轴与书写模式（规格 1.18.2，header-only）
 // core_axis.hpp —— 主轴/交叉轴与书写模式（规格 1.18.2，header-only）
 //
 // 刻意叫 core_axis 而不是 axis：`layout/axis.hpp` 已被图表坐标轴占用（L11 既有 API）。

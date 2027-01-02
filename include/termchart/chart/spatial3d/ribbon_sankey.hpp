@@ -1,3 +1,4 @@
+// ribbon_sankey —— ribbon_sankey.hpp —— 三维桑基带：带宽 = 流量，带体带扭曲与明暗
 // ribbon_sankey.hpp —— 三维桑基带：带宽 = 流量，带体带扭曲与明暗
 #ifndef TERMCHART_CHART_SPATIAL3D_RIBBON_SANKEY_HPP
 #define TERMCHART_CHART_SPATIAL3D_RIBBON_SANKEY_HPP

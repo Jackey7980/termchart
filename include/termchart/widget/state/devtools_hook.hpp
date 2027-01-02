@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：状态开发工具钩子（登记状态变更回调）
 // devtools_hook.hpp.hpp —— 状态开发工具钩子
-// 手工填实：登记状态变更回调。
+// 本文件：登记状态变更回调。
 #ifndef TERMCHART_WIDGET_STATE_DEVTOOLS_HOOK_HPP
 #define TERMCHART_WIDGET_STATE_DEVTOOLS_HOOK_HPP
 

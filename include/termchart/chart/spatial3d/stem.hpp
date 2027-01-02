@@ -1,3 +1,4 @@
+// stem —— stem.hpp —— 三维针状图：基座到顶点的针 + 顶端标记
 // stem.hpp —— 三维针状图：基座到顶点的针 + 顶端标记
 #ifndef TERMCHART_CHART_SPATIAL3D_STEM_HPP
 #define TERMCHART_CHART_SPATIAL3D_STEM_HPP

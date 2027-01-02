@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：空闲任务（按优先级排队只在空闲期执行的任务）
 // idle_task.hpp —— 空闲任务
-// 手工填实：按优先级排队只在空闲期执行的任务。
+// 本文件：按优先级排队只在空闲期执行的任务。
 #ifndef TERMCHART_APP_RUNTIME_IDLE_TASK_HPP
 #define TERMCHART_APP_RUNTIME_IDLE_TASK_HPP
 

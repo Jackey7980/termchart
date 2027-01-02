@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：副作用标记（记录副作用是否完成）
 // effect.hpp.hpp —— 副作用标记
-// 手工填实：记录副作用是否完成。
+// 本文件：记录副作用是否完成。
 #ifndef TERMCHART_WIDGET_STATE_EFFECT_HPP
 #define TERMCHART_WIDGET_STATE_EFFECT_HPP
 

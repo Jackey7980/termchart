@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：帧预算（跟踪一帧内已用时间与剩余预算）
 // frame_budget.hpp —— 帧预算
-// 手工填实：跟踪一帧内已用时间与剩余预算。
+// 本文件：跟踪一帧内已用时间与剩余预算。
 #ifndef TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP
 #define TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP
 

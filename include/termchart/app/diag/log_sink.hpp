@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：日志接收器（把日志行转发到回调）
 // log_sink.hpp.hpp —— 日志接收器
-// 手工填实：把日志行转发到回调。
+// 本文件：把日志行转发到回调。
 #ifndef TERMCHART_APP_DIAG_LOG_SINK_HPP
 #define TERMCHART_APP_DIAG_LOG_SINK_HPP
 

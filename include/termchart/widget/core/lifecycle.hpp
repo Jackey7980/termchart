@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：生命周期标记（记录组件的挂载/卸载/销毁阶段）
 // lifecycle.hpp.hpp —— 生命周期标记
-// 手工填实：记录组件的挂载/卸载/销毁阶段。
+// 本文件：记录组件的挂载/卸载/销毁阶段。
 #ifndef TERMCHART_WIDGET_CORE_LIFECYCLE_HPP
 #define TERMCHART_WIDGET_CORE_LIFECYCLE_HPP
 

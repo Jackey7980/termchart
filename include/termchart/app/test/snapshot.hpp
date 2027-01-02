@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：快照（保存命名快照文本）
 // snapshot.hpp.hpp —— 快照
-// 手工填实：保存命名快照文本。
+// 本文件：保存命名快照文本。
 #ifndef TERMCHART_APP_TEST_SNAPSHOT_HPP
 #define TERMCHART_APP_TEST_SNAPSHOT_HPP
 

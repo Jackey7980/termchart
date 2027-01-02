@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：翻译器（按区域与目录翻译消息）
 // translator.hpp.hpp —— 翻译器
-// 手工填实：按区域与目录翻译消息。
+// 本文件：按区域与目录翻译消息。
 #ifndef TERMCHART_APP_I18N_TRANSLATOR_HPP
 #define TERMCHART_APP_I18N_TRANSLATOR_HPP
 

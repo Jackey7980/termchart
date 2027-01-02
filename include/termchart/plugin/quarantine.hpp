@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：隔离区（记录被拉黑的插件名及原因）
 // quarantine.hpp.hpp —— 隔离区
-// 手工填实：记录被拉黑的插件名及原因。
+// 本文件：记录被拉黑的插件名及原因。
 #ifndef TERMCHART_PLUGIN_QUARANTINE_HPP
 #define TERMCHART_PLUGIN_QUARANTINE_HPP
 

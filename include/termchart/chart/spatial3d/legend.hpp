@@ -1,3 +1,4 @@
+// legend —— legend.hpp —— 维值色标与图例：颜色按整数级量化，保证逐字节确定性
 // legend.hpp —— 维值色标与图例：颜色按整数级量化，保证逐字节确定性
 #ifndef TERMCHART_CHART_SPATIAL3D_LEGEND_HPP
 #define TERMCHART_CHART_SPATIAL3D_LEGEND_HPP

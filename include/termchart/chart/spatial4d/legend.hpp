@@ -1,3 +1,4 @@
+// legend —— legend.hpp —— 第 4 维色标与刻度（w → 整数级颜色）
 // legend.hpp —— 第 4 维色标与刻度（w → 整数级颜色）
 #ifndef TERMCHART_CHART_SPATIAL4D_LEGEND_HPP
 #define TERMCHART_CHART_SPATIAL4D_LEGEND_HPP

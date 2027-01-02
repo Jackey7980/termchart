@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：挂起状态（记录组件是否等待数据）
 // suspense.hpp.hpp —— 挂起状态
-// 手工填实：记录组件是否等待数据。
+// 本文件：记录组件是否等待数据。
 #ifndef TERMCHART_WIDGET_CORE_SUSPENSE_HPP
 #define TERMCHART_WIDGET_CORE_SUSPENSE_HPP
 

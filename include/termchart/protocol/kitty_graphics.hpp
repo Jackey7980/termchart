@@ -1,3 +1,4 @@
+// kitty_graphics —— kitty_graphics.hpp —— Kitty 图形协议（ESC_G，原始 RGBA/RGB + base64 分块）
 // kitty_graphics.hpp —— Kitty 图形协议（ESC_G，原始 RGBA/RGB + base64 分块）
 #ifndef TERMCHART_PROTOCOL_KITTY_GRAPHICS_HPP
 #define TERMCHART_PROTOCOL_KITTY_GRAPHICS_HPP

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：基准测试骨架（记录多次运行的耗时样本）
 // benchmark_harness.hpp.hpp —— 基准测试骨架
-// 手工填实：记录多次运行的耗时样本。
+// 本文件：记录多次运行的耗时样本。
 #ifndef TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
 #define TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
 

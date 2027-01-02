@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：原子状态（保存单一值）
 // atom.hpp.hpp —— 原子状态
-// 手工填实：保存单一值。
+// 本文件：保存单一值。
 #ifndef TERMCHART_WIDGET_STATE_ATOM_HPP
 #define TERMCHART_WIDGET_STATE_ATOM_HPP
 

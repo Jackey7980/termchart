@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令别名（把别名映射到规范命令名）
 // alias.hpp.hpp —— 命令别名
-// 手工填实：把别名映射到规范命令名。
+// 本文件：把别名映射到规范命令名。
 #ifndef TERMCHART_APP_COMMAND_ALIAS_HPP
 #define TERMCHART_APP_COMMAND_ALIAS_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：订阅标记（以 id 表示订阅）
 // subscription.hpp.hpp —— 订阅标记
-// 手工填实：以 id 表示订阅。
+// 本文件：以 id 表示订阅。
 #ifndef TERMCHART_WIDGET_STATE_SUBSCRIPTION_HPP
 #define TERMCHART_WIDGET_STATE_SUBSCRIPTION_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：多会话管理（管理多个会话 id）
 // multi_session.hpp.hpp —— 多会话管理
-// 手工填实：管理多个会话 id。
+// 本文件：管理多个会话 id。
 #ifndef TERMCHART_APP_SESSION_MULTI_SESSION_HPP
 #define TERMCHART_APP_SESSION_MULTI_SESSION_HPP
 

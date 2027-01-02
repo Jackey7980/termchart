@@ -1,3 +1,4 @@
+// contour4 —— contour4.hpp —— 4D 等值体切片轮廓族：等值 × 切片两层遍历
 // contour4.hpp —— 4D 等值体切片轮廓族：等值 × 切片两层遍历
 #ifndef TERMCHART_CHART_SPATIAL4D_CONTOUR4_HPP
 #define TERMCHART_CHART_SPATIAL4D_CONTOUR4_HPP

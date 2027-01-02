@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：内存快照（记录某时刻的堆栈用量）
 // memory_snapshot.hpp.hpp —— 内存快照
-// 手工填实：记录某时刻的堆栈用量。
+// 本文件：记录某时刻的堆栈用量。
 #ifndef TERMCHART_APP_DIAG_MEMORY_SNAPSHOT_HPP
 #define TERMCHART_APP_DIAG_MEMORY_SNAPSHOT_HPP
 

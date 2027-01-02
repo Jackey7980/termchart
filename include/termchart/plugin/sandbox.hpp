@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件沙箱（按插件名记录沙箱启用状态）
 // sandbox.hpp.hpp —— 插件沙箱
-// 手工填实：按插件名记录沙箱启用状态。
+// 本文件：按插件名记录沙箱启用状态。
 #ifndef TERMCHART_PLUGIN_SANDBOX_HPP
 #define TERMCHART_PLUGIN_SANDBOX_HPP
 

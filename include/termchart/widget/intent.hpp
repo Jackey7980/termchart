@@ -1,4 +1,4 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
 // intent.hpp —— 意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
 //
 // Intent 是一条**数据**，不是地址：没有 std::function、没有裸指针、没有 Node*。

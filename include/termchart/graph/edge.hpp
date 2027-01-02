@@ -1,3 +1,4 @@
+// edge —— edge.hpp —— 图的有向边（端点 + 标签 + 元数据 + 路由折线）
 // edge.hpp —— 图的有向边（端点 + 标签 + 元数据 + 路由折线）
 #ifndef TERMCHART_GRAPH_EDGE_HPP
 #define TERMCHART_GRAPH_EDGE_HPP

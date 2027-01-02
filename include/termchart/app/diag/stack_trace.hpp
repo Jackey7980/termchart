@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：栈帧记录（保存符号化前的栈帧地址）
 // stack_trace.hpp.hpp —— 栈帧记录
-// 手工填实：保存符号化前的栈帧地址。
+// 本文件：保存符号化前的栈帧地址。
 #ifndef TERMCHART_APP_DIAG_STACK_TRACE_HPP
 #define TERMCHART_APP_DIAG_STACK_TRACE_HPP
 

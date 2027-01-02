@@ -1,3 +1,4 @@
+// hull_view —— hull_view.hpp —— 4D 凸包呈现：几何来自 math::spatial4d::hull4，本图种只投影
 // hull_view.hpp —— 4D 凸包呈现：几何来自 math::spatial4d::hull4，本图种只投影
 #ifndef TERMCHART_CHART_SPATIAL4D_HULL_VIEW_HPP
 #define TERMCHART_CHART_SPATIAL4D_HULL_VIEW_HPP

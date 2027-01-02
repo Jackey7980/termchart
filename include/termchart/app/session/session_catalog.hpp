@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：会话目录（列出所有会话 id）
 // session_catalog.hpp.hpp —— 会话目录
-// 手工填实：列出所有会话 id。
+// 本文件：列出所有会话 id。
 #ifndef TERMCHART_APP_SESSION_SESSION_CATALOG_HPP
 #define TERMCHART_APP_SESSION_SESSION_CATALOG_HPP
 

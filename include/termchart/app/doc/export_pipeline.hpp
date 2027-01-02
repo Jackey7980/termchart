@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：导出管线（把文档段落按分隔符导出）
 // export_pipeline.hpp.hpp —— 导出管线
-// 手工填实：把文档段落按分隔符导出。
+// 本文件：把文档段落按分隔符导出。
 #ifndef TERMCHART_APP_DOC_EXPORT_PIPELINE_HPP
 #define TERMCHART_APP_DOC_EXPORT_PIPELINE_HPP
 

@@ -1,3 +1,4 @@
+// quiver —— quiver.hpp —— 矢量场箭头：长度/颜色双编码，箭头几何按索引升序固定
 // quiver.hpp —— 矢量场箭头：长度/颜色双编码，箭头几何按索引升序固定
 #ifndef TERMCHART_CHART_SPATIAL3D_QUIVER_HPP
 #define TERMCHART_CHART_SPATIAL3D_QUIVER_HPP

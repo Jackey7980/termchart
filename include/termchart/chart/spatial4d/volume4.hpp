@@ -1,3 +1,4 @@
+// volume4 —— volume4.hpp —— 4D 体渲染：沿 w 光线累积（w 当深度方向，屏幕为投影面）
 // volume4.hpp —— 4D 体渲染：沿 w 光线累积（w 当深度方向，屏幕为投影面）
 #ifndef TERMCHART_CHART_SPATIAL4D_VOLUME4_HPP
 #define TERMCHART_CHART_SPATIAL4D_VOLUME4_HPP

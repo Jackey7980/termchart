@@ -1,3 +1,4 @@
+// memory_sink —— memory_sink.hpp —— 内存输出流：给 C ABI 两段式缓冲与单测用。
 // memory_sink.hpp —— 内存输出流：给 C ABI 两段式缓冲与单测用。
 #ifndef TERMCHART_SRC_MEDIA_IO_MEMORY_SINK_HPP
 #define TERMCHART_SRC_MEDIA_IO_MEMORY_SINK_HPP

@@ -1,3 +1,4 @@
+// signal_window —— math/signal_window.hpp —— 窗函数（header-only）
 // math/signal_window.hpp —— 窗函数（header-only）
 #ifndef TERMCHART_MATH_SIGNAL_WINDOW_HPP
 #define TERMCHART_MATH_SIGNAL_WINDOW_HPP

@@ -1,4 +1,4 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
 // frame_scheduler.hpp —— 帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
 #ifndef TERMCHART_APP_FRAME_SCHEDULER_HPP
 #define TERMCHART_APP_FRAME_SCHEDULER_HPP

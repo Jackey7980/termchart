@@ -1,3 +1,4 @@
+// polar3 —— polar3.hpp —— 径向三维柱 / 玫瑰曲面：极坐标 (θ,r) + 高度
 // polar3.hpp —— 径向三维柱 / 玫瑰曲面：极坐标 (θ,r) + 高度
 #ifndef TERMCHART_CHART_SPATIAL3D_POLAR3_HPP
 #define TERMCHART_CHART_SPATIAL3D_POLAR3_HPP

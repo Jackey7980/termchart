@@ -1,6 +1,6 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：权限询问（记录权限询问的结果）
 // permission_prompt.hpp.hpp —— 权限询问
-// 手工填实：记录权限询问的结果。
+// 本文件：记录权限询问的结果。
 #ifndef TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
 #define TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
 

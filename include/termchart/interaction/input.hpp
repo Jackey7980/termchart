@@ -1,3 +1,4 @@
+// input —— input.hpp —— 原始输入字节缓冲（攒字节，解析交给 InputParser）
 // input.hpp —— 原始输入字节缓冲（攒字节，解析交给 InputParser）
 #ifndef TERMCHART_INTERACTION_INPUT_HPP
 #define TERMCHART_INTERACTION_INPUT_HPP

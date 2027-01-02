@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件描述符（名字、版本与 ABI 信息的描述）
 // descriptor.hpp.hpp —— 插件描述符
-// 手工填实：名字、版本与 ABI 信息的描述。
+// 本文件：名字、版本与 ABI 信息的描述。
 #ifndef TERMCHART_PLUGIN_DESCRIPTOR_HPP
 #define TERMCHART_PLUGIN_DESCRIPTOR_HPP
 

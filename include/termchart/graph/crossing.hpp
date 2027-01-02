@@ -1,3 +1,4 @@
+// crossing —— crossing.hpp —— 边交叉计数（布局质量度量）
 // crossing.hpp —— 边交叉计数（布局质量度量）
 #ifndef TERMCHART_GRAPH_CROSSING_HPP
 #define TERMCHART_GRAPH_CROSSING_HPP

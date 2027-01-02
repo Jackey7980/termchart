@@ -1,3 +1,4 @@
+// polygon —— math/geom/polygon.hpp —— 多边形面积/重心/点包含（header-only）
 // math/geom/polygon.hpp —— 多边形面积/重心/点包含（header-only）
 #ifndef TERMCHART_MATH_GEOM_POLYGON_HPP
 #define TERMCHART_MATH_GEOM_POLYGON_HPP

@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：对比度审计（计算两灰度级的对比度）
 // contrast_audit.hpp.hpp —— 对比度审计
-// 手工填实：计算两灰度级的对比度。
+// 本文件：计算两灰度级的对比度。
 #ifndef TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP
 #define TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP
 

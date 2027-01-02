@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件发现（按路径登记发现的插件描述）
 // discovery.hpp.hpp —— 插件发现
-// 手工填实：按路径登记发现的插件描述。
+// 本文件：按路径登记发现的插件描述。
 #ifndef TERMCHART_PLUGIN_DISCOVERY_HPP
 #define TERMCHART_PLUGIN_DISCOVERY_HPP
 

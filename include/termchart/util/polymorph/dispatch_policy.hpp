@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：分发策略（决定事件分发是冒泡还是捕获）
 // dispatch_policy.hpp.hpp —— 分发策略
-// 手工填实：决定事件分发是冒泡还是捕获。
+// 本文件：决定事件分发是冒泡还是捕获。
 #ifndef TERMCHART_UTIL_POLYMORPH_DISPATCH_POLICY_HPP
 #define TERMCHART_UTIL_POLYMORPH_DISPATCH_POLICY_HPP
 

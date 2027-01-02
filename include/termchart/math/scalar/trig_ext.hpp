@@ -1,3 +1,4 @@
+// trig_ext —— math/trig_ext.hpp —— 角度/弧度与周期波形（header-only）
 // math/trig_ext.hpp —— 角度/弧度与周期波形（header-only）
 #ifndef TERMCHART_MATH_TRIG_EXT_HPP
 #define TERMCHART_MATH_TRIG_EXT_HPP

@@ -1,4 +1,5 @@
 // @concept C-03 C-12
+// pointer —— pointer.hpp —— 指针三段式、a11y 树、浮层五层制与 inert/retargeting（规格 1.13.6–1.15.4，header-only）
 // pointer.hpp —— 指针三段式、a11y 树、浮层五层制与 inert/retargeting（规格 1.13.6–1.15.4，header-only）
 #ifndef TERMCHART_WIDGET_INTERACTION_POINTER_HPP
 #define TERMCHART_WIDGET_INTERACTION_POINTER_HPP

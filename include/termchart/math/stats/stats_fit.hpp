@@ -1,3 +1,4 @@
+// stats_fit —— math/stats_fit.hpp —— 线性/多项式拟合与 R²（header-only）
 // math/stats_fit.hpp —— 线性/多项式拟合与 R²（header-only）
 #ifndef TERMCHART_MATH_STATS_FIT_HPP
 #define TERMCHART_MATH_STATS_FIT_HPP

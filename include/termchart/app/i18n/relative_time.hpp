@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：相对时间（把秒差格式化为相对时间文本）
 // relative_time.hpp.hpp —— 相对时间
-// 手工填实：把秒差格式化为相对时间文本。
+// 本文件：把秒差格式化为相对时间文本。
 #ifndef TERMCHART_APP_I18N_RELATIVE_TIME_HPP
 #define TERMCHART_APP_I18N_RELATIVE_TIME_HPP
 

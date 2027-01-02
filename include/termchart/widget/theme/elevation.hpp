@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：阴影层级（按序号生成阴影偏移）
 // elevation.hpp.hpp —— 阴影层级
-// 手工填实：按序号生成阴影偏移。
+// 本文件：按序号生成阴影偏移。
 #ifndef TERMCHART_WIDGET_THEME_ELEVATION_HPP
 #define TERMCHART_WIDGET_THEME_ELEVATION_HPP
 

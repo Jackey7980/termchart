@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：尺寸观察（记录最近一次尺寸）
 // size_observer.hpp.hpp —— 尺寸观察
-// 手工填实：记录最近一次尺寸。
+// 本文件：记录最近一次尺寸。
 #ifndef TERMCHART_WIDGET_CORE_SIZE_OBSERVER_HPP
 #define TERMCHART_WIDGET_CORE_SIZE_OBSERVER_HPP
 

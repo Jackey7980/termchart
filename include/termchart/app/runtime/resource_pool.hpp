@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：资源池（按可用集合借出与归还资源）
 // resource_pool.hpp —— 资源池
-// 手工填实：按可用集合借出与归还资源。
+// 本文件：按可用集合借出与归还资源。
 #ifndef TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP
 #define TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP
 

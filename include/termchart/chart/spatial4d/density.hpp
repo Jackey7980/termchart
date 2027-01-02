@@ -1,3 +1,4 @@
+// density —— density.hpp —— 4D 密度投影：沿 w 求和/取最大，落到 3D 点阵
 // density.hpp —— 4D 密度投影：沿 w 求和/取最大，落到 3D 点阵
 #ifndef TERMCHART_CHART_SPATIAL4D_DENSITY_HPP
 #define TERMCHART_CHART_SPATIAL4D_DENSITY_HPP

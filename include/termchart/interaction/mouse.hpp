@@ -1,3 +1,4 @@
+// mouse —— mouse.hpp —— 鼠标事件（header-only 值类型）
 // mouse.hpp —— 鼠标事件（header-only 值类型）
 #ifndef TERMCHART_INTERACTION_MOUSE_HPP
 #define TERMCHART_INTERACTION_MOUSE_HPP

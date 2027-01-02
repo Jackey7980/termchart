@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：消息抽取（按模式从文本抽取 msgid）
 // message_extract.hpp.hpp —— 消息抽取
-// 手工填实：按模式从文本抽取 msgid。
+// 本文件：按模式从文本抽取 msgid。
 #ifndef TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
 #define TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
 

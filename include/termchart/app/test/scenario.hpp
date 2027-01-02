@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：测试场景（按步骤名序列描述场景）
 // scenario.hpp.hpp —— 测试场景
-// 手工填实：按步骤名序列描述场景。
+// 本文件：按步骤名序列描述场景。
 #ifndef TERMCHART_APP_TEST_SCENARIO_HPP
 #define TERMCHART_APP_TEST_SCENARIO_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：放置目标标记（记录接受的负载名）
 // drop_target.hpp.hpp —— 放置目标标记
-// 手工填实：记录接受的负载名。
+// 本文件：记录接受的负载名。
 #ifndef TERMCHART_WIDGET_CORE_DROP_TARGET_HPP
 #define TERMCHART_WIDGET_CORE_DROP_TARGET_HPP
 

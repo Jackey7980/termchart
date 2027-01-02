@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：集合绑定（保存有序值集合）
 // collection_binding.hpp.hpp —— 集合绑定
-// 手工填实：保存有序值集合。
+// 本文件：保存有序值集合。
 #ifndef TERMCHART_WIDGET_BINDING_COLLECTION_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_COLLECTION_BINDING_HPP
 

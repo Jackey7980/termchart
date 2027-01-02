@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：矩阵运行器（按参数组合运行测试函数）
 // matrix_runner.hpp.hpp —— 矩阵运行器
-// 手工填实：按参数组合运行测试函数。
+// 本文件：按参数组合运行测试函数。
 #ifndef TERMCHART_APP_TEST_MATRIX_RUNNER_HPP
 #define TERMCHART_APP_TEST_MATRIX_RUNNER_HPP
 

@@ -1,3 +1,4 @@
+// hedgehog —— hedgehog.hpp —— 刺猬图：逐点短刺，只看方向不编码长度
 // hedgehog.hpp —— 刺猬图：逐点短刺，只看方向不编码长度
 #ifndef TERMCHART_CHART_SPATIAL3D_HEDGEHOG_HPP
 #define TERMCHART_CHART_SPATIAL3D_HEDGEHOG_HPP

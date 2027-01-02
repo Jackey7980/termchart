@@ -1,4 +1,4 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
 // present.hpp —— 呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
 //
 // 所有呈现都走 present(surface, root, strategy)，函数级特化只允许在 detail::present_impl。

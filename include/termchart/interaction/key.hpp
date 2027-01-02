@@ -1,3 +1,4 @@
+// key —— key.hpp —— 按键定义（header-only 值类型）
 // key.hpp —— 按键定义（header-only 值类型）
 #ifndef TERMCHART_INTERACTION_KEY_HPP
 #define TERMCHART_INTERACTION_KEY_HPP

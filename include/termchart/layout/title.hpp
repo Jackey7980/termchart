@@ -1,3 +1,4 @@
+// title —— title.hpp —— 标题（居中/左/右对齐到给定矩形）
 // title.hpp —— 标题（居中/左/右对齐到给定矩形）
 #ifndef TERMCHART_LAYOUT_TITLE_HPP
 #define TERMCHART_LAYOUT_TITLE_HPP

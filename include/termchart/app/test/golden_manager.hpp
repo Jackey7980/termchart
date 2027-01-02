@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：基准管理器（核对实际文本与基准文本）
 // golden_manager.hpp.hpp —— 基准管理器
-// 手工填实：核对实际文本与基准文本。
+// 本文件：核对实际文本与基准文本。
 #ifndef TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP
 #define TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP
 

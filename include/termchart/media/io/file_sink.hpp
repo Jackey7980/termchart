@@ -1,3 +1,4 @@
+// file_sink —— file_sink.hpp —— 本地文件输出流。仅此文件包含具体文件系统逻辑。
 // file_sink.hpp —— 本地文件输出流。仅此文件包含具体文件系统逻辑。
 #ifndef TERMCHART_SRC_MEDIA_IO_FILE_SINK_HPP
 #define TERMCHART_SRC_MEDIA_IO_FILE_SINK_HPP

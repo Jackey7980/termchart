@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：时间轮（按槽位分桶管理超时任务）
 // timer_wheel.hpp —— 时间轮
-// 手工填实：按槽位分桶管理超时任务。
+// 本文件：按槽位分桶管理超时任务。
 #ifndef TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP
 #define TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP
 

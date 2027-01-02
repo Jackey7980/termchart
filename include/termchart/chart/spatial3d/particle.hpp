@@ -1,3 +1,4 @@
+// particle —— particle.hpp —— 粒子云：逐帧位置 + 速度着色 + 拖尾长度
 // particle.hpp —— 粒子云：逐帧位置 + 速度着色 + 拖尾长度
 #ifndef TERMCHART_CHART_SPATIAL3D_PARTICLE_HPP
 #define TERMCHART_CHART_SPATIAL3D_PARTICLE_HPP

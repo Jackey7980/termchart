@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：命中目标尺寸（记录命中区域的最小尺寸）
 // hit_target.hpp.hpp —— 命中目标尺寸
-// 手工填实：记录命中区域的最小尺寸。
+// 本文件：记录命中区域的最小尺寸。
 #ifndef TERMCHART_WIDGET_A11Y_HIT_TARGET_HPP
 #define TERMCHART_WIDGET_A11Y_HIT_TARGET_HPP
 

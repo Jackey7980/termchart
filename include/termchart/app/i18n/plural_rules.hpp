@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：复数规则（按数量选择单数或复数形式）
 // plural_rules.hpp.hpp —— 复数规则
-// 手工填实：按数量选择单数或复数形式。
+// 本文件：按数量选择单数或复数形式。
 #ifndef TERMCHART_APP_I18N_PLURAL_RULES_HPP
 #define TERMCHART_APP_I18N_PLURAL_RULES_HPP
 

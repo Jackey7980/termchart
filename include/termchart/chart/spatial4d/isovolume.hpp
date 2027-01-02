@@ -1,3 +1,4 @@
+// isovolume —— isovolume.hpp —— 4D 等值体：几何来自 math::spatial4d::marching4，本图种只投影着色
 // isovolume.hpp —— 4D 等值体：几何来自 math::spatial4d::marching4，本图种只投影着色
 #ifndef TERMCHART_CHART_SPATIAL4D_ISOVOLUME_HPP
 #define TERMCHART_CHART_SPATIAL4D_ISOVOLUME_HPP

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：区域差异（逐格比较两个文本区域）
 // region_diff.hpp.hpp —— 区域差异
-// 手工填实：逐格比较两个文本区域。
+// 本文件：逐格比较两个文本区域。
 #ifndef TERMCHART_APP_TEST_REGION_DIFF_HPP
 #define TERMCHART_APP_TEST_REGION_DIFF_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：动画驱动（按进度推进动画值）
 // animation_driver.hpp.hpp —— 动画驱动
-// 手工填实：按进度推进动画值。
+// 本文件：按进度推进动画值。
 #ifndef TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP
 #define TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP
 

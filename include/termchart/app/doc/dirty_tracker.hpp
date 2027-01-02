@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：脏标记跟踪（按文档 id 跟踪未保存状态）
 // dirty_tracker.hpp.hpp —— 脏标记跟踪
-// 手工填实：按文档 id 跟踪未保存状态。
+// 本文件：按文档 id 跟踪未保存状态。
 #ifndef TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
 #define TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
 

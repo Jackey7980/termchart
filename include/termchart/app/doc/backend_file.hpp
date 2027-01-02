@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文件后端（把路径映射为可用状态）
 // backend_file.hpp.hpp —— 文件后端
-// 手工填实：把路径映射为可用状态。
+// 本文件：把路径映射为可用状态。
 #ifndef TERMCHART_APP_DOC_BACKEND_FILE_HPP
 #define TERMCHART_APP_DOC_BACKEND_FILE_HPP
 

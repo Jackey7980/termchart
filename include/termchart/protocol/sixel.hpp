@@ -1,3 +1,4 @@
+// sixel —— sixel.hpp —— DEC sixel 编码器（DCS 0;0;0q … ST）
 // sixel.hpp —— DEC sixel 编码器（DCS 0;0;0q … ST）
 #ifndef TERMCHART_PROTOCOL_SIXEL_HPP
 #define TERMCHART_PROTOCOL_SIXEL_HPP

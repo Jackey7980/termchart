@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：优先队列（按整数优先级排序的任务队列）
 // priority_queue.hpp —— 优先队列
-// 手工填实：按整数优先级排序的任务队列。
+// 本文件：按整数优先级排序的任务队列。
 #ifndef TERMCHART_APP_RUNTIME_PRIORITY_QUEUE_HPP
 #define TERMCHART_APP_RUNTIME_PRIORITY_QUEUE_HPP
 

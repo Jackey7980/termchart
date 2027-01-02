@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：配置档（保存命名的配置快照并可切换）
 // profile.hpp —— 配置档
-// 手工填实：保存命名的配置快照并可切换。
+// 本文件：保存命名的配置快照并可切换。
 #ifndef TERMCHART_APP_CONFIG_PROFILE_HPP
 #define TERMCHART_APP_CONFIG_PROFILE_HPP
 

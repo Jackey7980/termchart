@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：撤销栈（保存可撤销命令的快照文本）
 // undo_stack.hpp.hpp —— 撤销栈
-// 手工填实：保存可撤销命令的快照文本。
+// 本文件：保存可撤销命令的快照文本。
 #ifndef TERMCHART_APP_COMMAND_UNDO_STACK_HPP
 #define TERMCHART_APP_COMMAND_UNDO_STACK_HPP
 

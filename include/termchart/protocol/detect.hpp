@@ -1,3 +1,4 @@
+// detect —— detect.hpp —— 从环境变量探测终端支持的图像协议
 // detect.hpp —— 从环境变量探测终端支持的图像协议
 #ifndef TERMCHART_PROTOCOL_DETECT_HPP
 #define TERMCHART_PROTOCOL_DETECT_HPP

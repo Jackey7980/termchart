@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：调色板桥（把调色板索引映射为名称）
 // palette_bridge.hpp.hpp —— 调色板桥
-// 手工填实：把调色板索引映射为名称。
+// 本文件：把调色板索引映射为名称。
 #ifndef TERMCHART_WIDGET_THEME_PALETTE_BRIDGE_HPP
 #define TERMCHART_WIDGET_THEME_PALETTE_BRIDGE_HPP
 

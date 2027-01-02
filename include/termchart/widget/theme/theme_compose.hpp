@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：主题合成（按层次合成两张主题表）
 // theme_compose.hpp.hpp —— 主题合成
-// 手工填实：按层次合成两张主题表。
+// 本文件：按层次合成两张主题表。
 #ifndef TERMCHART_WIDGET_THEME_THEME_COMPOSE_HPP
 #define TERMCHART_WIDGET_THEME_THEME_COMPOSE_HPP
 

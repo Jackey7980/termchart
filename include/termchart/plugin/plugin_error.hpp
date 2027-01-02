@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：插件错误（按插件名记录错误码）
 // plugin_error.hpp.hpp —— 插件错误
-// 手工填实：按插件名记录错误码。
+// 本文件：按插件名记录错误码。
 #ifndef TERMCHART_PLUGIN_PLUGIN_ERROR_HPP
 #define TERMCHART_PLUGIN_PLUGIN_ERROR_HPP
 

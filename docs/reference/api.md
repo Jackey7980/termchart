@@ -488,7 +488,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `core/unit.hpp`
 
-> @concept C-09
+> @concept C-09 —— 本文件落地：长度单位（1/64 定点 + 三精度档 + 单位族标签）
 > unit.hpp —— 长度单位（1/64 定点 + 三精度档 + 单位族标签）
 >
 > 设计依据 `widget_app层_工业级扩充(3)(1).md` 1.5 节：
@@ -535,54 +535,63 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/geom/aabb.hpp`
 
+> aabb —— math/geom/aabb.hpp —— 轴对齐包围盒（header-only）
 > math/geom/aabb.hpp —— 轴对齐包围盒（header-only）
 
 - `struct Aabb2`
 
 ### `math/geom/arc.hpp`
 
+> arc —— math/geom/arc.hpp —— 圆弧/扇形/弓形（header-only）
 > math/geom/arc.hpp —— 圆弧/扇形/弓形（header-only）
 
 - `struct Arc`
 
 ### `math/geom/bezier.hpp`
 
+> bezier —— math/geom/bezier.hpp —— 二次/三次贝塞尔（header-only）
 > math/geom/bezier.hpp —— 二次/三次贝塞尔（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `math/geom/circle.hpp`
 
+> circle —— math/geom/circle.hpp —— 圆（header-only）
 > math/geom/circle.hpp —— 圆（header-only）
 
 - `struct Circle`
 
 ### `math/geom/ellipse.hpp`
 
+> ellipse —— math/geom/ellipse.hpp —— 椭圆（header-only）
 > math/geom/ellipse.hpp —— 椭圆（header-only）
 
 - `struct Ellipse`
 
 ### `math/geom/plane.hpp`
 
+> plane —— math/geom/plane.hpp —— 2D 直线/半平面（header-only）
 > math/geom/plane.hpp —— 2D 直线/半平面（header-only）
 
 - `struct Plane2`
 
 ### `math/geom/polygon.hpp`
 
+> polygon —— math/geom/polygon.hpp —— 多边形面积/重心/点包含（header-only）
 > math/geom/polygon.hpp —— 多边形面积/重心/点包含（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `math/geom/ray.hpp`
 
+> ray —— math/geom/ray.hpp —— 射线（header-only）
 > math/geom/ray.hpp —— 射线（header-only）
 
 - `struct Ray2`
 
 ### `math/geom/segment.hpp`
 
+> segment —— math/geom/segment.hpp —— 线段度量与相交（header-only）
 > math/geom/segment.hpp —— 线段度量与相交（header-only）
 
 - `struct Segment2`
@@ -654,6 +663,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/matrix/mat2.hpp`
 
+> mat2 —— math/matrix/mat2.hpp —— 2×2 矩阵（header-only）
 > math/matrix/mat2.hpp —— 2×2 矩阵（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -668,6 +678,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/matrix/mat3.hpp`
 
+> mat3 —— math/matrix/mat3.hpp —— 3×3 矩阵（header-only）
 > math/matrix/mat3.hpp —— 3×3 矩阵（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -740,6 +751,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/mesh/mesh_prim.hpp`
 
+> mesh_prim —— math/mesh_prim.hpp —— 基础网格生成（header-only）
 > math/mesh_prim.hpp —— 基础网格生成（header-only）
 
 - `struct Mesh`
@@ -764,6 +776,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/mesh/mesh_utils.hpp`
 
+> mesh_utils —— math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
 > math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -897,6 +910,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/random/random_distro.hpp`
 
+> random_distro —— math/random_distro.hpp —— 几何分布采样（header-only）
 > math/random_distro.hpp —— 几何分布采样（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -1084,6 +1098,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/scalar/trig_ext.hpp`
 
+> trig_ext —— math/trig_ext.hpp —— 角度/弧度与周期波形（header-only）
 > math/trig_ext.hpp —— 角度/弧度与周期波形（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -1305,6 +1320,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/signal/signal_window.hpp`
 
+> signal_window —— math/signal_window.hpp —— 窗函数（header-only）
 > math/signal_window.hpp —— 窗函数（header-only）
 
 - `enum class WindowType : std::uint8_t`
@@ -1761,7 +1777,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 最简形式（power iteration with deflation），不需要 Lanczos/ARnoldi 的复杂度。
 >
 > 代价：收敛速度由相邻特征值的比值决定，模态越多越慢，且对近简并特征值会退化。
-> 对"低频形变 / 图分割 / 聚类"这几个用途够用；要健壮的完整谱，请换 ARPACK 一类的实现。
+> 对"低频形变 / 图分割 / 聚类"这几个用途够用；要完整的谱，请换 ARPACK 一类的实现。
 
 - `struct SpectralModes`
 
@@ -2390,18 +2406,21 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/stats/stats_filter.hpp`
 
+> stats_filter —— math/stats_filter.hpp —— 滑动统计滤波（header-only）
 > math/stats_filter.hpp —— 滑动统计滤波（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `math/stats/stats_fit.hpp`
 
+> stats_fit —— math/stats_fit.hpp —— 线性/多项式拟合与 R²（header-only）
 > math/stats_fit.hpp —— 线性/多项式拟合与 R²（header-only）
 
 - `struct LinearFit`
 
 ### `math/stats/stats_histogram.hpp`
 
+> stats_histogram —— math/stats_histogram.hpp —— 分箱/直方图/密度估计（header-only）
 > math/stats_histogram.hpp —— 分箱/直方图/密度估计（header-only）
 
 - `struct Histogram`
@@ -2470,12 +2489,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `math/vec/vec_swizzle.hpp`
 
+> vec_swizzle —— math/vec/swizzle.hpp —— 分量重组/洗牌（header-only）
 > math/vec/swizzle.hpp —— 分量重组/洗牌（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `math/vec/vec_utils.hpp`
 
+> vec_utils —— math/vec/utils.hpp —— 向量插值、限长、反射/折射、投影、正交（header-only）
 > math/vec/utils.hpp —— 向量插值、限长、反射/折射、投影、正交（header-only）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -2641,56 +2662,56 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `util/polymorph/any_props.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：任意属性表（按名字保存任意属性标记）
 > any_props.hpp.hpp —— 任意属性表
-> 手工填实：按名字保存任意属性标记。
+> 本文件：按名字保存任意属性标记。
 
 - `class AnyProps`
 
 ### `util/polymorph/component_ref.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：组件引用（以 64 位 id 表示组件引用）
 > component_ref.hpp.hpp —— 组件引用
-> 手工填实：以 64 位 id 表示组件引用。
+> 本文件：以 64 位 id 表示组件引用。
 
 - `class ComponentRef`
 
 ### `util/polymorph/dispatch_policy.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：分发策略（决定事件分发是冒泡还是捕获）
 > dispatch_policy.hpp.hpp —— 分发策略
-> 手工填实：决定事件分发是冒泡还是捕获。
+> 本文件：决定事件分发是冒泡还是捕获。
 
 - `enum class DispatchPolicy : std::uint8_t`
 
 ### `util/polymorph/interface.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：接口擦除槽（保存类型 id 与函数指针）
 > interface.hpp.hpp —— 接口擦除槽
-> 手工填实：保存类型 id 与函数指针。
+> 本文件：保存类型 id 与函数指针。
 
 - `struct Interface`
 
 ### `util/polymorph/small_any.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：小型任意值（固定容量内联存储的小型任意值）
 > small_any.hpp.hpp —— 小型任意值
-> 手工填实：固定容量内联存储的小型任意值。
+> 本文件：固定容量内联存储的小型任意值。
 
 - `class SmallAny`
 
 ### `util/polymorph/type_id.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：无 RTTI 的编译期类型标识（S14.2，header-only）
 > type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
 
 - `class TypedScalar`
 
 ### `util/polymorph/vtable.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：手写虚表（构造/析构/调用三个函数指针）
 > vtable.hpp.hpp —— 手写虚表
-> 手工填实：构造/析构/调用三个函数指针。
+> 本文件：构造/析构/调用三个函数指针。
 
 - `struct VTable`
 
@@ -2899,7 +2920,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `color/theme.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：主题聚合 + 按名取用（header-only）
 > theme.hpp —— 主题聚合 + 按名取用（header-only）
 >
 > Theme 把名字与 ThemePalette 绑在一起，theme_by_name() 提供按名取用的薄入口
@@ -3391,12 +3412,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `ingest/schema/schema_builder.hpp`
 
+> schema_builder —— ingest/schema/schema_builder.hpp —— Fluent schema 构造（L3，纯头）
 > ingest/schema/schema_builder.hpp —— Fluent schema 构造（L3，纯头）
 
 - `class SchemaBuilder`
 
 ### `ingest/schema/schema_spec.hpp`
 
+> schema_spec —— ingest/schema/schema_spec.hpp —— Schema 描述（L3，纯头）
 > ingest/schema/schema_spec.hpp —— Schema 描述（L3，纯头）
 
 - `enum class SchemaPolicy : std::uint8_t`
@@ -3448,6 +3471,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `ingest/utils/ingest_print.hpp`
 
+> ingest_print —— ingest/utils/ingest_print.hpp —— RawTable 调试打印（L3）
 > ingest/utils/ingest_print.hpp —— RawTable 调试打印（L3）
 
 - `TERMCHART_API void print_raw_table(const RawTable& table, std::ostream& output, std::size_t sample_rows = 5)`
@@ -3959,7 +3983,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `scene/command.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：Scene 的指令集（header-only）
 > command.hpp —— Scene 的指令集（header-only）
 >
 > Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI
@@ -4293,6 +4317,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `media/image/webp_decode.hpp`
 
+> webp_decode —— 原生零依赖 VP8L lossless WebP 解码。
+> 调用：decode_webp(字节) → 像素；拒绝：非 RIFF/WEBP 或非 VP8L 流即返回失败。
+
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `media/image/webp_encode.hpp`
@@ -4310,6 +4337,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `media/io/file_sink.hpp`
 
+> file_sink —— file_sink.hpp —— 本地文件输出流。仅此文件包含具体文件系统逻辑。
 > file_sink.hpp —— 本地文件输出流。仅此文件包含具体文件系统逻辑。
 
 - `class FileSink final : public IByteSink`
@@ -4325,6 +4353,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `media/io/memory_sink.hpp`
 
+> memory_sink —— memory_sink.hpp —— 内存输出流：给 C ABI 两段式缓冲与单测用。
 > memory_sink.hpp —— 内存输出流：给 C ABI 两段式缓冲与单测用。
 
 - `class MemorySink final : public IByteSink`
@@ -4903,7 +4932,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `term/caps.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：终端能力探测
 > caps.hpp —— 终端能力探测
 >
 > 优先级规则见 docs/reference/terminal_capabilities.md：
@@ -5289,6 +5318,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `protocol/detect.hpp`
 
+> detect —— detect.hpp —— 从环境变量探测终端支持的图像协议
 > detect.hpp —— 从环境变量探测终端支持的图像协议
 
 - `TERMCHART_API ProtocolCaps detect_protocol_caps() noexcept`
@@ -5327,6 +5357,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `protocol/kitty_graphics.hpp`
 
+> kitty_graphics —— kitty_graphics.hpp —— Kitty 图形协议（ESC_G，原始 RGBA/RGB + base64 分块）
 > kitty_graphics.hpp —— Kitty 图形协议（ESC_G，原始 RGBA/RGB + base64 分块）
 
 - `class KittyProtocol final : public Protocol`
@@ -5349,6 +5380,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `protocol/sixel.hpp`
 
+> sixel —— sixel.hpp —— DEC sixel 编码器（DCS 0;0;0q … ST）
 > sixel.hpp —— DEC sixel 编码器（DCS 0;0;0q … ST）
 
 - `class SixelProtocol final : public Protocol`
@@ -5521,6 +5553,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/axis.hpp`
 
+> axis —— axis.hpp —— 坐标轴绘制（左 y 轴 / 下 x 轴）：轴体 + 刻度 + 数字标签 + 轴名
 > axis.hpp —— 坐标轴绘制（左 y 轴 / 下 x 轴）：轴体 + 刻度 + 数字标签 + 轴名
 
 - `class Canvas`
@@ -5549,7 +5582,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/annotation.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5557,7 +5590,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/auto_margin.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5565,7 +5598,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/axis.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5573,7 +5606,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/box.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5581,7 +5614,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/canvas_sink.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5589,7 +5622,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/facet.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5597,7 +5630,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/grid.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5605,7 +5638,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/label.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5613,7 +5646,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/label_avoid.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5621,7 +5654,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/layout.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5629,7 +5662,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/legend.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5637,7 +5670,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/reference.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5645,7 +5678,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/sink.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5653,7 +5686,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/chart/title.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
 > 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
 
@@ -5661,7 +5694,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/core/box_model.hpp`
 
-> @concept C-09
+> @concept C-09 —— 本文件落地：content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
 > box_model.hpp —— content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
 >
 > 盒模型是**唯一**做 padding/border/margin 减法的地方：容器不再各写一套，
@@ -5672,7 +5705,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/core/constraints.hpp`
 
-> @concept C-09
+> @concept C-09 —— 本文件落地：向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
 > constraints.hpp —— 向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
 >
 > `Extent` 直接复用 core::CellLength（1/64 格定点 int32），不新造第二套定点定义。
@@ -5683,7 +5716,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/core/core_axis.hpp`
 
-> @concept C-09
+> @concept C-09 —— 本文件落地：主轴/交叉轴与书写模式（规格 1.18.2，header-only）
 > core_axis.hpp —— 主轴/交叉轴与书写模式（规格 1.18.2，header-only）
 >
 > 刻意叫 core_axis 而不是 axis：`layout/axis.hpp` 已被图表坐标轴占用（L11 既有 API）。
@@ -5706,7 +5739,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/core/overflow.hpp`
 
-> @concept C-09
+> @concept C-09 —— 本文件落地：溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
 > overflow.hpp —— 溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
 >
 > 每个容器**显式声明**，没有"默认继承父"——继承会让"某个浮层莫名被裁"变成考古题。
@@ -5717,7 +5750,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/core/solver.hpp`
 
-> @concept C-09
+> @concept C-09 —— 本文件落地：四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
 > solver.hpp —— 四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
 >
 > 依赖图只有三条正向边：内容 → intrinsic → 尺寸 → 子件 box。没有反向边，所以
@@ -5749,6 +5782,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/grid.hpp`
 
+> grid —— grid.hpp —— 网格线（虚线），在刻度位置铺背景参照
 > grid.hpp —— 网格线（虚线），在刻度位置铺背景参照
 
 - `class Canvas`
@@ -5756,6 +5790,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/label.hpp`
 
+> label —— label.hpp —— 轴名标签（轴下方的 x 轴名 / 轴左侧的 y 轴名）
 > label.hpp —— 轴名标签（轴下方的 x 轴名 / 轴左侧的 y 轴名）
 
 - `class Canvas`
@@ -5796,6 +5831,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/legend.hpp`
 
+> legend —— legend.hpp —— 图例：色块 + 名称，水平排布在给定矩形内
 > legend.hpp —— 图例：色块 + 名称，水平排布在给定矩形内
 
 - `class Canvas`
@@ -5866,6 +5902,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `layout/title.hpp`
 
+> title —— title.hpp —— 标题（居中/左/右对齐到给定矩形）
 > title.hpp —— 标题（居中/左/右对齐到给定矩形）
 
 - `class Canvas`
@@ -6732,6 +6769,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/annotation.hpp`
 
+> annotation —— annotation.hpp —— 3D 标注：引线、气泡、局部放大
 > annotation.hpp —— 3D 标注：引线、气泡、局部放大
 
 - `struct Annotation3`
@@ -6749,6 +6787,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/band.hpp`
 
+> band —— band.hpp —— 置信带 / 误差带：上下界张成并缝合
 > band.hpp —— 置信带 / 误差带：上下界张成并缝合
 
 - `struct BandOpts : ViewOptions`
@@ -6756,6 +6795,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/bar.hpp`
 
+> bar —— bar.hpp —— 三维柱：基座 + 四侧面 + 顶面，底面不写深度
 > bar.hpp —— 三维柱：基座 + 四侧面 + 顶面，底面不写深度
 
 - `struct BarOpts : ViewOptions`
@@ -6764,12 +6804,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/billboard.hpp`
 
+> billboard —— billboard.hpp —— 面向视点的精灵：屏幕对齐的小方块，点/标签/图标恒朝向相机
 > billboard.hpp —— 面向视点的精灵：屏幕对齐的小方块，点/标签/图标恒朝向相机
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `chart/spatial3d/box.hpp`
 
+> box —— box.hpp —— 三维箱线：四分位盒 + 须 + 离群点
 > box.hpp —— 三维箱线：四分位盒 + 须 + 离群点
 
 - `struct Box3`
@@ -6778,6 +6820,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/camera_path.hpp`
 
+> camera_path —— camera_path.hpp —— 相机关键帧：位置线性、朝向 slerp；匀速需按弧长重参数化
 > camera_path.hpp —— 相机关键帧：位置线性、朝向 slerp；匀速需按弧长重参数化
 
 - `struct CameraKey`
@@ -6802,6 +6845,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/compare3.hpp`
 
+> compare3 —— compare3.hpp —— 多曲面错位对比（小倍数 + 共享坐标）
 > compare3.hpp —— 多曲面错位对比（小倍数 + 共享坐标）
 
 - `struct CompareOpts : ViewOptions`
@@ -6809,6 +6853,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/compass.hpp`
 
+> compass —— compass.hpp —— 朝向罗盘：把视点变换后的三轴画成角标（2D 覆盖层）
 > compass.hpp —— 朝向罗盘：把视点变换后的三轴画成角标（2D 覆盖层）
 
 - `struct CompassOpts : ViewOptions`
@@ -6816,6 +6861,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/contour.hpp`
 
+> contour —— contour.hpp —— 切片等值线 + 吊帘：marching squares 逐层提取，最后画吊帘
 > contour.hpp —— 切片等值线 + 吊帘：marching squares 逐层提取，最后画吊帘
 
 - `struct ContourOpts : ViewOptions`
@@ -6823,6 +6869,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/density3.hpp`
 
+> density3 —— density3.hpp —— 3D 核密度体：KDE → 体数据 → 半透明体素点阵（不做光线步进）
 > density3.hpp —— 3D 核密度体：KDE → 体数据 → 半透明体素点阵（不做光线步进）
 
 - `struct Density3Opts : ViewOptions`
@@ -6839,6 +6886,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/error_bar.hpp`
 
+> error_bar —— error_bar.hpp —— 三维误差棒：主轴 + 三向端帽
 > error_bar.hpp —— 三维误差棒：主轴 + 三向端帽
 
 - `struct ErrorBar3`
@@ -6847,6 +6895,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/exploded.hpp`
 
+> exploded —— exploded.hpp —— 爆炸视图：质心方向投影到主导轴离散化 + 包围盒归一位移 + 虚线引导
 > exploded.hpp —— 爆炸视图：质心方向投影到主导轴离散化 + 包围盒归一位移 + 虚线引导
 
 - `struct Part3`
@@ -6863,6 +6912,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/ghost.hpp`
 
+> ghost —— ghost.hpp —— 幽灵参照：半透明背景轮廓/对照层（depth_write=false）
 > ghost.hpp —— 幽灵参照：半透明背景轮廓/对照层（depth_write=false）
 
 - `struct GhostOpts : ViewOptions`
@@ -6870,6 +6920,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/ghost_trail.hpp`
 
+> ghost_trail —— ghost_trail.hpp —— 残影/多重曝光：历史 N 帧按衰减叠加（帧数 ≤ 8）
 > ghost_trail.hpp —— 残影/多重曝光：历史 N 帧按衰减叠加（帧数 ≤ 8）
 
 - `struct GhostTrailOpts : ViewOptions`
@@ -6877,6 +6928,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/glyph.hpp`
 
+> glyph —— glyph.hpp —— 张量字形：按特征值定形的超二次椭球线框
 > glyph.hpp —— 张量字形：按特征值定形的超二次椭球线框
 
 - `struct TensorGlyph`
@@ -6885,6 +6937,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/hedgehog.hpp`
 
+> hedgehog —— hedgehog.hpp —— 刺猬图：逐点短刺，只看方向不编码长度
 > hedgehog.hpp —— 刺猬图：逐点短刺，只看方向不编码长度
 
 - `struct HedgehogOpts : ViewOptions`
@@ -6892,6 +6945,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/hist_surface.hpp`
 
+> hist_surface —— hist_surface.hpp —— 双变量密度曲面：2D 分箱 → 高度即频数，底面投等高阴影
 > hist_surface.hpp —— 双变量密度曲面：2D 分箱 → 高度即频数，底面投等高阴影
 
 - `struct Point2`
@@ -6900,6 +6954,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/histogram3.hpp`
 
+> histogram3 —— histogram3.hpp —— 3D 直方/体素柱阵：线性分箱后复用 bar 几何
 > histogram3.hpp —— 3D 直方/体素柱阵：线性分箱后复用 bar 几何
 
 - `struct Histogram3Opts : ViewOptions`
@@ -6917,6 +6972,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/implicit.hpp`
 
+> implicit —— implicit.hpp —— 隐式曲面 F(x,y,z)=0 直接求面（局部 SDF 网格，不建全局体）
 > implicit.hpp —— 隐式曲面 F(x,y,z)=0 直接求面（局部 SDF 网格，不建全局体）
 
 - `struct ImplicitOpts : ViewOptions`
@@ -6924,6 +6980,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/iso_stack.hpp`
 
+> iso_stack —— iso_stack.hpp —— 嵌套等值面堆叠：阈值层序 = 数据序 = 绘制序
 > iso_stack.hpp —— 嵌套等值面堆叠：阈值层序 = 数据序 = 绘制序
 
 - `struct IsoStackOpts : ViewOptions`
@@ -6931,6 +6988,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/isosurface_view.hpp`
 
+> isosurface_view —— isosurface_view.hpp —— 等值面呈现：几何来自 math::marching_*，本图种只着色/排序/投影
 > isosurface_view.hpp —— 等值面呈现：几何来自 math::marching_*，本图种只着色/排序/投影
 
 - `struct IsoSurfaceOpts : ViewOptions`
@@ -6946,12 +7004,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/legend.hpp`
 
+> legend —— legend.hpp —— 维值色标与图例：颜色按整数级量化，保证逐字节确定性
 > legend.hpp —— 维值色标与图例：颜色按整数级量化，保证逐字节确定性
 
 - `struct LegendOptions`
 
 ### `chart/spatial3d/lic.hpp`
 
+> lic —— lic.hpp —— 线积分卷积切片：Sobol 噪声 + Hanning 核 + 场强调制对比度
 > lic.hpp —— 线积分卷积切片：Sobol 噪声 + Hanning 核 + 场强调制对比度
 
 - `struct LicOpts : ViewOptions`
@@ -6959,6 +7019,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/mesh.hpp`
 
+> mesh —— mesh.hpp —— 三角网格绘制：几何来自调用方，只做着色、排序、投影与深度
 > mesh.hpp —— 三角网格绘制：几何来自调用方，只做着色、排序、投影与深度
 
 - `struct MeshOpts : ViewOptions`
@@ -6966,6 +7027,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/particle.hpp`
 
+> particle —— particle.hpp —— 粒子云：逐帧位置 + 速度着色 + 拖尾长度
 > particle.hpp —— 粒子云：逐帧位置 + 速度着色 + 拖尾长度
 
 - `struct Velocity`
@@ -6974,6 +7036,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/polar3.hpp`
 
+> polar3 —— polar3.hpp —— 径向三维柱 / 玫瑰曲面：极坐标 (θ,r) + 高度
 > polar3.hpp —— 径向三维柱 / 玫瑰曲面：极坐标 (θ,r) + 高度
 
 - `struct Polar3Value`
@@ -7000,6 +7063,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/quiver.hpp`
 
+> quiver —— quiver.hpp —— 矢量场箭头：长度/颜色双编码，箭头几何按索引升序固定
 > quiver.hpp —— 矢量场箭头：长度/颜色双编码，箭头几何按索引升序固定
 
 - `struct Vector3`
@@ -7021,6 +7085,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/ribbon.hpp`
 
+> ribbon —— ribbon.hpp —— 流带 / 时间带：两条边界张成，逐段缝合
 > ribbon.hpp —— 流带 / 时间带：两条边界张成，逐段缝合
 
 - `struct RibbonOpts : ViewOptions`
@@ -7028,6 +7093,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/ribbon_sankey.hpp`
 
+> ribbon_sankey —— ribbon_sankey.hpp —— 三维桑基带：带宽 = 流量，带体带扭曲与明暗
 > ribbon_sankey.hpp —— 三维桑基带：带宽 = 流量，带体带扭曲与明暗
 
 - `struct SankeyLink`
@@ -7056,6 +7122,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/slice_view.hpp`
 
+> slice_view —— slice_view.hpp —— 三向切片（axial/coronal/sagittal），只采样不重算几何
 > slice_view.hpp —— 三向切片（axial/coronal/sagittal），只采样不重算几何
 
 - `enum class SliceAxis`
@@ -7064,6 +7131,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/stem.hpp`
 
+> stem —— stem.hpp —— 三维针状图：基座到顶点的针 + 顶端标记
 > stem.hpp —— 三维针状图：基座到顶点的针 + 顶端标记
 
 - `struct StemOpts : ViewOptions`
@@ -7071,6 +7139,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/stream.hpp`
 
+> stream —— stream.hpp —— 流线：RK4 自适应步长 + 四条终止条件（含回环检测）+ 弧长重采样
 > stream.hpp —— 流线：RK4 自适应步长 + 四条终止条件（含回环检测）+ 弧长重采样
 
 - `struct StreamOpts : ViewOptions`
@@ -7078,6 +7147,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/stream_surface.hpp`
 
+> stream_surface —— stream_surface.hpp —— 曲面测地流线：切向积分，每步投影回曲面
 > stream_surface.hpp —— 曲面测地流线：切向积分，每步投影回曲面
 
 - `struct StreamSurfaceOpts : ViewOptions`
@@ -7096,6 +7166,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/surface_param.hpp`
 
+> surface_param —— surface_param.hpp —— 参数曲面 (u,v)→(x,y,z)，支持闭合方向与法线可选
 > surface_param.hpp —— 参数曲面 (u,v)→(x,y,z)，支持闭合方向与法线可选
 
 - `struct SurfaceParamOpts : ViewOptions`
@@ -7113,6 +7184,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/trajectory.hpp`
 
+> trajectory —— trajectory.hpp —— 3D 轨迹：位置序列 + 时间渐变 + 尾迹衰减
 > trajectory.hpp —— 3D 轨迹：位置序列 + 时间渐变 + 尾迹衰减
 
 - `struct TrajectoryOpts : ViewOptions`
@@ -7120,6 +7192,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/tree_map3.hpp`
 
+> tree_map3 —— tree_map3.hpp —— 三维矩形树：面积 = 占比，高度 = 值，父子层级用高度带区分
 > tree_map3.hpp —— 三维矩形树：面积 = 占比，高度 = 值，父子层级用高度带区分
 
 - `struct TreeValue`
@@ -7128,6 +7201,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/tube.hpp`
 
+> tube —— tube.hpp —— 沿曲线扫掠圆截面：逐段法向用相邻切线叉乘构建，顶点复用
 > tube.hpp —— 沿曲线扫掠圆截面：逐段法向用相邻切线叉乘构建，顶点复用
 
 - `struct TubeOpts : ViewOptions`
@@ -7135,6 +7209,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/vector_surface.hpp`
 
+> vector_surface —— vector_surface.hpp —— 曲面上的切向矢量：把 3D 场投影到曲面切平面后画箭头
 > vector_surface.hpp —— 曲面上的切向矢量：把 3D 场投影到曲面切平面后画箭头
 
 - `struct VectorSurfaceOpts : ViewOptions`
@@ -7142,6 +7217,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/violin.hpp`
 
+> violin —— violin.hpp —— 三维小提琴：核密度轮廓（高斯核，逐样本累加，索引升序固定）
 > violin.hpp —— 三维小提琴：核密度轮廓（高斯核，逐样本累加，索引升序固定）
 
 - `struct Violin3`
@@ -7160,6 +7236,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/voxel_view.hpp`
 
+> voxel_view —— voxel_view.hpp —— 体素：半块/密度字符两路；体素对齐按半格偏移
 > voxel_view.hpp —— 体素：半块/密度字符两路；体素对齐按半格偏移
 
 - `enum class VoxelStyle`
@@ -7168,6 +7245,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/waterfall.hpp`
 
+> waterfall —— waterfall.hpp —— 瀑布图：等距错位的一列剖面，层序 = 数据序 = 绘制序
 > waterfall.hpp —— 瀑布图：等距错位的一列剖面，层序 = 数据序 = 绘制序
 
 - `struct WaterfallOpts : ViewOptions`
@@ -7175,6 +7253,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial3d/wire.hpp`
 
+> wire —— wire.hpp —— 线框曲面 / 网格线：按 rows×cols 线性布局，或按显式边表绘制
 > wire.hpp —— 线框曲面 / 网格线：按 rows×cols 线性布局，或按显式边表绘制
 
 - `struct WireOpts : ViewOptions`
@@ -7192,6 +7271,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/bubble4.hpp`
 
+> bubble4 —— bubble4.hpp —— 4D 气泡：xyz 定位，尺寸与颜色各编一列
 > bubble4.hpp —— 4D 气泡：xyz 定位，尺寸与颜色各编一列
 
 - `struct Bubble4`
@@ -7200,12 +7280,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/cell_shade.hpp`
 
+> cell_shade —— cell_shade.hpp —— 4D 单元着色：w 距离 + 面法线 → 明度（整数级量化）
 > cell_shade.hpp —— 4D 单元着色：w 距离 + 面法线 → 明度（整数级量化）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `chart/spatial4d/cloud.hpp`
 
+> cloud —— cloud.hpp —— 4D 点云：w → 颜色与尺寸，两阶段投影后送 3D 深度缓冲
 > cloud.hpp —— 4D 点云：w → 颜色与尺寸，两阶段投影后送 3D 深度缓冲
 
 - `struct CloudOpts : View4Options`
@@ -7213,6 +7295,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/contour4.hpp`
 
+> contour4 —— contour4.hpp —— 4D 等值体切片轮廓族：等值 × 切片两层遍历
 > contour4.hpp —— 4D 等值体切片轮廓族：等值 × 切片两层遍历
 
 - `struct Contour4Opts : View4Options`
@@ -7220,6 +7303,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/density.hpp`
 
+> density —— density.hpp —— 4D 密度投影：沿 w 求和/取最大，落到 3D 点阵
 > density.hpp —— 4D 密度投影：沿 w 求和/取最大，落到 3D 点阵
 
 - `enum class Density4Reduce`
@@ -7228,6 +7312,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/depth.hpp`
 
+> depth —— depth.hpp —— 4D 深度键：先按 w 分层，层内按 z；稳定排序保底路径
 > depth.hpp —— 4D 深度键：先按 w 分层，层内按 z；稳定排序保底路径
 
 - `struct DepthKey`
@@ -7246,6 +7331,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/hull_view.hpp`
 
+> hull_view —— hull_view.hpp —— 4D 凸包呈现：几何来自 math::spatial4d::hull4，本图种只投影
 > hull_view.hpp —— 4D 凸包呈现：几何来自 math::spatial4d::hull4，本图种只投影
 
 - `struct HullViewOpts : View4Options`
@@ -7253,6 +7339,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/hyperplane_arrangement.hpp`
 
+> hyperplane_arrangement —— hyperplane_arrangement.hpp —— 超平面分割的 4D 胞腔：采样符号模式去重后投影
 > hyperplane_arrangement.hpp —— 超平面分割的 4D 胞腔：采样符号模式去重后投影
 
 - `struct HyperplaneArrangementOpts : View4Options`
@@ -7260,6 +7347,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/hypersurface.hpp`
 
+> hypersurface —— hypersurface.hpp —— w=f(x,y,z) 超曲面：切片族 + 时间轴展开
 > hypersurface.hpp —— w=f(x,y,z) 超曲面：切片族 + 时间轴展开
 
 - `struct HypersurfaceOpts : View4Options`
@@ -7267,6 +7355,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/interference4.hpp`
 
+> interference4 —— interference4.hpp —— 4D 波干涉：相位场切片 + 强度着色
 > interference4.hpp —— 4D 波干涉：相位场切片 + 强度着色
 
 - `struct Interference4Opts : View4Options`
@@ -7274,6 +7363,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/isovolume.hpp`
 
+> isovolume —— isovolume.hpp —— 4D 等值体：几何来自 math::spatial4d::marching4，本图种只投影着色
 > isovolume.hpp —— 4D 等值体：几何来自 math::spatial4d::marching4，本图种只投影着色
 
 - `struct IsoVolumeOpts : View4Options`
@@ -7281,6 +7371,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/lattice.hpp`
 
+> lattice —— lattice.hpp —— 4D 点阵 / 超立方网格（w 层错位堆叠）
 > lattice.hpp —— 4D 点阵 / 超立方网格（w 层错位堆叠）
 
 - `struct LatticeOpts : View4Options`
@@ -7288,12 +7379,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/legend.hpp`
 
+> legend —— legend.hpp —— 第 4 维色标与刻度（w → 整数级颜色）
 > legend.hpp —— 第 4 维色标与刻度（w → 整数级颜色）
 
 - `struct Legend4Opts`
 
 ### `chart/spatial4d/montage.hpp`
 
+> montage —— montage.hpp —— 切片矩阵墙：w 序列排成网格小图（≤ 1e5 格）
 > montage.hpp —— 切片矩阵墙：w 序列排成网格小图（≤ 1e5 格）
 
 - `struct MontageOpts : View4Options`
@@ -7301,6 +7394,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/pairplot4.hpp`
 
+> pairplot4 —— pairplot4.hpp —— 4D 成对散点矩阵：6 对投影的小多图
 > pairplot4.hpp —— 4D 成对散点矩阵：6 对投影的小多图
 
 - `struct PairPlot4Opts : View4Options`
@@ -7308,6 +7402,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/parallel.hpp`
 
+> parallel —— parallel.hpp —— 真·四轴平行坐标：4 条轴 + 折线束
 > parallel.hpp —— 真·四轴平行坐标：4 条轴 + 折线束
 
 - `struct Parallel4Opts : View4Options`
@@ -7315,6 +7410,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/polytope_view.hpp`
 
+> polytope_view —— polytope_view.hpp —— 正多胞体线框（8/16/24/120/600-cell）
 > polytope_view.hpp —— 正多胞体线框（8/16/24/120/600-cell）
 
 - `enum class PolytopeKind`
@@ -7341,6 +7437,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/quiver.hpp`
 
+> quiver —— quiver.hpp —— 4D 矢量场：w 分量参与长度修正，投影后画箭头
 > quiver.hpp —— 4D 矢量场：w 分量参与长度修正，投影后画箭头
 
 - `struct Vector4`
@@ -7349,6 +7446,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/rotation_anim.hpp`
 
+> rotation_anim —— rotation_anim.hpp —— 6 平面旋转驱动；默认 double_rotation（XY 与 ZW 同转）
 > rotation_anim.hpp —— 6 平面旋转驱动；默认 double_rotation（XY 与 ZW 同转）
 
 - `enum class Plane4`
@@ -7366,6 +7464,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/schlegel.hpp`
 
+> schlegel —— schlegel.hpp —— 施莱格尔图：把一个胞腔投到 3D 内部，其余胞腔环绕
 > schlegel.hpp —— 施莱格尔图：把一个胞腔投到 3D 内部，其余胞腔环绕
 
 - `struct SchlegelOpts : View4Options`
@@ -7373,6 +7472,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/slice_view.hpp`
 
+> slice_view —— slice_view.hpp —— 4D 切片 → 3D 呈现：几何由调用方给定，本图种只投影与着色
 > slice_view.hpp —— 4D 切片 → 3D 呈现：几何由调用方给定，本图种只投影与着色
 
 - `struct Slice4Opts : View4Options`
@@ -7380,6 +7480,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/so4_orbit.hpp`
 
+> so4_orbit —— so4_orbit.hpp —— SO(4) 轨道族：同一形体沿双旋转的 N 个位姿同时呈现
 > so4_orbit.hpp —— SO(4) 轨道族：同一形体沿双旋转的 N 个位姿同时呈现
 
 - `struct So4OrbitOpts : View4Options`
@@ -7387,6 +7488,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/spherechart.hpp`
 
+> spherechart —— spherechart.hpp —— 超球面片参数化：S³ 上的函数分布投影
 > spherechart.hpp —— 超球面片参数化：S³ 上的函数分布投影
 
 - `struct SphereChartOpts : View4Options`
@@ -7394,6 +7496,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/stream.hpp`
 
+> stream —— stream.hpp —— 4D 流线：4D 积分后走两阶段投影；回环检测与步数上限
 > stream.hpp —— 4D 流线：4D 积分后走两阶段投影；回环检测与步数上限
 
 - `struct Stream4Opts : View4Options`
@@ -7401,6 +7504,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/trajectory.hpp`
 
+> trajectory —— trajectory.hpp —— 4D 轨迹：w 作时间轴，尾迹按时间衰减
 > trajectory.hpp —— 4D 轨迹：w 作时间轴，尾迹按时间衰减
 
 - `struct Trajectory4Opts : View4Options`
@@ -7408,6 +7512,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `chart/spatial4d/volume4.hpp`
 
+> volume4 —— volume4.hpp —— 4D 体渲染：沿 w 光线累积（w 当深度方向，屏幕为投影面）
 > volume4.hpp —— 4D 体渲染：沿 w 光线累积（w 当深度方向，屏幕为投影面）
 
 - `struct Volume4Grid`
@@ -7620,6 +7725,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `graph/arrow.hpp`
 
+> arrow —— arrow.hpp —— 箭头头部（字符与占格几何）
 > arrow.hpp —— 箭头头部（字符与占格几何）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -7636,6 +7742,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `graph/crossing.hpp`
 
+> crossing —— crossing.hpp —— 边交叉计数（布局质量度量）
 > crossing.hpp —— 边交叉计数（布局质量度量）
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
@@ -7940,6 +8047,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `graph/edge.hpp`
 
+> edge —— edge.hpp —— 图的有向边（端点 + 标签 + 元数据 + 路由折线）
 > edge.hpp —— 图的有向边（端点 + 标签 + 元数据 + 路由折线）
 
 - `enum class ArrowStyle`
@@ -7963,6 +8071,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `graph/label_place.hpp`
 
+> label_place —— label_place.hpp —— 标签避让（在锚点周围挑一个不与已有矩形相交的位置）
 > label_place.hpp —— 标签避让（在锚点周围挑一个不与已有矩形相交的位置）
 
 - `struct LabelPlacement`
@@ -8118,6 +8227,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `graph/port.hpp`
 
+> port —— port.hpp —— 节点外框上的连接端口（连线路由的锚点）
 > port.hpp —— 节点外框上的连接端口（连线路由的锚点）
 
 - `enum class PortSide`
@@ -8289,7 +8399,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `render/present.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
 > present.hpp —— 呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
 >
 > 所有呈现都走 present(surface, root, strategy)，函数级特化只允许在 detail::present_impl。
@@ -8438,6 +8548,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `interaction/dispatcher.hpp`
 
+> dispatcher —— dispatcher.hpp —— 事件分发（订阅顺序即优先级，被消费即停）
 > dispatcher.hpp —— 事件分发（订阅顺序即优先级，被消费即停）
 
 - `class Dispatcher`
@@ -8550,6 +8661,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `interaction/input.hpp`
 
+> input —— input.hpp —— 原始输入字节缓冲（攒字节，解析交给 InputParser）
 > input.hpp —— 原始输入字节缓冲（攒字节，解析交给 InputParser）
 
 - `class Input`
@@ -8576,6 +8688,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `interaction/key.hpp`
 
+> key —— key.hpp —— 按键定义（header-only 值类型）
 > key.hpp —— 按键定义（header-only 值类型）
 
 - `enum class Key`
@@ -8602,6 +8715,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `interaction/mouse.hpp`
 
+> mouse —— mouse.hpp —— 鼠标事件（header-only 值类型）
 > mouse.hpp —— 鼠标事件（header-only 值类型）
 
 - `enum class MouseButton`
@@ -8747,31 +8861,31 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `backend/host/adapter_ansi.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：ANSI 适配器登记（记录 ANSI 适配器是否已登记）
 > adapter_ansi.hpp.hpp —— ANSI 适配器登记
-> 手工填实：记录 ANSI 适配器是否已登记。
+> 本文件：记录 ANSI 适配器是否已登记。
 
 - `struct AdapterAnsi`
 
 ### `backend/host/adapter_headless.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：无头适配器登记（记录无头适配器是否已登记）
 > adapter_headless.hpp.hpp —— 无头适配器登记
-> 手工填实：记录无头适配器是否已登记。
+> 本文件：记录无头适配器是否已登记。
 
 - `struct AdapterHeadless`
 
 ### `backend/host/adapter_tk.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：Tk 适配器登记（记录 Tk 适配器是否已登记）
 > adapter_tk.hpp.hpp —— Tk 适配器登记
-> 手工填实：记录 Tk 适配器是否已登记。
+> 本文件：记录 Tk 适配器是否已登记。
 
 - `struct AdapterTk`
 
 ### `backend/host/embedded.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：嵌入宿主五坑（S13.10，header-only）
 > embedded.hpp —— 嵌入宿主五坑（S13.10，header-only）
 >
 > 嵌入形态不拥有事件循环：宿主先销毁、被动重绘、键盘焦点、IME 坐标、
@@ -8783,7 +8897,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `backend/host/host.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：宿主能力面与两形态（S13.1 / S13.9，header-only）
 > host.hpp —— 宿主能力面与两形态（S13.1 / S13.9，header-only）
 >
 > 自开窗与嵌入的差异只在 owns_loop：事件驱动、能力协商、降级路径完全相同。
@@ -8847,6 +8961,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `backend/snapshot/text_backend.hpp`
 
+> text_backend —— backend/snapshot/text_backend.hpp —— CellBuffer → 纯文本（无 SGR）
 > backend/snapshot/text_backend.hpp —— CellBuffer → 纯文本（无 SGR）
 
 - `class TextBackend final : public SnapshotBackend`
@@ -8863,12 +8978,16 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `backend/structured/html_backend.hpp`
 
+> html_backend —— 把 Document 块转成 HTML 输出（转义/标签见正文各函数）。
+> 拒绝：未闭合/未知块降级为纯文本；出错：不抛异常，缺失属性按空串输出。
 > backend/structured/html_backend.hpp —— Document → HTML
 
 - `class HtmlBackend final : public StructuredBackend`
 
 ### `backend/structured/markdown_backend.hpp`
 
+> markdown_backend —— 把 Document 块转成 Markdown 文本（逐行语义见正文）。
+> 拒绝：无；出错：不抛异常，未知块按段落文本输出。
 > backend/structured/markdown_backend.hpp —— Document → Markdown
 
 - `class MarkdownBackend final : public StructuredBackend`
@@ -8956,6 +9075,8 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `backend/vector/svg_backend.hpp`
 
+> svg_backend —— 把 Scene 命令流转成 SVG 文档（逐条路径语义见正文）。
+> 拒绝：空 Scene 产出最小空文档；出错：不抛异常，坐标按浮点直出。
 > backend/vector/svg_backend.hpp —— Scene → SVG
 
 - `class SvgBackend final : public VectorBackend`
@@ -9329,131 +9450,131 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/a11y/a11y_tree_export.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：无障碍树导出（把节点名与角色拼成文本树）
 > a11y_tree_export.hpp.hpp —— 无障碍树导出
-> 手工填实：把节点名与角色拼成文本树。
+> 本文件：把节点名与角色拼成文本树。
 
 - `class A11yTreeExport`
 
 ### `widget/a11y/aria.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：ARIA 属性表（按名字保存 ARIA 属性）
 > aria.hpp.hpp —— ARIA 属性表
-> 手工填实：按名字保存 ARIA 属性。
+> 本文件：按名字保存 ARIA 属性。
 
 - `class Aria`
 
 ### `widget/a11y/aria_describedby.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：ARIA 描述引用（保存描述元素的 id）
 > aria_describedby.hpp.hpp —— ARIA 描述引用
-> 手工填实：保存描述元素的 id。
+> 本文件：保存描述元素的 id。
 
 - `class AriaDescribedby`
 
 ### `widget/a11y/aria_live.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：ARIA 实时区域（保存实时播报策略）
 > aria_live.hpp.hpp —— ARIA 实时区域
-> 手工填实：保存实时播报策略。
+> 本文件：保存实时播报策略。
 
 - `enum class LivePolicy : std::uint8_t`
 - `class AriaLive`
 
 ### `widget/a11y/cursor_visibility.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：光标可见性（保存光标是否可见）
 > cursor_visibility.hpp.hpp —— 光标可见性
-> 手工填实：保存光标是否可见。
+> 本文件：保存光标是否可见。
 
 - `class CursorVisibility`
 
 ### `widget/a11y/focus_manager.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：焦点管理（按 id 记录当前焦点）
 > focus_manager.hpp.hpp —— 焦点管理
-> 手工填实：按 id 记录当前焦点。
+> 本文件：按 id 记录当前焦点。
 
 - `class FocusManager`
 
 ### `widget/a11y/focus_trap.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：焦点陷阱（记录陷阱范围的首尾 id）
 > focus_trap.hpp.hpp —— 焦点陷阱
-> 手工填实：记录陷阱范围的首尾 id。
+> 本文件：记录陷阱范围的首尾 id。
 
 - `class FocusTrap`
 
 ### `widget/a11y/forced_colors.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：强制颜色（标记系统是否接管配色）
 > forced_colors.hpp.hpp —— 强制颜色
-> 手工填实：标记系统是否接管配色。
+> 本文件：标记系统是否接管配色。
 
 - `class ForcedColors`
 
 ### `widget/a11y/high_contrast.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：高对比度（标记高对比度模式）
 > high_contrast.hpp.hpp —— 高对比度
-> 手工填实：标记高对比度模式。
+> 本文件：标记高对比度模式。
 
 - `class HighContrast`
 
 ### `widget/a11y/hit_target.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：命中目标尺寸（记录命中区域的最小尺寸）
 > hit_target.hpp.hpp —— 命中目标尺寸
-> 手工填实：记录命中区域的最小尺寸。
+> 本文件：记录命中区域的最小尺寸。
 
 - `struct HitTarget`
 
 ### `widget/a11y/keyboard_nav.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：键盘导航（按方向键产生导航意图）
 > keyboard_nav.hpp.hpp —— 键盘导航
-> 手工填实：按方向键产生导航意图。
+> 本文件：按方向键产生导航意图。
 
 - `enum class NavDirection : std::uint8_t`
 - `class KeyboardNav`
 
 ### `widget/a11y/landmark.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：地标标记（保存地标角色名）
 > landmark.hpp.hpp —— 地标标记
-> 手工填实：保存地标角色名。
+> 本文件：保存地标角色名。
 
 - `class Landmark`
 
 ### `widget/a11y/reduced_motion.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：减少动效（标记是否要求减少动效）
 > reduced_motion.hpp.hpp —— 减少动效
-> 手工填实：标记是否要求减少动效。
+> 本文件：标记是否要求减少动效。
 
 - `class ReducedMotion`
 
 ### `widget/a11y/roving_tabindex.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：Roving Tabindex（在一组 id 中维护单一 tab 停靠点）
 > roving_tabindex.hpp.hpp —— Roving Tabindex
-> 手工填实：在一组 id 中维护单一 tab 停靠点。
+> 本文件：在一组 id 中维护单一 tab 停靠点。
 
 - `class RovingTabindex`
 
 ### `widget/a11y/screen_reader_bridge.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：读屏桥（登记播报回调）
 > screen_reader_bridge.hpp.hpp —— 读屏桥
-> 手工填实：登记播报回调。
+> 本文件：登记播报回调。
 
 - `class ScreenReaderBridge`
 
 ### `widget/a11y/text_scale.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：文本缩放（保存文本缩放系数）
 > text_scale.hpp.hpp —— 文本缩放
-> 手工填实：保存文本缩放系数。
+> 本文件：保存文本缩放系数。
 
 - `class TextScale`
 
@@ -9564,49 +9685,49 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/binding/async_binding.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：异步绑定（按请求 id 记录异步结果）
 > async_binding.hpp.hpp —— 异步绑定
-> 手工填实：按请求 id 记录异步结果。
+> 本文件：按请求 id 记录异步结果。
 
 - `class AsyncBinding`
 
 ### `widget/binding/collection_binding.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：集合绑定（保存有序值集合）
 > collection_binding.hpp.hpp —— 集合绑定
-> 手工填实：保存有序值集合。
+> 本文件：保存有序值集合。
 
 - `class CollectionBinding`
 
 ### `widget/binding/data_binding.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：数据绑定（把路径映射到取值回调）
 > data_binding.hpp.hpp —— 数据绑定
-> 手工填实：把路径映射到取值回调。
+> 本文件：把路径映射到取值回调。
 
 - `class DataBinding`
 
 ### `widget/binding/format_binding.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：格式绑定（按格式模板渲染值）
 > format_binding.hpp.hpp —— 格式绑定
-> 手工填实：按格式模板渲染值。
+> 本文件：按格式模板渲染值。
 
 - `class FormatBinding`
 
 ### `widget/binding/refresh_policy.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：刷新策略（按间隔决定是否刷新）
 > refresh_policy.hpp.hpp —— 刷新策略
-> 手工填实：按间隔决定是否刷新。
+> 本文件：按间隔决定是否刷新。
 
 - `class RefreshPolicy`
 
 ### `widget/binding/validation_binding.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：校验绑定（按校验函数判断值是否合法）
 > validation_binding.hpp.hpp —— 校验绑定
-> 手工填实：按校验函数判断值是否合法。
+> 本文件：按校验函数判断值是否合法。
 
 - `class ValidationBinding`
 
@@ -9671,7 +9792,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/contract.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
 > contract.hpp —— 组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
 > 自 role.hpp 与 node_desc.hpp；§17.34.2 第 1 步"迁出真东西"）。
 >
@@ -9712,9 +9833,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/core/animation_driver.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：动画驱动（按进度推进动画值）
 > animation_driver.hpp.hpp —— 动画驱动
-> 手工填实：按进度推进动画值。
+> 本文件：按进度推进动画值。
 
 - `class AnimationDriver`
 
@@ -9730,213 +9851,213 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/core/context.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：上下文（按名字保存跨组件共享值）
 > context.hpp.hpp —— 上下文
-> 手工填实：按名字保存跨组件共享值。
+> 本文件：按名字保存跨组件共享值。
 
 - `class Context`
 
 ### `widget/core/controlled.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：受控标记（记录组件是否受控）
 > controlled.hpp.hpp —— 受控标记
-> 手工填实：记录组件是否受控。
+> 本文件：记录组件是否受控。
 
 - `class Controlled`
 
 ### `widget/core/devtools_hook.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：开发工具钩子（登记开发工具回调）
 > devtools_hook.hpp.hpp —— 开发工具钩子
-> 手工填实：登记开发工具回调。
+> 本文件：登记开发工具回调。
 
 - `class DevtoolsHook`
 
 ### `widget/core/drag_layer.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：拖拽层（记录拖拽层顺序值）
 > drag_layer.hpp.hpp —— 拖拽层
-> 手工填实：记录拖拽层顺序值。
+> 本文件：记录拖拽层顺序值。
 
 - `class DragLayer`
 
 ### `widget/core/drag_source.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：拖拽源标记（记录拖拽负载名）
 > drag_source.hpp.hpp —— 拖拽源标记
-> 手工填实：记录拖拽负载名。
+> 本文件：记录拖拽负载名。
 
 - `class DragSource`
 
 ### `widget/core/drop_target.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：放置目标标记（记录接受的负载名）
 > drop_target.hpp.hpp —— 放置目标标记
-> 手工填实：记录接受的负载名。
+> 本文件：记录接受的负载名。
 
 - `class DropTarget`
 
 ### `widget/core/error_boundary.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：错误边界（记录捕获的错误信息）
 > error_boundary.hpp.hpp —— 错误边界
-> 手工填实：记录捕获的错误信息。
+> 本文件：记录捕获的错误信息。
 
 - `class ErrorBoundary`
 
 ### `widget/core/fragment.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：片段标记（以 id 表示片段）
 > fragment.hpp.hpp —— 片段标记
-> 手工填实：以 id 表示片段。
+> 本文件：以 id 表示片段。
 
 - `class Fragment`
 
 ### `widget/core/gesture.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：手势状态（记录拖拽起点与当前点）
 > gesture.hpp.hpp —— 手势状态
-> 手工填实：记录拖拽起点与当前点。
+> 本文件：记录拖拽起点与当前点。
 
 - `struct Gesture`
 - `class GestureDelta`
 
 ### `widget/core/hotkey_scope.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：快捷键作用域（按作用域登记快捷键）
 > hotkey_scope.hpp.hpp —— 快捷键作用域
-> 手工填实：按作用域登记快捷键。
+> 本文件：按作用域登记快捷键。
 
 - `class HotkeyScope`
 
 ### `widget/core/key_id.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：组件键（以 64 位 id 表示组件身份键）
 > key.hpp.hpp —— 组件键
-> 手工填实：以 64 位 id 表示组件身份键。
+> 本文件：以 64 位 id 表示组件身份键。
 
 - `class Key`
 
 ### `widget/core/lazy.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：懒加载标记（记录是否已加载）
 > lazy.hpp.hpp —— 懒加载标记
-> 手工填实：记录是否已加载。
+> 本文件：记录是否已加载。
 
 - `class Lazy`
 
 ### `widget/core/lifecycle.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：生命周期标记（记录组件的挂载/卸载/销毁阶段）
 > lifecycle.hpp.hpp —— 生命周期标记
-> 手工填实：记录组件的挂载/卸载/销毁阶段。
+> 本文件：记录组件的挂载/卸载/销毁阶段。
 
 - `enum class LifePhase : std::uint8_t`
 - `class Lifecycle`
 
 ### `widget/core/memo.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：记忆缓存（按版本缓存计算结果）
 > memo.hpp.hpp —— 记忆缓存
-> 手工填实：按版本缓存计算结果。
+> 本文件：按版本缓存计算结果。
 
 - `class Memo`
 
 ### `widget/core/mount.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：挂载状态（记录组件是否已挂载）
 > mount.hpp.hpp —— 挂载状态
-> 手工填实：记录组件是否已挂载。
+> 本文件：记录组件是否已挂载。
 
 - `class Mount`
 
 ### `widget/core/portal.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：传送门标记（记录目标容器名）
 > portal.hpp.hpp —— 传送门标记
-> 手工填实：记录目标容器名。
+> 本文件：记录目标容器名。
 
 - `class Portal`
 
 ### `widget/core/props.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：属性表（按名字保存组件属性）
 > props.hpp.hpp —— 属性表
-> 手工填实：按名字保存组件属性。
+> 本文件：按名字保存组件属性。
 
 - `class Props`
 
 ### `widget/core/reconcile.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：同层调和（按键比较新旧两列，产出增删保留决策）
 > reconcile.hpp.hpp —— 同层调和
-> 手工填实：按键比较新旧两列，产出增删保留决策。
+> 本文件：按键比较新旧两列，产出增删保留决策。
 
 - `enum class ReconcileOp : std::uint8_t`
 - `class Reconcile`
 
 ### `widget/core/ref.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：引用标记（以 64 位 id 表示组件引用）
 > ref.hpp.hpp —— 引用标记
-> 手工填实：以 64 位 id 表示组件引用。
+> 本文件：以 64 位 id 表示组件引用。
 
 - `class Ref`
 
 ### `widget/core/size_observer.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：尺寸观察（记录最近一次尺寸）
 > size_observer.hpp.hpp —— 尺寸观察
-> 手工填实：记录最近一次尺寸。
+> 本文件：记录最近一次尺寸。
 
 - `class SizeObserver`
 
 ### `widget/core/slot.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：插槽标记（以字符串名表示插槽）
 > slot.hpp.hpp —— 插槽标记
-> 手工填实：以字符串名表示插槽。
+> 本文件：以字符串名表示插槽。
 
 - `class Slot`
 
 ### `widget/core/state.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：状态标志（记录组件状态位）
 > state.hpp.hpp —— 状态标志
-> 手工填实：记录组件状态位。
+> 本文件：记录组件状态位。
 
 - `enum class StateFlag : std::uint8_t`
 - `class State`
 
 ### `widget/core/suspense.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：挂起状态（记录组件是否等待数据）
 > suspense.hpp.hpp —— 挂起状态
-> 手工填实：记录组件是否等待数据。
+> 本文件：记录组件是否等待数据。
 
 - `class Suspense`
 
 ### `widget/core/test_id.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：测试标识（保存测试用标识字符串）
 > test_id.hpp.hpp —— 测试标识
-> 手工填实：保存测试用标识字符串。
+> 本文件：保存测试用标识字符串。
 
 - `class TestId`
 
 ### `widget/core/transition.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：过渡标记（记录过渡是否进行中）
 > transition.hpp.hpp —— 过渡标记
-> 手工填实：记录过渡是否进行中。
+> 本文件：记录过渡是否进行中。
 
 - `class Transition`
 
 ### `widget/core/visibility_observer.hpp`
 
-> @concept C-01
+> @concept C-01 —— 本文件落地：可见性观察（记录组件可见性）
 > visibility_observer.hpp.hpp —— 可见性观察
-> 手工填实：记录组件可见性。
+> 本文件：记录组件可见性。
 
 - `class VisibilityObserver`
 
@@ -9951,6 +10072,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/dock.hpp`
 
+> dock —— dock.hpp —— 五区停靠布局（top/bottom/left/right/center）
 > dock.hpp —— 五区停靠布局（top/bottom/left/right/center）
 
 - `enum class DockRegion`
@@ -9989,7 +10111,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/focus_visual.hpp`
 
-> @concept C-03
+> @concept C-03 —— 本文件落地：焦点态与焦点视觉（header-only）
 > focus_visual.hpp —— 焦点态与焦点视觉（header-only）
 >
 > 为什么是两组三态而不是两个 bool：
@@ -10006,12 +10128,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/grid_layout.hpp`
 
+> grid_layout —— grid_layout.hpp —— 网格布局（子控件按行列均分单元格）
 > grid_layout.hpp —— 网格布局（子控件按行列均分单元格）
 
 - `class GridLayout : public Container`
 
 ### `widget/hbox.hpp`
 
+> hbox —— hbox.hpp —— 水平盒子布局（子控件自左向右排列，主轴 = x）
 > hbox.hpp —— 水平盒子布局（子控件自左向右排列，主轴 = x）
 
 - `class HBox : public Container`
@@ -10037,7 +10161,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/intent.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
 > intent.hpp —— 意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
 >
 > Intent 是一条**数据**，不是地址：没有 std::function、没有裸指针、没有 Node*。
@@ -10058,7 +10182,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/interaction/focus_scope.hpp`
 
-> @concept C-03
+> @concept C-03 —— 本文件落地：Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
 > focus_scope.hpp —— Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
 >
 > Tab 顺序必须由树生成（S0 已提供 collect_tab_stops / order_tab_stops），调用方拼不出来；
@@ -10072,6 +10196,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/interaction/pointer.hpp`
 
 > @concept C-03 C-12
+> pointer —— pointer.hpp —— 指针三段式、a11y 树、浮层五层制与 inert/retargeting（规格 1.13.6–1.15.4，header-only）
 > pointer.hpp —— 指针三段式、a11y 树、浮层五层制与 inert/retargeting（规格 1.13.6–1.15.4，header-only）
 
 - `enum class RoutePhase : std::uint8_t`
@@ -10084,7 +10209,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/invalidation.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：三段失效版本号（header-only）
 > invalidation.hpp —— 三段失效版本号（header-only）
 >
 > 为什么不是"一个 dirty bool"：三种失效的触发代价与传播范围完全不同。
@@ -10252,65 +10377,65 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/state/atom.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：原子状态（保存单一值）
 > atom.hpp.hpp —— 原子状态
-> 手工填实：保存单一值。
+> 本文件：保存单一值。
 
 - `class Atom`
 
 ### `widget/state/computed.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：计算状态（按版本号缓存计算结果）
 > computed.hpp.hpp —— 计算状态
-> 手工填实：按版本号缓存计算结果。
+> 本文件：按版本号缓存计算结果。
 
 - `class Computed`
 
 ### `widget/state/devtools_hook.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：状态开发工具钩子（登记状态变更回调）
 > devtools_hook.hpp.hpp —— 状态开发工具钩子
-> 手工填实：登记状态变更回调。
+> 本文件：登记状态变更回调。
 
 - `class DevtoolsHook`
 
 ### `widget/state/effect.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：副作用标记（记录副作用是否完成）
 > effect.hpp.hpp —— 副作用标记
-> 手工填实：记录副作用是否完成。
+> 本文件：记录副作用是否完成。
 
 - `class Effect`
 
 ### `widget/state/reducer.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：归约器（按动作更新状态文本）
 > reducer.hpp.hpp —— 归约器
-> 手工填实：按动作更新状态文本。
+> 本文件：按动作更新状态文本。
 
 - `class Reducer`
 
 ### `widget/state/selector.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：选择器（按前缀筛选键）
 > selector.hpp.hpp —— 选择器
-> 手工填实：按前缀筛选键。
+> 本文件：按前缀筛选键。
 
 - `class Selector`
 
 ### `widget/state/state_store.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：状态存储（按名字保存状态值）
 > state_store.hpp.hpp —— 状态存储
-> 手工填实：按名字保存状态值。
+> 本文件：按名字保存状态值。
 
 - `class StateStore`
 
 ### `widget/state/subscription.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：订阅标记（以 id 表示订阅）
 > subscription.hpp.hpp —— 订阅标记
-> 手工填实：以 id 表示订阅。
+> 本文件：以 id 表示订阅。
 
 - `class Subscription`
 
@@ -10356,7 +10481,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/style/token.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
 > token.hpp —— Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
 >
 > 名字编译期固定（字段名就是 token 名），值运行期绑定。Color 带 alpha：终端不能显示
@@ -10371,7 +10496,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/style_registry.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
 > style_registry.hpp —— 核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
 >
 > 核心表编译期固定、拼错即报错、可生成文档；扩展表 ext 运行期开放、查不到给默认值。
@@ -10417,130 +10542,130 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/theme/color_scheme_derive.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：配色派生（按基色派生明暗两个变体）
 > color_scheme_derive.hpp.hpp —— 配色派生
-> 手工填实：按基色派生明暗两个变体。
+> 本文件：按基色派生明暗两个变体。
 
 - `class ColorSchemeDerive`
 
 ### `widget/theme/contrast_audit.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：对比度审计（计算两灰度级的对比度）
 > contrast_audit.hpp.hpp —— 对比度审计
-> 手工填实：计算两灰度级的对比度。
+> 本文件：计算两灰度级的对比度。
 
 - `class ContrastAudit`
 
 ### `widget/theme/density.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：密度（保存密度系数）
 > density.hpp.hpp —— 密度
-> 手工填实：保存密度系数。
+> 本文件：保存密度系数。
 
 - `class Density`
 
 ### `widget/theme/density_map.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：密度映射（按密度档位映射名称）
 > density_map.hpp.hpp —— 密度映射
-> 手工填实：按密度档位映射名称。
+> 本文件：按密度档位映射名称。
 
 - `enum class DensityLevel : std::uint8_t`
 - `class DensityMap`
 
 ### `widget/theme/elevation.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：阴影层级（按序号生成阴影偏移）
 > elevation.hpp.hpp —— 阴影层级
-> 手工填实：按序号生成阴影偏移。
+> 本文件：按序号生成阴影偏移。
 
 - `class Elevation`
 
 ### `widget/theme/icon_set.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：图标集（按名字登记图标字符串）
 > icon_set.hpp.hpp —— 图标集
-> 手工填实：按名字登记图标字符串。
+> 本文件：按名字登记图标字符串。
 
 - `class IconSet`
 
 ### `widget/theme/palette_bridge.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：调色板桥（把调色板索引映射为名称）
 > palette_bridge.hpp.hpp —— 调色板桥
-> 手工填实：把调色板索引映射为名称。
+> 本文件：把调色板索引映射为名称。
 
 - `class PaletteBridge`
 
 ### `widget/theme/radius_scale.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：圆角标度（按序号生成圆角半径）
 > radius_scale.hpp.hpp —— 圆角标度
-> 手工填实：按序号生成圆角半径。
+> 本文件：按序号生成圆角半径。
 
 - `class RadiusScale`
 
 ### `widget/theme/spacing_scale.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：间距标度（按序号生成间距序列）
 > spacing_scale.hpp.hpp —— 间距标度
-> 手工填实：按序号生成间距序列。
+> 本文件：按序号生成间距序列。
 
 - `class SpacingScale`
 
 ### `widget/theme/theme_compose.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：主题合成（按层次合成两张主题表）
 > theme_compose.hpp.hpp —— 主题合成
-> 手工填实：按层次合成两张主题表。
+> 本文件：按层次合成两张主题表。
 
 - `class ThemeCompose`
 
 ### `widget/theme/theme_loader.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：主题加载器（把主题文本载入键值表）
 > theme_loader.hpp.hpp —— 主题加载器
-> 手工填实：把主题文本载入键值表。
+> 本文件：把主题文本载入键值表。
 
 - `class ThemeLoader`
 
 ### `widget/theme/theme_snapshot.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：主题快照（保存主题键值表副本）
 > theme_snapshot.hpp.hpp —— 主题快照
-> 手工填实：保存主题键值表副本。
+> 本文件：保存主题键值表副本。
 
 - `class ThemeSnapshot`
 
 ### `widget/theme/theme_variant.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：主题变体（保存变体名与基主题名）
 > theme_variant.hpp.hpp —— 主题变体
-> 手工填实：保存变体名与基主题名。
+> 本文件：保存变体名与基主题名。
 
 - `struct ThemeVariant`
 
 ### `widget/theme/token_inheritance.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：令牌继承（记录令牌是否继承父级）
 > token_inheritance.hpp.hpp —— 令牌继承
-> 手工填实：记录令牌是否继承父级。
+> 本文件：记录令牌是否继承父级。
 
 - `class TokenInheritance`
 
 ### `widget/theme/token_resolver.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：令牌解析（按名字解析令牌值）
 > token_resolver.hpp.hpp —— 令牌解析
-> 手工填实：按名字解析令牌值。
+> 本文件：按名字解析令牌值。
 
 - `class TokenResolver`
 
 ### `widget/theme/typography_scale.hpp`
 
-> @concept C-06
+> @concept C-06 —— 本文件落地：字体标度（按序号生成字号）
 > typography_scale.hpp.hpp —— 字体标度
-> 手工填实：按序号生成字号。
+> 本文件：按序号生成字号。
 
 - `class TypographyScale`
 
@@ -10608,13 +10733,14 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `widget/vbox.hpp`
 
+> vbox —— vbox.hpp —— 垂直盒子布局（子控件自上而下堆叠，主轴 = y）
 > vbox.hpp —— 垂直盒子布局（子控件自上而下堆叠，主轴 = y）
 
 - `class VBox : public Container`
 
 ### `widget/virtual/height_index.hpp`
 
-> @concept C-09
+> @concept C-09 —— 本文件落地：大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
 > height_index.hpp —— 大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
 >
 > 50 万行以上不能逐行累加：按 1024 行分块存块内和，查询 O(log 行数 + 块数)。
@@ -10625,6 +10751,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/virtual/virtual_list.hpp`
 
 > @concept C-09 C-01
+> virtual_list —— virtual_list.hpp —— 复用池、列虚拟化、滚动链与三个防呆（规格 1.12.5–1.12.10，header-only）
 > virtual_list.hpp —— 复用池、列虚拟化、滚动链与三个防呆（规格 1.12.5–1.12.10，header-only）
 
 - `struct ReuseState`
@@ -10669,41 +10796,41 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `plugin/api_abi.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：ABI 版本（保存 ABI 主版本与结构大小）
 > api_abi.hpp.hpp —— ABI 版本
-> 手工填实：保存 ABI 主版本与结构大小。
+> 本文件：保存 ABI 主版本与结构大小。
 
 - `struct ApiAbi`
 
 ### `plugin/conformance.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：一致性检查（按名字记录能力是否通过一致性检查）
 > conformance.hpp.hpp —— 一致性检查
-> 手工填实：按名字记录能力是否通过一致性检查。
+> 本文件：按名字记录能力是否通过一致性检查。
 
 - `class Conformance`
 
 ### `plugin/dependency.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：依赖声明（记录插件名与版本约束）
 > dependency.hpp.hpp —— 依赖声明
-> 手工填实：记录插件名与版本约束。
+> 本文件：记录插件名与版本约束。
 
 - `struct Dependency`
 
 ### `plugin/descriptor.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件描述符（名字、版本与 ABI 信息的描述）
 > descriptor.hpp.hpp —— 插件描述符
-> 手工填实：名字、版本与 ABI 信息的描述。
+> 本文件：名字、版本与 ABI 信息的描述。
 
 - `struct Descriptor`
 
 ### `plugin/discovery.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件发现（按路径登记发现的插件描述）
 > discovery.hpp.hpp —— 插件发现
-> 手工填实：按路径登记发现的插件描述。
+> 本文件：按路径登记发现的插件描述。
 
 - `class Discovery`
 
@@ -10724,25 +10851,25 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `plugin/extension_point.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：扩展点（按扩展点名登记提供者）
 > extension_point.hpp.hpp —— 扩展点
-> 手工填实：按扩展点名登记提供者。
+> 本文件：按扩展点名登记提供者。
 
 - `class ExtensionPoint`
 
 ### `plugin/hot_reload.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：热重载（记录模块文件的版本戳）
 > hot_reload.hpp.hpp —— 热重载
-> 手工填实：记录模块文件的版本戳。
+> 本文件：记录模块文件的版本戳。
 
 - `class HotReload`
 
 ### `plugin/lifecycle.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件生命周期（记录插件状态机）
 > lifecycle.hpp.hpp —— 插件生命周期
-> 手工填实：记录插件状态机。
+> 本文件：记录插件状态机。
 
 - `enum class PluginState : std::uint8_t`
 - `class Lifecycle`
@@ -10772,17 +10899,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `plugin/loader_shared.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：共享库加载器（按路径登记已加载的共享库句柄）
 > loader_shared.hpp.hpp —— 共享库加载器
-> 手工填实：按路径登记已加载的共享库句柄。
+> 本文件：按路径登记已加载的共享库句柄。
 
 - `class LoaderShared`
 
 ### `plugin/loader_static.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：静态加载器（登记静态注册的插件名）
 > loader_static.hpp.hpp —— 静态加载器
-> 手工填实：登记静态注册的插件名。
+> 本文件：登记静态注册的插件名。
 
 - `class LoaderStatic`
 
@@ -10797,9 +10924,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `plugin/permissions.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件权限（按插件名记录权限位）
 > permissions.hpp.hpp —— 插件权限
-> 手工填实：按插件名记录权限位。
+> 本文件：按插件名记录权限位。
 
 - `class Permissions`
 
@@ -10823,26 +10950,26 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `plugin/plugin_error.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件错误（按插件名记录错误码）
 > plugin_error.hpp.hpp —— 插件错误
-> 手工填实：按插件名记录错误码。
+> 本文件：按插件名记录错误码。
 
 - `enum class PluginError : std::uint8_t`
 - `class PluginErrors`
 
 ### `plugin/quarantine.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：隔离区（记录被拉黑的插件名及原因）
 > quarantine.hpp.hpp —— 隔离区
-> 手工填实：记录被拉黑的插件名及原因。
+> 本文件：记录被拉黑的插件名及原因。
 
 - `class Quarantine`
 
 ### `plugin/sandbox.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件沙箱（按插件名记录沙箱启用状态）
 > sandbox.hpp.hpp —— 插件沙箱
-> 手工填实：按插件名记录沙箱启用状态。
+> 本文件：按插件名记录沙箱启用状态。
 
 - `class Sandbox`
 
@@ -10867,25 +10994,25 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `plugin/signature.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：签名校验（记录插件签名是否有效）
 > signature.hpp.hpp —— 签名校验
-> 手工填实：记录插件签名是否有效。
+> 本文件：记录插件签名是否有效。
 
 - `class Signature`
 
 ### `plugin/telemetry.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件遥测（按插件名累计调用次数）
 > telemetry.hpp.hpp —— 插件遥测
-> 手工填实：按插件名累计调用次数。
+> 本文件：按插件名累计调用次数。
 
 - `class Telemetry`
 
 ### `plugin/version.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件版本（解析与比较三段版本号）
 > version.hpp.hpp —— 插件版本
-> 手工填实：解析与比较三段版本号。
+> 本文件：解析与比较三段版本号。
 
 - `struct Version`
 - `class VersionCompare`
@@ -10923,64 +11050,64 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/command/action.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：动作（名字到回调的动作记录）
 > action.hpp.hpp —— 动作
-> 手工填实：名字到回调的动作记录。
+> 本文件：名字到回调的动作记录。
 
 - `class Action`
 
 ### `app/command/alias.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令别名（把别名映射到规范命令名）
 > alias.hpp.hpp —— 命令别名
-> 手工填实：把别名映射到规范命令名。
+> 本文件：把别名映射到规范命令名。
 
 - `class Alias`
 
 ### `app/command/args_schema.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：参数模式（声明命令参数是否必填）
 > args_schema.hpp.hpp —— 参数模式
-> 手工填实：声明命令参数是否必填。
+> 本文件：声明命令参数是否必填。
 
 - `struct ArgSchema`
 - `class ArgsSchema`
 
 ### `app/command/completion.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令补全（按前缀列出候选命令）
 > completion.hpp.hpp —— 命令补全
-> 手工填实：按前缀列出候选命令。
+> 本文件：按前缀列出候选命令。
 
 - `class Completion`
 
 ### `app/command/guard.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令守卫（按条件决定是否允许执行命令）
 > guard.hpp.hpp —— 命令守卫
-> 手工填实：按条件决定是否允许执行命令。
+> 本文件：按条件决定是否允许执行命令。
 
 - `class Guard`
 
 ### `app/command/history.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令历史（保存最近执行的命令）
 > history.hpp.hpp —— 命令历史
-> 手工填实：保存最近执行的命令。
+> 本文件：保存最近执行的命令。
 
 - `class History`
 
 ### `app/command/macro.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令宏（把宏名展开为命令序列）
 > macro.hpp.hpp —— 命令宏
-> 手工填实：把宏名展开为命令序列。
+> 本文件：把宏名展开为命令序列。
 
 - `class Macro`
 
 ### `app/command/registry.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令注册、作用域与撤销栈（S12.2，header-only）
 > registry.hpp —— 命令注册、作用域与撤销栈（S12.2，header-only）
 
 - `struct Command`
@@ -10988,85 +11115,85 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/command/scope.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令作用域（按作用域隔离命令表）
 > scope.hpp.hpp —— 命令作用域
-> 手工填实：按作用域隔离命令表。
+> 本文件：按作用域隔离命令表。
 
 - `class Scope`
 
 ### `app/command/script_runner.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：脚本运行器（按行执行脚本命令）
 > script_runner.hpp.hpp —— 脚本运行器
-> 手工填实：按行执行脚本命令。
+> 本文件：按行执行脚本命令。
 
 - `class ScriptRunner`
 
 ### `app/command/serialization.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：命令序列化（把命令与参数拼成文本）
 > serialization.hpp.hpp —— 命令序列化
-> 手工填实：把命令与参数拼成文本。
+> 本文件：把命令与参数拼成文本。
 
 - `class Serialization`
 
 ### `app/command/undo_stack.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：撤销栈（保存可撤销命令的快照文本）
 > undo_stack.hpp.hpp —— 撤销栈
-> 手工填实：保存可撤销命令的快照文本。
+> 本文件：保存可撤销命令的快照文本。
 
 - `class UndoStack`
 
 ### `app/config/cli_parser.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：命令行参数解析器（把 argv 解析为选项表与位置参数，不依赖 UI 节点）
 > cli_parser.hpp —— 命令行参数解析器
-> 手工填实：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
+> 本文件：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
 
 - `struct ParsedArgs`
 - `class CliParser`
 
 ### `app/config/config_diff.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置差异比较（逐键比较两个配置表，产出增/删/改三类变更）
 > config_diff.hpp —— 配置差异比较
-> 手工填实：逐键比较两个配置表，产出增/删/改三类变更。
+> 本文件：逐键比较两个配置表，产出增/删/改三类变更。
 
 - `struct ConfigChange`
 - `class ConfigDiff`
 
 ### `app/config/config_loader.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置文本加载器（把 key=value 文本载入配置表，跳过注释与空行）
 > config_loader.hpp —— 配置文本加载器
-> 手工填实：把 key=value 文本载入配置表，跳过注释与空行。
+> 本文件：把 key=value 文本载入配置表，跳过注释与空行。
 
 - `struct LoadResult`
 - `class ConfigLoader`
 
 ### `app/config/config_merge.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置合并器（按 overlay 优先合并两张配置表）
 > config_merge.hpp —— 配置合并器
-> 手工填实：按 overlay 优先合并两张配置表。
+> 本文件：按 overlay 优先合并两张配置表。
 
 - `class ConfigMerge`
 
 ### `app/config/config_migration.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置版本迁移（按版本序列把旧配置升级到新版本）
 > config_migration.hpp —— 配置版本迁移
-> 手工填实：按版本序列把旧配置升级到新版本。
+> 本文件：按版本序列把旧配置升级到新版本。
 
 - `struct MigrationStep`
 - `class ConfigMigration`
 
 ### `app/config/config_schema.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置字段模式（声明一个配置字段的类型与是否必填）
 > config_schema.hpp —— 配置字段模式
-> 手工填实：声明一个配置字段的类型与是否必填。
+> 本文件：声明一个配置字段的类型与是否必填。
 
 - `enum class FieldType : std::uint8_t`
 - `struct FieldSchema`
@@ -11074,66 +11201,66 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/config/config_scope.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置作用域栈（按词法作用域读写配置，内层遮蔽外层）
 > config_scope.hpp —— 配置作用域栈
-> 手工填实：按词法作用域读写配置，内层遮蔽外层。
+> 本文件：按词法作用域读写配置，内层遮蔽外层。
 
 - `class ConfigScope`
 
 ### `app/config/config_validate.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置校验器（按模式检查配置表，产出缺失与类型错误）
 > config_validate.hpp —— 配置校验器
-> 手工填实：按模式检查配置表，产出缺失与类型错误。
+> 本文件：按模式检查配置表，产出缺失与类型错误。
 
 - `struct ValidationError`
 - `class ConfigValidate`
 
 ### `app/config/config_watch.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置变更监听（登记基线快照并检测变化的键）
 > config_watch.hpp —— 配置变更监听
-> 手工填实：登记基线快照并检测变化的键。
+> 本文件：登记基线快照并检测变化的键。
 
 - `class ConfigWatch`
 
 ### `app/config/env_overlay.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：环境变量覆盖层（把环境变量按前缀映射为配置键并覆盖）
 > env_overlay.hpp —— 环境变量覆盖层
-> 手工填实：把环境变量按前缀映射为配置键并覆盖。
+> 本文件：把环境变量按前缀映射为配置键并覆盖。
 
 - `class EnvOverlay`
 
 ### `app/config/feature_flag.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：特性开关（登记并查询布尔特性开关）
 > feature_flag.hpp —— 特性开关
-> 手工填实：登记并查询布尔特性开关。
+> 本文件：登记并查询布尔特性开关。
 
 - `class FeatureFlag`
 
 ### `app/config/profile.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：配置档（保存命名的配置快照并可切换）
 > profile.hpp —— 配置档
-> 手工填实：保存命名的配置快照并可切换。
+> 本文件：保存命名的配置快照并可切换。
 
 - `class Profile`
 
 ### `app/config/secrets.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：密钥脱敏（登记敏感键并把其值替换为掩码）
 > secrets.hpp —— 密钥脱敏
-> 手工填实：登记敏感键并把其值替换为掩码。
+> 本文件：登记敏感键并把其值替换为掩码。
 
 - `class Secrets`
 
 ### `app/config/usage_gen.hpp`
 
-> @concept C-02
+> @concept C-02 —— 本文件落地：用法文本生成器（把选项说明表拼成对齐的用法文本）
 > usage_gen.hpp —— 用法文本生成器
-> 手工填实：把选项说明表拼成对齐的用法文本。
+> 本文件：把选项说明表拼成对齐的用法文本。
 
 - `struct OptionHelp`
 - `class UsageGen`
@@ -11154,390 +11281,390 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/diag/assertion.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：断言记录（记录断言结果与位置）
 > assertion.hpp.hpp —— 断言记录
-> 手工填实：记录断言结果与位置。
+> 本文件：记录断言结果与位置。
 
 - `struct AssertionRecord`
 - `class Assertion`
 
 ### `app/diag/benchmark_harness.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：基准测试骨架（记录多次运行的耗时样本）
 > benchmark_harness.hpp.hpp —— 基准测试骨架
-> 手工填实：记录多次运行的耗时样本。
+> 本文件：记录多次运行的耗时样本。
 
 - `class BenchmarkHarness`
 
 ### `app/diag/bug_report.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：错误报告（汇总标题、描述与附加上下文）
 > bug_report.hpp.hpp —— 错误报告
-> 手工填实：汇总标题、描述与附加上下文。
+> 本文件：汇总标题、描述与附加上下文。
 
 - `class BugReport`
 
 ### `app/diag/diag_log.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：日志环形缓冲（固定容量环形缓冲，写满覆盖最旧）
 > log.hpp.hpp —— 日志环形缓冲
-> 手工填实：固定容量环形缓冲，写满覆盖最旧。
+> 本文件：固定容量环形缓冲，写满覆盖最旧。
 
 - `class Log`
 
 ### `app/diag/diag_metrics.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：指标计数（按名字累计整数指标）
 > metrics.hpp.hpp —— 指标计数
-> 手工填实：按名字累计整数指标。
+> 本文件：按名字累计整数指标。
 
 - `class Metrics`
 
 ### `app/diag/dump_writer.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：转储写入器（把键值表拼成可落盘的转储文本）
 > dump_writer.hpp.hpp —— 转储写入器
-> 手工填实：把键值表拼成可落盘的转储文本。
+> 本文件：把键值表拼成可落盘的转储文本。
 
 - `class DumpWriter`
 
 ### `app/diag/event_log.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：事件日志（记录带序号的事件）
 > event_log.hpp.hpp —— 事件日志
-> 手工填实：记录带序号的事件。
+> 本文件：记录带序号的事件。
 
 - `class EventLog`
 
 ### `app/diag/frame_timeline.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：帧时间线（记录每帧耗时）
 > frame_timeline.hpp.hpp —— 帧时间线
-> 手工填实：记录每帧耗时。
+> 本文件：记录每帧耗时。
 
 - `class FrameTimeline`
 
 ### `app/diag/health_check.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：健康检查（汇总多项健康状态）
 > health_check.hpp.hpp —— 健康检查
-> 手工填实：汇总多项健康状态。
+> 本文件：汇总多项健康状态。
 
 - `class HealthCheck`
 
 ### `app/diag/heap_track.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：堆分配跟踪（记录分配与释放次数）
 > heap_track.hpp.hpp —— 堆分配跟踪
-> 手工填实：记录分配与释放次数。
+> 本文件：记录分配与释放次数。
 
 - `class HeapTrack`
 
 ### `app/diag/inspector.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：状态检查器（按名字登记可检查的状态快照）
 > inspector.hpp.hpp —— 状态检查器
-> 手工填实：按名字登记可检查的状态快照。
+> 本文件：按名字登记可检查的状态快照。
 
 - `class Inspector`
 
 ### `app/diag/layout_stats.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：布局统计（统计测量与排列次数）
 > layout_stats.hpp.hpp —— 布局统计
-> 手工填实：统计测量与排列次数。
+> 本文件：统计测量与排列次数。
 
 - `class LayoutStats`
 
 ### `app/diag/log_sink.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：日志接收器（把日志行转发到回调）
 > log_sink.hpp.hpp —— 日志接收器
-> 手工填实：把日志行转发到回调。
+> 本文件：把日志行转发到回调。
 
 - `class LogSink`
 
 ### `app/diag/memory_snapshot.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：内存快照（记录某时刻的堆栈用量）
 > memory_snapshot.hpp.hpp —— 内存快照
-> 手工填实：记录某时刻的堆栈用量。
+> 本文件：记录某时刻的堆栈用量。
 
 - `struct MemorySnapshot`
 
 ### `app/diag/profiler_hook.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：性能分析钩子（登记进入/退出回调供采样）
 > profiler_hook.hpp.hpp —— 性能分析钩子
-> 手工填实：登记进入/退出回调供采样。
+> 本文件：登记进入/退出回调供采样。
 
 - `class ProfilerHook`
 
 ### `app/diag/render_stats.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：渲染统计（统计绘制的原语数）
 > render_stats.hpp.hpp —— 渲染统计
-> 手工填实：统计绘制的原语数。
+> 本文件：统计绘制的原语数。
 
 - `class RenderStats`
 
 ### `app/diag/replay.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：回放记录（记录用于回放的输入序列）
 > replay.hpp.hpp —— 回放记录
-> 手工填实：记录用于回放的输入序列。
+> 本文件：记录用于回放的输入序列。
 
 - `class Replay`
 
 ### `app/diag/stack_trace.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：栈帧记录（保存符号化前的栈帧地址）
 > stack_trace.hpp.hpp —— 栈帧记录
-> 手工填实：保存符号化前的栈帧地址。
+> 本文件：保存符号化前的栈帧地址。
 
 - `class StackTrace`
 
 ### `app/diag/symbol_resolve.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：符号解析缓存（把地址缓存为符号名）
 > symbol_resolve.hpp.hpp —— 符号解析缓存
-> 手工填实：把地址缓存为符号名。
+> 本文件：把地址缓存为符号名。
 
 - `class SymbolResolve`
 
 ### `app/diag/trace.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：事件轨迹（记录带时间戳的事件名）
 > trace.hpp.hpp —— 事件轨迹
-> 手工填实：记录带时间戳的事件名。
+> 本文件：记录带时间戳的事件名。
 
 - `struct TraceEvent`
 - `class Trace`
 
 ### `app/doc/autosave.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：自动保存状态（记录脏标记与上次保存时刻）
 > autosave.hpp.hpp —— 自动保存状态
-> 手工填实：记录脏标记与上次保存时刻。
+> 本文件：记录脏标记与上次保存时刻。
 
 - `class Autosave`
 
 ### `app/doc/backend_embedded.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：嵌入后端（把文档内容嵌入内存配置）
 > backend_embedded.hpp.hpp —— 嵌入后端
-> 手工填实：把文档内容嵌入内存配置。
+> 本文件：把文档内容嵌入内存配置。
 
 - `class BackendEmbedded`
 
 ### `app/doc/backend_file.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文件后端（把路径映射为可用状态）
 > backend_file.hpp.hpp —— 文件后端
-> 手工填实：把路径映射为可用状态。
+> 本文件：把路径映射为可用状态。
 
 - `class BackendFile`
 
 ### `app/doc/backend_remote.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：远端后端（保存远端地址与连接标记）
 > backend_remote.hpp.hpp —— 远端后端
-> 手工填实：保存远端地址与连接标记。
+> 本文件：保存远端地址与连接标记。
 
 - `class BackendRemote`
 
 ### `app/doc/close_guard.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：关闭守卫（按脏标记决定是否允许关闭）
 > close_guard.hpp.hpp —— 关闭守卫
-> 手工填实：按脏标记决定是否允许关闭。
+> 本文件：按脏标记决定是否允许关闭。
 
 - `class CloseGuard`
 
 ### `app/doc/conflict_resolve.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：冲突解决策略（按策略选择本地或远端版本）
 > conflict_resolve.hpp.hpp —— 冲突解决策略
-> 手工填实：按策略选择本地或远端版本。
+> 本文件：按策略选择本地或远端版本。
 
 - `enum class ConflictPolicy : std::uint8_t`
 - `class ConflictResolve`
 
 ### `app/doc/dirty_tracker.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：脏标记跟踪（按文档 id 跟踪未保存状态）
 > dirty_tracker.hpp.hpp —— 脏标记跟踪
-> 手工填实：按文档 id 跟踪未保存状态。
+> 本文件：按文档 id 跟踪未保存状态。
 
 - `class DirtyTracker`
 
 ### `app/doc/document.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文档对象（持有 id 与有序段落列表的文档模型）
 > document.hpp.hpp —— 文档对象
-> 手工填实：持有 id 与有序段落列表的文档模型。
+> 本文件：持有 id 与有序段落列表的文档模型。
 
 - `class Document`
 
 ### `app/doc/document_store.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文档存储（按 id 登记与检索文档）
 > document_store.hpp.hpp —— 文档存储
-> 手工填实：按 id 登记与检索文档。
+> 本文件：按 id 登记与检索文档。
 
 - `class DocumentStore`
 
 ### `app/doc/document_type.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文档类型（按扩展名推断文档类型）
 > document_type.hpp.hpp —— 文档类型
-> 手工填实：按扩展名推断文档类型。
+> 本文件：按扩展名推断文档类型。
 
 - `enum class DocType : std::uint8_t`
 - `class DocumentType`
 
 ### `app/doc/document_view.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文档视图（把文档 id 与滚动状态绑定成一个视图）
 > document_view.hpp.hpp —— 文档视图
-> 手工填实：把文档 id 与滚动状态绑定成一个视图。
+> 本文件：把文档 id 与滚动状态绑定成一个视图。
 
 - `struct DocumentView`
 
 ### `app/doc/encoding_detect.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：编码检测（识别 UTF-8 BOM 与 ASCII）
 > encoding_detect.hpp.hpp —— 编码检测
-> 手工填实：识别 UTF-8 BOM 与 ASCII。
+> 本文件：识别 UTF-8 BOM 与 ASCII。
 
 - `enum class Encoding : std::uint8_t`
 - `class EncodingDetect`
 
 ### `app/doc/export_pipeline.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：导出管线（把文档段落按分隔符导出）
 > export_pipeline.hpp.hpp —— 导出管线
-> 手工填实：把文档段落按分隔符导出。
+> 本文件：把文档段落按分隔符导出。
 
 - `class ExportPipeline`
 
 ### `app/doc/external_change.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：外部变更记录（记录外部编辑的路径与检测时刻）
 > external_change.hpp.hpp —— 外部变更记录
-> 手工填实：记录外部编辑的路径与检测时刻。
+> 本文件：记录外部编辑的路径与检测时刻。
 
 - `struct ExternalChange`
 - `class ExternalChangeLog`
 
 ### `app/doc/file_watch.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文件监视（记录被监视路径及其版本戳）
 > file_watch.hpp.hpp —— 文件监视
-> 手工填实：记录被监视路径及其版本戳。
+> 本文件：记录被监视路径及其版本戳。
 
 - `class FileWatch`
 
 ### `app/doc/format_detect.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：格式检测（按文件头几个字节推断文本格式）
 > format_detect.hpp.hpp —— 格式检测
-> 手工填实：按文件头几个字节推断文本格式。
+> 本文件：按文件头几个字节推断文本格式。
 
 - `class FormatDetect`
 
 ### `app/doc/import_pipeline.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：导入管线（按分隔符把文本拆成段落）
 > import_pipeline.hpp.hpp —— 导入管线
-> 手工填实：按分隔符把文本拆成段落。
+> 本文件：按分隔符把文本拆成段落。
 
 - `class ImportPipeline`
 
 ### `app/doc/layout_state.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：布局状态（保存文档的滚动位置与光标段落索引）
 > layout_state.hpp.hpp —— 布局状态
-> 手工填实：保存文档的滚动位置与光标段落索引。
+> 本文件：保存文档的滚动位置与光标段落索引。
 
 - `struct LayoutState`
 
 ### `app/doc/migration.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文档迁移（把旧版本文档文本升级到新版本）
 > migration.hpp.hpp —— 文档迁移
-> 手工填实：把旧版本文档文本升级到新版本。
+> 本文件：把旧版本文档文本升级到新版本。
 
 - `class Migration`
 
 ### `app/doc/newline_detect.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：换行检测（识别文本使用的换行符）
 > newline_detect.hpp.hpp —— 换行检测
-> 手工填实：识别文本使用的换行符。
+> 本文件：识别文本使用的换行符。
 
 - `enum class Newline : std::uint8_t`
 - `class NewlineDetect`
 
 ### `app/doc/persist.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：文档持久化（把文档段落序列化为可写文本）
 > persist.hpp.hpp —— 文档持久化
-> 手工填实：把文档段落序列化为可写文本。
+> 本文件：把文档段落序列化为可写文本。
 
 - `class Persist`
 
 ### `app/doc/recents.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：最近文件列表（保存最近打开的文档路径，容量受限）
 > recents.hpp.hpp —— 最近文件列表
-> 手工填实：保存最近打开的文档路径，容量受限。
+> 本文件：保存最近打开的文档路径，容量受限。
 
 - `class Recents`
 
 ### `app/doc/reopen_closed.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：重开记录（保存最近关闭的文档 id 供重开）
 > reopen_closed.hpp.hpp —— 重开记录
-> 手工填实：保存最近关闭的文档 id 供重开。
+> 本文件：保存最近关闭的文档 id 供重开。
 
 - `class ReopenClosed`
 
 ### `app/doc/save_pipeline.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：保存管线（按顺序执行保存步骤并汇总结果）
 > save_pipeline.hpp.hpp —— 保存管线
-> 手工填实：按顺序执行保存步骤并汇总结果。
+> 本文件：按顺序执行保存步骤并汇总结果。
 
 - `class SavePipeline`
 
 ### `app/doc/snapshot_history.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：快照历史（按版本保存文档文本快照）
 > snapshot_history.hpp.hpp —— 快照历史
-> 手工填实：按版本保存文档文本快照。
+> 本文件：按版本保存文档文本快照。
 
 - `class SnapshotHistory`
 
 ### `app/doc/split_view.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：分屏视图（保存左右两个视图的分割比例）
 > split_view.hpp.hpp —— 分屏视图
-> 手工填实：保存左右两个视图的分割比例。
+> 本文件：保存左右两个视图的分割比例。
 
 - `struct SplitView`
 
 ### `app/doc/workspace.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：工作区（按名字登记文档 id 集合）
 > workspace.hpp.hpp —— 工作区
-> 手工填实：按名字登记文档 id 集合。
+> 本文件：按名字登记文档 id 集合。
 
 - `class Workspace`
 
 ### `app/extension/registry.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
 > extension_registry.hpp —— CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
 
 - `enum class ExtensionTier : std::uint8_t`
@@ -11546,7 +11673,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/frame_scheduler.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
 > frame_scheduler.hpp —— 帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
 
 - `enum class FrameState : std::uint8_t`
@@ -11575,97 +11702,97 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/i18n/catalog.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：翻译目录（按 msgid 保存译文）
 > catalog.hpp.hpp —— 翻译目录
-> 手工填实：按 msgid 保存译文。
+> 本文件：按 msgid 保存译文。
 
 - `class Catalog`
 
 ### `app/i18n/collation.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：排序规则（按区域比较字符串）
 > collation.hpp.hpp —— 排序规则
-> 手工填实：按区域比较字符串。
+> 本文件：按区域比较字符串。
 
 - `class Collation`
 
 ### `app/i18n/fallback_chain.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：语言回退链（按优先级生成语言回退序列）
 > fallback_chain.hpp.hpp —— 语言回退链
-> 手工填实：按优先级生成语言回退序列。
+> 本文件：按优先级生成语言回退序列。
 
 - `class FallbackChain`
 
 ### `app/i18n/i18n_format.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：消息格式化（把 {0} 占位符替换为参数）
 > format.hpp.hpp —— 消息格式化
-> 手工填实：把 {0} 占位符替换为参数。
+> 本文件：把 {0} 占位符替换为参数。
 
 - `class MessageFormat`
 
 ### `app/i18n/i18n_lint.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：国际化检查（检查模板占位符编号是否连续）
 > i18n_lint.hpp.hpp —— 国际化检查
-> 手工填实：检查模板占位符编号是否连续。
+> 本文件：检查模板占位符编号是否连续。
 
 - `class I18nLint`
 
 ### `app/i18n/locale.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：区域设置（保存语言与地区字符串）
 > locale.hpp.hpp —— 区域设置
-> 手工填实：保存语言与地区字符串。
+> 本文件：保存语言与地区字符串。
 
 - `struct Locale`
 
 ### `app/i18n/message_extract.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：消息抽取（按模式从文本抽取 msgid）
 > message_extract.hpp.hpp —— 消息抽取
-> 手工填实：按模式从文本抽取 msgid。
+> 本文件：按模式从文本抽取 msgid。
 
 - `class MessageExtract`
 
 ### `app/i18n/plural_rules.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：复数规则（按数量选择单数或复数形式）
 > plural_rules.hpp.hpp —— 复数规则
-> 手工填实：按数量选择单数或复数形式。
+> 本文件：按数量选择单数或复数形式。
 
 - `class PluralRules`
 
 ### `app/i18n/pseudo.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：伪本地化（把消息包裹标记以测试国际化通路）
 > pseudo.hpp.hpp —— 伪本地化
-> 手工填实：把消息包裹标记以测试国际化通路。
+> 本文件：把消息包裹标记以测试国际化通路。
 
 - `class Pseudo`
 
 ### `app/i18n/relative_time.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：相对时间（把秒差格式化为相对时间文本）
 > relative_time.hpp.hpp —— 相对时间
-> 手工填实：把秒差格式化为相对时间文本。
+> 本文件：把秒差格式化为相对时间文本。
 
 - `class RelativeTime`
 
 ### `app/i18n/rtl.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：RTL 方向判定（按语言码判断是否为从右到左）
 > rtl.hpp.hpp —— RTL 方向判定
-> 手工填实：按语言码判断是否为从右到左。
+> 本文件：按语言码判断是否为从右到左。
 
 - `class Rtl`
 
 ### `app/i18n/translator.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：翻译器（按区域与目录翻译消息）
 > translator.hpp.hpp —— 翻译器
-> 手工填实：按区域与目录翻译消息。
+> 本文件：按区域与目录翻译消息。
 
 - `class Translator`
 
@@ -11716,72 +11843,72 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/runtime/actor.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：Actor 消息处理器（持有邮箱与处理函数，逐个处理消息）
 > actor.hpp —— Actor 消息处理器
-> 手工填实：持有邮箱与处理函数，逐个处理消息。
+> 本文件：持有邮箱与处理函数，逐个处理消息。
 
 - `class Actor`
 
 ### `app/runtime/backpressure.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：背压水位计（按高/低水位在生产者与消费者间施加背压）
 > backpressure.hpp —— 背压水位计
-> 手工填实：按高/低水位在生产者与消费者间施加背压。
+> 本文件：按高/低水位在生产者与消费者间施加背压。
 
 - `class Backpressure`
 
 ### `app/runtime/cancellation.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：取消令牌（协作式取消：一端请求，多端查询）
 > cancellation.hpp —— 取消令牌
-> 手工填实：协作式取消：一端请求，多端查询。
+> 本文件：协作式取消：一端请求，多端查询。
 
 - `class Cancellation`
 
 ### `app/runtime/crash_guard.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：崩溃防护（记录未捕获异常信息供退出前落盘）
 > crash_guard.hpp —— 崩溃防护
-> 手工填实：记录未捕获异常信息供退出前落盘。
+> 本文件：记录未捕获异常信息供退出前落盘。
 
 - `class CrashGuard`
 
 ### `app/runtime/frame_budget.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：帧预算（跟踪一帧内已用时间与剩余预算）
 > frame_budget.hpp —— 帧预算
-> 手工填实：跟踪一帧内已用时间与剩余预算。
+> 本文件：跟踪一帧内已用时间与剩余预算。
 
 - `class FrameBudget`
 
 ### `app/runtime/hot_restart.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：热重启状态（记录重启次数与待恢复标记）
 > hot_restart.hpp —— 热重启状态
-> 手工填实：记录重启次数与待恢复标记。
+> 本文件：记录重启次数与待恢复标记。
 
 - `class HotRestart`
 
 ### `app/runtime/idle_task.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：空闲任务（按优先级排队只在空闲期执行的任务）
 > idle_task.hpp —— 空闲任务
-> 手工填实：按优先级排队只在空闲期执行的任务。
+> 本文件：按优先级排队只在空闲期执行的任务。
 
 - `struct IdleTask`
 - `class IdleScheduler`
 
 ### `app/runtime/job_queue.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：作业队列（FIFO 作业队列，支持批量取走）
 > job_queue.hpp —— 作业队列
-> 手工填实：FIFO 作业队列，支持批量取走。
+> 本文件：FIFO 作业队列，支持批量取走。
 
 - `class JobQueue`
 
 ### `app/runtime/lifecycle.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：App 生命周期状态机与五类钩子（S12.1，header-only）
 > lifecycle.hpp —— App 生命周期状态机与五类钩子（S12.1，header-only）
 >
 > 注册的安全时机只有 App 构造前（构造时冻结浅拷贝快照）；运行期注册一律红。
@@ -11792,319 +11919,319 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/runtime/lifecycle_hooks.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：生命周期钩子（按阶段登记并触发回调）
 > lifecycle_hooks.hpp —— 生命周期钩子
-> 手工填实：按阶段登记并触发回调。
+> 本文件：按阶段登记并触发回调。
 
 - `enum class Phase : std::uint8_t`
 - `class LifecycleHooks`
 
 ### `app/runtime/mailbox.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：邮箱（单消费者邮箱，投递与取走分离）
 > mailbox.hpp —— 邮箱
-> 手工填实：单消费者邮箱，投递与取走分离。
+> 本文件：单消费者邮箱，投递与取走分离。
 
 - `class Mailbox`
 
 ### `app/runtime/plugin_host.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：插件宿主（登记插件描述符并按名字查询）
 > plugin_host.hpp —— 插件宿主
-> 手工填实：登记插件描述符并按名字查询。
+> 本文件：登记插件描述符并按名字查询。
 
 - `class PluginHost`
 
 ### `app/runtime/priority_queue.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：优先队列（按整数优先级排序的任务队列）
 > priority_queue.hpp —— 优先队列
-> 手工填实：按整数优先级排序的任务队列。
+> 本文件：按整数优先级排序的任务队列。
 
 - `struct PriorityItem`
 - `class PriorityQueue`
 
 ### `app/runtime/promise.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：Promise 状态（记录异步计算的状态与结果）
 > promise.hpp —— Promise 状态
-> 手工填实：记录异步计算的状态与结果。
+> 本文件：记录异步计算的状态与结果。
 
 - `enum class AsyncState : std::uint8_t`
 - `class Promise`
 
 ### `app/runtime/resource_pool.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：资源池（按可用集合借出与归还资源）
 > resource_pool.hpp —— 资源池
-> 手工填实：按可用集合借出与归还资源。
+> 本文件：按可用集合借出与归还资源。
 
 - `class ResourcePool`
 
 ### `app/runtime/scheduler.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：定时器调度器（按到期时间排序的定时任务）
 > scheduler.hpp —— 定时器调度器
-> 手工填实：按到期时间排序的定时任务。
+> 本文件：按到期时间排序的定时任务。
 
 - `struct TimerTask`
 - `class Scheduler`
 
 ### `app/runtime/signal_bridge.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：信号桥（把外部信号名映射为处理回调）
 > signal_bridge.hpp —— 信号桥
-> 手工填实：把外部信号名映射为处理回调。
+> 本文件：把外部信号名映射为处理回调。
 
 - `class SignalBridge`
 
 ### `app/runtime/timer_wheel.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：时间轮（按槽位分桶管理超时任务）
 > timer_wheel.hpp —— 时间轮
-> 手工填实：按槽位分桶管理超时任务。
+> 本文件：按槽位分桶管理超时任务。
 
 - `class TimerWheel`
 
 ### `app/runtime/watchdog.hpp`
 
-> @concept C-07
+> @concept C-07 —— 本文件落地：看门狗（记录喂狗时刻并检测超时）
 > watchdog.hpp —— 看门狗
-> 手工填实：记录喂狗时刻并检测超时。
+> 本文件：记录喂狗时刻并检测超时。
 
 - `class Watchdog`
 
 ### `app/security/audit_log.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：审计日志（记录安全相关动作）
 > audit_log.hpp.hpp —— 审计日志
-> 手工填实：记录安全相关动作。
+> 本文件：记录安全相关动作。
 
 - `struct AuditEntry`
 - `class AuditLog`
 
 ### `app/security/path_guard.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：路径守卫（检查路径是否在允许前缀内）
 > path_guard.hpp.hpp —— 路径守卫
-> 手工填实：检查路径是否在允许前缀内。
+> 本文件：检查路径是否在允许前缀内。
 
 - `class PathGuard`
 
 ### `app/security/permission_prompt.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：权限询问（记录权限询问的结果）
 > permission_prompt.hpp.hpp —— 权限询问
-> 手工填实：记录权限询问的结果。
+> 本文件：记录权限询问的结果。
 
 - `enum class Permission : std::uint8_t`
 - `class PermissionPrompt`
 
 ### `app/security/sandbox_policy.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：沙箱策略（按能力名记录允许/拒绝）
 > sandbox_policy.hpp.hpp —— 沙箱策略
-> 手工填实：按能力名记录允许/拒绝。
+> 本文件：按能力名记录允许/拒绝。
 
 - `class SandboxPolicy`
 
 ### `app/security/secret_redaction.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：密钥脱敏（按前缀识别并遮蔽密钥）
 > secret_redaction.hpp.hpp —— 密钥脱敏
-> 手工填实：按前缀识别并遮蔽密钥。
+> 本文件：按前缀识别并遮蔽密钥。
 
 - `class SecretRedaction`
 
 ### `app/security/trust_store.hpp`
 
-> @concept C-08
+> @concept C-08 —— 本文件落地：信任存储（登记受信任的实体）
 > trust_store.hpp.hpp —— 信任存储
-> 手工填实：登记受信任的实体。
+> 本文件：登记受信任的实体。
 
 - `class TrustStore`
 
 ### `app/session/crash_session.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：崩溃会话（记录异常退出前的会话标记）
 > crash_session.hpp.hpp —— 崩溃会话
-> 手工填实：记录异常退出前的会话标记。
+> 本文件：记录异常退出前的会话标记。
 
 - `class CrashSession`
 
 ### `app/session/multi_session.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：多会话管理（管理多个会话 id）
 > multi_session.hpp.hpp —— 多会话管理
-> 手工填实：管理多个会话 id。
+> 本文件：管理多个会话 id。
 
 - `class MultiSession`
 
 ### `app/session/session_catalog.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：会话目录（列出所有会话 id）
 > session_catalog.hpp.hpp —— 会话目录
-> 手工填实：列出所有会话 id。
+> 本文件：列出所有会话 id。
 
 - `class SessionCatalog`
 
 ### `app/session/session_restore.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：会话恢复（记录最近会话 id）
 > session_restore.hpp.hpp —— 会话恢复
-> 手工填实：记录最近会话 id。
+> 本文件：记录最近会话 id。
 
 - `class SessionRestore`
 
 ### `app/session/session_store.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：会话存储（按 id 保存会话数据）
 > session_store.hpp.hpp —— 会话存储
-> 手工填实：按 id 保存会话数据。
+> 本文件：按 id 保存会话数据。
 
 - `class SessionStore`
 
 ### `app/session/session_sync.hpp`
 
-> @concept C-11
+> @concept C-11 —— 本文件落地：会话同步（按版本号同步会话状态）
 > session_sync.hpp.hpp —— 会话同步
-> 手工填实：按版本号同步会话状态。
+> 本文件：按版本号同步会话状态。
 
 - `class SessionSync`
 
 ### `app/telemetry/anonymize.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：匿名化（把 id 映射为匿名编号）
 > anonymize.hpp.hpp —— 匿名化
-> 手工填实：把 id 映射为匿名编号。
+> 本文件：把 id 映射为匿名编号。
 
 - `class Anonymize`
 
 ### `app/telemetry/batch.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：遥测批处理（攒够一批后交给回调）
 > batch.hpp.hpp —— 遥测批处理
-> 手工填实：攒够一批后交给回调。
+> 本文件：攒够一批后交给回调。
 
 - `class Batch`
 
 ### `app/telemetry/endpoint.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：遥测端点（保存上传地址与可用性）
 > endpoint.hpp.hpp —— 遥测端点
-> 手工填实：保存上传地址与可用性。
+> 本文件：保存上传地址与可用性。
 
 - `class Endpoint`
 
 ### `app/telemetry/opt_in.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：遥测同意（记录用户是否同意遥测）
 > opt_in.hpp.hpp —— 遥测同意
-> 手工填实：记录用户是否同意遥测。
+> 本文件：记录用户是否同意遥测。
 
 - `class OptIn`
 
 ### `app/test/assertion_helpers.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：断言辅助（提供相等断言并计数）
 > assertion_helpers.hpp.hpp —— 断言辅助
-> 手工填实：提供相等断言并计数。
+> 本文件：提供相等断言并计数。
 
 - `class AssertionHelpers`
 
 ### `app/test/coverage_hooks.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：覆盖率钩子（记录已执行的代码块 id）
 > coverage_hooks.hpp.hpp —— 覆盖率钩子
-> 手工填实：记录已执行的代码块 id。
+> 本文件：记录已执行的代码块 id。
 
 - `class CoverageHooks`
 
 ### `app/test/fake_clock.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：假时钟（可控时钟供测试注入时间）
 > fake_clock.hpp.hpp —— 假时钟
-> 手工填实：可控时钟供测试注入时间。
+> 本文件：可控时钟供测试注入时间。
 
 - `class FakeClock`
 
 ### `app/test/fixture.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：测试夹具（按名字保存测试前置数据）
 > fixture.hpp.hpp —— 测试夹具
-> 手工填实：按名字保存测试前置数据。
+> 本文件：按名字保存测试前置数据。
 
 - `class Fixture`
 
 ### `app/test/fuzz_driver.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：模糊测试驱动（按种子产生伪随机输入）
 > fuzz_driver.hpp.hpp —— 模糊测试驱动
-> 手工填实：按种子产生伪随机输入。
+> 本文件：按种子产生伪随机输入。
 
 - `class FuzzDriver`
 
 ### `app/test/fuzzy_compare.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：模糊比较（按容差比较两个浮点数）
 > fuzzy_compare.hpp.hpp —— 模糊比较
-> 手工填实：按容差比较两个浮点数。
+> 本文件：按容差比较两个浮点数。
 
 - `class FuzzyCompare`
 
 ### `app/test/golden_manager.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：基准管理器（核对实际文本与基准文本）
 > golden_manager.hpp.hpp —— 基准管理器
-> 手工填实：核对实际文本与基准文本。
+> 本文件：核对实际文本与基准文本。
 
 - `class GoldenManager`
 
 ### `app/test/input_script.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：输入脚本（按序播放预录输入）
 > input_script.hpp.hpp —— 输入脚本
-> 手工填实：按序播放预录输入。
+> 本文件：按序播放预录输入。
 
 - `class InputScript`
 
 ### `app/test/matrix_runner.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：矩阵运行器（按参数组合运行测试函数）
 > matrix_runner.hpp.hpp —— 矩阵运行器
-> 手工填实：按参数组合运行测试函数。
+> 本文件：按参数组合运行测试函数。
 
 - `class MatrixRunner`
 
 ### `app/test/record_replay.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：录制回放（录制输入并原样回放）
 > record_replay.hpp.hpp —— 录制回放
-> 手工填实：录制输入并原样回放。
+> 本文件：录制输入并原样回放。
 
 - `class RecordReplay`
 
 ### `app/test/region_diff.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：区域差异（逐格比较两个文本区域）
 > region_diff.hpp.hpp —— 区域差异
-> 手工填实：逐格比较两个文本区域。
+> 本文件：逐格比较两个文本区域。
 
 - `class RegionDiff`
 
 ### `app/test/scenario.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：测试场景（按步骤名序列描述场景）
 > scenario.hpp.hpp —— 测试场景
-> 手工填实：按步骤名序列描述场景。
+> 本文件：按步骤名序列描述场景。
 
 - `class Scenario`
 
 ### `app/test/snapshot.hpp`
 
-> @concept C-12
+> @concept C-12 —— 本文件落地：快照（保存命名快照文本）
 > snapshot.hpp.hpp —— 快照
-> 手工填实：保存命名快照文本。
+> 本文件：保存命名快照文本。
 
 - `class Snapshot`
 
@@ -12119,25 +12246,25 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `app/window/focus_router.hpp`
 
-> @concept C-03
+> @concept C-03 —— 本文件落地：焦点路由（按窗口 id 记录焦点归属）
 > focus_router.hpp.hpp —— 焦点路由
-> 手工填实：按窗口 id 记录焦点归属。
+> 本文件：按窗口 id 记录焦点归属。
 
 - `class FocusRouter`
 
 ### `app/window/layout_persist_hook.hpp`
 
-> @concept C-03
+> @concept C-03 —— 本文件落地：布局持久化钩子（登记保存布局的回调）
 > layout_persist_hook.hpp.hpp —— 布局持久化钩子
-> 手工填实：登记保存布局的回调。
+> 本文件：登记保存布局的回调。
 
 - `class LayoutPersistHook`
 
 ### `app/window/window_state.hpp`
 
-> @concept C-03
+> @concept C-03 —— 本文件落地：窗口状态（记录窗口尺寸与位置）
 > window_state.hpp.hpp —— 窗口状态
-> 手工填实：记录窗口尺寸与位置。
+> 本文件：记录窗口尺寸与位置。
 
 - `struct WindowState`
 
@@ -12281,6 +12408,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 ### `autoviz/candidate.hpp`
 
+> candidate —— autoviz/candidate.hpp —— 候选图：规格 + 惰性建图闭包 + 打分槽位（L21）
 > autoviz/candidate.hpp —— 候选图：规格 + 惰性建图闭包 + 打分槽位（L21）
 
 - `struct ChartCandidate`

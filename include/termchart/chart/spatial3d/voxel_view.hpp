@@ -1,3 +1,4 @@
+// voxel_view —— voxel_view.hpp —— 体素：半块/密度字符两路；体素对齐按半格偏移
 // voxel_view.hpp —— 体素：半块/密度字符两路；体素对齐按半格偏移
 #ifndef TERMCHART_CHART_SPATIAL3D_VOXEL_VIEW_HPP
 #define TERMCHART_CHART_SPATIAL3D_VOXEL_VIEW_HPP

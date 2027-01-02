@@ -1,3 +1,4 @@
+// label_place —— label_place.hpp —— 标签避让（在锚点周围挑一个不与已有矩形相交的位置）
 // label_place.hpp —— 标签避让（在锚点周围挑一个不与已有矩形相交的位置）
 #ifndef TERMCHART_GRAPH_LABEL_PLACE_HPP
 #define TERMCHART_GRAPH_LABEL_PLACE_HPP

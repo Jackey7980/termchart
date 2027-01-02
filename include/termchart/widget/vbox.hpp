@@ -1,3 +1,4 @@
+// vbox —— vbox.hpp —— 垂直盒子布局（子控件自上而下堆叠，主轴 = y）
 // vbox.hpp —— 垂直盒子布局（子控件自上而下堆叠，主轴 = y）
 #ifndef TERMCHART_WIDGET_VBOX_HPP
 #define TERMCHART_WIDGET_VBOX_HPP

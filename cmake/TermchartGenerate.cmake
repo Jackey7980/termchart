@@ -179,9 +179,14 @@ if(Python3_Interpreter_FOUND)
         COMMENT "每头独立编译（自包含性）"
         VERBATIM)
 
+    add_custom_target(check_comment_semantics
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_comment_semantics.py"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        COMMENT "P1 注释语义三条机检（形容词/裸编号/中文头）"
+        VERBATIM)
     add_custom_target(check_all
         COMMENT "全部护栏：分层 + 自洽 + 生成物 + 头文件自包含 + 单位字面量 + 概念指纹 + 文档覆盖率 + 所有权 + 状态通道 + 组件契约")
-    add_dependencies(check_all check_layers check_header_only check_generated check_headers check_cli
+    add_dependencies(check_all check_comment_semantics check_layers check_header_only check_generated check_headers check_cli
                      check_unit_literal check_concepts check_doc_coverage check_no_raw_pointer
                      check_state_channel check_widget_contract check_disciplines
                      check_design_points check_header_chars)

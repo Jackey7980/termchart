@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：伪本地化（把消息包裹标记以测试国际化通路）
 // pseudo.hpp.hpp —— 伪本地化
-// 手工填实：把消息包裹标记以测试国际化通路。
+// 本文件：把消息包裹标记以测试国际化通路。
 #ifndef TERMCHART_APP_I18N_PSEUDO_HPP
 #define TERMCHART_APP_I18N_PSEUDO_HPP
 

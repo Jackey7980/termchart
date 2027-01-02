@@ -1,6 +1,6 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：无头适配器登记（记录无头适配器是否已登记）
 // adapter_headless.hpp.hpp —— 无头适配器登记
-// 手工填实：记录无头适配器是否已登记。
+// 本文件：记录无头适配器是否已登记。
 #ifndef TERMCHART_BACKEND_HOST_ADAPTER_HEADLESS_HPP
 #define TERMCHART_BACKEND_HOST_ADAPTER_HEADLESS_HPP
 

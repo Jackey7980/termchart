@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：同层调和（按键比较新旧两列，产出增删保留决策）
 // reconcile.hpp.hpp —— 同层调和
-// 手工填实：按键比较新旧两列，产出增删保留决策。
+// 本文件：按键比较新旧两列，产出增删保留决策。
 #ifndef TERMCHART_WIDGET_CORE_RECONCILE_HPP
 #define TERMCHART_WIDGET_CORE_RECONCILE_HPP
 

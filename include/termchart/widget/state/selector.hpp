@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：选择器（按前缀筛选键）
 // selector.hpp.hpp —— 选择器
-// 手工填实：按前缀筛选键。
+// 本文件：按前缀筛选键。
 #ifndef TERMCHART_WIDGET_STATE_SELECTOR_HPP
 #define TERMCHART_WIDGET_STATE_SELECTOR_HPP
 

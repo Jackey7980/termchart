@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：配置作用域栈（按词法作用域读写配置，内层遮蔽外层）
 // config_scope.hpp —— 配置作用域栈
-// 手工填实：按词法作用域读写配置，内层遮蔽外层。
+// 本文件：按词法作用域读写配置，内层遮蔽外层。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_SCOPE_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_SCOPE_HPP
 

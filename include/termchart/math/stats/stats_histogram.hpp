@@ -1,3 +1,4 @@
+// stats_histogram —— math/stats_histogram.hpp —— 分箱/直方图/密度估计（header-only）
 // math/stats_histogram.hpp —— 分箱/直方图/密度估计（header-only）
 #ifndef TERMCHART_MATH_STATS_HISTOGRAM_HPP
 #define TERMCHART_MATH_STATS_HISTOGRAM_HPP

@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：数据绑定（把路径映射到取值回调）
 // data_binding.hpp.hpp —— 数据绑定
-// 手工填实：把路径映射到取值回调。
+// 本文件：把路径映射到取值回调。
 #ifndef TERMCHART_WIDGET_BINDING_DATA_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_DATA_BINDING_HPP
 

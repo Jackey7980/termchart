@@ -1,3 +1,4 @@
+// arrow —— arrow.hpp —— 箭头头部（字符与占格几何）
 // arrow.hpp —— 箭头头部（字符与占格几何）
 #ifndef TERMCHART_GRAPH_ARROW_HPP
 #define TERMCHART_GRAPH_ARROW_HPP

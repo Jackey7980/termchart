@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：嵌入后端（把文档内容嵌入内存配置）
 // backend_embedded.hpp.hpp —— 嵌入后端
-// 手工填实：把文档内容嵌入内存配置。
+// 本文件：把文档内容嵌入内存配置。
 #ifndef TERMCHART_APP_DOC_BACKEND_EMBEDDED_HPP
 #define TERMCHART_APP_DOC_BACKEND_EMBEDDED_HPP
 

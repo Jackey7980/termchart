@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：保存管线（按顺序执行保存步骤并汇总结果）
 // save_pipeline.hpp.hpp —— 保存管线
-// 手工填实：按顺序执行保存步骤并汇总结果。
+// 本文件：按顺序执行保存步骤并汇总结果。
 #ifndef TERMCHART_APP_DOC_SAVE_PIPELINE_HPP
 #define TERMCHART_APP_DOC_SAVE_PIPELINE_HPP
 

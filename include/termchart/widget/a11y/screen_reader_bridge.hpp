@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：读屏桥（登记播报回调）
 // screen_reader_bridge.hpp.hpp —— 读屏桥
-// 手工填实：登记播报回调。
+// 本文件：登记播报回调。
 #ifndef TERMCHART_WIDGET_A11Y_SCREEN_READER_BRIDGE_HPP
 #define TERMCHART_WIDGET_A11Y_SCREEN_READER_BRIDGE_HPP
 

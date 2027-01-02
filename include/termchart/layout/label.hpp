@@ -1,3 +1,4 @@
+// label —— label.hpp —— 轴名标签（轴下方的 x 轴名 / 轴左侧的 y 轴名）
 // label.hpp —— 轴名标签（轴下方的 x 轴名 / 轴左侧的 y 轴名）
 #ifndef TERMCHART_LAYOUT_LABEL_HPP
 #define TERMCHART_LAYOUT_LABEL_HPP

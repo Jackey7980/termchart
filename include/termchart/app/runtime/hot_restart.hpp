@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：热重启状态（记录重启次数与待恢复标记）
 // hot_restart.hpp —— 热重启状态
-// 手工填实：记录重启次数与待恢复标记。
+// 本文件：记录重启次数与待恢复标记。
 #ifndef TERMCHART_APP_RUNTIME_HOT_RESTART_HPP
 #define TERMCHART_APP_RUNTIME_HOT_RESTART_HPP
 

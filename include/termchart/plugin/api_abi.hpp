@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：ABI 版本（保存 ABI 主版本与结构大小）
 // api_abi.hpp.hpp —— ABI 版本
-// 手工填实：保存 ABI 主版本与结构大小。
+// 本文件：保存 ABI 主版本与结构大小。
 #ifndef TERMCHART_PLUGIN_API_ABI_HPP
 #define TERMCHART_PLUGIN_API_ABI_HPP
 

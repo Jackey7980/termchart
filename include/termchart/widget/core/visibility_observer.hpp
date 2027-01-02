@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：可见性观察（记录组件可见性）
 // visibility_observer.hpp.hpp —— 可见性观察
-// 手工填实：记录组件可见性。
+// 本文件：记录组件可见性。
 #ifndef TERMCHART_WIDGET_CORE_VISIBILITY_OBSERVER_HPP
 #define TERMCHART_WIDGET_CORE_VISIBILITY_OBSERVER_HPP
 

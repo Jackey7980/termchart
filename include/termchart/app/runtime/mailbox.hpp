@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：邮箱（单消费者邮箱，投递与取走分离）
 // mailbox.hpp —— 邮箱
-// 手工填实：单消费者邮箱，投递与取走分离。
+// 本文件：单消费者邮箱，投递与取走分离。
 #ifndef TERMCHART_APP_RUNTIME_MAILBOX_HPP
 #define TERMCHART_APP_RUNTIME_MAILBOX_HPP
 

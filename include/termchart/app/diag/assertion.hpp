@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：断言记录（记录断言结果与位置）
 // assertion.hpp.hpp —— 断言记录
-// 手工填实：记录断言结果与位置。
+// 本文件：记录断言结果与位置。
 #ifndef TERMCHART_APP_DIAG_ASSERTION_HPP
 #define TERMCHART_APP_DIAG_ASSERTION_HPP
 

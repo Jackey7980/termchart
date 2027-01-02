@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：插槽标记（以字符串名表示插槽）
 // slot.hpp.hpp —— 插槽标记
-// 手工填实：以字符串名表示插槽。
+// 本文件：以字符串名表示插槽。
 #ifndef TERMCHART_WIDGET_CORE_SLOT_HPP
 #define TERMCHART_WIDGET_CORE_SLOT_HPP
 

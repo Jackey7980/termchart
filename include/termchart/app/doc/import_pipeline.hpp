@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：导入管线（按分隔符把文本拆成段落）
 // import_pipeline.hpp.hpp —— 导入管线
-// 手工填实：按分隔符把文本拆成段落。
+// 本文件：按分隔符把文本拆成段落。
 #ifndef TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP
 #define TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP
 

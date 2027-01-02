@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文档对象（持有 id 与有序段落列表的文档模型）
 // document.hpp.hpp —— 文档对象
-// 手工填实：持有 id 与有序段落列表的文档模型。
+// 本文件：持有 id 与有序段落列表的文档模型。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_HPP
 

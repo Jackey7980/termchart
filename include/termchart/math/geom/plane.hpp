@@ -1,3 +1,4 @@
+// plane —— math/geom/plane.hpp —— 2D 直线/半平面（header-only）
 // math/geom/plane.hpp —— 2D 直线/半平面（header-only）
 #ifndef TERMCHART_MATH_GEOM_PLANE_HPP
 #define TERMCHART_MATH_GEOM_PLANE_HPP

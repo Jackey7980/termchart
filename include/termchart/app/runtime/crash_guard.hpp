@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：崩溃防护（记录未捕获异常信息供退出前落盘）
 // crash_guard.hpp —— 崩溃防护
-// 手工填实：记录未捕获异常信息供退出前落盘。
+// 本文件：记录未捕获异常信息供退出前落盘。
 #ifndef TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP
 #define TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP
 

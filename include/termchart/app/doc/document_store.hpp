@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文档存储（按 id 登记与检索文档）
 // document_store.hpp.hpp —— 文档存储
-// 手工填实：按 id 登记与检索文档。
+// 本文件：按 id 登记与检索文档。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_STORE_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_STORE_HPP
 

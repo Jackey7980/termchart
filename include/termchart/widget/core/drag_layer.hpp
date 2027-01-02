@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：拖拽层（记录拖拽层顺序值）
 // drag_layer.hpp.hpp —— 拖拽层
-// 手工填实：记录拖拽层顺序值。
+// 本文件：记录拖拽层顺序值。
 #ifndef TERMCHART_WIDGET_CORE_DRAG_LAYER_HPP
 #define TERMCHART_WIDGET_CORE_DRAG_LAYER_HPP
 

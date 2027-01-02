@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：配色派生（按基色派生明暗两个变体）
 // color_scheme_derive.hpp.hpp —— 配色派生
-// 手工填实：按基色派生明暗两个变体。
+// 本文件：按基色派生明暗两个变体。
 #ifndef TERMCHART_WIDGET_THEME_COLOR_SCHEME_DERIVE_HPP
 #define TERMCHART_WIDGET_THEME_COLOR_SCHEME_DERIVE_HPP
 

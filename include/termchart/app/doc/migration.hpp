@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文档迁移（把旧版本文档文本升级到新版本）
 // migration.hpp.hpp —— 文档迁移
-// 手工填实：把旧版本文档文本升级到新版本。
+// 本文件：把旧版本文档文本升级到新版本。
 #ifndef TERMCHART_APP_DOC_MIGRATION_HPP
 #define TERMCHART_APP_DOC_MIGRATION_HPP
 

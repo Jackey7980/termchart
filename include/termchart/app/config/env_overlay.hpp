@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：环境变量覆盖层（把环境变量按前缀映射为配置键并覆盖）
 // env_overlay.hpp —— 环境变量覆盖层
-// 手工填实：把环境变量按前缀映射为配置键并覆盖。
+// 本文件：把环境变量按前缀映射为配置键并覆盖。
 #ifndef TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
 #define TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
 

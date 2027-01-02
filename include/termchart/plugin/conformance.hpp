@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：一致性检查（按名字记录能力是否通过一致性检查）
 // conformance.hpp.hpp —— 一致性检查
-// 手工填实：按名字记录能力是否通过一致性检查。
+// 本文件：按名字记录能力是否通过一致性检查。
 #ifndef TERMCHART_PLUGIN_CONFORMANCE_HPP
 #define TERMCHART_PLUGIN_CONFORMANCE_HPP
 

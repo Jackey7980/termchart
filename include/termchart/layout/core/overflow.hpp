@@ -1,4 +1,4 @@
-// @concept C-09
+// @concept C-09 —— 本文件落地：溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
 // overflow.hpp —— 溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
 //
 // 每个容器**显式声明**，没有"默认继承父"——继承会让"某个浮层莫名被裁"变成考古题。

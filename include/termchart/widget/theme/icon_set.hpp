@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：图标集（按名字登记图标字符串）
 // icon_set.hpp.hpp —— 图标集
-// 手工填实：按名字登记图标字符串。
+// 本文件：按名字登记图标字符串。
 #ifndef TERMCHART_WIDGET_THEME_ICON_SET_HPP
 #define TERMCHART_WIDGET_THEME_ICON_SET_HPP
 

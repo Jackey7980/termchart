@@ -1,4 +1,4 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
 // contract.hpp —— 组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
 // 自 role.hpp 与 node_desc.hpp；§17.34.2 第 1 步"迁出真东西"）。
 //

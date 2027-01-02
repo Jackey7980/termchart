@@ -1,3 +1,4 @@
+// bubble4 —— bubble4.hpp —— 4D 气泡：xyz 定位，尺寸与颜色各编一列
 // bubble4.hpp —— 4D 气泡：xyz 定位，尺寸与颜色各编一列
 #ifndef TERMCHART_CHART_SPATIAL4D_BUBBLE4_HPP
 #define TERMCHART_CHART_SPATIAL4D_BUBBLE4_HPP

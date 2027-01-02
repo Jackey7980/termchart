@@ -1,3 +1,4 @@
+// slice_view —— slice_view.hpp —— 三向切片（axial/coronal/sagittal），只采样不重算几何
 // slice_view.hpp —— 三向切片（axial/coronal/sagittal），只采样不重算几何
 #ifndef TERMCHART_CHART_SPATIAL3D_SLICE_VIEW_HPP
 #define TERMCHART_CHART_SPATIAL3D_SLICE_VIEW_HPP

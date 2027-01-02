@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：符号解析缓存（把地址缓存为符号名）
 // symbol_resolve.hpp.hpp —— 符号解析缓存
-// 手工填实：把地址缓存为符号名。
+// 本文件：把地址缓存为符号名。
 #ifndef TERMCHART_APP_DIAG_SYMBOL_RESOLVE_HPP
 #define TERMCHART_APP_DIAG_SYMBOL_RESOLVE_HPP
 

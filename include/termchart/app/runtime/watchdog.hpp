@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：看门狗（记录喂狗时刻并检测超时）
 // watchdog.hpp —— 看门狗
-// 手工填实：记录喂狗时刻并检测超时。
+// 本文件：记录喂狗时刻并检测超时。
 #ifndef TERMCHART_APP_RUNTIME_WATCHDOG_HPP
 #define TERMCHART_APP_RUNTIME_WATCHDOG_HPP
 

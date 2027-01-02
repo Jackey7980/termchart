@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：格式检测（按文件头几个字节推断文本格式）
 // format_detect.hpp.hpp —— 格式检测
-// 手工填实：按文件头几个字节推断文本格式。
+// 本文件：按文件头几个字节推断文本格式。
 #ifndef TERMCHART_APP_DOC_FORMAT_DETECT_HPP
 #define TERMCHART_APP_DOC_FORMAT_DETECT_HPP
 

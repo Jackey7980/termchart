@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：事件日志（记录带序号的事件）
 // event_log.hpp.hpp —— 事件日志
-// 手工填实：记录带序号的事件。
+// 本文件：记录带序号的事件。
 #ifndef TERMCHART_APP_DIAG_EVENT_LOG_HPP
 #define TERMCHART_APP_DIAG_EVENT_LOG_HPP
 

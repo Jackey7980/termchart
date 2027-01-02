@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：刷新策略（按间隔决定是否刷新）
 // refresh_policy.hpp.hpp —— 刷新策略
-// 手工填实：按间隔决定是否刷新。
+// 本文件：按间隔决定是否刷新。
 #ifndef TERMCHART_WIDGET_BINDING_REFRESH_POLICY_HPP
 #define TERMCHART_WIDGET_BINDING_REFRESH_POLICY_HPP
 

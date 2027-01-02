@@ -1,3 +1,4 @@
+// stats_filter —— math/stats_filter.hpp —— 滑动统计滤波（header-only）
 // math/stats_filter.hpp —— 滑动统计滤波（header-only）
 #ifndef TERMCHART_MATH_STATS_FILTER_HPP
 #define TERMCHART_MATH_STATS_FILTER_HPP

@@ -1,3 +1,4 @@
+// so4_orbit —— so4_orbit.hpp —— SO(4) 轨道族：同一形体沿双旋转的 N 个位姿同时呈现
 // so4_orbit.hpp —— SO(4) 轨道族：同一形体沿双旋转的 N 个位姿同时呈现
 #ifndef TERMCHART_CHART_SPATIAL4D_SO4_ORBIT_HPP
 #define TERMCHART_CHART_SPATIAL4D_SO4_ORBIT_HPP

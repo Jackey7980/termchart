@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：日志环形缓冲（固定容量环形缓冲，写满覆盖最旧）
 // log.hpp.hpp —— 日志环形缓冲
-// 手工填实：固定容量环形缓冲，写满覆盖最旧。
+// 本文件：固定容量环形缓冲，写满覆盖最旧。
 #ifndef TERMCHART_APP_DIAG_LOG_HPP
 #define TERMCHART_APP_DIAG_LOG_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：小型任意值（固定容量内联存储的小型任意值）
 // small_any.hpp.hpp —— 小型任意值
-// 手工填实：固定容量内联存储的小型任意值。
+// 本文件：固定容量内联存储的小型任意值。
 #ifndef TERMCHART_UTIL_POLYMORPH_SMALL_ANY_HPP
 #define TERMCHART_UTIL_POLYMORPH_SMALL_ANY_HPP
 

@@ -1,3 +1,4 @@
+// cloud —— cloud.hpp —— 4D 点云：w → 颜色与尺寸，两阶段投影后送 3D 深度缓冲
 // cloud.hpp —— 4D 点云：w → 颜色与尺寸，两阶段投影后送 3D 深度缓冲
 #ifndef TERMCHART_CHART_SPATIAL4D_CLOUD_HPP
 #define TERMCHART_CHART_SPATIAL4D_CLOUD_HPP

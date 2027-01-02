@@ -1,4 +1,4 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：宿主能力面与两形态（S13.1 / S13.9，header-only）
 // host.hpp —— 宿主能力面与两形态（S13.1 / S13.9，header-only）
 //
 // 自开窗与嵌入的差异只在 owns_loop：事件驱动、能力协商、降级路径完全相同。

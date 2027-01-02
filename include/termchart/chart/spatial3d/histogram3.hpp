@@ -1,3 +1,4 @@
+// histogram3 —— histogram3.hpp —— 3D 直方/体素柱阵：线性分箱后复用 bar 几何
 // histogram3.hpp —— 3D 直方/体素柱阵：线性分箱后复用 bar 几何
 #ifndef TERMCHART_CHART_SPATIAL3D_HISTOGRAM3_HPP
 #define TERMCHART_CHART_SPATIAL3D_HISTOGRAM3_HPP

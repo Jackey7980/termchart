@@ -1,3 +1,4 @@
+// grid_layout —— grid_layout.hpp —— 网格布局（子控件按行列均分单元格）
 // grid_layout.hpp —— 网格布局（子控件按行列均分单元格）
 #ifndef TERMCHART_WIDGET_GRID_LAYOUT_HPP
 #define TERMCHART_WIDGET_GRID_LAYOUT_HPP

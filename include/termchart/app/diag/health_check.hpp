@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：健康检查（汇总多项健康状态）
 // health_check.hpp.hpp —— 健康检查
-// 手工填实：汇总多项健康状态。
+// 本文件：汇总多项健康状态。
 #ifndef TERMCHART_APP_DIAG_HEALTH_CHECK_HPP
 #define TERMCHART_APP_DIAG_HEALTH_CHECK_HPP
 

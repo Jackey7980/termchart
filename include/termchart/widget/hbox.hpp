@@ -1,3 +1,4 @@
+// hbox —— hbox.hpp —— 水平盒子布局（子控件自左向右排列，主轴 = x）
 // hbox.hpp —— 水平盒子布局（子控件自左向右排列，主轴 = x）
 #ifndef TERMCHART_WIDGET_HBOX_HPP
 #define TERMCHART_WIDGET_HBOX_HPP

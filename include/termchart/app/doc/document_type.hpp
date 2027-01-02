@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文档类型（按扩展名推断文档类型）
 // document_type.hpp.hpp —— 文档类型
-// 手工填实：按扩展名推断文档类型。
+// 本文件：按扩展名推断文档类型。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_TYPE_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_TYPE_HPP
 

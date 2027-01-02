@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：开发工具钩子（登记开发工具回调）
 // devtools_hook.hpp.hpp —— 开发工具钩子
-// 手工填实：登记开发工具回调。
+// 本文件：登记开发工具回调。
 #ifndef TERMCHART_WIDGET_CORE_DEVTOOLS_HOOK_HPP
 #define TERMCHART_WIDGET_CORE_DEVTOOLS_HOOK_HPP
 

@@ -1,4 +1,4 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令注册、作用域与撤销栈（S12.2，header-only）
 // registry.hpp —— 命令注册、作用域与撤销栈（S12.2，header-only）
 #ifndef TERMCHART_APP_COMMAND_REGISTRY_HPP
 #define TERMCHART_APP_COMMAND_REGISTRY_HPP

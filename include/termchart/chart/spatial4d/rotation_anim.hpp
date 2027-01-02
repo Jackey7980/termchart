@@ -1,3 +1,4 @@
+// rotation_anim —— rotation_anim.hpp —— 6 平面旋转驱动；默认 double_rotation（XY 与 ZW 同转）
 // rotation_anim.hpp —— 6 平面旋转驱动；默认 double_rotation（XY 与 ZW 同转）
 #ifndef TERMCHART_CHART_SPATIAL4D_ROTATION_ANIM_HPP
 #define TERMCHART_CHART_SPATIAL4D_ROTATION_ANIM_HPP

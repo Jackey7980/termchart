@@ -1,3 +1,4 @@
+// lic —— lic.hpp —— 线积分卷积切片：Sobol 噪声 + Hanning 核 + 场强调制对比度
 // lic.hpp —— 线积分卷积切片：Sobol 噪声 + Hanning 核 + 场强调制对比度
 #ifndef TERMCHART_CHART_SPATIAL3D_LIC_HPP
 #define TERMCHART_CHART_SPATIAL3D_LIC_HPP

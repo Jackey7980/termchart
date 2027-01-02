@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：事件轨迹（记录带时间戳的事件名）
 // trace.hpp.hpp —— 事件轨迹
-// 手工填实：记录带时间戳的事件名。
+// 本文件：记录带时间戳的事件名。
 #ifndef TERMCHART_APP_DIAG_TRACE_HPP
 #define TERMCHART_APP_DIAG_TRACE_HPP
 

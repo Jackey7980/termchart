@@ -1,3 +1,4 @@
+// surface_param —— surface_param.hpp —— 参数曲面 (u,v)→(x,y,z)，支持闭合方向与法线可选
 // surface_param.hpp —— 参数曲面 (u,v)→(x,y,z)，支持闭合方向与法线可选
 #ifndef TERMCHART_CHART_SPATIAL3D_SURFACE_PARAM_HPP
 #define TERMCHART_CHART_SPATIAL3D_SURFACE_PARAM_HPP

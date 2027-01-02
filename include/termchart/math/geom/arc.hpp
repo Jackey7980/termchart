@@ -1,3 +1,4 @@
+// arc —— math/geom/arc.hpp —— 圆弧/扇形/弓形（header-only）
 // math/geom/arc.hpp —— 圆弧/扇形/弓形（header-only）
 #ifndef TERMCHART_MATH_GEOM_ARC_HPP
 #define TERMCHART_MATH_GEOM_ARC_HPP

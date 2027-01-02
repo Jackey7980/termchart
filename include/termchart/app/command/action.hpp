@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：动作（名字到回调的动作记录）
 // action.hpp.hpp —— 动作
-// 手工填实：名字到回调的动作记录。
+// 本文件：名字到回调的动作记录。
 #ifndef TERMCHART_APP_COMMAND_ACTION_HPP
 #define TERMCHART_APP_COMMAND_ACTION_HPP
 

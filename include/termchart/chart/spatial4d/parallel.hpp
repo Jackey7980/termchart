@@ -1,3 +1,4 @@
+// parallel —— parallel.hpp —— 真·四轴平行坐标：4 条轴 + 折线束
 // parallel.hpp —— 真·四轴平行坐标：4 条轴 + 折线束
 #ifndef TERMCHART_CHART_SPATIAL4D_PARALLEL_HPP
 #define TERMCHART_CHART_SPATIAL4D_PARALLEL_HPP

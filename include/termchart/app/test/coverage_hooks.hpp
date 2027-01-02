@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：覆盖率钩子（记录已执行的代码块 id）
 // coverage_hooks.hpp.hpp —— 覆盖率钩子
-// 手工填实：记录已执行的代码块 id。
+// 本文件：记录已执行的代码块 id。
 #ifndef TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP
 #define TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP
 

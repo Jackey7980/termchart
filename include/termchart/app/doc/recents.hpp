@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：最近文件列表（保存最近打开的文档路径，容量受限）
 // recents.hpp.hpp —— 最近文件列表
-// 手工填实：保存最近打开的文档路径，容量受限。
+// 本文件：保存最近打开的文档路径，容量受限。
 #ifndef TERMCHART_APP_DOC_RECENTS_HPP
 #define TERMCHART_APP_DOC_RECENTS_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：翻译目录（按 msgid 保存译文）
 // catalog.hpp.hpp —— 翻译目录
-// 手工填实：按 msgid 保存译文。
+// 本文件：按 msgid 保存译文。
 #ifndef TERMCHART_APP_I18N_CATALOG_HPP
 #define TERMCHART_APP_I18N_CATALOG_HPP
 

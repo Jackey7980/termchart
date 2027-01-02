@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：测试夹具（按名字保存测试前置数据）
 // fixture.hpp.hpp —— 测试夹具
-// 手工填实：按名字保存测试前置数据。
+// 本文件：按名字保存测试前置数据。
 #ifndef TERMCHART_APP_TEST_FIXTURE_HPP
 #define TERMCHART_APP_TEST_FIXTURE_HPP
 

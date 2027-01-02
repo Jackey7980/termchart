@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：接口擦除槽（保存类型 id 与函数指针）
 // interface.hpp.hpp —— 接口擦除槽
-// 手工填实：保存类型 id 与函数指针。
+// 本文件：保存类型 id 与函数指针。
 #ifndef TERMCHART_UTIL_POLYMORPH_INTERFACE_HPP
 #define TERMCHART_UTIL_POLYMORPH_INTERFACE_HPP
 

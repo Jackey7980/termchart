@@ -1,6 +1,6 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：沙箱策略（按能力名记录允许/拒绝）
 // sandbox_policy.hpp.hpp —— 沙箱策略
-// 手工填实：按能力名记录允许/拒绝。
+// 本文件：按能力名记录允许/拒绝。
 #ifndef TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP
 #define TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP
 

@@ -1,3 +1,4 @@
+// mesh_utils —— math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
 // math/mesh_utils.hpp —— 网格法线/切线/包围盒/边折叠辅助（header-only）
 #ifndef TERMCHART_MATH_MESH_UTILS_HPP
 #define TERMCHART_MATH_MESH_UTILS_HPP

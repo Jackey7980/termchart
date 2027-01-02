@@ -1,3 +1,4 @@
+// hyperplane_arrangement —— hyperplane_arrangement.hpp —— 超平面分割的 4D 胞腔：采样符号模式去重后投影
 // hyperplane_arrangement.hpp —— 超平面分割的 4D 胞腔：采样符号模式去重后投影
 #ifndef TERMCHART_CHART_SPATIAL4D_HYPERPLANE_ARRANGEMENT_HPP
 #define TERMCHART_CHART_SPATIAL4D_HYPERPLANE_ARRANGEMENT_HPP

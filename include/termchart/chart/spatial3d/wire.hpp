@@ -1,3 +1,4 @@
+// wire —— wire.hpp —— 线框曲面 / 网格线：按 rows×cols 线性布局，或按显式边表绘制
 // wire.hpp —— 线框曲面 / 网格线：按 rows×cols 线性布局，或按显式边表绘制
 #ifndef TERMCHART_CHART_SPATIAL3D_WIRE_HPP
 #define TERMCHART_CHART_SPATIAL3D_WIRE_HPP

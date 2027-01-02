@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：扩展点（按扩展点名登记提供者）
 // extension_point.hpp.hpp —— 扩展点
-// 手工填实：按扩展点名登记提供者。
+// 本文件：按扩展点名登记提供者。
 #ifndef TERMCHART_PLUGIN_EXTENSION_POINT_HPP
 #define TERMCHART_PLUGIN_EXTENSION_POINT_HPP
 

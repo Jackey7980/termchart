@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：特性开关（登记并查询布尔特性开关）
 // feature_flag.hpp —— 特性开关
-// 手工填实：登记并查询布尔特性开关。
+// 本文件：登记并查询布尔特性开关。
 #ifndef TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP
 #define TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：令牌继承（记录令牌是否继承父级）
 // token_inheritance.hpp.hpp —— 令牌继承
-// 手工填实：记录令牌是否继承父级。
+// 本文件：记录令牌是否继承父级。
 #ifndef TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP
 #define TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：密度映射（按密度档位映射名称）
 // density_map.hpp.hpp —— 密度映射
-// 手工填实：按密度档位映射名称。
+// 本文件：按密度档位映射名称。
 #ifndef TERMCHART_WIDGET_THEME_DENSITY_MAP_HPP
 #define TERMCHART_WIDGET_THEME_DENSITY_MAP_HPP
 

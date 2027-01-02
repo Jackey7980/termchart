@@ -1,3 +1,4 @@
+// billboard —— billboard.hpp —— 面向视点的精灵：屏幕对齐的小方块，点/标签/图标恒朝向相机
 // billboard.hpp —— 面向视点的精灵：屏幕对齐的小方块，点/标签/图标恒朝向相机
 #ifndef TERMCHART_CHART_SPATIAL3D_BILLBOARD_HPP
 #define TERMCHART_CHART_SPATIAL3D_BILLBOARD_HPP

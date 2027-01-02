@@ -1,3 +1,4 @@
+// implicit —— implicit.hpp —— 隐式曲面 F(x,y,z)=0 直接求面（局部 SDF 网格，不建全局体）
 // implicit.hpp —— 隐式曲面 F(x,y,z)=0 直接求面（局部 SDF 网格，不建全局体）
 #ifndef TERMCHART_CHART_SPATIAL3D_IMPLICIT_HPP
 #define TERMCHART_CHART_SPATIAL3D_IMPLICIT_HPP

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：国际化检查（检查模板占位符编号是否连续）
 // i18n_lint.hpp.hpp —— 国际化检查
-// 手工填实：检查模板占位符编号是否连续。
+// 本文件：检查模板占位符编号是否连续。
 #ifndef TERMCHART_APP_I18N_I18N_LINT_HPP
 #define TERMCHART_APP_I18N_I18N_LINT_HPP
 

@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：遥测同意（记录用户是否同意遥测）
 // opt_in.hpp.hpp —— 遥测同意
-// 手工填实：记录用户是否同意遥测。
+// 本文件：记录用户是否同意遥测。
 #ifndef TERMCHART_APP_TELEMETRY_OPT_IN_HPP
 #define TERMCHART_APP_TELEMETRY_OPT_IN_HPP
 

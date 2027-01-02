@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：主题变体（保存变体名与基主题名）
 // theme_variant.hpp.hpp —— 主题变体
-// 手工填实：保存变体名与基主题名。
+// 本文件：保存变体名与基主题名。
 #ifndef TERMCHART_WIDGET_THEME_THEME_VARIANT_HPP
 #define TERMCHART_WIDGET_THEME_THEME_VARIANT_HPP
 

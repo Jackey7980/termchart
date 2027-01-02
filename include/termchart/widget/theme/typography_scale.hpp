@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：字体标度（按序号生成字号）
 // typography_scale.hpp.hpp —— 字体标度
-// 手工填实：按序号生成字号。
+// 本文件：按序号生成字号。
 #ifndef TERMCHART_WIDGET_THEME_TYPOGRAPHY_SCALE_HPP
 #define TERMCHART_WIDGET_THEME_TYPOGRAPHY_SCALE_HPP
 

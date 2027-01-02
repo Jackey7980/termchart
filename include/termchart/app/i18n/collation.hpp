@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：排序规则（按区域比较字符串）
 // collation.hpp.hpp —— 排序规则
-// 手工填实：按区域比较字符串。
+// 本文件：按区域比较字符串。
 #ifndef TERMCHART_APP_I18N_COLLATION_HPP
 #define TERMCHART_APP_I18N_COLLATION_HPP
 

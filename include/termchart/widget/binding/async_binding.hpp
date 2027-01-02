@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：异步绑定（按请求 id 记录异步结果）
 // async_binding.hpp.hpp —— 异步绑定
-// 手工填实：按请求 id 记录异步结果。
+// 本文件：按请求 id 记录异步结果。
 #ifndef TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP
 

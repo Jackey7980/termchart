@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令作用域（按作用域隔离命令表）
 // scope.hpp.hpp —— 命令作用域
-// 手工填实：按作用域隔离命令表。
+// 本文件：按作用域隔离命令表。
 #ifndef TERMCHART_APP_COMMAND_SCOPE_HPP
 #define TERMCHART_APP_COMMAND_SCOPE_HPP
 

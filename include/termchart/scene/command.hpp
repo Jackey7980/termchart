@@ -1,4 +1,4 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：Scene 的指令集（header-only）
 // command.hpp —— Scene 的指令集（header-only）
 //
 // Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI

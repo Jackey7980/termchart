@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：消息格式化（把 {0} 占位符替换为参数）
 // format.hpp.hpp —— 消息格式化
-// 手工填实：把 {0} 占位符替换为参数。
+// 本文件：把 {0} 占位符替换为参数。
 #ifndef TERMCHART_APP_I18N_FORMAT_HPP
 #define TERMCHART_APP_I18N_FORMAT_HPP
 

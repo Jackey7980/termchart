@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：输入脚本（按序播放预录输入）
 // input_script.hpp.hpp —— 输入脚本
-// 手工填实：按序播放预录输入。
+// 本文件：按序播放预录输入。
 #ifndef TERMCHART_APP_TEST_INPUT_SCRIPT_HPP
 #define TERMCHART_APP_TEST_INPUT_SCRIPT_HPP
 

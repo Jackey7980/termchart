@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：断言辅助（提供相等断言并计数）
 // assertion_helpers.hpp.hpp —— 断言辅助
-// 手工填实：提供相等断言并计数。
+// 本文件：提供相等断言并计数。
 #ifndef TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP
 #define TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP
 

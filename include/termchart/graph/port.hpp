@@ -1,3 +1,4 @@
+// port —— port.hpp —— 节点外框上的连接端口（连线路由的锚点）
 // port.hpp —— 节点外框上的连接端口（连线路由的锚点）
 #ifndef TERMCHART_GRAPH_PORT_HPP
 #define TERMCHART_GRAPH_PORT_HPP

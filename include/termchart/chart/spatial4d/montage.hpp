@@ -1,3 +1,4 @@
+// montage —— montage.hpp —— 切片矩阵墙：w 序列排成网格小图（≤ 1e5 格）
 // montage.hpp —— 切片矩阵墙：w 序列排成网格小图（≤ 1e5 格）
 #ifndef TERMCHART_CHART_SPATIAL4D_MONTAGE_HPP
 #define TERMCHART_CHART_SPATIAL4D_MONTAGE_HPP

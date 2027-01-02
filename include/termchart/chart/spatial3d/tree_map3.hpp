@@ -1,3 +1,4 @@
+// tree_map3 —— tree_map3.hpp —— 三维矩形树：面积 = 占比，高度 = 值，父子层级用高度带区分
 // tree_map3.hpp —— 三维矩形树：面积 = 占比，高度 = 值，父子层级用高度带区分
 #ifndef TERMCHART_CHART_SPATIAL3D_TREE_MAP3_HPP
 #define TERMCHART_CHART_SPATIAL3D_TREE_MAP3_HPP

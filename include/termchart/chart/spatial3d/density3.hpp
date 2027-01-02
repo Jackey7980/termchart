@@ -1,3 +1,4 @@
+// density3 —— density3.hpp —— 3D 核密度体：KDE → 体数据 → 半透明体素点阵（不做光线步进）
 // density3.hpp —— 3D 核密度体：KDE → 体数据 → 半透明体素点阵（不做光线步进）
 #ifndef TERMCHART_CHART_SPATIAL3D_DENSITY3_HPP
 #define TERMCHART_CHART_SPATIAL3D_DENSITY3_HPP

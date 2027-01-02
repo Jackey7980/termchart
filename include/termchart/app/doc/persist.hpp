@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：文档持久化（把文档段落序列化为可写文本）
 // persist.hpp.hpp —— 文档持久化
-// 手工填实：把文档段落序列化为可写文本。
+// 本文件：把文档段落序列化为可写文本。
 #ifndef TERMCHART_APP_DOC_PERSIST_HPP
 #define TERMCHART_APP_DOC_PERSIST_HPP
 

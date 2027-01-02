@@ -1,3 +1,4 @@
+// ghost_trail —— ghost_trail.hpp —— 残影/多重曝光：历史 N 帧按衰减叠加（帧数 ≤ 8）
 // ghost_trail.hpp —— 残影/多重曝光：历史 N 帧按衰减叠加（帧数 ≤ 8）
 #ifndef TERMCHART_CHART_SPATIAL3D_GHOST_TRAIL_HPP
 #define TERMCHART_CHART_SPATIAL3D_GHOST_TRAIL_HPP

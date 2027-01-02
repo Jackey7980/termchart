@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：渲染统计（统计绘制的原语数）
 // render_stats.hpp.hpp —— 渲染统计
-// 手工填实：统计绘制的原语数。
+// 本文件：统计绘制的原语数。
 #ifndef TERMCHART_APP_DIAG_RENDER_STATS_HPP
 #define TERMCHART_APP_DIAG_RENDER_STATS_HPP
 

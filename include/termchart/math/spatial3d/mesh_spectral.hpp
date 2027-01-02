@@ -9,7 +9,7 @@
 // 最简形式（power iteration with deflation），不需要 Lanczos/ARnoldi 的复杂度。
 //
 // 代价：收敛速度由相邻特征值的比值决定，模态越多越慢，且对近简并特征值会退化。
-// 对"低频形变 / 图分割 / 聚类"这几个用途够用；要健壮的完整谱，请换 ARPACK 一类的实现。
+// 对"低频形变 / 图分割 / 聚类"这几个用途够用；要完整的谱，请换 ARPACK 一类的实现。
 #ifndef TERMCHART_MATH_SPATIAL3D_MESH_SPECTRAL_HPP
 #define TERMCHART_MATH_SPATIAL3D_MESH_SPECTRAL_HPP
 

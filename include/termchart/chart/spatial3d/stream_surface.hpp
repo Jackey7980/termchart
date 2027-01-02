@@ -1,3 +1,4 @@
+// stream_surface —— stream_surface.hpp —— 曲面测地流线：切向积分，每步投影回曲面
 // stream_surface.hpp —— 曲面测地流线：切向积分，每步投影回曲面
 #ifndef TERMCHART_CHART_SPATIAL3D_STREAM_SURFACE_HPP
 #define TERMCHART_CHART_SPATIAL3D_STREAM_SURFACE_HPP

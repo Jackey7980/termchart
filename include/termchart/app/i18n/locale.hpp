@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：区域设置（保存语言与地区字符串）
 // locale.hpp.hpp —— 区域设置
-// 手工填实：保存语言与地区字符串。
+// 本文件：保存语言与地区字符串。
 #ifndef TERMCHART_APP_I18N_LOCALE_HPP
 #define TERMCHART_APP_I18N_LOCALE_HPP
 

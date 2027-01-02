@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：Promise 状态（记录异步计算的状态与结果）
 // promise.hpp —— Promise 状态
-// 手工填实：记录异步计算的状态与结果。
+// 本文件：记录异步计算的状态与结果。
 #ifndef TERMCHART_APP_RUNTIME_PROMISE_HPP
 #define TERMCHART_APP_RUNTIME_PROMISE_HPP
 

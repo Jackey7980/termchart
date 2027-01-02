@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：远端后端（保存远端地址与连接标记）
 // backend_remote.hpp.hpp —— 远端后端
-// 手工填实：保存远端地址与连接标记。
+// 本文件：保存远端地址与连接标记。
 #ifndef TERMCHART_APP_DOC_BACKEND_REMOTE_HPP
 #define TERMCHART_APP_DOC_BACKEND_REMOTE_HPP
 

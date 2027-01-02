@@ -1,4 +1,4 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
 // extension_registry.hpp —— CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
 #ifndef TERMCHART_APP_EXTENSION_REGISTRY_HPP
 #define TERMCHART_APP_EXTENSION_REGISTRY_HPP

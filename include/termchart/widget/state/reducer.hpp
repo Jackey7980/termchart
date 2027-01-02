@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：归约器（按动作更新状态文本）
 // reducer.hpp.hpp —— 归约器
-// 手工填实：按动作更新状态文本。
+// 本文件：按动作更新状态文本。
 #ifndef TERMCHART_WIDGET_STATE_REDUCER_HPP
 #define TERMCHART_WIDGET_STATE_REDUCER_HPP
 

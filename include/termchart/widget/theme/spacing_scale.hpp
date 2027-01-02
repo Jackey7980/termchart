@@ -1,6 +1,6 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：间距标度（按序号生成间距序列）
 // spacing_scale.hpp.hpp —— 间距标度
-// 手工填实：按序号生成间距序列。
+// 本文件：按序号生成间距序列。
 #ifndef TERMCHART_WIDGET_THEME_SPACING_SCALE_HPP
 #define TERMCHART_WIDGET_THEME_SPACING_SCALE_HPP
 

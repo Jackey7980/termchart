@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：状态标志（记录组件状态位）
 // state.hpp.hpp —— 状态标志
-// 手工填实：记录组件状态位。
+// 本文件：记录组件状态位。
 #ifndef TERMCHART_WIDGET_CORE_STATE_HPP
 #define TERMCHART_WIDGET_CORE_STATE_HPP
 

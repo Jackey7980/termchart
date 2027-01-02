@@ -1,6 +1,6 @@
-// @concept C-08
+// @concept C-08 —— 本文件落地：路径守卫（检查路径是否在允许前缀内）
 // path_guard.hpp.hpp —— 路径守卫
-// 手工填实：检查路径是否在允许前缀内。
+// 本文件：检查路径是否在允许前缀内。
 #ifndef TERMCHART_APP_SECURITY_PATH_GUARD_HPP
 #define TERMCHART_APP_SECURITY_PATH_GUARD_HPP
 

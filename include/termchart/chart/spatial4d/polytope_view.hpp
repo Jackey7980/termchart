@@ -1,3 +1,4 @@
+// polytope_view —— polytope_view.hpp —— 正多胞体线框（8/16/24/120/600-cell）
 // polytope_view.hpp —— 正多胞体线框（8/16/24/120/600-cell）
 #ifndef TERMCHART_CHART_SPATIAL4D_POLYTOPE_VIEW_HPP
 #define TERMCHART_CHART_SPATIAL4D_POLYTOPE_VIEW_HPP

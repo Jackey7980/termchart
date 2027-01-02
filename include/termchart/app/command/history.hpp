@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：命令历史（保存最近执行的命令）
 // history.hpp.hpp —— 命令历史
-// 手工填实：保存最近执行的命令。
+// 本文件：保存最近执行的命令。
 #ifndef TERMCHART_APP_COMMAND_HISTORY_HPP
 #define TERMCHART_APP_COMMAND_HISTORY_HPP
 

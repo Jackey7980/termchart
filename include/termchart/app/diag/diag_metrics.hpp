@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：指标计数（按名字累计整数指标）
 // metrics.hpp.hpp —— 指标计数
-// 手工填实：按名字累计整数指标。
+// 本文件：按名字累计整数指标。
 #ifndef TERMCHART_APP_DIAG_METRICS_HPP
 #define TERMCHART_APP_DIAG_METRICS_HPP
 

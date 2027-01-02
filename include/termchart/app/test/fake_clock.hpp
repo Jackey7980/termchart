@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：假时钟（可控时钟供测试注入时间）
 // fake_clock.hpp.hpp —— 假时钟
-// 手工填实：可控时钟供测试注入时间。
+// 本文件：可控时钟供测试注入时间。
 #ifndef TERMCHART_APP_TEST_FAKE_CLOCK_HPP
 #define TERMCHART_APP_TEST_FAKE_CLOCK_HPP
 

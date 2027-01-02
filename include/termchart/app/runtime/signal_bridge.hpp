@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：信号桥（把外部信号名映射为处理回调）
 // signal_bridge.hpp —— 信号桥
-// 手工填实：把外部信号名映射为处理回调。
+// 本文件：把外部信号名映射为处理回调。
 #ifndef TERMCHART_APP_RUNTIME_SIGNAL_BRIDGE_HPP
 #define TERMCHART_APP_RUNTIME_SIGNAL_BRIDGE_HPP
 

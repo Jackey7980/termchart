@@ -1,6 +1,6 @@
-// @concept C-07
+// @concept C-07 —— 本文件落地：共享库加载器（按路径登记已加载的共享库句柄）
 // loader_shared.hpp.hpp —— 共享库加载器
-// 手工填实：按路径登记已加载的共享库句柄。
+// 本文件：按路径登记已加载的共享库句柄。
 #ifndef TERMCHART_PLUGIN_LOADER_SHARED_HPP
 #define TERMCHART_PLUGIN_LOADER_SHARED_HPP
 

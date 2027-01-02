@@ -1,6 +1,6 @@
-// @concept C-03
+// @concept C-03 —— 本文件落地：窗口状态（记录窗口尺寸与位置）
 // window_state.hpp.hpp —— 窗口状态
-// 手工填实：记录窗口尺寸与位置。
+// 本文件：记录窗口尺寸与位置。
 #ifndef TERMCHART_APP_WINDOW_WINDOW_STATE_HPP
 #define TERMCHART_APP_WINDOW_WINDOW_STATE_HPP
 

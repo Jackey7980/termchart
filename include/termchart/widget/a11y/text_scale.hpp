@@ -1,6 +1,6 @@
-// @concept C-12
+// @concept C-12 —— 本文件落地：文本缩放（保存文本缩放系数）
 // text_scale.hpp.hpp —— 文本缩放
-// 手工填实：保存文本缩放系数。
+// 本文件：保存文本缩放系数。
 #ifndef TERMCHART_WIDGET_A11Y_TEXT_SCALE_HPP
 #define TERMCHART_WIDGET_A11Y_TEXT_SCALE_HPP
 

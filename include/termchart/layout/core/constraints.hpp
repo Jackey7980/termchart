@@ -1,4 +1,4 @@
-// @concept C-09
+// @concept C-09 —— 本文件落地：向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
 // constraints.hpp —— 向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
 //
 // `Extent` 直接复用 core::CellLength（1/64 格定点 int32），不新造第二套定点定义。

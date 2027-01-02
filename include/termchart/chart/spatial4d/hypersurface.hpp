@@ -1,3 +1,4 @@
+// hypersurface —— hypersurface.hpp —— w=f(x,y,z) 超曲面：切片族 + 时间轴展开
 // hypersurface.hpp —— w=f(x,y,z) 超曲面：切片族 + 时间轴展开
 #ifndef TERMCHART_CHART_SPATIAL4D_HYPERSURFACE_HPP
 #define TERMCHART_CHART_SPATIAL4D_HYPERSURFACE_HPP

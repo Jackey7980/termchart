@@ -1,4 +1,4 @@
-// @concept C-06
+// @concept C-06 —— 本文件落地：Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
 // token.hpp —— Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
 //
 // 名字编译期固定（字段名就是 token 名），值运行期绑定。Color 带 alpha：终端不能显示

@@ -1,3 +1,4 @@
+// depth —— depth.hpp —— 4D 深度键：先按 w 分层，层内按 z；稳定排序保底路径
 // depth.hpp —— 4D 深度键：先按 w 分层，层内按 z；稳定排序保底路径
 #ifndef TERMCHART_CHART_SPATIAL4D_DEPTH_HPP
 #define TERMCHART_CHART_SPATIAL4D_DEPTH_HPP

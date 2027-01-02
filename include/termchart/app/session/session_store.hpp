@@ -1,6 +1,6 @@
-// @concept C-11
+// @concept C-11 —— 本文件落地：会话存储（按 id 保存会话数据）
 // session_store.hpp.hpp —— 会话存储
-// 手工填实：按 id 保存会话数据。
+// 本文件：按 id 保存会话数据。
 #ifndef TERMCHART_APP_SESSION_SESSION_STORE_HPP
 #define TERMCHART_APP_SESSION_SESSION_STORE_HPP
 

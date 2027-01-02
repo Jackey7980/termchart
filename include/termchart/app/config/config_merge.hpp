@@ -1,6 +1,6 @@
-// @concept C-02
+// @concept C-02 —— 本文件落地：配置合并器（按 overlay 优先合并两张配置表）
 // config_merge.hpp —— 配置合并器
-// 手工填实：按 overlay 优先合并两张配置表。
+// 本文件：按 overlay 优先合并两张配置表。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_MERGE_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_MERGE_HPP
 

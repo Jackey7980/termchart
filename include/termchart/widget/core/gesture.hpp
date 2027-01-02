@@ -1,6 +1,6 @@
-// @concept C-01
+// @concept C-01 —— 本文件落地：手势状态（记录拖拽起点与当前点）
 // gesture.hpp.hpp —— 手势状态
-// 手工填实：记录拖拽起点与当前点。
+// 本文件：记录拖拽起点与当前点。
 #ifndef TERMCHART_WIDGET_CORE_GESTURE_HPP
 #define TERMCHART_WIDGET_CORE_GESTURE_HPP
 

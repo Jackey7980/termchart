@@ -1,3 +1,4 @@
+// trajectory —— trajectory.hpp —— 4D 轨迹：w 作时间轴，尾迹按时间衰减
 // trajectory.hpp —— 4D 轨迹：w 作时间轴，尾迹按时间衰减
 #ifndef TERMCHART_CHART_SPATIAL4D_TRAJECTORY_HPP
 #define TERMCHART_CHART_SPATIAL4D_TRAJECTORY_HPP

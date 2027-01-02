@@ -1,3 +1,4 @@
+// pairplot4 —— pairplot4.hpp —— 4D 成对散点矩阵：6 对投影的小多图
 // pairplot4.hpp —— 4D 成对散点矩阵：6 对投影的小多图
 #ifndef TERMCHART_CHART_SPATIAL4D_PAIRPLOT4_HPP
 #define TERMCHART_CHART_SPATIAL4D_PAIRPLOT4_HPP
