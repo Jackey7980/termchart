@@ -5857,7 +5857,7 @@ N/A 格数         35   = 附录 B 里 N/A 的格数，不进清单
 | 样式 1,221 | VS Code Marketplace 主题总目录 ∪ 16colo.rs ANSI 风格库 ∪ 20 套设计系统 token 表 | Marketplace 2026 快照 / 16colo.rs / Material 3·Fluent 2·Carbon·Polaris·AntD·Primer·Spectrum·Lightning·Base Web·Chakra·Mantine·Element Plus… | 约 6,000 + 约 300 + 20 套 | 1,221（20 家族各 40–120） | 任一族代表 < 40 即偷懒 |
 | 动画动词 1,028 | Manim Community `manim.animation` 全部 Animation 子类 + `rate_functions` 全部 + Anime.js `easing` 全部 + GSAP 全部 ease | Manim CE 0.18 / Anime.js 3.2 / GSAP 3.12 | 约 70 + 30 + 30 + 30 | 1,028（12 组） | 任一组 < 60 即偷懒 |
 | 符号与命令 1,800–2,400 | **Unicode 数学与符号区块全量**：U+2200–22FF(256) + U+27C0–27EF(48) + U+2980–29FF(128) + U+1D400–1D7FF(1,024) + U+2A00–2AFF(256) | Unicode 15.1 码位表 | 1,712 码位 | 1,800–2,400（含 TeX 别名） | 码位覆盖 < 1,712 即偷懒 |
-| 字形合成 1,088 | **七个区块，逐个写死**：U+2500–257F(128)、U+2580–259F(32)、U+2800–28FF(256)、U+25A0–25FF(128)、U+2190–21FF(112)、U+2200–22FF(256)、U+27C0–27EF(48)+U+2980–29FF(128) | Unicode 15.1 Block 定义 | **1,088**（精确） | 1,088（可扩 1,504） | 任一块缺一个码位即 fail，不按比例 |
+| 字形合成 1,088 | **七个区块，逐个写死**：U+2500–257F(128)、U+2580–259F(32)、U+2800–28FF(256)、U+25A0–25FF(96)+U+1F780–1F79F(32)=Geometric 128（P3.3 落地核实：基本区仅 96 个已分配码位，Extended 32 补足 128，总数仍精确 1,088）、U+2190–21FF(112)、U+2200–22FF(256)、U+27C0–27EF(48)+U+2980–29FF(128) | Unicode 15.1 Block 定义 | **1,088**（精确） | 1,088（可扩 1,504） | 任一块缺一个码位即 fail，不按比例 |
 | 命名色 1,250 | X11 `rgb.txt` 全量 + CSS Color 4 全部命名色 + xterm 256 | `/usr/share/X11/rgb.txt`（753 行）/ CSS Color 4 §6.1（148）/ xterm 256 色表 | 753 + 148 + 256 | 约 1,250 | 唯一名 < 700 即偷懒 |
 | 数据算子 2,070 | NumPy `__all__` + pandas `DataFrame/Series` 公开方法 + scipy.stats 分布与检验 | NumPy 2.x / pandas 2.x / SciPy 1.14 | 约 600 + 450 + 150 | 2,070–2,570 | 覆盖率 < 声明族数 × 50 即偷懒 |
 

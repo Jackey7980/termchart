@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1085 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1086 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -17,7 +17,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | util | L1 | 25 |
 | color | L2 | 12 |
 | io | L2 | 11 |
-| style | L2 | 1 |
+| style | L2 | 2 |
 | ingest | L3 | 24 |
 | scale | L3 | 11 |
 | data | L4 | 51 |
@@ -3195,6 +3195,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 每条带 origin 出处；同名不同值必须登记 conflicts（当前 0 条）。
 
 - `struct ColorName`
+
+### `style/glyph_synthesis.hpp`
+
+> style/glyph_synthesis.hpp —— 字形合成目录与 8×8 几何位图（P3.3，由 tools/gen_glyph_synthesis.py 生成，禁手改）
+>
+> §17.25：7 区块 1,088 个已分配 Unicode 码位（Geometric 128 = U+25A0–25FF 96 + U+1F780–1F79F 32）。
+> 8×8 位图首批覆盖 Braille 256 + Block 32 + Box Drawing 128 = 416 码位（真几何规则）；
+> 其余四族仅落目录与规则标识（raster=pending，不虚报 IoU ≥0.90——R-D5）。
+
+- `enum class GlyphFamily : std::uint8_t`
+- `struct GlyphSlot`
 
 ## ingest（L3）
 
