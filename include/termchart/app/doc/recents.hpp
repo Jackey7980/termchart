@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：最近文件列表（保存最近打开的文档路径，容量受限）
-// recents.hpp.hpp —— 最近文件列表
-// 本文件：保存最近打开的文档路径，容量受限。
+// recents.hpp —— 最近文件列表
+//   调用：Recents::Recents()/touch()/at()/size()（用容量构造）；记录一个路径；重复路径先移除再置顶。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_RECENTS_HPP
 #define TERMCHART_APP_DOC_RECENTS_HPP
 

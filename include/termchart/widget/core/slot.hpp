@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：插槽标记（以字符串名表示插槽）
-// slot.hpp.hpp —— 插槽标记
-// 本文件：以字符串名表示插槽。
+// slot.hpp —— 插槽标记
+//   调用：Slot::Slot()/name()（用名字构造）；插槽名。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_SLOT_HPP
 #define TERMCHART_WIDGET_CORE_SLOT_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：复数规则（按数量选择单数或复数形式）
-// plural_rules.hpp.hpp —— 复数规则
-// 本文件：按数量选择单数或复数形式。
+// plural_rules.hpp —— 复数规则
+//   调用：PluralRules::select()（选择形式：数量为 1 用单数，其余用复数）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_I18N_PLURAL_RULES_HPP
 #define TERMCHART_APP_I18N_PLURAL_RULES_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：会话同步（按版本号同步会话状态）
-// session_sync.hpp.hpp —— 会话同步
-// 本文件：按版本号同步会话状态。
+// session_sync.hpp —— 会话同步
+//   调用：SessionSync::update()/state()/version()（更新状态并递增版本）；当前状态。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_SESSION_SESSION_SYNC_HPP
 #define TERMCHART_APP_SESSION_SESSION_SYNC_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：校验绑定（按校验函数判断值是否合法）
-// validation_binding.hpp.hpp —— 校验绑定
-// 本文件：按校验函数判断值是否合法。
+// validation_binding.hpp —— 校验绑定
+//   调用：ValidationBinding::set()/valid()（设置校验回调）；校验值；无回调默认合法。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP
 

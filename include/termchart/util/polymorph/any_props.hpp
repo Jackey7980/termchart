@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：任意属性表（按名字保存任意属性标记）
-// any_props.hpp.hpp —— 任意属性表
-// 本文件：按名字保存任意属性标记。
+// any_props.hpp —— 任意属性表
+//   调用：AnyProps::set()/has()/erase()/size()（登记一个属性）；是否存在。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
 #define TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：自动保存状态（记录脏标记与上次保存时刻）
-// autosave.hpp.hpp —— 自动保存状态
-// 本文件：记录脏标记与上次保存时刻。
+// autosave.hpp —— 自动保存状态
+//   调用：Autosave::touch()/saved()/dirty()/last_save()（标记内容已修改）；记录一次保存；清除脏标记。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_AUTOSAVE_HPP
 #define TERMCHART_APP_DOC_AUTOSAVE_HPP
 

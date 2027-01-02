@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：配置差异比较（逐键比较两个配置表，产出增/删/改三类变更）
 // config_diff.hpp —— 配置差异比较
-// 本文件：逐键比较两个配置表，产出增/删/改三类变更。
+//   调用：ConfigDiff::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_DIFF_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_DIFF_HPP
 

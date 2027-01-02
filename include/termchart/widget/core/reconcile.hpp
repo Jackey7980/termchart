@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：同层调和（按键比较新旧两列，产出增删保留决策）
-// reconcile.hpp.hpp —— 同层调和
-// 本文件：按键比较新旧两列，产出增删保留决策。
+// reconcile.hpp —— 同层调和
+//   调用：Decision::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_RECONCILE_HPP
 #define TERMCHART_WIDGET_CORE_RECONCILE_HPP
 

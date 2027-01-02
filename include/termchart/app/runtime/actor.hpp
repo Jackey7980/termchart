@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：Actor 消息处理器（持有邮箱与处理函数，逐个处理消息）
 // actor.hpp —— Actor 消息处理器
-// 本文件：持有邮箱与处理函数，逐个处理消息。
+//   调用：Actor::Actor()/post()/step()/pending()（用处理函数构造）；投递一条消息到队尾。
+//   拒绝：条件不满足返回 false；空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_ACTOR_HPP
 #define TERMCHART_APP_RUNTIME_ACTOR_HPP
 

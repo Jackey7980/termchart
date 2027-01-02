@@ -490,29 +490,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-09 —— 本文件落地：长度单位（1/64 定点 + 三精度档 + 单位族标签）
 > unit.hpp —— 长度单位（1/64 定点 + 三精度档 + 单位族标签）
->
-> 设计依据 `widget_app层_工业级扩充(3)(1).md` 1.5 节：
->
-> 1. **一格是抽象正方形，边长 1**。几何层没有宽高比、没有像素、没有 8×16
-> —— 这些只在 adapter 落笔那一瞬出现。所以 `termchart` 画出来的圆是椭圆，
-> 这是"格空间里的圆"，不是 bug（必须写在 API 注释里，否则第一个用户就来报）。
->
-> 2. **存储用整数定点，进制 2**：1 格 = 64 单位，与 `core::SubRect` 的 1/64 亚格
-> 完全对齐（复用同一套换算，不新造一套亚格定义）。三精度档由"能否整除"
-> 判定：1/4 格 = 16 单位（盲文一点）、1/2 格 = 32 单位（`▀`/`▄`）、1 格 = 64。
-> 换算全部是编译期整数比，因此**零误差**——`5 × (1/5)` 这类累加在 double 里
-> 会漂，在这里不会。
->
-> 3. **三个单位族，两种进制性质**：格族的进制是常数（编译期），像素族与排版族
-> 的进制是运行期数据（字体度量 + 字号 + DPI）。所以本头**零常数**——不存 8、16、
-> 也不存"某台机器的 cell_px"，跨族换算一律过 `layout::Metrics`。
->
-> 4. **跨单位算术不可见**：`Length<Cell> + Length<Px>` 没有共同运算符，直接编译失败。
-> 想相加必须显式写一次换算（`layout/metrics.hpp` 的跨族函数），这是"换单位必须
-> 显式"的编译期强制，而不是代码风格约定。
->
-> 5. **中间过程一律禁取整**：`Length` 从不自己 snap；`snap` 只在 adapter 末端发生，
-> 单值默认 Nearest，一组值用最大余数法分配（保证总和不变）。
+> 调用：Length::Length()/quarter()/half()/cell()/units()/from_fixed()（参数是"该档的个数"，编译期整数比换算，零误差）；非格族：整数个单位 / 定点小数个单位。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class UnitTag : std::uint8_t`
 - `enum class LengthPrecision : std::uint8_t`
@@ -2663,40 +2643,50 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `util/polymorph/any_props.hpp`
 
 > @concept C-07 —— 本文件落地：任意属性表（按名字保存任意属性标记）
-> any_props.hpp.hpp —— 任意属性表
-> 本文件：按名字保存任意属性标记。
+> any_props.hpp —— 任意属性表
+> 调用：AnyProps::set()/has()/erase()/size()（登记一个属性）；是否存在。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class AnyProps`
 
 ### `util/polymorph/component_ref.hpp`
 
 > @concept C-07 —— 本文件落地：组件引用（以 64 位 id 表示组件引用）
-> component_ref.hpp.hpp —— 组件引用
-> 本文件：以 64 位 id 表示组件引用。
+> component_ref.hpp —— 组件引用
+> 调用：ComponentRef::ComponentRef()/valid()/id()（用 id 构造）；默认构造为空引用。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ComponentRef`
 
 ### `util/polymorph/dispatch_policy.hpp`
 
 > @concept C-07 —— 本文件落地：分发策略（决定事件分发是冒泡还是捕获）
-> dispatch_policy.hpp.hpp —— 分发策略
-> 本文件：决定事件分发是冒泡还是捕获。
+> dispatch_policy.hpp —— 分发策略
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class DispatchPolicy : std::uint8_t`
 
 ### `util/polymorph/interface.hpp`
 
 > @concept C-07 —— 本文件落地：接口擦除槽（保存类型 id 与函数指针）
-> interface.hpp.hpp —— 接口擦除槽
-> 本文件：保存类型 id 与函数指针。
+> interface.hpp —— 接口擦除槽
+> 调用：Interface::公开符号见正文。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Interface`
 
 ### `util/polymorph/small_any.hpp`
 
 > @concept C-07 —— 本文件落地：小型任意值（固定容量内联存储的小型任意值）
-> small_any.hpp.hpp —— 小型任意值
-> 本文件：固定容量内联存储的小型任意值。
+> small_any.hpp —— 小型任意值
+> 调用：SmallAny::SmallAny()/data()/size()/capacity()（用原始字节构造（调用方保证类型语义））；内联数据指针。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SmallAny`
 
@@ -2704,14 +2694,19 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：无 RTTI 的编译期类型标识（S14.2，header-only）
 > type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
+> 调用：TypedScalar::TypedScalar()/id()/value()/is()。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TypedScalar`
 
 ### `util/polymorph/vtable.hpp`
 
 > @concept C-07 —— 本文件落地：手写虚表（构造/析构/调用三个函数指针）
-> vtable.hpp.hpp —— 手写虚表
-> 本文件：构造/析构/调用三个函数指针。
+> vtable.hpp —— 手写虚表
+> 调用：VTable::void()/int()。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct VTable`
 
@@ -2922,13 +2917,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-06 —— 本文件落地：主题聚合 + 按名取用（header-only）
 > theme.hpp —— 主题聚合 + 按名取用（header-only）
->
-> Theme 把名字与 ThemePalette 绑在一起，theme_by_name() 提供按名取用的薄入口
-> （dark/light/mono），语义色板常量来自 theme_dark/light/mono。无注册表、无全局
-> 状态——要扩展主题就再加一张 constexpr 表并在这个 switch 里加一行。
->
-> 与色板同处 color/（L2）：图表（chart=L12）也要按名取主题，住在 widget/（L18）
-> 的话图表引用不到。
+> 调用：Theme::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Theme`
 
@@ -3985,22 +3976,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：Scene 的指令集（header-only）
 > command.hpp —— Scene 的指令集（header-only）
->
-> Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI
-> 都能消费的图元与状态指令（含路径、变换、裁剪、渐变、透明度、虚线、
-> 线宽/线帽、混合模式）。把"状态机"放进 IR，可避免在各后端重复实现。
->
-> 指令一律用聚合体 + std::variant：
-> * variant 的 index() 就是指令类别，不需要额外的 kind 字段；
-> * 聚合体天然可 constexpr 构造、可 operator==，于是 Scene 可整体比较。
->
-> 扩编约定（2026-10-26）：
-> * 新增指令一律**追加在 variant 末尾**；CommandKind 同步追加。kind_of()
-> 是 index 直映射，插在中间会把 0..8 的数值顶翻（那套值要进快照/序列化）。
-> * CommandVisitor / StatefulVisitor 对新指令提供**默认空 visit**，旧后端
-> 无需改动即可编译；要真实渲染的后端自行 override 对应 hook。
->
-> 本文件是 header-only（见 cmake/header_only.txt），不得有同名 src 实现。
+> 调用：BlendModeOp::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct MoveTo`
 - `struct LineTo`
@@ -4934,11 +4912,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-08 —— 本文件落地：终端能力探测
 > caps.hpp —— 终端能力探测
->
-> 优先级规则见 docs/reference/terminal_capabilities.md：
-> 显式环境变量 > TERM 名称 > 默认保守值。
-> **纯函数**：能力探测不读写终端、不发查询序列，输入是环境变量快照 + 是否 tty。
-> 因此 CI / 单元测试可以把环境变量塞进来，完全可复现。
+> 调用：TerminalCaps::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class ImageProtocolKind : std::uint8_t`
 - `struct CapEnvironment`
@@ -5584,7 +5560,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5592,7 +5570,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5600,7 +5580,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5608,7 +5590,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5616,7 +5600,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5624,7 +5610,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5632,7 +5620,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5640,7 +5630,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5648,7 +5640,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5656,7 +5650,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5664,7 +5660,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5672,7 +5670,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5680,7 +5680,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5688,7 +5690,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：本文件公开符号的语义（见正文实现与逐行注释）
 > chart strategy alias —— 既有图表布局头原地降级为策略，API 与文件名零破坏。
-> 通用几何算法在 layout/core/；这里是图表侧的策略入口，调用方无需改 include。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -5696,9 +5700,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-09 —— 本文件落地：content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
 > box_model.hpp —— content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
->
-> 盒模型是**唯一**做 padding/border/margin 减法的地方：容器不再各写一套，
-> 10 个容器 10 处算错 1 格的问题从这里根除。全程 1/64 格定点，直到 arrange 末尾才 snap。
+> 调用：Edges::horizontal()/vertical()/outer_w()/outer_h()/content_w()/content_h()（外框尺寸 = content + padding + border + margin）；已知外框能装下的 content 尺寸；不会小于 0。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Edges`
 - `struct BoxModel`
@@ -5707,9 +5711,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-09 —— 本文件落地：向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
 > constraints.hpp —— 向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
->
-> `Extent` 直接复用 core::CellLength（1/64 格定点 int32），不新造第二套定点定义。
-> 四值约束是 A 模型的骨架：min > max 时按 CSS 归一化到 min 并记 note，**不报错**。
+> 调用：Constraints::Constraints()/min_w()/normalize()/clamp_w()/clamp_h()（归一化：min > max 时把 max 抬到 min，返回本步产生的 note 位）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class LayoutNote`
 - `struct Constraints`
@@ -5718,9 +5722,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-09 —— 本文件落地：主轴/交叉轴与书写模式（规格 1.18.2，header-only）
 > core_axis.hpp —— 主轴/交叉轴与书写模式（规格 1.18.2，header-only）
->
-> 刻意叫 core_axis 而不是 axis：`layout/axis.hpp` 已被图表坐标轴占用（L11 既有 API）。
-> RTL 在这里**收口**：组件一律用 inline_start / inline_end，不各自判断方向。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class Axis`
 - `enum class WritingMode`
@@ -5741,8 +5745,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-09 —— 本文件落地：溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
 > overflow.hpp —— 溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
->
-> 每个容器**显式声明**，没有"默认继承父"——继承会让"某个浮层莫名被裁"变成考古题。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class OverflowMode`
 - `enum class ContainPrune`
@@ -5752,12 +5757,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-09 —— 本文件落地：四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
 > solver.hpp —— 四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
->
-> 依赖图只有三条正向边：内容 → intrinsic → 尺寸 → 子件 box。没有反向边，所以
-> 不需要"限轮数"，也不存在"偶尔要跑两次"。`measure` 只读自身 intrinsic 与约束，
-> **不读子件**——一旦允许递归，整棵树就退化成 N 轮二次测量。
->
-> 全程 1/64 格定点；余数向下传不丢；snap 只在 arrange 末尾发生一次。
+> 调用：LayoutFrameResult::assert()/order()/weights()/widths()/remember_intrinsic()/intrinsic_entries()。
+> 拒绝：越界值钳位到合法区间；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct LayoutNode`
 - `struct PlacedBox`
@@ -8401,9 +8403,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
 > present.hpp —— 呈现单入口与 diff/damage 两策略（规格 1.8.1–1.8.11 / 1.14.7 / 1.27.5，header-only）
->
-> 所有呈现都走 present(surface, root, strategy)，函数级特化只允许在 detail::present_impl。
-> 光标不是 patch 的一部分——它单独发序列，否则每次移动光标都会污染 diff。
+> 调用：DirtyFlags::any()/frames()/misses()。
+> 拒绝：条件不满足返回 false；越界值钳位到合法区间；空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class PresentStrategy : std::uint8_t`
 - `struct DirtyFlags`
@@ -8862,24 +8864,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `backend/host/adapter_ansi.hpp`
 
 > @concept C-08 —— 本文件落地：ANSI 适配器登记（记录 ANSI 适配器是否已登记）
-> adapter_ansi.hpp.hpp —— ANSI 适配器登记
-> 本文件：记录 ANSI 适配器是否已登记。
+> adapter_ansi.hpp —— ANSI 适配器登记
+> 调用：AdapterAnsi::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct AdapterAnsi`
 
 ### `backend/host/adapter_headless.hpp`
 
 > @concept C-08 —— 本文件落地：无头适配器登记（记录无头适配器是否已登记）
-> adapter_headless.hpp.hpp —— 无头适配器登记
-> 本文件：记录无头适配器是否已登记。
+> adapter_headless.hpp —— 无头适配器登记
+> 调用：AdapterHeadless::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct AdapterHeadless`
 
 ### `backend/host/adapter_tk.hpp`
 
 > @concept C-08 —— 本文件落地：Tk 适配器登记（记录 Tk 适配器是否已登记）
-> adapter_tk.hpp.hpp —— Tk 适配器登记
-> 本文件：记录 Tk 适配器是否已登记。
+> adapter_tk.hpp —— Tk 适配器登记
+> 调用：AdapterTk::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct AdapterTk`
 
@@ -8887,10 +8895,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-08 —— 本文件落地：嵌入宿主五坑（S13.10，header-only）
 > embedded.hpp —— 嵌入宿主五坑（S13.10，header-only）
->
-> 嵌入形态不拥有事件循环：宿主先销毁、被动重绘、键盘焦点、IME 坐标、
-> DPI 变化五个坑在这里集中处理，调用方不需要自己拼胶水。
-> 不静默降级：能力缺失由 IHost::has() 显式返回 false（S13.1 口径）。
+> 调用：DetachToken::alive()/EmbeddedHost()/form()/capabilities()/run()/token()（/ token 是否仍指向活着的宿主）；/ 以能力位构造；能力位与 HostForm 无关（两种形态能力协商一致）。
+> 拒绝：条件不满足返回 false；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct EmbeddedPoint`
 - `class EmbeddedHost final : public IHost`
@@ -8899,9 +8906,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-08 —— 本文件落地：宿主能力面与两形态（S13.1 / S13.9，header-only）
 > host.hpp —— 宿主能力面与两形态（S13.1 / S13.9，header-only）
->
-> 自开窗与嵌入的差异只在 owns_loop：事件驱动、能力协商、降级路径完全相同。
-> 能力缺失必须"可运行但不假装支持"——显式返回 false，由调用方决定降级。
+> 调用：IHost::form()/owns_loop()/capabilities()/has()/run()/HeadlessHost()。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class HostForm : std::uint8_t`
 - `enum class CapabilityBit : std::uint8_t`
@@ -9451,32 +9458,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/a11y_tree_export.hpp`
 
 > @concept C-12 —— 本文件落地：无障碍树导出（把节点名与角色拼成文本树）
-> a11y_tree_export.hpp.hpp —— 无障碍树导出
-> 本文件：把节点名与角色拼成文本树。
+> a11y_tree_export.hpp —— 无障碍树导出
+> 调用：A11yTreeExport::add()/text()/size()（追加一个节点）；导出文本。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class A11yTreeExport`
 
 ### `widget/a11y/aria.hpp`
 
 > @concept C-12 —— 本文件落地：ARIA 属性表（按名字保存 ARIA 属性）
-> aria.hpp.hpp —— ARIA 属性表
-> 本文件：按名字保存 ARIA 属性。
+> aria.hpp —— ARIA 属性表
+> 调用：Aria::set()/get()（设置一个属性）；读取属性；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Aria`
 
 ### `widget/a11y/aria_describedby.hpp`
 
 > @concept C-12 —— 本文件落地：ARIA 描述引用（保存描述元素的 id）
-> aria_describedby.hpp.hpp —— ARIA 描述引用
-> 本文件：保存描述元素的 id。
+> aria_describedby.hpp —— ARIA 描述引用
+> 调用：AriaDescribedby::set()/id()（设置描述元素 id）；描述元素 id。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class AriaDescribedby`
 
 ### `widget/a11y/aria_live.hpp`
 
 > @concept C-12 —— 本文件落地：ARIA 实时区域（保存实时播报策略）
-> aria_live.hpp.hpp —— ARIA 实时区域
-> 本文件：保存实时播报策略。
+> aria_live.hpp —— ARIA 实时区域
+> 调用：AriaLive::set()/policy()（设置播报级别）；当前级别。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class LivePolicy : std::uint8_t`
 - `class AriaLive`
@@ -9484,56 +9499,70 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/cursor_visibility.hpp`
 
 > @concept C-12 —— 本文件落地：光标可见性（保存光标是否可见）
-> cursor_visibility.hpp.hpp —— 光标可见性
-> 本文件：保存光标是否可见。
+> cursor_visibility.hpp —— 光标可见性
+> 调用：CursorVisibility::set()/visible()（设置可见性）；是否可见。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class CursorVisibility`
 
 ### `widget/a11y/focus_manager.hpp`
 
 > @concept C-12 —— 本文件落地：焦点管理（按 id 记录当前焦点）
-> focus_manager.hpp.hpp —— 焦点管理
-> 本文件：按 id 记录当前焦点。
+> focus_manager.hpp —— 焦点管理
+> 调用：FocusManager::focus()/clear()/focused()/has_focus()（设置焦点）；清除焦点。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FocusManager`
 
 ### `widget/a11y/focus_trap.hpp`
 
 > @concept C-12 —— 本文件落地：焦点陷阱（记录陷阱范围的首尾 id）
-> focus_trap.hpp.hpp —— 焦点陷阱
-> 本文件：记录陷阱范围的首尾 id。
+> focus_trap.hpp —— 焦点陷阱
+> 调用：FocusTrap::set()/first()/last()/contains()（设置陷阱范围）；首个 id。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FocusTrap`
 
 ### `widget/a11y/forced_colors.hpp`
 
 > @concept C-12 —— 本文件落地：强制颜色（标记系统是否接管配色）
-> forced_colors.hpp.hpp —— 强制颜色
-> 本文件：标记系统是否接管配色。
+> forced_colors.hpp —— 强制颜色
+> 调用：ForcedColors::set()/enabled()（设置是否启用）；是否启用。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ForcedColors`
 
 ### `widget/a11y/high_contrast.hpp`
 
 > @concept C-12 —— 本文件落地：高对比度（标记高对比度模式）
-> high_contrast.hpp.hpp —— 高对比度
-> 本文件：标记高对比度模式。
+> high_contrast.hpp —— 高对比度
+> 调用：HighContrast::set()/enabled()（设置是否启用）；是否启用。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class HighContrast`
 
 ### `widget/a11y/hit_target.hpp`
 
 > @concept C-12 —— 本文件落地：命中目标尺寸（记录命中区域的最小尺寸）
-> hit_target.hpp.hpp —— 命中目标尺寸
-> 本文件：记录命中区域的最小尺寸。
+> hit_target.hpp —— 命中目标尺寸
+> 调用：HitTarget::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct HitTarget`
 
 ### `widget/a11y/keyboard_nav.hpp`
 
 > @concept C-12 —— 本文件落地：键盘导航（按方向键产生导航意图）
-> keyboard_nav.hpp.hpp —— 键盘导航
-> 本文件：按方向键产生导航意图。
+> keyboard_nav.hpp —— 键盘导航
+> 调用：KeyboardNav::to_string()（方向转字符串）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class NavDirection : std::uint8_t`
 - `class KeyboardNav`
@@ -9541,40 +9570,50 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/a11y/landmark.hpp`
 
 > @concept C-12 —— 本文件落地：地标标记（保存地标角色名）
-> landmark.hpp.hpp —— 地标标记
-> 本文件：保存地标角色名。
+> landmark.hpp —— 地标标记
+> 调用：Landmark::Landmark()/role()（用角色名构造）；角色名。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Landmark`
 
 ### `widget/a11y/reduced_motion.hpp`
 
 > @concept C-12 —— 本文件落地：减少动效（标记是否要求减少动效）
-> reduced_motion.hpp.hpp —— 减少动效
-> 本文件：标记是否要求减少动效。
+> reduced_motion.hpp —— 减少动效
+> 调用：ReducedMotion::set()/enabled()（设置是否启用）；是否启用。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ReducedMotion`
 
 ### `widget/a11y/roving_tabindex.hpp`
 
 > @concept C-12 —— 本文件落地：Roving Tabindex（在一组 id 中维护单一 tab 停靠点）
-> roving_tabindex.hpp.hpp —— Roving Tabindex
-> 本文件：在一组 id 中维护单一 tab 停靠点。
+> roving_tabindex.hpp —— Roving Tabindex
+> 调用：RovingTabindex::add()/set_active()/active()/size()（加入一个 id 到组）；设置停靠点；不存在返回 false。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class RovingTabindex`
 
 ### `widget/a11y/screen_reader_bridge.hpp`
 
 > @concept C-12 —— 本文件落地：读屏桥（登记播报回调）
-> screen_reader_bridge.hpp.hpp —— 读屏桥
-> 本文件：登记播报回调。
+> screen_reader_bridge.hpp —— 读屏桥
+> 调用：ScreenReaderBridge::set()/announce()（设置播报回调）；播报一条消息。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ScreenReaderBridge`
 
 ### `widget/a11y/text_scale.hpp`
 
 > @concept C-12 —— 本文件落地：文本缩放（保存文本缩放系数）
-> text_scale.hpp.hpp —— 文本缩放
-> 本文件：保存文本缩放系数。
+> text_scale.hpp —— 文本缩放
+> 调用：TextScale::set()/scale()（设置缩放；非正值忽略）；当前缩放。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TextScale`
 
@@ -9686,48 +9725,60 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/binding/async_binding.hpp`
 
 > @concept C-02 —— 本文件落地：异步绑定（按请求 id 记录异步结果）
-> async_binding.hpp.hpp —— 异步绑定
-> 本文件：按请求 id 记录异步结果。
+> async_binding.hpp —— 异步绑定
+> 调用：AsyncBinding::resolve()/result()（提交一个异步结果）；查询结果；未就绪返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class AsyncBinding`
 
 ### `widget/binding/collection_binding.hpp`
 
 > @concept C-02 —— 本文件落地：集合绑定（保存有序值集合）
-> collection_binding.hpp.hpp —— 集合绑定
-> 本文件：保存有序值集合。
+> collection_binding.hpp —— 集合绑定
+> 调用：CollectionBinding::set()/at()/size()（设置一个集合）；第 i 个值；越界返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class CollectionBinding`
 
 ### `widget/binding/data_binding.hpp`
 
 > @concept C-02 —— 本文件落地：数据绑定（把路径映射到取值回调）
-> data_binding.hpp.hpp —— 数据绑定
-> 本文件：把路径映射到取值回调。
+> data_binding.hpp —— 数据绑定
+> 调用：DataBinding::bind()/get()（绑定一个路径）；读取路径值；未绑定返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DataBinding`
 
 ### `widget/binding/format_binding.hpp`
 
 > @concept C-02 —— 本文件落地：格式绑定（按格式模板渲染值）
-> format_binding.hpp.hpp —— 格式绑定
-> 本文件：按格式模板渲染值。
+> format_binding.hpp —— 格式绑定
+> 调用：FormatBinding::FormatBinding()/format()（用前后缀构造）；格式化一个值。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FormatBinding`
 
 ### `widget/binding/refresh_policy.hpp`
 
 > @concept C-02 —— 本文件落地：刷新策略（按间隔决定是否刷新）
-> refresh_policy.hpp.hpp —— 刷新策略
-> 本文件：按间隔决定是否刷新。
+> refresh_policy.hpp —— 刷新策略
+> 调用：RefreshPolicy::RefreshPolicy()/should_refresh()（用最小间隔构造）；是否应刷新（距上次已超过间隔）。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class RefreshPolicy`
 
 ### `widget/binding/validation_binding.hpp`
 
 > @concept C-02 —— 本文件落地：校验绑定（按校验函数判断值是否合法）
-> validation_binding.hpp.hpp —— 校验绑定
-> 本文件：按校验函数判断值是否合法。
+> validation_binding.hpp —— 校验绑定
+> 调用：ValidationBinding::set()/valid()（设置校验回调）；校验值；无回调默认合法。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ValidationBinding`
 
@@ -9794,20 +9845,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-12 —— 本文件落地：组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
 > contract.hpp —— 组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
-> 自 role.hpp 与 node_desc.hpp；§17.34.2 第 1 步"迁出真东西"）。
->
-> Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
-> 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
-> 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
-> "忘了填" 与 "刻意填了泛型"。
->
-> LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
-> Text         —— 取控件自己的文本（按钮标题、输入框值）
-> Value        —— 取当前值（滑块 42%）
-> ChildrenText —— 拼接子件文本（容器/列表项）
-> None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
->
-> WidgetContract 是契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
+> 调用：WidgetContract::公开符号见正文。
+> 拒绝：条件不满足返回 false；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class Role : std::uint8_t`
 - `enum class LabelSource : std::uint8_t`
@@ -9834,8 +9874,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/animation_driver.hpp`
 
 > @concept C-01 —— 本文件落地：动画驱动（按进度推进动画值）
-> animation_driver.hpp.hpp —— 动画驱动
-> 本文件：按进度推进动画值。
+> animation_driver.hpp —— 动画驱动
+> 调用：AnimationDriver::AnimationDriver()/value()（用起止值构造）；计算进度 t 处的值（t 钳制到 0..1）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class AnimationDriver`
 
@@ -9852,72 +9894,90 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/context.hpp`
 
 > @concept C-01 —— 本文件落地：上下文（按名字保存跨组件共享值）
-> context.hpp.hpp —— 上下文
-> 本文件：按名字保存跨组件共享值。
+> context.hpp —— 上下文
+> 调用：Context::provide()/get()（设置一个共享值）；读取共享值；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Context`
 
 ### `widget/core/controlled.hpp`
 
 > @concept C-01 —— 本文件落地：受控标记（记录组件是否受控）
-> controlled.hpp.hpp —— 受控标记
-> 本文件：记录组件是否受控。
+> controlled.hpp —— 受控标记
+> 调用：Controlled::set_controlled()/controlled()（设置为受控）；是否受控。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Controlled`
 
 ### `widget/core/devtools_hook.hpp`
 
 > @concept C-01 —— 本文件落地：开发工具钩子（登记开发工具回调）
-> devtools_hook.hpp.hpp —— 开发工具钩子
-> 本文件：登记开发工具回调。
+> devtools_hook.hpp —— 开发工具钩子
+> 调用：DevtoolsHook::set()/notify()（设置回调）；触发回调。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DevtoolsHook`
 
 ### `widget/core/drag_layer.hpp`
 
 > @concept C-01 —— 本文件落地：拖拽层（记录拖拽层顺序值）
-> drag_layer.hpp.hpp —— 拖拽层
-> 本文件：记录拖拽层顺序值。
+> drag_layer.hpp —— 拖拽层
+> 调用：DragLayer::DragLayer()/order()（用层序号构造）；层序号。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DragLayer`
 
 ### `widget/core/drag_source.hpp`
 
 > @concept C-01 —— 本文件落地：拖拽源标记（记录拖拽负载名）
-> drag_source.hpp.hpp —— 拖拽源标记
-> 本文件：记录拖拽负载名。
+> drag_source.hpp —— 拖拽源标记
+> 调用：DragSource::DragSource()/payload()（用负载名构造）；负载名。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DragSource`
 
 ### `widget/core/drop_target.hpp`
 
 > @concept C-01 —— 本文件落地：放置目标标记（记录接受的负载名）
-> drop_target.hpp.hpp —— 放置目标标记
-> 本文件：记录接受的负载名。
+> drop_target.hpp —— 放置目标标记
+> 调用：DropTarget::accept()/accepts()（设置接受的负载名）；是否接受某负载。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DropTarget`
 
 ### `widget/core/error_boundary.hpp`
 
 > @concept C-01 —— 本文件落地：错误边界（记录捕获的错误信息）
-> error_boundary.hpp.hpp —— 错误边界
-> 本文件：记录捕获的错误信息。
+> error_boundary.hpp —— 错误边界
+> 调用：ErrorBoundary::capture()/reset()/has_error()/message()/count()（捕获一个错误）；清除错误。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ErrorBoundary`
 
 ### `widget/core/fragment.hpp`
 
 > @concept C-01 —— 本文件落地：片段标记（以 id 表示片段）
-> fragment.hpp.hpp —— 片段标记
-> 本文件：以 id 表示片段。
+> fragment.hpp —— 片段标记
+> 调用：Fragment::Fragment()/id()（用 id 构造）；底层 id。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Fragment`
 
 ### `widget/core/gesture.hpp`
 
 > @concept C-01 —— 本文件落地：手势状态（记录拖拽起点与当前点）
-> gesture.hpp.hpp —— 手势状态
-> 本文件：记录拖拽起点与当前点。
+> gesture.hpp —— 手势状态
+> 调用：GestureDelta::delta()（计算 dx/dy）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Gesture`
 - `class GestureDelta`
@@ -9925,32 +9985,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/hotkey_scope.hpp`
 
 > @concept C-01 —— 本文件落地：快捷键作用域（按作用域登记快捷键）
-> hotkey_scope.hpp.hpp —— 快捷键作用域
-> 本文件：按作用域登记快捷键。
+> hotkey_scope.hpp —— 快捷键作用域
+> 调用：HotkeyScope::add()/contains()（在作用域内登记一个快捷键）；是否包含某快捷键。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class HotkeyScope`
 
 ### `widget/core/key_id.hpp`
 
 > @concept C-01 —— 本文件落地：组件键（以 64 位 id 表示组件身份键）
-> key.hpp.hpp —— 组件键
-> 本文件：以 64 位 id 表示组件身份键。
+> key.hpp —— 组件键
+> 调用：Key::Key()/valid()/id()（用 id 构造）；默认空键。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Key`
 
 ### `widget/core/lazy.hpp`
 
 > @concept C-01 —— 本文件落地：懒加载标记（记录是否已加载）
-> lazy.hpp.hpp —— 懒加载标记
-> 本文件：记录是否已加载。
+> lazy.hpp —— 懒加载标记
+> 调用：Lazy::load()/loaded()（标记已加载）；是否已加载。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Lazy`
 
 ### `widget/core/lifecycle.hpp`
 
 > @concept C-01 —— 本文件落地：生命周期标记（记录组件的挂载/卸载/销毁阶段）
-> lifecycle.hpp.hpp —— 生命周期标记
-> 本文件：记录组件的挂载/卸载/销毁阶段。
+> lifecycle.hpp —— 生命周期标记
+> 调用：Lifecycle::enter()/phase()（进入某阶段）；当前阶段。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class LifePhase : std::uint8_t`
 - `class Lifecycle`
@@ -9958,40 +10026,50 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/memo.hpp`
 
 > @concept C-01 —— 本文件落地：记忆缓存（按版本缓存计算结果）
-> memo.hpp.hpp —— 记忆缓存
-> 本文件：按版本缓存计算结果。
+> memo.hpp —— 记忆缓存
+> 调用：Memo::submit()/value()（提交一次结果；返回是否实际更新）；读取缓存值。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Memo`
 
 ### `widget/core/mount.hpp`
 
 > @concept C-01 —— 本文件落地：挂载状态（记录组件是否已挂载）
-> mount.hpp.hpp —— 挂载状态
-> 本文件：记录组件是否已挂载。
+> mount.hpp —— 挂载状态
+> 调用：Mount::attach()/detach()/mounted()（标记已挂载）；标记已卸载。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Mount`
 
 ### `widget/core/portal.hpp`
 
 > @concept C-01 —— 本文件落地：传送门标记（记录目标容器名）
-> portal.hpp.hpp —— 传送门标记
-> 本文件：记录目标容器名。
+> portal.hpp —— 传送门标记
+> 调用：Portal::Portal()/target()（用目标名构造）；目标容器名。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Portal`
 
 ### `widget/core/props.hpp`
 
 > @concept C-01 —— 本文件落地：属性表（按名字保存组件属性）
-> props.hpp.hpp —— 属性表
-> 本文件：按名字保存组件属性。
+> props.hpp —— 属性表
+> 调用：Props::set()/get()/size()（设置一个属性）；读取属性；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Props`
 
 ### `widget/core/reconcile.hpp`
 
 > @concept C-01 —— 本文件落地：同层调和（按键比较新旧两列，产出增删保留决策）
-> reconcile.hpp.hpp —— 同层调和
-> 本文件：按键比较新旧两列，产出增删保留决策。
+> reconcile.hpp —— 同层调和
+> 调用：Decision::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class ReconcileOp : std::uint8_t`
 - `class Reconcile`
@@ -9999,32 +10077,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/ref.hpp`
 
 > @concept C-01 —— 本文件落地：引用标记（以 64 位 id 表示组件引用）
-> ref.hpp.hpp —— 引用标记
-> 本文件：以 64 位 id 表示组件引用。
+> ref.hpp —— 引用标记
+> 调用：Ref::Ref()/valid()/id()（用 id 构造）；默认空引用。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Ref`
 
 ### `widget/core/size_observer.hpp`
 
 > @concept C-01 —— 本文件落地：尺寸观察（记录最近一次尺寸）
-> size_observer.hpp.hpp —— 尺寸观察
-> 本文件：记录最近一次尺寸。
+> size_observer.hpp —— 尺寸观察
+> 调用：SizeObserver::observe()/width()/height()（记录尺寸）；宽。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SizeObserver`
 
 ### `widget/core/slot.hpp`
 
 > @concept C-01 —— 本文件落地：插槽标记（以字符串名表示插槽）
-> slot.hpp.hpp —— 插槽标记
-> 本文件：以字符串名表示插槽。
+> slot.hpp —— 插槽标记
+> 调用：Slot::Slot()/name()（用名字构造）；插槽名。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Slot`
 
 ### `widget/core/state.hpp`
 
 > @concept C-01 —— 本文件落地：状态标志（记录组件状态位）
-> state.hpp.hpp —— 状态标志
-> 本文件：记录组件状态位。
+> state.hpp —— 状态标志
+> 调用：State::set()/clear()/has()/bits()（置位）；清位。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class StateFlag : std::uint8_t`
 - `class State`
@@ -10032,32 +10118,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/core/suspense.hpp`
 
 > @concept C-01 —— 本文件落地：挂起状态（记录组件是否等待数据）
-> suspense.hpp.hpp —— 挂起状态
-> 本文件：记录组件是否等待数据。
+> suspense.hpp —— 挂起状态
+> 调用：Suspense::suspend()/resume()/suspended()（标记等待）；标记就绪。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Suspense`
 
 ### `widget/core/test_id.hpp`
 
 > @concept C-01 —— 本文件落地：测试标识（保存测试用标识字符串）
-> test_id.hpp.hpp —— 测试标识
-> 本文件：保存测试用标识字符串。
+> test_id.hpp —— 测试标识
+> 调用：TestId::TestId()/id()（用标识构造）；标识字符串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TestId`
 
 ### `widget/core/transition.hpp`
 
 > @concept C-01 —— 本文件落地：过渡标记（记录过渡是否进行中）
-> transition.hpp.hpp —— 过渡标记
-> 本文件：记录过渡是否进行中。
+> transition.hpp —— 过渡标记
+> 调用：Transition::start()/finish()/active()（开始过渡）；结束过渡。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Transition`
 
 ### `widget/core/visibility_observer.hpp`
 
 > @concept C-01 —— 本文件落地：可见性观察（记录组件可见性）
-> visibility_observer.hpp.hpp —— 可见性观察
-> 本文件：记录组件可见性。
+> visibility_observer.hpp —— 可见性观察
+> 调用：VisibilityObserver::set()/visible()（设置可见性）；是否可见。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class VisibilityObserver`
 
@@ -10113,15 +10207,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-03 —— 本文件落地：焦点态与焦点视觉（header-only）
 > focus_visual.hpp —— 焦点态与焦点视觉（header-only）
->
-> 为什么是两组三态而不是两个 bool：
-> * **FocusState**（结构态）回答"这个节点和焦点是什么关系"，映射 CSS 的
-> `:focus` / `:focus-within`：容器在子件被聚焦时要能画出"组内活动"的边框，
-> 而它自己并没有被聚焦。父禁用/父聚焦的向下传播也只看这一层。
-> * **FocusVisual**（视觉态）回答"焦点环画不画、为什么画"，映射 `:focus-visible`：
-> 鼠标点按钮不该画环，键盘 Tab 过来才该画。它是**输入方式的函数**，
-> 与结构态正交（一个 Self 的节点既可以是 Programmatic 也可以是 Visible）。
-> 合成一个枚举会立刻丢掉一个维度，所以拆两个。
+> 调用：公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class FocusState : std::uint8_t`
 - `enum class FocusVisual : std::uint8_t`
@@ -10163,9 +10251,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
 > intent.hpp —— 意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
->
-> Intent 是一条**数据**，不是地址：没有 std::function、没有裸指针、没有 Node*。
-> 因此能存盘、能重放、能断言。store 只存"是什么"，这里只表达"请求做什么"。
+> 调用：IntentCodec::id()/encode()/decode()/instance()/add()/find()（按 z 序**从顶往下**给出浮层；数组顺序即消费顺序）；返回是否完整派发；未注册 kind 在 debug 断言、release 返回 false。
+> 拒绝：条件不满足返回 false；空输入走早退分支；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class IntentKind : std::uint8_t`
 - `enum class IntentScope : std::uint8_t`
@@ -10184,9 +10272,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-03 —— 本文件落地：Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
 > focus_scope.hpp —— Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
->
-> Tab 顺序必须由树生成（S0 已提供 collect_tab_stops / order_tab_stops），调用方拼不出来；
-> IME composition 期间绝不允许 propose —— 那会把未提交的拼音写进真值。
+> 调用：FocusScopeStack::push()/pop()/current()/pause()/resume()/is_paused()。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FocusScopeStack`
 - `class RovingTabStop`
@@ -10211,16 +10299,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：三段失效版本号（header-only）
 > invalidation.hpp —— 三段失效版本号（header-only）
->
-> 为什么不是"一个 dirty bool"：三种失效的触发代价与传播范围完全不同。
-> * paint      —— 只是重画，最常见的那个（hover、光标闪烁），必须免 measure；
-> * measure    —— 尺寸可能变了，要重跑测量，但结构没变（改字号、文本变长）；
-> * structure  —— 子件增删/顺序变了，命中表、焦点链、a11y 树都要重建。
-> 一个 bool 会逼所有路径走最贵的那一段（正是"改一处变多处"的成本来源）。
->
-> 不变式：bump 更贵的段，必须连带 bump 更便宜的两段——
-> structure → structure/measure/paint；measure → measure/paint；paint 只动 paint。
-> 这条在构造函数里固定为 1 起步（1 表示"还没算过"），所以首帧天然全失效。
+> 调用：Invalidation::bump_paint()/bump_measure()/bump_structure()/structure_changed()/measure_changed()/paint_changed()（与上一帧快照比对：按段判断是否要重算，而不是"有变化就全算"）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Invalidation`
 
@@ -10378,64 +10459,80 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/state/atom.hpp`
 
 > @concept C-02 —— 本文件落地：原子状态（保存单一值）
-> atom.hpp.hpp —— 原子状态
-> 本文件：保存单一值。
+> atom.hpp —— 原子状态
+> 调用：Atom::Atom()/set()/value()（用初值构造）；设置值。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Atom`
 
 ### `widget/state/computed.hpp`
 
 > @concept C-02 —— 本文件落地：计算状态（按版本号缓存计算结果）
-> computed.hpp.hpp —— 计算状态
-> 本文件：按版本号缓存计算结果。
+> computed.hpp —— 计算状态
+> 调用：Computed::recompute()/value()（重新计算；版本未变返回 false）；缓存值。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Computed`
 
 ### `widget/state/devtools_hook.hpp`
 
 > @concept C-02 —— 本文件落地：状态开发工具钩子（登记状态变更回调）
-> devtools_hook.hpp.hpp —— 状态开发工具钩子
-> 本文件：登记状态变更回调。
+> devtools_hook.hpp —— 状态开发工具钩子
+> 调用：DevtoolsHook::set()/changed()（设置回调）；通知一次状态变更。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DevtoolsHook`
 
 ### `widget/state/effect.hpp`
 
 > @concept C-02 —— 本文件落地：副作用标记（记录副作用是否完成）
-> effect.hpp.hpp —— 副作用标记
-> 本文件：记录副作用是否完成。
+> effect.hpp —— 副作用标记
+> 调用：Effect::done()/completed()（标记完成）；是否完成。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Effect`
 
 ### `widget/state/reducer.hpp`
 
 > @concept C-02 —— 本文件落地：归约器（按动作更新状态文本）
-> reducer.hpp.hpp —— 归约器
-> 本文件：按动作更新状态文本。
+> reducer.hpp —— 归约器
+> 调用：Reducer::fn_()/dispatch()/state()（用归约函数与初值构造）；施加一个动作。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Reducer`
 
 ### `widget/state/selector.hpp`
 
 > @concept C-02 —— 本文件落地：选择器（按前缀筛选键）
-> selector.hpp.hpp —— 选择器
-> 本文件：按前缀筛选键。
+> selector.hpp —— 选择器
+> 调用：Selector::Selector()/matches()（用前缀构造）；键是否匹配前缀。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Selector`
 
 ### `widget/state/state_store.hpp`
 
 > @concept C-02 —— 本文件落地：状态存储（按名字保存状态值）
-> state_store.hpp.hpp —— 状态存储
-> 本文件：按名字保存状态值。
+> state_store.hpp —— 状态存储
+> 调用：StateStore::set()/get()/size()（设置状态值）；读取状态值；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class StateStore`
 
 ### `widget/state/subscription.hpp`
 
 > @concept C-02 —— 本文件落地：订阅标记（以 id 表示订阅）
-> subscription.hpp.hpp —— 订阅标记
-> 本文件：以 id 表示订阅。
+> subscription.hpp —— 订阅标记
+> 调用：Subscription::Subscription()/valid()/id()（用 id 构造）；默认空订阅。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Subscription`
 
@@ -10483,9 +10580,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-06 —— 本文件落地：Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
 > token.hpp —— Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
->
-> 名字编译期固定（字段名就是 token 名），值运行期绑定。Color 带 alpha：终端不能显示
-> 半透明，但在库内合成出最终 RGB，所以 alpha 是直映，不是"忽略"。
+> 调用：Palette::get()/set()/find()/get_or()/size()/snapshot()。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Palette`
 - `struct Metrics`
@@ -10498,10 +10595,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-06 —— 本文件落地：核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
 > style_registry.hpp —— 核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
->
-> 核心表编译期固定、拼错即报错、可生成文档；扩展表 ext 运行期开放、查不到给默认值。
-> 本表同时是 `check_widget_contract.py --verify-style` 的唯一真源：NodeDesc.cls
-> 引用的样式锚点必须在这里登记，否则 dev 报错 / release 警告。
+> 调用：公开符号见正文。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -10543,32 +10639,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/theme/color_scheme_derive.hpp`
 
 > @concept C-06 —— 本文件落地：配色派生（按基色派生明暗两个变体）
-> color_scheme_derive.hpp.hpp —— 配色派生
-> 本文件：按基色派生明暗两个变体。
+> color_scheme_derive.hpp —— 配色派生
+> 调用：ColorSchemeDerive::derive()（派生变体：factor>1 变亮，factor<1 变暗，钳制到 0..255）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ColorSchemeDerive`
 
 ### `widget/theme/contrast_audit.hpp`
 
 > @concept C-06 —— 本文件落地：对比度审计（计算两灰度级的对比度）
-> contrast_audit.hpp.hpp —— 对比度审计
-> 本文件：计算两灰度级的对比度。
+> contrast_audit.hpp —— 对比度审计
+> 调用：ContrastAudit::luminance()/ratio()（8 位灰度到相对亮度（简化线性化））；计算对比度（较亮者/较暗者）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ContrastAudit`
 
 ### `widget/theme/density.hpp`
 
 > @concept C-06 —— 本文件落地：密度（保存密度系数）
-> density.hpp.hpp —— 密度
-> 本文件：保存密度系数。
+> density.hpp —— 密度
+> 调用：Density::set()/value()（设置密度；非正值忽略）；当前密度。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Density`
 
 ### `widget/theme/density_map.hpp`
 
 > @concept C-06 —— 本文件落地：密度映射（按密度档位映射名称）
-> density_map.hpp.hpp —— 密度映射
-> 本文件：按密度档位映射名称。
+> density_map.hpp —— 密度映射
+> 调用：DensityMap::factor()（查询档位系数）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class DensityLevel : std::uint8_t`
 - `class DensityMap`
@@ -10576,96 +10680,120 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `widget/theme/elevation.hpp`
 
 > @concept C-06 —— 本文件落地：阴影层级（按序号生成阴影偏移）
-> elevation.hpp.hpp —— 阴影层级
-> 本文件：按序号生成阴影偏移。
+> elevation.hpp —— 阴影层级
+> 调用：Elevation::offset()（第 n 层 y 偏移）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Elevation`
 
 ### `widget/theme/icon_set.hpp`
 
 > @concept C-06 —— 本文件落地：图标集（按名字登记图标字符串）
-> icon_set.hpp.hpp —— 图标集
-> 本文件：按名字登记图标字符串。
+> icon_set.hpp —— 图标集
+> 调用：IconSet::set()/get()（登记一个图标）；查询图标；未登记返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class IconSet`
 
 ### `widget/theme/palette_bridge.hpp`
 
 > @concept C-06 —— 本文件落地：调色板桥（把调色板索引映射为名称）
-> palette_bridge.hpp.hpp —— 调色板桥
-> 本文件：把调色板索引映射为名称。
+> palette_bridge.hpp —— 调色板桥
+> 调用：PaletteBridge::set()/name()（登记一个索引名）；查询名称；未登记返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class PaletteBridge`
 
 ### `widget/theme/radius_scale.hpp`
 
 > @concept C-06 —— 本文件落地：圆角标度（按序号生成圆角半径）
-> radius_scale.hpp.hpp —— 圆角标度
-> 本文件：按序号生成圆角半径。
+> radius_scale.hpp —— 圆角标度
+> 调用：RadiusScale::at()（第 n 档半径）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class RadiusScale`
 
 ### `widget/theme/spacing_scale.hpp`
 
 > @concept C-06 —— 本文件落地：间距标度（按序号生成间距序列）
-> spacing_scale.hpp.hpp —— 间距标度
-> 本文件：按序号生成间距序列。
+> spacing_scale.hpp —— 间距标度
+> 调用：SpacingScale::at()（第 n 档间距（几何级数 4,8,16,32...））。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SpacingScale`
 
 ### `widget/theme/theme_compose.hpp`
 
 > @concept C-06 —— 本文件落地：主题合成（按层次合成两张主题表）
-> theme_compose.hpp.hpp —— 主题合成
-> 本文件：按层次合成两张主题表。
+> theme_compose.hpp —— 主题合成
+> 调用：ThemeCompose::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ThemeCompose`
 
 ### `widget/theme/theme_loader.hpp`
 
 > @concept C-06 —— 本文件落地：主题加载器（把主题文本载入键值表）
-> theme_loader.hpp.hpp —— 主题加载器
-> 本文件：把主题文本载入键值表。
+> theme_loader.hpp —— 主题加载器
+> 调用：ThemeLoader::load()（载入主题文本；跳过注释与空行）。
+> 拒绝：空输入走早退分支；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ThemeLoader`
 
 ### `widget/theme/theme_snapshot.hpp`
 
 > @concept C-06 —— 本文件落地：主题快照（保存主题键值表副本）
-> theme_snapshot.hpp.hpp —— 主题快照
-> 本文件：保存主题键值表副本。
+> theme_snapshot.hpp —— 主题快照
+> 调用：ThemeSnapshot::ThemeSnapshot()/get()/size()（用当前表构造快照）；读取令牌；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ThemeSnapshot`
 
 ### `widget/theme/theme_variant.hpp`
 
 > @concept C-06 —— 本文件落地：主题变体（保存变体名与基主题名）
-> theme_variant.hpp.hpp —— 主题变体
-> 本文件：保存变体名与基主题名。
+> theme_variant.hpp —— 主题变体
+> 调用：ThemeVariant::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct ThemeVariant`
 
 ### `widget/theme/token_inheritance.hpp`
 
 > @concept C-06 —— 本文件落地：令牌继承（记录令牌是否继承父级）
-> token_inheritance.hpp.hpp —— 令牌继承
-> 本文件：记录令牌是否继承父级。
+> token_inheritance.hpp —— 令牌继承
+> 调用：TokenInheritance::set()/inherits()（设置继承标志）；是否继承；未登记默认不继承。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TokenInheritance`
 
 ### `widget/theme/token_resolver.hpp`
 
 > @concept C-06 —— 本文件落地：令牌解析（按名字解析令牌值）
-> token_resolver.hpp.hpp —— 令牌解析
-> 本文件：按名字解析令牌值。
+> token_resolver.hpp —— 令牌解析
+> 调用：TokenResolver::bind()/resolve()（登记一个令牌值）；解析令牌；未登记返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TokenResolver`
 
 ### `widget/theme/typography_scale.hpp`
 
 > @concept C-06 —— 本文件落地：字体标度（按序号生成字号）
-> typography_scale.hpp.hpp —— 字体标度
-> 本文件：按序号生成字号。
+> typography_scale.hpp —— 字体标度
+> 调用：TypographyScale::at()（第 n 档字号）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TypographyScale`
 
@@ -10742,9 +10870,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-09 —— 本文件落地：大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
 > height_index.hpp —— 大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
->
-> 50 万行以上不能逐行累加：按 1024 行分块存块内和，查询 O(log 行数 + 块数)。
-> 未测量行用估算高度；测量后只改所在块的块和（O(1)），视口锚定不丢。
+> 调用：HeightIndex::reset()/count()/estimated()/measured()/height()/set_height()（行首相对列表顶部的定点偏移（超出末尾饱和到总高））；视口顶部 y → 所在行：先按块跳，再块内线性。
+> 拒绝：越界值钳位到合法区间。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class HeightIndex`
 
@@ -10797,40 +10925,50 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/api_abi.hpp`
 
 > @concept C-07 —— 本文件落地：ABI 版本（保存 ABI 主版本与结构大小）
-> api_abi.hpp.hpp —— ABI 版本
-> 本文件：保存 ABI 主版本与结构大小。
+> api_abi.hpp —— ABI 版本
+> 调用：ApiAbi::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct ApiAbi`
 
 ### `plugin/conformance.hpp`
 
 > @concept C-07 —— 本文件落地：一致性检查（按名字记录能力是否通过一致性检查）
-> conformance.hpp.hpp —— 一致性检查
-> 本文件：按名字记录能力是否通过一致性检查。
+> conformance.hpp —— 一致性检查
+> 调用：Conformance::set()/passed()（记录一个检查结果）；查询是否通过；未登记默认失败。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Conformance`
 
 ### `plugin/dependency.hpp`
 
 > @concept C-07 —— 本文件落地：依赖声明（记录插件名与版本约束）
-> dependency.hpp.hpp —— 依赖声明
-> 本文件：记录插件名与版本约束。
+> dependency.hpp —— 依赖声明
+> 调用：Dependency::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Dependency`
 
 ### `plugin/descriptor.hpp`
 
 > @concept C-07 —— 本文件落地：插件描述符（名字、版本与 ABI 信息的描述）
-> descriptor.hpp.hpp —— 插件描述符
-> 本文件：名字、版本与 ABI 信息的描述。
+> descriptor.hpp —— 插件描述符
+> 调用：Descriptor::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Descriptor`
 
 ### `plugin/discovery.hpp`
 
 > @concept C-07 —— 本文件落地：插件发现（按路径登记发现的插件描述）
-> discovery.hpp.hpp —— 插件发现
-> 本文件：按路径登记发现的插件描述。
+> discovery.hpp —— 插件发现
+> 调用：Discovery::add()/name_of()/size()（登记一个发现路径）；查询路径对应插件名；未发现返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Discovery`
 
@@ -10852,24 +10990,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/extension_point.hpp`
 
 > @concept C-07 —— 本文件落地：扩展点（按扩展点名登记提供者）
-> extension_point.hpp.hpp —— 扩展点
-> 本文件：按扩展点名登记提供者。
+> extension_point.hpp —— 扩展点
+> 调用：ExtensionPoint::register_at()/provider()（登记一个提供者）；查询提供者；未登记返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ExtensionPoint`
 
 ### `plugin/hot_reload.hpp`
 
 > @concept C-07 —— 本文件落地：热重载（记录模块文件的版本戳）
-> hot_reload.hpp.hpp —— 热重载
-> 本文件：记录模块文件的版本戳。
+> hot_reload.hpp —— 热重载
+> 调用：HotReload::observe()/stamp()（更新一个模块的版本戳）；查询版本戳；未登记返回 0。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class HotReload`
 
 ### `plugin/lifecycle.hpp`
 
 > @concept C-07 —— 本文件落地：插件生命周期（记录插件状态机）
-> lifecycle.hpp.hpp —— 插件生命周期
-> 本文件：记录插件状态机。
+> lifecycle.hpp —— 插件生命周期
+> 调用：Lifecycle::set()/get()（设置插件状态）；查询状态；未登记返回 Registered。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class PluginState : std::uint8_t`
 - `class Lifecycle`
@@ -10900,16 +11044,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/loader_shared.hpp`
 
 > @concept C-07 —— 本文件落地：共享库加载器（按路径登记已加载的共享库句柄）
-> loader_shared.hpp.hpp —— 共享库加载器
-> 本文件：按路径登记已加载的共享库句柄。
+> loader_shared.hpp —— 共享库加载器
+> 调用：LoaderShared::load()/handle()/unload()（登记一个加载的库）；查询句柄；未加载返回 0。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class LoaderShared`
 
 ### `plugin/loader_static.hpp`
 
 > @concept C-07 —— 本文件落地：静态加载器（登记静态注册的插件名）
-> loader_static.hpp.hpp —— 静态加载器
-> 本文件：登记静态注册的插件名。
+> loader_static.hpp —— 静态加载器
+> 调用：LoaderStatic::add()/has()/size()（登记一个静态插件）；是否已登记。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class LoaderStatic`
 
@@ -10925,8 +11073,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/permissions.hpp`
 
 > @concept C-07 —— 本文件落地：插件权限（按插件名记录权限位）
-> permissions.hpp.hpp —— 插件权限
-> 本文件：按插件名记录权限位。
+> permissions.hpp —— 插件权限
+> 调用：Permissions::grant()/revoke()/of()（授予权限位）；撤销权限位。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Permissions`
 
@@ -10951,8 +11101,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/plugin_error.hpp`
 
 > @concept C-07 —— 本文件落地：插件错误（按插件名记录错误码）
-> plugin_error.hpp.hpp —— 插件错误
-> 本文件：按插件名记录错误码。
+> plugin_error.hpp —— 插件错误
+> 调用：PluginErrors::set()/get()（记录一个错误）；查询错误；未登记返回 None。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class PluginError : std::uint8_t`
 - `class PluginErrors`
@@ -10960,16 +11112,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/quarantine.hpp`
 
 > @concept C-07 —— 本文件落地：隔离区（记录被拉黑的插件名及原因）
-> quarantine.hpp.hpp —— 隔离区
-> 本文件：记录被拉黑的插件名及原因。
+> quarantine.hpp —— 隔离区
+> 调用：Quarantine::block()/unblock()/blocked()/reason()（拉黑一个插件）；解除拉黑。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Quarantine`
 
 ### `plugin/sandbox.hpp`
 
 > @concept C-07 —— 本文件落地：插件沙箱（按插件名记录沙箱启用状态）
-> sandbox.hpp.hpp —— 插件沙箱
-> 本文件：按插件名记录沙箱启用状态。
+> sandbox.hpp —— 插件沙箱
+> 调用：Sandbox::enable()/disable()/enabled()（启用一个插件的沙箱）；禁用一个插件的沙箱。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Sandbox`
 
@@ -10995,24 +11151,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `plugin/signature.hpp`
 
 > @concept C-07 —— 本文件落地：签名校验（记录插件签名是否有效）
-> signature.hpp.hpp —— 签名校验
-> 本文件：记录插件签名是否有效。
+> signature.hpp —— 签名校验
+> 调用：Signature::verify()/valid()（记录签名有效）；查询签名是否有效；未校验默认无效。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Signature`
 
 ### `plugin/telemetry.hpp`
 
 > @concept C-07 —— 本文件落地：插件遥测（按插件名累计调用次数）
-> telemetry.hpp.hpp —— 插件遥测
-> 本文件：按插件名累计调用次数。
+> telemetry.hpp —— 插件遥测
+> 调用：Telemetry::call()/count()（记录一次调用）；查询调用次数。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Telemetry`
 
 ### `plugin/version.hpp`
 
 > @concept C-07 —— 本文件落地：插件版本（解析与比较三段版本号）
-> version.hpp.hpp —— 插件版本
-> 本文件：解析与比较三段版本号。
+> version.hpp —— 插件版本
+> 调用：VersionCompare::compare()。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Version`
 - `class VersionCompare`
@@ -11051,24 +11213,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/command/action.hpp`
 
 > @concept C-07 —— 本文件落地：动作（名字到回调的动作记录）
-> action.hpp.hpp —— 动作
-> 本文件：名字到回调的动作记录。
+> action.hpp —— 动作
+> 调用：Action::Action()/run()/name()（用名字与回调构造）；执行动作。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Action`
 
 ### `app/command/alias.hpp`
 
 > @concept C-07 —— 本文件落地：命令别名（把别名映射到规范命令名）
-> alias.hpp.hpp —— 命令别名
-> 本文件：把别名映射到规范命令名。
+> alias.hpp —— 命令别名
+> 调用：Alias::set()/resolve()（登记一个别名）；解析别名；未登记返回原名。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Alias`
 
 ### `app/command/args_schema.hpp`
 
 > @concept C-07 —— 本文件落地：参数模式（声明命令参数是否必填）
-> args_schema.hpp.hpp —— 参数模式
-> 本文件：声明命令参数是否必填。
+> args_schema.hpp —— 参数模式
+> 调用：ArgsSchema::add()/find()（登记一个参数）；查询参数模式；未登记返回 nullptr。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct ArgSchema`
 - `class ArgsSchema`
@@ -11076,32 +11244,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/command/completion.hpp`
 
 > @concept C-07 —— 本文件落地：命令补全（按前缀列出候选命令）
-> completion.hpp.hpp —— 命令补全
-> 本文件：按前缀列出候选命令。
+> completion.hpp —— 命令补全
+> 调用：Completion::add()/complete()（登记一个候选）；按前缀过滤候选。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Completion`
 
 ### `app/command/guard.hpp`
 
 > @concept C-07 —— 本文件落地：命令守卫（按条件决定是否允许执行命令）
-> guard.hpp.hpp —— 命令守卫
-> 本文件：按条件决定是否允许执行命令。
+> guard.hpp —— 命令守卫
+> 调用：Guard::set()/allows()（设置守卫条件）；检查命令是否允许；无守卫默认允许。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Guard`
 
 ### `app/command/history.hpp`
 
 > @concept C-07 —— 本文件落地：命令历史（保存最近执行的命令）
-> history.hpp.hpp —— 命令历史
-> 本文件：保存最近执行的命令。
+> history.hpp —— 命令历史
+> 调用：History::History()/push()/last()/size()（用容量构造）；记录一条命令。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class History`
 
 ### `app/command/macro.hpp`
 
 > @concept C-07 —— 本文件落地：命令宏（把宏名展开为命令序列）
-> macro.hpp.hpp —— 命令宏
-> 本文件：把宏名展开为命令序列。
+> macro.hpp —— 命令宏
+> 调用：Macro::define()/expand()（定义一个宏）；展开宏；未定义返回空序列。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Macro`
 
@@ -11109,6 +11285,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：命令注册、作用域与撤销栈（S12.2，header-only）
 > registry.hpp —— 命令注册、作用域与撤销栈（S12.2，header-only）
+> 调用：Registry::add()/invoke()/undo()/size()/undo_depth()。
+> 拒绝：条件不满足返回 false；空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Command`
 - `class Registry`
@@ -11116,32 +11295,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/command/scope.hpp`
 
 > @concept C-07 —— 本文件落地：命令作用域（按作用域隔离命令表）
-> scope.hpp.hpp —— 命令作用域
-> 本文件：按作用域隔离命令表。
+> scope.hpp —— 命令作用域
+> 调用：Scope::add()/contains()（在作用域中登记一个命令）；命令是否在作用域中。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Scope`
 
 ### `app/command/script_runner.hpp`
 
 > @concept C-07 —— 本文件落地：脚本运行器（按行执行脚本命令）
-> script_runner.hpp.hpp —— 脚本运行器
-> 本文件：按行执行脚本命令。
+> script_runner.hpp —— 脚本运行器
+> 调用：ScriptRunner::run()（运行脚本；返回成功执行行数）。
+> 拒绝：空输入走早退分支；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ScriptRunner`
 
 ### `app/command/serialization.hpp`
 
 > @concept C-07 —— 本文件落地：命令序列化（把命令与参数拼成文本）
-> serialization.hpp.hpp —— 命令序列化
-> 本文件：把命令与参数拼成文本。
+> serialization.hpp —— 命令序列化
+> 调用：Serialization::serialize()（序列化为 "cmd arg1 arg2"）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Serialization`
 
 ### `app/command/undo_stack.hpp`
 
 > @concept C-07 —— 本文件落地：撤销栈（保存可撤销命令的快照文本）
-> undo_stack.hpp.hpp —— 撤销栈
-> 本文件：保存可撤销命令的快照文本。
+> undo_stack.hpp —— 撤销栈
+> 调用：UndoStack::UndoStack()/push()/pop()/size()（用容量构造）；压入一个快照。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class UndoStack`
 
@@ -11149,7 +11336,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：命令行参数解析器（把 argv 解析为选项表与位置参数，不依赖 UI 节点）
 > cli_parser.hpp —— 命令行参数解析器
-> 本文件：把 argv 解析为选项表与位置参数，不依赖 UI 节点。
+> 调用：CliParser::parse()（解析 argv（不含程序名）。未知裸参数进入 positional）。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct ParsedArgs`
 - `class CliParser`
@@ -11158,7 +11347,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置差异比较（逐键比较两个配置表，产出增/删/改三类变更）
 > config_diff.hpp —— 配置差异比较
-> 本文件：逐键比较两个配置表，产出增/删/改三类变更。
+> 调用：ConfigDiff::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct ConfigChange`
 - `class ConfigDiff`
@@ -11167,7 +11358,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置文本加载器（把 key=value 文本载入配置表，跳过注释与空行）
 > config_loader.hpp —— 配置文本加载器
-> 本文件：把 key=value 文本载入配置表，跳过注释与空行。
+> 调用：ConfigLoader::load()（从文本载入配置；无等号的非法行计入 skipped 而非报错）。
+> 拒绝：非法行计入 skipped 而非报错；空输入走早退分支；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct LoadResult`
 - `class ConfigLoader`
@@ -11176,7 +11369,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置合并器（按 overlay 优先合并两张配置表）
 > config_merge.hpp —— 配置合并器
-> 本文件：按 overlay 优先合并两张配置表。
+> 调用：ConfigMerge::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ConfigMerge`
 
@@ -11184,7 +11379,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置版本迁移（按版本序列把旧配置升级到新版本）
 > config_migration.hpp —— 配置版本迁移
-> 本文件：按版本序列把旧配置升级到新版本。
+> 调用：ConfigMigration::公开符号见正文。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct MigrationStep`
 - `class ConfigMigration`
@@ -11193,7 +11390,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置字段模式（声明一个配置字段的类型与是否必填）
 > config_schema.hpp —— 配置字段模式
-> 本文件：声明一个配置字段的类型与是否必填。
+> 调用：ConfigSchema::add()/find()/required_count()（登记一个字段，返回是否成功（同名覆盖返回 false））；查询字段模式；不存在返回 nullptr。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class FieldType : std::uint8_t`
 - `struct FieldSchema`
@@ -11203,7 +11402,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置作用域栈（按词法作用域读写配置，内层遮蔽外层）
 > config_scope.hpp —— 配置作用域栈
-> 本文件：按词法作用域读写配置，内层遮蔽外层。
+> 调用：ConfigScope::push()/pop()/set()/get()/depth()（开一个新作用域层）；关闭最内层作用域。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ConfigScope`
 
@@ -11211,7 +11412,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置校验器（按模式检查配置表，产出缺失与类型错误）
 > config_validate.hpp —— 配置校验器
-> 本文件：按模式检查配置表，产出缺失与类型错误。
+> 调用：ConfigValidate::is_integer()/check_value()（判断字符串是否为十进制整数（允许前置负号））；检查单个值是否符合类型；返回空串表示合法。
+> 拒绝：条件不满足返回 false；空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct ValidationError`
 - `class ConfigValidate`
@@ -11220,7 +11423,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置变更监听（登记基线快照并检测变化的键）
 > config_watch.hpp —— 配置变更监听
-> 本文件：登记基线快照并检测变化的键。
+> 调用：ConfigWatch::reset()/void()（用当前快照作为基线）；检测变化；对每个增删改的键调用回调。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ConfigWatch`
 
@@ -11228,7 +11433,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：环境变量覆盖层（把环境变量按前缀映射为配置键并覆盖）
 > env_overlay.hpp —— 环境变量覆盖层
-> 本文件：把环境变量按前缀映射为配置键并覆盖。
+> 调用：EnvOverlay::EnvOverlay()/prefix()（显式构造前缀（如 "APP_"））；当前前缀。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class EnvOverlay`
 
@@ -11236,7 +11443,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：特性开关（登记并查询布尔特性开关）
 > feature_flag.hpp —— 特性开关
-> 本文件：登记并查询布尔特性开关。
+> 调用：FeatureFlag::enable()/disable()/enabled()/count()（打开一个开关）；关闭一个开关。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FeatureFlag`
 
@@ -11244,7 +11453,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：配置档（保存命名的配置快照并可切换）
 > profile.hpp —— 配置档
-> 本文件：保存命名的配置快照并可切换。
+> 调用：Profile::use()/active()/values()（切换到指定档；不存在返回 false 且保持当前档）；当前档名；未切换时为空串。
+> 拒绝：条件不满足返回 false；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Profile`
 
@@ -11252,7 +11463,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：密钥脱敏（登记敏感键并把其值替换为掩码）
 > secrets.hpp —— 密钥脱敏
-> 本文件：登记敏感键并把其值替换为掩码。
+> 调用：Secrets::mark()（把一个键登记为敏感）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Secrets`
 
@@ -11260,7 +11473,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-02 —— 本文件落地：用法文本生成器（把选项说明表拼成对齐的用法文本）
 > usage_gen.hpp —— 用法文本生成器
-> 本文件：把选项说明表拼成对齐的用法文本。
+> 调用：UsageGen::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct OptionHelp`
 - `class UsageGen`
@@ -11282,8 +11497,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/diag/assertion.hpp`
 
 > @concept C-12 —— 本文件落地：断言记录（记录断言结果与位置）
-> assertion.hpp.hpp —— 断言记录
-> 本文件：记录断言结果与位置。
+> assertion.hpp —— 断言记录
+> 调用：Assertion::check()/failures()/size()（记录一次断言）；失败数。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct AssertionRecord`
 - `class Assertion`
@@ -11291,152 +11508,190 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/diag/benchmark_harness.hpp`
 
 > @concept C-12 —— 本文件落地：基准测试骨架（记录多次运行的耗时样本）
-> benchmark_harness.hpp.hpp —— 基准测试骨架
-> 本文件：记录多次运行的耗时样本。
+> benchmark_harness.hpp —— 基准测试骨架
+> 调用：BenchmarkHarness::sample()/fastest()/slowest()/size()（记录一次耗时）；最快耗时；无样本返回 0。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class BenchmarkHarness`
 
 ### `app/diag/bug_report.hpp`
 
 > @concept C-12 —— 本文件落地：错误报告（汇总标题、描述与附加上下文）
-> bug_report.hpp.hpp —— 错误报告
-> 本文件：汇总标题、描述与附加上下文。
+> bug_report.hpp —— 错误报告
+> 调用：BugReport::set_title()/add()/text()（设置标题）；追加一条上下文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class BugReport`
 
 ### `app/diag/diag_log.hpp`
 
 > @concept C-12 —— 本文件落地：日志环形缓冲（固定容量环形缓冲，写满覆盖最旧）
-> log.hpp.hpp —— 日志环形缓冲
-> 本文件：固定容量环形缓冲，写满覆盖最旧。
+> log.hpp —— 日志环形缓冲
+> 调用：Log::Log()/write()/size()/at()（用容量构造）；写一行日志。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Log`
 
 ### `app/diag/diag_metrics.hpp`
 
 > @concept C-12 —— 本文件落地：指标计数（按名字累计整数指标）
-> metrics.hpp.hpp —— 指标计数
-> 本文件：按名字累计整数指标。
+> metrics.hpp —— 指标计数
+> 调用：Metrics::inc()/get()/size()（增加某指标）；读取指标；不存在返回 0。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Metrics`
 
 ### `app/diag/dump_writer.hpp`
 
 > @concept C-12 —— 本文件落地：转储写入器（把键值表拼成可落盘的转储文本）
-> dump_writer.hpp.hpp —— 转储写入器
-> 本文件：把键值表拼成可落盘的转储文本。
+> dump_writer.hpp —— 转储写入器
+> 调用：DumpWriter::dump()（生成转储文本：每行 "key=value"）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DumpWriter`
 
 ### `app/diag/event_log.hpp`
 
 > @concept C-12 —— 本文件落地：事件日志（记录带序号的事件）
-> event_log.hpp.hpp —— 事件日志
-> 本文件：记录带序号的事件。
+> event_log.hpp —— 事件日志
+> 调用：EventLog::push()/size()/at()（追加一个事件）；事件数。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class EventLog`
 
 ### `app/diag/frame_timeline.hpp`
 
 > @concept C-12 —— 本文件落地：帧时间线（记录每帧耗时）
-> frame_timeline.hpp.hpp —— 帧时间线
-> 本文件：记录每帧耗时。
+> frame_timeline.hpp —— 帧时间线
+> 调用：FrameTimeline::add()/average()/size()（记录一帧耗时）；平均耗时；无帧返回 0。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FrameTimeline`
 
 ### `app/diag/health_check.hpp`
 
 > @concept C-12 —— 本文件落地：健康检查（汇总多项健康状态）
-> health_check.hpp.hpp —— 健康检查
-> 本文件：汇总多项健康状态。
+> health_check.hpp —— 健康检查
+> 调用：HealthCheck::set()/healthy()/size()（登记一项检查结果）；是否全部健康。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class HealthCheck`
 
 ### `app/diag/heap_track.hpp`
 
 > @concept C-12 —— 本文件落地：堆分配跟踪（记录分配与释放次数）
-> heap_track.hpp.hpp —— 堆分配跟踪
-> 本文件：记录分配与释放次数。
+> heap_track.hpp —— 堆分配跟踪
+> 调用：HeapTrack::alloc()/free()/allocations()/deallocations()/live_bytes()（记录一次分配）；记录一次释放。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class HeapTrack`
 
 ### `app/diag/inspector.hpp`
 
 > @concept C-12 —— 本文件落地：状态检查器（按名字登记可检查的状态快照）
-> inspector.hpp.hpp —— 状态检查器
-> 本文件：按名字登记可检查的状态快照。
+> inspector.hpp —— 状态检查器
+> 调用：Inspector::set()/get()/size()（更新一个状态快照）；读取状态；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Inspector`
 
 ### `app/diag/layout_stats.hpp`
 
 > @concept C-12 —— 本文件落地：布局统计（统计测量与排列次数）
-> layout_stats.hpp.hpp —— 布局统计
-> 本文件：统计测量与排列次数。
+> layout_stats.hpp —— 布局统计
+> 调用：LayoutStats::measured()/arranged()/measures()/arranges()（记录一次测量）；记录一次排列。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class LayoutStats`
 
 ### `app/diag/log_sink.hpp`
 
 > @concept C-12 —— 本文件落地：日志接收器（把日志行转发到回调）
-> log_sink.hpp.hpp —— 日志接收器
-> 本文件：把日志行转发到回调。
+> log_sink.hpp —— 日志接收器
+> 调用：LogSink::LogSink()/write()/bound()（用回调构造）；接收一行。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class LogSink`
 
 ### `app/diag/memory_snapshot.hpp`
 
 > @concept C-12 —— 本文件落地：内存快照（记录某时刻的堆栈用量）
-> memory_snapshot.hpp.hpp —— 内存快照
-> 本文件：记录某时刻的堆栈用量。
+> memory_snapshot.hpp —— 内存快照
+> 调用：MemorySnapshot::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct MemorySnapshot`
 
 ### `app/diag/profiler_hook.hpp`
 
 > @concept C-12 —— 本文件落地：性能分析钩子（登记进入/退出回调供采样）
-> profiler_hook.hpp.hpp —— 性能分析钩子
-> 本文件：登记进入/退出回调供采样。
+> profiler_hook.hpp —— 性能分析钩子
+> 调用：ProfilerHook::on_enter()/on_exit()/enter()/exit()（设置进入回调）；设置退出回调。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ProfilerHook`
 
 ### `app/diag/render_stats.hpp`
 
 > @concept C-12 —— 本文件落地：渲染统计（统计绘制的原语数）
-> render_stats.hpp.hpp —— 渲染统计
-> 本文件：统计绘制的原语数。
+> render_stats.hpp —— 渲染统计
+> 调用：RenderStats::count()/get()/total()（累计一个原语）；读取某类原语计数。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class RenderStats`
 
 ### `app/diag/replay.hpp`
 
 > @concept C-12 —— 本文件落地：回放记录（记录用于回放的输入序列）
-> replay.hpp.hpp —— 回放记录
-> 本文件：记录用于回放的输入序列。
+> replay.hpp —— 回放记录
+> 调用：Replay::push()/at()/clear()/size()（追加一条输入）；取出第 i 条；越界返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Replay`
 
 ### `app/diag/stack_trace.hpp`
 
 > @concept C-12 —— 本文件落地：栈帧记录（保存符号化前的栈帧地址）
-> stack_trace.hpp.hpp —— 栈帧记录
-> 本文件：保存符号化前的栈帧地址。
+> stack_trace.hpp —— 栈帧记录
+> 调用：StackTrace::push()/size()/at()（追加一帧）；帧数。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class StackTrace`
 
 ### `app/diag/symbol_resolve.hpp`
 
 > @concept C-12 —— 本文件落地：符号解析缓存（把地址缓存为符号名）
-> symbol_resolve.hpp.hpp —— 符号解析缓存
-> 本文件：把地址缓存为符号名。
+> symbol_resolve.hpp —— 符号解析缓存
+> 调用：SymbolResolve::add()/resolve()（登记一个地址符号）；解析地址；未登记返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SymbolResolve`
 
 ### `app/diag/trace.hpp`
 
 > @concept C-12 —— 本文件落地：事件轨迹（记录带时间戳的事件名）
-> trace.hpp.hpp —— 事件轨迹
-> 本文件：记录带时间戳的事件名。
+> trace.hpp —— 事件轨迹
+> 调用：Trace::record()/size()/at()（记录一个事件）；事件数。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct TraceEvent`
 - `class Trace`
@@ -11444,48 +11699,60 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/doc/autosave.hpp`
 
 > @concept C-11 —— 本文件落地：自动保存状态（记录脏标记与上次保存时刻）
-> autosave.hpp.hpp —— 自动保存状态
-> 本文件：记录脏标记与上次保存时刻。
+> autosave.hpp —— 自动保存状态
+> 调用：Autosave::touch()/saved()/dirty()/last_save()（标记内容已修改）；记录一次保存；清除脏标记。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Autosave`
 
 ### `app/doc/backend_embedded.hpp`
 
 > @concept C-11 —— 本文件落地：嵌入后端（把文档内容嵌入内存配置）
-> backend_embedded.hpp.hpp —— 嵌入后端
-> 本文件：把文档内容嵌入内存配置。
+> backend_embedded.hpp —— 嵌入后端
+> 调用：BackendEmbedded::embed()/read()/size()（加入一个嵌入文档）；读取嵌入文档；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class BackendEmbedded`
 
 ### `app/doc/backend_file.hpp`
 
 > @concept C-11 —— 本文件落地：文件后端（把路径映射为可用状态）
-> backend_file.hpp.hpp —— 文件后端
-> 本文件：把路径映射为可用状态。
+> backend_file.hpp —— 文件后端
+> 调用：BackendFile::BackendFile()/path()/writable()/set_writable()（用根目录构造）；拼出完整路径。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class BackendFile`
 
 ### `app/doc/backend_remote.hpp`
 
 > @concept C-11 —— 本文件落地：远端后端（保存远端地址与连接标记）
-> backend_remote.hpp.hpp —— 远端后端
-> 本文件：保存远端地址与连接标记。
+> backend_remote.hpp —— 远端后端
+> 调用：BackendRemote::BackendRemote()/connect()/disconnect()/connected()/url()（用地址构造）；标记已连接。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class BackendRemote`
 
 ### `app/doc/close_guard.hpp`
 
 > @concept C-11 —— 本文件落地：关闭守卫（按脏标记决定是否允许关闭）
-> close_guard.hpp.hpp —— 关闭守卫
-> 本文件：按脏标记决定是否允许关闭。
+> close_guard.hpp —— 关闭守卫
+> 调用：CloseGuard::block()/unblock()/can_close()/blockers()（增加一个阻塞原因）；解除一个阻塞原因。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class CloseGuard`
 
 ### `app/doc/conflict_resolve.hpp`
 
 > @concept C-11 —— 本文件落地：冲突解决策略（按策略选择本地或远端版本）
-> conflict_resolve.hpp.hpp —— 冲突解决策略
-> 本文件：按策略选择本地或远端版本。
+> conflict_resolve.hpp —— 冲突解决策略
+> 调用：ConflictResolve::ConflictResolve()/resolve()（用策略构造）；解决本地与远端的冲突。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class ConflictPolicy : std::uint8_t`
 - `class ConflictResolve`
@@ -11493,32 +11760,40 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/doc/dirty_tracker.hpp`
 
 > @concept C-11 —— 本文件落地：脏标记跟踪（按文档 id 跟踪未保存状态）
-> dirty_tracker.hpp.hpp —— 脏标记跟踪
-> 本文件：按文档 id 跟踪未保存状态。
+> dirty_tracker.hpp —— 脏标记跟踪
+> 调用：DirtyTracker::mark()/clear()/is_dirty()/count()（标记一个文档为脏）；清理一个文档的脏标记。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DirtyTracker`
 
 ### `app/doc/document.hpp`
 
 > @concept C-11 —— 本文件落地：文档对象（持有 id 与有序段落列表的文档模型）
-> document.hpp.hpp —— 文档对象
-> 本文件：持有 id 与有序段落列表的文档模型。
+> document.hpp —— 文档对象
+> 调用：Document::Document()/append()/size()/at()/id()（用 id 构造空文档）；追加一个段落。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Document`
 
 ### `app/doc/document_store.hpp`
 
 > @concept C-11 —— 本文件落地：文档存储（按 id 登记与检索文档）
-> document_store.hpp.hpp —— 文档存储
-> 本文件：按 id 登记与检索文档。
+> document_store.hpp —— 文档存储
+> 调用：DocumentStore::add()/find()/remove()/size()（登记一个文档；同名返回 false）；查询文档指针；不存在返回 nullptr。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class DocumentStore`
 
 ### `app/doc/document_type.hpp`
 
 > @concept C-11 —— 本文件落地：文档类型（按扩展名推断文档类型）
-> document_type.hpp.hpp —— 文档类型
-> 本文件：按扩展名推断文档类型。
+> document_type.hpp —— 文档类型
+> 调用：DocumentType::infer()（从扩展名（含点或不含点）推断类型）。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class DocType : std::uint8_t`
 - `class DocumentType`
@@ -11526,16 +11801,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/doc/document_view.hpp`
 
 > @concept C-11 —— 本文件落地：文档视图（把文档 id 与滚动状态绑定成一个视图）
-> document_view.hpp.hpp —— 文档视图
-> 本文件：把文档 id 与滚动状态绑定成一个视图。
+> document_view.hpp —— 文档视图
+> 调用：DocumentView::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct DocumentView`
 
 ### `app/doc/encoding_detect.hpp`
 
 > @concept C-11 —— 本文件落地：编码检测（识别 UTF-8 BOM 与 ASCII）
-> encoding_detect.hpp.hpp —— 编码检测
-> 本文件：识别 UTF-8 BOM 与 ASCII。
+> encoding_detect.hpp —— 编码检测
+> 调用：EncodingDetect::detect()（检测编码）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class Encoding : std::uint8_t`
 - `class EncodingDetect`
@@ -11543,16 +11822,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/doc/export_pipeline.hpp`
 
 > @concept C-11 —— 本文件落地：导出管线（把文档段落按分隔符导出）
-> export_pipeline.hpp.hpp —— 导出管线
-> 本文件：把文档段落按分隔符导出。
+> export_pipeline.hpp —— 导出管线
+> 调用：ExportPipeline::ExportPipeline()/export_text()（用分隔符构造）；导出段落列表。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ExportPipeline`
 
 ### `app/doc/external_change.hpp`
 
 > @concept C-11 —— 本文件落地：外部变更记录（记录外部编辑的路径与检测时刻）
-> external_change.hpp.hpp —— 外部变更记录
-> 本文件：记录外部编辑的路径与检测时刻。
+> external_change.hpp —— 外部变更记录
+> 调用：ExternalChangeLog::record()/size()/at()（记录一次外部变更）；变更数。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct ExternalChange`
 - `class ExternalChangeLog`
@@ -11560,48 +11843,60 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/doc/file_watch.hpp`
 
 > @concept C-11 —— 本文件落地：文件监视（记录被监视路径及其版本戳）
-> file_watch.hpp.hpp —— 文件监视
-> 本文件：记录被监视路径及其版本戳。
+> file_watch.hpp —— 文件监视
+> 调用：FileWatch::observe()/stamp()/watching()（登记或更新一个路径的版本戳）；查询版本戳；未监视返回 0。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FileWatch`
 
 ### `app/doc/format_detect.hpp`
 
 > @concept C-11 —— 本文件落地：格式检测（按文件头几个字节推断文本格式）
-> format_detect.hpp.hpp —— 格式检测
-> 本文件：按文件头几个字节推断文本格式。
+> format_detect.hpp —— 格式检测
+> 调用：FormatDetect::detect()（从文本前缀推断：以 '{' 或 '[' 开头为 JSON，含逗号且无换行为 CSV）。
+> 拒绝：空输入走早退分支；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FormatDetect`
 
 ### `app/doc/import_pipeline.hpp`
 
 > @concept C-11 —— 本文件落地：导入管线（按分隔符把文本拆成段落）
-> import_pipeline.hpp.hpp —— 导入管线
-> 本文件：按分隔符把文本拆成段落。
+> import_pipeline.hpp —— 导入管线
+> 调用：ImportPipeline::ImportPipeline()/import_text()（用分隔符构造）；导入文本为段落列表。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ImportPipeline`
 
 ### `app/doc/layout_state.hpp`
 
 > @concept C-11 —— 本文件落地：布局状态（保存文档的滚动位置与光标段落索引）
-> layout_state.hpp.hpp —— 布局状态
-> 本文件：保存文档的滚动位置与光标段落索引。
+> layout_state.hpp —— 布局状态
+> 调用：LayoutState::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct LayoutState`
 
 ### `app/doc/migration.hpp`
 
 > @concept C-11 —— 本文件落地：文档迁移（把旧版本文档文本升级到新版本）
-> migration.hpp.hpp —— 文档迁移
-> 本文件：把旧版本文档文本升级到新版本。
+> migration.hpp —— 文档迁移
+> 调用：Migration::Migration()/apply()/version()（用目标版本构造）；执行迁移：把 "[vN]" 标记替换为目标版本标记。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Migration`
 
 ### `app/doc/newline_detect.hpp`
 
 > @concept C-11 —— 本文件落地：换行检测（识别文本使用的换行符）
-> newline_detect.hpp.hpp —— 换行检测
-> 本文件：识别文本使用的换行符。
+> newline_detect.hpp —— 换行检测
+> 调用：NewlineDetect::detect()（检测换行风格）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class Newline : std::uint8_t`
 - `class NewlineDetect`
@@ -11609,56 +11904,70 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/doc/persist.hpp`
 
 > @concept C-11 —— 本文件落地：文档持久化（把文档段落序列化为可写文本）
-> persist.hpp.hpp —— 文档持久化
-> 本文件：把文档段落序列化为可写文本。
+> persist.hpp —— 文档持久化
+> 调用：Persist::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Persist`
 
 ### `app/doc/recents.hpp`
 
 > @concept C-11 —— 本文件落地：最近文件列表（保存最近打开的文档路径，容量受限）
-> recents.hpp.hpp —— 最近文件列表
-> 本文件：保存最近打开的文档路径，容量受限。
+> recents.hpp —— 最近文件列表
+> 调用：Recents::Recents()/touch()/at()/size()（用容量构造）；记录一个路径；重复路径先移除再置顶。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Recents`
 
 ### `app/doc/reopen_closed.hpp`
 
 > @concept C-11 —— 本文件落地：重开记录（保存最近关闭的文档 id 供重开）
-> reopen_closed.hpp.hpp —— 重开记录
-> 本文件：保存最近关闭的文档 id 供重开。
+> reopen_closed.hpp —— 重开记录
+> 调用：ReopenClosed::push()/pop()/size()（记录一个关闭的文档）；取出最近关闭的文档；空返回空串。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ReopenClosed`
 
 ### `app/doc/save_pipeline.hpp`
 
 > @concept C-11 —— 本文件落地：保存管线（按顺序执行保存步骤并汇总结果）
-> save_pipeline.hpp.hpp —— 保存管线
-> 本文件：按顺序执行保存步骤并汇总结果。
+> save_pipeline.hpp —— 保存管线
+> 调用：SavePipeline::add()/run()/size()（登记一个步骤（返回 bool 表示成功））；执行全部步骤；任一步失败即停止并返回 false。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SavePipeline`
 
 ### `app/doc/snapshot_history.hpp`
 
 > @concept C-11 —— 本文件落地：快照历史（按版本保存文档文本快照）
-> snapshot_history.hpp.hpp —— 快照历史
-> 本文件：按版本保存文档文本快照。
+> snapshot_history.hpp —— 快照历史
+> 调用：SnapshotHistory::save()/get()/size()（保存一个版本快照）；读取版本快照；不存在返回 nullptr。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SnapshotHistory`
 
 ### `app/doc/split_view.hpp`
 
 > @concept C-11 —— 本文件落地：分屏视图（保存左右两个视图的分割比例）
-> split_view.hpp.hpp —— 分屏视图
-> 本文件：保存左右两个视图的分割比例。
+> split_view.hpp —— 分屏视图
+> 调用：SplitView::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct SplitView`
 
 ### `app/doc/workspace.hpp`
 
 > @concept C-11 —— 本文件落地：工作区（按名字登记文档 id 集合）
-> workspace.hpp.hpp —— 工作区
-> 本文件：按名字登记文档 id 集合。
+> workspace.hpp —— 工作区
+> 调用：Workspace::Workspace()/add()/contains()/size()/name()（用名字构造空工作区）；加入一个文档 id。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Workspace`
 
@@ -11666,6 +11975,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-11 —— 本文件落地：CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
 > extension_registry.hpp —— CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
+> 调用：ExtensionRegistry::instance()/add()/find()/size()/clear()/validate_layout()（禁止静态构造期自注册：必须由显式 init 调用，避免跨 TU 初始化顺序不确定）；Layout 档抽检：纯性、单调、不越界、宽等于 intrinsic。
+> 拒绝：条件不满足返回 false；空输入走早退分支；未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class ExtensionTier : std::uint8_t`
 - `struct CustomNodeSpec`
@@ -11675,6 +11987,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
 > frame_scheduler.hpp —— 帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
+> 调用：DegradationLadder::sample()/level()/over_streak()/push()/count()/to_text()。
+> 拒绝：条件不满足返回 false；越界值钳位到合法区间。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class FrameState : std::uint8_t`
 - `enum class WakeSource : std::uint8_t`
@@ -11703,96 +12018,120 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/i18n/catalog.hpp`
 
 > @concept C-12 —— 本文件落地：翻译目录（按 msgid 保存译文）
-> catalog.hpp.hpp —— 翻译目录
-> 本文件：按 msgid 保存译文。
+> catalog.hpp —— 翻译目录
+> 调用：Catalog::set()/get()/size()（设置一条译文）；查询译文；未命中返回 msgid 本身。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Catalog`
 
 ### `app/i18n/collation.hpp`
 
 > @concept C-12 —— 本文件落地：排序规则（按区域比较字符串）
-> collation.hpp.hpp —— 排序规则
-> 本文件：按区域比较字符串。
+> collation.hpp —— 排序规则
+> 调用：Collation::compare()（比较两串：a<b 返回负、相等 0、a>b 正）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Collation`
 
 ### `app/i18n/fallback_chain.hpp`
 
 > @concept C-12 —— 本文件落地：语言回退链（按优先级生成语言回退序列）
-> fallback_chain.hpp.hpp —— 语言回退链
-> 本文件：按优先级生成语言回退序列。
+> fallback_chain.hpp —— 语言回退链
+> 调用：FallbackChain::build()（生成回退序列：zh-CN -> zh-CN, zh, en）。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FallbackChain`
 
 ### `app/i18n/i18n_format.hpp`
 
 > @concept C-12 —— 本文件落地：消息格式化（把 {0} 占位符替换为参数）
-> format.hpp.hpp —— 消息格式化
-> 本文件：把 {0} 占位符替换为参数。
+> format.hpp —— 消息格式化
+> 调用：MessageFormat::format()（用参数列表格式化模板）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class MessageFormat`
 
 ### `app/i18n/i18n_lint.hpp`
 
 > @concept C-12 —— 本文件落地：国际化检查（检查模板占位符编号是否连续）
-> i18n_lint.hpp.hpp —— 国际化检查
-> 本文件：检查模板占位符编号是否连续。
+> i18n_lint.hpp —— 国际化检查
+> 调用：I18nLint::check()（检查模板的 {N} 是否从 0 连续且无重复；合法返回空串）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class I18nLint`
 
 ### `app/i18n/locale.hpp`
 
 > @concept C-12 —— 本文件落地：区域设置（保存语言与地区字符串）
-> locale.hpp.hpp —— 区域设置
-> 本文件：保存语言与地区字符串。
+> locale.hpp —— 区域设置
+> 调用：Locale::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct Locale`
 
 ### `app/i18n/message_extract.hpp`
 
 > @concept C-12 —— 本文件落地：消息抽取（按模式从文本抽取 msgid）
-> message_extract.hpp.hpp —— 消息抽取
-> 本文件：按模式从文本抽取 msgid。
+> message_extract.hpp —— 消息抽取
+> 调用：MessageExtract::extract()（抽取所有以标记开头的 quoted 字符串）。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class MessageExtract`
 
 ### `app/i18n/plural_rules.hpp`
 
 > @concept C-12 —— 本文件落地：复数规则（按数量选择单数或复数形式）
-> plural_rules.hpp.hpp —— 复数规则
-> 本文件：按数量选择单数或复数形式。
+> plural_rules.hpp —— 复数规则
+> 调用：PluralRules::select()（选择形式：数量为 1 用单数，其余用复数）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class PluralRules`
 
 ### `app/i18n/pseudo.hpp`
 
 > @concept C-12 —— 本文件落地：伪本地化（把消息包裹标记以测试国际化通路）
-> pseudo.hpp.hpp —— 伪本地化
-> 本文件：把消息包裹标记以测试国际化通路。
+> pseudo.hpp —— 伪本地化
+> 调用：Pseudo::localize()（生成伪本地化文本）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Pseudo`
 
 ### `app/i18n/relative_time.hpp`
 
 > @concept C-12 —— 本文件落地：相对时间（把秒差格式化为相对时间文本）
-> relative_time.hpp.hpp —— 相对时间
-> 本文件：把秒差格式化为相对时间文本。
+> relative_time.hpp —— 相对时间
+> 调用：RelativeTime::format()（把秒差格式化：分钟/小时/天）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class RelativeTime`
 
 ### `app/i18n/rtl.hpp`
 
 > @concept C-12 —— 本文件落地：RTL 方向判定（按语言码判断是否为从右到左）
-> rtl.hpp.hpp —— RTL 方向判定
-> 本文件：按语言码判断是否为从右到左。
+> rtl.hpp —— RTL 方向判定
+> 调用：Rtl::is_rtl()（语言是否从右到左）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Rtl`
 
 ### `app/i18n/translator.hpp`
 
 > @concept C-12 —— 本文件落地：翻译器（按区域与目录翻译消息）
-> translator.hpp.hpp —— 翻译器
-> 本文件：按区域与目录翻译消息。
+> translator.hpp —— 翻译器
+> 调用：Translator::Translator()/translate()/locale()（构造时指定区域）；翻译消息（此处原样返回，目录查询由调用方组合）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Translator`
 
@@ -11845,7 +12184,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：Actor 消息处理器（持有邮箱与处理函数，逐个处理消息）
 > actor.hpp —— Actor 消息处理器
-> 本文件：持有邮箱与处理函数，逐个处理消息。
+> 调用：Actor::Actor()/post()/step()/pending()（用处理函数构造）；投递一条消息到队尾。
+> 拒绝：条件不满足返回 false；空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Actor`
 
@@ -11853,7 +12194,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：背压水位计（按高/低水位在生产者与消费者间施加背压）
 > backpressure.hpp —— 背压水位计
-> 本文件：按高/低水位在生产者与消费者间施加背压。
+> 调用：Backpressure::Backpressure()/produce()/consume()/pressured()/pending()（设置高水位与低水位（低水位必须小于等于高水位））；生产一条：待处理 +1，越过高水位返回 true。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Backpressure`
 
@@ -11861,7 +12204,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：取消令牌（协作式取消：一端请求，多端查询）
 > cancellation.hpp —— 取消令牌
-> 本文件：协作式取消：一端请求，多端查询。
+> 调用：Cancellation::cancel()/cancelled()/reset()（请求取消（幂等））；是否已请求取消。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Cancellation`
 
@@ -11869,7 +12214,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：崩溃防护（记录未捕获异常信息供退出前落盘）
 > crash_guard.hpp —— 崩溃防护
-> 本文件：记录未捕获异常信息供退出前落盘。
+> 调用：CrashGuard::record()/armed()/message()/where()/count()（记录一次异常）；是否有待上报异常。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class CrashGuard`
 
@@ -11877,7 +12224,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：帧预算（跟踪一帧内已用时间与剩余预算）
 > frame_budget.hpp —— 帧预算
-> 本文件：跟踪一帧内已用时间与剩余预算。
+> 调用：FrameBudget::FrameBudget()/spend()/remaining()/exceeded()/next_frame()（用总预算构造）；记录一段开销；超支返回 true。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FrameBudget`
 
@@ -11885,7 +12234,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：热重启状态（记录重启次数与待恢复标记）
 > hot_restart.hpp —— 热重启状态
-> 本文件：记录重启次数与待恢复标记。
+> 调用：HotRestart::request()/complete()/generation()/restoring()（请求一次重启，代际 +1）；标记恢复完成。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class HotRestart`
 
@@ -11893,7 +12244,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：空闲任务（按优先级排队只在空闲期执行的任务）
 > idle_task.hpp —— 空闲任务
-> 本文件：按优先级排队只在空闲期执行的任务。
+> 调用：IdleScheduler::add()/run_one()/size()（入队一个任务）；取出并运行最高优先级任务；队列空返回 false。
+> 拒绝：条件不满足返回 false；空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct IdleTask`
 - `class IdleScheduler`
@@ -11902,7 +12255,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：作业队列（FIFO 作业队列，支持批量取走）
 > job_queue.hpp —— 作业队列
-> 本文件：FIFO 作业队列，支持批量取走。
+> 调用：JobQueue::push()/pop()/drain()/size()（入队一个作业）；取出队首；队列空返回空串。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class JobQueue`
 
@@ -11910,8 +12265,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：App 生命周期状态机与五类钩子（S12.1，header-only）
 > lifecycle.hpp —— App 生命周期状态机与五类钩子（S12.1，header-only）
->
-> 注册的安全时机只有 App 构造前（构造时冻结浅拷贝快照）；运行期注册一律红。
+> 调用：Lifecycle::Lifecycle()/freeze_registries()/registries_frozen()/register_before_construct()/transition()/fire()。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class AppPhase : std::uint8_t`
 - `enum class HookPoint : std::uint8_t`
@@ -11921,7 +12277,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：生命周期钩子（按阶段登记并触发回调）
 > lifecycle_hooks.hpp —— 生命周期钩子
-> 本文件：按阶段登记并触发回调。
+> 调用：LifecycleHooks::on()/fire()（登记一个阶段的回调）；触发某阶段全部回调。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class Phase : std::uint8_t`
 - `class LifecycleHooks`
@@ -11930,7 +12288,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：邮箱（单消费者邮箱，投递与取走分离）
 > mailbox.hpp —— 邮箱
-> 本文件：单消费者邮箱，投递与取走分离。
+> 调用：Mailbox::send()/receive()/has_pending()（投递一条消息）；取走最早一条；空返回空串。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Mailbox`
 
@@ -11938,7 +12298,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：插件宿主（登记插件描述符并按名字查询）
 > plugin_host.hpp —— 插件宿主
-> 本文件：登记插件描述符并按名字查询。
+> 调用：PluginHost::load()/unload()/loaded()/count()（登记一个插件；同名返回 false）；卸载一个插件；不存在返回 false。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class PluginHost`
 
@@ -11946,7 +12308,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：优先队列（按整数优先级排序的任务队列）
 > priority_queue.hpp —— 优先队列
-> 本文件：按整数优先级排序的任务队列。
+> 调用：PriorityQueue::push()/pop()/size()（入队一个任务）；取出最高优先级任务；空返回空串。
+> 拒绝：空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct PriorityItem`
 - `class PriorityQueue`
@@ -11955,7 +12319,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：Promise 状态（记录异步计算的状态与结果）
 > promise.hpp —— Promise 状态
-> 本文件：记录异步计算的状态与结果。
+> 调用：Promise::resolve()/reject()/state()/value()（标记完成并写入结果）；标记失败并写入原因。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class AsyncState : std::uint8_t`
 - `class Promise`
@@ -11964,7 +12330,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：资源池（按可用集合借出与归还资源）
 > resource_pool.hpp —— 资源池
-> 本文件：按可用集合借出与归还资源。
+> 调用：ResourcePool::ResourcePool()/acquire()/release()/available()（用资源 id 列表构造池）；借出一个资源；池空返回 false。
+> 拒绝：条件不满足返回 false；空输入走早退分支。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class ResourcePool`
 
@@ -11972,7 +12340,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：定时器调度器（按到期时间排序的定时任务）
 > scheduler.hpp —— 定时器调度器
-> 本文件：按到期时间排序的定时任务。
+> 调用：Scheduler::schedule()/tick()/size()（登记一个定时任务）；执行所有到期时刻 <= now 的任务，返回执行数。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct TimerTask`
 - `class Scheduler`
@@ -11981,7 +12351,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：信号桥（把外部信号名映射为处理回调）
 > signal_bridge.hpp —— 信号桥
-> 本文件：把外部信号名映射为处理回调。
+> 调用：SignalBridge::connect()/emit()（登记一个信号处理器）；触发一个信号；未登记返回 false。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SignalBridge`
 
@@ -11989,7 +12361,9 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：时间轮（按槽位分桶管理超时任务）
 > timer_wheel.hpp —— 时间轮
-> 本文件：按槽位分桶管理超时任务。
+> 调用：TimerWheel::TimerWheel()/add()/advance()（用槽位数构造）；在当前槽之后 delay 个槽位安排任务。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TimerWheel`
 
@@ -11997,15 +12371,19 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 > @concept C-07 —— 本文件落地：看门狗（记录喂狗时刻并检测超时）
 > watchdog.hpp —— 看门狗
-> 本文件：记录喂狗时刻并检测超时。
+> 调用：Watchdog::Watchdog()/feed()/expired()（用超时阈值构造）；喂狗：重置计时。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Watchdog`
 
 ### `app/security/audit_log.hpp`
 
 > @concept C-08 —— 本文件落地：审计日志（记录安全相关动作）
-> audit_log.hpp.hpp —— 审计日志
-> 本文件：记录安全相关动作。
+> audit_log.hpp —— 审计日志
+> 调用：AuditLog::record()/size()/at()（记录一个动作）；条目数。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct AuditEntry`
 - `class AuditLog`
@@ -12013,16 +12391,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/security/path_guard.hpp`
 
 > @concept C-08 —— 本文件落地：路径守卫（检查路径是否在允许前缀内）
-> path_guard.hpp.hpp —— 路径守卫
-> 本文件：检查路径是否在允许前缀内。
+> path_guard.hpp —— 路径守卫
+> 调用：PathGuard::PathGuard()/allows()（用允许前缀构造）；路径是否被允许。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class PathGuard`
 
 ### `app/security/permission_prompt.hpp`
 
 > @concept C-08 —— 本文件落地：权限询问（记录权限询问的结果）
-> permission_prompt.hpp.hpp —— 权限询问
-> 本文件：记录权限询问的结果。
+> permission_prompt.hpp —— 权限询问
+> 调用：PermissionPrompt::answer()/result()（记录一个权限结果）；查询权限；未询问默认拒绝。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `enum class Permission : std::uint8_t`
 - `class PermissionPrompt`
@@ -12030,208 +12412,260 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/security/sandbox_policy.hpp`
 
 > @concept C-08 —— 本文件落地：沙箱策略（按能力名记录允许/拒绝）
-> sandbox_policy.hpp.hpp —— 沙箱策略
-> 本文件：按能力名记录允许/拒绝。
+> sandbox_policy.hpp —— 沙箱策略
+> 调用：SandboxPolicy::allow()/deny()/allows()（允许一个能力）；拒绝一个能力。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SandboxPolicy`
 
 ### `app/security/secret_redaction.hpp`
 
 > @concept C-08 —— 本文件落地：密钥脱敏（按前缀识别并遮蔽密钥）
-> secret_redaction.hpp.hpp —— 密钥脱敏
-> 本文件：按前缀识别并遮蔽密钥。
+> secret_redaction.hpp —— 密钥脱敏
+> 调用：SecretRedaction::redact()/sensitive()（脱敏单个值）；判断键名是否敏感（含 key/token/secret）。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SecretRedaction`
 
 ### `app/security/trust_store.hpp`
 
 > @concept C-08 —— 本文件落地：信任存储（登记受信任的实体）
-> trust_store.hpp.hpp —— 信任存储
-> 本文件：登记受信任的实体。
+> trust_store.hpp —— 信任存储
+> 调用：TrustStore::trust()/revoke()/trusted()/size()（加入一个受信任实体）；撤销信任。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class TrustStore`
 
 ### `app/session/crash_session.hpp`
 
 > @concept C-11 —— 本文件落地：崩溃会话（记录异常退出前的会话标记）
-> crash_session.hpp.hpp —— 崩溃会话
-> 本文件：记录异常退出前的会话标记。
+> crash_session.hpp —— 崩溃会话
+> 调用：CrashSession::mark_crash()/clear()/crashed()（标记为崩溃退出）；清除崩溃标记。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class CrashSession`
 
 ### `app/session/multi_session.hpp`
 
 > @concept C-11 —— 本文件落地：多会话管理（管理多个会话 id）
-> multi_session.hpp.hpp —— 多会话管理
-> 本文件：管理多个会话 id。
+> multi_session.hpp —— 多会话管理
+> 调用：MultiSession::add()/activate()/active()/size()（加入一个会话）；切换当前会话；不存在返回 false。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class MultiSession`
 
 ### `app/session/session_catalog.hpp`
 
 > @concept C-11 —— 本文件落地：会话目录（列出所有会话 id）
-> session_catalog.hpp.hpp —— 会话目录
-> 本文件：列出所有会话 id。
+> session_catalog.hpp —— 会话目录
+> 调用：SessionCatalog::add()/at()/size()（加入一个会话 id）；第 i 个会话 id；越界返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SessionCatalog`
 
 ### `app/session/session_restore.hpp`
 
 > @concept C-11 —— 本文件落地：会话恢复（记录最近会话 id）
-> session_restore.hpp.hpp —— 会话恢复
-> 本文件：记录最近会话 id。
+> session_restore.hpp —— 会话恢复
+> 调用：SessionRestore::set_last()/last()/has_last()（设置最近会话 id）；最近会话 id；无为 blank。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SessionRestore`
 
 ### `app/session/session_store.hpp`
 
 > @concept C-11 —— 本文件落地：会话存储（按 id 保存会话数据）
-> session_store.hpp.hpp —— 会话存储
-> 本文件：按 id 保存会话数据。
+> session_store.hpp —— 会话存储
+> 调用：SessionStore::save()/load()/size()（保存会话数据）；读取会话数据；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SessionStore`
 
 ### `app/session/session_sync.hpp`
 
 > @concept C-11 —— 本文件落地：会话同步（按版本号同步会话状态）
-> session_sync.hpp.hpp —— 会话同步
-> 本文件：按版本号同步会话状态。
+> session_sync.hpp —— 会话同步
+> 调用：SessionSync::update()/state()/version()（更新状态并递增版本）；当前状态。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class SessionSync`
 
 ### `app/telemetry/anonymize.hpp`
 
 > @concept C-12 —— 本文件落地：匿名化（把 id 映射为匿名编号）
-> anonymize.hpp.hpp —— 匿名化
-> 本文件：把 id 映射为匿名编号。
+> anonymize.hpp —— 匿名化
+> 调用：Anonymize::anonymize()（匿名化一个 id；新 id 分配递增编号）。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Anonymize`
 
 ### `app/telemetry/batch.hpp`
 
 > @concept C-12 —— 本文件落地：遥测批处理（攒够一批后交给回调）
-> batch.hpp.hpp —— 遥测批处理
-> 本文件：攒够一批后交给回调。
+> batch.hpp —— 遥测批处理
+> 调用：Batch::threshold_()/add()/pending()（用阈值与回调构造）；加入一条事件；达到阈值时触发回调并清空。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Batch`
 
 ### `app/telemetry/endpoint.hpp`
 
 > @concept C-12 —— 本文件落地：遥测端点（保存上传地址与可用性）
-> endpoint.hpp.hpp —— 遥测端点
-> 本文件：保存上传地址与可用性。
+> endpoint.hpp —— 遥测端点
+> 调用：Endpoint::Endpoint()/enable()/disable()/available()/url()（用地址构造）；标记端点可用。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Endpoint`
 
 ### `app/telemetry/opt_in.hpp`
 
 > @concept C-12 —— 本文件落地：遥测同意（记录用户是否同意遥测）
-> opt_in.hpp.hpp —— 遥测同意
-> 本文件：记录用户是否同意遥测。
+> opt_in.hpp —— 遥测同意
+> 调用：OptIn::set()/enabled()（设置同意标志）；是否已同意。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class OptIn`
 
 ### `app/test/assertion_helpers.hpp`
 
 > @concept C-12 —— 本文件落地：断言辅助（提供相等断言并计数）
-> assertion_helpers.hpp.hpp —— 断言辅助
-> 本文件：提供相等断言并计数。
+> assertion_helpers.hpp —— 断言辅助
+> 调用：AssertionHelpers::equal_int()/count()/failures()（断言两整数相等）；断言总数。
+> 拒绝：条件不满足返回 false。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class AssertionHelpers`
 
 ### `app/test/coverage_hooks.hpp`
 
 > @concept C-12 —— 本文件落地：覆盖率钩子（记录已执行的代码块 id）
-> coverage_hooks.hpp.hpp —— 覆盖率钩子
-> 本文件：记录已执行的代码块 id。
+> coverage_hooks.hpp —— 覆盖率钩子
+> 调用：CoverageHooks::hit()/covered()/size()（标记一个块已执行）；是否已覆盖。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class CoverageHooks`
 
 ### `app/test/fake_clock.hpp`
 
 > @concept C-12 —— 本文件落地：假时钟（可控时钟供测试注入时间）
-> fake_clock.hpp.hpp —— 假时钟
-> 本文件：可控时钟供测试注入时间。
+> fake_clock.hpp —— 假时钟
+> 调用：FakeClock::set()/advance()/now()（设置当前时间）；推进一段时间。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FakeClock`
 
 ### `app/test/fixture.hpp`
 
 > @concept C-12 —— 本文件落地：测试夹具（按名字保存测试前置数据）
-> fixture.hpp.hpp —— 测试夹具
-> 本文件：按名字保存测试前置数据。
+> fixture.hpp —— 测试夹具
+> 调用：Fixture::set()/get()（设置一个夹具值）；读取夹具值；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Fixture`
 
 ### `app/test/fuzz_driver.hpp`
 
 > @concept C-12 —— 本文件落地：模糊测试驱动（按种子产生伪随机输入）
-> fuzz_driver.hpp.hpp —— 模糊测试驱动
-> 本文件：按种子产生伪随机输入。
+> fuzz_driver.hpp —— 模糊测试驱动
+> 调用：FuzzDriver::FuzzDriver()/next()/below()（用种子构造）；产生下一个 32 位随机值。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FuzzDriver`
 
 ### `app/test/fuzzy_compare.hpp`
 
 > @concept C-12 —— 本文件落地：模糊比较（按容差比较两个浮点数）
-> fuzzy_compare.hpp.hpp —— 模糊比较
-> 本文件：按容差比较两个浮点数。
+> fuzzy_compare.hpp —— 模糊比较
+> 调用：FuzzyCompare::FuzzyCompare()/equal()（用容差构造）；两值是否近似相等。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FuzzyCompare`
 
 ### `app/test/golden_manager.hpp`
 
 > @concept C-12 —— 本文件落地：基准管理器（核对实际文本与基准文本）
-> golden_manager.hpp.hpp —— 基准管理器
-> 本文件：核对实际文本与基准文本。
+> golden_manager.hpp —— 基准管理器
+> 调用：GoldenManager::set()/matches()（登记基准文本）；核对实际值是否与基准一致。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class GoldenManager`
 
 ### `app/test/input_script.hpp`
 
 > @concept C-12 —— 本文件落地：输入脚本（按序播放预录输入）
-> input_script.hpp.hpp —— 输入脚本
-> 本文件：按序播放预录输入。
+> input_script.hpp —— 输入脚本
+> 调用：InputScript::add()/next()/done()（追加一条输入）；取下一条输入；已播完返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class InputScript`
 
 ### `app/test/matrix_runner.hpp`
 
 > @concept C-12 —— 本文件落地：矩阵运行器（按参数组合运行测试函数）
-> matrix_runner.hpp.hpp —— 矩阵运行器
-> 本文件：按参数组合运行测试函数。
+> matrix_runner.hpp —— 矩阵运行器
+> 调用：MatrixRunner::axis()/run()/combo()/rec()（登记一维参数）；运行所有组合；回调接收参数索引向量。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class MatrixRunner`
 
 ### `app/test/record_replay.hpp`
 
 > @concept C-12 —— 本文件落地：录制回放（录制输入并原样回放）
-> record_replay.hpp.hpp —— 录制回放
-> 本文件：录制输入并原样回放。
+> record_replay.hpp —— 录制回放
+> 调用：RecordReplay::record()/replay()/size()（录制一条输入）；回放所有输入，交给回调。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class RecordReplay`
 
 ### `app/test/region_diff.hpp`
 
 > @concept C-12 —— 本文件落地：区域差异（逐格比较两个文本区域）
-> region_diff.hpp.hpp —— 区域差异
-> 本文件：逐格比较两个文本区域。
+> region_diff.hpp —— 区域差异
+> 调用：RegionDiff::first_diff()（比较两文本，返回首个不同位置；相同返回 npos）。
+> 拒绝：未命中返回空结果/空指针。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class RegionDiff`
 
 ### `app/test/scenario.hpp`
 
 > @concept C-12 —— 本文件落地：测试场景（按步骤名序列描述场景）
-> scenario.hpp.hpp —— 测试场景
-> 本文件：按步骤名序列描述场景。
+> scenario.hpp —— 测试场景
+> 调用：Scenario::step()/size()/at()（追加一步）；步骤数。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Scenario`
 
 ### `app/test/snapshot.hpp`
 
 > @concept C-12 —— 本文件落地：快照（保存命名快照文本）
-> snapshot.hpp.hpp —— 快照
-> 本文件：保存命名快照文本。
+> snapshot.hpp —— 快照
+> 调用：Snapshot::save()/get()（保存一个快照）；读取快照；不存在返回空串。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class Snapshot`
 
@@ -12247,24 +12681,30 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 ### `app/window/focus_router.hpp`
 
 > @concept C-03 —— 本文件落地：焦点路由（按窗口 id 记录焦点归属）
-> focus_router.hpp.hpp —— 焦点路由
-> 本文件：按窗口 id 记录焦点归属。
+> focus_router.hpp —— 焦点路由
+> 调用：FocusRouter::focus()/focused()/has_focus()（设置焦点窗口）；当前焦点窗口 id；0 表示无。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class FocusRouter`
 
 ### `app/window/layout_persist_hook.hpp`
 
 > @concept C-03 —— 本文件落地：布局持久化钩子（登记保存布局的回调）
-> layout_persist_hook.hpp.hpp —— 布局持久化钩子
-> 本文件：登记保存布局的回调。
+> layout_persist_hook.hpp —— 布局持久化钩子
+> 调用：LayoutPersistHook::set()/save()/bound()（设置回调）；触发保存。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `class LayoutPersistHook`
 
 ### `app/window/window_state.hpp`
 
 > @concept C-03 —— 本文件落地：窗口状态（记录窗口尺寸与位置）
-> window_state.hpp.hpp —— 窗口状态
-> 本文件：记录窗口尺寸与位置。
+> window_state.hpp —— 窗口状态
+> 调用：WindowState::公开符号见正文。
+> 拒绝：无显式拒绝分支（输入即所给）。
+> 出错：不抛异常；失败经返回值/空结果表达。
 
 - `struct WindowState`
 

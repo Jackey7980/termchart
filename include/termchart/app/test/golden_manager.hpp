@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：基准管理器（核对实际文本与基准文本）
-// golden_manager.hpp.hpp —— 基准管理器
-// 本文件：核对实际文本与基准文本。
+// golden_manager.hpp —— 基准管理器
+//   调用：GoldenManager::set()/matches()（登记基准文本）；核对实际值是否与基准一致。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP
 #define TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP
 

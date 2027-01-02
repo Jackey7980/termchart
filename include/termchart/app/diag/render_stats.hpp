@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：渲染统计（统计绘制的原语数）
-// render_stats.hpp.hpp —— 渲染统计
-// 本文件：统计绘制的原语数。
+// render_stats.hpp —— 渲染统计
+//   调用：RenderStats::count()/get()/total()（累计一个原语）；读取某类原语计数。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_RENDER_STATS_HPP
 #define TERMCHART_APP_DIAG_RENDER_STATS_HPP
 

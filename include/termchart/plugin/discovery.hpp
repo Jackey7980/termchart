@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：插件发现（按路径登记发现的插件描述）
-// discovery.hpp.hpp —— 插件发现
-// 本文件：按路径登记发现的插件描述。
+// discovery.hpp —— 插件发现
+//   调用：Discovery::add()/name_of()/size()（登记一个发现路径）；查询路径对应插件名；未发现返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_DISCOVERY_HPP
 #define TERMCHART_PLUGIN_DISCOVERY_HPP
 

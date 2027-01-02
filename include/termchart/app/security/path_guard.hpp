@@ -1,6 +1,8 @@
 // @concept C-08 —— 本文件落地：路径守卫（检查路径是否在允许前缀内）
-// path_guard.hpp.hpp —— 路径守卫
-// 本文件：检查路径是否在允许前缀内。
+// path_guard.hpp —— 路径守卫
+//   调用：PathGuard::PathGuard()/allows()（用允许前缀构造）；路径是否被允许。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_SECURITY_PATH_GUARD_HPP
 #define TERMCHART_APP_SECURITY_PATH_GUARD_HPP
 

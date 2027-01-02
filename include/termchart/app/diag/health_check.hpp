@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：健康检查（汇总多项健康状态）
-// health_check.hpp.hpp —— 健康检查
-// 本文件：汇总多项健康状态。
+// health_check.hpp —— 健康检查
+//   调用：HealthCheck::set()/healthy()/size()（登记一项检查结果）；是否全部健康。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_HEALTH_CHECK_HPP
 #define TERMCHART_APP_DIAG_HEALTH_CHECK_HPP
 

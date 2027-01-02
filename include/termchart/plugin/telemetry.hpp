@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：插件遥测（按插件名累计调用次数）
-// telemetry.hpp.hpp —— 插件遥测
-// 本文件：按插件名累计调用次数。
+// telemetry.hpp —— 插件遥测
+//   调用：Telemetry::call()/count()（记录一次调用）；查询调用次数。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_TELEMETRY_HPP
 #define TERMCHART_PLUGIN_TELEMETRY_HPP
 

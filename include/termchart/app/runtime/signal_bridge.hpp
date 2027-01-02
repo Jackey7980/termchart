@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：信号桥（把外部信号名映射为处理回调）
 // signal_bridge.hpp —— 信号桥
-// 本文件：把外部信号名映射为处理回调。
+//   调用：SignalBridge::connect()/emit()（登记一个信号处理器）；触发一个信号；未登记返回 false。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_SIGNAL_BRIDGE_HPP
 #define TERMCHART_APP_RUNTIME_SIGNAL_BRIDGE_HPP
 

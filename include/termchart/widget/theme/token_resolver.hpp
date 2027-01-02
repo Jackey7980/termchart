@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：令牌解析（按名字解析令牌值）
-// token_resolver.hpp.hpp —— 令牌解析
-// 本文件：按名字解析令牌值。
+// token_resolver.hpp —— 令牌解析
+//   调用：TokenResolver::bind()/resolve()（登记一个令牌值）；解析令牌；未登记返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_TOKEN_RESOLVER_HPP
 #define TERMCHART_WIDGET_THEME_TOKEN_RESOLVER_HPP
 

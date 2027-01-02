@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：插件权限（按插件名记录权限位）
-// permissions.hpp.hpp —— 插件权限
-// 本文件：按插件名记录权限位。
+// permissions.hpp —— 插件权限
+//   调用：Permissions::grant()/revoke()/of()（授予权限位）；撤销权限位。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_PERMISSIONS_HPP
 #define TERMCHART_PLUGIN_PERMISSIONS_HPP
 

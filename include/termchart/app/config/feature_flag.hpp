@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：特性开关（登记并查询布尔特性开关）
 // feature_flag.hpp —— 特性开关
-// 本文件：登记并查询布尔特性开关。
+//   调用：FeatureFlag::enable()/disable()/enabled()/count()（打开一个开关）；关闭一个开关。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP
 #define TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：时间轮（按槽位分桶管理超时任务）
 // timer_wheel.hpp —— 时间轮
-// 本文件：按槽位分桶管理超时任务。
+//   调用：TimerWheel::TimerWheel()/add()/advance()（用槽位数构造）；在当前槽之后 delay 个槽位安排任务。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP
 #define TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：文件监视（记录被监视路径及其版本戳）
-// file_watch.hpp.hpp —— 文件监视
-// 本文件：记录被监视路径及其版本戳。
+// file_watch.hpp —— 文件监视
+//   调用：FileWatch::observe()/stamp()/watching()（登记或更新一个路径的版本戳）；查询版本戳；未监视返回 0。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_FILE_WATCH_HPP
 #define TERMCHART_APP_DOC_FILE_WATCH_HPP
 

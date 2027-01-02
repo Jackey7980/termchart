@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：传送门标记（记录目标容器名）
-// portal.hpp.hpp —— 传送门标记
-// 本文件：记录目标容器名。
+// portal.hpp —— 传送门标记
+//   调用：Portal::Portal()/target()（用目标名构造）；目标容器名。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_PORTAL_HPP
 #define TERMCHART_WIDGET_CORE_PORTAL_HPP
 

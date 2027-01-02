@@ -1,5 +1,8 @@
 // @concept C-07 —— 本文件落地：命令注册、作用域与撤销栈（S12.2，header-only）
 // registry.hpp —— 命令注册、作用域与撤销栈（S12.2，header-only）
+//   调用：Registry::add()/invoke()/undo()/size()/undo_depth()。
+//   拒绝：条件不满足返回 false；空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_REGISTRY_HPP
 #define TERMCHART_APP_COMMAND_REGISTRY_HPP
 

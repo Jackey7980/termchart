@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：密钥脱敏（登记敏感键并把其值替换为掩码）
 // secrets.hpp —— 密钥脱敏
-// 本文件：登记敏感键并把其值替换为掩码。
+//   调用：Secrets::mark()（把一个键登记为敏感）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_SECRETS_HPP
 #define TERMCHART_APP_CONFIG_SECRETS_HPP
 

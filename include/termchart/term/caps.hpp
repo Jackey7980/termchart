@@ -1,10 +1,8 @@
 // @concept C-08 —— 本文件落地：终端能力探测
 // caps.hpp —— 终端能力探测
-//
-// 优先级规则见 docs/reference/terminal_capabilities.md：
-//   显式环境变量 > TERM 名称 > 默认保守值。
-// **纯函数**：能力探测不读写终端、不发查询序列，输入是环境变量快照 + 是否 tty。
-// 因此 CI / 单元测试可以把环境变量塞进来，完全可复现。
+//   调用：TerminalCaps::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_TERM_CAPS_HPP
 #define TERMCHART_TERM_CAPS_HPP
 

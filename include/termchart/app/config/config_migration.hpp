@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：配置版本迁移（按版本序列把旧配置升级到新版本）
 // config_migration.hpp —— 配置版本迁移
-// 本文件：按版本序列把旧配置升级到新版本。
+//   调用：ConfigMigration::公开符号见正文。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_MIGRATION_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_MIGRATION_HPP
 

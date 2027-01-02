@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：看门狗（记录喂狗时刻并检测超时）
 // watchdog.hpp —— 看门狗
-// 本文件：记录喂狗时刻并检测超时。
+//   调用：Watchdog::Watchdog()/feed()/expired()（用超时阈值构造）；喂狗：重置计时。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_WATCHDOG_HPP
 #define TERMCHART_APP_RUNTIME_WATCHDOG_HPP
 

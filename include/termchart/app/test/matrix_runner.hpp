@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：矩阵运行器（按参数组合运行测试函数）
-// matrix_runner.hpp.hpp —— 矩阵运行器
-// 本文件：按参数组合运行测试函数。
+// matrix_runner.hpp —— 矩阵运行器
+//   调用：MatrixRunner::axis()/run()/combo()/rec()（登记一维参数）；运行所有组合；回调接收参数索引向量。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_MATRIX_RUNNER_HPP
 #define TERMCHART_APP_TEST_MATRIX_RUNNER_HPP
 

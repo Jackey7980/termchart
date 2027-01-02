@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：配置文本加载器（把 key=value 文本载入配置表，跳过注释与空行）
 // config_loader.hpp —— 配置文本加载器
-// 本文件：把 key=value 文本载入配置表，跳过注释与空行。
+//   调用：ConfigLoader::load()（从文本载入配置；无等号的非法行计入 skipped 而非报错）。
+//   拒绝：非法行计入 skipped 而非报错；空输入走早退分支；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_LOADER_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_LOADER_HPP
 

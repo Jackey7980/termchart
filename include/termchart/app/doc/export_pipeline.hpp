@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：导出管线（把文档段落按分隔符导出）
-// export_pipeline.hpp.hpp —— 导出管线
-// 本文件：把文档段落按分隔符导出。
+// export_pipeline.hpp —— 导出管线
+//   调用：ExportPipeline::ExportPipeline()/export_text()（用分隔符构造）；导出段落列表。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_EXPORT_PIPELINE_HPP
 #define TERMCHART_APP_DOC_EXPORT_PIPELINE_HPP
 

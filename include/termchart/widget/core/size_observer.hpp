@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：尺寸观察（记录最近一次尺寸）
-// size_observer.hpp.hpp —— 尺寸观察
-// 本文件：记录最近一次尺寸。
+// size_observer.hpp —— 尺寸观察
+//   调用：SizeObserver::observe()/width()/height()（记录尺寸）；宽。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_SIZE_OBSERVER_HPP
 #define TERMCHART_WIDGET_CORE_SIZE_OBSERVER_HPP
 

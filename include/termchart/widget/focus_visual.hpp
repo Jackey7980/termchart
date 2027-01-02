@@ -1,14 +1,8 @@
 // @concept C-03 —— 本文件落地：焦点态与焦点视觉（header-only）
 // focus_visual.hpp —— 焦点态与焦点视觉（header-only）
-//
-// 为什么是两组三态而不是两个 bool：
-//   * **FocusState**（结构态）回答"这个节点和焦点是什么关系"，映射 CSS 的
-//     `:focus` / `:focus-within`：容器在子件被聚焦时要能画出"组内活动"的边框，
-//     而它自己并没有被聚焦。父禁用/父聚焦的向下传播也只看这一层。
-//   * **FocusVisual**（视觉态）回答"焦点环画不画、为什么画"，映射 `:focus-visible`：
-//     鼠标点按钮不该画环，键盘 Tab 过来才该画。它是**输入方式的函数**，
-//     与结构态正交（一个 Self 的节点既可以是 Programmatic 也可以是 Visible）。
-// 合成一个枚举会立刻丢掉一个维度，所以拆两个。
+//   调用：公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_FOCUS_VISUAL_HPP
 #define TERMCHART_WIDGET_FOCUS_VISUAL_HPP
 

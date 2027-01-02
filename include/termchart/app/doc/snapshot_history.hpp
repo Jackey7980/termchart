@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：快照历史（按版本保存文档文本快照）
-// snapshot_history.hpp.hpp —— 快照历史
-// 本文件：按版本保存文档文本快照。
+// snapshot_history.hpp —— 快照历史
+//   调用：SnapshotHistory::save()/get()/size()（保存一个版本快照）；读取版本快照；不存在返回 nullptr。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
 #define TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP
 

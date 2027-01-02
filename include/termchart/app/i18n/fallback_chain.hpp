@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：语言回退链（按优先级生成语言回退序列）
-// fallback_chain.hpp.hpp —— 语言回退链
-// 本文件：按优先级生成语言回退序列。
+// fallback_chain.hpp —— 语言回退链
+//   调用：FallbackChain::build()（生成回退序列：zh-CN -> zh-CN, zh, en）。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_I18N_FALLBACK_CHAIN_HPP
 #define TERMCHART_APP_I18N_FALLBACK_CHAIN_HPP
 

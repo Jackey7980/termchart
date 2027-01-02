@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：多会话管理（管理多个会话 id）
-// multi_session.hpp.hpp —— 多会话管理
-// 本文件：管理多个会话 id。
+// multi_session.hpp —— 多会话管理
+//   调用：MultiSession::add()/activate()/active()/size()（加入一个会话）；切换当前会话；不存在返回 false。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_SESSION_MULTI_SESSION_HPP
 #define TERMCHART_APP_SESSION_MULTI_SESSION_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：静态加载器（登记静态注册的插件名）
-// loader_static.hpp.hpp —— 静态加载器
-// 本文件：登记静态注册的插件名。
+// loader_static.hpp —— 静态加载器
+//   调用：LoaderStatic::add()/has()/size()（登记一个静态插件）；是否已登记。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_LOADER_STATIC_HPP
 #define TERMCHART_PLUGIN_LOADER_STATIC_HPP
 

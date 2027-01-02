@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：格式绑定（按格式模板渲染值）
-// format_binding.hpp.hpp —— 格式绑定
-// 本文件：按格式模板渲染值。
+// format_binding.hpp —— 格式绑定
+//   调用：FormatBinding::FormatBinding()/format()（用前后缀构造）；格式化一个值。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_BINDING_FORMAT_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_FORMAT_BINDING_HPP
 

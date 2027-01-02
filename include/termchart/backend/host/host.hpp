@@ -1,8 +1,8 @@
 // @concept C-08 —— 本文件落地：宿主能力面与两形态（S13.1 / S13.9，header-only）
 // host.hpp —— 宿主能力面与两形态（S13.1 / S13.9，header-only）
-//
-// 自开窗与嵌入的差异只在 owns_loop：事件驱动、能力协商、降级路径完全相同。
-// 能力缺失必须"可运行但不假装支持"——显式返回 false，由调用方决定降级。
+//   调用：IHost::form()/owns_loop()/capabilities()/has()/run()/HeadlessHost()。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_BACKEND_HOST_HOST_HPP
 #define TERMCHART_BACKEND_HOST_HOST_HPP
 

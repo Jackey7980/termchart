@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：重开记录（保存最近关闭的文档 id 供重开）
-// reopen_closed.hpp.hpp —— 重开记录
-// 本文件：保存最近关闭的文档 id 供重开。
+// reopen_closed.hpp —— 重开记录
+//   调用：ReopenClosed::push()/pop()/size()（记录一个关闭的文档）；取出最近关闭的文档；空返回空串。
+//   拒绝：空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_REOPEN_CLOSED_HPP
 #define TERMCHART_APP_DOC_REOPEN_CLOSED_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：堆分配跟踪（记录分配与释放次数）
-// heap_track.hpp.hpp —— 堆分配跟踪
-// 本文件：记录分配与释放次数。
+// heap_track.hpp —— 堆分配跟踪
+//   调用：HeapTrack::alloc()/free()/allocations()/deallocations()/live_bytes()（记录一次分配）；记录一次释放。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_HEAP_TRACK_HPP
 #define TERMCHART_APP_DIAG_HEAP_TRACK_HPP
 

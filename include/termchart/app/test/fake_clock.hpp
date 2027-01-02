@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：假时钟（可控时钟供测试注入时间）
-// fake_clock.hpp.hpp —— 假时钟
-// 本文件：可控时钟供测试注入时间。
+// fake_clock.hpp —— 假时钟
+//   调用：FakeClock::set()/advance()/now()（设置当前时间）；推进一段时间。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_FAKE_CLOCK_HPP
 #define TERMCHART_APP_TEST_FAKE_CLOCK_HPP
 

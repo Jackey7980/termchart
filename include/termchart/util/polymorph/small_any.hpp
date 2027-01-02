@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：小型任意值（固定容量内联存储的小型任意值）
-// small_any.hpp.hpp —— 小型任意值
-// 本文件：固定容量内联存储的小型任意值。
+// small_any.hpp —— 小型任意值
+//   调用：SmallAny::SmallAny()/data()/size()/capacity()（用原始字节构造（调用方保证类型语义））；内联数据指针。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_UTIL_POLYMORPH_SMALL_ANY_HPP
 #define TERMCHART_UTIL_POLYMORPH_SMALL_ANY_HPP
 

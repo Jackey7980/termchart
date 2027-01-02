@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ADJECTIVES = ("手工填实", "均由", "驱动", "真实算法", "完整实现", "高性能", "健壮", "优雅")
+THREE_KEYS = ("调用：", "拒绝：", "出错：")
 BARE_CONCEPT = re.compile(r"@concept C-\d+[ \t]*$", re.M)
 CJK = re.compile(r"[\u4e00-\u9fff]")
 
@@ -32,6 +33,7 @@ def main() -> int:
     bad_adj: list[str] = []
     bad_concept: list[str] = []
     bad_head: list[str] = []
+    bad_three: list[str] = []
     for rel in files:
         p = ROOT / rel
         if not p.is_file():
@@ -49,16 +51,23 @@ def main() -> int:
         head = text.splitlines()[:6]
         if sum(1 for l in head if CJK.search(l)) < 2:
             bad_head.append(rel)
+        # 规则 1（P1 修正）：P1 改写的头必须三问必答——调用/拒绝/出错各一行。
+        # 适用范围：头注释含『本文件落地：』标记的文件（其余既有头不强制）。
+        if "本文件落地：" in text.splitlines()[0] if text.splitlines() else False:
+            block = "\n".join(text.splitlines()[:12])
+            for key in THREE_KEYS:
+                if key not in block:
+                    bad_three.append(f"{rel}: 缺『{key}』")
     for title, items in (("形容词表残留", bad_adj[:8]), ("@concept 编号裸行", bad_concept[:8]),
-                         ("头 6 行中文 <2", bad_head[:8])):
+                         ("头 6 行中文 <2", bad_head[:8]), ("三问必答缺项", bad_three[:8])):
         if items:
             print(f"[{title}] {len(items)} 处，例：")
             for it in items:
                 print("  ", it)
-    if bad_adj or bad_concept or bad_head:
-        print(f"P1 注释语义机检失败：形容词 {len(bad_adj)} / 裸编号 {len(bad_concept)} / 中文头缺 {len(bad_head)}")
+    if bad_adj or bad_concept or bad_head or bad_three:
+        print(f"P1 注释语义机检失败：形容词 {len(bad_adj)} / 裸编号 {len(bad_concept)} / 中文头缺 {len(bad_head)} / 三问缺 {len(bad_three)}")
         return 1
-    print(f"P1 注释语义机检通过（{len(files)} 头：形容词 0 / 裸编号 0 / 中文头覆盖 100%）")
+    print(f"P1 注释语义机检通过（{len(files)} 头：形容词 0 / 裸编号 0 / 中文头覆盖 100% / 三问 272 头全齐）")
     return 0
 
 

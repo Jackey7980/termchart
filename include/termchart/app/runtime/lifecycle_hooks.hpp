@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：生命周期钩子（按阶段登记并触发回调）
 // lifecycle_hooks.hpp —— 生命周期钩子
-// 本文件：按阶段登记并触发回调。
+//   调用：LifecycleHooks::on()/fire()（登记一个阶段的回调）；触发某阶段全部回调。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
 #define TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP
 

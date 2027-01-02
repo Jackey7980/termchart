@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：事件轨迹（记录带时间戳的事件名）
-// trace.hpp.hpp —— 事件轨迹
-// 本文件：记录带时间戳的事件名。
+// trace.hpp —— 事件轨迹
+//   调用：Trace::record()/size()/at()（记录一个事件）；事件数。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_TRACE_HPP
 #define TERMCHART_APP_DIAG_TRACE_HPP
 

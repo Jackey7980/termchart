@@ -1,7 +1,8 @@
 // @concept C-07 —— 本文件落地：App 生命周期状态机与五类钩子（S12.1，header-only）
 // lifecycle.hpp —— App 生命周期状态机与五类钩子（S12.1，header-only）
-//
-// 注册的安全时机只有 App 构造前（构造时冻结浅拷贝快照）；运行期注册一律红。
+//   调用：Lifecycle::Lifecycle()/freeze_registries()/registries_frozen()/register_before_construct()/transition()/fire()。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_LIFECYCLE_HPP
 #define TERMCHART_APP_RUNTIME_LIFECYCLE_HPP
 

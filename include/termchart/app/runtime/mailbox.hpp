@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：邮箱（单消费者邮箱，投递与取走分离）
 // mailbox.hpp —— 邮箱
-// 本文件：单消费者邮箱，投递与取走分离。
+//   调用：Mailbox::send()/receive()/has_pending()（投递一条消息）；取走最早一条；空返回空串。
+//   拒绝：空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_MAILBOX_HPP
 #define TERMCHART_APP_RUNTIME_MAILBOX_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：属性表（按名字保存组件属性）
-// props.hpp.hpp —— 属性表
-// 本文件：按名字保存组件属性。
+// props.hpp —— 属性表
+//   调用：Props::set()/get()/size()（设置一个属性）；读取属性；不存在返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_PROPS_HPP
 #define TERMCHART_WIDGET_CORE_PROPS_HPP
 

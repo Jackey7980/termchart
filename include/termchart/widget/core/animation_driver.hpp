@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：动画驱动（按进度推进动画值）
-// animation_driver.hpp.hpp —— 动画驱动
-// 本文件：按进度推进动画值。
+// animation_driver.hpp —— 动画驱动
+//   调用：AnimationDriver::AnimationDriver()/value()（用起止值构造）；计算进度 t 处的值（t 钳制到 0..1）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP
 #define TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP
 

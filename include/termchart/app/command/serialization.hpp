@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：命令序列化（把命令与参数拼成文本）
-// serialization.hpp.hpp —— 命令序列化
-// 本文件：把命令与参数拼成文本。
+// serialization.hpp —— 命令序列化
+//   调用：Serialization::serialize()（序列化为 "cmd arg1 arg2"）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_SERIALIZATION_HPP
 #define TERMCHART_APP_COMMAND_SERIALIZATION_HPP
 

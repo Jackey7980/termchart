@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：布局统计（统计测量与排列次数）
-// layout_stats.hpp.hpp —— 布局统计
-// 本文件：统计测量与排列次数。
+// layout_stats.hpp —— 布局统计
+//   调用：LayoutStats::measured()/arranged()/measures()/arranges()（记录一次测量）；记录一次排列。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_LAYOUT_STATS_HPP
 #define TERMCHART_APP_DIAG_LAYOUT_STATS_HPP
 

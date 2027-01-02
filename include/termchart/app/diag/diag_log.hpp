@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：日志环形缓冲（固定容量环形缓冲，写满覆盖最旧）
-// log.hpp.hpp —— 日志环形缓冲
-// 本文件：固定容量环形缓冲，写满覆盖最旧。
+// log.hpp —— 日志环形缓冲
+//   调用：Log::Log()/write()/size()/at()（用容量构造）；写一行日志。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_LOG_HPP
 #define TERMCHART_APP_DIAG_LOG_HPP
 

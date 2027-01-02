@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：ARIA 属性表（按名字保存 ARIA 属性）
-// aria.hpp.hpp —— ARIA 属性表
-// 本文件：按名字保存 ARIA 属性。
+// aria.hpp —— ARIA 属性表
+//   调用：Aria::set()/get()（设置一个属性）；读取属性；不存在返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_ARIA_HPP
 #define TERMCHART_WIDGET_A11Y_ARIA_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：引用标记（以 64 位 id 表示组件引用）
-// ref.hpp.hpp —— 引用标记
-// 本文件：以 64 位 id 表示组件引用。
+// ref.hpp —— 引用标记
+//   调用：Ref::Ref()/valid()/id()（用 id 构造）；默认空引用。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_REF_HPP
 #define TERMCHART_WIDGET_CORE_REF_HPP
 

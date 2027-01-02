@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：远端后端（保存远端地址与连接标记）
-// backend_remote.hpp.hpp —— 远端后端
-// 本文件：保存远端地址与连接标记。
+// backend_remote.hpp —— 远端后端
+//   调用：BackendRemote::BackendRemote()/connect()/disconnect()/connected()/url()（用地址构造）；标记已连接。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_BACKEND_REMOTE_HPP
 #define TERMCHART_APP_DOC_BACKEND_REMOTE_HPP
 

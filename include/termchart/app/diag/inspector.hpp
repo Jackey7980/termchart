@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：状态检查器（按名字登记可检查的状态快照）
-// inspector.hpp.hpp —— 状态检查器
-// 本文件：按名字登记可检查的状态快照。
+// inspector.hpp —— 状态检查器
+//   调用：Inspector::set()/get()/size()（更新一个状态快照）；读取状态；不存在返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_INSPECTOR_HPP
 #define TERMCHART_APP_DIAG_INSPECTOR_HPP
 

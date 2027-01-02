@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：翻译器（按区域与目录翻译消息）
-// translator.hpp.hpp —— 翻译器
-// 本文件：按区域与目录翻译消息。
+// translator.hpp —— 翻译器
+//   调用：Translator::Translator()/translate()/locale()（构造时指定区域）；翻译消息（此处原样返回，目录查询由调用方组合）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_I18N_TRANSLATOR_HPP
 #define TERMCHART_APP_I18N_TRANSLATOR_HPP
 

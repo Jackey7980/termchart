@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：取消令牌（协作式取消：一端请求，多端查询）
 // cancellation.hpp —— 取消令牌
-// 本文件：协作式取消：一端请求，多端查询。
+//   调用：Cancellation::cancel()/cancelled()/reset()（请求取消（幂等））；是否已请求取消。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_CANCELLATION_HPP
 #define TERMCHART_APP_RUNTIME_CANCELLATION_HPP
 

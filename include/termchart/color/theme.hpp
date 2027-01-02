@@ -1,12 +1,8 @@
 // @concept C-06 —— 本文件落地：主题聚合 + 按名取用（header-only）
 // theme.hpp —— 主题聚合 + 按名取用（header-only）
-//
-// Theme 把名字与 ThemePalette 绑在一起，theme_by_name() 提供按名取用的薄入口
-// （dark/light/mono），语义色板常量来自 theme_dark/light/mono。无注册表、无全局
-// 状态——要扩展主题就再加一张 constexpr 表并在这个 switch 里加一行。
-//
-// 与色板同处 color/（L2）：图表（chart=L12）也要按名取主题，住在 widget/（L18）
-// 的话图表引用不到。
+//   调用：Theme::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_COLOR_THEME_HPP
 #define TERMCHART_COLOR_THEME_HPP
 

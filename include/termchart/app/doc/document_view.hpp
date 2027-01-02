@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：文档视图（把文档 id 与滚动状态绑定成一个视图）
-// document_view.hpp.hpp —— 文档视图
-// 本文件：把文档 id 与滚动状态绑定成一个视图。
+// document_view.hpp —— 文档视图
+//   调用：DocumentView::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_VIEW_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_VIEW_HPP
 

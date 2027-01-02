@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：测试夹具（按名字保存测试前置数据）
-// fixture.hpp.hpp —— 测试夹具
-// 本文件：按名字保存测试前置数据。
+// fixture.hpp —— 测试夹具
+//   调用：Fixture::set()/get()（设置一个夹具值）；读取夹具值；不存在返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_FIXTURE_HPP
 #define TERMCHART_APP_TEST_FIXTURE_HPP
 

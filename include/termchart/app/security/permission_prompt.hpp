@@ -1,6 +1,8 @@
 // @concept C-08 —— 本文件落地：权限询问（记录权限询问的结果）
-// permission_prompt.hpp.hpp —— 权限询问
-// 本文件：记录权限询问的结果。
+// permission_prompt.hpp —— 权限询问
+//   调用：PermissionPrompt::answer()/result()（记录一个权限结果）；查询权限；未询问默认拒绝。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
 #define TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP
 

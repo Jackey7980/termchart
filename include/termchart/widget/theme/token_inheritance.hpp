@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：令牌继承（记录令牌是否继承父级）
-// token_inheritance.hpp.hpp —— 令牌继承
-// 本文件：记录令牌是否继承父级。
+// token_inheritance.hpp —— 令牌继承
+//   调用：TokenInheritance::set()/inherits()（设置继承标志）；是否继承；未登记默认不继承。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP
 #define TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：地标标记（保存地标角色名）
-// landmark.hpp.hpp —— 地标标记
-// 本文件：保存地标角色名。
+// landmark.hpp —— 地标标记
+//   调用：Landmark::Landmark()/role()（用角色名构造）；角色名。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_LANDMARK_HPP
 #define TERMCHART_WIDGET_A11Y_LANDMARK_HPP
 

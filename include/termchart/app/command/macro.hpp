@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：命令宏（把宏名展开为命令序列）
-// macro.hpp.hpp —— 命令宏
-// 本文件：把宏名展开为命令序列。
+// macro.hpp —— 命令宏
+//   调用：Macro::define()/expand()（定义一个宏）；展开宏；未定义返回空序列。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_MACRO_HPP
 #define TERMCHART_APP_COMMAND_MACRO_HPP
 

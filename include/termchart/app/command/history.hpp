@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：命令历史（保存最近执行的命令）
-// history.hpp.hpp —— 命令历史
-// 本文件：保存最近执行的命令。
+// history.hpp —— 命令历史
+//   调用：History::History()/push()/last()/size()（用容量构造）；记录一条命令。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_HISTORY_HPP
 #define TERMCHART_APP_COMMAND_HISTORY_HPP
 

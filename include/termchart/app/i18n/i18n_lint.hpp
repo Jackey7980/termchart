@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：国际化检查（检查模板占位符编号是否连续）
-// i18n_lint.hpp.hpp —— 国际化检查
-// 本文件：检查模板占位符编号是否连续。
+// i18n_lint.hpp —— 国际化检查
+//   调用：I18nLint::check()（检查模板的 {N} 是否从 0 连续且无重复；合法返回空串）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_I18N_I18N_LINT_HPP
 #define TERMCHART_APP_I18N_I18N_LINT_HPP
 

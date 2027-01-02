@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：插件宿主（登记插件描述符并按名字查询）
 // plugin_host.hpp —— 插件宿主
-// 本文件：登记插件描述符并按名字查询。
+//   调用：PluginHost::load()/unload()/loaded()/count()（登记一个插件；同名返回 false）；卸载一个插件；不存在返回 false。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP
 #define TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP
 

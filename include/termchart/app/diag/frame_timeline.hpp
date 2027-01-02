@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：帧时间线（记录每帧耗时）
-// frame_timeline.hpp.hpp —— 帧时间线
-// 本文件：记录每帧耗时。
+// frame_timeline.hpp —— 帧时间线
+//   调用：FrameTimeline::add()/average()/size()（记录一帧耗时）；平均耗时；无帧返回 0。
+//   拒绝：空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
 #define TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP
 

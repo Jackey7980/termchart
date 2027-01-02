@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：片段标记（以 id 表示片段）
-// fragment.hpp.hpp —— 片段标记
-// 本文件：以 id 表示片段。
+// fragment.hpp —— 片段标记
+//   调用：Fragment::Fragment()/id()（用 id 构造）；底层 id。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_FRAGMENT_HPP
 #define TERMCHART_WIDGET_CORE_FRAGMENT_HPP
 

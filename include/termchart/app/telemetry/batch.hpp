@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：遥测批处理（攒够一批后交给回调）
-// batch.hpp.hpp —— 遥测批处理
-// 本文件：攒够一批后交给回调。
+// batch.hpp —— 遥测批处理
+//   调用：Batch::threshold_()/add()/pending()（用阈值与回调构造）；加入一条事件；达到阈值时触发回调并清空。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TELEMETRY_BATCH_HPP
 #define TERMCHART_APP_TELEMETRY_BATCH_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：符号解析缓存（把地址缓存为符号名）
-// symbol_resolve.hpp.hpp —— 符号解析缓存
-// 本文件：把地址缓存为符号名。
+// symbol_resolve.hpp —— 符号解析缓存
+//   调用：SymbolResolve::add()/resolve()（登记一个地址符号）；解析地址；未登记返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_SYMBOL_RESOLVE_HPP
 #define TERMCHART_APP_DIAG_SYMBOL_RESOLVE_HPP
 

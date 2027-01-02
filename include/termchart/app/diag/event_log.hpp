@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：事件日志（记录带序号的事件）
-// event_log.hpp.hpp —— 事件日志
-// 本文件：记录带序号的事件。
+// event_log.hpp —— 事件日志
+//   调用：EventLog::push()/size()/at()（追加一个事件）；事件数。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_EVENT_LOG_HPP
 #define TERMCHART_APP_DIAG_EVENT_LOG_HPP
 

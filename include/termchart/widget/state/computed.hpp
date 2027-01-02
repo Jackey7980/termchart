@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：计算状态（按版本号缓存计算结果）
-// computed.hpp.hpp —— 计算状态
-// 本文件：按版本号缓存计算结果。
+// computed.hpp —— 计算状态
+//   调用：Computed::recompute()/value()（重新计算；版本未变返回 false）；缓存值。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_STATE_COMPUTED_HPP
 #define TERMCHART_WIDGET_STATE_COMPUTED_HPP
 

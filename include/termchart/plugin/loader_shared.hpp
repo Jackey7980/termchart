@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：共享库加载器（按路径登记已加载的共享库句柄）
-// loader_shared.hpp.hpp —— 共享库加载器
-// 本文件：按路径登记已加载的共享库句柄。
+// loader_shared.hpp —— 共享库加载器
+//   调用：LoaderShared::load()/handle()/unload()（登记一个加载的库）；查询句柄；未加载返回 0。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_LOADER_SHARED_HPP
 #define TERMCHART_PLUGIN_LOADER_SHARED_HPP
 

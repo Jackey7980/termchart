@@ -1,8 +1,8 @@
 // @concept C-07 —— 本文件落地：意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
 // intent.hpp —— 意图通道：可序列化、不改值、按 route 三段式传播（规格 1.21.2–1.21.9，header-only）
-//
-// Intent 是一条**数据**，不是地址：没有 std::function、没有裸指针、没有 Node*。
-// 因此能存盘、能重放、能断言。store 只存"是什么"，这里只表达"请求做什么"。
+//   调用：IntentCodec::id()/encode()/decode()/instance()/add()/find()（按 z 序**从顶往下**给出浮层；数组顺序即消费顺序）；返回是否完整派发；未注册 kind 在 debug 断言、release 返回 false。
+//   拒绝：条件不满足返回 false；空输入走早退分支；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_INTENT_HPP
 #define TERMCHART_WIDGET_INTENT_HPP
 

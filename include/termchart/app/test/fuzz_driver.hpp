@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：模糊测试驱动（按种子产生伪随机输入）
-// fuzz_driver.hpp.hpp —— 模糊测试驱动
-// 本文件：按种子产生伪随机输入。
+// fuzz_driver.hpp —— 模糊测试驱动
+//   调用：FuzzDriver::FuzzDriver()/next()/below()（用种子构造）；产生下一个 32 位随机值。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_FUZZ_DRIVER_HPP
 #define TERMCHART_APP_TEST_FUZZ_DRIVER_HPP
 

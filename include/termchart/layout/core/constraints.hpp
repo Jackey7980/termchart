@@ -1,8 +1,8 @@
 // @concept C-09 —— 本文件落地：向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
 // constraints.hpp —— 向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
-//
-// `Extent` 直接复用 core::CellLength（1/64 格定点 int32），不新造第二套定点定义。
-// 四值约束是 A 模型的骨架：min > max 时按 CSS 归一化到 min 并记 note，**不报错**。
+//   调用：Constraints::Constraints()/min_w()/normalize()/clamp_w()/clamp_h()（归一化：min > max 时把 max 抬到 min，返回本步产生的 note 位）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_LAYOUT_CORE_CONSTRAINTS_HPP
 #define TERMCHART_LAYOUT_CORE_CONSTRAINTS_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-08 —— 本文件落地：ANSI 适配器登记（记录 ANSI 适配器是否已登记）
-// adapter_ansi.hpp.hpp —— ANSI 适配器登记
-// 本文件：记录 ANSI 适配器是否已登记。
+// adapter_ansi.hpp —— ANSI 适配器登记
+//   调用：AdapterAnsi::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_BACKEND_HOST_ADAPTER_ANSI_HPP
 #define TERMCHART_BACKEND_HOST_ADAPTER_ANSI_HPP
 

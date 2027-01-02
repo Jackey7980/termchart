@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：错误边界（记录捕获的错误信息）
-// error_boundary.hpp.hpp —— 错误边界
-// 本文件：记录捕获的错误信息。
+// error_boundary.hpp —— 错误边界
+//   调用：ErrorBoundary::capture()/reset()/has_error()/message()/count()（捕获一个错误）；清除错误。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_ERROR_BOUNDARY_HPP
 #define TERMCHART_WIDGET_CORE_ERROR_BOUNDARY_HPP
 

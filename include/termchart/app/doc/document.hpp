@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：文档对象（持有 id 与有序段落列表的文档模型）
-// document.hpp.hpp —— 文档对象
-// 本文件：持有 id 与有序段落列表的文档模型。
+// document.hpp —— 文档对象
+//   调用：Document::Document()/append()/size()/at()/id()（用 id 构造空文档）；追加一个段落。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_HPP
 

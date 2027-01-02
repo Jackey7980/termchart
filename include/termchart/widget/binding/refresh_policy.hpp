@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：刷新策略（按间隔决定是否刷新）
-// refresh_policy.hpp.hpp —— 刷新策略
-// 本文件：按间隔决定是否刷新。
+// refresh_policy.hpp —— 刷新策略
+//   调用：RefreshPolicy::RefreshPolicy()/should_refresh()（用最小间隔构造）；是否应刷新（距上次已超过间隔）。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_BINDING_REFRESH_POLICY_HPP
 #define TERMCHART_WIDGET_BINDING_REFRESH_POLICY_HPP
 

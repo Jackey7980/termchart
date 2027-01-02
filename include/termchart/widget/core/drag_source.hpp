@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：拖拽源标记（记录拖拽负载名）
-// drag_source.hpp.hpp —— 拖拽源标记
-// 本文件：记录拖拽负载名。
+// drag_source.hpp —— 拖拽源标记
+//   调用：DragSource::DragSource()/payload()（用负载名构造）；负载名。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_DRAG_SOURCE_HPP
 #define TERMCHART_WIDGET_CORE_DRAG_SOURCE_HPP
 

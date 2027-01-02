@@ -1,6 +1,8 @@
 // @concept C-08 —— 本文件落地：信任存储（登记受信任的实体）
-// trust_store.hpp.hpp —— 信任存储
-// 本文件：登记受信任的实体。
+// trust_store.hpp —— 信任存储
+//   调用：TrustStore::trust()/revoke()/trusted()/size()（加入一个受信任实体）；撤销信任。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_SECURITY_TRUST_STORE_HPP
 #define TERMCHART_APP_SECURITY_TRUST_STORE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：环境变量覆盖层（把环境变量按前缀映射为配置键并覆盖）
 // env_overlay.hpp —— 环境变量覆盖层
-// 本文件：把环境变量按前缀映射为配置键并覆盖。
+//   调用：EnvOverlay::EnvOverlay()/prefix()（显式构造前缀（如 "APP_"））；当前前缀。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
 #define TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP
 

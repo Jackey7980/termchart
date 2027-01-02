@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：读屏桥（登记播报回调）
-// screen_reader_bridge.hpp.hpp —— 读屏桥
-// 本文件：登记播报回调。
+// screen_reader_bridge.hpp —— 读屏桥
+//   调用：ScreenReaderBridge::set()/announce()（设置播报回调）；播报一条消息。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_SCREEN_READER_BRIDGE_HPP
 #define TERMCHART_WIDGET_A11Y_SCREEN_READER_BRIDGE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：保存管线（按顺序执行保存步骤并汇总结果）
-// save_pipeline.hpp.hpp —— 保存管线
-// 本文件：按顺序执行保存步骤并汇总结果。
+// save_pipeline.hpp —— 保存管线
+//   调用：SavePipeline::add()/run()/size()（登记一个步骤（返回 bool 表示成功））；执行全部步骤；任一步失败即停止并返回 false。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_SAVE_PIPELINE_HPP
 #define TERMCHART_APP_DOC_SAVE_PIPELINE_HPP
 

@@ -1,21 +1,8 @@
 // @concept C-07 —— 本文件落地：Scene 的指令集（header-only）
 // command.hpp —— Scene 的指令集（header-only）
-//
-// Scene 是**通用 2D 矢量 IR**：收纳 SVG / LaTeX-TikZ / canvas / PDF / GUI
-// 都能消费的图元与状态指令（含路径、变换、裁剪、渐变、透明度、虚线、
-// 线宽/线帽、混合模式）。把"状态机"放进 IR，可避免在各后端重复实现。
-//
-// 指令一律用聚合体 + std::variant：
-//   * variant 的 index() 就是指令类别，不需要额外的 kind 字段；
-//   * 聚合体天然可 constexpr 构造、可 operator==，于是 Scene 可整体比较。
-//
-// 扩编约定（2026-10-26）：
-//   * 新增指令一律**追加在 variant 末尾**；CommandKind 同步追加。kind_of()
-//     是 index 直映射，插在中间会把 0..8 的数值顶翻（那套值要进快照/序列化）。
-//   * CommandVisitor / StatefulVisitor 对新指令提供**默认空 visit**，旧后端
-//     无需改动即可编译；要真实渲染的后端自行 override 对应 hook。
-//
-// 本文件是 header-only（见 cmake/header_only.txt），不得有同名 src 实现。
+//   调用：BlendModeOp::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_SCENE_COMMAND_HPP
 #define TERMCHART_SCENE_COMMAND_HPP
 

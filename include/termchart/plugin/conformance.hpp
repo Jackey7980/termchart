@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：一致性检查（按名字记录能力是否通过一致性检查）
-// conformance.hpp.hpp —— 一致性检查
-// 本文件：按名字记录能力是否通过一致性检查。
+// conformance.hpp —— 一致性检查
+//   调用：Conformance::set()/passed()（记录一个检查结果）；查询是否通过；未登记默认失败。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_CONFORMANCE_HPP
 #define TERMCHART_PLUGIN_CONFORMANCE_HPP
 

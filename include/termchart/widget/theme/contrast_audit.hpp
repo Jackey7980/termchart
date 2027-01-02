@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：对比度审计（计算两灰度级的对比度）
-// contrast_audit.hpp.hpp —— 对比度审计
-// 本文件：计算两灰度级的对比度。
+// contrast_audit.hpp —— 对比度审计
+//   调用：ContrastAudit::luminance()/ratio()（8 位灰度到相对亮度（简化线性化））；计算对比度（较亮者/较暗者）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP
 #define TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP
 

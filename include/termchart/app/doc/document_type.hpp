@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：文档类型（按扩展名推断文档类型）
-// document_type.hpp.hpp —— 文档类型
-// 本文件：按扩展名推断文档类型。
+// document_type.hpp —— 文档类型
+//   调用：DocumentType::infer()（从扩展名（含点或不含点）推断类型）。
+//   拒绝：空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_TYPE_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_TYPE_HPP
 

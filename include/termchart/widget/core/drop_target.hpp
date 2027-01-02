@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：放置目标标记（记录接受的负载名）
-// drop_target.hpp.hpp —— 放置目标标记
-// 本文件：记录接受的负载名。
+// drop_target.hpp —— 放置目标标记
+//   调用：DropTarget::accept()/accepts()（设置接受的负载名）；是否接受某负载。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_DROP_TARGET_HPP
 #define TERMCHART_WIDGET_CORE_DROP_TARGET_HPP
 

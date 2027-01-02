@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：焦点管理（按 id 记录当前焦点）
-// focus_manager.hpp.hpp —— 焦点管理
-// 本文件：按 id 记录当前焦点。
+// focus_manager.hpp —— 焦点管理
+//   调用：FocusManager::focus()/clear()/focused()/has_focus()（设置焦点）；清除焦点。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_FOCUS_MANAGER_HPP
 #define TERMCHART_WIDGET_A11Y_FOCUS_MANAGER_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：性能分析钩子（登记进入/退出回调供采样）
-// profiler_hook.hpp.hpp —— 性能分析钩子
-// 本文件：登记进入/退出回调供采样。
+// profiler_hook.hpp —— 性能分析钩子
+//   调用：ProfilerHook::on_enter()/on_exit()/enter()/exit()（设置进入回调）；设置退出回调。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
 #define TERMCHART_APP_DIAG_PROFILER_HOOK_HPP
 

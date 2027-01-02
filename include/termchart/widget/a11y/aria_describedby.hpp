@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：ARIA 描述引用（保存描述元素的 id）
-// aria_describedby.hpp.hpp —— ARIA 描述引用
-// 本文件：保存描述元素的 id。
+// aria_describedby.hpp —— ARIA 描述引用
+//   调用：AriaDescribedby::set()/id()（设置描述元素 id）；描述元素 id。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_ARIA_DESCRIBEDBY_HPP
 #define TERMCHART_WIDGET_A11Y_ARIA_DESCRIBEDBY_HPP
 

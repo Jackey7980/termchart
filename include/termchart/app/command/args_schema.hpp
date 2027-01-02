@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：参数模式（声明命令参数是否必填）
-// args_schema.hpp.hpp —— 参数模式
-// 本文件：声明命令参数是否必填。
+// args_schema.hpp —— 参数模式
+//   调用：ArgsSchema::add()/find()（登记一个参数）；查询参数模式；未登记返回 nullptr。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_ARGS_SCHEMA_HPP
 #define TERMCHART_APP_COMMAND_ARGS_SCHEMA_HPP
 

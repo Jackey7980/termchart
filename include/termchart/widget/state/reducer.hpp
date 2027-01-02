@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：归约器（按动作更新状态文本）
-// reducer.hpp.hpp —— 归约器
-// 本文件：按动作更新状态文本。
+// reducer.hpp —— 归约器
+//   调用：Reducer::fn_()/dispatch()/state()（用归约函数与初值构造）；施加一个动作。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_STATE_REDUCER_HPP
 #define TERMCHART_WIDGET_STATE_REDUCER_HPP
 

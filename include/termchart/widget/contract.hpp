@@ -1,19 +1,8 @@
 // @concept C-12 —— 本文件落地：组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
 // contract.hpp —— 组件契约三件套真身：Role / LabelSource / WidgetContract（P0 迁入，
-// 自 role.hpp 与 node_desc.hpp；§17.34.2 第 1 步"迁出真东西"）。
-//
-// Role 是 catalog 契约卡的必填字段：读屏靠它决定"这是个按钮还是菜单项"，
-// 门禁靠它断言"可聚焦的组件必须写明为何可聚焦"。默认 `None` 表示**未声明**，
-// 不是"普通控件"——真需要中性角色时显式写 `Generic`，这样门禁能区分
-// "忘了填" 与 "刻意填了泛型"。
-//
-// LabelSource 回答"名字从哪来"，因为读屏不能自己去猜：
-//   Text         —— 取控件自己的文本（按钮标题、输入框值）
-//   Value        —— 取当前值（滑块 42%）
-//   ChildrenText —— 拼接子件文本（容器/列表项）
-//   None         —— 纯装饰，**必须同时 hit=none**，否则读屏会念一个空名字
-//
-// WidgetContract 是契约卡 13 字段：CompositeWidget 与手写类必须满足同一份。
+//   调用：WidgetContract::公开符号见正文。
+//   拒绝：条件不满足返回 false；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CONTRACT_HPP
 #define TERMCHART_WIDGET_CONTRACT_HPP
 

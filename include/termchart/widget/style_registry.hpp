@@ -1,9 +1,8 @@
 // @concept C-06 —— 本文件落地：核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
 // style_registry.hpp —— 核心 token 注册表（规格 1.11.5 / S6.9 --verify-style，header-only）
-//
-// 核心表编译期固定、拼错即报错、可生成文档；扩展表 ext 运行期开放、查不到给默认值。
-// 本表同时是 `check_widget_contract.py --verify-style` 的唯一真源：NodeDesc.cls
-// 引用的样式锚点必须在这里登记，否则 dev 报错 / release 警告。
+//   调用：公开符号见正文。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_STYLE_REGISTRY_HPP
 #define TERMCHART_WIDGET_STYLE_REGISTRY_HPP
 

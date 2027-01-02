@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：强制颜色（标记系统是否接管配色）
-// forced_colors.hpp.hpp —— 强制颜色
-// 本文件：标记系统是否接管配色。
+// forced_colors.hpp —— 强制颜色
+//   调用：ForcedColors::set()/enabled()（设置是否启用）；是否启用。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_FORCED_COLORS_HPP
 #define TERMCHART_WIDGET_A11Y_FORCED_COLORS_HPP
 

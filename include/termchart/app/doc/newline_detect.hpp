@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：换行检测（识别文本使用的换行符）
-// newline_detect.hpp.hpp —— 换行检测
-// 本文件：识别文本使用的换行符。
+// newline_detect.hpp —— 换行检测
+//   调用：NewlineDetect::detect()（检测换行风格）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_NEWLINE_DETECT_HPP
 #define TERMCHART_APP_DOC_NEWLINE_DETECT_HPP
 

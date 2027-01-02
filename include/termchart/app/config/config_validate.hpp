@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：配置校验器（按模式检查配置表，产出缺失与类型错误）
 // config_validate.hpp —— 配置校验器
-// 本文件：按模式检查配置表，产出缺失与类型错误。
+//   调用：ConfigValidate::is_integer()/check_value()（判断字符串是否为十进制整数（允许前置负号））；检查单个值是否符合类型；返回空串表示合法。
+//   拒绝：条件不满足返回 false；空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_VALIDATE_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_VALIDATE_HPP
 

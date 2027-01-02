@@ -1,5 +1,8 @@
 // @concept C-07 —— 本文件落地：帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
 // frame_scheduler.hpp —— 帧调度：三态、五类唤醒、单槽覆盖与退化阶梯（规格 1.25.1–1.25.10，header-only）
+//   调用：DegradationLadder::sample()/level()/over_streak()/push()/count()/to_text()。
+//   拒绝：条件不满足返回 false；越界值钳位到合法区间。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_FRAME_SCHEDULER_HPP
 #define TERMCHART_APP_FRAME_SCHEDULER_HPP
 

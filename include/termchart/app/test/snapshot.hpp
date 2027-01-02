@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：快照（保存命名快照文本）
-// snapshot.hpp.hpp —— 快照
-// 本文件：保存命名快照文本。
+// snapshot.hpp —— 快照
+//   调用：Snapshot::save()/get()（保存一个快照）；读取快照；不存在返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_SNAPSHOT_HPP
 #define TERMCHART_APP_TEST_SNAPSHOT_HPP
 

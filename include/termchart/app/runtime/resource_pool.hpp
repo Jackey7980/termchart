@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：资源池（按可用集合借出与归还资源）
 // resource_pool.hpp —— 资源池
-// 本文件：按可用集合借出与归还资源。
+//   调用：ResourcePool::ResourcePool()/acquire()/release()/available()（用资源 id 列表构造池）；借出一个资源；池空返回 false。
+//   拒绝：条件不满足返回 false；空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP
 #define TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP
 

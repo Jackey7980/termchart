@@ -1,6 +1,8 @@
 // @concept C-08 —— 本文件落地：审计日志（记录安全相关动作）
-// audit_log.hpp.hpp —— 审计日志
-// 本文件：记录安全相关动作。
+// audit_log.hpp —— 审计日志
+//   调用：AuditLog::record()/size()/at()（记录一个动作）；条目数。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_SECURITY_AUDIT_LOG_HPP
 #define TERMCHART_APP_SECURITY_AUDIT_LOG_HPP
 

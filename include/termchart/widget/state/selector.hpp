@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：选择器（按前缀筛选键）
-// selector.hpp.hpp —— 选择器
-// 本文件：按前缀筛选键。
+// selector.hpp —— 选择器
+//   调用：Selector::Selector()/matches()（用前缀构造）；键是否匹配前缀。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_STATE_SELECTOR_HPP
 #define TERMCHART_WIDGET_STATE_SELECTOR_HPP
 

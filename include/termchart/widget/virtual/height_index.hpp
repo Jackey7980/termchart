@@ -1,8 +1,8 @@
 // @concept C-09 —— 本文件落地：大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
 // height_index.hpp —— 大列表高度索引：分块和、估算、修正与锚定（规格 1.12.1–1.12.4，header-only）
-//
-// 50 万行以上不能逐行累加：按 1024 行分块存块内和，查询 O(log 行数 + 块数)。
-// 未测量行用估算高度；测量后只改所在块的块和（O(1)），视口锚定不丢。
+//   调用：HeightIndex::reset()/count()/estimated()/measured()/height()/set_height()（行首相对列表顶部的定点偏移（超出末尾饱和到总高））；视口顶部 y → 所在行：先按块跳，再块内线性。
+//   拒绝：越界值钳位到合法区间。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_VIRTUAL_HEIGHT_INDEX_HPP
 #define TERMCHART_WIDGET_VIRTUAL_HEIGHT_INDEX_HPP
 

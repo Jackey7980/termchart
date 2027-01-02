@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：覆盖率钩子（记录已执行的代码块 id）
-// coverage_hooks.hpp.hpp —— 覆盖率钩子
-// 本文件：记录已执行的代码块 id。
+// coverage_hooks.hpp —— 覆盖率钩子
+//   调用：CoverageHooks::hit()/covered()/size()（标记一个块已执行）；是否已覆盖。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP
 #define TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP
 

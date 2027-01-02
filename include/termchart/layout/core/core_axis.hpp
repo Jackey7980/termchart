@@ -1,8 +1,8 @@
 // @concept C-09 —— 本文件落地：主轴/交叉轴与书写模式（规格 1.18.2，header-only）
 // core_axis.hpp —— 主轴/交叉轴与书写模式（规格 1.18.2，header-only）
-//
-// 刻意叫 core_axis 而不是 axis：`layout/axis.hpp` 已被图表坐标轴占用（L11 既有 API）。
-// RTL 在这里**收口**：组件一律用 inline_start / inline_end，不各自判断方向。
+//   调用：公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_LAYOUT_CORE_CORE_AXIS_HPP
 #define TERMCHART_LAYOUT_CORE_CORE_AXIS_HPP
 

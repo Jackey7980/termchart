@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：伪本地化（把消息包裹标记以测试国际化通路）
-// pseudo.hpp.hpp —— 伪本地化
-// 本文件：把消息包裹标记以测试国际化通路。
+// pseudo.hpp —— 伪本地化
+//   调用：Pseudo::localize()（生成伪本地化文本）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_I18N_PSEUDO_HPP
 #define TERMCHART_APP_I18N_PSEUDO_HPP
 

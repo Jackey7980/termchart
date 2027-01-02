@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：过渡标记（记录过渡是否进行中）
-// transition.hpp.hpp —— 过渡标记
-// 本文件：记录过渡是否进行中。
+// transition.hpp —— 过渡标记
+//   调用：Transition::start()/finish()/active()（开始过渡）；结束过渡。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_TRANSITION_HPP
 #define TERMCHART_WIDGET_CORE_TRANSITION_HPP
 

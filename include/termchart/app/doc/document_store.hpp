@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：文档存储（按 id 登记与检索文档）
-// document_store.hpp.hpp —— 文档存储
-// 本文件：按 id 登记与检索文档。
+// document_store.hpp —— 文档存储
+//   调用：DocumentStore::add()/find()/remove()/size()（登记一个文档；同名返回 false）；查询文档指针；不存在返回 nullptr。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_DOCUMENT_STORE_HPP
 #define TERMCHART_APP_DOC_DOCUMENT_STORE_HPP
 

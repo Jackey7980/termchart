@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：脏标记跟踪（按文档 id 跟踪未保存状态）
-// dirty_tracker.hpp.hpp —— 脏标记跟踪
-// 本文件：按文档 id 跟踪未保存状态。
+// dirty_tracker.hpp —— 脏标记跟踪
+//   调用：DirtyTracker::mark()/clear()/is_dirty()/count()（标记一个文档为脏）；清理一个文档的脏标记。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
 #define TERMCHART_APP_DOC_DIRTY_TRACKER_HPP
 

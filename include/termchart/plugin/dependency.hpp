@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：依赖声明（记录插件名与版本约束）
-// dependency.hpp.hpp —— 依赖声明
-// 本文件：记录插件名与版本约束。
+// dependency.hpp —— 依赖声明
+//   调用：Dependency::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_DEPENDENCY_HPP
 #define TERMCHART_PLUGIN_DEPENDENCY_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：分屏视图（保存左右两个视图的分割比例）
-// split_view.hpp.hpp —— 分屏视图
-// 本文件：保存左右两个视图的分割比例。
+// split_view.hpp —— 分屏视图
+//   调用：SplitView::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_SPLIT_VIEW_HPP
 #define TERMCHART_APP_DOC_SPLIT_VIEW_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：断言辅助（提供相等断言并计数）
-// assertion_helpers.hpp.hpp —— 断言辅助
-// 本文件：提供相等断言并计数。
+// assertion_helpers.hpp —— 断言辅助
+//   调用：AssertionHelpers::equal_int()/count()/failures()（断言两整数相等）；断言总数。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP
 #define TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP
 

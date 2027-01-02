@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：冲突解决策略（按策略选择本地或远端版本）
-// conflict_resolve.hpp.hpp —— 冲突解决策略
-// 本文件：按策略选择本地或远端版本。
+// conflict_resolve.hpp —— 冲突解决策略
+//   调用：ConflictResolve::ConflictResolve()/resolve()（用策略构造）；解决本地与远端的冲突。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_CONFLICT_RESOLVE_HPP
 #define TERMCHART_APP_DOC_CONFLICT_RESOLVE_HPP
 

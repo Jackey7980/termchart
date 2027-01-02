@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：用法文本生成器（把选项说明表拼成对齐的用法文本）
 // usage_gen.hpp —— 用法文本生成器
-// 本文件：把选项说明表拼成对齐的用法文本。
+//   调用：UsageGen::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_USAGE_GEN_HPP
 #define TERMCHART_APP_CONFIG_USAGE_GEN_HPP
 

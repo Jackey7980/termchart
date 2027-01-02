@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：订阅标记（以 id 表示订阅）
-// subscription.hpp.hpp —— 订阅标记
-// 本文件：以 id 表示订阅。
+// subscription.hpp —— 订阅标记
+//   调用：Subscription::Subscription()/valid()/id()（用 id 构造）；默认空订阅。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_STATE_SUBSCRIPTION_HPP
 #define TERMCHART_WIDGET_STATE_SUBSCRIPTION_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：命令别名（把别名映射到规范命令名）
-// alias.hpp.hpp —— 命令别名
-// 本文件：把别名映射到规范命令名。
+// alias.hpp —— 命令别名
+//   调用：Alias::set()/resolve()（登记一个别名）；解析别名；未登记返回原名。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_ALIAS_HPP
 #define TERMCHART_APP_COMMAND_ALIAS_HPP
 

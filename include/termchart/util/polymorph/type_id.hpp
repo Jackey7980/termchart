@@ -1,5 +1,8 @@
 // @concept C-07 —— 本文件落地：无 RTTI 的编译期类型标识（S14.2，header-only）
 // type_id.hpp —— 无 RTTI 的编译期类型标识（S14.2，header-only）
+//   调用：TypedScalar::TypedScalar()/id()/value()/is()。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_UTIL_POLYMORPH_TYPE_ID_HPP
 #define TERMCHART_UTIL_POLYMORPH_TYPE_ID_HPP
 

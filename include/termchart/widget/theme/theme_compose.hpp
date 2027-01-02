@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：主题合成（按层次合成两张主题表）
-// theme_compose.hpp.hpp —— 主题合成
-// 本文件：按层次合成两张主题表。
+// theme_compose.hpp —— 主题合成
+//   调用：ThemeCompose::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_THEME_COMPOSE_HPP
 #define TERMCHART_WIDGET_THEME_THEME_COMPOSE_HPP
 

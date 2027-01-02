@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：分发策略（决定事件分发是冒泡还是捕获）
-// dispatch_policy.hpp.hpp —— 分发策略
-// 本文件：决定事件分发是冒泡还是捕获。
+// dispatch_policy.hpp —— 分发策略
+//   调用：公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_UTIL_POLYMORPH_DISPATCH_POLICY_HPP
 #define TERMCHART_UTIL_POLYMORPH_DISPATCH_POLICY_HPP
 

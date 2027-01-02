@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：上下文（按名字保存跨组件共享值）
-// context.hpp.hpp —— 上下文
-// 本文件：按名字保存跨组件共享值。
+// context.hpp —— 上下文
+//   调用：Context::provide()/get()（设置一个共享值）；读取共享值；不存在返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_CONTEXT_HPP
 #define TERMCHART_WIDGET_CORE_CONTEXT_HPP
 

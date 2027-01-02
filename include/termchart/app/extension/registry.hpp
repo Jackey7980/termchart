@@ -1,5 +1,8 @@
 // @concept C-11 —— 本文件落地：CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
 // extension_registry.hpp —— CustomNodeSpec 单入口 + 禁 SIOF（S14.3–S14.8，header-only）
+//   调用：ExtensionRegistry::instance()/add()/find()/size()/clear()/validate_layout()（禁止静态构造期自注册：必须由显式 init 调用，避免跨 TU 初始化顺序不确定）；Layout 档抽检：纯性、单调、不越界、宽等于 intrinsic。
+//   拒绝：条件不满足返回 false；空输入走早退分支；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_EXTENSION_REGISTRY_HPP
 #define TERMCHART_APP_EXTENSION_REGISTRY_HPP
 

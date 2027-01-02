@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：基准测试骨架（记录多次运行的耗时样本）
-// benchmark_harness.hpp.hpp —— 基准测试骨架
-// 本文件：记录多次运行的耗时样本。
+// benchmark_harness.hpp —— 基准测试骨架
+//   调用：BenchmarkHarness::sample()/fastest()/slowest()/size()（记录一次耗时）；最快耗时；无样本返回 0。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
 #define TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP
 

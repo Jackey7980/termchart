@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：关闭守卫（按脏标记决定是否允许关闭）
-// close_guard.hpp.hpp —— 关闭守卫
-// 本文件：按脏标记决定是否允许关闭。
+// close_guard.hpp —— 关闭守卫
+//   调用：CloseGuard::block()/unblock()/can_close()/blockers()（增加一个阻塞原因）；解除一个阻塞原因。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_CLOSE_GUARD_HPP
 #define TERMCHART_APP_DOC_CLOSE_GUARD_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：导入管线（按分隔符把文本拆成段落）
-// import_pipeline.hpp.hpp —— 导入管线
-// 本文件：按分隔符把文本拆成段落。
+// import_pipeline.hpp —— 导入管线
+//   调用：ImportPipeline::ImportPipeline()/import_text()（用分隔符构造）；导入文本为段落列表。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP
 #define TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP
 

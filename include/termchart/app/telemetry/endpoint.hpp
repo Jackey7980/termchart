@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：遥测端点（保存上传地址与可用性）
-// endpoint.hpp.hpp —— 遥测端点
-// 本文件：保存上传地址与可用性。
+// endpoint.hpp —— 遥测端点
+//   调用：Endpoint::Endpoint()/enable()/disable()/available()/url()（用地址构造）；标记端点可用。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TELEMETRY_ENDPOINT_HPP
 #define TERMCHART_APP_TELEMETRY_ENDPOINT_HPP
 

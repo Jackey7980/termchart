@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：测试场景（按步骤名序列描述场景）
-// scenario.hpp.hpp —— 测试场景
-// 本文件：按步骤名序列描述场景。
+// scenario.hpp —— 测试场景
+//   调用：Scenario::step()/size()/at()（追加一步）；步骤数。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_SCENARIO_HPP
 #define TERMCHART_APP_TEST_SCENARIO_HPP
 

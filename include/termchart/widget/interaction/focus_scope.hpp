@@ -1,8 +1,8 @@
 // @concept C-03 —— 本文件落地：Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
 // focus_scope.hpp —— Tab 顺序、scope 栈、roving、IME 边界与虚拟焦点（规格 1.13.1–1.13.10，header-only）
-//
-// Tab 顺序必须由树生成（S0 已提供 collect_tab_stops / order_tab_stops），调用方拼不出来；
-// IME composition 期间绝不允许 propose —— 那会把未提交的拼音写进真值。
+//   调用：FocusScopeStack::push()/pop()/current()/pause()/resume()/is_paused()。
+//   拒绝：空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_INTERACTION_FOCUS_SCOPE_HPP
 #define TERMCHART_WIDGET_INTERACTION_FOCUS_SCOPE_HPP
 

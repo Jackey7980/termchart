@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：翻译目录（按 msgid 保存译文）
-// catalog.hpp.hpp —— 翻译目录
-// 本文件：按 msgid 保存译文。
+// catalog.hpp —— 翻译目录
+//   调用：Catalog::set()/get()/size()（设置一条译文）；查询译文；未命中返回 msgid 本身。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_I18N_CATALOG_HPP
 #define TERMCHART_APP_I18N_CATALOG_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：命令守卫（按条件决定是否允许执行命令）
-// guard.hpp.hpp —— 命令守卫
-// 本文件：按条件决定是否允许执行命令。
+// guard.hpp —— 命令守卫
+//   调用：Guard::set()/allows()（设置守卫条件）；检查命令是否允许；无守卫默认允许。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_GUARD_HPP
 #define TERMCHART_APP_COMMAND_GUARD_HPP
 

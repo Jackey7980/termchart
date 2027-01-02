@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：消息抽取（按模式从文本抽取 msgid）
-// message_extract.hpp.hpp —— 消息抽取
-// 本文件：按模式从文本抽取 msgid。
+// message_extract.hpp —— 消息抽取
+//   调用：MessageExtract::extract()（抽取所有以标记开头的 quoted 字符串）。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
 #define TERMCHART_APP_I18N_MESSAGE_EXTRACT_HPP
 

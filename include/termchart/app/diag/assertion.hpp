@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：断言记录（记录断言结果与位置）
-// assertion.hpp.hpp —— 断言记录
-// 本文件：记录断言结果与位置。
+// assertion.hpp —— 断言记录
+//   调用：Assertion::check()/failures()/size()（记录一次断言）；失败数。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_ASSERTION_HPP
 #define TERMCHART_APP_DIAG_ASSERTION_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：签名校验（记录插件签名是否有效）
-// signature.hpp.hpp —— 签名校验
-// 本文件：记录插件签名是否有效。
+// signature.hpp —— 签名校验
+//   调用：Signature::verify()/valid()（记录签名有效）；查询签名是否有效；未校验默认无效。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_SIGNATURE_HPP
 #define TERMCHART_PLUGIN_SIGNATURE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：插件生命周期（记录插件状态机）
-// lifecycle.hpp.hpp —— 插件生命周期
-// 本文件：记录插件状态机。
+// lifecycle.hpp —— 插件生命周期
+//   调用：Lifecycle::set()/get()（设置插件状态）；查询状态；未登记返回 Registered。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_LIFECYCLE_HPP
 #define TERMCHART_PLUGIN_LIFECYCLE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：脚本运行器（按行执行脚本命令）
-// script_runner.hpp.hpp —— 脚本运行器
-// 本文件：按行执行脚本命令。
+// script_runner.hpp —— 脚本运行器
+//   调用：ScriptRunner::run()（运行脚本；返回成功执行行数）。
+//   拒绝：空输入走早退分支；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP
 #define TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：Promise 状态（记录异步计算的状态与结果）
 // promise.hpp —— Promise 状态
-// 本文件：记录异步计算的状态与结果。
+//   调用：Promise::resolve()/reject()/state()/value()（标记完成并写入结果）；标记失败并写入原因。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_PROMISE_HPP
 #define TERMCHART_APP_RUNTIME_PROMISE_HPP
 

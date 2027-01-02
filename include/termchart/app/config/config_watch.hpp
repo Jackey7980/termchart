@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：配置变更监听（登记基线快照并检测变化的键）
 // config_watch.hpp —— 配置变更监听
-// 本文件：登记基线快照并检测变化的键。
+//   调用：ConfigWatch::reset()/void()（用当前快照作为基线）；检测变化；对每个增删改的键调用回调。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP
 

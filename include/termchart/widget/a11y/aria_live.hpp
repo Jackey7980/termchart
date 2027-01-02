@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：ARIA 实时区域（保存实时播报策略）
-// aria_live.hpp.hpp —— ARIA 实时区域
-// 本文件：保存实时播报策略。
+// aria_live.hpp —— ARIA 实时区域
+//   调用：AriaLive::set()/policy()（设置播报级别）；当前级别。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_ARIA_LIVE_HPP
 #define TERMCHART_WIDGET_A11Y_ARIA_LIVE_HPP
 

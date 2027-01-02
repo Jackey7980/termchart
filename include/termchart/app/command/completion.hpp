@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：命令补全（按前缀列出候选命令）
-// completion.hpp.hpp —— 命令补全
-// 本文件：按前缀列出候选命令。
+// completion.hpp —— 命令补全
+//   调用：Completion::add()/complete()（登记一个候选）；按前缀过滤候选。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_COMPLETION_HPP
 #define TERMCHART_APP_COMMAND_COMPLETION_HPP
 

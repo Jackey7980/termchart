@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：外部变更记录（记录外部编辑的路径与检测时刻）
-// external_change.hpp.hpp —— 外部变更记录
-// 本文件：记录外部编辑的路径与检测时刻。
+// external_change.hpp —— 外部变更记录
+//   调用：ExternalChangeLog::record()/size()/at()（记录一次外部变更）；变更数。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP
 #define TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP
 

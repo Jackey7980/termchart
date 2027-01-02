@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：转储写入器（把键值表拼成可落盘的转储文本）
-// dump_writer.hpp.hpp —— 转储写入器
-// 本文件：把键值表拼成可落盘的转储文本。
+// dump_writer.hpp —— 转储写入器
+//   调用：DumpWriter::dump()（生成转储文本：每行 "key=value"）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_DUMP_WRITER_HPP
 #define TERMCHART_APP_DIAG_DUMP_WRITER_HPP
 

@@ -1,8 +1,8 @@
 // @concept C-06 —— 本文件落地：Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
 // token.hpp —— Palette / Metrics / ext 三张表与三档落点（规格 1.11.2 / 1.11.5 / 1.11.6，header-only）
-//
-// 名字编译期固定（字段名就是 token 名），值运行期绑定。Color 带 alpha：终端不能显示
-// 半透明，但在库内合成出最终 RGB，所以 alpha 是直映，不是"忽略"。
+//   调用：Palette::get()/set()/find()/get_or()/size()/snapshot()。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_STYLE_TOKEN_HPP
 #define TERMCHART_WIDGET_STYLE_TOKEN_HPP
 

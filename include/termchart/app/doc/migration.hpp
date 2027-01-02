@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：文档迁移（把旧版本文档文本升级到新版本）
-// migration.hpp.hpp —— 文档迁移
-// 本文件：把旧版本文档文本升级到新版本。
+// migration.hpp —— 文档迁移
+//   调用：Migration::Migration()/apply()/version()（用目标版本构造）；执行迁移：把 "[vN]" 标记替换为目标版本标记。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_MIGRATION_HPP
 #define TERMCHART_APP_DOC_MIGRATION_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：记忆缓存（按版本缓存计算结果）
-// memo.hpp.hpp —— 记忆缓存
-// 本文件：按版本缓存计算结果。
+// memo.hpp —— 记忆缓存
+//   调用：Memo::submit()/value()（提交一次结果；返回是否实际更新）；读取缓存值。
+//   拒绝：条件不满足返回 false。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_MEMO_HPP
 #define TERMCHART_WIDGET_CORE_MEMO_HPP
 

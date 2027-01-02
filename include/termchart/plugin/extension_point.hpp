@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：扩展点（按扩展点名登记提供者）
-// extension_point.hpp.hpp —— 扩展点
-// 本文件：按扩展点名登记提供者。
+// extension_point.hpp —— 扩展点
+//   调用：ExtensionPoint::register_at()/provider()（登记一个提供者）；查询提供者；未登记返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_EXTENSION_POINT_HPP
 #define TERMCHART_PLUGIN_EXTENSION_POINT_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：撤销栈（保存可撤销命令的快照文本）
-// undo_stack.hpp.hpp —— 撤销栈
-// 本文件：保存可撤销命令的快照文本。
+// undo_stack.hpp —— 撤销栈
+//   调用：UndoStack::UndoStack()/push()/pop()/size()（用容量构造）；压入一个快照。
+//   拒绝：空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_UNDO_STACK_HPP
 #define TERMCHART_APP_COMMAND_UNDO_STACK_HPP
 

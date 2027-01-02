@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：密度映射（按密度档位映射名称）
-// density_map.hpp.hpp —— 密度映射
-// 本文件：按密度档位映射名称。
+// density_map.hpp —— 密度映射
+//   调用：DensityMap::factor()（查询档位系数）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_DENSITY_MAP_HPP
 #define TERMCHART_WIDGET_THEME_DENSITY_MAP_HPP
 

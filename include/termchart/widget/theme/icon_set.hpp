@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：图标集（按名字登记图标字符串）
-// icon_set.hpp.hpp —— 图标集
-// 本文件：按名字登记图标字符串。
+// icon_set.hpp —— 图标集
+//   调用：IconSet::set()/get()（登记一个图标）；查询图标；未登记返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_ICON_SET_HPP
 #define TERMCHART_WIDGET_THEME_ICON_SET_HPP
 

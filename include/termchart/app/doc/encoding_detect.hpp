@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：编码检测（识别 UTF-8 BOM 与 ASCII）
-// encoding_detect.hpp.hpp —— 编码检测
-// 本文件：识别 UTF-8 BOM 与 ASCII。
+// encoding_detect.hpp —— 编码检测
+//   调用：EncodingDetect::detect()（检测编码）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_ENCODING_DETECT_HPP
 #define TERMCHART_APP_DOC_ENCODING_DETECT_HPP
 

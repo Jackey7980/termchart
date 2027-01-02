@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：异步绑定（按请求 id 记录异步结果）
-// async_binding.hpp.hpp —— 异步绑定
-// 本文件：按请求 id 记录异步结果。
+// async_binding.hpp —— 异步绑定
+//   调用：AsyncBinding::resolve()/result()（提交一个异步结果）；查询结果；未就绪返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP
 

@@ -1,11 +1,8 @@
 // @concept C-09 —— 本文件落地：四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
 // solver.hpp —— 四趟单向求解、最大余数法、百分比与缓存（规格 1.17.1–1.17.10，header-only）
-//
-// 依赖图只有三条正向边：内容 → intrinsic → 尺寸 → 子件 box。没有反向边，所以
-// 不需要"限轮数"，也不存在"偶尔要跑两次"。`measure` 只读自身 intrinsic 与约束，
-// **不读子件**——一旦允许递归，整棵树就退化成 N 轮二次测量。
-//
-// 全程 1/64 格定点；余数向下传不丢；snap 只在 arrange 末尾发生一次。
+//   调用：LayoutFrameResult::assert()/order()/weights()/widths()/remember_intrinsic()/intrinsic_entries()。
+//   拒绝：越界值钳位到合法区间；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_LAYOUT_CORE_SOLVER_HPP
 #define TERMCHART_LAYOUT_CORE_SOLVER_HPP
 

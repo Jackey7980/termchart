@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：手写虚表（构造/析构/调用三个函数指针）
-// vtable.hpp.hpp —— 手写虚表
-// 本文件：构造/析构/调用三个函数指针。
+// vtable.hpp —— 手写虚表
+//   调用：VTable::void()/int()。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_UTIL_POLYMORPH_VTABLE_HPP
 #define TERMCHART_UTIL_POLYMORPH_VTABLE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：隔离区（记录被拉黑的插件名及原因）
-// quarantine.hpp.hpp —— 隔离区
-// 本文件：记录被拉黑的插件名及原因。
+// quarantine.hpp —— 隔离区
+//   调用：Quarantine::block()/unblock()/blocked()/reason()（拉黑一个插件）；解除拉黑。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_QUARANTINE_HPP
 #define TERMCHART_PLUGIN_QUARANTINE_HPP
 

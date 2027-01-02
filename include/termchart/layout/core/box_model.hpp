@@ -1,8 +1,8 @@
 // @concept C-09 —— 本文件落地：content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
 // box_model.hpp —— content / padding / border / margin（规格 1.17.2 / 1.18.2，header-only）
-//
-// 盒模型是**唯一**做 padding/border/margin 减法的地方：容器不再各写一套，
-// 10 个容器 10 处算错 1 格的问题从这里根除。全程 1/64 格定点，直到 arrange 末尾才 snap。
+//   调用：Edges::horizontal()/vertical()/outer_w()/outer_h()/content_w()/content_h()（外框尺寸 = content + padding + border + margin）；已知外框能装下的 content 尺寸；不会小于 0。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_LAYOUT_CORE_BOX_MODEL_HPP
 #define TERMCHART_LAYOUT_CORE_BOX_MODEL_HPP
 

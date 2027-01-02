@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：主题加载器（把主题文本载入键值表）
-// theme_loader.hpp.hpp —— 主题加载器
-// 本文件：把主题文本载入键值表。
+// theme_loader.hpp —— 主题加载器
+//   调用：ThemeLoader::load()（载入主题文本；跳过注释与空行）。
+//   拒绝：空输入走早退分支；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_THEME_LOADER_HPP
 #define TERMCHART_WIDGET_THEME_THEME_LOADER_HPP
 

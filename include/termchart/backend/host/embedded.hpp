@@ -1,9 +1,8 @@
 // @concept C-08 —— 本文件落地：嵌入宿主五坑（S13.10，header-only）
 // embedded.hpp —— 嵌入宿主五坑（S13.10，header-only）
-//
-// 嵌入形态不拥有事件循环：宿主先销毁、被动重绘、键盘焦点、IME 坐标、
-// DPI 变化五个坑在这里集中处理，调用方不需要自己拼胶水。
-// 不静默降级：能力缺失由 IHost::has() 显式返回 false（S13.1 口径）。
+//   调用：DetachToken::alive()/EmbeddedHost()/form()/capabilities()/run()/token()（/ token 是否仍指向活着的宿主）；/ 以能力位构造；能力位与 HostForm 无关（两种形态能力协商一致）。
+//   拒绝：条件不满足返回 false；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_BACKEND_HOST_EMBEDDED_HPP
 #define TERMCHART_BACKEND_HOST_EMBEDDED_HPP
 

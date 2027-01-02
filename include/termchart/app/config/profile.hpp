@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：配置档（保存命名的配置快照并可切换）
 // profile.hpp —— 配置档
-// 本文件：保存命名的配置快照并可切换。
+//   调用：Profile::use()/active()/values()（切换到指定档；不存在返回 false 且保持当前档）；当前档名；未切换时为空串。
+//   拒绝：条件不满足返回 false；未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_PROFILE_HPP
 #define TERMCHART_APP_CONFIG_PROFILE_HPP
 

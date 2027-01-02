@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：背压水位计（按高/低水位在生产者与消费者间施加背压）
 // backpressure.hpp —— 背压水位计
-// 本文件：按高/低水位在生产者与消费者间施加背压。
+//   调用：Backpressure::Backpressure()/produce()/consume()/pressured()/pending()（设置高水位与低水位（低水位必须小于等于高水位））；生产一条：待处理 +1，越过高水位返回 true。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_BACKPRESSURE_HPP
 #define TERMCHART_APP_RUNTIME_BACKPRESSURE_HPP
 

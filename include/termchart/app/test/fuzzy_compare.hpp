@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：模糊比较（按容差比较两个浮点数）
-// fuzzy_compare.hpp.hpp —— 模糊比较
-// 本文件：按容差比较两个浮点数。
+// fuzzy_compare.hpp —— 模糊比较
+//   调用：FuzzyCompare::FuzzyCompare()/equal()（用容差构造）；两值是否近似相等。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_TEST_FUZZY_COMPARE_HPP
 #define TERMCHART_APP_TEST_FUZZY_COMPARE_HPP
 

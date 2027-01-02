@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：键盘导航（按方向键产生导航意图）
-// keyboard_nav.hpp.hpp —— 键盘导航
-// 本文件：按方向键产生导航意图。
+// keyboard_nav.hpp —— 键盘导航
+//   调用：KeyboardNav::to_string()（方向转字符串）。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_KEYBOARD_NAV_HPP
 #define TERMCHART_WIDGET_A11Y_KEYBOARD_NAV_HPP
 

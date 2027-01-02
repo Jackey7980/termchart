@@ -1,7 +1,8 @@
 // @concept C-09 —— 本文件落地：溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
 // overflow.hpp —— 溢出三档与 contain 剪枝（规格 1.17.8 / 1.14.1，header-only）
-//
-// 每个容器**显式声明**，没有"默认继承父"——继承会让"某个浮层莫名被裁"变成考古题。
+//   调用：公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_LAYOUT_CORE_OVERFLOW_HPP
 #define TERMCHART_LAYOUT_CORE_OVERFLOW_HPP
 

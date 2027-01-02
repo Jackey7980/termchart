@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：无障碍树导出（把节点名与角色拼成文本树）
-// a11y_tree_export.hpp.hpp —— 无障碍树导出
-// 本文件：把节点名与角色拼成文本树。
+// a11y_tree_export.hpp —— 无障碍树导出
+//   调用：A11yTreeExport::add()/text()/size()（追加一个节点）；导出文本。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_A11Y_TREE_EXPORT_HPP
 #define TERMCHART_WIDGET_A11Y_A11Y_TREE_EXPORT_HPP
 

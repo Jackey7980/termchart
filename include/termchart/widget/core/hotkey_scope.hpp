@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：快捷键作用域（按作用域登记快捷键）
-// hotkey_scope.hpp.hpp —— 快捷键作用域
-// 本文件：按作用域登记快捷键。
+// hotkey_scope.hpp —— 快捷键作用域
+//   调用：HotkeyScope::add()/contains()（在作用域内登记一个快捷键）；是否包含某快捷键。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP
 #define TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP
 

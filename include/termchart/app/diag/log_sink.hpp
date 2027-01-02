@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：日志接收器（把日志行转发到回调）
-// log_sink.hpp.hpp —— 日志接收器
-// 本文件：把日志行转发到回调。
+// log_sink.hpp —— 日志接收器
+//   调用：LogSink::LogSink()/write()/bound()（用回调构造）；接收一行。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_LOG_SINK_HPP
 #define TERMCHART_APP_DIAG_LOG_SINK_HPP
 

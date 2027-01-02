@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：回放记录（记录用于回放的输入序列）
-// replay.hpp.hpp —— 回放记录
-// 本文件：记录用于回放的输入序列。
+// replay.hpp —— 回放记录
+//   调用：Replay::push()/at()/clear()/size()（追加一条输入）；取出第 i 条；越界返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DIAG_REPLAY_HPP
 #define TERMCHART_APP_DIAG_REPLAY_HPP
 

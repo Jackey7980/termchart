@@ -1,6 +1,8 @@
 // @concept C-06 —— 本文件落地：主题快照（保存主题键值表副本）
-// theme_snapshot.hpp.hpp —— 主题快照
-// 本文件：保存主题键值表副本。
+// theme_snapshot.hpp —— 主题快照
+//   调用：ThemeSnapshot::ThemeSnapshot()/get()/size()（用当前表构造快照）；读取令牌；不存在返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP
 #define TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP
 

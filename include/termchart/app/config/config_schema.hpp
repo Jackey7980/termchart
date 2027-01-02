@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：配置字段模式（声明一个配置字段的类型与是否必填）
 // config_schema.hpp —— 配置字段模式
-// 本文件：声明一个配置字段的类型与是否必填。
+//   调用：ConfigSchema::add()/find()/required_count()（登记一个字段，返回是否成功（同名覆盖返回 false））；查询字段模式；不存在返回 nullptr。
+//   拒绝：未命中返回空结果/空指针。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP
 #define TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP
 

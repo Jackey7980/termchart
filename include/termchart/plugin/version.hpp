@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：插件版本（解析与比较三段版本号）
-// version.hpp.hpp —— 插件版本
-// 本文件：解析与比较三段版本号。
+// version.hpp —— 插件版本
+//   调用：VersionCompare::compare()。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_VERSION_HPP
 #define TERMCHART_PLUGIN_VERSION_HPP
 

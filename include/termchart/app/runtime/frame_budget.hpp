@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：帧预算（跟踪一帧内已用时间与剩余预算）
 // frame_budget.hpp —— 帧预算
-// 本文件：跟踪一帧内已用时间与剩余预算。
+//   调用：FrameBudget::FrameBudget()/spend()/remaining()/exceeded()/next_frame()（用总预算构造）；记录一段开销；超支返回 true。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP
 #define TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP
 

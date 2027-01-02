@@ -1,6 +1,8 @@
 // @concept C-02 —— 本文件落地：集合绑定（保存有序值集合）
-// collection_binding.hpp.hpp —— 集合绑定
-// 本文件：保存有序值集合。
+// collection_binding.hpp —— 集合绑定
+//   调用：CollectionBinding::set()/at()/size()（设置一个集合）；第 i 个值；越界返回空串。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_BINDING_COLLECTION_BINDING_HPP
 #define TERMCHART_WIDGET_BINDING_COLLECTION_BINDING_HPP
 

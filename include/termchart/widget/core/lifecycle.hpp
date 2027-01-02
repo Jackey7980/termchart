@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：生命周期标记（记录组件的挂载/卸载/销毁阶段）
-// lifecycle.hpp.hpp —— 生命周期标记
-// 本文件：记录组件的挂载/卸载/销毁阶段。
+// lifecycle.hpp —— 生命周期标记
+//   调用：Lifecycle::enter()/phase()（进入某阶段）；当前阶段。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_LIFECYCLE_HPP
 #define TERMCHART_WIDGET_CORE_LIFECYCLE_HPP
 

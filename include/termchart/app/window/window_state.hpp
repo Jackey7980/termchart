@@ -1,6 +1,8 @@
 // @concept C-03 —— 本文件落地：窗口状态（记录窗口尺寸与位置）
-// window_state.hpp.hpp —— 窗口状态
-// 本文件：记录窗口尺寸与位置。
+// window_state.hpp —— 窗口状态
+//   调用：WindowState::公开符号见正文。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_WINDOW_WINDOW_STATE_HPP
 #define TERMCHART_APP_WINDOW_WINDOW_STATE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：插件错误（按插件名记录错误码）
-// plugin_error.hpp.hpp —— 插件错误
-// 本文件：按插件名记录错误码。
+// plugin_error.hpp —— 插件错误
+//   调用：PluginErrors::set()/get()（记录一个错误）；查询错误；未登记返回 None。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_PLUGIN_PLUGIN_ERROR_HPP
 #define TERMCHART_PLUGIN_PLUGIN_ERROR_HPP
 

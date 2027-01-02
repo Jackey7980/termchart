@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：动作（名字到回调的动作记录）
-// action.hpp.hpp —— 动作
-// 本文件：名字到回调的动作记录。
+// action.hpp —— 动作
+//   调用：Action::Action()/run()/name()（用名字与回调构造）；执行动作。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_COMMAND_ACTION_HPP
 #define TERMCHART_APP_COMMAND_ACTION_HPP
 

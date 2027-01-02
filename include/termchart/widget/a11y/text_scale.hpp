@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：文本缩放（保存文本缩放系数）
-// text_scale.hpp.hpp —— 文本缩放
-// 本文件：保存文本缩放系数。
+// text_scale.hpp —— 文本缩放
+//   调用：TextScale::set()/scale()（设置缩放；非正值忽略）；当前缩放。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_TEXT_SCALE_HPP
 #define TERMCHART_WIDGET_A11Y_TEXT_SCALE_HPP
 

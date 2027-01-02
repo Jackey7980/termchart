@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：工作区（按名字登记文档 id 集合）
-// workspace.hpp.hpp —— 工作区
-// 本文件：按名字登记文档 id 集合。
+// workspace.hpp —— 工作区
+//   调用：Workspace::Workspace()/add()/contains()/size()/name()（用名字构造空工作区）；加入一个文档 id。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_DOC_WORKSPACE_HPP
 #define TERMCHART_APP_DOC_WORKSPACE_HPP
 

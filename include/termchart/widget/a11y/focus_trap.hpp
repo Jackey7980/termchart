@@ -1,6 +1,8 @@
 // @concept C-12 —— 本文件落地：焦点陷阱（记录陷阱范围的首尾 id）
-// focus_trap.hpp.hpp —— 焦点陷阱
-// 本文件：记录陷阱范围的首尾 id。
+// focus_trap.hpp —— 焦点陷阱
+//   调用：FocusTrap::set()/first()/last()/contains()（设置陷阱范围）；首个 id。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP
 #define TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP
 

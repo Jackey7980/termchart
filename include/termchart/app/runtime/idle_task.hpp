@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：空闲任务（按优先级排队只在空闲期执行的任务）
 // idle_task.hpp —— 空闲任务
-// 本文件：按优先级排队只在空闲期执行的任务。
+//   调用：IdleScheduler::add()/run_one()/size()（入队一个任务）；取出并运行最高优先级任务；队列空返回 false。
+//   拒绝：条件不满足返回 false；空输入走早退分支。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_IDLE_TASK_HPP
 #define TERMCHART_APP_RUNTIME_IDLE_TASK_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-07 —— 本文件落地：崩溃防护（记录未捕获异常信息供退出前落盘）
 // crash_guard.hpp —— 崩溃防护
-// 本文件：记录未捕获异常信息供退出前落盘。
+//   调用：CrashGuard::record()/armed()/message()/where()/count()（记录一次异常）；是否有待上报异常。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP
 #define TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP
 

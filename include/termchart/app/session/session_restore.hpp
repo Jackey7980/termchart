@@ -1,6 +1,8 @@
 // @concept C-11 —— 本文件落地：会话恢复（记录最近会话 id）
-// session_restore.hpp.hpp —— 会话恢复
-// 本文件：记录最近会话 id。
+// session_restore.hpp —— 会话恢复
+//   调用：SessionRestore::set_last()/last()/has_last()（设置最近会话 id）；最近会话 id；无为 blank。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_APP_SESSION_SESSION_RESTORE_HPP
 #define TERMCHART_APP_SESSION_SESSION_RESTORE_HPP
 

@@ -1,6 +1,8 @@
 // @concept C-01 —— 本文件落地：可见性观察（记录组件可见性）
-// visibility_observer.hpp.hpp —— 可见性观察
-// 本文件：记录组件可见性。
+// visibility_observer.hpp —— 可见性观察
+//   调用：VisibilityObserver::set()/visible()（设置可见性）；是否可见。
+//   拒绝：无显式拒绝分支（输入即所给）。
+//   出错：不抛异常；失败经返回值/空结果表达。
 #ifndef TERMCHART_WIDGET_CORE_VISIBILITY_OBSERVER_HPP
 #define TERMCHART_WIDGET_CORE_VISIBILITY_OBSERVER_HPP
 
