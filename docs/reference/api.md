@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1087 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1088 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -17,7 +17,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | util | L1 | 25 |
 | color | L2 | 12 |
 | io | L2 | 11 |
-| style | L2 | 2 |
+| style | L2 | 3 |
 | ingest | L3 | 24 |
 | scale | L3 | 11 |
 | data | L4 | 51 |
@@ -3206,6 +3206,16 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class GlyphFamily : std::uint8_t`
 - `struct GlyphSlot`
+
+### `style/style_catalog.hpp`
+
+> style/style_catalog.hpp —— §5 样式预设目录（20 家族 1,221 条，由 tools/gen_style_catalog.py 生成，禁手改）
+>
+> 真源：设计正本 §5 的 A–T 20 张家族表逐条抽取；全字段（说明/降级/状态）见 devtools/style_catalog.json，
+> 参数逐条 golden 见 tests/golden/style_catalog.txt。§5 目标表与本目录逐条一致。
+
+- `enum class StyleFamily : std::uint8_t`
+- `struct StylePreset`
 
 ## ingest（L3）
 

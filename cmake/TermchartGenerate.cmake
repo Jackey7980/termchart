@@ -162,6 +162,7 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_color_names.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_glyph_synthesis.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_animation_catalog.py" --check
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_style_catalog.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_single_header.py" --check
         # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check

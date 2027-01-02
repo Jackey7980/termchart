@@ -5335,6 +5335,12 @@
    "undocumented": 0,
    "strict": 4
   },
+  "termchart/style/style_catalog.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 3
+  },
   "termchart/term/ansi.hpp": {
    "total": 17,
    "documented": 4,

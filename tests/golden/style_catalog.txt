@@ -1,0 +1,1221 @@
+A01 sketch jitter=3.4, overshoot=9.0, passes=2
+A02 rough jitter=2.5, overshoot=6.0, line=2
+A03 ink taper=0.3, pen=1.2
+A04 charcoal jitter=5.0, tex=grain
+A05 crayon jitter=6.0, tex=wax
+A06 chalk bg=#1e2a24, tex=chalk
+A07 whiteboard line=3, **density_gain=0.85**
+A08 highlighter width=4, **density_gain=0.4, overprint=true**
+A09 watercolor tex=wash, bleed=0.4
+A10 gouache tex=flat, edge=hard
+A11 oil tex=impasto
+A12 acrylic flat=true
+A13 pastel tex=soft
+A14 marker width=3, **overprint=true**
+A15 pen-and-ink hatch=true
+A16 doodle jitter=4.0, round=true
+A17 scribble jitter=7.0
+A18 blueprint-sketch grid=true, jitter=2.0
+A19 risograph duotone, misreg=0.5
+A20 screenprint edge=thick, sat=1.4
+A21 linocut contrast=1.6, tex=carve
+A22 woodcut tex=stripes
+A23 engraving hatch=dense
+A24 etching jitter=1.0, tex=acid
+A25 lithograph tex=stone
+A26 collage offset=2.0, tex=paper
+A27 zine jitter=3.0, font=cut
+A28 comic outline=2.5, halftone
+A29 manga halftone+density
+A30 ligne-claire width=1.5, flat=true
+A31 halftone dot_size=0.6
+A32 stipple density=0.4
+A33 hatching spacing=2
+A34 crosshatch angle=45/135
+A35 dotted dot_gap=2
+A36 pixel-art grid=8, palette=16
+A37 voxel iso=true
+A38 low-poly tri=true
+A39 isometric iso=30°
+A40 origami fold=shadow
+A41 linoprint cut=mono
+A42 monoprint tex=mono-print
+A43 drypoint jitter=1.2, tex=dry
+A44 mezzotint tex=velvet
+A45 aquatint tex=acid-grain
+A46 silkscreen-pop duotone, misreg=0.4
+A47 comic-halftone outline=2.5, halftone
+A48 manga-screentone halftone=fine, speedline
+A49 ligne-claire-color width=1.5, flat
+A50 storyboard frame=true, arrow
+A51 animatic tc=true
+A52 children-book round=true, soft
+A53 finger-paint jitter=4, tex=finger
+A54 chalk-pastel tex=soft, blend
+A55 colored-pencil hatch=fine
+A56 charcoal-reverse invert=true
+A57 scratchboard invert, cut
+A58 ink-blot tex=blot, jitter=5
+A59 sumi-brush taper=0.4, dry
+A60 bamboo-brush hard=true
+A61 quill jitter=1.5, taper
+A62 fountain-pen taper=0.2
+A63 ballpoint width=1, tex=press
+A64 fountain-blue ink=#1a3a6a
+A65 fountain-sepia ink=#5a3a1a
+A66 pencil-2h weight=0.3
+A67 pencil-6b weight=1.6
+A68 mechanical-pencil width=0.8, hard
+A69 calligraphy-brush taper=0.5, pressure
+A70 dry-brush dry=0.6
+A71 wet-brush wet=0.5
+A72 splatter splat=0.4
+A73 drip-paint drip=true
+A74 palette-knife tex=knife
+A75 sponge tex=sponge
+A76 stencil-art stencil=true
+A77 rubber-stamp tex=stamp
+A78 letterpress-ink tex=letterpress
+A79 thermography emboss=true
+A80 foil-stamp foil=true
+A81 graphite-draft seed=?, jitter=3.4, passes=2
+B01 blueprint bg=#0b3d91, grid=fine
+B02 grid-paper grid=10, fg=#888
+B03 graph-paper grid=5, fg=#6a9
+B04 millimetric grid=1+10
+B05 drafting ann=true, width=1
+B06 CAD wire=true
+B07 circuit symbols=true
+B08 schematic ortho=true
+B09 PCB bg=#0a3, trace=2
+B10 subway-map octilinear=true
+B11 technical-drawing views=3
+B12 isometric-draft iso=true
+B13 patent num=true
+B14 thermo-print fg=#555, tex=thermal
+B15 receipt width=32, mono=true
+B16 fax tex=fax, noise=0.3
+B17 scan skew=0.5, tex=scan
+B18 photocopy contrast=1.8, blur=1
+B19 dot-matrix tex=dot
+B20 typewriter mono, jitter=0.5
+B21 plotter width=1, taper
+B22 oscilloscope bg=#001, fg=#0f0, grid
+B23 radar rings=4, sweep
+B24 sonar blobs=true
+B25 seismic wave=dense
+B26 floor-plan wall=2, dim=true
+B27 section-drawing hatch, level
+B28 elevation outline=true
+B29 axonometric iso=30/30
+B30 exploded-view explode=true
+B31 wiring-diagram term=true
+B32 ladder-logic rung=true
+B33 P&ID symbol=true
+B34 isometric-piping iso=true
+B35 electrical-schematic symbol
+B36 hydraulic-schematic symbol
+B37 pneumatic symbol
+B38 HVAC duct=true
+B39 civil-site-plan north=true
+B40 survey-map grid=true
+B41 contour-map contour=5
+B42 topographic hillshade
+B43 nautical-chart depth=true
+B44 aeronautical-chart airway=true
+B45 engineering-gantt bar=true, ms
+B46 PERT node=true
+B47 CPM critical=red
+B48 BOM-sheet table=true
+B49 tolerance-drawing tol=true
+B50 GD&T frame=true
+B51 welding-symbol arrow=true
+B52 piping-isometric iso=true
+B53 PFD flow=true
+B54 logic-gate gate=true
+B55 timing-diagram track=true
+B56 state-machine state=true
+B57 block-diagram box=true
+B58 rack-elevation u=1
+B59 network-topology link=true
+B60 calibration-cert seal=true
+C01 newspaper cols=2, serif
+C02 broadsheet width=wide
+C03 tabloid width=narrow
+C04 magazine gap=2
+C05 journal cols=2, head=true
+C06 economist accent=#e3120b, serif-bold
+C07 financial-times bg=#fff1e5
+C08 wsj cols=3
+C09 nyt blackletter
+C10 national-geographic border=#ffcc00
+C11 monocle gap=3
+C12 kinfolk gap=4
+C13 cereal muted=true
+C14 cookbook num=true
+C15 textbook box=def
+C16 dictionary indent=2
+C17 encyclopedia ref=true
+C18 academic-paper ref=[n]
+C19 latex serif=cm
+C20 ieee cols=2, tight
+C21 acm cols=1, loose
+C22 arxiv watermark
+C23 thesis chapter=true
+C24 annual-report kpi=big
+C25 prospectus footnote=true
+C26 white-paper num=true
+C27 newsletter block=true
+C28 zine-print cut=true
+C29 poster hero=big
+C30 flyer dense=true
+C31 brochure fold=3
+C32 catalog price=true
+C33 infographic icon=true
+C34 table-of-contents dots=leader
+C35 index-page alpha=true
+C36 academic-poster banner=true, cols=3
+C37 proceedings head=true
+C38 technical-manual num=true
+C39 user-manual step=true
+C40 install-guide code=true
+C41 quick-ref dense=true
+C42 leaflet fold=3
+C43 newspaper-front masthead
+C44 newspaper-inner cols=5
+C45 magazine-cover cover=true
+C46 magazine-spread spread=true
+C47 column byline=true
+C48 editorial serif=true
+C49 book-review rating=true
+C50 travel-guide map=true
+C51 cookbook step=true
+C52 garden-book season=true
+C53 art-album plate=true
+C54 photo-book exif=true
+C55 poetry narrow=true
+C56 novel-page indent=2
+C57 screenplay courier=true
+C58 storyboard-script panel=true
+C59 children-book-print big=true
+C60 textbook-exercise num=true
+C61 lab-manual table=true
+C62 case-book block=true
+C63 yearbook timeline=true
+C64 directory entry=true
+C65 yellow-pages ad=true
+C66 price-list price=true
+C67 menu dot-leader
+C68 wine-list vintage=true
+C69 program item=true
+C70 invitation centered=true
+C71 greeting-card fold=1
+C72 postcard stamp-box=true
+C73 stamp perf=true
+C74 ticket barcode=true
+C75 certificate seal=true
+C76 diploma border=ornate
+C77 contract clause=true
+C78 invoice table=true
+C79 statement balance=true
+C80 desk-calendar date=big
+D01 excel grid=#d0d0d0, accent=#4472c4
+D02 excel-2013 accent=#5b9bd5
+D03 libreoffice accent=#e87b00
+D04 google-sheets accent=#0f9d58
+D05 matlab box=on
+D06 matplotlib tab10
+D07 seaborn bg=#eaedf0, despine
+D08 ggplot2 bg=#ebebeb, grid=white
+D09 ggplot-minimal bg=white
+D10 ggplot-classic full-box
+D11 r-base box=on
+D12 d3 bare
+D13 observable hint=true
+D14 vega border=#ddd
+D15 vega-lite round=true
+D16 echarts accent=#5470c6, round=4
+D17 highcharts grad=true
+D18 chartjs round=3, grid=light
+D19 plotly accent=#636efa
+D20 tableau axis=bold
+D21 power-bi accent=#f2c811, card=true
+D22 looker accent=#4285f4
+D23 superset dark=true
+D24 metabase accent=#509ee3
+D25 grafana bg=#111217, accent=#73bf69
+D26 grafana-dark bg=#0b0c0e
+D27 kibana accent=#f04e98
+D28 datadog accent=#632ca6
+D29 new-relic accent=#1ce783
+D30 antv-g2 accent=#5b8ff9
+D31 r-shiny accent=#2c8cff
+D32 jupyter border=#ddd
+D33 observable-plot bare, accent=#3b5bdb
+D34 altair border=#ccc
+D35 bokeh accent=#1f77b4
+D36 holoviews grid=true
+D37 panel panel=true
+D38 dash accent=#119dff
+D39 streamlit accent=#ff4b4b
+D40 gradio accent=#ff7c00
+D41 gnuplot box=on
+D42 origin axis=bold
+D43 sigmaplot width=1
+D44 prism errbar=true
+D45 spss table=true
+D46 sas mono, box
+D47 stata accent=#1a476f
+D48 jmp group=true
+D49 minitab chart=control
+D50 excel-pivot pivot=true
+D51 data-studio accent=#4285f4
+D52 qlik accent=#009845
+D53 spotfire dense=true
+D54 dundas elev=1
+D55 devexpress accent=#0078d7
+D56 telerik accent=#ff6358
+D57 syncfusion accent=#0f6cbd
+D58 fusioncharts grad=true
+D59 amcharts axis=bold
+D60 anychart accent=#00bfa5
+D61 zingchart grad=true
+D62 highcharts-stock dark=true
+D63 tradingview dark, candle
+D64 lightweight-charts dark, thin
+D65 tradingvue dark, tight
+D66 kendo-ui accent=#ff6358
+D67 wijmo accent=#0085ca
+D68 ignite-ui dense=true
+D69 recharts accent=#8884d8
+D70 victory accent=#c43a31
+D71 nivo round=4
+D72 visx bare
+D73 react-chartjs round=3
+D74 apexcharts grad=true
+D75 chartist accent=#6c5ce7
+D76 c3 accent=#1f77b4
+D77 nvd3 accent=#2ca02c
+D78 dimple accent=#4a90d9
+D79 billboard-js accent=#1f77b4
+D80 frappe-charts round=4, bare
+D81 uplot dark, thin
+D82 chartkick accent=#e74c3c
+D83 roughviz jitter=2
+D84 datawrapper annot=true
+D85 flourish story=true
+D86 infogram card=true
+D87 rawgraphs bare
+D88 vizzu morph=true
+D89 antv-g6 graph=true
+D90 antv-l7 geo=true
+E01 ansi-art palette=ansi16
+E02 ascii-art charset=ascii
+E03 bbs box=double
+E04 dos fg=#00aaaa, box=double
+E05 turbo-vision bg=#0000aa, fg=#aaaaaa
+E06 norton-commander bg=#0000aa
+E07 dbase bg=#0000aa, fg=#ffff55
+E08 lotus-123 fg=#00aa00
+E09 wordperfect bg=#0000aa
+E10 cga palette=cga4
+E11 ega palette=ega16
+E12 vga palette=vga256
+E13 amber-monitor fg=#ffb000
+E14 green-phosphor fg=#33ff33
+E15 vt100 box=light
+E16 vt220 width=1
+E17 xterm palette=xterm
+E18 solarized-dark bg=#002b36, fg=#839496
+E19 solarized-light bg=#fdf6e3
+E20 dracula bg=#282a36, accent=#ff79c6
+E21 nord bg=#2e3440
+E22 gruvbox-dark bg=#282828, accent=#d79921
+E23 gruvbox-light bg=#fbf1c7
+E24 tokyo-night bg=#1a1b26
+E25 catppuccin bg=#1e1e2e
+E26 one-dark bg=#282c34
+E27 monokai bg=#272822
+E28 ayu bg=#0b0e14
+E29 everforest bg=#2d353b
+E30 rose-pine bg=#191724
+E31 kanagawa bg=#1f1f28
+E32 material-theme bg=#263238
+E33 night-owl bg=#011627
+E34 github-dark bg=#0d1117
+E35 github-light bg=#ffffff
+E36 terminal-classic fg=#cccccc
+E37 tty-green fg=#00ff00
+E38 tty-amber fg=#ffb000
+E39 commodore-64 bg=#4040e0, fg=#a0a0ff
+E40 apple-ii fg=#33ff33
+E41 zx-spectrum palette=zx8
+E42 amiga bg=#0055aa, accent=#ff8800
+E43 c64-blue bg=#4040e0
+E44 trs-80 mono=true
+E45 teletext blocks=true
+E46 monokai-pro bg=#2d2a2e
+E47 night-owl-light bg=#fbfbfb
+E48 solarized-256 palette=sol256
+E49 base16-ocean bg=#2b303b
+E50 base16-eighties bg=#2d2d2d
+E51 base16-mocha bg=#3b3228
+E52 base16-tomorrow bg=#1d1f21
+E53 base16-bright bg=#000000
+E54 base16-default bg=#181818
+E55 base16-atelier bg=#f5f5f5
+E56 papercolor bg=#eeeeee
+E57 iceberg bg=#161821
+E58 spacemacs bg=#292b2e
+E59 zenburn bg=#3f3f3f
+E60 selenized bg=#fbf3db
+E61 hybrid bg=#1d1f21
+E62 oceanic-next bg=#1b2b34
+E63 palenight bg=#292d3e
+E64 horizon bg=#1c1e26
+E65 synthwave84 bg=#262335
+E66 vitesse bg=#121212
+E67 poimandres bg=#1b1e28
+E68 cobalt2 bg=#193549
+E69 material-ocean bg=#0f111a
+E70 material-palenight bg=#292d3e
+E71 shades-of-purple bg=#1e1e3f
+E72 snazzy bg=#282a36
+E73 wildlife bg=#202020
+E74 moonlight bg=#1e2030
+E75 everblush bg=#141b1e
+E76 melange bg=#292522
+E77 rose-pine-moon bg=#232136
+E78 rose-pine-dawn bg=#faf4ed
+E79 catppuccin-latte bg=#eff1f5
+E80 catppuccin-frappe bg=#303446
+E81 catppuccin-macchiato bg=#24273a
+E82 tokyo-night-storm bg=#24283b
+E83 tokyo-night-light bg=#d5d6db
+E84 kanagawa-lotus bg=#f2ecbc
+E85 kanagawa-dragon bg=#181616
+E86 gruvbox-material bg=#282828
+E87 everforest-light bg=#fdf6e3
+E88 ayu-mirage bg=#1f2430
+E89 ayu-light bg=#fafafa
+E90 one-light bg=#fafafa
+E91 one-half bg=#282c34
+E92 github-dimmed bg=#22272e
+E93 github-dark-hc bg=#0a0c10
+E94 xcode-dark bg=#1f1f24
+E95 xcode-light bg=#ffffff
+E96 vscode-dark-plus bg=#1e1e1e
+E97 vscode-light-plus bg=#ffffff
+E98 sublime-monokai bg=#272822
+E99 atom-one-dark bg=#282c34
+E100 notepad-plus bg=#ffffff
+E101 vim-default fg=#00ff00
+E102 emacs-default bg=#ffffff
+E103 nano-default reverse-title
+E104 midnight-commander bg=#0000aa
+E105 dos-norton bg=#0000aa, fg=#ffff55
+E106 pc-bios mono=true
+E107 commodore-vic20 bg=#ffffff, fg=#0000aa
+E108 atari-st contrast=1.6
+E109 amstrad-cpc palette=cpc4
+E110 msx bg=#000000
+E111 sharp-x1 fg=#00aaaa
+E112 nec-pc98 palette=pc98
+E113 fm-towns bg=#000040
+E114 xterm-256 palette=xterm256
+E115 linux-console mono=true
+E116 freebsd-console fg=#ffffff
+E117 openbsd-console fg=#ffff00
+E118 sun-console fg=#cccccc
+E119 sgi-irix bg=#000060
+E120 hpux-console box=light
+F01 material-design elev=2, radius=4
+F02 material-you radius=16, tonal
+F03 fluent acrylic=true
+F04 fluent-2 elev=1
+F05 human-interface serif=false, gap=2
+F06 carbon grid=8, accent=#0f62fe
+F07 polaris accent=#008060
+F08 ant-design accent=#1890ff
+F09 element accent=#409eff
+F10 chakra accent=#319795
+F11 tailwind gray, flat
+F12 bootstrap accent=#0d6efd
+F13 foundation accent=#1779ba
+F14 bulma accent=#00d1b2
+F15 semantic-ui accent=#2185d0
+F16 atlassian accent=#0052cc
+F17 salesforce-lightning accent=#0176d3
+F18 microsoft-fluent acrylic=light
+F19 ibm-carbon dark=true
+F20 govuk accent=#ffdd00
+F21 uswds accent=#005ea2
+F22 australian-gov accent=#ffcd00
+F23 material-3 radius=20
+F24 base-web mono, tight
+F25 spectrum gray=fine
+F26 primer accent=#0969da
+F27 gestalt accent=#e60023
+F28 everest flat=true
+F29 news-kit hero=bold
+F30 thread line=1
+F31 material-1 elev=2
+F32 material-2 elev=3, radius=4
+F33 material-3-expressive radius=24, spring
+F34 fluent-1 acrylic=true
+F35 fluent-2 acrylic=light
+F36 windows-11 mica=true
+F37 macos-big-sur blur=6
+F38 macos-sonoma blur=8
+F39 ios-17 radius=12
+F40 ipados split=true
+F41 watchos ring=true
+F42 tvos focus=big
+F43 visionos glass=true
+F44 carbon-v10 grid=8
+F45 carbon-v11 grid=8, light
+F46 carbon-ibm-com hero=true
+F47 polaris-v12 accent=#008060
+F48 polaris-v13 accent=#1a1a1a
+F49 antd-4 accent=#1890ff
+F50 antd-5 radius=6
+F51 antd-mobile tight=true
+F52 element-plus accent=#409eff
+F53 element-ui accent=#409eff
+F54 arco-design accent=#165dff
+F55 semi-design accent=#0064fa
+F56 tdesign accent=#0052d9
+F57 nutui accent=#fa2c19
+F58 vant accent=#07c160
+F59 chakra-v2 accent=#319795
+F60 chakra-v3 accent=#319795
+F61 mantine accent=#228be6
+F62 mui-joy accent=#0b6bcb
+F63 base-web mono=true
+F64 spectrum-v2 gray=fine
+F65 primer-v2 accent=#0969da
+F66 primer-brand hero=true
+F67 gestalt accent=#e60023
+F68 evergreen accent=#0a7a5a
+F69 blueprint accent=#137cbd
+F70 fluent-react-v9 accent=#0078d4
+F71 fast neutral=true
+F72 fast-element neutral=true
+F73 vaadin accent=#1676f3
+F74 vaadin-lumo accent=#1676f3
+F75 patternfly dense=true
+F76 patternfly-v5 light=true
+F77 clarity accent=#0072a3
+F78 clarity-core accent=#0072a3
+F79 slds-2 accent=#0176d3
+F80 slds-1 accent=#0070d2
+F81 uswds-2 accent=#005ea2
+F82 uswds-3 accent=#005ea2
+F83 govuk-v5 accent=#ffdd00
+F84 govuk-v6 accent=#ffdd00
+F85 nhs-uk accent=#005eb8
+F86 apple-hig-2024 gap=3
+F87 samsung-one-ui radius=20
+F88 xiaomi-hyperos radius=16
+F89 harmonyos card=true
+F90 oppo-coloros grad=light
+G01 bauhaus red/blue/yellow, circle
+G02 swiss grid=strict
+G03 de-stijl mondrian
+G04 constructivism diagonal=true
+G05 art-deco gold, sym=true
+G06 art-nouveau curve=floral
+G07 bauhaus-poster hero=big
+G08 memphis clash=true
+G09 postmodern mix=true
+G10 grunge tex=grunge
+G11 punk cut=true
+G12 zine-punk misreg=true
+G13 vaporwave grad=pinkpurple, grid
+G14 cyberpunk neon, scanline
+G15 y2k chrome=true
+G16 synthwave sunset, stripes
+G17 outrun hard=true
+G18 retrowave soft=true
+G19 acid-graphics acid=true
+G20 anti-design chaos
+G21 brutalist-web raw=true
+G22 neo-brutalism border=3, shadow=hard
+G23 ugly-chic mix=true
+G24 maximalism dense=true
+G25 minimalism gap=3, muted
+G26 swiss-punk grid+clash
+G27 new-wave grad, geo
+G28 low-fi blur=1, noise=0.2
+G29 hi-fi sharp=true
+G30 retro-80s 80s=true
+G31 bauhaus-1919 craft=true
+G32 bauhaus-1923 primary, thick
+G33 de-stijl-1917 mondrian
+G34 constructivism-1920 diagonal=true
+G35 suprematism square=true
+G36 russian-avant-garde collage=true
+G37 dada chaos=true
+G38 surrealism dream=true
+G39 art-deco-1925 gold, sym
+G40 art-deco-1930 chrome, step
+G41 streamline-moderne stream=true
+G42 art-nouveau-1890 floral=true
+G43 vienna-secession gold, geo
+G44 arts-and-crafts craft=true
+G45 pre-raphaelite dense=true
+G46 impressionism stroke=short
+G47 pointillism dots=true
+G48 fauvism clash=true
+G49 cubism facet=true
+G50 futurism speedline=true
+G51 vorticism hard=true
+G52 op-art wave=true
+G53 pop-art halftone, repeat
+G54 photorealism detail=high
+G55 minimalism-1960s bare=true
+G56 conceptual-art text=true
+G57 postmodern-1980s mix=true
+G58 memphis-1981 clash, wave
+G59 new-wave-1980s grad, grid
+G60 grunge-1990s tex=grunge
+G61 britpop flag=true
+G62 y2k-2000 chrome=true
+G63 frutiger-aero glass=true
+G64 mcbling pink, sparkle
+G65 vaporwave-2010 grad, grid
+G66 synthwave sunset=true
+G67 outrun hard=true
+G68 cyberpunk-1980s neon, glitch
+G69 cyberpunk-2020 neon, detail
+G70 steampunk brass, gear
+G71 dieselpunk steel=true
+G72 solarpunk green, sun
+G73 biopunk organic=true
+G74 nanopunk micro=true
+G75 brutalist-web raw=true
+G76 neo-brutalism border=3, hard
+G77 anti-design chaos=true
+G78 maximalism dense=true
+G79 acid-graphics acid=true
+G80 corporate-memphis flat, blob
+H01 ink-wash tex=wash, ink=5
+H02 shanshui depth=true
+H03 gongbi line=fine, fill
+H04 xieyi loose=true
+H05 seal accent=#c0392b, box=thick
+H06 calligraphy taper=true
+H07 ukiyo-e flat, outline=2, wave
+H08 sumi-e loose=true
+H09 kanji-print vertical=true
+H10 woodblock-jp tex=washi
+H11 dunhuang palette=earth
+H12 blue-white-porcelain bg=#f8f8f0, accent=#1a4a8a
+H13 celadon bg=#a8c8b8, crackle
+H14 lacquer bg=#1a1a1a, accent=#b03030
+H15 paper-cut accent=#d02020, cut
+H16 shadow-puppet tan, joint
+H17 new-year-print vivid, pattern
+H18 thangka gold, dense
+H19 batik indigo, crackle
+H20 tie-dye rings=true
+H21 korean-minhwa naive=true
+H22 persian-miniature gold, fine
+H23 mughal sym, fine
+H24 ottoman tulip, green-gold
+H25 byzantine mosaic=true
+H26 青绿山水 mineral=green
+H27 浅绛山水 ochre=true
+H28 界画 ruler=true
+H29 白描 line-only
+H30 泼墨 splash=true
+H31 指画 finger=true
+H32 壁画敦煌 bg=#c8a878, peel
+H33 壁画永乐宫 heavy-color
+H34 年画杨柳青 woodblock, vivid
+H35 年画桃花坞 vivid=true
+H36 木版水印 wash-print
+H37 十竹斋 fine=true
+H38 饾版 multi-block
+H39 拱花 emboss=true
+H40 笺纸 pale, floral
+H41 扇面 arc=true
+H42 册页 small=true
+H43 长卷 scroll=true
+H44 屏风 panel=6
+H45 碑帖 invert=true
+H46 拓片 tex=rubbing
+H47 印章朱文 seal=zhu
+H48 印章白文 seal=bai
+H49 篆书 round=true
+H50 隶书 flat=true
+H51 楷书 upright=true
+H52 行书 flow=true
+H53 草书 cursive=true
+H54 瘦金体 thin, sharp
+H55 颜体 heavy=true
+H56 柳体 lean=true
+H57 欧体 strict=true
+H58 赵体 round=true
+H59 日本琳派 gold, floral
+H60 日本狩野派 sumi, panel
+H61 浮世绘美人画 flat, pattern
+H62 浮世绘风景 blue, wave
+H63 浮世绘役者 bold=true
+H64 日本剧画 contrast=1.5
+H65 日本少女漫画 soft, floral
+H66 韩国民画册架图 flat, book
+H67 韩国民画文字图 text-art
+H68 波斯细密画帖木儿 gold, fine
+H69 波斯细密画萨法维 soft=true
+H70 印度细密画 vivid, gold
+H71 西藏唐卡彩唐 dense, gold
+H72 西藏唐卡金唐 gold-bg, red-line
+H73 西藏唐卡黑唐 bg=#111, gold
+H74 东南亚蜡染 indigo, crackle
+H75 非洲泥布 earth, geo
+H76 伊斯兰几何纹 tessellate=true
+H77 伊斯兰书法纹 kufic=true
+H78 拜占庭马赛克 mosaic, gold
+H79 哥特彩窗 lead=true, vivid
+H80 凯尔特结 knot=true
+I01 neumorphism shadow=dual, bg=#e0e5ec
+I02 glassmorphism blur=8, **density_gain=0.3**（cell 域无 alpha）
+I03 claymorphism radius=24, shadow=inner
+I04 skeuomorphism tex=leather
+I05 flat flat=true
+I06 semi-flat elev=1
+I07 material-flat tonal=true
+I08 aurora grad=flow
+I09 bento grid=bento, radius=12
+I10 gradient-mesh mesh=true
+I11 duotone duo=true
+I12 monochrome mono=true
+I13 high-contrast contrast=2, width=2
+I14 dark-mode bg=#121212
+I15 light-mode bg=#ffffff
+I16 pastel muted, soft
+I17 neon glow=true
+I18 iridescent shift=true
+I19 holographic holo=true
+I20 chrome chrome=true
+I21 liquid flow=true
+I22 grain grain=0.15
+I23 noise grain=0.3
+I24 scanline scanline=2
+I25 crt curve=true, scanline
+I26 neubrutalism border=3, hard
+I27 glass-dark blur=8, dark
+I28 frosted blur=12
+I29 liquid-glass refract=true
+I30 soft-ui soft=true
+I31 clay-dark clay=true, dark
+I32 3d-illustration 3d=true
+I33 isometric-3d iso=true
+I34 gradient-border border=grad
+I35 gradient-text text=grad
+I36 mesh-blob blob=true
+I37 noise-gradient noise=0.2
+I38 grain-gradient grain=0.15
+I39 duotone-dark duo=dark
+I40 duotone-warm duo=warm
+I41 mono-blue mono=blue
+I42 mono-green mono=green
+I43 high-key bright=true
+I44 low-key dark=true
+I45 editorial-serif serif=big
+I46 editorial-sans sans=big
+I47 brutal-saas border=2
+I48 stripe-like grad=stripe
+I49 linear-like dark, purple
+I50 vercel-like mono, geo
+I51 notion-like bg=#fff, serif
+I52 figma-like round=8
+I53 framer-like dark, motion
+I54 arc-like grad, round
+I55 raycast-like dark, accent=#ff6363
+I56 superhuman-like dark, purple
+I57 retool-like dark, dense
+I58 dashboard-dark card=true, dark
+I59 dashboard-light card=true, light
+I60 bento-dark grid=bento, dark
+J01 thermal-receipt fg=#666, dashed
+J02 carbon-copy offset=1, tint=purple
+J03 mimeograph uneven=true
+J04 ditto fade=true
+J05 spirit-duplicator bleed=0.3
+J06 fax-warm bg=#f0ece0
+J07 telex upper=true
+J08 telegram upper=true
+J09 punch-card holes=true
+J10 ticker-tape holes=edge
+J11 stock-ticker scroll=true
+J12 seismograph wave=dense
+J13 ekg wave=ekg
+J14 lie-detector multi-wave
+J15 oscilloscope-trace glow=true
+J16 chalkboard bg=#2a3a2a
+J17 whiteboard-ui bg=#fff, color-pen
+J18 corkboard bg=#c8a878, pin
+J19 sticky-notes bg=#fff9a0, shadow
+J20 index-card rule=true
+J21 thermal-80mm width=48
+J22 thermal-58mm width=32
+J23 dot-matrix-9pin tex=dot9
+J24 dot-matrix-24pin tex=dot24
+J25 daisy-wheel tex=daisy
+J26 line-printer wide=true
+J27 chain-printer jitter=0.8
+J28 band-printer pale=true
+J29 laser-print clean=true
+J30 inkjet bleed=0.1
+J31 dye-sub smooth=true
+J32 thermal-transfer sharp=true
+J33 label-printer label=true
+J34 barcode-tag barcode=true
+J35 shipping-label block=true
+J36 boarding-pass tear=true
+J37 ticket-stub stub=true
+J38 movie-ticket seat=true
+J39 parking-ticket ts=true
+J40 prescription rx=true
+J41 lab-report range=true
+J42 xray-film invert=true
+J43 ecg-paper grid=red
+J44 eeg-paper track=8
+J45 polygraph-paper multi-pen
+J46 seismograph-paper drum=true
+J47 fax-thermal tex=fax
+J48 telex-paper bg=#f5f0d0
+J49 telegram-form form=true
+J50 telegram-strip narrow=true
+J51 punch-tape holes=tape
+J52 paper-tape feed-holes
+J53 magnetic-stripe stripe=black
+J54 microfiche grid=micro
+J55 microfilm frame-seq
+J56 blueprint-diazo bg=#1a3a8a
+J57 ozalid line=purple
+J58 sepia-print line=sepia
+J59 cyanotype bg=#003153
+J60 vandyke-brown brown=true
+K01 pudding annot=hand, gap=3
+K02 reuters-graphics accent=#ff8000
+K03 bloomberg-graphics dark, accent=#fb8b1e
+K04 nyt-upshot annot=true
+K05 wapo-visual accent=#2a6ebb
+K06 guardian-visual accent=#052962
+K07 ft-visual bg=#fff1e5
+K08 economist-graphic accent=#e3120b
+K09 propublica mono=true
+K10 fivethirtyeight accent=#fc4f30
+K11 axios-visual card=true
+K12 vox-media explain=true
+K13 information-is-beautiful dense, vivid
+K14 flowingdata tutorial=true
+K15 observable-hq bare, hint
+K16 datawrapper-editorial annot=true
+K17 flourish-story story=true
+K18 scmp-visual accent=#c8102e
+K19 caixin-visual accent=#1a4a8a
+K20 initium mono, serif
+K21 the-paper big=true
+K22 九章 cn-font=true
+K23 镝数 card=true
+K24 storybench step=true
+K25 pudding-scroll scroll=true
+K26 scrollytelling sticky=true
+K27 stepper step=page
+K28 annotated-chart annot=arrow
+K29 small-multiples grid=3x3
+K30 slope-chart slope=true
+K31 bump-chart bump=true
+K32 dumbbell dumbbell=true
+K33 lollipop lollipop=true
+K34 waffle waffle=10x10
+K35 unit-chart icon=unit
+K36 dot-density dots=true
+K37 beeswarm swarm=true
+K38 strip-plot jitter=1
+K39 ridgeline ridge=true
+K40 streamgraph stream=true
+K41 horizon-chart horizon=3
+K42 sankey-editorial sankey=true
+K43 chord-editorial chord=true
+K44 treemap-editorial treemap=true
+K45 calendar-heat cal=true
+K46 hexbin hex=true
+K47 contour-editorial contour=true
+K48 quiver quiver=true
+K49 network-editorial force=true
+K50 map-annotated map, annot
+L01 1-bit bits=1
+L02 2-bit bits=2
+L03 4-bit bits=4
+L04 8-bit bits=8
+L05 16-bit bits=16
+L06 24-bit bits=24
+L07 32-bit bits=32
+L08 gameboy palette=gb
+L09 gbc palette=gbc
+L10 gba palette=gba
+L11 nes palette=nes
+L12 snes palette=snes
+L13 genesis palette=genesis
+L14 master-system palette=sms
+L15 pc-engine palette=pce
+L16 neogeo palette=neogeo
+L17 arcade-crt scanline, glow
+L18 scanline-crt scanline=2
+L19 aperture-grille grille=true
+L20 shadow-mask mask=dot
+L21 vector-display glow=strong
+L22 wireframe wire=true
+L23 flat-shaded flat=true
+L24 gouraud smooth=vert
+L25 phong smooth=pixel
+L26 cel-shading steps=3
+L27 toon outline=2, flat
+L28 pixel-art-16 grid=16
+L29 pixel-art-32 grid=32
+L30 voxel iso, cube
+L31 low-poly tri=true
+L32 isometric-game iso=30
+L33 hex-grid hex=true
+L34 tile-based tile=true
+L35 sprite-sheet sprite=true
+L36 parallax layers=3
+L37 mode-7 perspective=true
+L38 raycast-2.5d raycast=true
+L39 doom-like fps=true
+L40 roguelike-ascii charset=rogue
+L41 text-adventure text-only
+L42 interactive-fiction choice=true
+L43 visual-novel dialog=true
+L44 jrpg-menu box=blue
+L45 crpg-panel bg=parchment
+L46 mmo-hud hud=true
+L47 esports-hud hud=esport
+L48 speedrun-timer timer=ms
+L49 achievement-toast toast=true
+L50 loot-rarity rarity=5
+M01 paraview legend=true
+M02 vtk-default wire=true
+M03 visit multi-view
+M04 mayavi surface=true
+M05 pyvista scalar=true
+M06 matlab-jet cmap=jet
+M07 viridis cmap=viridis
+M08 plasma cmap=plasma
+M09 inferno cmap=inferno
+M10 magma cmap=magma
+M11 cividis cmap=cividis
+M12 turbo cmap=turbo
+M13 scientific-rainbow cmap=rainbow
+M14 coolwarm cmap=coolwarm
+M15 rdbu cmap=rdbu
+M16 spectral cmap=spectral
+M17 gnuplot-pm3d cmap=pm3d
+M18 gnuplot-classic box=on
+M19 idl-default cmap=idl
+M20 ncl-default cmap=ncl
+M21 grads barb=true
+M22 ferret cmap=ferret
+M23 panoply colorbar=true
+M24 ncview low-res=true
+M25 gempak contour=dense
+M26 metpy skewt=true
+M27 cartopy proj=true
+M28 basemap proj=true
+M29 geopandas layer=true
+M30 rasterio raster=true
+M31 xarray facet=true
+M32 iris cube=true
+M33 cdo cli=true
+M34 nco cli=true
+M35 hovmoller hov=true
+M36 skew-t skew=true
+M37 tephigram teph=true
+M38 emagram ema=true
+M39 wind-barb barb=true
+M40 wind-rose rose=true
+M41 hodograph hodo=true
+M42 streamplot stream=true
+M43 quiver-sci quiver=true
+M44 contour-sci contour=label
+M45 pseudocolor pcolor=true
+M46 volume-render volume=true
+M47 isosurface iso-surface
+M48 slice-view slice=true
+M49 glyph-sci glyph=true
+M50 tensor-glyph tensor=true
+N01 candlestick candle=true
+N02 ohlc-bar ohlc=true
+N03 heikin-ashi heikin=true
+N04 renko renko=box
+N05 kagi kagi=true
+N06 point-and-figure pnf=true
+N07 line-break linebreak=3
+N08 range-bar range=true
+N09 volume-profile vp=true
+N10 market-profile tpo=true
+N11 footprint footprint=true
+N12 order-book book=true
+N13 depth-chart depth=true
+N14 tape-reading tape=true
+N15 tick-chart tick=true
+N16 time-and-sales tas=true
+N17 vwap-band vwap=true
+N18 bollinger boll=true
+N19 donchian donchian=true
+N20 keltner keltner=true
+N21 ichimoku ichimoku=true
+N22 psar psar=true
+N23 adx-panel adx=true
+N24 rsi-panel rsi=true
+N25 macd-panel macd=true
+N26 stochastic-panel kdj=true
+N27 obv-panel obv=true
+N28 atr-panel atr=true
+N29 risk-heat heat=true
+N30 var-surface surface=true
+N31 greeks-surface surface=true
+N32 vol-smile smile=true
+N33 term-structure term=true
+N34 yield-curve curve=true
+N35 credit-spread spread=true
+N36 correlation-matrix corr=true
+N37 drawdown dd=true
+N38 equity-curve bench=true
+N39 trade-blotter blotter=true
+N40 pnl-attribution waterfall=true
+O01 scada alarm=true
+O02 hmi-panel btn=true
+O03 dcs flow=true
+O04 plc-ladder rung=true
+O05 plc-sfc step=true
+O06 plc-fbd block=true
+O07 robot-teach joint=true
+O08 cnc-dro dro=true
+O09 cnc-path path=true
+O10 gcode-view code=true
+O11 aviation-pfd pfd=true
+O12 aviation-nd nd=true
+O13 aviation-eicas eicas=true
+O14 aviation-fms fms=true
+O15 aviation-hsi hsi=true
+O16 radar-ppi ppi=true
+O17 sonar-display sonar=true
+O18 submarine-hud hud=sub
+O19 spacecraft-hud hud=space
+O20 satellite-tracking track=true
+O21 digital-twin twin=true
+O22 iot-dashboard card=true
+O23 energy-grid grid=true
+O24 pipeline-monitor gauge=true
+O25 water-treatment flow=true
+O26 nuclear-control rod=true
+O27 traffic-control junction=true
+O28 railway-signal block=true
+O29 airport-ops gate=true
+O30 port-ops berth=true
+O31 warehouse-wms bin=true
+O32 factory-mes order=true
+O33 quality-spc spc=true
+O34 six-sigma dpmo=true
+O35 control-chart ucl=true
+O36 pareto-chart pareto=true
+O37 fishbone fishbone=true
+O38 fmea-matrix fmea=true
+O39 gauge-cluster gauge=true
+O40 seven-segment seg7=true
+P01 waveform sym=true
+P02 waveform-rms rms=true
+P03 spectrogram cmap=inferno
+P04 mel-spectrogram mel=true
+P05 chroma chroma=true
+P06 piano-roll roll=true
+P07 midi-grid grid=16
+P08 tracker-view tracker=true
+P09 notation-staff staff=true
+P10 guitar-tab tab=true
+P11 drum-grid step=16
+P12 mixer-fader fader=true
+P13 vu-meter vu=true
+P14 peak-meter peak=true
+P15 lufs-meter lufs=true
+P16 phase-scope lissa=true
+P17 goniometer gon=true
+P18 spectrogram-3d waterfall=true
+P19 waterfall-audio scroll=true
+P20 fft-bars bars=true
+P21 octave-band oct=true
+P22 third-octave oct=3
+P23 eq-curve eq=true
+P24 compressor-curve comp=true
+P25 reverb-tail decay=true
+P26 tempo-map bpm=true
+P27 beat-grid beat=true
+P28 chord-chart chord=true
+P29 lyric-karaoke kara=true
+P30 pitch-contour f0=true
+P31 formant-plot formant=true
+P32 phoneme-timeline phoneme=true
+P33 audio-annotation annot=true
+P34 stem-stack stem=true
+P35 loudness-radar radar=true
+P36 key-wheel wheel=true
+P37 circle-of-fifths fifths=true
+P38 player-progress progress=true
+P39 podcast-chapter chapter=true
+P40 dj-deck deck=true
+Q01 graffiti-throwup fill=flat
+Q02 graffiti-piece fill=multi
+Q03 graffiti-bubble bubble=true
+Q04 graffiti-wildstyle wild=true
+Q05 graffiti-stencil stencil=true
+Q06 graffiti-tag tag=true
+Q07 graffiti-drip drip=true
+Q08 spray-texture noise=2
+Q09 wheatpaste torn=true
+Q10 sticker-bomb sticker=true
+Q11 paste-up paste=true
+Q12 marker-pen pen=marker
+Q13 sharpie pen=fine
+Q14 paint-marker opaque=true
+Q15 chalk-street chalk=true
+Q16 chalk-3d persp=true
+Q17 mosaic-tile tile=true
+Q18 yarn-bomb knit=true
+Q19 sticker-collage dense=true
+Q20 zine-photocopy copy=true
+Q21 risograph offset=2
+Q22 screenprint mesh=true
+Q23 linocut carve=true
+Q24 woodcut wood=true
+Q25 engraving hatch=fine
+Q26 rubber-stamp stamp=true
+Q27 graffiti-arrow arrow=bold
+Q28 tag-cloud-street angle=rand
+Q29 caution-tape tape=true
+Q30 construction-sign sign=true
+R01 architectural-plan wall=2px
+R02 section-cut hatch=45
+R03 elevation elev=true
+R04 axonometric axo=true
+R05 isometric-arch iso=30
+R06 perspective-one vp=1
+R07 perspective-two vp=2
+R08 perspective-three vp=3
+R09 exploded-view explode=true
+R10 assembly-drawing balloon=true
+R11 blueprint bg=blue
+R12 cyanotype bg=prussian
+R13 sepia-plan bg=sepia
+R14 cad-monochrome mono=true
+R15 cad-layer-color layer=true
+R16 sketchup-style shadow=true
+R17 revit-style fill=true
+R18 bim-model bim=true
+R19 gantt-construction gantt=true
+R20 site-plan site=true
+R21 landscape-plan plant=true
+R22 floor-plan-furniture furniture=true
+R23 hvac-duct duct=true
+R24 electrical-schema circuit=true
+R25 plumbing-riser riser=true
+R26 structural-frame frame=true
+R27 rebar-detail rebar=true
+R28 steel-connection bolt=true
+R29 urban-block block=true
+R30 massing-study mass=true
+S01 cel-2d flat, hard-shadow
+S02 anime-tv lines=1px
+S03 anime-movie layers=3
+S04 manga-bw mono, ink
+S05 manga-screentone dot=60lpi
+S06 shoujo sparkle=true
+S07 shounen speedline=true
+S08 seinen gray=8
+S09 chibi ratio=2
+S10 moe blush=true
+S11 isekai glow=true
+S12 mecha metal=true
+S13 ghibli wash=true
+S14 shinkai sky=vivid
+S15 kon collage=true
+S16 gainax burst=true
+S17 retro-anime-80s grain=2, warm
+S18 ova-90s contrast=1.3
+S19 webtoon vertical=true
+S20 manhwa soft=true
+S21 manhua ink=true
+S22 donghua accent=crimson
+S23 comic-strip frame=4
+S24 newspaper-comic mono, dots
+S25 ligne-claire uniform-line
+S26 franco-belge warm=true
+S27 bd-color flat, vivid
+S28 fumetti dark=true
+S29 gekiga heavy-ink
+S30 doujin copy=true
+S31 pixel-anime grid=32
+S32 vtuber outline=2
+S33 mmd-3d toon, rim
+S34 toon-shader steps=2
+S35 outline-heavy outer=3, inner=1
+S36 flat-anime flat=true
+S37 gradient-anime gradient=true
+S38 soft-shadow blur=6
+S39 hard-edge aa=off
+S40 pastel-anime pastel=true
+S41 neon-anime neon=true
+S42 dark-anime dark, accent=blood
+S43 monochrome-anime mono=true
+S44 duotone-anime duotone=2
+S45 sketch-anime pencil=true
+S46 watercolor-anime wet=true
+S47 ink-wash-anime ink=5
+S48 paper-craft fold=true
+S49 clay-anime clay=true
+S50 cgi-anime gi=true, dof
+T01 star-chart mag=6
+T02 planisphere polar-grid
+T03 hr-diagram log-log
+T04 light-curve invert-y
+T05 spectra abs-line
+T06 radial-velocity phase=true
+T07 orbit-diagram ellipse, focus
+T08 sky-survey aitoff=true
+T09 constellation lines=true
+T10 messier mark=type
+T11 lunar-phase phase=true
+T12 solar-position polar=true
+T13 sunspot butterfly=true
+T14 aurora-oval oval=true
+T15 meteor-radiant radiant=true
+T16 exoplanet-transit dip=true
+T17 habitable-zone zone=true
+T18 galaxy-map gal=true
+T19 cmb-map cmap=planck
+T20 gw-chirp chirp=true
+T21 bh-shadow ring=true
+T22 iss-track track=true
+T23 ground-track sinusoid=true
+T24 launch-window window=true
+T25 delta-v stack=true
+T26 hohmann hohmann=true
+T27 gravity-assist hyperbola=true
+T28 reentry-corridor envelope=true
+T29 attitude axes=3
+T30 star-tracker fov=true
+T31 telemetry multi=true
+T32 mission-timeline phase=true
+T33 payload-bay cutaway=true
+T34 antenna-pattern lobe=true
+T35 link-budget waterfall=true
+T36 space-weather kp=true
+T37 radiation-belt contour=true
+T38 thermal-vac cycle=true
+T39 constellation-3d shell=true
+T40 ephemeris table=true
