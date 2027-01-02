@@ -1,0 +1,10530 @@
+{
+ "note": "§7.1 动画目录：312 基础项（文档真源逐条抽取）× 维度展开 = 1,028 catalog 记录；能力数计 312（B14）。",
+ "base_count": 312,
+ "record_count": 1028,
+ "groups": {
+  "A": {
+   "base": 40,
+   "records": 160,
+   "variants": [
+    "up",
+    "down",
+    "left",
+    "right"
+   ]
+  },
+  "B": {
+   "base": 20,
+   "records": 80,
+   "variants": [
+    "up",
+    "down",
+    "left",
+    "right"
+   ]
+  },
+  "C": {
+   "base": 30,
+   "records": 60,
+   "variants": [
+    "data",
+    "view"
+   ]
+  },
+  "D": {
+   "base": 30,
+   "records": 60,
+   "variants": [
+    "forward",
+    "backward"
+   ]
+  },
+  "E": {
+   "base": 30,
+   "records": 120,
+   "variants": [
+    "subtle",
+    "normal",
+    "strong",
+    "extreme"
+   ]
+  },
+  "F": {
+   "base": 20,
+   "records": 40,
+   "variants": [
+    "perspective",
+    "orthographic"
+   ]
+  },
+  "G": {
+   "base": 30,
+   "records": 60,
+   "variants": [
+    "foreground",
+    "background"
+   ]
+  },
+  "H": {
+   "base": 40,
+   "records": 200,
+   "variants": [
+    "enter",
+    "update",
+    "highlight",
+    "exit",
+    "focus"
+   ]
+  },
+  "I": {
+   "base": 20,
+   "records": 80,
+   "variants": [
+    "fast",
+    "medium",
+    "slow",
+    "manual"
+   ]
+  },
+  "J": {
+   "base": 20,
+   "records": 60,
+   "variants": [
+    "hover",
+    "press",
+    "release"
+   ]
+  },
+  "K": {
+   "base": 20,
+   "records": 60,
+   "variants": [
+    "loading",
+    "empty",
+    "error"
+   ]
+  },
+  "L": {
+   "base": 12,
+   "records": 48,
+   "variants": [
+    "subtle",
+    "normal",
+    "strong",
+    "extreme"
+   ]
+  }
+ },
+ "base": [
+  {
+   "code": "A01",
+   "group": "A",
+   "name": "grow",
+   "desc": "从基线生长",
+   "op": "scale"
+  },
+  {
+   "code": "A02",
+   "group": "A",
+   "name": "draw",
+   "desc": "描边绘制（路径按长度出）",
+   "op": "path"
+  },
+  {
+   "code": "A03",
+   "group": "A",
+   "name": "clip",
+   "desc": "按轴截断揭开",
+   "op": "clip"
+  },
+  {
+   "code": "A04",
+   "group": "A",
+   "name": "fade",
+   "desc": "透明度渐显",
+   "op": "alpha"
+  },
+  {
+   "code": "A05",
+   "group": "A",
+   "name": "zoom",
+   "desc": "从中心放大",
+   "op": "scale"
+  },
+  {
+   "code": "A06",
+   "group": "A",
+   "name": "slide",
+   "desc": "从侧推入",
+   "op": "translate"
+  },
+  {
+   "code": "A07",
+   "group": "A",
+   "name": "unfold",
+   "desc": "折叠展开（0→h）",
+   "op": "scale"
+  },
+  {
+   "code": "A08",
+   "group": "A",
+   "name": "sweep",
+   "desc": "扇形扫出（角度扫描）",
+   "op": "clip"
+  },
+  {
+   "code": "A09",
+   "group": "A",
+   "name": "iris",
+   "desc": "圆形开孔揭示",
+   "op": "clip"
+  },
+  {
+   "code": "A10",
+   "group": "A",
+   "name": "wipe",
+   "desc": "横向擦除揭示",
+   "op": "clip"
+  },
+  {
+   "code": "A11",
+   "group": "A",
+   "name": "type",
+   "desc": "打字机",
+   "op": "texture"
+  },
+  {
+   "code": "A12",
+   "group": "A",
+   "name": "count-up",
+   "desc": "数字滚动到目标",
+   "op": "morph"
+  },
+  {
+   "code": "A13",
+   "group": "A",
+   "name": "word-fade",
+   "desc": "逐词淡入",
+   "op": "alpha"
+  },
+  {
+   "code": "A14",
+   "group": "A",
+   "name": "pop",
+   "desc": "从 0 弹性弹出",
+   "op": "scale"
+  },
+  {
+   "code": "A15",
+   "group": "A",
+   "name": "drop",
+   "desc": "从上方落下带反弹",
+   "op": "translate"
+  },
+  {
+   "code": "A16",
+   "group": "A",
+   "name": "flip",
+   "desc": "绕轴翻转出现",
+   "op": "morph"
+  },
+  {
+   "code": "A17",
+   "group": "A",
+   "name": "rotate",
+   "desc": "旋转进入",
+   "op": "morph"
+  },
+  {
+   "code": "A18",
+   "group": "A",
+   "name": "mask-reveal",
+   "desc": "遮罩逐格揭示",
+   "op": "clip"
+  },
+  {
+   "code": "A19",
+   "group": "A",
+   "name": "blur-in",
+   "desc": "从模糊到清晰",
+   "op": "texture"
+  },
+  {
+   "code": "A20",
+   "group": "A",
+   "name": "focus-in",
+   "desc": "景深从虚到实",
+   "op": "texture"
+  },
+  {
+   "code": "A21",
+   "group": "A",
+   "name": "stretch",
+   "desc": "从一线拉宽",
+   "op": "scale"
+  },
+  {
+   "code": "A22",
+   "group": "A",
+   "name": "squeeze",
+   "desc": "两端闭合后展开",
+   "op": "scale"
+  },
+  {
+   "code": "A23",
+   "group": "A",
+   "name": "assemble",
+   "desc": "分块拼装（部件归位）",
+   "op": "translate"
+  },
+  {
+   "code": "A24",
+   "group": "A",
+   "name": "trace",
+   "desc": "沿轮廓描线",
+   "op": "path"
+  },
+  {
+   "code": "A25",
+   "group": "A",
+   "name": "sketch-in",
+   "desc": "多遍抖动描出",
+   "op": "path + texture"
+  },
+  {
+   "code": "A26",
+   "group": "A",
+   "name": "scatter-in",
+   "desc": "粒子汇聚成形状",
+   "op": "translate"
+  },
+  {
+   "code": "A27",
+   "group": "A",
+   "name": "ripple-out",
+   "desc": "从一点扩散出图",
+   "op": "clip"
+  },
+  {
+   "code": "A28",
+   "group": "A",
+   "name": "cascade",
+   "desc": "自上而下逐层落位",
+   "op": "translate"
+  },
+  {
+   "code": "A29",
+   "group": "A",
+   "name": "domino",
+   "desc": "依次倾倒落位",
+   "op": "morph"
+  },
+  {
+   "code": "A30",
+   "group": "A",
+   "name": "spring-in",
+   "desc": "弹簧入场（有超调）",
+   "op": "scale"
+  },
+  {
+   "code": "A31",
+   "group": "A",
+   "name": "inertia-in",
+   "desc": "惯性滑入",
+   "op": "translate"
+  },
+  {
+   "code": "A32",
+   "group": "A",
+   "name": "glow-up",
+   "desc": "亮度从 0 亮起",
+   "op": "light"
+  },
+  {
+   "code": "A33",
+   "group": "A",
+   "name": "unveil",
+   "desc": "幕布上提",
+   "op": "clip"
+  },
+  {
+   "code": "A34",
+   "group": "A",
+   "name": "spin-up",
+   "desc": "自转加速到位",
+   "op": "morph"
+  },
+  {
+   "code": "A35",
+   "group": "A",
+   "name": "grow-stack",
+   "desc": "堆叠段自下而上累加",
+   "op": "scale"
+  },
+  {
+   "code": "A36",
+   "group": "A",
+   "name": "axis-in",
+   "desc": "坐标轴先画出来",
+   "op": "path"
+  },
+  {
+   "code": "A37",
+   "group": "A",
+   "name": "legend-in",
+   "desc": "图例逐项出现",
+   "op": "alpha + translate"
+  },
+  {
+   "code": "A38",
+   "group": "A",
+   "name": "annot-in",
+   "desc": "注释与引线同步出现",
+   "op": "path + alpha"
+  },
+  {
+   "code": "A39",
+   "group": "A",
+   "name": "band-in",
+   "desc": "置信带从线向上下张开",
+   "op": "scale"
+  },
+  {
+   "code": "A40",
+   "group": "A",
+   "name": "grid-in",
+   "desc": "网格线渐显",
+   "op": "alpha"
+  },
+  {
+   "code": "B01",
+   "group": "B",
+   "name": "shrink",
+   "desc": "反向生长",
+   "op": "scale"
+  },
+  {
+   "code": "B02",
+   "group": "B",
+   "name": "fade",
+   "desc": "透明度渐隐",
+   "op": "alpha"
+  },
+  {
+   "code": "B03",
+   "group": "B",
+   "name": "slide",
+   "desc": "向侧推出",
+   "op": "translate"
+  },
+  {
+   "code": "B04",
+   "group": "B",
+   "name": "erase",
+   "desc": "反向擦除",
+   "op": "clip"
+  },
+  {
+   "code": "B05",
+   "group": "B",
+   "name": "dissolve",
+   "desc": "溶解（颗粒化消失）",
+   "op": "texture"
+  },
+  {
+   "code": "B06",
+   "group": "B",
+   "name": "zoom",
+   "desc": "缩小退场",
+   "op": "scale"
+  },
+  {
+   "code": "B07",
+   "group": "B",
+   "name": "collapse",
+   "desc": "折叠收拢",
+   "op": "scale"
+  },
+  {
+   "code": "B08",
+   "group": "B",
+   "name": "drop",
+   "desc": "下落消失",
+   "op": "translate"
+  },
+  {
+   "code": "B09",
+   "group": "B",
+   "name": "flip",
+   "desc": "翻转消失",
+   "op": "morph"
+  },
+  {
+   "code": "B10",
+   "group": "B",
+   "name": "scatter",
+   "desc": "散开消失",
+   "op": "translate"
+  },
+  {
+   "code": "B11",
+   "group": "B",
+   "name": "blur-out",
+   "desc": "从清晰到模糊",
+   "op": "texture"
+  },
+  {
+   "code": "B12",
+   "group": "B",
+   "name": "shred",
+   "desc": "纵向切条错位消失",
+   "op": "clip"
+  },
+  {
+   "code": "B13",
+   "group": "B",
+   "name": "burn-out",
+   "desc": "燃尽（边缘焦化）",
+   "op": "texture"
+  },
+  {
+   "code": "B14",
+   "group": "B",
+   "name": "suck-in",
+   "desc": "被吸入一点",
+   "op": "translate + scale"
+  },
+  {
+   "code": "B15",
+   "group": "B",
+   "name": "retract",
+   "desc": "收回（反向描边）",
+   "op": "path"
+  },
+  {
+   "code": "B16",
+   "group": "B",
+   "name": "deconstruct",
+   "desc": "拆解成部件飞出",
+   "op": "translate"
+  },
+  {
+   "code": "B17",
+   "group": "B",
+   "name": "dim-to-ghost",
+   "desc": "淡成残影",
+   "op": "alpha + light"
+  },
+  {
+   "code": "B18",
+   "group": "B",
+   "name": "shrink-to-dot",
+   "desc": "收成一点",
+   "op": "scale"
+  },
+  {
+   "code": "B19",
+   "group": "B",
+   "name": "curtain",
+   "desc": "幕布落下",
+   "op": "clip"
+  },
+  {
+   "code": "B20",
+   "group": "B",
+   "name": "unwrite",
+   "desc": "反向擦字",
+   "op": "texture"
+  },
+  {
+   "code": "C01",
+   "group": "C",
+   "name": "tween-value",
+   "desc": "柱高 / 点位置 tween",
+   "op": "scale"
+  },
+  {
+   "code": "C02",
+   "group": "C",
+   "name": "move",
+   "desc": "平移到新位置",
+   "op": "translate"
+  },
+  {
+   "code": "C03",
+   "group": "C",
+   "name": "morph",
+   "desc": "形状渐变（顶点对应）",
+   "op": "morph"
+  },
+  {
+   "code": "C04",
+   "group": "C",
+   "name": "reorder",
+   "desc": "换位（排序变化）",
+   "op": "translate + morph"
+  },
+  {
+   "code": "C05",
+   "group": "C",
+   "name": "sort-shuffle",
+   "desc": "洗牌式重排",
+   "op": "translate"
+  },
+  {
+   "code": "C06",
+   "group": "C",
+   "name": "axis-interpolate",
+   "desc": "轴范围平滑变化",
+   "op": "morph"
+  },
+  {
+   "code": "C07",
+   "group": "C",
+   "name": "rescale",
+   "desc": "比例尺切换",
+   "op": "scale"
+  },
+  {
+   "code": "C08",
+   "group": "C",
+   "name": "recolor",
+   "desc": "颜色渐变",
+   "op": "texture"
+  },
+  {
+   "code": "C09",
+   "group": "C",
+   "name": "restack",
+   "desc": "堆叠顺序变化",
+   "op": "translate"
+  },
+  {
+   "code": "C10",
+   "group": "C",
+   "name": "relabel",
+   "desc": "标签跟随移动",
+   "op": "translate"
+  },
+  {
+   "code": "C11",
+   "group": "C",
+   "name": "pulse-update",
+   "desc": "更新瞬间的强调脉冲",
+   "op": "scale"
+  },
+  {
+   "code": "C12",
+   "group": "C",
+   "name": "trail",
+   "desc": "移动拖尾",
+   "op": "texture"
+  },
+  {
+   "code": "C13",
+   "group": "C",
+   "name": "interpolate-path",
+   "desc": "折线路径插值",
+   "op": "morph"
+  },
+  {
+   "code": "C14",
+   "group": "C",
+   "name": "grow-segment",
+   "desc": "新增段从 0 长出",
+   "op": "scale"
+  },
+  {
+   "code": "C15",
+   "group": "C",
+   "name": "shrink-segment",
+   "desc": "删除段收回",
+   "op": "scale"
+  },
+  {
+   "code": "C16",
+   "group": "C",
+   "name": "splice",
+   "desc": "中间插入并被撑开",
+   "op": "translate"
+  },
+  {
+   "code": "C17",
+   "group": "C",
+   "name": "merge",
+   "desc": "两条数据合并成一条",
+   "op": "morph"
+  },
+  {
+   "code": "C18",
+   "group": "C",
+   "name": "split",
+   "desc": "一条拆成两条",
+   "op": "morph"
+  },
+  {
+   "code": "C19",
+   "group": "C",
+   "name": "cross-update",
+   "desc": "旧值淡出、新值淡入（同位）",
+   "op": "alpha"
+  },
+  {
+   "code": "C20",
+   "group": "C",
+   "name": "digit-roll",
+   "desc": "数字逐位翻转（里程表）",
+   "op": "morph"
+  },
+  {
+   "code": "C21",
+   "group": "C",
+   "name": "needle-swing",
+   "desc": "指针摆到新值",
+   "op": "morph"
+  },
+  {
+   "code": "C22",
+   "group": "C",
+   "name": "bar-race",
+   "desc": "排名竞速位移",
+   "op": "translate"
+  },
+  {
+   "code": "C23",
+   "group": "C",
+   "name": "area-refill",
+   "desc": "面积重填（旧面积下沉）",
+   "op": "clip"
+  },
+  {
+   "code": "C24",
+   "group": "C",
+   "name": "heat-shift",
+   "desc": "热力格更新",
+   "op": "texture"
+  },
+  {
+   "code": "C25",
+   "group": "C",
+   "name": "node-reposition",
+   "desc": "力导向节点重排",
+   "op": "translate"
+  },
+  {
+   "code": "C26",
+   "group": "C",
+   "name": "edge-reroute",
+   "desc": "连线改道",
+   "op": "path"
+  },
+  {
+   "code": "C27",
+   "group": "C",
+   "name": "zoom-to-fit",
+   "desc": "更新后自动适配视野",
+   "op": "scale + translate"
+  },
+  {
+   "code": "C28",
+   "group": "C",
+   "name": "window-shift",
+   "desc": "滚动窗口位移（实时流）",
+   "op": "translate"
+  },
+  {
+   "code": "C29",
+   "group": "C",
+   "name": "incremental-append",
+   "desc": "追加一点并推挤左侧",
+   "op": "translate"
+  },
+  {
+   "code": "C30",
+   "group": "C",
+   "name": "stale-flash",
+   "desc": "旧数据标记过期（闪一次）",
+   "op": "light"
+  },
+  {
+   "code": "D01",
+   "group": "D",
+   "name": "theme-fade",
+   "desc": "主题切换渐变",
+   "op": "texture"
+  },
+  {
+   "code": "D02",
+   "group": "D",
+   "name": "reflow",
+   "desc": "布局重排（FLIP）",
+   "op": "translate + scale"
+  },
+  {
+   "code": "D03",
+   "group": "D",
+   "name": "morph-chart",
+   "desc": "图表类型切换（柱↔折线）",
+   "op": "morph"
+  },
+  {
+   "code": "D04",
+   "group": "D",
+   "name": "crossfade",
+   "desc": "新旧交叉淡入淡出",
+   "op": "alpha"
+  },
+  {
+   "code": "D05",
+   "group": "D",
+   "name": "shared-element",
+   "desc": "共享元素过渡",
+   "op": "translate + scale"
+  },
+  {
+   "code": "D06",
+   "group": "D",
+   "name": "view-transition",
+   "desc": "整视图过渡",
+   "op": "alpha + translate"
+  },
+  {
+   "code": "D07",
+   "group": "D",
+   "name": "border-morph",
+   "desc": "边框样式渐变",
+   "op": "texture"
+  },
+  {
+   "code": "D08",
+   "group": "D",
+   "name": "font-swap",
+   "desc": "字号 / 字重过渡",
+   "op": "morph"
+  },
+  {
+   "code": "D09",
+   "group": "D",
+   "name": "palette-shift",
+   "desc": "调色板迁移",
+   "op": "texture"
+  },
+  {
+   "code": "D10",
+   "group": "D",
+   "name": "density-shift",
+   "desc": "信息密度切换",
+   "op": "translate + alpha"
+  },
+  {
+   "code": "D11",
+   "group": "D",
+   "name": "layout-flip",
+   "desc": "网格列数切换（FLIP）",
+   "op": "translate"
+  },
+  {
+   "code": "D12",
+   "group": "D",
+   "name": "aspect-change",
+   "desc": "画布宽高比变化",
+   "op": "scale"
+  },
+  {
+   "code": "D13",
+   "group": "D",
+   "name": "orientation",
+   "desc": "横竖屏切换重排",
+   "op": "translate + morph"
+  },
+  {
+   "code": "D14",
+   "group": "D",
+   "name": "stack-to-group",
+   "desc": "堆叠↔分组",
+   "op": "morph"
+  },
+  {
+   "code": "D15",
+   "group": "D",
+   "name": "lin-to-log",
+   "desc": "线性↔对数轴",
+   "op": "morph"
+  },
+  {
+   "code": "D16",
+   "group": "D",
+   "name": "cartesian-to-polar",
+   "desc": "直角↔极坐标",
+   "op": "morph"
+  },
+  {
+   "code": "D17",
+   "group": "D",
+   "name": "2d-to-3d",
+   "desc": "平面↔立体",
+   "op": "morph"
+  },
+  {
+   "code": "D18",
+   "group": "D",
+   "name": "small-to-large",
+   "desc": "缩略图↔大图",
+   "op": "scale + translate"
+  },
+  {
+   "code": "D19",
+   "group": "D",
+   "name": "panel-swap",
+   "desc": "侧栏内容替换",
+   "op": "translate + alpha"
+  },
+  {
+   "code": "D20",
+   "group": "D",
+   "name": "tabs-slide",
+   "desc": "标签页滑动指示",
+   "op": "translate + clip"
+  },
+  {
+   "code": "D21",
+   "group": "D",
+   "name": "accordion",
+   "desc": "手风琴展开收起",
+   "op": "scale"
+  },
+  {
+   "code": "D22",
+   "group": "D",
+   "name": "modal-in",
+   "desc": "弹窗进入（背景压暗）",
+   "op": "scale + alpha"
+  },
+  {
+   "code": "D23",
+   "group": "D",
+   "name": "drawer",
+   "desc": "抽屉滑出",
+   "op": "translate"
+  },
+  {
+   "code": "D24",
+   "group": "D",
+   "name": "toast",
+   "desc": "通知浮入",
+   "op": "translate + alpha"
+  },
+  {
+   "code": "D25",
+   "group": "D",
+   "name": "sheet",
+   "desc": "底部面板升起",
+   "op": "translate + scale"
+  },
+  {
+   "code": "D26",
+   "group": "D",
+   "name": "tooltip-morph",
+   "desc": "提示框跟随并改形",
+   "op": "translate + morph"
+  },
+  {
+   "code": "D27",
+   "group": "D",
+   "name": "selection-move",
+   "desc": "选中框移动到新目标",
+   "op": "translate + scale"
+  },
+  {
+   "code": "D28",
+   "group": "D",
+   "name": "focus-ring",
+   "desc": "焦点环迁移",
+   "op": "translate + light"
+  },
+  {
+   "code": "D29",
+   "group": "D",
+   "name": "step-forward",
+   "desc": "步骤前进（第 n → n+1 屏）",
+   "op": "translate + alpha"
+  },
+  {
+   "code": "D30",
+   "group": "D",
+   "name": "stage-swap",
+   "desc": "舞台整场换景",
+   "op": "clip + alpha"
+  },
+  {
+   "code": "E01",
+   "group": "E",
+   "name": "pulse",
+   "desc": "心跳式缩放",
+   "op": "scale"
+  },
+  {
+   "code": "E02",
+   "group": "E",
+   "name": "flash",
+   "desc": "闪烁",
+   "op": "alpha"
+  },
+  {
+   "code": "E03",
+   "group": "E",
+   "name": "shake",
+   "desc": "抖动",
+   "op": "translate"
+  },
+  {
+   "code": "E04",
+   "group": "E",
+   "name": "swing",
+   "desc": "摆动",
+   "op": "morph"
+  },
+  {
+   "code": "E05",
+   "group": "E",
+   "name": "wobble",
+   "desc": "摇晃",
+   "op": "morph"
+  },
+  {
+   "code": "E06",
+   "group": "E",
+   "name": "jello",
+   "desc": "果冻形变",
+   "op": "morph"
+  },
+  {
+   "code": "E07",
+   "group": "E",
+   "name": "heartbeat",
+   "desc": "双跳",
+   "op": "scale"
+  },
+  {
+   "code": "E08",
+   "group": "E",
+   "name": "tada",
+   "desc": "强调欢呼",
+   "op": "morph"
+  },
+  {
+   "code": "E09",
+   "group": "E",
+   "name": "rubber-band",
+   "desc": "橡皮筋拉伸回弹",
+   "op": "scale"
+  },
+  {
+   "code": "E10",
+   "group": "E",
+   "name": "bounce",
+   "desc": "弹跳",
+   "op": "translate"
+  },
+  {
+   "code": "E11",
+   "group": "E",
+   "name": "head-shake",
+   "desc": "摇头否定",
+   "op": "translate"
+  },
+  {
+   "code": "E12",
+   "group": "E",
+   "name": "glow-pulse",
+   "desc": "发光脉冲",
+   "op": "light"
+  },
+  {
+   "code": "E13",
+   "group": "E",
+   "name": "underline-draw",
+   "desc": "下划线描出",
+   "op": "clip"
+  },
+  {
+   "code": "E14",
+   "group": "E",
+   "name": "marker-bounce",
+   "desc": "标记上下跳",
+   "op": "translate"
+  },
+  {
+   "code": "E15",
+   "group": "E",
+   "name": "badge-pop",
+   "desc": "徽标弹出",
+   "op": "scale"
+  },
+  {
+   "code": "E16",
+   "group": "E",
+   "name": "spotlight",
+   "desc": "聚光（其余变暗）",
+   "op": "alpha + light"
+  },
+  {
+   "code": "E17",
+   "group": "E",
+   "name": "dim-others",
+   "desc": "其余降亮（联动高亮）",
+   "op": "alpha"
+  },
+  {
+   "code": "E18",
+   "group": "E",
+   "name": "arrow-ping",
+   "desc": "箭头指向并回弹",
+   "op": "translate"
+  },
+  {
+   "code": "E19",
+   "group": "E",
+   "name": "number-flip",
+   "desc": "数字翻牌强调",
+   "op": "morph"
+  },
+  {
+   "code": "E20",
+   "group": "E",
+   "name": "bar-highlight",
+   "desc": "柱子高亮描边",
+   "op": "light + clip"
+  },
+  {
+   "code": "E21",
+   "group": "E",
+   "name": "line-thicken",
+   "desc": "线宽瞬增",
+   "op": "scale"
+  },
+  {
+   "code": "E22",
+   "group": "E",
+   "name": "halo",
+   "desc": "光晕扩散",
+   "op": "light"
+  },
+  {
+   "code": "E23",
+   "group": "E",
+   "name": "vibrate",
+   "desc": "高频微振",
+   "op": "translate"
+  },
+  {
+   "code": "E24",
+   "group": "E",
+   "name": "shimmer",
+   "desc": "掠光扫过",
+   "op": "texture"
+  },
+  {
+   "code": "E25",
+   "group": "E",
+   "name": "breathe",
+   "desc": "缓慢呼吸",
+   "op": "scale + light"
+  },
+  {
+   "code": "E26",
+   "group": "E",
+   "name": "tick-mark",
+   "desc": "刻度线闪一下",
+   "op": "light"
+  },
+  {
+   "code": "E27",
+   "group": "E",
+   "name": "label-kick",
+   "desc": "标签轻踢",
+   "op": "translate"
+  },
+  {
+   "code": "E28",
+   "group": "E",
+   "name": "drop-shadow-pulse",
+   "desc": "阴影脉冲",
+   "op": "light"
+  },
+  {
+   "code": "E29",
+   "group": "E",
+   "name": "color-throb",
+   "desc": "颜色脉动",
+   "op": "texture"
+  },
+  {
+   "code": "E30",
+   "group": "E",
+   "name": "focus-zoom",
+   "desc": "局部放大聚焦",
+   "op": "scale"
+  },
+  {
+   "code": "F01",
+   "group": "F",
+   "name": "orbit",
+   "desc": "环绕",
+   "op": "morph"
+  },
+  {
+   "code": "F02",
+   "group": "F",
+   "name": "rotate",
+   "desc": "自转",
+   "op": "morph"
+  },
+  {
+   "code": "F03",
+   "group": "F",
+   "name": "zoom",
+   "desc": "推拉",
+   "op": "scale"
+  },
+  {
+   "code": "F04",
+   "group": "F",
+   "name": "pan",
+   "desc": "平移视点",
+   "op": "translate"
+  },
+  {
+   "code": "F05",
+   "group": "F",
+   "name": "dolly",
+   "desc": "前后移动",
+   "op": "scale"
+  },
+  {
+   "code": "F06",
+   "group": "F",
+   "name": "turntable",
+   "desc": "转台",
+   "op": "morph"
+  },
+  {
+   "code": "F07",
+   "group": "F",
+   "name": "fly-to",
+   "desc": "飞向目标",
+   "op": "translate + scale"
+  },
+  {
+   "code": "F08",
+   "group": "F",
+   "name": "auto-rotate",
+   "desc": "持续自转（LoopClock）",
+   "op": "morph"
+  },
+  {
+   "code": "F09",
+   "group": "F",
+   "name": "tilt",
+   "desc": "俯仰",
+   "op": "morph"
+  },
+  {
+   "code": "F10",
+   "group": "F",
+   "name": "roll",
+   "desc": "侧倾",
+   "op": "morph"
+  },
+  {
+   "code": "F11",
+   "group": "F",
+   "name": "crane",
+   "desc": "升降（垂直移动）",
+   "op": "translate"
+  },
+  {
+   "code": "F12",
+   "group": "F",
+   "name": "truck",
+   "desc": "横向平移",
+   "op": "translate"
+  },
+  {
+   "code": "F13",
+   "group": "F",
+   "name": "pedestal",
+   "desc": "垂直平移",
+   "op": "translate"
+  },
+  {
+   "code": "F14",
+   "group": "F",
+   "name": "whip-pan",
+   "desc": "甩镜",
+   "op": "translate"
+  },
+  {
+   "code": "F15",
+   "group": "F",
+   "name": "focus-pull",
+   "desc": "焦点转移（景深）",
+   "op": "texture"
+  },
+  {
+   "code": "F16",
+   "group": "F",
+   "name": "rack-focus",
+   "desc": "双向拉焦",
+   "op": "texture"
+  },
+  {
+   "code": "F17",
+   "group": "F",
+   "name": "shake-cam",
+   "desc": "相机震动",
+   "op": "translate"
+  },
+  {
+   "code": "F18",
+   "group": "F",
+   "name": "handheld",
+   "desc": "手持微晃（Loop）",
+   "op": "translate"
+  },
+  {
+   "code": "F19",
+   "group": "F",
+   "name": "dolly-zoom",
+   "desc": "推拉变焦（眩晕）",
+   "op": "scale + morph"
+  },
+  {
+   "code": "F20",
+   "group": "F",
+   "name": "reset-view",
+   "desc": "复位到默认视角",
+   "op": "morph + scale"
+  },
+  {
+   "code": "G01",
+   "group": "G",
+   "name": "scan-line",
+   "desc": "扫描线移动",
+   "op": "texture"
+  },
+  {
+   "code": "G02",
+   "group": "G",
+   "name": "ripple",
+   "desc": "波纹扩散",
+   "op": "texture"
+  },
+  {
+   "code": "G03",
+   "group": "G",
+   "name": "particle-drift",
+   "desc": "粒子漂移",
+   "op": "translate"
+  },
+  {
+   "code": "G04",
+   "group": "G",
+   "name": "grid-pan",
+   "desc": "背景网格移动",
+   "op": "translate"
+  },
+  {
+   "code": "G05",
+   "group": "G",
+   "name": "starfield",
+   "desc": "星点闪烁",
+   "op": "alpha"
+  },
+  {
+   "code": "G06",
+   "group": "G",
+   "name": "noise-shift",
+   "desc": "噪点变化",
+   "op": "texture"
+  },
+  {
+   "code": "G07",
+   "group": "G",
+   "name": "aurora-flow",
+   "desc": "极光流动",
+   "op": "texture"
+  },
+  {
+   "code": "G08",
+   "group": "G",
+   "name": "cursor-blink",
+   "desc": "光标闪烁",
+   "op": "alpha"
+  },
+  {
+   "code": "G09",
+   "group": "G",
+   "name": "loading-sweep",
+   "desc": "加载扫光",
+   "op": "clip"
+  },
+  {
+   "code": "G10",
+   "group": "G",
+   "name": "skeleton-shimmer",
+   "desc": "骨架微光",
+   "op": "texture"
+  },
+  {
+   "code": "G11",
+   "group": "G",
+   "name": "bokeh",
+   "desc": "散景光斑",
+   "op": "light"
+  },
+  {
+   "code": "G12",
+   "group": "G",
+   "name": "fog-drift",
+   "desc": "雾层漂移",
+   "op": "alpha"
+  },
+  {
+   "code": "G13",
+   "group": "G",
+   "name": "rain",
+   "desc": "雨线",
+   "op": "path"
+  },
+  {
+   "code": "G14",
+   "group": "G",
+   "name": "snow",
+   "desc": "雪点",
+   "op": "path"
+  },
+  {
+   "code": "G15",
+   "group": "G",
+   "name": "ember",
+   "desc": "火星上升",
+   "op": "path + light"
+  },
+  {
+   "code": "G16",
+   "group": "G",
+   "name": "smoke",
+   "desc": "烟缕",
+   "op": "texture"
+  },
+  {
+   "code": "G17",
+   "group": "G",
+   "name": "water-caustics",
+   "desc": "水光折射",
+   "op": "texture"
+  },
+  {
+   "code": "G18",
+   "group": "G",
+   "name": "heat-haze",
+   "desc": "热浪扭曲",
+   "op": "texture"
+  },
+  {
+   "code": "G19",
+   "group": "G",
+   "name": "dust-motes",
+   "desc": "浮尘",
+   "op": "path"
+  },
+  {
+   "code": "G20",
+   "group": "G",
+   "name": "light-ray",
+   "desc": "光束扫过",
+   "op": "light"
+  },
+  {
+   "code": "G21",
+   "group": "G",
+   "name": "vignette-breathe",
+   "desc": "暗角呼吸",
+   "op": "light"
+  },
+  {
+   "code": "G22",
+   "group": "G",
+   "name": "paper-flicker",
+   "desc": "纸面微抖",
+   "op": "texture"
+  },
+  {
+   "code": "G23",
+   "group": "G",
+   "name": "crt-flicker",
+   "desc": "CRT 闪动",
+   "op": "light"
+  },
+  {
+   "code": "G24",
+   "group": "G",
+   "name": "crt-roll",
+   "desc": "CRT 滚动条",
+   "op": "translate"
+  },
+  {
+   "code": "G25",
+   "group": "G",
+   "name": "signal-jitter",
+   "desc": "信号抖动",
+   "op": "translate"
+  },
+  {
+   "code": "G26",
+   "group": "G",
+   "name": "wave-drift",
+   "desc": "波浪漂移",
+   "op": "morph"
+  },
+  {
+   "code": "G27",
+   "group": "G",
+   "name": "cloud-drift",
+   "desc": "云层漂移",
+   "op": "translate"
+  },
+  {
+   "code": "G28",
+   "group": "G",
+   "name": "fireflies",
+   "desc": "萤火随机亮灭",
+   "op": "alpha + light"
+  },
+  {
+   "code": "G29",
+   "group": "G",
+   "name": "lava-lamp",
+   "desc": "熔岩灯形变",
+   "op": "morph"
+  },
+  {
+   "code": "G30",
+   "group": "G",
+   "name": "plasma-flow",
+   "desc": "等离子流动",
+   "op": "texture"
+  },
+  {
+   "code": "H01",
+   "group": "H",
+   "name": "柱状",
+   "desc": "从基线长、顶端不抖",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H02",
+   "group": "H",
+   "name": "分组柱",
+   "desc": "组内并发、组间错峰",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H03",
+   "group": "H",
+   "name": "堆叠柱",
+   "desc": "自下而上累加",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H04",
+   "group": "H",
+   "name": "100% 堆叠",
+   "desc": "归一化后再长（避免中途越界）",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H05",
+   "group": "H",
+   "name": "条形（横）",
+   "desc": "从左端长、标签随动",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H06",
+   "group": "H",
+   "name": "折线",
+   "desc": "描边 + 节点后到",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H07",
+   "group": "H",
+   "name": "多折线",
+   "desc": "按系列色序错峰",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H08",
+   "group": "H",
+   "name": "面积",
+   "desc": "下边界先铺、上边界后描",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H09",
+   "group": "H",
+   "name": "堆叠面积",
+   "desc": "层间依次抬高",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H10",
+   "group": "H",
+   "name": "流图",
+   "desc": "中线先定、两侧对称展开",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H11",
+   "group": "H",
+   "name": "散点",
+   "desc": "由内向外散开",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H12",
+   "group": "H",
+   "name": "气泡",
+   "desc": "半径从 0 涨、位置后定",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H13",
+   "group": "H",
+   "name": "饼图",
+   "desc": "扇形扫出 + 标签跟随",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H14",
+   "group": "H",
+   "name": "环图",
+   "desc": "内外环反向扫",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H15",
+   "group": "H",
+   "name": "玫瑰图",
+   "desc": "半径与角度双维展开",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H16",
+   "group": "H",
+   "name": "雷达",
+   "desc": "轴先立、面后填",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H17",
+   "group": "H",
+   "name": "极坐标柱",
+   "desc": "角度扫描",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H18",
+   "group": "H",
+   "name": "热力",
+   "desc": "逐格点亮（可加波形传播）",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H19",
+   "group": "H",
+   "name": "日历热力",
+   "desc": "按周推进",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H20",
+   "group": "H",
+   "name": "树图",
+   "desc": "父块先出、子块填充",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H21",
+   "group": "H",
+   "name": "矩形树图",
+   "desc": "面积按比例涨",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H22",
+   "group": "H",
+   "name": "桑基",
+   "desc": "流带从源到汇流动",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H23",
+   "group": "H",
+   "name": "和弦",
+   "desc": "弦从两端拉出",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H24",
+   "group": "H",
+   "name": "网络",
+   "desc": "节点先落、边后连",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H25",
+   "group": "H",
+   "name": "力导向",
+   "desc": "节点从随机位收敛",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H26",
+   "group": "H",
+   "name": "甘特",
+   "desc": "条从左端长、里程碑后跳",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H27",
+   "group": "H",
+   "name": "K 线",
+   "desc": "逐根出现（可加因果链）",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H28",
+   "group": "H",
+   "name": "箱线",
+   "desc": "箱体张开、须后伸",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H29",
+   "group": "H",
+   "name": "小提琴",
+   "desc": "密度轮廓从轴向外长",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H30",
+   "group": "H",
+   "name": "山脊",
+   "desc": "每条曲线依次抬起",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H31",
+   "group": "H",
+   "name": "漏斗",
+   "desc": "逐层收窄",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H32",
+   "group": "H",
+   "name": "瀑布",
+   "desc": "累计柱依次抬升",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H33",
+   "group": "H",
+   "name": "子弹图",
+   "desc": "目标线先定、实值后长",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H34",
+   "group": "H",
+   "name": "仪表盘",
+   "desc": "指针从 0 摆到目标",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H35",
+   "group": "H",
+   "name": "地图（分区）",
+   "desc": "区域逐个填充",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H36",
+   "group": "H",
+   "name": "地图（点）",
+   "desc": "点从中心散开",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H37",
+   "group": "H",
+   "name": "3D 曲面",
+   "desc": "网格先立、面后铺",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H38",
+   "group": "H",
+   "name": "等高线",
+   "desc": "等值线从外向内收",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H39",
+   "group": "H",
+   "name": "平行坐标",
+   "desc": "轴先立、线后穿",
+   "op": "chart-specific"
+  },
+  {
+   "code": "H40",
+   "group": "H",
+   "name": "文字云",
+   "desc": "词逐个落位",
+   "op": "chart-specific"
+  },
+  {
+   "code": "I01",
+   "group": "I",
+   "name": "chapter",
+   "desc": "章节切换（整场换景）",
+   "op": "clip + alpha"
+  },
+  {
+   "code": "I02",
+   "group": "I",
+   "name": "scrolly-step",
+   "desc": "滚动到某步触发",
+   "op": "translate + alpha"
+  },
+  {
+   "code": "I03",
+   "group": "I",
+   "name": "sticky-pin",
+   "desc": "图钉住、文字滚动",
+   "op": "translate"
+  },
+  {
+   "code": "I04",
+   "group": "I",
+   "name": "highlight-step",
+   "desc": "逐步高亮数据子集",
+   "op": "alpha + light"
+  },
+  {
+   "code": "I05",
+   "group": "I",
+   "name": "reveal-annot",
+   "desc": "注释按序浮现",
+   "op": "alpha"
+  },
+  {
+   "code": "I06",
+   "group": "I",
+   "name": "callout-zoom",
+   "desc": "放大到某区域再回来",
+   "op": "scale + translate"
+  },
+  {
+   "code": "I07",
+   "group": "I",
+   "name": "compare-split",
+   "desc": "左右分屏对比",
+   "op": "clip"
+  },
+  {
+   "code": "I08",
+   "group": "I",
+   "name": "wipe-compare",
+   "desc": "拖动比较两期",
+   "op": "clip"
+  },
+  {
+   "code": "I09",
+   "group": "I",
+   "name": "timeline-scrub",
+   "desc": "时间轴拖拽重放",
+   "op": "morph"
+  },
+  {
+   "code": "I10",
+   "group": "I",
+   "name": "story-hold",
+   "desc": "停在某帧等待阅读",
+   "op": "（纯时钟）"
+  },
+  {
+   "code": "I11",
+   "group": "I",
+   "name": "beat",
+   "desc": "节拍推进（等间隔）",
+   "op": "alpha"
+  },
+  {
+   "code": "I12",
+   "group": "I",
+   "name": "drill-down",
+   "desc": "下钻一层",
+   "op": "scale + translate"
+  },
+  {
+   "code": "I13",
+   "group": "I",
+   "name": "drill-up",
+   "desc": "上卷一层",
+   "op": "scale + translate"
+  },
+  {
+   "code": "I14",
+   "group": "I",
+   "name": "spotlight-series",
+   "desc": "只留一条系列",
+   "op": "alpha"
+  },
+  {
+   "code": "I15",
+   "group": "I",
+   "name": "restore-all",
+   "desc": "恢复全部系列",
+   "op": "alpha"
+  },
+  {
+   "code": "I16",
+   "group": "I",
+   "name": "question-mark",
+   "desc": "抛出问题后的停顿",
+   "op": "（纯时钟）"
+  },
+  {
+   "code": "I17",
+   "group": "I",
+   "name": "answer-reveal",
+   "desc": "答案数据揭示",
+   "op": "clip"
+  },
+  {
+   "code": "I18",
+   "group": "I",
+   "name": "counter-narrative",
+   "desc": "反例出现（对比色）",
+   "op": "texture + alpha"
+  },
+  {
+   "code": "I19",
+   "group": "I",
+   "name": "recap",
+   "desc": "结尾回顾（缩略回放）",
+   "op": "scale"
+  },
+  {
+   "code": "I20",
+   "group": "I",
+   "name": "outro",
+   "desc": "收尾落款",
+   "op": "alpha + translate"
+  },
+  {
+   "code": "J01",
+   "group": "J",
+   "name": "hover-lift",
+   "desc": "悬停上浮",
+   "op": "translate + light"
+  },
+  {
+   "code": "J02",
+   "group": "J",
+   "name": "hover-glow",
+   "desc": "悬停发光",
+   "op": "light"
+  },
+  {
+   "code": "J03",
+   "group": "J",
+   "name": "hover-outline",
+   "desc": "悬停描边",
+   "op": "clip"
+  },
+  {
+   "code": "J04",
+   "group": "J",
+   "name": "press-sink",
+   "desc": "按下下沉",
+   "op": "translate"
+  },
+  {
+   "code": "J05",
+   "group": "J",
+   "name": "press-scale",
+   "desc": "按下微缩",
+   "op": "scale"
+  },
+  {
+   "code": "J06",
+   "group": "J",
+   "name": "release-spring",
+   "desc": "松手回弹",
+   "op": "scale"
+  },
+  {
+   "code": "J07",
+   "group": "J",
+   "name": "click-ripple",
+   "desc": "点击波纹",
+   "op": "clip"
+  },
+  {
+   "code": "J08",
+   "group": "J",
+   "name": "click-burst",
+   "desc": "点击爆点",
+   "op": "light"
+  },
+  {
+   "code": "J09",
+   "group": "J",
+   "name": "drag-follow",
+   "desc": "拖拽跟手（带阻尼）",
+   "op": "translate"
+  },
+  {
+   "code": "J10",
+   "group": "J",
+   "name": "drag-snap",
+   "desc": "松手吸附",
+   "op": "translate"
+  },
+  {
+   "code": "J11",
+   "group": "J",
+   "name": "wheel-scroll",
+   "desc": "滚轮惯性滚动",
+   "op": "translate"
+  },
+  {
+   "code": "J12",
+   "group": "J",
+   "name": "pinch-zoom",
+   "desc": "双指缩放",
+   "op": "scale"
+  },
+  {
+   "code": "J13",
+   "group": "J",
+   "name": "brush-select",
+   "desc": "刷选区域变形",
+   "op": "clip"
+  },
+  {
+   "code": "J14",
+   "group": "J",
+   "name": "lasso-select",
+   "desc": "套索路径跟随",
+   "op": "path"
+  },
+  {
+   "code": "J15",
+   "group": "J",
+   "name": "tooltip-appear",
+   "desc": "提示浮现",
+   "op": "alpha + translate"
+  },
+  {
+   "code": "J16",
+   "group": "J",
+   "name": "tooltip-follow",
+   "desc": "提示跟随（低延迟）",
+   "op": "translate"
+  },
+  {
+   "code": "J17",
+   "group": "J",
+   "name": "cursor-trail",
+   "desc": "光标拖尾",
+   "op": "path"
+  },
+  {
+   "code": "J18",
+   "group": "J",
+   "name": "focus-pulse",
+   "desc": "键盘焦点脉冲",
+   "op": "light"
+  },
+  {
+   "code": "J19",
+   "group": "J",
+   "name": "disabled-dim",
+   "desc": "禁用态灰化",
+   "op": "alpha"
+  },
+  {
+   "code": "J20",
+   "group": "J",
+   "name": "error-shake",
+   "desc": "输入错误抖动",
+   "op": "translate"
+  },
+  {
+   "code": "K01",
+   "group": "K",
+   "name": "spinner",
+   "desc": "旋转指示",
+   "op": "morph"
+  },
+  {
+   "code": "K02",
+   "group": "K",
+   "name": "dots",
+   "desc": "三点跳动",
+   "op": "translate"
+  },
+  {
+   "code": "K03",
+   "group": "K",
+   "name": "bar-indeterminate",
+   "desc": "不确定进度条",
+   "op": "clip"
+  },
+  {
+   "code": "K04",
+   "group": "K",
+   "name": "progress-fill",
+   "desc": "确定进度",
+   "op": "clip"
+  },
+  {
+   "code": "K05",
+   "group": "K",
+   "name": "skeleton",
+   "desc": "骨架屏",
+   "op": "texture"
+  },
+  {
+   "code": "K06",
+   "group": "K",
+   "name": "shimmer",
+   "desc": "骨架掠光",
+   "op": "texture"
+  },
+  {
+   "code": "K07",
+   "group": "K",
+   "name": "placeholder-pulse",
+   "desc": "占位块呼吸",
+   "op": "alpha"
+  },
+  {
+   "code": "K08",
+   "group": "K",
+   "name": "empty-illustration",
+   "desc": "空态插画入场",
+   "op": "scale + alpha"
+  },
+  {
+   "code": "K09",
+   "group": "K",
+   "name": "empty-hint",
+   "desc": "空态提示文字浮现",
+   "op": "alpha"
+  },
+  {
+   "code": "K10",
+   "group": "K",
+   "name": "retry-button",
+   "desc": "重试按钮脉冲",
+   "op": "scale"
+  },
+  {
+   "code": "K11",
+   "group": "K",
+   "name": "error-shake",
+   "desc": "错误抖动",
+   "op": "translate"
+  },
+  {
+   "code": "K12",
+   "group": "K",
+   "name": "error-fade-in",
+   "desc": "错误卡片淡入",
+   "op": "alpha"
+  },
+  {
+   "code": "K13",
+   "group": "K",
+   "name": "error-icon-draw",
+   "desc": "错误图标描出",
+   "op": "path"
+  },
+  {
+   "code": "K14",
+   "group": "K",
+   "name": "toast-in",
+   "desc": "提示浮入",
+   "op": "translate + alpha"
+  },
+  {
+   "code": "K15",
+   "group": "K",
+   "name": "toast-out",
+   "desc": "提示浮出",
+   "op": "translate + alpha"
+  },
+  {
+   "code": "K16",
+   "group": "K",
+   "name": "stale-badge",
+   "desc": "过期标记",
+   "op": "light"
+  },
+  {
+   "code": "K17",
+   "group": "K",
+   "name": "reconnect-pulse",
+   "desc": "重连中脉冲",
+   "op": "light"
+  },
+  {
+   "code": "K18",
+   "group": "K",
+   "name": "timeout-countdown",
+   "desc": "超时倒计时收缩",
+   "op": "clip"
+  },
+  {
+   "code": "K19",
+   "group": "K",
+   "name": "degraded-banner",
+   "desc": "降级横幅滑入",
+   "op": "translate"
+  },
+  {
+   "code": "K20",
+   "group": "K",
+   "name": "partial-warning",
+   "desc": "部分数据告警",
+   "op": "light + alpha"
+  },
+  {
+   "code": "L01",
+   "group": "L",
+   "name": "confetti",
+   "desc": "彩纸雨",
+   "op": "path"
+  },
+  {
+   "code": "L02",
+   "group": "L",
+   "name": "fireworks",
+   "desc": "烟花",
+   "op": "light + path"
+  },
+  {
+   "code": "L03",
+   "group": "L",
+   "name": "sparkle",
+   "desc": "星光四溅",
+   "op": "light"
+  },
+  {
+   "code": "L04",
+   "group": "L",
+   "name": "badge-unlock",
+   "desc": "徽章解锁翻转",
+   "op": "morph"
+  },
+  {
+   "code": "L05",
+   "group": "L",
+   "name": "level-up",
+   "desc": "升级条充满并爆闪",
+   "op": "clip + light"
+  },
+  {
+   "code": "L06",
+   "group": "L",
+   "name": "checkmark-draw",
+   "desc": "对勾描出",
+   "op": "path"
+  },
+  {
+   "code": "L07",
+   "group": "L",
+   "name": "ribbon-spin",
+   "desc": "缎带旋转",
+   "op": "morph"
+  },
+  {
+   "code": "L08",
+   "group": "L",
+   "name": "trophy-rise",
+   "desc": "奖杯升起",
+   "op": "translate"
+  },
+  {
+   "code": "L09",
+   "group": "L",
+   "name": "streak-flame",
+   "desc": "连续达标火焰",
+   "op": "texture"
+  },
+  {
+   "code": "L10",
+   "group": "L",
+   "name": "milestone-pulse",
+   "desc": "里程碑脉冲",
+   "op": "scale + light"
+  },
+  {
+   "code": "L11",
+   "group": "L",
+   "name": "coin-pop",
+   "desc": "金币弹出",
+   "op": "translate + scale"
+  },
+  {
+   "code": "L12",
+   "group": "L",
+   "name": "praise-text",
+   "desc": "赞誉文字弹入",
+   "op": "scale + alpha"
+  }
+ ],
+ "records": [
+  {
+   "id": "A01-up",
+   "base": "A01",
+   "group": "A",
+   "name": "grow",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A01-down",
+   "base": "A01",
+   "group": "A",
+   "name": "grow",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A01-left",
+   "base": "A01",
+   "group": "A",
+   "name": "grow",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A01-right",
+   "base": "A01",
+   "group": "A",
+   "name": "grow",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A02-up",
+   "base": "A02",
+   "group": "A",
+   "name": "draw",
+   "variant": "up",
+   "op": "path"
+  },
+  {
+   "id": "A02-down",
+   "base": "A02",
+   "group": "A",
+   "name": "draw",
+   "variant": "down",
+   "op": "path"
+  },
+  {
+   "id": "A02-left",
+   "base": "A02",
+   "group": "A",
+   "name": "draw",
+   "variant": "left",
+   "op": "path"
+  },
+  {
+   "id": "A02-right",
+   "base": "A02",
+   "group": "A",
+   "name": "draw",
+   "variant": "right",
+   "op": "path"
+  },
+  {
+   "id": "A03-up",
+   "base": "A03",
+   "group": "A",
+   "name": "clip",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "A03-down",
+   "base": "A03",
+   "group": "A",
+   "name": "clip",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "A03-left",
+   "base": "A03",
+   "group": "A",
+   "name": "clip",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "A03-right",
+   "base": "A03",
+   "group": "A",
+   "name": "clip",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "A04-up",
+   "base": "A04",
+   "group": "A",
+   "name": "fade",
+   "variant": "up",
+   "op": "alpha"
+  },
+  {
+   "id": "A04-down",
+   "base": "A04",
+   "group": "A",
+   "name": "fade",
+   "variant": "down",
+   "op": "alpha"
+  },
+  {
+   "id": "A04-left",
+   "base": "A04",
+   "group": "A",
+   "name": "fade",
+   "variant": "left",
+   "op": "alpha"
+  },
+  {
+   "id": "A04-right",
+   "base": "A04",
+   "group": "A",
+   "name": "fade",
+   "variant": "right",
+   "op": "alpha"
+  },
+  {
+   "id": "A05-up",
+   "base": "A05",
+   "group": "A",
+   "name": "zoom",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A05-down",
+   "base": "A05",
+   "group": "A",
+   "name": "zoom",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A05-left",
+   "base": "A05",
+   "group": "A",
+   "name": "zoom",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A05-right",
+   "base": "A05",
+   "group": "A",
+   "name": "zoom",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A06-up",
+   "base": "A06",
+   "group": "A",
+   "name": "slide",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "A06-down",
+   "base": "A06",
+   "group": "A",
+   "name": "slide",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "A06-left",
+   "base": "A06",
+   "group": "A",
+   "name": "slide",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "A06-right",
+   "base": "A06",
+   "group": "A",
+   "name": "slide",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "A07-up",
+   "base": "A07",
+   "group": "A",
+   "name": "unfold",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A07-down",
+   "base": "A07",
+   "group": "A",
+   "name": "unfold",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A07-left",
+   "base": "A07",
+   "group": "A",
+   "name": "unfold",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A07-right",
+   "base": "A07",
+   "group": "A",
+   "name": "unfold",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A08-up",
+   "base": "A08",
+   "group": "A",
+   "name": "sweep",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "A08-down",
+   "base": "A08",
+   "group": "A",
+   "name": "sweep",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "A08-left",
+   "base": "A08",
+   "group": "A",
+   "name": "sweep",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "A08-right",
+   "base": "A08",
+   "group": "A",
+   "name": "sweep",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "A09-up",
+   "base": "A09",
+   "group": "A",
+   "name": "iris",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "A09-down",
+   "base": "A09",
+   "group": "A",
+   "name": "iris",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "A09-left",
+   "base": "A09",
+   "group": "A",
+   "name": "iris",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "A09-right",
+   "base": "A09",
+   "group": "A",
+   "name": "iris",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "A10-up",
+   "base": "A10",
+   "group": "A",
+   "name": "wipe",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "A10-down",
+   "base": "A10",
+   "group": "A",
+   "name": "wipe",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "A10-left",
+   "base": "A10",
+   "group": "A",
+   "name": "wipe",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "A10-right",
+   "base": "A10",
+   "group": "A",
+   "name": "wipe",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "A11-up",
+   "base": "A11",
+   "group": "A",
+   "name": "type",
+   "variant": "up",
+   "op": "texture"
+  },
+  {
+   "id": "A11-down",
+   "base": "A11",
+   "group": "A",
+   "name": "type",
+   "variant": "down",
+   "op": "texture"
+  },
+  {
+   "id": "A11-left",
+   "base": "A11",
+   "group": "A",
+   "name": "type",
+   "variant": "left",
+   "op": "texture"
+  },
+  {
+   "id": "A11-right",
+   "base": "A11",
+   "group": "A",
+   "name": "type",
+   "variant": "right",
+   "op": "texture"
+  },
+  {
+   "id": "A12-up",
+   "base": "A12",
+   "group": "A",
+   "name": "count-up",
+   "variant": "up",
+   "op": "morph"
+  },
+  {
+   "id": "A12-down",
+   "base": "A12",
+   "group": "A",
+   "name": "count-up",
+   "variant": "down",
+   "op": "morph"
+  },
+  {
+   "id": "A12-left",
+   "base": "A12",
+   "group": "A",
+   "name": "count-up",
+   "variant": "left",
+   "op": "morph"
+  },
+  {
+   "id": "A12-right",
+   "base": "A12",
+   "group": "A",
+   "name": "count-up",
+   "variant": "right",
+   "op": "morph"
+  },
+  {
+   "id": "A13-up",
+   "base": "A13",
+   "group": "A",
+   "name": "word-fade",
+   "variant": "up",
+   "op": "alpha"
+  },
+  {
+   "id": "A13-down",
+   "base": "A13",
+   "group": "A",
+   "name": "word-fade",
+   "variant": "down",
+   "op": "alpha"
+  },
+  {
+   "id": "A13-left",
+   "base": "A13",
+   "group": "A",
+   "name": "word-fade",
+   "variant": "left",
+   "op": "alpha"
+  },
+  {
+   "id": "A13-right",
+   "base": "A13",
+   "group": "A",
+   "name": "word-fade",
+   "variant": "right",
+   "op": "alpha"
+  },
+  {
+   "id": "A14-up",
+   "base": "A14",
+   "group": "A",
+   "name": "pop",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A14-down",
+   "base": "A14",
+   "group": "A",
+   "name": "pop",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A14-left",
+   "base": "A14",
+   "group": "A",
+   "name": "pop",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A14-right",
+   "base": "A14",
+   "group": "A",
+   "name": "pop",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A15-up",
+   "base": "A15",
+   "group": "A",
+   "name": "drop",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "A15-down",
+   "base": "A15",
+   "group": "A",
+   "name": "drop",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "A15-left",
+   "base": "A15",
+   "group": "A",
+   "name": "drop",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "A15-right",
+   "base": "A15",
+   "group": "A",
+   "name": "drop",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "A16-up",
+   "base": "A16",
+   "group": "A",
+   "name": "flip",
+   "variant": "up",
+   "op": "morph"
+  },
+  {
+   "id": "A16-down",
+   "base": "A16",
+   "group": "A",
+   "name": "flip",
+   "variant": "down",
+   "op": "morph"
+  },
+  {
+   "id": "A16-left",
+   "base": "A16",
+   "group": "A",
+   "name": "flip",
+   "variant": "left",
+   "op": "morph"
+  },
+  {
+   "id": "A16-right",
+   "base": "A16",
+   "group": "A",
+   "name": "flip",
+   "variant": "right",
+   "op": "morph"
+  },
+  {
+   "id": "A17-up",
+   "base": "A17",
+   "group": "A",
+   "name": "rotate",
+   "variant": "up",
+   "op": "morph"
+  },
+  {
+   "id": "A17-down",
+   "base": "A17",
+   "group": "A",
+   "name": "rotate",
+   "variant": "down",
+   "op": "morph"
+  },
+  {
+   "id": "A17-left",
+   "base": "A17",
+   "group": "A",
+   "name": "rotate",
+   "variant": "left",
+   "op": "morph"
+  },
+  {
+   "id": "A17-right",
+   "base": "A17",
+   "group": "A",
+   "name": "rotate",
+   "variant": "right",
+   "op": "morph"
+  },
+  {
+   "id": "A18-up",
+   "base": "A18",
+   "group": "A",
+   "name": "mask-reveal",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "A18-down",
+   "base": "A18",
+   "group": "A",
+   "name": "mask-reveal",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "A18-left",
+   "base": "A18",
+   "group": "A",
+   "name": "mask-reveal",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "A18-right",
+   "base": "A18",
+   "group": "A",
+   "name": "mask-reveal",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "A19-up",
+   "base": "A19",
+   "group": "A",
+   "name": "blur-in",
+   "variant": "up",
+   "op": "texture"
+  },
+  {
+   "id": "A19-down",
+   "base": "A19",
+   "group": "A",
+   "name": "blur-in",
+   "variant": "down",
+   "op": "texture"
+  },
+  {
+   "id": "A19-left",
+   "base": "A19",
+   "group": "A",
+   "name": "blur-in",
+   "variant": "left",
+   "op": "texture"
+  },
+  {
+   "id": "A19-right",
+   "base": "A19",
+   "group": "A",
+   "name": "blur-in",
+   "variant": "right",
+   "op": "texture"
+  },
+  {
+   "id": "A20-up",
+   "base": "A20",
+   "group": "A",
+   "name": "focus-in",
+   "variant": "up",
+   "op": "texture"
+  },
+  {
+   "id": "A20-down",
+   "base": "A20",
+   "group": "A",
+   "name": "focus-in",
+   "variant": "down",
+   "op": "texture"
+  },
+  {
+   "id": "A20-left",
+   "base": "A20",
+   "group": "A",
+   "name": "focus-in",
+   "variant": "left",
+   "op": "texture"
+  },
+  {
+   "id": "A20-right",
+   "base": "A20",
+   "group": "A",
+   "name": "focus-in",
+   "variant": "right",
+   "op": "texture"
+  },
+  {
+   "id": "A21-up",
+   "base": "A21",
+   "group": "A",
+   "name": "stretch",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A21-down",
+   "base": "A21",
+   "group": "A",
+   "name": "stretch",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A21-left",
+   "base": "A21",
+   "group": "A",
+   "name": "stretch",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A21-right",
+   "base": "A21",
+   "group": "A",
+   "name": "stretch",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A22-up",
+   "base": "A22",
+   "group": "A",
+   "name": "squeeze",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A22-down",
+   "base": "A22",
+   "group": "A",
+   "name": "squeeze",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A22-left",
+   "base": "A22",
+   "group": "A",
+   "name": "squeeze",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A22-right",
+   "base": "A22",
+   "group": "A",
+   "name": "squeeze",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A23-up",
+   "base": "A23",
+   "group": "A",
+   "name": "assemble",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "A23-down",
+   "base": "A23",
+   "group": "A",
+   "name": "assemble",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "A23-left",
+   "base": "A23",
+   "group": "A",
+   "name": "assemble",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "A23-right",
+   "base": "A23",
+   "group": "A",
+   "name": "assemble",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "A24-up",
+   "base": "A24",
+   "group": "A",
+   "name": "trace",
+   "variant": "up",
+   "op": "path"
+  },
+  {
+   "id": "A24-down",
+   "base": "A24",
+   "group": "A",
+   "name": "trace",
+   "variant": "down",
+   "op": "path"
+  },
+  {
+   "id": "A24-left",
+   "base": "A24",
+   "group": "A",
+   "name": "trace",
+   "variant": "left",
+   "op": "path"
+  },
+  {
+   "id": "A24-right",
+   "base": "A24",
+   "group": "A",
+   "name": "trace",
+   "variant": "right",
+   "op": "path"
+  },
+  {
+   "id": "A25-up",
+   "base": "A25",
+   "group": "A",
+   "name": "sketch-in",
+   "variant": "up",
+   "op": "path + texture"
+  },
+  {
+   "id": "A25-down",
+   "base": "A25",
+   "group": "A",
+   "name": "sketch-in",
+   "variant": "down",
+   "op": "path + texture"
+  },
+  {
+   "id": "A25-left",
+   "base": "A25",
+   "group": "A",
+   "name": "sketch-in",
+   "variant": "left",
+   "op": "path + texture"
+  },
+  {
+   "id": "A25-right",
+   "base": "A25",
+   "group": "A",
+   "name": "sketch-in",
+   "variant": "right",
+   "op": "path + texture"
+  },
+  {
+   "id": "A26-up",
+   "base": "A26",
+   "group": "A",
+   "name": "scatter-in",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "A26-down",
+   "base": "A26",
+   "group": "A",
+   "name": "scatter-in",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "A26-left",
+   "base": "A26",
+   "group": "A",
+   "name": "scatter-in",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "A26-right",
+   "base": "A26",
+   "group": "A",
+   "name": "scatter-in",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "A27-up",
+   "base": "A27",
+   "group": "A",
+   "name": "ripple-out",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "A27-down",
+   "base": "A27",
+   "group": "A",
+   "name": "ripple-out",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "A27-left",
+   "base": "A27",
+   "group": "A",
+   "name": "ripple-out",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "A27-right",
+   "base": "A27",
+   "group": "A",
+   "name": "ripple-out",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "A28-up",
+   "base": "A28",
+   "group": "A",
+   "name": "cascade",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "A28-down",
+   "base": "A28",
+   "group": "A",
+   "name": "cascade",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "A28-left",
+   "base": "A28",
+   "group": "A",
+   "name": "cascade",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "A28-right",
+   "base": "A28",
+   "group": "A",
+   "name": "cascade",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "A29-up",
+   "base": "A29",
+   "group": "A",
+   "name": "domino",
+   "variant": "up",
+   "op": "morph"
+  },
+  {
+   "id": "A29-down",
+   "base": "A29",
+   "group": "A",
+   "name": "domino",
+   "variant": "down",
+   "op": "morph"
+  },
+  {
+   "id": "A29-left",
+   "base": "A29",
+   "group": "A",
+   "name": "domino",
+   "variant": "left",
+   "op": "morph"
+  },
+  {
+   "id": "A29-right",
+   "base": "A29",
+   "group": "A",
+   "name": "domino",
+   "variant": "right",
+   "op": "morph"
+  },
+  {
+   "id": "A30-up",
+   "base": "A30",
+   "group": "A",
+   "name": "spring-in",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A30-down",
+   "base": "A30",
+   "group": "A",
+   "name": "spring-in",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A30-left",
+   "base": "A30",
+   "group": "A",
+   "name": "spring-in",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A30-right",
+   "base": "A30",
+   "group": "A",
+   "name": "spring-in",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A31-up",
+   "base": "A31",
+   "group": "A",
+   "name": "inertia-in",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "A31-down",
+   "base": "A31",
+   "group": "A",
+   "name": "inertia-in",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "A31-left",
+   "base": "A31",
+   "group": "A",
+   "name": "inertia-in",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "A31-right",
+   "base": "A31",
+   "group": "A",
+   "name": "inertia-in",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "A32-up",
+   "base": "A32",
+   "group": "A",
+   "name": "glow-up",
+   "variant": "up",
+   "op": "light"
+  },
+  {
+   "id": "A32-down",
+   "base": "A32",
+   "group": "A",
+   "name": "glow-up",
+   "variant": "down",
+   "op": "light"
+  },
+  {
+   "id": "A32-left",
+   "base": "A32",
+   "group": "A",
+   "name": "glow-up",
+   "variant": "left",
+   "op": "light"
+  },
+  {
+   "id": "A32-right",
+   "base": "A32",
+   "group": "A",
+   "name": "glow-up",
+   "variant": "right",
+   "op": "light"
+  },
+  {
+   "id": "A33-up",
+   "base": "A33",
+   "group": "A",
+   "name": "unveil",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "A33-down",
+   "base": "A33",
+   "group": "A",
+   "name": "unveil",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "A33-left",
+   "base": "A33",
+   "group": "A",
+   "name": "unveil",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "A33-right",
+   "base": "A33",
+   "group": "A",
+   "name": "unveil",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "A34-up",
+   "base": "A34",
+   "group": "A",
+   "name": "spin-up",
+   "variant": "up",
+   "op": "morph"
+  },
+  {
+   "id": "A34-down",
+   "base": "A34",
+   "group": "A",
+   "name": "spin-up",
+   "variant": "down",
+   "op": "morph"
+  },
+  {
+   "id": "A34-left",
+   "base": "A34",
+   "group": "A",
+   "name": "spin-up",
+   "variant": "left",
+   "op": "morph"
+  },
+  {
+   "id": "A34-right",
+   "base": "A34",
+   "group": "A",
+   "name": "spin-up",
+   "variant": "right",
+   "op": "morph"
+  },
+  {
+   "id": "A35-up",
+   "base": "A35",
+   "group": "A",
+   "name": "grow-stack",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A35-down",
+   "base": "A35",
+   "group": "A",
+   "name": "grow-stack",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A35-left",
+   "base": "A35",
+   "group": "A",
+   "name": "grow-stack",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A35-right",
+   "base": "A35",
+   "group": "A",
+   "name": "grow-stack",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A36-up",
+   "base": "A36",
+   "group": "A",
+   "name": "axis-in",
+   "variant": "up",
+   "op": "path"
+  },
+  {
+   "id": "A36-down",
+   "base": "A36",
+   "group": "A",
+   "name": "axis-in",
+   "variant": "down",
+   "op": "path"
+  },
+  {
+   "id": "A36-left",
+   "base": "A36",
+   "group": "A",
+   "name": "axis-in",
+   "variant": "left",
+   "op": "path"
+  },
+  {
+   "id": "A36-right",
+   "base": "A36",
+   "group": "A",
+   "name": "axis-in",
+   "variant": "right",
+   "op": "path"
+  },
+  {
+   "id": "A37-up",
+   "base": "A37",
+   "group": "A",
+   "name": "legend-in",
+   "variant": "up",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "A37-down",
+   "base": "A37",
+   "group": "A",
+   "name": "legend-in",
+   "variant": "down",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "A37-left",
+   "base": "A37",
+   "group": "A",
+   "name": "legend-in",
+   "variant": "left",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "A37-right",
+   "base": "A37",
+   "group": "A",
+   "name": "legend-in",
+   "variant": "right",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "A38-up",
+   "base": "A38",
+   "group": "A",
+   "name": "annot-in",
+   "variant": "up",
+   "op": "path + alpha"
+  },
+  {
+   "id": "A38-down",
+   "base": "A38",
+   "group": "A",
+   "name": "annot-in",
+   "variant": "down",
+   "op": "path + alpha"
+  },
+  {
+   "id": "A38-left",
+   "base": "A38",
+   "group": "A",
+   "name": "annot-in",
+   "variant": "left",
+   "op": "path + alpha"
+  },
+  {
+   "id": "A38-right",
+   "base": "A38",
+   "group": "A",
+   "name": "annot-in",
+   "variant": "right",
+   "op": "path + alpha"
+  },
+  {
+   "id": "A39-up",
+   "base": "A39",
+   "group": "A",
+   "name": "band-in",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "A39-down",
+   "base": "A39",
+   "group": "A",
+   "name": "band-in",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "A39-left",
+   "base": "A39",
+   "group": "A",
+   "name": "band-in",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "A39-right",
+   "base": "A39",
+   "group": "A",
+   "name": "band-in",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "A40-up",
+   "base": "A40",
+   "group": "A",
+   "name": "grid-in",
+   "variant": "up",
+   "op": "alpha"
+  },
+  {
+   "id": "A40-down",
+   "base": "A40",
+   "group": "A",
+   "name": "grid-in",
+   "variant": "down",
+   "op": "alpha"
+  },
+  {
+   "id": "A40-left",
+   "base": "A40",
+   "group": "A",
+   "name": "grid-in",
+   "variant": "left",
+   "op": "alpha"
+  },
+  {
+   "id": "A40-right",
+   "base": "A40",
+   "group": "A",
+   "name": "grid-in",
+   "variant": "right",
+   "op": "alpha"
+  },
+  {
+   "id": "B01-up",
+   "base": "B01",
+   "group": "B",
+   "name": "shrink",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "B01-down",
+   "base": "B01",
+   "group": "B",
+   "name": "shrink",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "B01-left",
+   "base": "B01",
+   "group": "B",
+   "name": "shrink",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "B01-right",
+   "base": "B01",
+   "group": "B",
+   "name": "shrink",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "B02-up",
+   "base": "B02",
+   "group": "B",
+   "name": "fade",
+   "variant": "up",
+   "op": "alpha"
+  },
+  {
+   "id": "B02-down",
+   "base": "B02",
+   "group": "B",
+   "name": "fade",
+   "variant": "down",
+   "op": "alpha"
+  },
+  {
+   "id": "B02-left",
+   "base": "B02",
+   "group": "B",
+   "name": "fade",
+   "variant": "left",
+   "op": "alpha"
+  },
+  {
+   "id": "B02-right",
+   "base": "B02",
+   "group": "B",
+   "name": "fade",
+   "variant": "right",
+   "op": "alpha"
+  },
+  {
+   "id": "B03-up",
+   "base": "B03",
+   "group": "B",
+   "name": "slide",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "B03-down",
+   "base": "B03",
+   "group": "B",
+   "name": "slide",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "B03-left",
+   "base": "B03",
+   "group": "B",
+   "name": "slide",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "B03-right",
+   "base": "B03",
+   "group": "B",
+   "name": "slide",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "B04-up",
+   "base": "B04",
+   "group": "B",
+   "name": "erase",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "B04-down",
+   "base": "B04",
+   "group": "B",
+   "name": "erase",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "B04-left",
+   "base": "B04",
+   "group": "B",
+   "name": "erase",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "B04-right",
+   "base": "B04",
+   "group": "B",
+   "name": "erase",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "B05-up",
+   "base": "B05",
+   "group": "B",
+   "name": "dissolve",
+   "variant": "up",
+   "op": "texture"
+  },
+  {
+   "id": "B05-down",
+   "base": "B05",
+   "group": "B",
+   "name": "dissolve",
+   "variant": "down",
+   "op": "texture"
+  },
+  {
+   "id": "B05-left",
+   "base": "B05",
+   "group": "B",
+   "name": "dissolve",
+   "variant": "left",
+   "op": "texture"
+  },
+  {
+   "id": "B05-right",
+   "base": "B05",
+   "group": "B",
+   "name": "dissolve",
+   "variant": "right",
+   "op": "texture"
+  },
+  {
+   "id": "B06-up",
+   "base": "B06",
+   "group": "B",
+   "name": "zoom",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "B06-down",
+   "base": "B06",
+   "group": "B",
+   "name": "zoom",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "B06-left",
+   "base": "B06",
+   "group": "B",
+   "name": "zoom",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "B06-right",
+   "base": "B06",
+   "group": "B",
+   "name": "zoom",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "B07-up",
+   "base": "B07",
+   "group": "B",
+   "name": "collapse",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "B07-down",
+   "base": "B07",
+   "group": "B",
+   "name": "collapse",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "B07-left",
+   "base": "B07",
+   "group": "B",
+   "name": "collapse",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "B07-right",
+   "base": "B07",
+   "group": "B",
+   "name": "collapse",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "B08-up",
+   "base": "B08",
+   "group": "B",
+   "name": "drop",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "B08-down",
+   "base": "B08",
+   "group": "B",
+   "name": "drop",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "B08-left",
+   "base": "B08",
+   "group": "B",
+   "name": "drop",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "B08-right",
+   "base": "B08",
+   "group": "B",
+   "name": "drop",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "B09-up",
+   "base": "B09",
+   "group": "B",
+   "name": "flip",
+   "variant": "up",
+   "op": "morph"
+  },
+  {
+   "id": "B09-down",
+   "base": "B09",
+   "group": "B",
+   "name": "flip",
+   "variant": "down",
+   "op": "morph"
+  },
+  {
+   "id": "B09-left",
+   "base": "B09",
+   "group": "B",
+   "name": "flip",
+   "variant": "left",
+   "op": "morph"
+  },
+  {
+   "id": "B09-right",
+   "base": "B09",
+   "group": "B",
+   "name": "flip",
+   "variant": "right",
+   "op": "morph"
+  },
+  {
+   "id": "B10-up",
+   "base": "B10",
+   "group": "B",
+   "name": "scatter",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "B10-down",
+   "base": "B10",
+   "group": "B",
+   "name": "scatter",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "B10-left",
+   "base": "B10",
+   "group": "B",
+   "name": "scatter",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "B10-right",
+   "base": "B10",
+   "group": "B",
+   "name": "scatter",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "B11-up",
+   "base": "B11",
+   "group": "B",
+   "name": "blur-out",
+   "variant": "up",
+   "op": "texture"
+  },
+  {
+   "id": "B11-down",
+   "base": "B11",
+   "group": "B",
+   "name": "blur-out",
+   "variant": "down",
+   "op": "texture"
+  },
+  {
+   "id": "B11-left",
+   "base": "B11",
+   "group": "B",
+   "name": "blur-out",
+   "variant": "left",
+   "op": "texture"
+  },
+  {
+   "id": "B11-right",
+   "base": "B11",
+   "group": "B",
+   "name": "blur-out",
+   "variant": "right",
+   "op": "texture"
+  },
+  {
+   "id": "B12-up",
+   "base": "B12",
+   "group": "B",
+   "name": "shred",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "B12-down",
+   "base": "B12",
+   "group": "B",
+   "name": "shred",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "B12-left",
+   "base": "B12",
+   "group": "B",
+   "name": "shred",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "B12-right",
+   "base": "B12",
+   "group": "B",
+   "name": "shred",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "B13-up",
+   "base": "B13",
+   "group": "B",
+   "name": "burn-out",
+   "variant": "up",
+   "op": "texture"
+  },
+  {
+   "id": "B13-down",
+   "base": "B13",
+   "group": "B",
+   "name": "burn-out",
+   "variant": "down",
+   "op": "texture"
+  },
+  {
+   "id": "B13-left",
+   "base": "B13",
+   "group": "B",
+   "name": "burn-out",
+   "variant": "left",
+   "op": "texture"
+  },
+  {
+   "id": "B13-right",
+   "base": "B13",
+   "group": "B",
+   "name": "burn-out",
+   "variant": "right",
+   "op": "texture"
+  },
+  {
+   "id": "B14-up",
+   "base": "B14",
+   "group": "B",
+   "name": "suck-in",
+   "variant": "up",
+   "op": "translate + scale"
+  },
+  {
+   "id": "B14-down",
+   "base": "B14",
+   "group": "B",
+   "name": "suck-in",
+   "variant": "down",
+   "op": "translate + scale"
+  },
+  {
+   "id": "B14-left",
+   "base": "B14",
+   "group": "B",
+   "name": "suck-in",
+   "variant": "left",
+   "op": "translate + scale"
+  },
+  {
+   "id": "B14-right",
+   "base": "B14",
+   "group": "B",
+   "name": "suck-in",
+   "variant": "right",
+   "op": "translate + scale"
+  },
+  {
+   "id": "B15-up",
+   "base": "B15",
+   "group": "B",
+   "name": "retract",
+   "variant": "up",
+   "op": "path"
+  },
+  {
+   "id": "B15-down",
+   "base": "B15",
+   "group": "B",
+   "name": "retract",
+   "variant": "down",
+   "op": "path"
+  },
+  {
+   "id": "B15-left",
+   "base": "B15",
+   "group": "B",
+   "name": "retract",
+   "variant": "left",
+   "op": "path"
+  },
+  {
+   "id": "B15-right",
+   "base": "B15",
+   "group": "B",
+   "name": "retract",
+   "variant": "right",
+   "op": "path"
+  },
+  {
+   "id": "B16-up",
+   "base": "B16",
+   "group": "B",
+   "name": "deconstruct",
+   "variant": "up",
+   "op": "translate"
+  },
+  {
+   "id": "B16-down",
+   "base": "B16",
+   "group": "B",
+   "name": "deconstruct",
+   "variant": "down",
+   "op": "translate"
+  },
+  {
+   "id": "B16-left",
+   "base": "B16",
+   "group": "B",
+   "name": "deconstruct",
+   "variant": "left",
+   "op": "translate"
+  },
+  {
+   "id": "B16-right",
+   "base": "B16",
+   "group": "B",
+   "name": "deconstruct",
+   "variant": "right",
+   "op": "translate"
+  },
+  {
+   "id": "B17-up",
+   "base": "B17",
+   "group": "B",
+   "name": "dim-to-ghost",
+   "variant": "up",
+   "op": "alpha + light"
+  },
+  {
+   "id": "B17-down",
+   "base": "B17",
+   "group": "B",
+   "name": "dim-to-ghost",
+   "variant": "down",
+   "op": "alpha + light"
+  },
+  {
+   "id": "B17-left",
+   "base": "B17",
+   "group": "B",
+   "name": "dim-to-ghost",
+   "variant": "left",
+   "op": "alpha + light"
+  },
+  {
+   "id": "B17-right",
+   "base": "B17",
+   "group": "B",
+   "name": "dim-to-ghost",
+   "variant": "right",
+   "op": "alpha + light"
+  },
+  {
+   "id": "B18-up",
+   "base": "B18",
+   "group": "B",
+   "name": "shrink-to-dot",
+   "variant": "up",
+   "op": "scale"
+  },
+  {
+   "id": "B18-down",
+   "base": "B18",
+   "group": "B",
+   "name": "shrink-to-dot",
+   "variant": "down",
+   "op": "scale"
+  },
+  {
+   "id": "B18-left",
+   "base": "B18",
+   "group": "B",
+   "name": "shrink-to-dot",
+   "variant": "left",
+   "op": "scale"
+  },
+  {
+   "id": "B18-right",
+   "base": "B18",
+   "group": "B",
+   "name": "shrink-to-dot",
+   "variant": "right",
+   "op": "scale"
+  },
+  {
+   "id": "B19-up",
+   "base": "B19",
+   "group": "B",
+   "name": "curtain",
+   "variant": "up",
+   "op": "clip"
+  },
+  {
+   "id": "B19-down",
+   "base": "B19",
+   "group": "B",
+   "name": "curtain",
+   "variant": "down",
+   "op": "clip"
+  },
+  {
+   "id": "B19-left",
+   "base": "B19",
+   "group": "B",
+   "name": "curtain",
+   "variant": "left",
+   "op": "clip"
+  },
+  {
+   "id": "B19-right",
+   "base": "B19",
+   "group": "B",
+   "name": "curtain",
+   "variant": "right",
+   "op": "clip"
+  },
+  {
+   "id": "B20-up",
+   "base": "B20",
+   "group": "B",
+   "name": "unwrite",
+   "variant": "up",
+   "op": "texture"
+  },
+  {
+   "id": "B20-down",
+   "base": "B20",
+   "group": "B",
+   "name": "unwrite",
+   "variant": "down",
+   "op": "texture"
+  },
+  {
+   "id": "B20-left",
+   "base": "B20",
+   "group": "B",
+   "name": "unwrite",
+   "variant": "left",
+   "op": "texture"
+  },
+  {
+   "id": "B20-right",
+   "base": "B20",
+   "group": "B",
+   "name": "unwrite",
+   "variant": "right",
+   "op": "texture"
+  },
+  {
+   "id": "C01-data",
+   "base": "C01",
+   "group": "C",
+   "name": "tween-value",
+   "variant": "data",
+   "op": "scale"
+  },
+  {
+   "id": "C01-view",
+   "base": "C01",
+   "group": "C",
+   "name": "tween-value",
+   "variant": "view",
+   "op": "scale"
+  },
+  {
+   "id": "C02-data",
+   "base": "C02",
+   "group": "C",
+   "name": "move",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C02-view",
+   "base": "C02",
+   "group": "C",
+   "name": "move",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C03-data",
+   "base": "C03",
+   "group": "C",
+   "name": "morph",
+   "variant": "data",
+   "op": "morph"
+  },
+  {
+   "id": "C03-view",
+   "base": "C03",
+   "group": "C",
+   "name": "morph",
+   "variant": "view",
+   "op": "morph"
+  },
+  {
+   "id": "C04-data",
+   "base": "C04",
+   "group": "C",
+   "name": "reorder",
+   "variant": "data",
+   "op": "translate + morph"
+  },
+  {
+   "id": "C04-view",
+   "base": "C04",
+   "group": "C",
+   "name": "reorder",
+   "variant": "view",
+   "op": "translate + morph"
+  },
+  {
+   "id": "C05-data",
+   "base": "C05",
+   "group": "C",
+   "name": "sort-shuffle",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C05-view",
+   "base": "C05",
+   "group": "C",
+   "name": "sort-shuffle",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C06-data",
+   "base": "C06",
+   "group": "C",
+   "name": "axis-interpolate",
+   "variant": "data",
+   "op": "morph"
+  },
+  {
+   "id": "C06-view",
+   "base": "C06",
+   "group": "C",
+   "name": "axis-interpolate",
+   "variant": "view",
+   "op": "morph"
+  },
+  {
+   "id": "C07-data",
+   "base": "C07",
+   "group": "C",
+   "name": "rescale",
+   "variant": "data",
+   "op": "scale"
+  },
+  {
+   "id": "C07-view",
+   "base": "C07",
+   "group": "C",
+   "name": "rescale",
+   "variant": "view",
+   "op": "scale"
+  },
+  {
+   "id": "C08-data",
+   "base": "C08",
+   "group": "C",
+   "name": "recolor",
+   "variant": "data",
+   "op": "texture"
+  },
+  {
+   "id": "C08-view",
+   "base": "C08",
+   "group": "C",
+   "name": "recolor",
+   "variant": "view",
+   "op": "texture"
+  },
+  {
+   "id": "C09-data",
+   "base": "C09",
+   "group": "C",
+   "name": "restack",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C09-view",
+   "base": "C09",
+   "group": "C",
+   "name": "restack",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C10-data",
+   "base": "C10",
+   "group": "C",
+   "name": "relabel",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C10-view",
+   "base": "C10",
+   "group": "C",
+   "name": "relabel",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C11-data",
+   "base": "C11",
+   "group": "C",
+   "name": "pulse-update",
+   "variant": "data",
+   "op": "scale"
+  },
+  {
+   "id": "C11-view",
+   "base": "C11",
+   "group": "C",
+   "name": "pulse-update",
+   "variant": "view",
+   "op": "scale"
+  },
+  {
+   "id": "C12-data",
+   "base": "C12",
+   "group": "C",
+   "name": "trail",
+   "variant": "data",
+   "op": "texture"
+  },
+  {
+   "id": "C12-view",
+   "base": "C12",
+   "group": "C",
+   "name": "trail",
+   "variant": "view",
+   "op": "texture"
+  },
+  {
+   "id": "C13-data",
+   "base": "C13",
+   "group": "C",
+   "name": "interpolate-path",
+   "variant": "data",
+   "op": "morph"
+  },
+  {
+   "id": "C13-view",
+   "base": "C13",
+   "group": "C",
+   "name": "interpolate-path",
+   "variant": "view",
+   "op": "morph"
+  },
+  {
+   "id": "C14-data",
+   "base": "C14",
+   "group": "C",
+   "name": "grow-segment",
+   "variant": "data",
+   "op": "scale"
+  },
+  {
+   "id": "C14-view",
+   "base": "C14",
+   "group": "C",
+   "name": "grow-segment",
+   "variant": "view",
+   "op": "scale"
+  },
+  {
+   "id": "C15-data",
+   "base": "C15",
+   "group": "C",
+   "name": "shrink-segment",
+   "variant": "data",
+   "op": "scale"
+  },
+  {
+   "id": "C15-view",
+   "base": "C15",
+   "group": "C",
+   "name": "shrink-segment",
+   "variant": "view",
+   "op": "scale"
+  },
+  {
+   "id": "C16-data",
+   "base": "C16",
+   "group": "C",
+   "name": "splice",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C16-view",
+   "base": "C16",
+   "group": "C",
+   "name": "splice",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C17-data",
+   "base": "C17",
+   "group": "C",
+   "name": "merge",
+   "variant": "data",
+   "op": "morph"
+  },
+  {
+   "id": "C17-view",
+   "base": "C17",
+   "group": "C",
+   "name": "merge",
+   "variant": "view",
+   "op": "morph"
+  },
+  {
+   "id": "C18-data",
+   "base": "C18",
+   "group": "C",
+   "name": "split",
+   "variant": "data",
+   "op": "morph"
+  },
+  {
+   "id": "C18-view",
+   "base": "C18",
+   "group": "C",
+   "name": "split",
+   "variant": "view",
+   "op": "morph"
+  },
+  {
+   "id": "C19-data",
+   "base": "C19",
+   "group": "C",
+   "name": "cross-update",
+   "variant": "data",
+   "op": "alpha"
+  },
+  {
+   "id": "C19-view",
+   "base": "C19",
+   "group": "C",
+   "name": "cross-update",
+   "variant": "view",
+   "op": "alpha"
+  },
+  {
+   "id": "C20-data",
+   "base": "C20",
+   "group": "C",
+   "name": "digit-roll",
+   "variant": "data",
+   "op": "morph"
+  },
+  {
+   "id": "C20-view",
+   "base": "C20",
+   "group": "C",
+   "name": "digit-roll",
+   "variant": "view",
+   "op": "morph"
+  },
+  {
+   "id": "C21-data",
+   "base": "C21",
+   "group": "C",
+   "name": "needle-swing",
+   "variant": "data",
+   "op": "morph"
+  },
+  {
+   "id": "C21-view",
+   "base": "C21",
+   "group": "C",
+   "name": "needle-swing",
+   "variant": "view",
+   "op": "morph"
+  },
+  {
+   "id": "C22-data",
+   "base": "C22",
+   "group": "C",
+   "name": "bar-race",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C22-view",
+   "base": "C22",
+   "group": "C",
+   "name": "bar-race",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C23-data",
+   "base": "C23",
+   "group": "C",
+   "name": "area-refill",
+   "variant": "data",
+   "op": "clip"
+  },
+  {
+   "id": "C23-view",
+   "base": "C23",
+   "group": "C",
+   "name": "area-refill",
+   "variant": "view",
+   "op": "clip"
+  },
+  {
+   "id": "C24-data",
+   "base": "C24",
+   "group": "C",
+   "name": "heat-shift",
+   "variant": "data",
+   "op": "texture"
+  },
+  {
+   "id": "C24-view",
+   "base": "C24",
+   "group": "C",
+   "name": "heat-shift",
+   "variant": "view",
+   "op": "texture"
+  },
+  {
+   "id": "C25-data",
+   "base": "C25",
+   "group": "C",
+   "name": "node-reposition",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C25-view",
+   "base": "C25",
+   "group": "C",
+   "name": "node-reposition",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C26-data",
+   "base": "C26",
+   "group": "C",
+   "name": "edge-reroute",
+   "variant": "data",
+   "op": "path"
+  },
+  {
+   "id": "C26-view",
+   "base": "C26",
+   "group": "C",
+   "name": "edge-reroute",
+   "variant": "view",
+   "op": "path"
+  },
+  {
+   "id": "C27-data",
+   "base": "C27",
+   "group": "C",
+   "name": "zoom-to-fit",
+   "variant": "data",
+   "op": "scale + translate"
+  },
+  {
+   "id": "C27-view",
+   "base": "C27",
+   "group": "C",
+   "name": "zoom-to-fit",
+   "variant": "view",
+   "op": "scale + translate"
+  },
+  {
+   "id": "C28-data",
+   "base": "C28",
+   "group": "C",
+   "name": "window-shift",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C28-view",
+   "base": "C28",
+   "group": "C",
+   "name": "window-shift",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C29-data",
+   "base": "C29",
+   "group": "C",
+   "name": "incremental-append",
+   "variant": "data",
+   "op": "translate"
+  },
+  {
+   "id": "C29-view",
+   "base": "C29",
+   "group": "C",
+   "name": "incremental-append",
+   "variant": "view",
+   "op": "translate"
+  },
+  {
+   "id": "C30-data",
+   "base": "C30",
+   "group": "C",
+   "name": "stale-flash",
+   "variant": "data",
+   "op": "light"
+  },
+  {
+   "id": "C30-view",
+   "base": "C30",
+   "group": "C",
+   "name": "stale-flash",
+   "variant": "view",
+   "op": "light"
+  },
+  {
+   "id": "D01-forward",
+   "base": "D01",
+   "group": "D",
+   "name": "theme-fade",
+   "variant": "forward",
+   "op": "texture"
+  },
+  {
+   "id": "D01-backward",
+   "base": "D01",
+   "group": "D",
+   "name": "theme-fade",
+   "variant": "backward",
+   "op": "texture"
+  },
+  {
+   "id": "D02-forward",
+   "base": "D02",
+   "group": "D",
+   "name": "reflow",
+   "variant": "forward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D02-backward",
+   "base": "D02",
+   "group": "D",
+   "name": "reflow",
+   "variant": "backward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D03-forward",
+   "base": "D03",
+   "group": "D",
+   "name": "morph-chart",
+   "variant": "forward",
+   "op": "morph"
+  },
+  {
+   "id": "D03-backward",
+   "base": "D03",
+   "group": "D",
+   "name": "morph-chart",
+   "variant": "backward",
+   "op": "morph"
+  },
+  {
+   "id": "D04-forward",
+   "base": "D04",
+   "group": "D",
+   "name": "crossfade",
+   "variant": "forward",
+   "op": "alpha"
+  },
+  {
+   "id": "D04-backward",
+   "base": "D04",
+   "group": "D",
+   "name": "crossfade",
+   "variant": "backward",
+   "op": "alpha"
+  },
+  {
+   "id": "D05-forward",
+   "base": "D05",
+   "group": "D",
+   "name": "shared-element",
+   "variant": "forward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D05-backward",
+   "base": "D05",
+   "group": "D",
+   "name": "shared-element",
+   "variant": "backward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D06-forward",
+   "base": "D06",
+   "group": "D",
+   "name": "view-transition",
+   "variant": "forward",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "D06-backward",
+   "base": "D06",
+   "group": "D",
+   "name": "view-transition",
+   "variant": "backward",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "D07-forward",
+   "base": "D07",
+   "group": "D",
+   "name": "border-morph",
+   "variant": "forward",
+   "op": "texture"
+  },
+  {
+   "id": "D07-backward",
+   "base": "D07",
+   "group": "D",
+   "name": "border-morph",
+   "variant": "backward",
+   "op": "texture"
+  },
+  {
+   "id": "D08-forward",
+   "base": "D08",
+   "group": "D",
+   "name": "font-swap",
+   "variant": "forward",
+   "op": "morph"
+  },
+  {
+   "id": "D08-backward",
+   "base": "D08",
+   "group": "D",
+   "name": "font-swap",
+   "variant": "backward",
+   "op": "morph"
+  },
+  {
+   "id": "D09-forward",
+   "base": "D09",
+   "group": "D",
+   "name": "palette-shift",
+   "variant": "forward",
+   "op": "texture"
+  },
+  {
+   "id": "D09-backward",
+   "base": "D09",
+   "group": "D",
+   "name": "palette-shift",
+   "variant": "backward",
+   "op": "texture"
+  },
+  {
+   "id": "D10-forward",
+   "base": "D10",
+   "group": "D",
+   "name": "density-shift",
+   "variant": "forward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D10-backward",
+   "base": "D10",
+   "group": "D",
+   "name": "density-shift",
+   "variant": "backward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D11-forward",
+   "base": "D11",
+   "group": "D",
+   "name": "layout-flip",
+   "variant": "forward",
+   "op": "translate"
+  },
+  {
+   "id": "D11-backward",
+   "base": "D11",
+   "group": "D",
+   "name": "layout-flip",
+   "variant": "backward",
+   "op": "translate"
+  },
+  {
+   "id": "D12-forward",
+   "base": "D12",
+   "group": "D",
+   "name": "aspect-change",
+   "variant": "forward",
+   "op": "scale"
+  },
+  {
+   "id": "D12-backward",
+   "base": "D12",
+   "group": "D",
+   "name": "aspect-change",
+   "variant": "backward",
+   "op": "scale"
+  },
+  {
+   "id": "D13-forward",
+   "base": "D13",
+   "group": "D",
+   "name": "orientation",
+   "variant": "forward",
+   "op": "translate + morph"
+  },
+  {
+   "id": "D13-backward",
+   "base": "D13",
+   "group": "D",
+   "name": "orientation",
+   "variant": "backward",
+   "op": "translate + morph"
+  },
+  {
+   "id": "D14-forward",
+   "base": "D14",
+   "group": "D",
+   "name": "stack-to-group",
+   "variant": "forward",
+   "op": "morph"
+  },
+  {
+   "id": "D14-backward",
+   "base": "D14",
+   "group": "D",
+   "name": "stack-to-group",
+   "variant": "backward",
+   "op": "morph"
+  },
+  {
+   "id": "D15-forward",
+   "base": "D15",
+   "group": "D",
+   "name": "lin-to-log",
+   "variant": "forward",
+   "op": "morph"
+  },
+  {
+   "id": "D15-backward",
+   "base": "D15",
+   "group": "D",
+   "name": "lin-to-log",
+   "variant": "backward",
+   "op": "morph"
+  },
+  {
+   "id": "D16-forward",
+   "base": "D16",
+   "group": "D",
+   "name": "cartesian-to-polar",
+   "variant": "forward",
+   "op": "morph"
+  },
+  {
+   "id": "D16-backward",
+   "base": "D16",
+   "group": "D",
+   "name": "cartesian-to-polar",
+   "variant": "backward",
+   "op": "morph"
+  },
+  {
+   "id": "D17-forward",
+   "base": "D17",
+   "group": "D",
+   "name": "2d-to-3d",
+   "variant": "forward",
+   "op": "morph"
+  },
+  {
+   "id": "D17-backward",
+   "base": "D17",
+   "group": "D",
+   "name": "2d-to-3d",
+   "variant": "backward",
+   "op": "morph"
+  },
+  {
+   "id": "D18-forward",
+   "base": "D18",
+   "group": "D",
+   "name": "small-to-large",
+   "variant": "forward",
+   "op": "scale + translate"
+  },
+  {
+   "id": "D18-backward",
+   "base": "D18",
+   "group": "D",
+   "name": "small-to-large",
+   "variant": "backward",
+   "op": "scale + translate"
+  },
+  {
+   "id": "D19-forward",
+   "base": "D19",
+   "group": "D",
+   "name": "panel-swap",
+   "variant": "forward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D19-backward",
+   "base": "D19",
+   "group": "D",
+   "name": "panel-swap",
+   "variant": "backward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D20-forward",
+   "base": "D20",
+   "group": "D",
+   "name": "tabs-slide",
+   "variant": "forward",
+   "op": "translate + clip"
+  },
+  {
+   "id": "D20-backward",
+   "base": "D20",
+   "group": "D",
+   "name": "tabs-slide",
+   "variant": "backward",
+   "op": "translate + clip"
+  },
+  {
+   "id": "D21-forward",
+   "base": "D21",
+   "group": "D",
+   "name": "accordion",
+   "variant": "forward",
+   "op": "scale"
+  },
+  {
+   "id": "D21-backward",
+   "base": "D21",
+   "group": "D",
+   "name": "accordion",
+   "variant": "backward",
+   "op": "scale"
+  },
+  {
+   "id": "D22-forward",
+   "base": "D22",
+   "group": "D",
+   "name": "modal-in",
+   "variant": "forward",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "D22-backward",
+   "base": "D22",
+   "group": "D",
+   "name": "modal-in",
+   "variant": "backward",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "D23-forward",
+   "base": "D23",
+   "group": "D",
+   "name": "drawer",
+   "variant": "forward",
+   "op": "translate"
+  },
+  {
+   "id": "D23-backward",
+   "base": "D23",
+   "group": "D",
+   "name": "drawer",
+   "variant": "backward",
+   "op": "translate"
+  },
+  {
+   "id": "D24-forward",
+   "base": "D24",
+   "group": "D",
+   "name": "toast",
+   "variant": "forward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D24-backward",
+   "base": "D24",
+   "group": "D",
+   "name": "toast",
+   "variant": "backward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D25-forward",
+   "base": "D25",
+   "group": "D",
+   "name": "sheet",
+   "variant": "forward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D25-backward",
+   "base": "D25",
+   "group": "D",
+   "name": "sheet",
+   "variant": "backward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D26-forward",
+   "base": "D26",
+   "group": "D",
+   "name": "tooltip-morph",
+   "variant": "forward",
+   "op": "translate + morph"
+  },
+  {
+   "id": "D26-backward",
+   "base": "D26",
+   "group": "D",
+   "name": "tooltip-morph",
+   "variant": "backward",
+   "op": "translate + morph"
+  },
+  {
+   "id": "D27-forward",
+   "base": "D27",
+   "group": "D",
+   "name": "selection-move",
+   "variant": "forward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D27-backward",
+   "base": "D27",
+   "group": "D",
+   "name": "selection-move",
+   "variant": "backward",
+   "op": "translate + scale"
+  },
+  {
+   "id": "D28-forward",
+   "base": "D28",
+   "group": "D",
+   "name": "focus-ring",
+   "variant": "forward",
+   "op": "translate + light"
+  },
+  {
+   "id": "D28-backward",
+   "base": "D28",
+   "group": "D",
+   "name": "focus-ring",
+   "variant": "backward",
+   "op": "translate + light"
+  },
+  {
+   "id": "D29-forward",
+   "base": "D29",
+   "group": "D",
+   "name": "step-forward",
+   "variant": "forward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D29-backward",
+   "base": "D29",
+   "group": "D",
+   "name": "step-forward",
+   "variant": "backward",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "D30-forward",
+   "base": "D30",
+   "group": "D",
+   "name": "stage-swap",
+   "variant": "forward",
+   "op": "clip + alpha"
+  },
+  {
+   "id": "D30-backward",
+   "base": "D30",
+   "group": "D",
+   "name": "stage-swap",
+   "variant": "backward",
+   "op": "clip + alpha"
+  },
+  {
+   "id": "E01-subtle",
+   "base": "E01",
+   "group": "E",
+   "name": "pulse",
+   "variant": "subtle",
+   "op": "scale"
+  },
+  {
+   "id": "E01-normal",
+   "base": "E01",
+   "group": "E",
+   "name": "pulse",
+   "variant": "normal",
+   "op": "scale"
+  },
+  {
+   "id": "E01-strong",
+   "base": "E01",
+   "group": "E",
+   "name": "pulse",
+   "variant": "strong",
+   "op": "scale"
+  },
+  {
+   "id": "E01-extreme",
+   "base": "E01",
+   "group": "E",
+   "name": "pulse",
+   "variant": "extreme",
+   "op": "scale"
+  },
+  {
+   "id": "E02-subtle",
+   "base": "E02",
+   "group": "E",
+   "name": "flash",
+   "variant": "subtle",
+   "op": "alpha"
+  },
+  {
+   "id": "E02-normal",
+   "base": "E02",
+   "group": "E",
+   "name": "flash",
+   "variant": "normal",
+   "op": "alpha"
+  },
+  {
+   "id": "E02-strong",
+   "base": "E02",
+   "group": "E",
+   "name": "flash",
+   "variant": "strong",
+   "op": "alpha"
+  },
+  {
+   "id": "E02-extreme",
+   "base": "E02",
+   "group": "E",
+   "name": "flash",
+   "variant": "extreme",
+   "op": "alpha"
+  },
+  {
+   "id": "E03-subtle",
+   "base": "E03",
+   "group": "E",
+   "name": "shake",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "E03-normal",
+   "base": "E03",
+   "group": "E",
+   "name": "shake",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "E03-strong",
+   "base": "E03",
+   "group": "E",
+   "name": "shake",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "E03-extreme",
+   "base": "E03",
+   "group": "E",
+   "name": "shake",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "E04-subtle",
+   "base": "E04",
+   "group": "E",
+   "name": "swing",
+   "variant": "subtle",
+   "op": "morph"
+  },
+  {
+   "id": "E04-normal",
+   "base": "E04",
+   "group": "E",
+   "name": "swing",
+   "variant": "normal",
+   "op": "morph"
+  },
+  {
+   "id": "E04-strong",
+   "base": "E04",
+   "group": "E",
+   "name": "swing",
+   "variant": "strong",
+   "op": "morph"
+  },
+  {
+   "id": "E04-extreme",
+   "base": "E04",
+   "group": "E",
+   "name": "swing",
+   "variant": "extreme",
+   "op": "morph"
+  },
+  {
+   "id": "E05-subtle",
+   "base": "E05",
+   "group": "E",
+   "name": "wobble",
+   "variant": "subtle",
+   "op": "morph"
+  },
+  {
+   "id": "E05-normal",
+   "base": "E05",
+   "group": "E",
+   "name": "wobble",
+   "variant": "normal",
+   "op": "morph"
+  },
+  {
+   "id": "E05-strong",
+   "base": "E05",
+   "group": "E",
+   "name": "wobble",
+   "variant": "strong",
+   "op": "morph"
+  },
+  {
+   "id": "E05-extreme",
+   "base": "E05",
+   "group": "E",
+   "name": "wobble",
+   "variant": "extreme",
+   "op": "morph"
+  },
+  {
+   "id": "E06-subtle",
+   "base": "E06",
+   "group": "E",
+   "name": "jello",
+   "variant": "subtle",
+   "op": "morph"
+  },
+  {
+   "id": "E06-normal",
+   "base": "E06",
+   "group": "E",
+   "name": "jello",
+   "variant": "normal",
+   "op": "morph"
+  },
+  {
+   "id": "E06-strong",
+   "base": "E06",
+   "group": "E",
+   "name": "jello",
+   "variant": "strong",
+   "op": "morph"
+  },
+  {
+   "id": "E06-extreme",
+   "base": "E06",
+   "group": "E",
+   "name": "jello",
+   "variant": "extreme",
+   "op": "morph"
+  },
+  {
+   "id": "E07-subtle",
+   "base": "E07",
+   "group": "E",
+   "name": "heartbeat",
+   "variant": "subtle",
+   "op": "scale"
+  },
+  {
+   "id": "E07-normal",
+   "base": "E07",
+   "group": "E",
+   "name": "heartbeat",
+   "variant": "normal",
+   "op": "scale"
+  },
+  {
+   "id": "E07-strong",
+   "base": "E07",
+   "group": "E",
+   "name": "heartbeat",
+   "variant": "strong",
+   "op": "scale"
+  },
+  {
+   "id": "E07-extreme",
+   "base": "E07",
+   "group": "E",
+   "name": "heartbeat",
+   "variant": "extreme",
+   "op": "scale"
+  },
+  {
+   "id": "E08-subtle",
+   "base": "E08",
+   "group": "E",
+   "name": "tada",
+   "variant": "subtle",
+   "op": "morph"
+  },
+  {
+   "id": "E08-normal",
+   "base": "E08",
+   "group": "E",
+   "name": "tada",
+   "variant": "normal",
+   "op": "morph"
+  },
+  {
+   "id": "E08-strong",
+   "base": "E08",
+   "group": "E",
+   "name": "tada",
+   "variant": "strong",
+   "op": "morph"
+  },
+  {
+   "id": "E08-extreme",
+   "base": "E08",
+   "group": "E",
+   "name": "tada",
+   "variant": "extreme",
+   "op": "morph"
+  },
+  {
+   "id": "E09-subtle",
+   "base": "E09",
+   "group": "E",
+   "name": "rubber-band",
+   "variant": "subtle",
+   "op": "scale"
+  },
+  {
+   "id": "E09-normal",
+   "base": "E09",
+   "group": "E",
+   "name": "rubber-band",
+   "variant": "normal",
+   "op": "scale"
+  },
+  {
+   "id": "E09-strong",
+   "base": "E09",
+   "group": "E",
+   "name": "rubber-band",
+   "variant": "strong",
+   "op": "scale"
+  },
+  {
+   "id": "E09-extreme",
+   "base": "E09",
+   "group": "E",
+   "name": "rubber-band",
+   "variant": "extreme",
+   "op": "scale"
+  },
+  {
+   "id": "E10-subtle",
+   "base": "E10",
+   "group": "E",
+   "name": "bounce",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "E10-normal",
+   "base": "E10",
+   "group": "E",
+   "name": "bounce",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "E10-strong",
+   "base": "E10",
+   "group": "E",
+   "name": "bounce",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "E10-extreme",
+   "base": "E10",
+   "group": "E",
+   "name": "bounce",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "E11-subtle",
+   "base": "E11",
+   "group": "E",
+   "name": "head-shake",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "E11-normal",
+   "base": "E11",
+   "group": "E",
+   "name": "head-shake",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "E11-strong",
+   "base": "E11",
+   "group": "E",
+   "name": "head-shake",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "E11-extreme",
+   "base": "E11",
+   "group": "E",
+   "name": "head-shake",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "E12-subtle",
+   "base": "E12",
+   "group": "E",
+   "name": "glow-pulse",
+   "variant": "subtle",
+   "op": "light"
+  },
+  {
+   "id": "E12-normal",
+   "base": "E12",
+   "group": "E",
+   "name": "glow-pulse",
+   "variant": "normal",
+   "op": "light"
+  },
+  {
+   "id": "E12-strong",
+   "base": "E12",
+   "group": "E",
+   "name": "glow-pulse",
+   "variant": "strong",
+   "op": "light"
+  },
+  {
+   "id": "E12-extreme",
+   "base": "E12",
+   "group": "E",
+   "name": "glow-pulse",
+   "variant": "extreme",
+   "op": "light"
+  },
+  {
+   "id": "E13-subtle",
+   "base": "E13",
+   "group": "E",
+   "name": "underline-draw",
+   "variant": "subtle",
+   "op": "clip"
+  },
+  {
+   "id": "E13-normal",
+   "base": "E13",
+   "group": "E",
+   "name": "underline-draw",
+   "variant": "normal",
+   "op": "clip"
+  },
+  {
+   "id": "E13-strong",
+   "base": "E13",
+   "group": "E",
+   "name": "underline-draw",
+   "variant": "strong",
+   "op": "clip"
+  },
+  {
+   "id": "E13-extreme",
+   "base": "E13",
+   "group": "E",
+   "name": "underline-draw",
+   "variant": "extreme",
+   "op": "clip"
+  },
+  {
+   "id": "E14-subtle",
+   "base": "E14",
+   "group": "E",
+   "name": "marker-bounce",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "E14-normal",
+   "base": "E14",
+   "group": "E",
+   "name": "marker-bounce",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "E14-strong",
+   "base": "E14",
+   "group": "E",
+   "name": "marker-bounce",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "E14-extreme",
+   "base": "E14",
+   "group": "E",
+   "name": "marker-bounce",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "E15-subtle",
+   "base": "E15",
+   "group": "E",
+   "name": "badge-pop",
+   "variant": "subtle",
+   "op": "scale"
+  },
+  {
+   "id": "E15-normal",
+   "base": "E15",
+   "group": "E",
+   "name": "badge-pop",
+   "variant": "normal",
+   "op": "scale"
+  },
+  {
+   "id": "E15-strong",
+   "base": "E15",
+   "group": "E",
+   "name": "badge-pop",
+   "variant": "strong",
+   "op": "scale"
+  },
+  {
+   "id": "E15-extreme",
+   "base": "E15",
+   "group": "E",
+   "name": "badge-pop",
+   "variant": "extreme",
+   "op": "scale"
+  },
+  {
+   "id": "E16-subtle",
+   "base": "E16",
+   "group": "E",
+   "name": "spotlight",
+   "variant": "subtle",
+   "op": "alpha + light"
+  },
+  {
+   "id": "E16-normal",
+   "base": "E16",
+   "group": "E",
+   "name": "spotlight",
+   "variant": "normal",
+   "op": "alpha + light"
+  },
+  {
+   "id": "E16-strong",
+   "base": "E16",
+   "group": "E",
+   "name": "spotlight",
+   "variant": "strong",
+   "op": "alpha + light"
+  },
+  {
+   "id": "E16-extreme",
+   "base": "E16",
+   "group": "E",
+   "name": "spotlight",
+   "variant": "extreme",
+   "op": "alpha + light"
+  },
+  {
+   "id": "E17-subtle",
+   "base": "E17",
+   "group": "E",
+   "name": "dim-others",
+   "variant": "subtle",
+   "op": "alpha"
+  },
+  {
+   "id": "E17-normal",
+   "base": "E17",
+   "group": "E",
+   "name": "dim-others",
+   "variant": "normal",
+   "op": "alpha"
+  },
+  {
+   "id": "E17-strong",
+   "base": "E17",
+   "group": "E",
+   "name": "dim-others",
+   "variant": "strong",
+   "op": "alpha"
+  },
+  {
+   "id": "E17-extreme",
+   "base": "E17",
+   "group": "E",
+   "name": "dim-others",
+   "variant": "extreme",
+   "op": "alpha"
+  },
+  {
+   "id": "E18-subtle",
+   "base": "E18",
+   "group": "E",
+   "name": "arrow-ping",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "E18-normal",
+   "base": "E18",
+   "group": "E",
+   "name": "arrow-ping",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "E18-strong",
+   "base": "E18",
+   "group": "E",
+   "name": "arrow-ping",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "E18-extreme",
+   "base": "E18",
+   "group": "E",
+   "name": "arrow-ping",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "E19-subtle",
+   "base": "E19",
+   "group": "E",
+   "name": "number-flip",
+   "variant": "subtle",
+   "op": "morph"
+  },
+  {
+   "id": "E19-normal",
+   "base": "E19",
+   "group": "E",
+   "name": "number-flip",
+   "variant": "normal",
+   "op": "morph"
+  },
+  {
+   "id": "E19-strong",
+   "base": "E19",
+   "group": "E",
+   "name": "number-flip",
+   "variant": "strong",
+   "op": "morph"
+  },
+  {
+   "id": "E19-extreme",
+   "base": "E19",
+   "group": "E",
+   "name": "number-flip",
+   "variant": "extreme",
+   "op": "morph"
+  },
+  {
+   "id": "E20-subtle",
+   "base": "E20",
+   "group": "E",
+   "name": "bar-highlight",
+   "variant": "subtle",
+   "op": "light + clip"
+  },
+  {
+   "id": "E20-normal",
+   "base": "E20",
+   "group": "E",
+   "name": "bar-highlight",
+   "variant": "normal",
+   "op": "light + clip"
+  },
+  {
+   "id": "E20-strong",
+   "base": "E20",
+   "group": "E",
+   "name": "bar-highlight",
+   "variant": "strong",
+   "op": "light + clip"
+  },
+  {
+   "id": "E20-extreme",
+   "base": "E20",
+   "group": "E",
+   "name": "bar-highlight",
+   "variant": "extreme",
+   "op": "light + clip"
+  },
+  {
+   "id": "E21-subtle",
+   "base": "E21",
+   "group": "E",
+   "name": "line-thicken",
+   "variant": "subtle",
+   "op": "scale"
+  },
+  {
+   "id": "E21-normal",
+   "base": "E21",
+   "group": "E",
+   "name": "line-thicken",
+   "variant": "normal",
+   "op": "scale"
+  },
+  {
+   "id": "E21-strong",
+   "base": "E21",
+   "group": "E",
+   "name": "line-thicken",
+   "variant": "strong",
+   "op": "scale"
+  },
+  {
+   "id": "E21-extreme",
+   "base": "E21",
+   "group": "E",
+   "name": "line-thicken",
+   "variant": "extreme",
+   "op": "scale"
+  },
+  {
+   "id": "E22-subtle",
+   "base": "E22",
+   "group": "E",
+   "name": "halo",
+   "variant": "subtle",
+   "op": "light"
+  },
+  {
+   "id": "E22-normal",
+   "base": "E22",
+   "group": "E",
+   "name": "halo",
+   "variant": "normal",
+   "op": "light"
+  },
+  {
+   "id": "E22-strong",
+   "base": "E22",
+   "group": "E",
+   "name": "halo",
+   "variant": "strong",
+   "op": "light"
+  },
+  {
+   "id": "E22-extreme",
+   "base": "E22",
+   "group": "E",
+   "name": "halo",
+   "variant": "extreme",
+   "op": "light"
+  },
+  {
+   "id": "E23-subtle",
+   "base": "E23",
+   "group": "E",
+   "name": "vibrate",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "E23-normal",
+   "base": "E23",
+   "group": "E",
+   "name": "vibrate",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "E23-strong",
+   "base": "E23",
+   "group": "E",
+   "name": "vibrate",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "E23-extreme",
+   "base": "E23",
+   "group": "E",
+   "name": "vibrate",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "E24-subtle",
+   "base": "E24",
+   "group": "E",
+   "name": "shimmer",
+   "variant": "subtle",
+   "op": "texture"
+  },
+  {
+   "id": "E24-normal",
+   "base": "E24",
+   "group": "E",
+   "name": "shimmer",
+   "variant": "normal",
+   "op": "texture"
+  },
+  {
+   "id": "E24-strong",
+   "base": "E24",
+   "group": "E",
+   "name": "shimmer",
+   "variant": "strong",
+   "op": "texture"
+  },
+  {
+   "id": "E24-extreme",
+   "base": "E24",
+   "group": "E",
+   "name": "shimmer",
+   "variant": "extreme",
+   "op": "texture"
+  },
+  {
+   "id": "E25-subtle",
+   "base": "E25",
+   "group": "E",
+   "name": "breathe",
+   "variant": "subtle",
+   "op": "scale + light"
+  },
+  {
+   "id": "E25-normal",
+   "base": "E25",
+   "group": "E",
+   "name": "breathe",
+   "variant": "normal",
+   "op": "scale + light"
+  },
+  {
+   "id": "E25-strong",
+   "base": "E25",
+   "group": "E",
+   "name": "breathe",
+   "variant": "strong",
+   "op": "scale + light"
+  },
+  {
+   "id": "E25-extreme",
+   "base": "E25",
+   "group": "E",
+   "name": "breathe",
+   "variant": "extreme",
+   "op": "scale + light"
+  },
+  {
+   "id": "E26-subtle",
+   "base": "E26",
+   "group": "E",
+   "name": "tick-mark",
+   "variant": "subtle",
+   "op": "light"
+  },
+  {
+   "id": "E26-normal",
+   "base": "E26",
+   "group": "E",
+   "name": "tick-mark",
+   "variant": "normal",
+   "op": "light"
+  },
+  {
+   "id": "E26-strong",
+   "base": "E26",
+   "group": "E",
+   "name": "tick-mark",
+   "variant": "strong",
+   "op": "light"
+  },
+  {
+   "id": "E26-extreme",
+   "base": "E26",
+   "group": "E",
+   "name": "tick-mark",
+   "variant": "extreme",
+   "op": "light"
+  },
+  {
+   "id": "E27-subtle",
+   "base": "E27",
+   "group": "E",
+   "name": "label-kick",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "E27-normal",
+   "base": "E27",
+   "group": "E",
+   "name": "label-kick",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "E27-strong",
+   "base": "E27",
+   "group": "E",
+   "name": "label-kick",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "E27-extreme",
+   "base": "E27",
+   "group": "E",
+   "name": "label-kick",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "E28-subtle",
+   "base": "E28",
+   "group": "E",
+   "name": "drop-shadow-pulse",
+   "variant": "subtle",
+   "op": "light"
+  },
+  {
+   "id": "E28-normal",
+   "base": "E28",
+   "group": "E",
+   "name": "drop-shadow-pulse",
+   "variant": "normal",
+   "op": "light"
+  },
+  {
+   "id": "E28-strong",
+   "base": "E28",
+   "group": "E",
+   "name": "drop-shadow-pulse",
+   "variant": "strong",
+   "op": "light"
+  },
+  {
+   "id": "E28-extreme",
+   "base": "E28",
+   "group": "E",
+   "name": "drop-shadow-pulse",
+   "variant": "extreme",
+   "op": "light"
+  },
+  {
+   "id": "E29-subtle",
+   "base": "E29",
+   "group": "E",
+   "name": "color-throb",
+   "variant": "subtle",
+   "op": "texture"
+  },
+  {
+   "id": "E29-normal",
+   "base": "E29",
+   "group": "E",
+   "name": "color-throb",
+   "variant": "normal",
+   "op": "texture"
+  },
+  {
+   "id": "E29-strong",
+   "base": "E29",
+   "group": "E",
+   "name": "color-throb",
+   "variant": "strong",
+   "op": "texture"
+  },
+  {
+   "id": "E29-extreme",
+   "base": "E29",
+   "group": "E",
+   "name": "color-throb",
+   "variant": "extreme",
+   "op": "texture"
+  },
+  {
+   "id": "E30-subtle",
+   "base": "E30",
+   "group": "E",
+   "name": "focus-zoom",
+   "variant": "subtle",
+   "op": "scale"
+  },
+  {
+   "id": "E30-normal",
+   "base": "E30",
+   "group": "E",
+   "name": "focus-zoom",
+   "variant": "normal",
+   "op": "scale"
+  },
+  {
+   "id": "E30-strong",
+   "base": "E30",
+   "group": "E",
+   "name": "focus-zoom",
+   "variant": "strong",
+   "op": "scale"
+  },
+  {
+   "id": "E30-extreme",
+   "base": "E30",
+   "group": "E",
+   "name": "focus-zoom",
+   "variant": "extreme",
+   "op": "scale"
+  },
+  {
+   "id": "F01-perspective",
+   "base": "F01",
+   "group": "F",
+   "name": "orbit",
+   "variant": "perspective",
+   "op": "morph"
+  },
+  {
+   "id": "F01-orthographic",
+   "base": "F01",
+   "group": "F",
+   "name": "orbit",
+   "variant": "orthographic",
+   "op": "morph"
+  },
+  {
+   "id": "F02-perspective",
+   "base": "F02",
+   "group": "F",
+   "name": "rotate",
+   "variant": "perspective",
+   "op": "morph"
+  },
+  {
+   "id": "F02-orthographic",
+   "base": "F02",
+   "group": "F",
+   "name": "rotate",
+   "variant": "orthographic",
+   "op": "morph"
+  },
+  {
+   "id": "F03-perspective",
+   "base": "F03",
+   "group": "F",
+   "name": "zoom",
+   "variant": "perspective",
+   "op": "scale"
+  },
+  {
+   "id": "F03-orthographic",
+   "base": "F03",
+   "group": "F",
+   "name": "zoom",
+   "variant": "orthographic",
+   "op": "scale"
+  },
+  {
+   "id": "F04-perspective",
+   "base": "F04",
+   "group": "F",
+   "name": "pan",
+   "variant": "perspective",
+   "op": "translate"
+  },
+  {
+   "id": "F04-orthographic",
+   "base": "F04",
+   "group": "F",
+   "name": "pan",
+   "variant": "orthographic",
+   "op": "translate"
+  },
+  {
+   "id": "F05-perspective",
+   "base": "F05",
+   "group": "F",
+   "name": "dolly",
+   "variant": "perspective",
+   "op": "scale"
+  },
+  {
+   "id": "F05-orthographic",
+   "base": "F05",
+   "group": "F",
+   "name": "dolly",
+   "variant": "orthographic",
+   "op": "scale"
+  },
+  {
+   "id": "F06-perspective",
+   "base": "F06",
+   "group": "F",
+   "name": "turntable",
+   "variant": "perspective",
+   "op": "morph"
+  },
+  {
+   "id": "F06-orthographic",
+   "base": "F06",
+   "group": "F",
+   "name": "turntable",
+   "variant": "orthographic",
+   "op": "morph"
+  },
+  {
+   "id": "F07-perspective",
+   "base": "F07",
+   "group": "F",
+   "name": "fly-to",
+   "variant": "perspective",
+   "op": "translate + scale"
+  },
+  {
+   "id": "F07-orthographic",
+   "base": "F07",
+   "group": "F",
+   "name": "fly-to",
+   "variant": "orthographic",
+   "op": "translate + scale"
+  },
+  {
+   "id": "F08-perspective",
+   "base": "F08",
+   "group": "F",
+   "name": "auto-rotate",
+   "variant": "perspective",
+   "op": "morph"
+  },
+  {
+   "id": "F08-orthographic",
+   "base": "F08",
+   "group": "F",
+   "name": "auto-rotate",
+   "variant": "orthographic",
+   "op": "morph"
+  },
+  {
+   "id": "F09-perspective",
+   "base": "F09",
+   "group": "F",
+   "name": "tilt",
+   "variant": "perspective",
+   "op": "morph"
+  },
+  {
+   "id": "F09-orthographic",
+   "base": "F09",
+   "group": "F",
+   "name": "tilt",
+   "variant": "orthographic",
+   "op": "morph"
+  },
+  {
+   "id": "F10-perspective",
+   "base": "F10",
+   "group": "F",
+   "name": "roll",
+   "variant": "perspective",
+   "op": "morph"
+  },
+  {
+   "id": "F10-orthographic",
+   "base": "F10",
+   "group": "F",
+   "name": "roll",
+   "variant": "orthographic",
+   "op": "morph"
+  },
+  {
+   "id": "F11-perspective",
+   "base": "F11",
+   "group": "F",
+   "name": "crane",
+   "variant": "perspective",
+   "op": "translate"
+  },
+  {
+   "id": "F11-orthographic",
+   "base": "F11",
+   "group": "F",
+   "name": "crane",
+   "variant": "orthographic",
+   "op": "translate"
+  },
+  {
+   "id": "F12-perspective",
+   "base": "F12",
+   "group": "F",
+   "name": "truck",
+   "variant": "perspective",
+   "op": "translate"
+  },
+  {
+   "id": "F12-orthographic",
+   "base": "F12",
+   "group": "F",
+   "name": "truck",
+   "variant": "orthographic",
+   "op": "translate"
+  },
+  {
+   "id": "F13-perspective",
+   "base": "F13",
+   "group": "F",
+   "name": "pedestal",
+   "variant": "perspective",
+   "op": "translate"
+  },
+  {
+   "id": "F13-orthographic",
+   "base": "F13",
+   "group": "F",
+   "name": "pedestal",
+   "variant": "orthographic",
+   "op": "translate"
+  },
+  {
+   "id": "F14-perspective",
+   "base": "F14",
+   "group": "F",
+   "name": "whip-pan",
+   "variant": "perspective",
+   "op": "translate"
+  },
+  {
+   "id": "F14-orthographic",
+   "base": "F14",
+   "group": "F",
+   "name": "whip-pan",
+   "variant": "orthographic",
+   "op": "translate"
+  },
+  {
+   "id": "F15-perspective",
+   "base": "F15",
+   "group": "F",
+   "name": "focus-pull",
+   "variant": "perspective",
+   "op": "texture"
+  },
+  {
+   "id": "F15-orthographic",
+   "base": "F15",
+   "group": "F",
+   "name": "focus-pull",
+   "variant": "orthographic",
+   "op": "texture"
+  },
+  {
+   "id": "F16-perspective",
+   "base": "F16",
+   "group": "F",
+   "name": "rack-focus",
+   "variant": "perspective",
+   "op": "texture"
+  },
+  {
+   "id": "F16-orthographic",
+   "base": "F16",
+   "group": "F",
+   "name": "rack-focus",
+   "variant": "orthographic",
+   "op": "texture"
+  },
+  {
+   "id": "F17-perspective",
+   "base": "F17",
+   "group": "F",
+   "name": "shake-cam",
+   "variant": "perspective",
+   "op": "translate"
+  },
+  {
+   "id": "F17-orthographic",
+   "base": "F17",
+   "group": "F",
+   "name": "shake-cam",
+   "variant": "orthographic",
+   "op": "translate"
+  },
+  {
+   "id": "F18-perspective",
+   "base": "F18",
+   "group": "F",
+   "name": "handheld",
+   "variant": "perspective",
+   "op": "translate"
+  },
+  {
+   "id": "F18-orthographic",
+   "base": "F18",
+   "group": "F",
+   "name": "handheld",
+   "variant": "orthographic",
+   "op": "translate"
+  },
+  {
+   "id": "F19-perspective",
+   "base": "F19",
+   "group": "F",
+   "name": "dolly-zoom",
+   "variant": "perspective",
+   "op": "scale + morph"
+  },
+  {
+   "id": "F19-orthographic",
+   "base": "F19",
+   "group": "F",
+   "name": "dolly-zoom",
+   "variant": "orthographic",
+   "op": "scale + morph"
+  },
+  {
+   "id": "F20-perspective",
+   "base": "F20",
+   "group": "F",
+   "name": "reset-view",
+   "variant": "perspective",
+   "op": "morph + scale"
+  },
+  {
+   "id": "F20-orthographic",
+   "base": "F20",
+   "group": "F",
+   "name": "reset-view",
+   "variant": "orthographic",
+   "op": "morph + scale"
+  },
+  {
+   "id": "G01-foreground",
+   "base": "G01",
+   "group": "G",
+   "name": "scan-line",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G01-background",
+   "base": "G01",
+   "group": "G",
+   "name": "scan-line",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G02-foreground",
+   "base": "G02",
+   "group": "G",
+   "name": "ripple",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G02-background",
+   "base": "G02",
+   "group": "G",
+   "name": "ripple",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G03-foreground",
+   "base": "G03",
+   "group": "G",
+   "name": "particle-drift",
+   "variant": "foreground",
+   "op": "translate"
+  },
+  {
+   "id": "G03-background",
+   "base": "G03",
+   "group": "G",
+   "name": "particle-drift",
+   "variant": "background",
+   "op": "translate"
+  },
+  {
+   "id": "G04-foreground",
+   "base": "G04",
+   "group": "G",
+   "name": "grid-pan",
+   "variant": "foreground",
+   "op": "translate"
+  },
+  {
+   "id": "G04-background",
+   "base": "G04",
+   "group": "G",
+   "name": "grid-pan",
+   "variant": "background",
+   "op": "translate"
+  },
+  {
+   "id": "G05-foreground",
+   "base": "G05",
+   "group": "G",
+   "name": "starfield",
+   "variant": "foreground",
+   "op": "alpha"
+  },
+  {
+   "id": "G05-background",
+   "base": "G05",
+   "group": "G",
+   "name": "starfield",
+   "variant": "background",
+   "op": "alpha"
+  },
+  {
+   "id": "G06-foreground",
+   "base": "G06",
+   "group": "G",
+   "name": "noise-shift",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G06-background",
+   "base": "G06",
+   "group": "G",
+   "name": "noise-shift",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G07-foreground",
+   "base": "G07",
+   "group": "G",
+   "name": "aurora-flow",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G07-background",
+   "base": "G07",
+   "group": "G",
+   "name": "aurora-flow",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G08-foreground",
+   "base": "G08",
+   "group": "G",
+   "name": "cursor-blink",
+   "variant": "foreground",
+   "op": "alpha"
+  },
+  {
+   "id": "G08-background",
+   "base": "G08",
+   "group": "G",
+   "name": "cursor-blink",
+   "variant": "background",
+   "op": "alpha"
+  },
+  {
+   "id": "G09-foreground",
+   "base": "G09",
+   "group": "G",
+   "name": "loading-sweep",
+   "variant": "foreground",
+   "op": "clip"
+  },
+  {
+   "id": "G09-background",
+   "base": "G09",
+   "group": "G",
+   "name": "loading-sweep",
+   "variant": "background",
+   "op": "clip"
+  },
+  {
+   "id": "G10-foreground",
+   "base": "G10",
+   "group": "G",
+   "name": "skeleton-shimmer",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G10-background",
+   "base": "G10",
+   "group": "G",
+   "name": "skeleton-shimmer",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G11-foreground",
+   "base": "G11",
+   "group": "G",
+   "name": "bokeh",
+   "variant": "foreground",
+   "op": "light"
+  },
+  {
+   "id": "G11-background",
+   "base": "G11",
+   "group": "G",
+   "name": "bokeh",
+   "variant": "background",
+   "op": "light"
+  },
+  {
+   "id": "G12-foreground",
+   "base": "G12",
+   "group": "G",
+   "name": "fog-drift",
+   "variant": "foreground",
+   "op": "alpha"
+  },
+  {
+   "id": "G12-background",
+   "base": "G12",
+   "group": "G",
+   "name": "fog-drift",
+   "variant": "background",
+   "op": "alpha"
+  },
+  {
+   "id": "G13-foreground",
+   "base": "G13",
+   "group": "G",
+   "name": "rain",
+   "variant": "foreground",
+   "op": "path"
+  },
+  {
+   "id": "G13-background",
+   "base": "G13",
+   "group": "G",
+   "name": "rain",
+   "variant": "background",
+   "op": "path"
+  },
+  {
+   "id": "G14-foreground",
+   "base": "G14",
+   "group": "G",
+   "name": "snow",
+   "variant": "foreground",
+   "op": "path"
+  },
+  {
+   "id": "G14-background",
+   "base": "G14",
+   "group": "G",
+   "name": "snow",
+   "variant": "background",
+   "op": "path"
+  },
+  {
+   "id": "G15-foreground",
+   "base": "G15",
+   "group": "G",
+   "name": "ember",
+   "variant": "foreground",
+   "op": "path + light"
+  },
+  {
+   "id": "G15-background",
+   "base": "G15",
+   "group": "G",
+   "name": "ember",
+   "variant": "background",
+   "op": "path + light"
+  },
+  {
+   "id": "G16-foreground",
+   "base": "G16",
+   "group": "G",
+   "name": "smoke",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G16-background",
+   "base": "G16",
+   "group": "G",
+   "name": "smoke",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G17-foreground",
+   "base": "G17",
+   "group": "G",
+   "name": "water-caustics",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G17-background",
+   "base": "G17",
+   "group": "G",
+   "name": "water-caustics",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G18-foreground",
+   "base": "G18",
+   "group": "G",
+   "name": "heat-haze",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G18-background",
+   "base": "G18",
+   "group": "G",
+   "name": "heat-haze",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G19-foreground",
+   "base": "G19",
+   "group": "G",
+   "name": "dust-motes",
+   "variant": "foreground",
+   "op": "path"
+  },
+  {
+   "id": "G19-background",
+   "base": "G19",
+   "group": "G",
+   "name": "dust-motes",
+   "variant": "background",
+   "op": "path"
+  },
+  {
+   "id": "G20-foreground",
+   "base": "G20",
+   "group": "G",
+   "name": "light-ray",
+   "variant": "foreground",
+   "op": "light"
+  },
+  {
+   "id": "G20-background",
+   "base": "G20",
+   "group": "G",
+   "name": "light-ray",
+   "variant": "background",
+   "op": "light"
+  },
+  {
+   "id": "G21-foreground",
+   "base": "G21",
+   "group": "G",
+   "name": "vignette-breathe",
+   "variant": "foreground",
+   "op": "light"
+  },
+  {
+   "id": "G21-background",
+   "base": "G21",
+   "group": "G",
+   "name": "vignette-breathe",
+   "variant": "background",
+   "op": "light"
+  },
+  {
+   "id": "G22-foreground",
+   "base": "G22",
+   "group": "G",
+   "name": "paper-flicker",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G22-background",
+   "base": "G22",
+   "group": "G",
+   "name": "paper-flicker",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "G23-foreground",
+   "base": "G23",
+   "group": "G",
+   "name": "crt-flicker",
+   "variant": "foreground",
+   "op": "light"
+  },
+  {
+   "id": "G23-background",
+   "base": "G23",
+   "group": "G",
+   "name": "crt-flicker",
+   "variant": "background",
+   "op": "light"
+  },
+  {
+   "id": "G24-foreground",
+   "base": "G24",
+   "group": "G",
+   "name": "crt-roll",
+   "variant": "foreground",
+   "op": "translate"
+  },
+  {
+   "id": "G24-background",
+   "base": "G24",
+   "group": "G",
+   "name": "crt-roll",
+   "variant": "background",
+   "op": "translate"
+  },
+  {
+   "id": "G25-foreground",
+   "base": "G25",
+   "group": "G",
+   "name": "signal-jitter",
+   "variant": "foreground",
+   "op": "translate"
+  },
+  {
+   "id": "G25-background",
+   "base": "G25",
+   "group": "G",
+   "name": "signal-jitter",
+   "variant": "background",
+   "op": "translate"
+  },
+  {
+   "id": "G26-foreground",
+   "base": "G26",
+   "group": "G",
+   "name": "wave-drift",
+   "variant": "foreground",
+   "op": "morph"
+  },
+  {
+   "id": "G26-background",
+   "base": "G26",
+   "group": "G",
+   "name": "wave-drift",
+   "variant": "background",
+   "op": "morph"
+  },
+  {
+   "id": "G27-foreground",
+   "base": "G27",
+   "group": "G",
+   "name": "cloud-drift",
+   "variant": "foreground",
+   "op": "translate"
+  },
+  {
+   "id": "G27-background",
+   "base": "G27",
+   "group": "G",
+   "name": "cloud-drift",
+   "variant": "background",
+   "op": "translate"
+  },
+  {
+   "id": "G28-foreground",
+   "base": "G28",
+   "group": "G",
+   "name": "fireflies",
+   "variant": "foreground",
+   "op": "alpha + light"
+  },
+  {
+   "id": "G28-background",
+   "base": "G28",
+   "group": "G",
+   "name": "fireflies",
+   "variant": "background",
+   "op": "alpha + light"
+  },
+  {
+   "id": "G29-foreground",
+   "base": "G29",
+   "group": "G",
+   "name": "lava-lamp",
+   "variant": "foreground",
+   "op": "morph"
+  },
+  {
+   "id": "G29-background",
+   "base": "G29",
+   "group": "G",
+   "name": "lava-lamp",
+   "variant": "background",
+   "op": "morph"
+  },
+  {
+   "id": "G30-foreground",
+   "base": "G30",
+   "group": "G",
+   "name": "plasma-flow",
+   "variant": "foreground",
+   "op": "texture"
+  },
+  {
+   "id": "G30-background",
+   "base": "G30",
+   "group": "G",
+   "name": "plasma-flow",
+   "variant": "background",
+   "op": "texture"
+  },
+  {
+   "id": "H01-enter",
+   "base": "H01",
+   "group": "H",
+   "name": "柱状",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H01-update",
+   "base": "H01",
+   "group": "H",
+   "name": "柱状",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H01-highlight",
+   "base": "H01",
+   "group": "H",
+   "name": "柱状",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H01-exit",
+   "base": "H01",
+   "group": "H",
+   "name": "柱状",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H01-focus",
+   "base": "H01",
+   "group": "H",
+   "name": "柱状",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H02-enter",
+   "base": "H02",
+   "group": "H",
+   "name": "分组柱",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H02-update",
+   "base": "H02",
+   "group": "H",
+   "name": "分组柱",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H02-highlight",
+   "base": "H02",
+   "group": "H",
+   "name": "分组柱",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H02-exit",
+   "base": "H02",
+   "group": "H",
+   "name": "分组柱",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H02-focus",
+   "base": "H02",
+   "group": "H",
+   "name": "分组柱",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H03-enter",
+   "base": "H03",
+   "group": "H",
+   "name": "堆叠柱",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H03-update",
+   "base": "H03",
+   "group": "H",
+   "name": "堆叠柱",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H03-highlight",
+   "base": "H03",
+   "group": "H",
+   "name": "堆叠柱",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H03-exit",
+   "base": "H03",
+   "group": "H",
+   "name": "堆叠柱",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H03-focus",
+   "base": "H03",
+   "group": "H",
+   "name": "堆叠柱",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H04-enter",
+   "base": "H04",
+   "group": "H",
+   "name": "100% 堆叠",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H04-update",
+   "base": "H04",
+   "group": "H",
+   "name": "100% 堆叠",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H04-highlight",
+   "base": "H04",
+   "group": "H",
+   "name": "100% 堆叠",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H04-exit",
+   "base": "H04",
+   "group": "H",
+   "name": "100% 堆叠",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H04-focus",
+   "base": "H04",
+   "group": "H",
+   "name": "100% 堆叠",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H05-enter",
+   "base": "H05",
+   "group": "H",
+   "name": "条形（横）",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H05-update",
+   "base": "H05",
+   "group": "H",
+   "name": "条形（横）",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H05-highlight",
+   "base": "H05",
+   "group": "H",
+   "name": "条形（横）",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H05-exit",
+   "base": "H05",
+   "group": "H",
+   "name": "条形（横）",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H05-focus",
+   "base": "H05",
+   "group": "H",
+   "name": "条形（横）",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H06-enter",
+   "base": "H06",
+   "group": "H",
+   "name": "折线",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H06-update",
+   "base": "H06",
+   "group": "H",
+   "name": "折线",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H06-highlight",
+   "base": "H06",
+   "group": "H",
+   "name": "折线",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H06-exit",
+   "base": "H06",
+   "group": "H",
+   "name": "折线",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H06-focus",
+   "base": "H06",
+   "group": "H",
+   "name": "折线",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H07-enter",
+   "base": "H07",
+   "group": "H",
+   "name": "多折线",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H07-update",
+   "base": "H07",
+   "group": "H",
+   "name": "多折线",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H07-highlight",
+   "base": "H07",
+   "group": "H",
+   "name": "多折线",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H07-exit",
+   "base": "H07",
+   "group": "H",
+   "name": "多折线",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H07-focus",
+   "base": "H07",
+   "group": "H",
+   "name": "多折线",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H08-enter",
+   "base": "H08",
+   "group": "H",
+   "name": "面积",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H08-update",
+   "base": "H08",
+   "group": "H",
+   "name": "面积",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H08-highlight",
+   "base": "H08",
+   "group": "H",
+   "name": "面积",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H08-exit",
+   "base": "H08",
+   "group": "H",
+   "name": "面积",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H08-focus",
+   "base": "H08",
+   "group": "H",
+   "name": "面积",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H09-enter",
+   "base": "H09",
+   "group": "H",
+   "name": "堆叠面积",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H09-update",
+   "base": "H09",
+   "group": "H",
+   "name": "堆叠面积",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H09-highlight",
+   "base": "H09",
+   "group": "H",
+   "name": "堆叠面积",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H09-exit",
+   "base": "H09",
+   "group": "H",
+   "name": "堆叠面积",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H09-focus",
+   "base": "H09",
+   "group": "H",
+   "name": "堆叠面积",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H10-enter",
+   "base": "H10",
+   "group": "H",
+   "name": "流图",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H10-update",
+   "base": "H10",
+   "group": "H",
+   "name": "流图",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H10-highlight",
+   "base": "H10",
+   "group": "H",
+   "name": "流图",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H10-exit",
+   "base": "H10",
+   "group": "H",
+   "name": "流图",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H10-focus",
+   "base": "H10",
+   "group": "H",
+   "name": "流图",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H11-enter",
+   "base": "H11",
+   "group": "H",
+   "name": "散点",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H11-update",
+   "base": "H11",
+   "group": "H",
+   "name": "散点",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H11-highlight",
+   "base": "H11",
+   "group": "H",
+   "name": "散点",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H11-exit",
+   "base": "H11",
+   "group": "H",
+   "name": "散点",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H11-focus",
+   "base": "H11",
+   "group": "H",
+   "name": "散点",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H12-enter",
+   "base": "H12",
+   "group": "H",
+   "name": "气泡",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H12-update",
+   "base": "H12",
+   "group": "H",
+   "name": "气泡",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H12-highlight",
+   "base": "H12",
+   "group": "H",
+   "name": "气泡",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H12-exit",
+   "base": "H12",
+   "group": "H",
+   "name": "气泡",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H12-focus",
+   "base": "H12",
+   "group": "H",
+   "name": "气泡",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H13-enter",
+   "base": "H13",
+   "group": "H",
+   "name": "饼图",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H13-update",
+   "base": "H13",
+   "group": "H",
+   "name": "饼图",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H13-highlight",
+   "base": "H13",
+   "group": "H",
+   "name": "饼图",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H13-exit",
+   "base": "H13",
+   "group": "H",
+   "name": "饼图",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H13-focus",
+   "base": "H13",
+   "group": "H",
+   "name": "饼图",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H14-enter",
+   "base": "H14",
+   "group": "H",
+   "name": "环图",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H14-update",
+   "base": "H14",
+   "group": "H",
+   "name": "环图",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H14-highlight",
+   "base": "H14",
+   "group": "H",
+   "name": "环图",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H14-exit",
+   "base": "H14",
+   "group": "H",
+   "name": "环图",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H14-focus",
+   "base": "H14",
+   "group": "H",
+   "name": "环图",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H15-enter",
+   "base": "H15",
+   "group": "H",
+   "name": "玫瑰图",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H15-update",
+   "base": "H15",
+   "group": "H",
+   "name": "玫瑰图",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H15-highlight",
+   "base": "H15",
+   "group": "H",
+   "name": "玫瑰图",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H15-exit",
+   "base": "H15",
+   "group": "H",
+   "name": "玫瑰图",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H15-focus",
+   "base": "H15",
+   "group": "H",
+   "name": "玫瑰图",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H16-enter",
+   "base": "H16",
+   "group": "H",
+   "name": "雷达",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H16-update",
+   "base": "H16",
+   "group": "H",
+   "name": "雷达",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H16-highlight",
+   "base": "H16",
+   "group": "H",
+   "name": "雷达",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H16-exit",
+   "base": "H16",
+   "group": "H",
+   "name": "雷达",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H16-focus",
+   "base": "H16",
+   "group": "H",
+   "name": "雷达",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H17-enter",
+   "base": "H17",
+   "group": "H",
+   "name": "极坐标柱",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H17-update",
+   "base": "H17",
+   "group": "H",
+   "name": "极坐标柱",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H17-highlight",
+   "base": "H17",
+   "group": "H",
+   "name": "极坐标柱",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H17-exit",
+   "base": "H17",
+   "group": "H",
+   "name": "极坐标柱",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H17-focus",
+   "base": "H17",
+   "group": "H",
+   "name": "极坐标柱",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H18-enter",
+   "base": "H18",
+   "group": "H",
+   "name": "热力",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H18-update",
+   "base": "H18",
+   "group": "H",
+   "name": "热力",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H18-highlight",
+   "base": "H18",
+   "group": "H",
+   "name": "热力",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H18-exit",
+   "base": "H18",
+   "group": "H",
+   "name": "热力",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H18-focus",
+   "base": "H18",
+   "group": "H",
+   "name": "热力",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H19-enter",
+   "base": "H19",
+   "group": "H",
+   "name": "日历热力",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H19-update",
+   "base": "H19",
+   "group": "H",
+   "name": "日历热力",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H19-highlight",
+   "base": "H19",
+   "group": "H",
+   "name": "日历热力",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H19-exit",
+   "base": "H19",
+   "group": "H",
+   "name": "日历热力",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H19-focus",
+   "base": "H19",
+   "group": "H",
+   "name": "日历热力",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H20-enter",
+   "base": "H20",
+   "group": "H",
+   "name": "树图",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H20-update",
+   "base": "H20",
+   "group": "H",
+   "name": "树图",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H20-highlight",
+   "base": "H20",
+   "group": "H",
+   "name": "树图",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H20-exit",
+   "base": "H20",
+   "group": "H",
+   "name": "树图",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H20-focus",
+   "base": "H20",
+   "group": "H",
+   "name": "树图",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H21-enter",
+   "base": "H21",
+   "group": "H",
+   "name": "矩形树图",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H21-update",
+   "base": "H21",
+   "group": "H",
+   "name": "矩形树图",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H21-highlight",
+   "base": "H21",
+   "group": "H",
+   "name": "矩形树图",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H21-exit",
+   "base": "H21",
+   "group": "H",
+   "name": "矩形树图",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H21-focus",
+   "base": "H21",
+   "group": "H",
+   "name": "矩形树图",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H22-enter",
+   "base": "H22",
+   "group": "H",
+   "name": "桑基",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H22-update",
+   "base": "H22",
+   "group": "H",
+   "name": "桑基",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H22-highlight",
+   "base": "H22",
+   "group": "H",
+   "name": "桑基",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H22-exit",
+   "base": "H22",
+   "group": "H",
+   "name": "桑基",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H22-focus",
+   "base": "H22",
+   "group": "H",
+   "name": "桑基",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H23-enter",
+   "base": "H23",
+   "group": "H",
+   "name": "和弦",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H23-update",
+   "base": "H23",
+   "group": "H",
+   "name": "和弦",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H23-highlight",
+   "base": "H23",
+   "group": "H",
+   "name": "和弦",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H23-exit",
+   "base": "H23",
+   "group": "H",
+   "name": "和弦",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H23-focus",
+   "base": "H23",
+   "group": "H",
+   "name": "和弦",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H24-enter",
+   "base": "H24",
+   "group": "H",
+   "name": "网络",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H24-update",
+   "base": "H24",
+   "group": "H",
+   "name": "网络",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H24-highlight",
+   "base": "H24",
+   "group": "H",
+   "name": "网络",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H24-exit",
+   "base": "H24",
+   "group": "H",
+   "name": "网络",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H24-focus",
+   "base": "H24",
+   "group": "H",
+   "name": "网络",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H25-enter",
+   "base": "H25",
+   "group": "H",
+   "name": "力导向",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H25-update",
+   "base": "H25",
+   "group": "H",
+   "name": "力导向",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H25-highlight",
+   "base": "H25",
+   "group": "H",
+   "name": "力导向",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H25-exit",
+   "base": "H25",
+   "group": "H",
+   "name": "力导向",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H25-focus",
+   "base": "H25",
+   "group": "H",
+   "name": "力导向",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H26-enter",
+   "base": "H26",
+   "group": "H",
+   "name": "甘特",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H26-update",
+   "base": "H26",
+   "group": "H",
+   "name": "甘特",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H26-highlight",
+   "base": "H26",
+   "group": "H",
+   "name": "甘特",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H26-exit",
+   "base": "H26",
+   "group": "H",
+   "name": "甘特",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H26-focus",
+   "base": "H26",
+   "group": "H",
+   "name": "甘特",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H27-enter",
+   "base": "H27",
+   "group": "H",
+   "name": "K 线",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H27-update",
+   "base": "H27",
+   "group": "H",
+   "name": "K 线",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H27-highlight",
+   "base": "H27",
+   "group": "H",
+   "name": "K 线",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H27-exit",
+   "base": "H27",
+   "group": "H",
+   "name": "K 线",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H27-focus",
+   "base": "H27",
+   "group": "H",
+   "name": "K 线",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H28-enter",
+   "base": "H28",
+   "group": "H",
+   "name": "箱线",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H28-update",
+   "base": "H28",
+   "group": "H",
+   "name": "箱线",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H28-highlight",
+   "base": "H28",
+   "group": "H",
+   "name": "箱线",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H28-exit",
+   "base": "H28",
+   "group": "H",
+   "name": "箱线",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H28-focus",
+   "base": "H28",
+   "group": "H",
+   "name": "箱线",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H29-enter",
+   "base": "H29",
+   "group": "H",
+   "name": "小提琴",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H29-update",
+   "base": "H29",
+   "group": "H",
+   "name": "小提琴",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H29-highlight",
+   "base": "H29",
+   "group": "H",
+   "name": "小提琴",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H29-exit",
+   "base": "H29",
+   "group": "H",
+   "name": "小提琴",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H29-focus",
+   "base": "H29",
+   "group": "H",
+   "name": "小提琴",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H30-enter",
+   "base": "H30",
+   "group": "H",
+   "name": "山脊",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H30-update",
+   "base": "H30",
+   "group": "H",
+   "name": "山脊",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H30-highlight",
+   "base": "H30",
+   "group": "H",
+   "name": "山脊",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H30-exit",
+   "base": "H30",
+   "group": "H",
+   "name": "山脊",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H30-focus",
+   "base": "H30",
+   "group": "H",
+   "name": "山脊",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H31-enter",
+   "base": "H31",
+   "group": "H",
+   "name": "漏斗",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H31-update",
+   "base": "H31",
+   "group": "H",
+   "name": "漏斗",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H31-highlight",
+   "base": "H31",
+   "group": "H",
+   "name": "漏斗",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H31-exit",
+   "base": "H31",
+   "group": "H",
+   "name": "漏斗",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H31-focus",
+   "base": "H31",
+   "group": "H",
+   "name": "漏斗",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H32-enter",
+   "base": "H32",
+   "group": "H",
+   "name": "瀑布",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H32-update",
+   "base": "H32",
+   "group": "H",
+   "name": "瀑布",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H32-highlight",
+   "base": "H32",
+   "group": "H",
+   "name": "瀑布",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H32-exit",
+   "base": "H32",
+   "group": "H",
+   "name": "瀑布",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H32-focus",
+   "base": "H32",
+   "group": "H",
+   "name": "瀑布",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H33-enter",
+   "base": "H33",
+   "group": "H",
+   "name": "子弹图",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H33-update",
+   "base": "H33",
+   "group": "H",
+   "name": "子弹图",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H33-highlight",
+   "base": "H33",
+   "group": "H",
+   "name": "子弹图",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H33-exit",
+   "base": "H33",
+   "group": "H",
+   "name": "子弹图",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H33-focus",
+   "base": "H33",
+   "group": "H",
+   "name": "子弹图",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H34-enter",
+   "base": "H34",
+   "group": "H",
+   "name": "仪表盘",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H34-update",
+   "base": "H34",
+   "group": "H",
+   "name": "仪表盘",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H34-highlight",
+   "base": "H34",
+   "group": "H",
+   "name": "仪表盘",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H34-exit",
+   "base": "H34",
+   "group": "H",
+   "name": "仪表盘",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H34-focus",
+   "base": "H34",
+   "group": "H",
+   "name": "仪表盘",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H35-enter",
+   "base": "H35",
+   "group": "H",
+   "name": "地图（分区）",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H35-update",
+   "base": "H35",
+   "group": "H",
+   "name": "地图（分区）",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H35-highlight",
+   "base": "H35",
+   "group": "H",
+   "name": "地图（分区）",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H35-exit",
+   "base": "H35",
+   "group": "H",
+   "name": "地图（分区）",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H35-focus",
+   "base": "H35",
+   "group": "H",
+   "name": "地图（分区）",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H36-enter",
+   "base": "H36",
+   "group": "H",
+   "name": "地图（点）",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H36-update",
+   "base": "H36",
+   "group": "H",
+   "name": "地图（点）",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H36-highlight",
+   "base": "H36",
+   "group": "H",
+   "name": "地图（点）",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H36-exit",
+   "base": "H36",
+   "group": "H",
+   "name": "地图（点）",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H36-focus",
+   "base": "H36",
+   "group": "H",
+   "name": "地图（点）",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H37-enter",
+   "base": "H37",
+   "group": "H",
+   "name": "3D 曲面",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H37-update",
+   "base": "H37",
+   "group": "H",
+   "name": "3D 曲面",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H37-highlight",
+   "base": "H37",
+   "group": "H",
+   "name": "3D 曲面",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H37-exit",
+   "base": "H37",
+   "group": "H",
+   "name": "3D 曲面",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H37-focus",
+   "base": "H37",
+   "group": "H",
+   "name": "3D 曲面",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H38-enter",
+   "base": "H38",
+   "group": "H",
+   "name": "等高线",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H38-update",
+   "base": "H38",
+   "group": "H",
+   "name": "等高线",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H38-highlight",
+   "base": "H38",
+   "group": "H",
+   "name": "等高线",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H38-exit",
+   "base": "H38",
+   "group": "H",
+   "name": "等高线",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H38-focus",
+   "base": "H38",
+   "group": "H",
+   "name": "等高线",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H39-enter",
+   "base": "H39",
+   "group": "H",
+   "name": "平行坐标",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H39-update",
+   "base": "H39",
+   "group": "H",
+   "name": "平行坐标",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H39-highlight",
+   "base": "H39",
+   "group": "H",
+   "name": "平行坐标",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H39-exit",
+   "base": "H39",
+   "group": "H",
+   "name": "平行坐标",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H39-focus",
+   "base": "H39",
+   "group": "H",
+   "name": "平行坐标",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H40-enter",
+   "base": "H40",
+   "group": "H",
+   "name": "文字云",
+   "variant": "enter",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H40-update",
+   "base": "H40",
+   "group": "H",
+   "name": "文字云",
+   "variant": "update",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H40-highlight",
+   "base": "H40",
+   "group": "H",
+   "name": "文字云",
+   "variant": "highlight",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H40-exit",
+   "base": "H40",
+   "group": "H",
+   "name": "文字云",
+   "variant": "exit",
+   "op": "chart-specific"
+  },
+  {
+   "id": "H40-focus",
+   "base": "H40",
+   "group": "H",
+   "name": "文字云",
+   "variant": "focus",
+   "op": "chart-specific"
+  },
+  {
+   "id": "I01-fast",
+   "base": "I01",
+   "group": "I",
+   "name": "chapter",
+   "variant": "fast",
+   "op": "clip + alpha"
+  },
+  {
+   "id": "I01-medium",
+   "base": "I01",
+   "group": "I",
+   "name": "chapter",
+   "variant": "medium",
+   "op": "clip + alpha"
+  },
+  {
+   "id": "I01-slow",
+   "base": "I01",
+   "group": "I",
+   "name": "chapter",
+   "variant": "slow",
+   "op": "clip + alpha"
+  },
+  {
+   "id": "I01-manual",
+   "base": "I01",
+   "group": "I",
+   "name": "chapter",
+   "variant": "manual",
+   "op": "clip + alpha"
+  },
+  {
+   "id": "I02-fast",
+   "base": "I02",
+   "group": "I",
+   "name": "scrolly-step",
+   "variant": "fast",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "I02-medium",
+   "base": "I02",
+   "group": "I",
+   "name": "scrolly-step",
+   "variant": "medium",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "I02-slow",
+   "base": "I02",
+   "group": "I",
+   "name": "scrolly-step",
+   "variant": "slow",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "I02-manual",
+   "base": "I02",
+   "group": "I",
+   "name": "scrolly-step",
+   "variant": "manual",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "I03-fast",
+   "base": "I03",
+   "group": "I",
+   "name": "sticky-pin",
+   "variant": "fast",
+   "op": "translate"
+  },
+  {
+   "id": "I03-medium",
+   "base": "I03",
+   "group": "I",
+   "name": "sticky-pin",
+   "variant": "medium",
+   "op": "translate"
+  },
+  {
+   "id": "I03-slow",
+   "base": "I03",
+   "group": "I",
+   "name": "sticky-pin",
+   "variant": "slow",
+   "op": "translate"
+  },
+  {
+   "id": "I03-manual",
+   "base": "I03",
+   "group": "I",
+   "name": "sticky-pin",
+   "variant": "manual",
+   "op": "translate"
+  },
+  {
+   "id": "I04-fast",
+   "base": "I04",
+   "group": "I",
+   "name": "highlight-step",
+   "variant": "fast",
+   "op": "alpha + light"
+  },
+  {
+   "id": "I04-medium",
+   "base": "I04",
+   "group": "I",
+   "name": "highlight-step",
+   "variant": "medium",
+   "op": "alpha + light"
+  },
+  {
+   "id": "I04-slow",
+   "base": "I04",
+   "group": "I",
+   "name": "highlight-step",
+   "variant": "slow",
+   "op": "alpha + light"
+  },
+  {
+   "id": "I04-manual",
+   "base": "I04",
+   "group": "I",
+   "name": "highlight-step",
+   "variant": "manual",
+   "op": "alpha + light"
+  },
+  {
+   "id": "I05-fast",
+   "base": "I05",
+   "group": "I",
+   "name": "reveal-annot",
+   "variant": "fast",
+   "op": "alpha"
+  },
+  {
+   "id": "I05-medium",
+   "base": "I05",
+   "group": "I",
+   "name": "reveal-annot",
+   "variant": "medium",
+   "op": "alpha"
+  },
+  {
+   "id": "I05-slow",
+   "base": "I05",
+   "group": "I",
+   "name": "reveal-annot",
+   "variant": "slow",
+   "op": "alpha"
+  },
+  {
+   "id": "I05-manual",
+   "base": "I05",
+   "group": "I",
+   "name": "reveal-annot",
+   "variant": "manual",
+   "op": "alpha"
+  },
+  {
+   "id": "I06-fast",
+   "base": "I06",
+   "group": "I",
+   "name": "callout-zoom",
+   "variant": "fast",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I06-medium",
+   "base": "I06",
+   "group": "I",
+   "name": "callout-zoom",
+   "variant": "medium",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I06-slow",
+   "base": "I06",
+   "group": "I",
+   "name": "callout-zoom",
+   "variant": "slow",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I06-manual",
+   "base": "I06",
+   "group": "I",
+   "name": "callout-zoom",
+   "variant": "manual",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I07-fast",
+   "base": "I07",
+   "group": "I",
+   "name": "compare-split",
+   "variant": "fast",
+   "op": "clip"
+  },
+  {
+   "id": "I07-medium",
+   "base": "I07",
+   "group": "I",
+   "name": "compare-split",
+   "variant": "medium",
+   "op": "clip"
+  },
+  {
+   "id": "I07-slow",
+   "base": "I07",
+   "group": "I",
+   "name": "compare-split",
+   "variant": "slow",
+   "op": "clip"
+  },
+  {
+   "id": "I07-manual",
+   "base": "I07",
+   "group": "I",
+   "name": "compare-split",
+   "variant": "manual",
+   "op": "clip"
+  },
+  {
+   "id": "I08-fast",
+   "base": "I08",
+   "group": "I",
+   "name": "wipe-compare",
+   "variant": "fast",
+   "op": "clip"
+  },
+  {
+   "id": "I08-medium",
+   "base": "I08",
+   "group": "I",
+   "name": "wipe-compare",
+   "variant": "medium",
+   "op": "clip"
+  },
+  {
+   "id": "I08-slow",
+   "base": "I08",
+   "group": "I",
+   "name": "wipe-compare",
+   "variant": "slow",
+   "op": "clip"
+  },
+  {
+   "id": "I08-manual",
+   "base": "I08",
+   "group": "I",
+   "name": "wipe-compare",
+   "variant": "manual",
+   "op": "clip"
+  },
+  {
+   "id": "I09-fast",
+   "base": "I09",
+   "group": "I",
+   "name": "timeline-scrub",
+   "variant": "fast",
+   "op": "morph"
+  },
+  {
+   "id": "I09-medium",
+   "base": "I09",
+   "group": "I",
+   "name": "timeline-scrub",
+   "variant": "medium",
+   "op": "morph"
+  },
+  {
+   "id": "I09-slow",
+   "base": "I09",
+   "group": "I",
+   "name": "timeline-scrub",
+   "variant": "slow",
+   "op": "morph"
+  },
+  {
+   "id": "I09-manual",
+   "base": "I09",
+   "group": "I",
+   "name": "timeline-scrub",
+   "variant": "manual",
+   "op": "morph"
+  },
+  {
+   "id": "I10-fast",
+   "base": "I10",
+   "group": "I",
+   "name": "story-hold",
+   "variant": "fast",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I10-medium",
+   "base": "I10",
+   "group": "I",
+   "name": "story-hold",
+   "variant": "medium",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I10-slow",
+   "base": "I10",
+   "group": "I",
+   "name": "story-hold",
+   "variant": "slow",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I10-manual",
+   "base": "I10",
+   "group": "I",
+   "name": "story-hold",
+   "variant": "manual",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I11-fast",
+   "base": "I11",
+   "group": "I",
+   "name": "beat",
+   "variant": "fast",
+   "op": "alpha"
+  },
+  {
+   "id": "I11-medium",
+   "base": "I11",
+   "group": "I",
+   "name": "beat",
+   "variant": "medium",
+   "op": "alpha"
+  },
+  {
+   "id": "I11-slow",
+   "base": "I11",
+   "group": "I",
+   "name": "beat",
+   "variant": "slow",
+   "op": "alpha"
+  },
+  {
+   "id": "I11-manual",
+   "base": "I11",
+   "group": "I",
+   "name": "beat",
+   "variant": "manual",
+   "op": "alpha"
+  },
+  {
+   "id": "I12-fast",
+   "base": "I12",
+   "group": "I",
+   "name": "drill-down",
+   "variant": "fast",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I12-medium",
+   "base": "I12",
+   "group": "I",
+   "name": "drill-down",
+   "variant": "medium",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I12-slow",
+   "base": "I12",
+   "group": "I",
+   "name": "drill-down",
+   "variant": "slow",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I12-manual",
+   "base": "I12",
+   "group": "I",
+   "name": "drill-down",
+   "variant": "manual",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I13-fast",
+   "base": "I13",
+   "group": "I",
+   "name": "drill-up",
+   "variant": "fast",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I13-medium",
+   "base": "I13",
+   "group": "I",
+   "name": "drill-up",
+   "variant": "medium",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I13-slow",
+   "base": "I13",
+   "group": "I",
+   "name": "drill-up",
+   "variant": "slow",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I13-manual",
+   "base": "I13",
+   "group": "I",
+   "name": "drill-up",
+   "variant": "manual",
+   "op": "scale + translate"
+  },
+  {
+   "id": "I14-fast",
+   "base": "I14",
+   "group": "I",
+   "name": "spotlight-series",
+   "variant": "fast",
+   "op": "alpha"
+  },
+  {
+   "id": "I14-medium",
+   "base": "I14",
+   "group": "I",
+   "name": "spotlight-series",
+   "variant": "medium",
+   "op": "alpha"
+  },
+  {
+   "id": "I14-slow",
+   "base": "I14",
+   "group": "I",
+   "name": "spotlight-series",
+   "variant": "slow",
+   "op": "alpha"
+  },
+  {
+   "id": "I14-manual",
+   "base": "I14",
+   "group": "I",
+   "name": "spotlight-series",
+   "variant": "manual",
+   "op": "alpha"
+  },
+  {
+   "id": "I15-fast",
+   "base": "I15",
+   "group": "I",
+   "name": "restore-all",
+   "variant": "fast",
+   "op": "alpha"
+  },
+  {
+   "id": "I15-medium",
+   "base": "I15",
+   "group": "I",
+   "name": "restore-all",
+   "variant": "medium",
+   "op": "alpha"
+  },
+  {
+   "id": "I15-slow",
+   "base": "I15",
+   "group": "I",
+   "name": "restore-all",
+   "variant": "slow",
+   "op": "alpha"
+  },
+  {
+   "id": "I15-manual",
+   "base": "I15",
+   "group": "I",
+   "name": "restore-all",
+   "variant": "manual",
+   "op": "alpha"
+  },
+  {
+   "id": "I16-fast",
+   "base": "I16",
+   "group": "I",
+   "name": "question-mark",
+   "variant": "fast",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I16-medium",
+   "base": "I16",
+   "group": "I",
+   "name": "question-mark",
+   "variant": "medium",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I16-slow",
+   "base": "I16",
+   "group": "I",
+   "name": "question-mark",
+   "variant": "slow",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I16-manual",
+   "base": "I16",
+   "group": "I",
+   "name": "question-mark",
+   "variant": "manual",
+   "op": "（纯时钟）"
+  },
+  {
+   "id": "I17-fast",
+   "base": "I17",
+   "group": "I",
+   "name": "answer-reveal",
+   "variant": "fast",
+   "op": "clip"
+  },
+  {
+   "id": "I17-medium",
+   "base": "I17",
+   "group": "I",
+   "name": "answer-reveal",
+   "variant": "medium",
+   "op": "clip"
+  },
+  {
+   "id": "I17-slow",
+   "base": "I17",
+   "group": "I",
+   "name": "answer-reveal",
+   "variant": "slow",
+   "op": "clip"
+  },
+  {
+   "id": "I17-manual",
+   "base": "I17",
+   "group": "I",
+   "name": "answer-reveal",
+   "variant": "manual",
+   "op": "clip"
+  },
+  {
+   "id": "I18-fast",
+   "base": "I18",
+   "group": "I",
+   "name": "counter-narrative",
+   "variant": "fast",
+   "op": "texture + alpha"
+  },
+  {
+   "id": "I18-medium",
+   "base": "I18",
+   "group": "I",
+   "name": "counter-narrative",
+   "variant": "medium",
+   "op": "texture + alpha"
+  },
+  {
+   "id": "I18-slow",
+   "base": "I18",
+   "group": "I",
+   "name": "counter-narrative",
+   "variant": "slow",
+   "op": "texture + alpha"
+  },
+  {
+   "id": "I18-manual",
+   "base": "I18",
+   "group": "I",
+   "name": "counter-narrative",
+   "variant": "manual",
+   "op": "texture + alpha"
+  },
+  {
+   "id": "I19-fast",
+   "base": "I19",
+   "group": "I",
+   "name": "recap",
+   "variant": "fast",
+   "op": "scale"
+  },
+  {
+   "id": "I19-medium",
+   "base": "I19",
+   "group": "I",
+   "name": "recap",
+   "variant": "medium",
+   "op": "scale"
+  },
+  {
+   "id": "I19-slow",
+   "base": "I19",
+   "group": "I",
+   "name": "recap",
+   "variant": "slow",
+   "op": "scale"
+  },
+  {
+   "id": "I19-manual",
+   "base": "I19",
+   "group": "I",
+   "name": "recap",
+   "variant": "manual",
+   "op": "scale"
+  },
+  {
+   "id": "I20-fast",
+   "base": "I20",
+   "group": "I",
+   "name": "outro",
+   "variant": "fast",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "I20-medium",
+   "base": "I20",
+   "group": "I",
+   "name": "outro",
+   "variant": "medium",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "I20-slow",
+   "base": "I20",
+   "group": "I",
+   "name": "outro",
+   "variant": "slow",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "I20-manual",
+   "base": "I20",
+   "group": "I",
+   "name": "outro",
+   "variant": "manual",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "J01-hover",
+   "base": "J01",
+   "group": "J",
+   "name": "hover-lift",
+   "variant": "hover",
+   "op": "translate + light"
+  },
+  {
+   "id": "J01-press",
+   "base": "J01",
+   "group": "J",
+   "name": "hover-lift",
+   "variant": "press",
+   "op": "translate + light"
+  },
+  {
+   "id": "J01-release",
+   "base": "J01",
+   "group": "J",
+   "name": "hover-lift",
+   "variant": "release",
+   "op": "translate + light"
+  },
+  {
+   "id": "J02-hover",
+   "base": "J02",
+   "group": "J",
+   "name": "hover-glow",
+   "variant": "hover",
+   "op": "light"
+  },
+  {
+   "id": "J02-press",
+   "base": "J02",
+   "group": "J",
+   "name": "hover-glow",
+   "variant": "press",
+   "op": "light"
+  },
+  {
+   "id": "J02-release",
+   "base": "J02",
+   "group": "J",
+   "name": "hover-glow",
+   "variant": "release",
+   "op": "light"
+  },
+  {
+   "id": "J03-hover",
+   "base": "J03",
+   "group": "J",
+   "name": "hover-outline",
+   "variant": "hover",
+   "op": "clip"
+  },
+  {
+   "id": "J03-press",
+   "base": "J03",
+   "group": "J",
+   "name": "hover-outline",
+   "variant": "press",
+   "op": "clip"
+  },
+  {
+   "id": "J03-release",
+   "base": "J03",
+   "group": "J",
+   "name": "hover-outline",
+   "variant": "release",
+   "op": "clip"
+  },
+  {
+   "id": "J04-hover",
+   "base": "J04",
+   "group": "J",
+   "name": "press-sink",
+   "variant": "hover",
+   "op": "translate"
+  },
+  {
+   "id": "J04-press",
+   "base": "J04",
+   "group": "J",
+   "name": "press-sink",
+   "variant": "press",
+   "op": "translate"
+  },
+  {
+   "id": "J04-release",
+   "base": "J04",
+   "group": "J",
+   "name": "press-sink",
+   "variant": "release",
+   "op": "translate"
+  },
+  {
+   "id": "J05-hover",
+   "base": "J05",
+   "group": "J",
+   "name": "press-scale",
+   "variant": "hover",
+   "op": "scale"
+  },
+  {
+   "id": "J05-press",
+   "base": "J05",
+   "group": "J",
+   "name": "press-scale",
+   "variant": "press",
+   "op": "scale"
+  },
+  {
+   "id": "J05-release",
+   "base": "J05",
+   "group": "J",
+   "name": "press-scale",
+   "variant": "release",
+   "op": "scale"
+  },
+  {
+   "id": "J06-hover",
+   "base": "J06",
+   "group": "J",
+   "name": "release-spring",
+   "variant": "hover",
+   "op": "scale"
+  },
+  {
+   "id": "J06-press",
+   "base": "J06",
+   "group": "J",
+   "name": "release-spring",
+   "variant": "press",
+   "op": "scale"
+  },
+  {
+   "id": "J06-release",
+   "base": "J06",
+   "group": "J",
+   "name": "release-spring",
+   "variant": "release",
+   "op": "scale"
+  },
+  {
+   "id": "J07-hover",
+   "base": "J07",
+   "group": "J",
+   "name": "click-ripple",
+   "variant": "hover",
+   "op": "clip"
+  },
+  {
+   "id": "J07-press",
+   "base": "J07",
+   "group": "J",
+   "name": "click-ripple",
+   "variant": "press",
+   "op": "clip"
+  },
+  {
+   "id": "J07-release",
+   "base": "J07",
+   "group": "J",
+   "name": "click-ripple",
+   "variant": "release",
+   "op": "clip"
+  },
+  {
+   "id": "J08-hover",
+   "base": "J08",
+   "group": "J",
+   "name": "click-burst",
+   "variant": "hover",
+   "op": "light"
+  },
+  {
+   "id": "J08-press",
+   "base": "J08",
+   "group": "J",
+   "name": "click-burst",
+   "variant": "press",
+   "op": "light"
+  },
+  {
+   "id": "J08-release",
+   "base": "J08",
+   "group": "J",
+   "name": "click-burst",
+   "variant": "release",
+   "op": "light"
+  },
+  {
+   "id": "J09-hover",
+   "base": "J09",
+   "group": "J",
+   "name": "drag-follow",
+   "variant": "hover",
+   "op": "translate"
+  },
+  {
+   "id": "J09-press",
+   "base": "J09",
+   "group": "J",
+   "name": "drag-follow",
+   "variant": "press",
+   "op": "translate"
+  },
+  {
+   "id": "J09-release",
+   "base": "J09",
+   "group": "J",
+   "name": "drag-follow",
+   "variant": "release",
+   "op": "translate"
+  },
+  {
+   "id": "J10-hover",
+   "base": "J10",
+   "group": "J",
+   "name": "drag-snap",
+   "variant": "hover",
+   "op": "translate"
+  },
+  {
+   "id": "J10-press",
+   "base": "J10",
+   "group": "J",
+   "name": "drag-snap",
+   "variant": "press",
+   "op": "translate"
+  },
+  {
+   "id": "J10-release",
+   "base": "J10",
+   "group": "J",
+   "name": "drag-snap",
+   "variant": "release",
+   "op": "translate"
+  },
+  {
+   "id": "J11-hover",
+   "base": "J11",
+   "group": "J",
+   "name": "wheel-scroll",
+   "variant": "hover",
+   "op": "translate"
+  },
+  {
+   "id": "J11-press",
+   "base": "J11",
+   "group": "J",
+   "name": "wheel-scroll",
+   "variant": "press",
+   "op": "translate"
+  },
+  {
+   "id": "J11-release",
+   "base": "J11",
+   "group": "J",
+   "name": "wheel-scroll",
+   "variant": "release",
+   "op": "translate"
+  },
+  {
+   "id": "J12-hover",
+   "base": "J12",
+   "group": "J",
+   "name": "pinch-zoom",
+   "variant": "hover",
+   "op": "scale"
+  },
+  {
+   "id": "J12-press",
+   "base": "J12",
+   "group": "J",
+   "name": "pinch-zoom",
+   "variant": "press",
+   "op": "scale"
+  },
+  {
+   "id": "J12-release",
+   "base": "J12",
+   "group": "J",
+   "name": "pinch-zoom",
+   "variant": "release",
+   "op": "scale"
+  },
+  {
+   "id": "J13-hover",
+   "base": "J13",
+   "group": "J",
+   "name": "brush-select",
+   "variant": "hover",
+   "op": "clip"
+  },
+  {
+   "id": "J13-press",
+   "base": "J13",
+   "group": "J",
+   "name": "brush-select",
+   "variant": "press",
+   "op": "clip"
+  },
+  {
+   "id": "J13-release",
+   "base": "J13",
+   "group": "J",
+   "name": "brush-select",
+   "variant": "release",
+   "op": "clip"
+  },
+  {
+   "id": "J14-hover",
+   "base": "J14",
+   "group": "J",
+   "name": "lasso-select",
+   "variant": "hover",
+   "op": "path"
+  },
+  {
+   "id": "J14-press",
+   "base": "J14",
+   "group": "J",
+   "name": "lasso-select",
+   "variant": "press",
+   "op": "path"
+  },
+  {
+   "id": "J14-release",
+   "base": "J14",
+   "group": "J",
+   "name": "lasso-select",
+   "variant": "release",
+   "op": "path"
+  },
+  {
+   "id": "J15-hover",
+   "base": "J15",
+   "group": "J",
+   "name": "tooltip-appear",
+   "variant": "hover",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "J15-press",
+   "base": "J15",
+   "group": "J",
+   "name": "tooltip-appear",
+   "variant": "press",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "J15-release",
+   "base": "J15",
+   "group": "J",
+   "name": "tooltip-appear",
+   "variant": "release",
+   "op": "alpha + translate"
+  },
+  {
+   "id": "J16-hover",
+   "base": "J16",
+   "group": "J",
+   "name": "tooltip-follow",
+   "variant": "hover",
+   "op": "translate"
+  },
+  {
+   "id": "J16-press",
+   "base": "J16",
+   "group": "J",
+   "name": "tooltip-follow",
+   "variant": "press",
+   "op": "translate"
+  },
+  {
+   "id": "J16-release",
+   "base": "J16",
+   "group": "J",
+   "name": "tooltip-follow",
+   "variant": "release",
+   "op": "translate"
+  },
+  {
+   "id": "J17-hover",
+   "base": "J17",
+   "group": "J",
+   "name": "cursor-trail",
+   "variant": "hover",
+   "op": "path"
+  },
+  {
+   "id": "J17-press",
+   "base": "J17",
+   "group": "J",
+   "name": "cursor-trail",
+   "variant": "press",
+   "op": "path"
+  },
+  {
+   "id": "J17-release",
+   "base": "J17",
+   "group": "J",
+   "name": "cursor-trail",
+   "variant": "release",
+   "op": "path"
+  },
+  {
+   "id": "J18-hover",
+   "base": "J18",
+   "group": "J",
+   "name": "focus-pulse",
+   "variant": "hover",
+   "op": "light"
+  },
+  {
+   "id": "J18-press",
+   "base": "J18",
+   "group": "J",
+   "name": "focus-pulse",
+   "variant": "press",
+   "op": "light"
+  },
+  {
+   "id": "J18-release",
+   "base": "J18",
+   "group": "J",
+   "name": "focus-pulse",
+   "variant": "release",
+   "op": "light"
+  },
+  {
+   "id": "J19-hover",
+   "base": "J19",
+   "group": "J",
+   "name": "disabled-dim",
+   "variant": "hover",
+   "op": "alpha"
+  },
+  {
+   "id": "J19-press",
+   "base": "J19",
+   "group": "J",
+   "name": "disabled-dim",
+   "variant": "press",
+   "op": "alpha"
+  },
+  {
+   "id": "J19-release",
+   "base": "J19",
+   "group": "J",
+   "name": "disabled-dim",
+   "variant": "release",
+   "op": "alpha"
+  },
+  {
+   "id": "J20-hover",
+   "base": "J20",
+   "group": "J",
+   "name": "error-shake",
+   "variant": "hover",
+   "op": "translate"
+  },
+  {
+   "id": "J20-press",
+   "base": "J20",
+   "group": "J",
+   "name": "error-shake",
+   "variant": "press",
+   "op": "translate"
+  },
+  {
+   "id": "J20-release",
+   "base": "J20",
+   "group": "J",
+   "name": "error-shake",
+   "variant": "release",
+   "op": "translate"
+  },
+  {
+   "id": "K01-loading",
+   "base": "K01",
+   "group": "K",
+   "name": "spinner",
+   "variant": "loading",
+   "op": "morph"
+  },
+  {
+   "id": "K01-empty",
+   "base": "K01",
+   "group": "K",
+   "name": "spinner",
+   "variant": "empty",
+   "op": "morph"
+  },
+  {
+   "id": "K01-error",
+   "base": "K01",
+   "group": "K",
+   "name": "spinner",
+   "variant": "error",
+   "op": "morph"
+  },
+  {
+   "id": "K02-loading",
+   "base": "K02",
+   "group": "K",
+   "name": "dots",
+   "variant": "loading",
+   "op": "translate"
+  },
+  {
+   "id": "K02-empty",
+   "base": "K02",
+   "group": "K",
+   "name": "dots",
+   "variant": "empty",
+   "op": "translate"
+  },
+  {
+   "id": "K02-error",
+   "base": "K02",
+   "group": "K",
+   "name": "dots",
+   "variant": "error",
+   "op": "translate"
+  },
+  {
+   "id": "K03-loading",
+   "base": "K03",
+   "group": "K",
+   "name": "bar-indeterminate",
+   "variant": "loading",
+   "op": "clip"
+  },
+  {
+   "id": "K03-empty",
+   "base": "K03",
+   "group": "K",
+   "name": "bar-indeterminate",
+   "variant": "empty",
+   "op": "clip"
+  },
+  {
+   "id": "K03-error",
+   "base": "K03",
+   "group": "K",
+   "name": "bar-indeterminate",
+   "variant": "error",
+   "op": "clip"
+  },
+  {
+   "id": "K04-loading",
+   "base": "K04",
+   "group": "K",
+   "name": "progress-fill",
+   "variant": "loading",
+   "op": "clip"
+  },
+  {
+   "id": "K04-empty",
+   "base": "K04",
+   "group": "K",
+   "name": "progress-fill",
+   "variant": "empty",
+   "op": "clip"
+  },
+  {
+   "id": "K04-error",
+   "base": "K04",
+   "group": "K",
+   "name": "progress-fill",
+   "variant": "error",
+   "op": "clip"
+  },
+  {
+   "id": "K05-loading",
+   "base": "K05",
+   "group": "K",
+   "name": "skeleton",
+   "variant": "loading",
+   "op": "texture"
+  },
+  {
+   "id": "K05-empty",
+   "base": "K05",
+   "group": "K",
+   "name": "skeleton",
+   "variant": "empty",
+   "op": "texture"
+  },
+  {
+   "id": "K05-error",
+   "base": "K05",
+   "group": "K",
+   "name": "skeleton",
+   "variant": "error",
+   "op": "texture"
+  },
+  {
+   "id": "K06-loading",
+   "base": "K06",
+   "group": "K",
+   "name": "shimmer",
+   "variant": "loading",
+   "op": "texture"
+  },
+  {
+   "id": "K06-empty",
+   "base": "K06",
+   "group": "K",
+   "name": "shimmer",
+   "variant": "empty",
+   "op": "texture"
+  },
+  {
+   "id": "K06-error",
+   "base": "K06",
+   "group": "K",
+   "name": "shimmer",
+   "variant": "error",
+   "op": "texture"
+  },
+  {
+   "id": "K07-loading",
+   "base": "K07",
+   "group": "K",
+   "name": "placeholder-pulse",
+   "variant": "loading",
+   "op": "alpha"
+  },
+  {
+   "id": "K07-empty",
+   "base": "K07",
+   "group": "K",
+   "name": "placeholder-pulse",
+   "variant": "empty",
+   "op": "alpha"
+  },
+  {
+   "id": "K07-error",
+   "base": "K07",
+   "group": "K",
+   "name": "placeholder-pulse",
+   "variant": "error",
+   "op": "alpha"
+  },
+  {
+   "id": "K08-loading",
+   "base": "K08",
+   "group": "K",
+   "name": "empty-illustration",
+   "variant": "loading",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "K08-empty",
+   "base": "K08",
+   "group": "K",
+   "name": "empty-illustration",
+   "variant": "empty",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "K08-error",
+   "base": "K08",
+   "group": "K",
+   "name": "empty-illustration",
+   "variant": "error",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "K09-loading",
+   "base": "K09",
+   "group": "K",
+   "name": "empty-hint",
+   "variant": "loading",
+   "op": "alpha"
+  },
+  {
+   "id": "K09-empty",
+   "base": "K09",
+   "group": "K",
+   "name": "empty-hint",
+   "variant": "empty",
+   "op": "alpha"
+  },
+  {
+   "id": "K09-error",
+   "base": "K09",
+   "group": "K",
+   "name": "empty-hint",
+   "variant": "error",
+   "op": "alpha"
+  },
+  {
+   "id": "K10-loading",
+   "base": "K10",
+   "group": "K",
+   "name": "retry-button",
+   "variant": "loading",
+   "op": "scale"
+  },
+  {
+   "id": "K10-empty",
+   "base": "K10",
+   "group": "K",
+   "name": "retry-button",
+   "variant": "empty",
+   "op": "scale"
+  },
+  {
+   "id": "K10-error",
+   "base": "K10",
+   "group": "K",
+   "name": "retry-button",
+   "variant": "error",
+   "op": "scale"
+  },
+  {
+   "id": "K11-loading",
+   "base": "K11",
+   "group": "K",
+   "name": "error-shake",
+   "variant": "loading",
+   "op": "translate"
+  },
+  {
+   "id": "K11-empty",
+   "base": "K11",
+   "group": "K",
+   "name": "error-shake",
+   "variant": "empty",
+   "op": "translate"
+  },
+  {
+   "id": "K11-error",
+   "base": "K11",
+   "group": "K",
+   "name": "error-shake",
+   "variant": "error",
+   "op": "translate"
+  },
+  {
+   "id": "K12-loading",
+   "base": "K12",
+   "group": "K",
+   "name": "error-fade-in",
+   "variant": "loading",
+   "op": "alpha"
+  },
+  {
+   "id": "K12-empty",
+   "base": "K12",
+   "group": "K",
+   "name": "error-fade-in",
+   "variant": "empty",
+   "op": "alpha"
+  },
+  {
+   "id": "K12-error",
+   "base": "K12",
+   "group": "K",
+   "name": "error-fade-in",
+   "variant": "error",
+   "op": "alpha"
+  },
+  {
+   "id": "K13-loading",
+   "base": "K13",
+   "group": "K",
+   "name": "error-icon-draw",
+   "variant": "loading",
+   "op": "path"
+  },
+  {
+   "id": "K13-empty",
+   "base": "K13",
+   "group": "K",
+   "name": "error-icon-draw",
+   "variant": "empty",
+   "op": "path"
+  },
+  {
+   "id": "K13-error",
+   "base": "K13",
+   "group": "K",
+   "name": "error-icon-draw",
+   "variant": "error",
+   "op": "path"
+  },
+  {
+   "id": "K14-loading",
+   "base": "K14",
+   "group": "K",
+   "name": "toast-in",
+   "variant": "loading",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "K14-empty",
+   "base": "K14",
+   "group": "K",
+   "name": "toast-in",
+   "variant": "empty",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "K14-error",
+   "base": "K14",
+   "group": "K",
+   "name": "toast-in",
+   "variant": "error",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "K15-loading",
+   "base": "K15",
+   "group": "K",
+   "name": "toast-out",
+   "variant": "loading",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "K15-empty",
+   "base": "K15",
+   "group": "K",
+   "name": "toast-out",
+   "variant": "empty",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "K15-error",
+   "base": "K15",
+   "group": "K",
+   "name": "toast-out",
+   "variant": "error",
+   "op": "translate + alpha"
+  },
+  {
+   "id": "K16-loading",
+   "base": "K16",
+   "group": "K",
+   "name": "stale-badge",
+   "variant": "loading",
+   "op": "light"
+  },
+  {
+   "id": "K16-empty",
+   "base": "K16",
+   "group": "K",
+   "name": "stale-badge",
+   "variant": "empty",
+   "op": "light"
+  },
+  {
+   "id": "K16-error",
+   "base": "K16",
+   "group": "K",
+   "name": "stale-badge",
+   "variant": "error",
+   "op": "light"
+  },
+  {
+   "id": "K17-loading",
+   "base": "K17",
+   "group": "K",
+   "name": "reconnect-pulse",
+   "variant": "loading",
+   "op": "light"
+  },
+  {
+   "id": "K17-empty",
+   "base": "K17",
+   "group": "K",
+   "name": "reconnect-pulse",
+   "variant": "empty",
+   "op": "light"
+  },
+  {
+   "id": "K17-error",
+   "base": "K17",
+   "group": "K",
+   "name": "reconnect-pulse",
+   "variant": "error",
+   "op": "light"
+  },
+  {
+   "id": "K18-loading",
+   "base": "K18",
+   "group": "K",
+   "name": "timeout-countdown",
+   "variant": "loading",
+   "op": "clip"
+  },
+  {
+   "id": "K18-empty",
+   "base": "K18",
+   "group": "K",
+   "name": "timeout-countdown",
+   "variant": "empty",
+   "op": "clip"
+  },
+  {
+   "id": "K18-error",
+   "base": "K18",
+   "group": "K",
+   "name": "timeout-countdown",
+   "variant": "error",
+   "op": "clip"
+  },
+  {
+   "id": "K19-loading",
+   "base": "K19",
+   "group": "K",
+   "name": "degraded-banner",
+   "variant": "loading",
+   "op": "translate"
+  },
+  {
+   "id": "K19-empty",
+   "base": "K19",
+   "group": "K",
+   "name": "degraded-banner",
+   "variant": "empty",
+   "op": "translate"
+  },
+  {
+   "id": "K19-error",
+   "base": "K19",
+   "group": "K",
+   "name": "degraded-banner",
+   "variant": "error",
+   "op": "translate"
+  },
+  {
+   "id": "K20-loading",
+   "base": "K20",
+   "group": "K",
+   "name": "partial-warning",
+   "variant": "loading",
+   "op": "light + alpha"
+  },
+  {
+   "id": "K20-empty",
+   "base": "K20",
+   "group": "K",
+   "name": "partial-warning",
+   "variant": "empty",
+   "op": "light + alpha"
+  },
+  {
+   "id": "K20-error",
+   "base": "K20",
+   "group": "K",
+   "name": "partial-warning",
+   "variant": "error",
+   "op": "light + alpha"
+  },
+  {
+   "id": "L01-subtle",
+   "base": "L01",
+   "group": "L",
+   "name": "confetti",
+   "variant": "subtle",
+   "op": "path"
+  },
+  {
+   "id": "L01-normal",
+   "base": "L01",
+   "group": "L",
+   "name": "confetti",
+   "variant": "normal",
+   "op": "path"
+  },
+  {
+   "id": "L01-strong",
+   "base": "L01",
+   "group": "L",
+   "name": "confetti",
+   "variant": "strong",
+   "op": "path"
+  },
+  {
+   "id": "L01-extreme",
+   "base": "L01",
+   "group": "L",
+   "name": "confetti",
+   "variant": "extreme",
+   "op": "path"
+  },
+  {
+   "id": "L02-subtle",
+   "base": "L02",
+   "group": "L",
+   "name": "fireworks",
+   "variant": "subtle",
+   "op": "light + path"
+  },
+  {
+   "id": "L02-normal",
+   "base": "L02",
+   "group": "L",
+   "name": "fireworks",
+   "variant": "normal",
+   "op": "light + path"
+  },
+  {
+   "id": "L02-strong",
+   "base": "L02",
+   "group": "L",
+   "name": "fireworks",
+   "variant": "strong",
+   "op": "light + path"
+  },
+  {
+   "id": "L02-extreme",
+   "base": "L02",
+   "group": "L",
+   "name": "fireworks",
+   "variant": "extreme",
+   "op": "light + path"
+  },
+  {
+   "id": "L03-subtle",
+   "base": "L03",
+   "group": "L",
+   "name": "sparkle",
+   "variant": "subtle",
+   "op": "light"
+  },
+  {
+   "id": "L03-normal",
+   "base": "L03",
+   "group": "L",
+   "name": "sparkle",
+   "variant": "normal",
+   "op": "light"
+  },
+  {
+   "id": "L03-strong",
+   "base": "L03",
+   "group": "L",
+   "name": "sparkle",
+   "variant": "strong",
+   "op": "light"
+  },
+  {
+   "id": "L03-extreme",
+   "base": "L03",
+   "group": "L",
+   "name": "sparkle",
+   "variant": "extreme",
+   "op": "light"
+  },
+  {
+   "id": "L04-subtle",
+   "base": "L04",
+   "group": "L",
+   "name": "badge-unlock",
+   "variant": "subtle",
+   "op": "morph"
+  },
+  {
+   "id": "L04-normal",
+   "base": "L04",
+   "group": "L",
+   "name": "badge-unlock",
+   "variant": "normal",
+   "op": "morph"
+  },
+  {
+   "id": "L04-strong",
+   "base": "L04",
+   "group": "L",
+   "name": "badge-unlock",
+   "variant": "strong",
+   "op": "morph"
+  },
+  {
+   "id": "L04-extreme",
+   "base": "L04",
+   "group": "L",
+   "name": "badge-unlock",
+   "variant": "extreme",
+   "op": "morph"
+  },
+  {
+   "id": "L05-subtle",
+   "base": "L05",
+   "group": "L",
+   "name": "level-up",
+   "variant": "subtle",
+   "op": "clip + light"
+  },
+  {
+   "id": "L05-normal",
+   "base": "L05",
+   "group": "L",
+   "name": "level-up",
+   "variant": "normal",
+   "op": "clip + light"
+  },
+  {
+   "id": "L05-strong",
+   "base": "L05",
+   "group": "L",
+   "name": "level-up",
+   "variant": "strong",
+   "op": "clip + light"
+  },
+  {
+   "id": "L05-extreme",
+   "base": "L05",
+   "group": "L",
+   "name": "level-up",
+   "variant": "extreme",
+   "op": "clip + light"
+  },
+  {
+   "id": "L06-subtle",
+   "base": "L06",
+   "group": "L",
+   "name": "checkmark-draw",
+   "variant": "subtle",
+   "op": "path"
+  },
+  {
+   "id": "L06-normal",
+   "base": "L06",
+   "group": "L",
+   "name": "checkmark-draw",
+   "variant": "normal",
+   "op": "path"
+  },
+  {
+   "id": "L06-strong",
+   "base": "L06",
+   "group": "L",
+   "name": "checkmark-draw",
+   "variant": "strong",
+   "op": "path"
+  },
+  {
+   "id": "L06-extreme",
+   "base": "L06",
+   "group": "L",
+   "name": "checkmark-draw",
+   "variant": "extreme",
+   "op": "path"
+  },
+  {
+   "id": "L07-subtle",
+   "base": "L07",
+   "group": "L",
+   "name": "ribbon-spin",
+   "variant": "subtle",
+   "op": "morph"
+  },
+  {
+   "id": "L07-normal",
+   "base": "L07",
+   "group": "L",
+   "name": "ribbon-spin",
+   "variant": "normal",
+   "op": "morph"
+  },
+  {
+   "id": "L07-strong",
+   "base": "L07",
+   "group": "L",
+   "name": "ribbon-spin",
+   "variant": "strong",
+   "op": "morph"
+  },
+  {
+   "id": "L07-extreme",
+   "base": "L07",
+   "group": "L",
+   "name": "ribbon-spin",
+   "variant": "extreme",
+   "op": "morph"
+  },
+  {
+   "id": "L08-subtle",
+   "base": "L08",
+   "group": "L",
+   "name": "trophy-rise",
+   "variant": "subtle",
+   "op": "translate"
+  },
+  {
+   "id": "L08-normal",
+   "base": "L08",
+   "group": "L",
+   "name": "trophy-rise",
+   "variant": "normal",
+   "op": "translate"
+  },
+  {
+   "id": "L08-strong",
+   "base": "L08",
+   "group": "L",
+   "name": "trophy-rise",
+   "variant": "strong",
+   "op": "translate"
+  },
+  {
+   "id": "L08-extreme",
+   "base": "L08",
+   "group": "L",
+   "name": "trophy-rise",
+   "variant": "extreme",
+   "op": "translate"
+  },
+  {
+   "id": "L09-subtle",
+   "base": "L09",
+   "group": "L",
+   "name": "streak-flame",
+   "variant": "subtle",
+   "op": "texture"
+  },
+  {
+   "id": "L09-normal",
+   "base": "L09",
+   "group": "L",
+   "name": "streak-flame",
+   "variant": "normal",
+   "op": "texture"
+  },
+  {
+   "id": "L09-strong",
+   "base": "L09",
+   "group": "L",
+   "name": "streak-flame",
+   "variant": "strong",
+   "op": "texture"
+  },
+  {
+   "id": "L09-extreme",
+   "base": "L09",
+   "group": "L",
+   "name": "streak-flame",
+   "variant": "extreme",
+   "op": "texture"
+  },
+  {
+   "id": "L10-subtle",
+   "base": "L10",
+   "group": "L",
+   "name": "milestone-pulse",
+   "variant": "subtle",
+   "op": "scale + light"
+  },
+  {
+   "id": "L10-normal",
+   "base": "L10",
+   "group": "L",
+   "name": "milestone-pulse",
+   "variant": "normal",
+   "op": "scale + light"
+  },
+  {
+   "id": "L10-strong",
+   "base": "L10",
+   "group": "L",
+   "name": "milestone-pulse",
+   "variant": "strong",
+   "op": "scale + light"
+  },
+  {
+   "id": "L10-extreme",
+   "base": "L10",
+   "group": "L",
+   "name": "milestone-pulse",
+   "variant": "extreme",
+   "op": "scale + light"
+  },
+  {
+   "id": "L11-subtle",
+   "base": "L11",
+   "group": "L",
+   "name": "coin-pop",
+   "variant": "subtle",
+   "op": "translate + scale"
+  },
+  {
+   "id": "L11-normal",
+   "base": "L11",
+   "group": "L",
+   "name": "coin-pop",
+   "variant": "normal",
+   "op": "translate + scale"
+  },
+  {
+   "id": "L11-strong",
+   "base": "L11",
+   "group": "L",
+   "name": "coin-pop",
+   "variant": "strong",
+   "op": "translate + scale"
+  },
+  {
+   "id": "L11-extreme",
+   "base": "L11",
+   "group": "L",
+   "name": "coin-pop",
+   "variant": "extreme",
+   "op": "translate + scale"
+  },
+  {
+   "id": "L12-subtle",
+   "base": "L12",
+   "group": "L",
+   "name": "praise-text",
+   "variant": "subtle",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "L12-normal",
+   "base": "L12",
+   "group": "L",
+   "name": "praise-text",
+   "variant": "normal",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "L12-strong",
+   "base": "L12",
+   "group": "L",
+   "name": "praise-text",
+   "variant": "strong",
+   "op": "scale + alpha"
+  },
+  {
+   "id": "L12-extreme",
+   "base": "L12",
+   "group": "L",
+   "name": "praise-text",
+   "variant": "extreme",
+   "op": "scale + alpha"
+  }
+ ]
+}

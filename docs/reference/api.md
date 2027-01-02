@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1086 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1087 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -32,7 +32,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | protocol | L9 | 7 |
 | canvas | L10 | 9 |
 | layout | L11 | 35 |
-| animation | L12 | 3 |
+| animation | L12 | 4 |
 | chart | L12 | 171 |
 | graph | L13 | 46 |
 | render | L14 | 6 |
@@ -5944,6 +5944,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Sink`
 
 ## animation（L12）
+
+### `animation/catalog.hpp`
+
+> animation/catalog.hpp —— §7.1 动画目录（312 基础项 / 1,028 catalog 记录，由 tools/gen_animation_catalog.py 生成，禁手改）
+>
+> 真源：设计正本 §7.1 的 12 张基础表逐条抽取（A40+B20+C30+D30+E30+F20+G30+H40+I20+J20+K20+L12=312）。
+> 能力数计 312（B14：同一函数换参数不算项）；T1 账计 1,028 = 312 基础项 × 维度展开。
+> 完整 1,028 记录清单见 devtools/animation_catalog.json 与 tests/golden/animation_catalog.txt。
+
+- `enum class VerbGroup : std::uint8_t`
+- `struct VerbBase`
 
 ### `animation/easing_dispatch.hpp`
 

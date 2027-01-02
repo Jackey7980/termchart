@@ -1,6 +1,12 @@
 {
  "note": "生成的文档覆盖率基线；undocumented 只许减不许增。更新：python tools/check_doc_coverage.py --update",
  "files": {
+  "termchart/animation/catalog.hpp": {
+   "total": 6,
+   "documented": 6,
+   "undocumented": 0,
+   "strict": 6
+  },
   "termchart/animation/easing_dispatch.hpp": {
    "total": 1,
    "documented": 1,

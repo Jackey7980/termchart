@@ -6,6 +6,7 @@
 # header_only.txt —— header-only 清单唯一源
 # 纯头必须满足：无虚函数表、无非模板非内联函数定义、无非 constexpr 全局变量。
 # 规则：
+animation/catalog
 app/command/action.hpp
 app/command/alias.hpp
 app/command/args_schema.hpp

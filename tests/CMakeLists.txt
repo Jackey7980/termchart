@@ -30,6 +30,7 @@ add_executable(termchart_tests
     unit/math/test_easing_full.cpp
 
     # ── animation（M0：缓动分发 / 交错 / 三参骨架）──
+    unit/animation/test_catalog.cpp
     unit/animation/test_stagger.cpp
 
     # ── io ──
