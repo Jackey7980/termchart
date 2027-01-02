@@ -334,7 +334,8 @@ add_executable(termchart_tests
     unit/widget/test_virtual.cpp
     unit/widget/test_component.cpp
             unit/widget/test_contract_behavior.cpp
-            unit/widget/test_behavior_layer.cpp
+            unit/widget/test_p2_semantics.cpp
+    unit/widget/test_behavior_layer.cpp
     unit/widget/test_interaction_s9.cpp
 
     # ── plugin / app ──

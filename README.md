@@ -58,8 +58,8 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 | Public headers | 1,084 |
 | Library source files (`include/` + `src/`) | 1,662 |
 | Example programs | 89 |
-| Test sources | 300 |
-| Test check / assertion call sites | 12,655 |
+| Test sources | 301 |
+| Test check / assertion call sites | 12,711 |
 <!-- stats:end -->
 
 ## Why you'll like it
