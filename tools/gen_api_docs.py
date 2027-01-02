@@ -198,7 +198,7 @@ def render(groups: dict[str, list[tuple[str, list[str], list[str]]]]) -> str:
         elif mod == "detail":
             label = "detail（L-1，生成的数据表，禁手改）"
         elif mod in layers:
-            label = f"{mod}（L{layers[mod]}）"
+            label = f"{mod}（L{layers.get(mod, '?')}）"
         else:
             label = f"{mod}（层号未登记）"
         lines.append(f"## {label}")

@@ -1,0 +1,3110 @@
+{
+ "note": "P3.1 命名色轴首批：CSS4 148（全量）+ xterm256 240（索引 16..255）= 388 条真数据；X11 rgb.txt 753 条挂账待数据源（PIL colormap 无 transparent/灰度别名，唯一名口径见错误清单 A5）",
+ "conflicts": [],
+ "colors": [
+  {
+   "name": "aliceblue",
+   "r": 240,
+   "g": 248,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "antiquewhite",
+   "r": 250,
+   "g": 235,
+   "b": 215,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "aqua",
+   "r": 0,
+   "g": 255,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "aquamarine",
+   "r": 127,
+   "g": 255,
+   "b": 212,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "azure",
+   "r": 240,
+   "g": 255,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "beige",
+   "r": 245,
+   "g": 245,
+   "b": 220,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "bisque",
+   "r": 255,
+   "g": 228,
+   "b": 196,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "black",
+   "r": 0,
+   "g": 0,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "blanchedalmond",
+   "r": 255,
+   "g": 235,
+   "b": 205,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "blue",
+   "r": 0,
+   "g": 0,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "blueviolet",
+   "r": 138,
+   "g": 43,
+   "b": 226,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "brown",
+   "r": 165,
+   "g": 42,
+   "b": 42,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "burlywood",
+   "r": 222,
+   "g": 184,
+   "b": 135,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "cadetblue",
+   "r": 95,
+   "g": 158,
+   "b": 160,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "chartreuse",
+   "r": 127,
+   "g": 255,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "chocolate",
+   "r": 210,
+   "g": 105,
+   "b": 30,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "coral",
+   "r": 255,
+   "g": 127,
+   "b": 80,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "cornflowerblue",
+   "r": 100,
+   "g": 149,
+   "b": 237,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "cornsilk",
+   "r": 255,
+   "g": 248,
+   "b": 220,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "crimson",
+   "r": 220,
+   "g": 20,
+   "b": 60,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "cyan",
+   "r": 0,
+   "g": 255,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkblue",
+   "r": 0,
+   "g": 0,
+   "b": 139,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkcyan",
+   "r": 0,
+   "g": 139,
+   "b": 139,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkgoldenrod",
+   "r": 184,
+   "g": 134,
+   "b": 11,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkgray",
+   "r": 169,
+   "g": 169,
+   "b": 169,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkgreen",
+   "r": 0,
+   "g": 100,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkgrey",
+   "r": 169,
+   "g": 169,
+   "b": 169,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkkhaki",
+   "r": 189,
+   "g": 183,
+   "b": 107,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkmagenta",
+   "r": 139,
+   "g": 0,
+   "b": 139,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkolivegreen",
+   "r": 85,
+   "g": 107,
+   "b": 47,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkorange",
+   "r": 255,
+   "g": 140,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkorchid",
+   "r": 153,
+   "g": 50,
+   "b": 204,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkred",
+   "r": 139,
+   "g": 0,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darksalmon",
+   "r": 233,
+   "g": 150,
+   "b": 122,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkseagreen",
+   "r": 143,
+   "g": 188,
+   "b": 143,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkslateblue",
+   "r": 72,
+   "g": 61,
+   "b": 139,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkslategray",
+   "r": 47,
+   "g": 79,
+   "b": 79,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkslategrey",
+   "r": 47,
+   "g": 79,
+   "b": 79,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkturquoise",
+   "r": 0,
+   "g": 206,
+   "b": 209,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "darkviolet",
+   "r": 148,
+   "g": 0,
+   "b": 211,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "deeppink",
+   "r": 255,
+   "g": 20,
+   "b": 147,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "deepskyblue",
+   "r": 0,
+   "g": 191,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "dimgray",
+   "r": 105,
+   "g": 105,
+   "b": 105,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "dimgrey",
+   "r": 105,
+   "g": 105,
+   "b": 105,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "dodgerblue",
+   "r": 30,
+   "g": 144,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "firebrick",
+   "r": 178,
+   "g": 34,
+   "b": 34,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "floralwhite",
+   "r": 255,
+   "g": 250,
+   "b": 240,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "forestgreen",
+   "r": 34,
+   "g": 139,
+   "b": 34,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "fuchsia",
+   "r": 255,
+   "g": 0,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "gainsboro",
+   "r": 220,
+   "g": 220,
+   "b": 220,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "ghostwhite",
+   "r": 248,
+   "g": 248,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "gold",
+   "r": 255,
+   "g": 215,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "goldenrod",
+   "r": 218,
+   "g": 165,
+   "b": 32,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "gray",
+   "r": 128,
+   "g": 128,
+   "b": 128,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "green",
+   "r": 0,
+   "g": 128,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "greenyellow",
+   "r": 173,
+   "g": 255,
+   "b": 47,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "grey",
+   "r": 128,
+   "g": 128,
+   "b": 128,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "honeydew",
+   "r": 240,
+   "g": 255,
+   "b": 240,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "hotpink",
+   "r": 255,
+   "g": 105,
+   "b": 180,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "indianred",
+   "r": 205,
+   "g": 92,
+   "b": 92,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "indigo",
+   "r": 75,
+   "g": 0,
+   "b": 130,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "ivory",
+   "r": 255,
+   "g": 255,
+   "b": 240,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "khaki",
+   "r": 240,
+   "g": 230,
+   "b": 140,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lavender",
+   "r": 230,
+   "g": 230,
+   "b": 250,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lavenderblush",
+   "r": 255,
+   "g": 240,
+   "b": 245,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lawngreen",
+   "r": 124,
+   "g": 252,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lemonchiffon",
+   "r": 255,
+   "g": 250,
+   "b": 205,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightblue",
+   "r": 173,
+   "g": 216,
+   "b": 230,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightcoral",
+   "r": 240,
+   "g": 128,
+   "b": 128,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightcyan",
+   "r": 224,
+   "g": 255,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightgoldenrodyellow",
+   "r": 250,
+   "g": 250,
+   "b": 210,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightgray",
+   "r": 211,
+   "g": 211,
+   "b": 211,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightgreen",
+   "r": 144,
+   "g": 238,
+   "b": 144,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightgrey",
+   "r": 211,
+   "g": 211,
+   "b": 211,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightpink",
+   "r": 255,
+   "g": 182,
+   "b": 193,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightsalmon",
+   "r": 255,
+   "g": 160,
+   "b": 122,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightseagreen",
+   "r": 32,
+   "g": 178,
+   "b": 170,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightskyblue",
+   "r": 135,
+   "g": 206,
+   "b": 250,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightslategray",
+   "r": 119,
+   "g": 136,
+   "b": 153,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightslategrey",
+   "r": 119,
+   "g": 136,
+   "b": 153,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightsteelblue",
+   "r": 176,
+   "g": 196,
+   "b": 222,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lightyellow",
+   "r": 255,
+   "g": 255,
+   "b": 224,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "lime",
+   "r": 0,
+   "g": 255,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "limegreen",
+   "r": 50,
+   "g": 205,
+   "b": 50,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "linen",
+   "r": 250,
+   "g": 240,
+   "b": 230,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "magenta",
+   "r": 255,
+   "g": 0,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "maroon",
+   "r": 128,
+   "g": 0,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumaquamarine",
+   "r": 102,
+   "g": 205,
+   "b": 170,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumblue",
+   "r": 0,
+   "g": 0,
+   "b": 205,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumorchid",
+   "r": 186,
+   "g": 85,
+   "b": 211,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumpurple",
+   "r": 147,
+   "g": 112,
+   "b": 219,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumseagreen",
+   "r": 60,
+   "g": 179,
+   "b": 113,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumslateblue",
+   "r": 123,
+   "g": 104,
+   "b": 238,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumspringgreen",
+   "r": 0,
+   "g": 250,
+   "b": 154,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumturquoise",
+   "r": 72,
+   "g": 209,
+   "b": 204,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mediumvioletred",
+   "r": 199,
+   "g": 21,
+   "b": 133,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "midnightblue",
+   "r": 25,
+   "g": 25,
+   "b": 112,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mintcream",
+   "r": 245,
+   "g": 255,
+   "b": 250,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "mistyrose",
+   "r": 255,
+   "g": 228,
+   "b": 225,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "moccasin",
+   "r": 255,
+   "g": 228,
+   "b": 181,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "navajowhite",
+   "r": 255,
+   "g": 222,
+   "b": 173,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "navy",
+   "r": 0,
+   "g": 0,
+   "b": 128,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "oldlace",
+   "r": 253,
+   "g": 245,
+   "b": 230,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "olive",
+   "r": 128,
+   "g": 128,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "olivedrab",
+   "r": 107,
+   "g": 142,
+   "b": 35,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "orange",
+   "r": 255,
+   "g": 165,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "orangered",
+   "r": 255,
+   "g": 69,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "orchid",
+   "r": 218,
+   "g": 112,
+   "b": 214,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "palegoldenrod",
+   "r": 238,
+   "g": 232,
+   "b": 170,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "palegreen",
+   "r": 152,
+   "g": 251,
+   "b": 152,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "paleturquoise",
+   "r": 175,
+   "g": 238,
+   "b": 238,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "palevioletred",
+   "r": 219,
+   "g": 112,
+   "b": 147,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "papayawhip",
+   "r": 255,
+   "g": 239,
+   "b": 213,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "peachpuff",
+   "r": 255,
+   "g": 218,
+   "b": 185,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "peru",
+   "r": 205,
+   "g": 133,
+   "b": 63,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "pink",
+   "r": 255,
+   "g": 192,
+   "b": 203,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "plum",
+   "r": 221,
+   "g": 160,
+   "b": 221,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "powderblue",
+   "r": 176,
+   "g": 224,
+   "b": 230,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "purple",
+   "r": 128,
+   "g": 0,
+   "b": 128,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "rebeccapurple",
+   "r": 102,
+   "g": 51,
+   "b": 153,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "red",
+   "r": 255,
+   "g": 0,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "rosybrown",
+   "r": 188,
+   "g": 143,
+   "b": 143,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "royalblue",
+   "r": 65,
+   "g": 105,
+   "b": 225,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "saddlebrown",
+   "r": 139,
+   "g": 69,
+   "b": 19,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "salmon",
+   "r": 250,
+   "g": 128,
+   "b": 114,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "sandybrown",
+   "r": 244,
+   "g": 164,
+   "b": 96,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "seagreen",
+   "r": 46,
+   "g": 139,
+   "b": 87,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "seashell",
+   "r": 255,
+   "g": 245,
+   "b": 238,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "sienna",
+   "r": 160,
+   "g": 82,
+   "b": 45,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "silver",
+   "r": 192,
+   "g": 192,
+   "b": 192,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "skyblue",
+   "r": 135,
+   "g": 206,
+   "b": 235,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "slateblue",
+   "r": 106,
+   "g": 90,
+   "b": 205,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "slategray",
+   "r": 112,
+   "g": 128,
+   "b": 144,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "slategrey",
+   "r": 112,
+   "g": 128,
+   "b": 144,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "snow",
+   "r": 255,
+   "g": 250,
+   "b": 250,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "springgreen",
+   "r": 0,
+   "g": 255,
+   "b": 127,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "steelblue",
+   "r": 70,
+   "g": 130,
+   "b": 180,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "tan",
+   "r": 210,
+   "g": 180,
+   "b": 140,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "teal",
+   "r": 0,
+   "g": 128,
+   "b": 128,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "thistle",
+   "r": 216,
+   "g": 191,
+   "b": 216,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "tomato",
+   "r": 255,
+   "g": 99,
+   "b": 71,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "turquoise",
+   "r": 64,
+   "g": 224,
+   "b": 208,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "violet",
+   "r": 238,
+   "g": 130,
+   "b": 238,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "wheat",
+   "r": 245,
+   "g": 222,
+   "b": 179,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "white",
+   "r": 255,
+   "g": 255,
+   "b": 255,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "whitesmoke",
+   "r": 245,
+   "g": 245,
+   "b": 245,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "yellow",
+   "r": 255,
+   "g": 255,
+   "b": 0,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "yellowgreen",
+   "r": 154,
+   "g": 205,
+   "b": 50,
+   "family": "css4",
+   "origin": "CSS Color 4 §6.1 / x11 names"
+  },
+  {
+   "name": "xterm16",
+   "r": 0,
+   "g": 0,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm17",
+   "r": 0,
+   "g": 0,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm18",
+   "r": 0,
+   "g": 0,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm19",
+   "r": 0,
+   "g": 0,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm20",
+   "r": 0,
+   "g": 0,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm21",
+   "r": 0,
+   "g": 0,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm22",
+   "r": 0,
+   "g": 95,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm23",
+   "r": 0,
+   "g": 95,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm24",
+   "r": 0,
+   "g": 95,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm25",
+   "r": 0,
+   "g": 95,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm26",
+   "r": 0,
+   "g": 95,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm27",
+   "r": 0,
+   "g": 95,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm28",
+   "r": 0,
+   "g": 135,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm29",
+   "r": 0,
+   "g": 135,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm30",
+   "r": 0,
+   "g": 135,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm31",
+   "r": 0,
+   "g": 135,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm32",
+   "r": 0,
+   "g": 135,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm33",
+   "r": 0,
+   "g": 135,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm34",
+   "r": 0,
+   "g": 175,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm35",
+   "r": 0,
+   "g": 175,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm36",
+   "r": 0,
+   "g": 175,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm37",
+   "r": 0,
+   "g": 175,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm38",
+   "r": 0,
+   "g": 175,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm39",
+   "r": 0,
+   "g": 175,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm40",
+   "r": 0,
+   "g": 215,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm41",
+   "r": 0,
+   "g": 215,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm42",
+   "r": 0,
+   "g": 215,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm43",
+   "r": 0,
+   "g": 215,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm44",
+   "r": 0,
+   "g": 215,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm45",
+   "r": 0,
+   "g": 215,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm46",
+   "r": 0,
+   "g": 255,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm47",
+   "r": 0,
+   "g": 255,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm48",
+   "r": 0,
+   "g": 255,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm49",
+   "r": 0,
+   "g": 255,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm50",
+   "r": 0,
+   "g": 255,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm51",
+   "r": 0,
+   "g": 255,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm52",
+   "r": 95,
+   "g": 0,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm53",
+   "r": 95,
+   "g": 0,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm54",
+   "r": 95,
+   "g": 0,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm55",
+   "r": 95,
+   "g": 0,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm56",
+   "r": 95,
+   "g": 0,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm57",
+   "r": 95,
+   "g": 0,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm58",
+   "r": 95,
+   "g": 95,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm59",
+   "r": 95,
+   "g": 95,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm60",
+   "r": 95,
+   "g": 95,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm61",
+   "r": 95,
+   "g": 95,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm62",
+   "r": 95,
+   "g": 95,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm63",
+   "r": 95,
+   "g": 95,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm64",
+   "r": 95,
+   "g": 135,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm65",
+   "r": 95,
+   "g": 135,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm66",
+   "r": 95,
+   "g": 135,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm67",
+   "r": 95,
+   "g": 135,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm68",
+   "r": 95,
+   "g": 135,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm69",
+   "r": 95,
+   "g": 135,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm70",
+   "r": 95,
+   "g": 175,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm71",
+   "r": 95,
+   "g": 175,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm72",
+   "r": 95,
+   "g": 175,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm73",
+   "r": 95,
+   "g": 175,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm74",
+   "r": 95,
+   "g": 175,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm75",
+   "r": 95,
+   "g": 175,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm76",
+   "r": 95,
+   "g": 215,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm77",
+   "r": 95,
+   "g": 215,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm78",
+   "r": 95,
+   "g": 215,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm79",
+   "r": 95,
+   "g": 215,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm80",
+   "r": 95,
+   "g": 215,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm81",
+   "r": 95,
+   "g": 215,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm82",
+   "r": 95,
+   "g": 255,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm83",
+   "r": 95,
+   "g": 255,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm84",
+   "r": 95,
+   "g": 255,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm85",
+   "r": 95,
+   "g": 255,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm86",
+   "r": 95,
+   "g": 255,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm87",
+   "r": 95,
+   "g": 255,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm88",
+   "r": 135,
+   "g": 0,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm89",
+   "r": 135,
+   "g": 0,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm90",
+   "r": 135,
+   "g": 0,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm91",
+   "r": 135,
+   "g": 0,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm92",
+   "r": 135,
+   "g": 0,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm93",
+   "r": 135,
+   "g": 0,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm94",
+   "r": 135,
+   "g": 95,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm95",
+   "r": 135,
+   "g": 95,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm96",
+   "r": 135,
+   "g": 95,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm97",
+   "r": 135,
+   "g": 95,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm98",
+   "r": 135,
+   "g": 95,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm99",
+   "r": 135,
+   "g": 95,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm100",
+   "r": 135,
+   "g": 135,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm101",
+   "r": 135,
+   "g": 135,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm102",
+   "r": 135,
+   "g": 135,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm103",
+   "r": 135,
+   "g": 135,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm104",
+   "r": 135,
+   "g": 135,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm105",
+   "r": 135,
+   "g": 135,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm106",
+   "r": 135,
+   "g": 175,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm107",
+   "r": 135,
+   "g": 175,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm108",
+   "r": 135,
+   "g": 175,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm109",
+   "r": 135,
+   "g": 175,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm110",
+   "r": 135,
+   "g": 175,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm111",
+   "r": 135,
+   "g": 175,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm112",
+   "r": 135,
+   "g": 215,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm113",
+   "r": 135,
+   "g": 215,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm114",
+   "r": 135,
+   "g": 215,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm115",
+   "r": 135,
+   "g": 215,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm116",
+   "r": 135,
+   "g": 215,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm117",
+   "r": 135,
+   "g": 215,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm118",
+   "r": 135,
+   "g": 255,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm119",
+   "r": 135,
+   "g": 255,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm120",
+   "r": 135,
+   "g": 255,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm121",
+   "r": 135,
+   "g": 255,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm122",
+   "r": 135,
+   "g": 255,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm123",
+   "r": 135,
+   "g": 255,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm124",
+   "r": 175,
+   "g": 0,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm125",
+   "r": 175,
+   "g": 0,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm126",
+   "r": 175,
+   "g": 0,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm127",
+   "r": 175,
+   "g": 0,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm128",
+   "r": 175,
+   "g": 0,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm129",
+   "r": 175,
+   "g": 0,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm130",
+   "r": 175,
+   "g": 95,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm131",
+   "r": 175,
+   "g": 95,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm132",
+   "r": 175,
+   "g": 95,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm133",
+   "r": 175,
+   "g": 95,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm134",
+   "r": 175,
+   "g": 95,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm135",
+   "r": 175,
+   "g": 95,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm136",
+   "r": 175,
+   "g": 135,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm137",
+   "r": 175,
+   "g": 135,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm138",
+   "r": 175,
+   "g": 135,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm139",
+   "r": 175,
+   "g": 135,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm140",
+   "r": 175,
+   "g": 135,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm141",
+   "r": 175,
+   "g": 135,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm142",
+   "r": 175,
+   "g": 175,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm143",
+   "r": 175,
+   "g": 175,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm144",
+   "r": 175,
+   "g": 175,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm145",
+   "r": 175,
+   "g": 175,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm146",
+   "r": 175,
+   "g": 175,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm147",
+   "r": 175,
+   "g": 175,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm148",
+   "r": 175,
+   "g": 215,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm149",
+   "r": 175,
+   "g": 215,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm150",
+   "r": 175,
+   "g": 215,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm151",
+   "r": 175,
+   "g": 215,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm152",
+   "r": 175,
+   "g": 215,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm153",
+   "r": 175,
+   "g": 215,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm154",
+   "r": 175,
+   "g": 255,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm155",
+   "r": 175,
+   "g": 255,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm156",
+   "r": 175,
+   "g": 255,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm157",
+   "r": 175,
+   "g": 255,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm158",
+   "r": 175,
+   "g": 255,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm159",
+   "r": 175,
+   "g": 255,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm160",
+   "r": 215,
+   "g": 0,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm161",
+   "r": 215,
+   "g": 0,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm162",
+   "r": 215,
+   "g": 0,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm163",
+   "r": 215,
+   "g": 0,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm164",
+   "r": 215,
+   "g": 0,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm165",
+   "r": 215,
+   "g": 0,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm166",
+   "r": 215,
+   "g": 95,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm167",
+   "r": 215,
+   "g": 95,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm168",
+   "r": 215,
+   "g": 95,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm169",
+   "r": 215,
+   "g": 95,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm170",
+   "r": 215,
+   "g": 95,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm171",
+   "r": 215,
+   "g": 95,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm172",
+   "r": 215,
+   "g": 135,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm173",
+   "r": 215,
+   "g": 135,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm174",
+   "r": 215,
+   "g": 135,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm175",
+   "r": 215,
+   "g": 135,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm176",
+   "r": 215,
+   "g": 135,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm177",
+   "r": 215,
+   "g": 135,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm178",
+   "r": 215,
+   "g": 175,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm179",
+   "r": 215,
+   "g": 175,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm180",
+   "r": 215,
+   "g": 175,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm181",
+   "r": 215,
+   "g": 175,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm182",
+   "r": 215,
+   "g": 175,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm183",
+   "r": 215,
+   "g": 175,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm184",
+   "r": 215,
+   "g": 215,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm185",
+   "r": 215,
+   "g": 215,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm186",
+   "r": 215,
+   "g": 215,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm187",
+   "r": 215,
+   "g": 215,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm188",
+   "r": 215,
+   "g": 215,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm189",
+   "r": 215,
+   "g": 215,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm190",
+   "r": 215,
+   "g": 255,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm191",
+   "r": 215,
+   "g": 255,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm192",
+   "r": 215,
+   "g": 255,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm193",
+   "r": 215,
+   "g": 255,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm194",
+   "r": 215,
+   "g": 255,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm195",
+   "r": 215,
+   "g": 255,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm196",
+   "r": 255,
+   "g": 0,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm197",
+   "r": 255,
+   "g": 0,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm198",
+   "r": 255,
+   "g": 0,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm199",
+   "r": 255,
+   "g": 0,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm200",
+   "r": 255,
+   "g": 0,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm201",
+   "r": 255,
+   "g": 0,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm202",
+   "r": 255,
+   "g": 95,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm203",
+   "r": 255,
+   "g": 95,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm204",
+   "r": 255,
+   "g": 95,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm205",
+   "r": 255,
+   "g": 95,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm206",
+   "r": 255,
+   "g": 95,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm207",
+   "r": 255,
+   "g": 95,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm208",
+   "r": 255,
+   "g": 135,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm209",
+   "r": 255,
+   "g": 135,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm210",
+   "r": 255,
+   "g": 135,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm211",
+   "r": 255,
+   "g": 135,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm212",
+   "r": 255,
+   "g": 135,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm213",
+   "r": 255,
+   "g": 135,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm214",
+   "r": 255,
+   "g": 175,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm215",
+   "r": 255,
+   "g": 175,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm216",
+   "r": 255,
+   "g": 175,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm217",
+   "r": 255,
+   "g": 175,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm218",
+   "r": 255,
+   "g": 175,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm219",
+   "r": 255,
+   "g": 175,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm220",
+   "r": 255,
+   "g": 215,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm221",
+   "r": 255,
+   "g": 215,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm222",
+   "r": 255,
+   "g": 215,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm223",
+   "r": 255,
+   "g": 215,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm224",
+   "r": 255,
+   "g": 215,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm225",
+   "r": 255,
+   "g": 215,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm226",
+   "r": 255,
+   "g": 255,
+   "b": 0,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm227",
+   "r": 255,
+   "g": 255,
+   "b": 95,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm228",
+   "r": 255,
+   "g": 255,
+   "b": 135,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm229",
+   "r": 255,
+   "g": 255,
+   "b": 175,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm230",
+   "r": 255,
+   "g": 255,
+   "b": 215,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm231",
+   "r": 255,
+   "g": 255,
+   "b": 255,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm232",
+   "r": 8,
+   "g": 8,
+   "b": 8,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm233",
+   "r": 18,
+   "g": 18,
+   "b": 18,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm234",
+   "r": 28,
+   "g": 28,
+   "b": 28,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm235",
+   "r": 38,
+   "g": 38,
+   "b": 38,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm236",
+   "r": 48,
+   "g": 48,
+   "b": 48,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm237",
+   "r": 58,
+   "g": 58,
+   "b": 58,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm238",
+   "r": 68,
+   "g": 68,
+   "b": 68,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm239",
+   "r": 78,
+   "g": 78,
+   "b": 78,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm240",
+   "r": 88,
+   "g": 88,
+   "b": 88,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm241",
+   "r": 98,
+   "g": 98,
+   "b": 98,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm242",
+   "r": 108,
+   "g": 108,
+   "b": 108,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm243",
+   "r": 118,
+   "g": 118,
+   "b": 118,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm244",
+   "r": 128,
+   "g": 128,
+   "b": 128,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm245",
+   "r": 138,
+   "g": 138,
+   "b": 138,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm246",
+   "r": 148,
+   "g": 148,
+   "b": 148,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm247",
+   "r": 158,
+   "g": 158,
+   "b": 158,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm248",
+   "r": 168,
+   "g": 168,
+   "b": 168,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm249",
+   "r": 178,
+   "g": 178,
+   "b": 178,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm250",
+   "r": 188,
+   "g": 188,
+   "b": 188,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm251",
+   "r": 198,
+   "g": 198,
+   "b": 198,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm252",
+   "r": 208,
+   "g": 208,
+   "b": 208,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm253",
+   "r": 218,
+   "g": 218,
+   "b": 218,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm254",
+   "r": 228,
+   "g": 228,
+   "b": 228,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  },
+  {
+   "name": "xterm255",
+   "r": 238,
+   "g": 238,
+   "b": 238,
+   "family": "xterm256",
+   "origin": "xterm 256-color palette (index formula)"
+  }
+ ]
+}

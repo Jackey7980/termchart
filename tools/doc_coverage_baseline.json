@@ -5311,6 +5311,12 @@
    "undocumented": 23,
    "strict": 0
   },
+  "termchart/style/color_names.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
+   "strict": 0
+  },
   "termchart/term/ansi.hpp": {
    "total": 17,
    "documented": 4,

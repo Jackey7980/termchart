@@ -22,6 +22,7 @@ set(TERMCHART_MODULE_LAYERS
     "util=1"
     "math=1"
     "color=2"
+    "style=2"          # L02：样式层（命名色/预设/装饰——设计正本 §4.1 L0 Style，只装饰既有 Scene，依赖 core/color 同层）
     "io=2"
     "ingest=3"          # L02：只依赖 io(L2)/core/util；解析器已从 L01_io 迁入本层
     "scale=3"

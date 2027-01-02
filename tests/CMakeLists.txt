@@ -79,6 +79,7 @@ add_executable(termchart_tests
     unit/render/test_frame.cpp
 
     # ── scene ──
+    unit/style/test_color_names.cpp
     unit/scene/test_scene.cpp
     unit/scene/test_scene_bounds.cpp
     unit/scene/test_stateful_visitor.cpp

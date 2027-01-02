@@ -9,6 +9,7 @@
 | 1 | util | ≤0 |
 | 1 | math | ≤0 |
 | 2 | color | ≤1 |
+| 2 | style | ≤1 |
 | 2 | io | ≤1 |
 | 3 | ingest | ≤2 |
 | 3 | scale | ≤2 |
