@@ -18,8 +18,15 @@
 #define TERMCHART_CHART_SCENE_ANIMATION_HPP
 
 #include <cstdint>
+#include <cstddef>
 #include <span>
+#include <string>
+#include <utility>
+#include <vector>
 
+#include "termchart/animation/easing_dispatch.hpp"
+#include "termchart/animation/stagger.hpp"
+#include "termchart/animation/verbs.hpp"
 #include "termchart/chart/chart.hpp"
 #include "termchart/export.hpp"
 #include "termchart/scene/scene.hpp"
@@ -47,6 +54,47 @@ TERMCHART_API void apply_animation(scene::Scene& scene, double progress,
 TERMCHART_API void apply_animation(scene::Scene& scene,
                                    std::span<const GroupProgress> groups,
                                    const SceneAnimationOptions& options = {});
+
+// ── M0 骨架：元素级进度与统一入口（§14.2 / §7.2，v0.5 §12 里程碑 M0）────────
+
+// 组内第 index 个元素的进度（§8.1 落点：GroupProgress → ElementProgress）。
+struct ElementProgress {
+    double progress = 1.0;
+    std::size_t index = 0;
+    std::size_t count = 0;
+};
+
+// 单个数据组的动画配方（§7.2 ElementSpec；stagger 字段是 §8.3 DSL 示例的
+// 落点——组内交错属于"这个组的动画怎么放"）。
+struct ElementSpec {
+    animation::VerbOp verb = animation::VerbOp::Scale;  // M0 骨架期承载算子
+    animation::Phase phase = animation::Phase::Enter;
+    double delay = 0.0;  // 秒；负数按 0（§6.5 时间语义）
+    double duration = 0.6;
+    animation::EasingFn easing = math::Easing::EaseOutCubic;
+    double amplitude = 1.0;  // 生长/强调幅度（越格手感靠这里，M1 起生效）
+    animation::Anchor anchor = animation::Anchor::Baseline;
+    animation::Stagger stagger{};
+    SceneAnimationOptions geom{};
+};
+
+// 统一入口的完整规格（§7.2 AnimationSpec）。
+// per_group 按**组名**（图例文本）匹配——骨架期名字→id 的桥接在 M1，
+// 匹配不到的组一律走 fallback。
+struct AnimationSpec {
+    std::vector<std::pair<std::string, ElementSpec>> per_group;
+    ElementSpec fallback{};
+    bool exact_if_done = true;
+};
+
+// 三参统一入口（§7.2 / 接口点 1）。对每组 GroupProgress：
+//   * progress ≥ 1 → 原样（exact_if_done 把"结束 == 没有动画"写成可断言行为）；
+//   * progress ∈ (0,1) → 组内矩形（柱）按 fallback 配方展开成元素级进度
+//     （Stagger 6 策略 → 每柱一个进度 → scale 算子逐柱生长）；
+//   * progress ≤ 0 → 组内几何全丢，组标记保留。
+// clip / 文本截断在骨架期保持组级进度（M1 扩展到元素级）。
+TERMCHART_API void apply_animation(scene::Scene& scene, const AnimationSpec& spec,
+                                   std::span<const GroupProgress> progress);
 
 }  // namespace termchart::chart
 

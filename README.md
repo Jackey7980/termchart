@@ -54,12 +54,12 @@ CI re-runs the generator with `--check`, so they cannot drift from the code.
 <!-- stats:start -->
 | Metric | Value |
 | --- | ---: |
-| Source modules | 31 |
-| Public headers | 1,512 |
-| Library source files (`include/` + `src/`) | 2,086 |
+| Source modules | 32 |
+| Public headers | 1,520 |
+| Library source files (`include/` + `src/`) | 2,097 |
 | Example programs | 89 |
-| Test sources | 297 |
-| Test check / assertion call sites | 12,540 |
+| Test sources | 300 |
+| Test check / assertion call sites | 12,687 |
 <!-- stats:end -->
 
 ## Why you'll like it

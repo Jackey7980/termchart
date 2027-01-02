@@ -36,7 +36,9 @@ double AnimationState::progress() const noexcept {
     if (active <= 0.0) {
         return 0.0;
     }
-    return math::ease(track.easing, std::min(1.0, active / track.duration));
+    // 接口点 2：easing 已是 EasingFn（63 条内置 + 8 类参数化），统一走
+    // animation::apply_easing（钳位契约在那边）；63 条内置与 math::ease 同一实现。
+    return animation::apply_easing(track.easing, std::min(1.0, active / track.duration));
 }
 
 bool AnimationState::finished() const noexcept {

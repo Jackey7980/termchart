@@ -26,6 +26,10 @@ add_executable(termchart_tests
     # ── math ──
     unit/math/test_math.cpp
     unit/math/test_math_layer.cpp
+    unit/math/test_easing_full.cpp
+
+    # ── animation（M0：缓动分发 / 交错 / 三参骨架）──
+    unit/animation/test_stagger.cpp
 
     # ── io ──
     unit/io/test_io.cpp
@@ -233,6 +237,7 @@ add_executable(termchart_tests
     unit/chart/test_chart_to_scene_batch4.cpp
     unit/chart/test_chart_to_scene_batch5.cpp
     unit/chart/test_scene_animation.cpp
+    unit/chart/test_scene_animation_spec.cpp
     unit/chart/test_chart_palette.cpp
 
     # ── document ──

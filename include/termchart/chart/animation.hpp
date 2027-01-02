@@ -10,11 +10,15 @@
 //   * `Chart::tick(now)`  绝对时刻（首次 tick 即起点）——暂停/续播/跳转友好；
 //   * `AnimationState::tick(dt)` 增量步进——帧循环天然拿到的是 dt。
 // Chart 内部把 `now` 差分成 dt 再喂给状态，于是两条路算出的进度逐位一致。
+//
+// easing 字段（接口点 2，v0.5 §14.1）：math::Easing → animation::EasingFn。
+// `Easing` 对 variant 的隐式构造天然成立，旧调用点
+// `add_animation("a", 1.0, Easing::Linear)` 不需要任何改动。
 #ifndef TERMCHART_CHART_ANIMATION_HPP
 #define TERMCHART_CHART_ANIMATION_HPP
 
+#include "termchart/animation/easing_dispatch.hpp"
 #include "termchart/export.hpp"
-#include "termchart/math/scalar/easing.hpp"
 
 namespace termchart::chart {
 
@@ -26,7 +30,7 @@ using math::Easing;
 struct AnimationTrack {
     double duration = 0.5;  // 秒；<= 0 或非有限 → 瞬间完成
     double delay = 0.0;     // 秒；负数按 0 处理
-    Easing easing = Easing::EaseOutCubic;
+    animation::EasingFn easing = math::Easing::EaseOutCubic;
 };
 
 // 进度状态机。**未 start 时 progress() 恒为 1.0**——这是刻意的安全阀：

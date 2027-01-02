@@ -586,11 +586,16 @@ math/numeric/quadrature
 math/numeric/ransac
 math/numeric/root_finding
 math/numeric/sparse
+math/random/pcg32
 math/random/random
 math/random/random_distro
 math/random/random_sobol
+math/roots/solve
 math/scalar/approx
+math/scalar/bezier
+math/scalar/exponential
 math/scalar/fixed_point
+math/scalar/poly
 math/scalar/power
 math/scalar/safe_math
 math/scalar/scalar_base

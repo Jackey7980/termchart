@@ -38,6 +38,8 @@ set(TERMCHART_MODULE_LAYERS
     "canvas=10"
     "layout=11"
     "chart=12"
+    "animation=12"      # L12：动画组合层（时钟/缓动分发/交错/算子占位，v0.5 §4.1；
+                        # 只做组合不写数学——公式一律在 math(L1)，与 chart 同层互引）
     "graph=13"
     "render=14"
     "interaction=15"

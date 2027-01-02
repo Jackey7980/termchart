@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 1512 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 1520 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -5764,6 +5764,66 @@ struct CsrMatrix {
 
 }  // namespace termchart::math::numeric
 
+// ===== include/termchart/math/random/pcg32.hpp =====
+// math/random/pcg32.hpp —— M8 内核：确定性 PRNG（PCG32 + hash）（纯函数）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：jitter / Stagger
+// 的 Random 策略 / 颗粒 / 粒子全部共用这一份确定性随机源。
+//
+// 确定性契约（§2 不变式 3 / R5）：同一 seed 的调用序列逐位可复现；不读
+// 全局熵、不依赖遍历顺序。PCG32 参考公开算法（O'Neill, PCG-Random）的
+// 最小核心（DXSM 未启用，走 classic XSH-RR 变体）。
+
+
+namespace termchart::math {
+
+/// 确定性 32 位 PRNG（XSH-RR 变体）：同 seed 的输出序列逐位一致。
+class Pcg32 {
+public:
+/// 构造：seed 为流内状态、stream 为流选择（不同 stream 互不相关）。
+    explicit Pcg32(std::uint64_t seed = 0x853c49e6748fea9bull,
+                   std::uint64_t stream = 0xda3e39cb94b95bdbull) noexcept  /// 同上：stream 为流选择
+        : state_(0), inc_((stream << 1u) | 1u) {  /// 初始化：状态清零，走两轮 warm-up
+        next_u32();      /// warm-up：丢弃首输出（PCG 初始化惯例）
+        state_ += seed;
+        next_u32();      /// warm-up：丢弃次输出
+    }
+
+    // 核心：32 位输出，XSH-RR。
+    [[nodiscard]] std::uint32_t next_u32() noexcept {
+        const std::uint64_t old = state_;
+        state_ = old * 6364136223846793005ull + inc_;
+        const std::uint32_t xorshifted =
+            static_cast<std::uint32_t>(((old >> 18u) ^ old) >> 27u);
+        const std::uint32_t rot = static_cast<std::uint32_t>(old >> 59u);
+        return (xorshifted >> rot) | (xorshifted << ((-rot) & 31u));
+    }
+
+    // [0,1) 双精度：52 位精度合成。
+    [[nodiscard]] double next_double01() noexcept {
+        const std::uint64_t hi = next_u32();
+        const std::uint64_t lo = next_u32();
+        return static_cast<double>(((hi << 32u) | lo) >> 12u) * (1.0 / 4503599627370496.0);
+    }
+
+private:
+/// 内部状态与流增量（PCG 规范字段）。
+    std::uint64_t state_;
+/// 流选择增量（恒为奇数）。
+    std::uint64_t inc_;
+};
+
+// 无状态确定性哈希（splitmix64 终态混合）：hash(i, seed) 独立于调用序列，
+// 用于"第 i 个元素取一个可复现随机数"这类下标寻址场景。
+[[nodiscard]] inline std::uint64_t hash_u64(std::uint64_t x) noexcept {
+    x += 0x9e3779b97f4a7c15ull;
+    x = (x ^ (x >> 30u)) * 0xbf58476d1ce4e5b9ull;
+    x = (x ^ (x >> 27u)) * 0x94d049bb133111ebull;
+    return x ^ (x >> 31u);
+}
+
+}  // namespace termchart::math
+
 // ===== include/termchart/math/random/random.hpp =====
 // math/random.hpp —— 可复现随机数（header-only）
 //
@@ -6036,6 +6096,85 @@ private:
 
 }  // namespace termchart::math::random
 
+// ===== include/termchart/math/roots/solve.hpp =====
+// math/roots/solve.hpp —— M4 内核：单调区间求根（牛顿 + 二分兜底）（纯函数）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：CubicBezier 求值、
+// Bounce 落点求根、§9.9 的逆缓动 time_at_x 全部共用这一份求根器，收敛口径
+// 只有一份。
+//
+// 口径（§6.3）：牛顿迭代 3 次 + 二分兜底，保证导数退化（非单调段）也收敛；
+// f 必须在 [lo,hi] 上连续，且 f(lo) 与 f(hi) 把 target 夹在中间，否则返回
+// NaN（调用方先保证区间合法，不在热路径上做防御式展开）。
+
+
+namespace termchart::math {
+
+// 在 [lo,hi] 上解 f(x) == target。
+//   f  ：被求根函数；
+//   df ：导数（传 nullptr → 纯二分；传可调用 → 牛顿 + 二分兜底）；
+//   tol：x 精度；iter_max 兜底迭代上限。
+// 返回根；区间不夹取目标时返回 NaN。
+/// M4 入口：单调区间内牛顿 + 二分兜底求根（语义与限制见上方注释）。
+template <typename F, typename Df>
+/// M4 入口（见上方注释）：牛顿 + 二分兜底，df 传 nullptr 走纯二分。
+[[nodiscard]] double solve_monotonic(F&& f, Df&& df, double target, double lo, double hi,
+                                     double tol = 1e-14, int iter_max = 64) noexcept {
+    constexpr bool kHasDerivative = !std::is_null_pointer_v<std::decay_t<Df>>;
+    double a = lo;
+    double b = hi;
+    double fa = f(a) - target;
+    double fb = f(b) - target;
+    if (!std::isfinite(fa) || !std::isfinite(fb) || fa == 0.0) {
+        return fa == 0.0 ? a : std::numeric_limits<double>::quiet_NaN();
+    }
+    if (fb == 0.0) {
+        return b;
+    }
+    if ((fa < 0.0) == (fb < 0.0)) {
+        return std::numeric_limits<double>::quiet_NaN();  // 未夹住：调用方传错区间
+    }
+
+    // 牛顿起点取中点；导数无效或越界时回退二分。
+    double x = 0.5 * (a + b);
+    for (int i = 0; i < iter_max; ++i) {
+        const double e = f(x) - target;
+        if (e == 0.0) {
+            return x;
+        }
+        bool progressed = false;
+        if constexpr (kHasDerivative) {
+            const double d = df(x);
+            if (std::isfinite(d) && d != 0.0) {
+                const double xn = x - e / d;
+                if (xn > a && xn < b) {
+                    x = xn;
+                    progressed = true;
+                }
+            }
+        }
+        if (!progressed) {
+            // 二分兜底（含牛顿 3 次后仍未收敛的情形）。
+            x = 0.5 * (a + b);
+        }
+        // 维持夹逼区间。
+        const double fe = f(x) - target;
+        if ((fe < 0.0) == (fa < 0.0)) {
+            a = x;
+            fa = fe;
+        } else {
+            b = x;
+            fb = fe;
+        }
+        if (b - a <= tol) {
+            return 0.5 * (a + b);
+        }
+    }
+    return 0.5 * (a + b);
+}
+
+}  // namespace termchart::math
+
 // ===== include/termchart/math/scalar/approx.hpp =====
 // math/approx.hpp —— 性能近似函数（header-only）
 //
@@ -6093,7 +6232,16 @@ namespace detail {
 // 语义，属于纯数学；消费方 `chart`(L12) / `app`(L20) 都在 L1 之上，正向依赖合法。
 // `app::Easing` / `app::ease` 保留同名别名转发，旧调用点不需要改命名空间。
 //
-// 口径（与 app::Animation 一致）：
+// 口径（style-motion-linkage 设计 v0.5 §6.2，替换旧"7 条、刻意不带
+// Back/Elastic"的口径）：
+//   * **63 条内置** = 10 个基函数（Sine/Quad/Cubic/Quart/Quint/Expo/Circ/
+//     Back/Elastic/Bounce 的 In 版）+ 1 个方向变换（out/inout）+ 1 个钳位。
+//     Sextic..Decic 与 Power 是幂族（M1 poly 连乘），Smoothstep / Hermite /
+//     CatmullRom / Logistic / Gaussian 直接写闭式（§6.2 允许）；**不写 63
+//     份公式**——方向族全部经同一个变换器生成。
+//   * Back / Elastic / DoubleBack / Anticipate / Overshoot / Spring 的原始
+//     曲线越出 [0,1]（越格手感），输出**钳位到 [0,1]**（§6.2 输出口径 /
+//     R4）；越格表达改由元素级 amplitude 承担，不由曲线输出越界。
 //   * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过曲线；
 //     非有限 t（NaN/Inf）不可比较，一律视为界外 → 0。
 
@@ -6101,21 +6249,194 @@ namespace detail {
 
 namespace termchart::math {
 
-// 缓动曲线族。选择原则：终端动画大多是 UI 过渡（面板展开、数值滚动），
-// 二次/三次曲线族够用且单调；不带 overshoot 的 Back/Elastic——回弹会让
-// 字符画布上的元素"越过"目标格，与"输出在 [0,1]"的口径冲突。
+// 63 条内置缓动。前 49 条 = Linear + 16 个方向族（Sine..Power × In/Out/InOut），
+// 后 14 条 = Smoothstep / Smootherstep / Parabolic(In/Out) / Logistic /
+// Gaussian / Hermite / CatmullRom / Step / Impulse / DoubleBack / Anticipate /
+// Overshoot / Spring（§6.2 表逐条对应）。
 enum class Easing : std::uint8_t {
     Linear,
+    // 10 个基函数的方向族（基函数取 In 版，Out/InOut 经同一变换器生成）。
+    EaseInSine,
+    EaseOutSine,
+    EaseInOutSine,
     EaseInQuad,
     EaseOutQuad,
     EaseInOutQuad,
     EaseInCubic,
     EaseOutCubic,
     EaseInOutCubic,
+    EaseInQuart,
+    EaseOutQuart,
+    EaseInOutQuart,
+    EaseInQuint,
+    EaseOutQuint,
+    EaseInOutQuint,
+    EaseInSextic,
+    EaseOutSextic,
+    EaseInOutSextic,
+    EaseInSeptic,
+    EaseOutSeptic,
+    EaseInOutSeptic,
+    EaseInOctic,
+    EaseOutOctic,
+    EaseInOutOctic,
+    EaseInNonic,
+    EaseOutNonic,
+    EaseInOutNonic,
+    EaseInDecic,
+    EaseOutDecic,
+    EaseInOutDecic,
+    EaseInExpo,
+    EaseOutExpo,
+    EaseInOutExpo,
+    EaseInCirc,
+    EaseOutCirc,
+    EaseInOutCirc,
+    EaseInBack,
+    EaseOutBack,
+    EaseInOutBack,
+    EaseInElastic,
+    EaseOutElastic,
+    EaseInOutElastic,
+    EaseInBounce,
+    EaseOutBounce,
+    EaseInOutBounce,
+    EaseInPower,
+    EaseOutPower,
+    EaseInOutPower,
+    // 独立条目（§6.2 表后半）。
+    Smoothstep,
+    Smootherstep,
+    EaseInParabolic,
+    EaseOutParabolic,
+    Logistic,
+    Gaussian,
+    Hermite,
+    CatmullRom,
+    Step,
+    Impulse,
+    DoubleBack,
+    Anticipate,
+    Overshoot,
+    SpringCurve,
 };
 
-// 缓动映射：t 会被钳位；输出在 [0,1]。
+// 缓动映射：t 会被钳位；输出在 [0,1]（越格族钳位，见文件头口径）。
 [[nodiscard]] TERMCHART_API double ease(Easing easing, double t) noexcept;
+
+/// §14.1 统一入口别名：与 ease() 同一实现；新代码读 eval，旧调用点不用改。
+[[nodiscard]] inline double eval(Easing easing, double t) noexcept {
+    return ease(easing, t);
+}
+
+// ── 基函数（In 版 / Bounce 取 Out 版）。公开 inline，供 ease() 的方向变换
+// 与单测的"方向变换正确性"直接比对；签名稳定，语义见各注释。────────────────
+/// Sine In 基函数：1 − cos(πt/2)。
+[[nodiscard]] inline double ease_in_sine(double t) noexcept {
+    return 1.0 - std::cos(t * 1.5707963267948966);  // 1 - cos(πt/2)
+}
+/// Quad In 基函数：t²。
+[[nodiscard]] inline double ease_in_quad(double t) noexcept {
+    return t * t;
+}
+/// Cubic In 基函数：t³。
+[[nodiscard]] inline double ease_in_cubic(double t) noexcept {
+    return t * t * t;
+}
+/// Quart In 基函数：t⁴。
+[[nodiscard]] inline double ease_in_quart(double t) noexcept {
+    return t * t * t * t;
+}
+/// Quint In 基函数：t⁵。
+[[nodiscard]] inline double ease_in_quint(double t) noexcept {
+    return t * t * t * t * t;
+}
+// Expo In：2^(10t-10)。t=0 时是 2^-10 ≈ 0.000976（easings.net 口径，非 0）；
+// t=0 归 0 是本库边界口径（进度 0 必须全隐）。
+/// Expo In 基函数：2^(10t−10)。
+[[nodiscard]] inline double ease_in_expo(double t) noexcept {
+    return t <= 0.0 ? 0.0 : std::exp2(10.0 * t - 10.0);
+}
+/// Circ In 基函数：1 − √(1−t²)。
+[[nodiscard]] inline double ease_in_circ(double t) noexcept {
+    return 1.0 - std::sqrt(1.0 - t * t);
+}
+// Back In：c3·t³ − c1·t²，c1 = 1.70158（Penner 口径），原始值会到负侧。
+/// Back In 基函数：c3·t³ − c1·t²（c1 = 1.70158）。
+[[nodiscard]] inline double ease_in_back(double t) noexcept {
+    constexpr double kC1 = 1.70158;
+    constexpr double kC3 = kC1 + 1.0;
+    return kC3 * t * t * t - kC1 * t * t;
+}
+// Elastic In：指数衰减 × 正弦（相位 2π/3 口径），原始值会越界。
+/// Elastic In 基函数：指数衰减 × 正弦。
+[[nodiscard]] inline double ease_in_elastic(double t) noexcept {
+    constexpr double kC4 = 6.283185307179586 / 3.0;  // 2π/3
+    if (t <= 0.0) {
+        return 0.0;
+    }
+    if (t >= 1.0) {
+        return 1.0;
+    }
+    return -std::exp2(10.0 * t - 10.0) * std::sin((t * 10.0 - 10.75) * kC4);
+}
+// Bounce Out（Bounce 族的基函数按 out 形式定义最自然；in = 1 - out(1-t)）。
+/// Bounce Out 基函数：分段抛物线（bounce 族按 out 定义最自然）。
+[[nodiscard]] inline double ease_out_bounce(double t) noexcept {
+    constexpr double kN1 = 7.5625;
+    constexpr double kD1 = 2.75;
+    if (t < 1.0 / kD1) {
+        return kN1 * t * t;
+    }
+    if (t < 2.0 / kD1) {
+        t -= 1.5 / kD1;
+        return kN1 * t * t + 0.75;
+    }
+    if (t < 2.5 / kD1) {
+        t -= 2.25 / kD1;
+        return kN1 * t * t + 0.9375;
+    }
+    t -= 2.625 / kD1;
+    return kN1 * t * t + 0.984375;
+}
+
+}  // namespace termchart::math
+
+// ===== include/termchart/math/scalar/exponential.hpp =====
+// math/scalar/exponential.hpp —— M2/M3 内核：指数衰减与阻尼振荡（纯函数）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：
+//   M2 指数衰减  e^{-k t}          —— Expo / Elastic / Inertia 共用；
+//   M3 阻尼振荡  e^{-ζω t}·trig    —— Elastic / Spring 欠阻尼 / Damped 共用。
+//
+// 口径：只做纯数学；t 未钳位，[0,1] 输出契约由缓动层保证。ζ=0 退化为
+// 等幅振荡（合法），ωd = ω·√(1-ζ²) 在 ζ>1 时无实根——过阻尼走 Spring 的
+// 双指数支（见 math/scalar/bezier.hpp），本文件不提供。
+
+
+namespace termchart::math {
+
+// M2：指数衰减 e^{-k t}。k 任意实数（负 k 即指数增长，数学上合法）。
+[[nodiscard]] inline double exp_decay(double k, double t) noexcept {
+    return std::exp(-k * t);
+}
+
+// M3 共用件：衰减包络 e^{-ζω t}。
+[[nodiscard]] inline double damped_envelope(double omega, double zeta, double t) noexcept {
+    return std::exp(-zeta * omega * t);
+}
+
+// M3：阻尼余弦 e^{-ζω t}·cos(ωd t)，ωd = ω·√(1-ζ²)。
+[[nodiscard]] inline double damped_cos(double omega, double zeta, double t) noexcept {
+    const double wd = omega * std::sqrt(1.0 - zeta * zeta);
+    return damped_envelope(omega, zeta, t) * std::cos(wd * t);
+}
+
+// M3：阻尼正弦 e^{-ζω t}·sin(ωd t)（衰减尾巴 / Damped 参数化的载体）。
+[[nodiscard]] inline double damped_sin(double omega, double zeta, double t) noexcept {
+    const double wd = omega * std::sqrt(1.0 - zeta * zeta);
+    return damped_envelope(omega, zeta, t) * std::sin(wd * t);
+}
 
 }  // namespace termchart::math
 
@@ -6212,6 +6533,296 @@ inline constexpr double kFixedMax = 32767.9999847412109375;  // INT32_MAX / 6553
 }
 
 }  // namespace termchart::math::scalar
+
+// ===== include/termchart/math/scalar/poly.hpp =====
+// math/scalar/poly.hpp —— M1 内核：Horner 多项式求值（纯函数，无状态）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：所有"按幂展开"的
+// 曲线（Back / Power 家族 / 矩阵展开）共用这一份 Horner 求值，禁止在各缓动
+// 里重复展开公式——改一次口径要改一处，不是 63 处。
+//
+// 口径：系数按**降幂**排列（coef[0] 是最高次），与教科书写法一致；输入不
+// 钳位（钳位是缓动层的契约，见 math/scalar/easing.hpp）。
+
+
+namespace termchart::math {
+
+// Horner 求值：sum(coef[i] * x^(n-1-i))。空系数表返回 0。
+[[nodiscard]] inline double horner(std::span<const double> coef, double x) noexcept {
+    double y = 0.0;
+    for (std::size_t i = 0; i < coef.size(); ++i) {
+        y = y * x + coef[i];
+    }
+    return y;
+}
+
+// 整数幂连乘：x^0 == 1；x^n 按平方-乘法的朴素连乘实现（n 通常 ≤ 10）。
+[[nodiscard]] inline double ipow(double x, unsigned n) noexcept {
+    double y = 1.0;
+    for (unsigned i = 0; i < n; ++i) {
+        y *= x;
+    }
+    return y;
+}
+
+}  // namespace termchart::math
+
+// ===== include/termchart/math/scalar/bezier.hpp =====
+// math/scalar/bezier.hpp —— 参数化缓动的纯数学内核（§6.3 / §14.1）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §4.1 目录落点）：CubicBezier /
+// Steps / Spring / Keyframe 的求值归 math（"不依赖 scene/animation"），
+// Power / Damped / Ramp / TableEasing 四个参数化族的数据结构也在此文件，
+// 求值同样是纯函数——组合层 animation/easing_dispatch.hpp 只做 variant
+// 分发与 [0,1] 钳位，不写任何公式。
+//
+// 内核依赖（§4.2）：M1 poly（多项式）、M2/M3 exponential（阻尼）、
+// M4 roots/solve（单调求根）。
+//
+// 口径：本文件的 eval 返回**原始曲线值**（可能超出 [0,1]，如 Spring 的
+// 过冲段）；钳位契约由 animation::apply_easing 统一执行（§6.2 输出口径）。
+
+
+
+namespace termchart::math {
+
+// ── Cubic-Bezier（css cubic-bezier(x1,y1,x2,y2) 同口径）─────────────────────
+struct CubicBezier {
+    double x1 = 0.25;   /// 第一控制点 x（∈[0,1]，保证 x(u) 单调可反解）
+    double y1 = 0.1;    /// 第一控制点 y
+    double x2 = 0.25;   /// 第二控制点 x（∈[0,1]）
+    double y2 = 1.0;    /// 第二控制点 y
+};
+
+// Bernstein 基：P(u) = 3(1-u)²u·P1 + 3(1-u)u²·P2 + u³（P0=0、P3=1）。
+[[nodiscard]] inline double bezier_component(double p1, double p2, double u) noexcept {
+    const double v = 1.0 - u;
+    return 3.0 * v * v * u * p1 + 3.0 * v * u * u * p2 + u * u * u;
+}
+
+/// 求值：反解 x(u)=t 得 u，再取 y(u)；t 钳位 [0,1]。
+[[nodiscard]] inline double eval(const CubicBezier& b, double t) noexcept {
+    if (!(t > 0.0)) {
+        return 0.0;
+    }
+    if (t >= 1.0) {
+        return 1.0;
+    }
+    const double x1 = b.x1 < 0.0 ? 0.0 : (b.x1 > 1.0 ? 1.0 : b.x1);
+    const double x2 = b.x2 < 0.0 ? 0.0 : (b.x2 > 1.0 ? 1.0 : b.x2);
+    auto px = [&x1, &x2](double u) { return bezier_component(x1, x2, u); };
+    auto dpx = [&x1, &x2](double u) {
+        const double v = 1.0 - u;
+        // d/du [3v²u·x1 + 3vu²·x2 + u³]
+        return 3.0 * v * (v - 2.0 * u) * x1 + 3.0 * u * (2.0 * v - u) * x2 + 3.0 * u * u;
+    };
+    // M4：x(u) 单调（x1,x2 ∈ [0,1] 时），牛顿 3 次起步 + 二分兜底。
+    const double u = solve_monotonic(px, dpx, t, 0.0, 1.0);
+    if (!std::isfinite(u)) {
+        return t;  // 区间异常的兜底：退化为线性（不静默给错误值）
+    }
+    return bezier_component(b.y1, b.y2, u);
+}
+
+// ── Steps（css steps(n, jump) 同口径，三档 jump）───────────────────────────
+enum class StepJump : std::uint8_t {
+    End,   // 时段末跳：f = floor(t·n)/n，f(0)=0、f(1)=1
+    None,  // 首末不跳：f = floor(t·(n-1))/(n-1)
+    Both,  // 首末都跳：f = (floor(t·n)+1)/(n+1)
+};
+
+/// Steps：css steps(n, jump) 同口径的阶梯缓动。
+struct Steps {
+    int n = 4;  /// 段数（≥1）；三档 jump 语义见 StepJump
+    StepJump jump = StepJump::End;  /// 端点跳变口径（End / None / Both）
+};
+
+/// 求值：n 段阶梯，三档 jump 见 StepJump。
+[[nodiscard]] inline double eval(const Steps& s, double t) noexcept {
+    if (!(t > 0.0)) {
+        return s.jump == StepJump::End ? 0.0 : (s.jump == StepJump::Both ? 1.0 / (s.n + 1) : 0.0);
+    }
+    if (t >= 1.0) {
+        return 1.0;
+    }
+    const int n = s.n < 1 ? 1 : s.n;
+    switch (s.jump) {
+        case StepJump::End:
+            return static_cast<double>(static_cast<int>(t * n)) / static_cast<double>(n);
+        case StepJump::None:
+            return static_cast<double>(static_cast<int>(t * (n - 1))) /
+                   static_cast<double>(n - 1 < 1 ? 1 : n - 1);
+        case StepJump::Both:
+            return static_cast<double>(static_cast<int>(t * n) + 1) /
+                   static_cast<double>(n + 1);
+    }
+    return t;
+}
+
+// ── Spring：三支解析解（欠阻尼 / 临界 / 过阻尼），无迭代、确定性（§9.4）──────
+struct Spring {
+    double stiffness = 170.0;  /// 弹簧刚度 k（>0）
+    double damping = 26.0;     /// 阻尼系数 c（ζ = c / 2√(km)）
+    double mass = 1.0;         /// 质量 m（>0）
+};
+
+// y(τ)：当前离目标的差，y(0)=1、y'(0)=0（初速为零的到站过程）。
+//   欠阻尼 ζ<1： y = e^{-ζω0τ}·(cos(ωd τ) + (ζω0/ωd)·sin(ωd τ))
+//   临界   ζ=1： y = e^{-ω0τ}·(1 + ω0τ)
+//   过阻尼 ζ>1： y = (r2·e^{r1τ} − r1·e^{r2τ})/(r2−r1)
+/// 离目标的差 y(τ)（y(0)=1、y(0)=0 导数），三支解析解按 ζ 分派。
+[[nodiscard]] inline double spring_distance(double omega0, double zeta, double tau) noexcept {
+    if (zeta < 1.0) {
+        const double wd = omega0 * std::sqrt(1.0 - zeta * zeta);
+        return damped_envelope(omega0, zeta, tau) *
+               (std::cos(wd * tau) + (zeta * omega0 / wd) * std::sin(wd * tau));
+    }
+    if (zeta == 1.0) {
+        return std::exp(-omega0 * tau) * (1.0 + omega0 * tau);
+    }
+    const double s = std::sqrt(zeta * zeta - 1.0);
+    const double r1 = omega0 * (-zeta + s);
+    const double r2 = omega0 * (-zeta - s);
+    return (r2 * std::exp(r1 * tau) - r1 * std::exp(r2 * tau)) / (r2 - r1);
+}
+
+/// 求值：把物理时间归一到 settle 包络后采样解析解；t≥1 强制到站。
+[[nodiscard]] inline double eval(const Spring& sp, double t) noexcept {
+    if (!(t > 0.0)) {
+        return 0.0;
+    }
+    if (t >= 1.0) {
+        return 1.0;
+    }
+    const double m = sp.mass > 0.0 ? sp.mass : 1.0;
+    const double k = sp.stiffness > 0.0 ? sp.stiffness : 1.0;
+    const double c = sp.damping;
+    const double omega0 = std::sqrt(k / m);
+    const double zeta = c / (2.0 * std::sqrt(k * m));
+    // 时间归一：包络衰减到 e^{-5}（≈0.7%）的时长作为进度 1 的物理时刻，
+    // 使曲线在 [0,1] 内走完整段到站过程；ζ→0 时退化用 ω0 计时防除零。
+    const double settle = 5.0 / (std::max(zeta, 0.05) * omega0);
+    const double x = 1.0 - spring_distance(omega0, zeta, t * settle);
+    return std::isfinite(x) ? x : 1.0;
+}
+
+// ── Keyframe：时间-值控制点，分段线性，端点钳位（调用方保证 points 升序）─────
+struct Keyframe {
+    std::vector<std::pair<double, double>> points;  /// (t, value) 控制点，调用方保证按 t 升序
+};
+
+/// 求值：分段线性 + 端点钳位。
+[[nodiscard]] inline double eval(const Keyframe& kf, double t) noexcept {
+    const std::size_t n = kf.points.size();
+    if (n == 0) {
+        return t;
+    }
+    if (n == 1 || !(t > kf.points.front().first)) {
+        return kf.points.front().second;
+    }
+    if (t >= kf.points.back().first) {
+        return kf.points.back().second;
+    }
+    std::size_t lo = 0;
+    std::size_t hi = n - 1;
+    while (hi - lo > 1) {
+        const std::size_t mid = (lo + hi) / 2;
+        if (kf.points[mid].first <= t) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    const auto& a = kf.points[lo];
+    const auto& b = kf.points[hi];
+    const double dt = b.first - a.first;
+    if (dt <= 0.0) {
+        return b.second;
+    }
+    return a.second + (b.second - a.second) * ((t - a.first) / dt);
+}
+
+// ── Power：t^n，n 运行时可配（"某次方"家族的统一入口）───────────────────────
+struct Power {
+    double n= 2.0;  /// 幂指数（>0 缓动、0 恒 1、负退化线性）
+};
+
+/// 求值：clamp(t)^n；n=0 恒 1、n<0 退化线性。
+[[nodiscard]] inline double eval(const Power& p, double t) noexcept {
+    const double x = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    if (p.n == 0.0) {
+        return 1.0;
+    }
+    if (p.n < 0.0) {
+        return x;  // 负幂无缓动意义：退化为线性，不静默发散
+    }
+    return std::pow(x, p.n);
+}
+
+// ── Damped：阻尼振荡（相机震动 / 里程碑脉冲的衰减尾巴），包络走 M3 ───────────
+struct Damped {
+    double omega = 12.0;  /// 固有角频率 ω（>0）
+    double zeta = 0.4;    /// 阻尼比 ζ（∈[0,1)，≥1 钳回 0.95）
+    double amplitude = 1.0;  /// 幅度（输出钳位在 apply_easing）
+};
+
+/// 求值：M3 阻尼正弦包络（f(0)=0，衰减尾巴）。
+[[nodiscard]] inline double eval(const Damped& d, double t) noexcept {
+    const double x = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    const double zeta = d.zeta < 0.0 ? 0.0 : (d.zeta >= 1.0 ? 0.95 : d.zeta);
+    const double omega = d.omega > 0.0 ? d.omega : 1.0;
+    return d.amplitude * damped_sin(omega, zeta, x);
+}
+
+// ── Ramp：两端驻留（先等、后走、再等），编排层 hold 段的载体 ────────────────
+struct Ramp {
+    double hold_in = 0.0;   /// 起始驻留时长（归一化）
+    double hold_out = 0.0;  /// 结束驻留时长（归一化）
+};
+
+/// 求值：两端驻留的线性行进段。
+[[nodiscard]] inline double eval(const Ramp& r, double t) noexcept {
+    const double x = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    const double in = r.hold_in < 0.0 ? 0.0 : r.hold_in;
+    const double out = r.hold_out < 0.0 ? 0.0 : r.hold_out;
+    const double denom = 1.0 - in - out;
+    if (x <= in) {
+        return 0.0;
+    }
+    if (x >= 1.0 - out) {
+        return 1.0;
+    }
+    if (denom <= 0.0) {
+        return x >= 1.0 - out ? 1.0 : 0.0;  // 驻留覆盖全区间：无行进段
+    }
+    return (x - in) / denom;
+}
+
+// ── TableEasing：外部采样表，线性插值 + 端点钳位 ─────────────────────────────
+struct TableEasing {
+    std::span<const double> samples;  /// 采样值（均匀分布于 [0,1]）
+};
+
+/// 求值：均匀采样表的线性插值 + 端点钳位。
+[[nodiscard]] inline double eval(const TableEasing& tb, double t) noexcept {
+    const std::size_t n = tb.samples.size();
+    if (n == 0) {
+        return t;
+    }
+    if (n == 1) {
+        return tb.samples[0];
+    }
+    const double x = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    const double pos = x * static_cast<double>(n - 1);
+    const std::size_t i = static_cast<std::size_t>(pos);
+    if (i >= n - 1) {
+        return tb.samples[n - 1];
+    }
+    const double frac = pos - static_cast<double>(i);
+    return tb.samples[i] + (tb.samples[i + 1] - tb.samples[i]) * frac;
+}
+
+}  // namespace termchart::math
 
 // ===== include/termchart/math/scalar/power.hpp =====
 // power.hpp —— 幂与开立方（header-only，属 cmake/header_only.txt）
@@ -29044,6 +29655,144 @@ constexpr bool is_ascii_space(char c) noexcept {
 
 // pipeline + utils
 
+// ===== include/termchart/animation/easing_dispatch.hpp =====
+// animation/easing_dispatch.hpp —— 缓动统一入口（§14.1"组合层"）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §4.1 目录落点）：animation/ 只做
+// 组合，不写数学——所有曲线求值都在 math/（63 条内置 + bezier.hpp 的 8 类
+// 参数化），本文件只做 variant 分发与 **[0,1] 输出钳位**（§6.2 输出口径）。
+//
+// EasingFn 的 9 类成员 = math::Easing（63 条）+ 8 类参数化（§6.3）。
+// `Easing` → `EasingFn` 隐式构造天然成立（variant），chart::AnimationTrack
+// 的 easing 字段换成 EasingFn 后旧调用点不需要改（§10 接口点 2）。
+
+
+
+namespace termchart::animation {
+
+// §6.3：63 条内置 + 8 类参数化的统一缓动类型。
+using EasingFn = std::variant<math::Easing,          // 63 条内置
+                              math::CubicBezier,     // css cubic-bezier
+                              math::Steps,           // css steps(n, jump)
+                              math::Spring,          // 三支解析解
+                              math::Keyframe,        // 时间-值控制点
+                              math::Power,           // t^n 运行时变档
+                              math::Damped,          // 阻尼振荡尾巴
+                              math::Ramp,            // 两端驻留
+                              math::TableEasing>;    // 外部采样表
+
+// 统一求值：**恒 ∈ [0,1]**（钳位契约在这里，曲线本体可越界）。
+// 非有限 t → 0；variant 各分支的求值全部来自 math/（§4.2"组合层不写数学"）。
+[[nodiscard]] double apply_easing(const EasingFn& fn, double t) noexcept;
+
+}  // namespace termchart::animation
+
+// ===== include/termchart/animation/stagger.hpp =====
+// animation/stagger.hpp —— 组内交错延迟，6 策略（§8.1）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §4.1 目录落点）：stagger 是 L3
+// 编排层的第一个交付件；落点是把 GroupProgress 展开成组内每元素的
+// ElementProgress（§8.1"落点"）。Random 策略的随机源是 M8 的确定性
+// hash（同一 seed 逐位可复现，R5）。
+
+
+
+namespace termchart::animation {
+
+// 6 策略（§8.1 表）：延迟公式以 step 为间距。
+enum class StaggerFrom : std::uint8_t {
+    First,     // i·step                 从左到右依次
+    Last,      // (n−1−i)·step           从右到左
+    Center,    // |i−(n−1)/2|·step       从中间向两端
+    Random,    // perm(i,seed)·step      随机顺序（固定 seed 可复现）
+    Edges,     // min(i,n−1−i)·step      从两端向中间
+    FromPoint, // dist(i,point)·step     从鼠标/焦点位置辐射
+};
+
+/// 交错配置：间距、策略与两个策略专属参数（§8.1）。
+struct Stagger {
+    double step = 0.03;    // 相邻元素延迟（秒）
+    StaggerFrom from = StaggerFrom::First;
+    std::uint64_t seed = 0;  // Random 用
+    double origin_x = 0.5;   // FromPoint 用（归一化坐标）
+    double origin_y = 0.5;
+};
+
+// 元素 i（共 n 个）的延迟（秒）。确定性：同参数同返回值；n==0 返回 0。
+// FromPoint 的 dist(i, point)：把一维索引投影到归一化线 i/(n−1)，与
+// origin 的欧氏距离（origin_y 参与，供"从焦点行辐射"的散点/地图用法）。
+[[nodiscard]] TERMCHART_API double stagger_delay(const Stagger& s, std::size_t i,
+                                                 std::size_t n) noexcept;
+
+}  // namespace termchart::animation
+
+// ===== include/termchart/animation/verbs.hpp =====
+// animation/verbs.hpp —— 8 个几何算子的接口占位（§7.0 / M0 交付）
+//
+// 位置依据（style-motion-linkage 设计 v0.5 §14.3.1）：组合层的动词文件。
+// §7.0：1,028 个动画归根到底只动八种东西——clip / scale / translate / alpha /
+// morph / texture / path / light；"结束判定只在算子层写 8 份"（R16）。
+//
+// M0 口径（§12 里程碑 M0）：本文件是**接口占位**——枚举、锚点与元数据表
+// 已定；几何施加在 M1 起按算子逐个填实（scale/clip 的柱生长与线截断目前
+// 由 chart/scene_animation.cpp 的既有路径承担）。占位不是空壳：元数据表
+// 提供每个算子的名字与结束语义（`end_restores`），供配方表与测试消费。
+
+
+
+namespace termchart::animation {
+
+// 8 个几何算子（§7.0 表，按覆盖比例排序）。
+enum class VerbOp : std::uint8_t {
+    Clip,      // 截断（X / Y / 半径 / 角度 / 遮罩）——约 26%
+    Scale,     // 生长 / 收缩（从锚点）——约 18%
+    Translate, // 平移——约 14%
+    Alpha,     // 透明度（cell 域映射为密度）——约 16%
+    Morph,     // 顶点 / 形状 / 颜色空间变形——约 12%
+    Texture,   // 纹理 / 图案 / 色调——约 7%
+    Path,      // 沿路径行进（轨迹运动）——约 4%
+    Light,     // 亮度 / 发光 / 阴影 / 高光——约 3%
+};
+
+// 变换锚点（§7.2 / §14.3.1）。
+enum class Anchor : std::uint8_t {
+    Baseline,
+    Center,
+    TopLeft,
+    BottomLeft,
+    TopRight,
+    BottomRight,
+    Custom,
+};
+
+// 场景相位（§7.2：ElementSpec.phase 的取值域）。
+enum class Phase : std::uint8_t {
+    Enter,
+    Exit,
+    Update,
+    Transition,
+    Emphasis,
+    Camera,
+    Ambient,
+};
+
+// 算子元数据（结束语义的单一真源，R16：结束判定收敛在算子层）。
+struct VerbOpInfo {
+    VerbOp op;
+    const char* name;         // 稳定小写名（配方表 / 日志用）
+    bool end_restores;        // 结束帧 == 无动画（progress ≥ 1 原样返回）
+};
+
+// 8 算子元数据表（顺序即 VerbOp 枚举序）。
+[[nodiscard]] TERMCHART_API const VerbOpInfo* verb_op_table() noexcept;
+/// 表长（与 VerbOp 枚举项数一致；枚举扩编时这里同步）。
+[[nodiscard]] constexpr int verb_op_count() noexcept { return 8; }
+
+// 按枚举取元数据；越界返回 nullptr。
+[[nodiscard]] TERMCHART_API const VerbOpInfo* verb_op_info(VerbOp op) noexcept;
+
+}  // namespace termchart::animation
+
 // ===== include/termchart/api/opts.hpp =====
 // opts.hpp —— ApiOptions 链式配置
 //
@@ -39245,6 +39994,10 @@ private:
 //   * `Chart::tick(now)`  绝对时刻（首次 tick 即起点）——暂停/续播/跳转友好；
 //   * `AnimationState::tick(dt)` 增量步进——帧循环天然拿到的是 dt。
 // Chart 内部把 `now` 差分成 dt 再喂给状态，于是两条路算出的进度逐位一致。
+//
+// easing 字段（接口点 2，v0.5 §14.1）：math::Easing → animation::EasingFn。
+// `Easing` 对 variant 的隐式构造天然成立，旧调用点
+// `add_animation("a", 1.0, Easing::Linear)` 不需要任何改动。
 
 
 namespace termchart::chart {
@@ -39257,7 +40010,7 @@ using math::Easing;
 struct AnimationTrack {
     double duration = 0.5;  // 秒；<= 0 或非有限 → 瞬间完成
     double delay = 0.0;     // 秒；负数按 0 处理
-    Easing easing = Easing::EaseOutCubic;
+    animation::EasingFn easing = math::Easing::EaseOutCubic;
 };
 
 // 进度状态机。**未 start 时 progress() 恒为 1.0**——这是刻意的安全阀：
@@ -61446,6 +62199,47 @@ TERMCHART_API void apply_animation(scene::Scene& scene, double progress,
 TERMCHART_API void apply_animation(scene::Scene& scene,
                                    std::span<const GroupProgress> groups,
                                    const SceneAnimationOptions& options = {});
+
+// ── M0 骨架：元素级进度与统一入口（§14.2 / §7.2，v0.5 §12 里程碑 M0）────────
+
+// 组内第 index 个元素的进度（§8.1 落点：GroupProgress → ElementProgress）。
+struct ElementProgress {
+    double progress = 1.0;
+    std::size_t index = 0;
+    std::size_t count = 0;
+};
+
+// 单个数据组的动画配方（§7.2 ElementSpec；stagger 字段是 §8.3 DSL 示例的
+// 落点——组内交错属于"这个组的动画怎么放"）。
+struct ElementSpec {
+    animation::VerbOp verb = animation::VerbOp::Scale;  // M0 骨架期承载算子
+    animation::Phase phase = animation::Phase::Enter;
+    double delay = 0.0;  // 秒；负数按 0（§6.5 时间语义）
+    double duration = 0.6;
+    animation::EasingFn easing = math::Easing::EaseOutCubic;
+    double amplitude = 1.0;  // 生长/强调幅度（越格手感靠这里，M1 起生效）
+    animation::Anchor anchor = animation::Anchor::Baseline;
+    animation::Stagger stagger{};
+    SceneAnimationOptions geom{};
+};
+
+// 统一入口的完整规格（§7.2 AnimationSpec）。
+// per_group 按**组名**（图例文本）匹配——骨架期名字→id 的桥接在 M1，
+// 匹配不到的组一律走 fallback。
+struct AnimationSpec {
+    std::vector<std::pair<std::string, ElementSpec>> per_group;
+    ElementSpec fallback{};
+    bool exact_if_done = true;
+};
+
+// 三参统一入口（§7.2 / 接口点 1）。对每组 GroupProgress：
+//   * progress ≥ 1 → 原样（exact_if_done 把"结束 == 没有动画"写成可断言行为）；
+//   * progress ∈ (0,1) → 组内矩形（柱）按 fallback 配方展开成元素级进度
+//     （Stagger 6 策略 → 每柱一个进度 → scale 算子逐柱生长）；
+//   * progress ≤ 0 → 组内几何全丢，组标记保留。
+// clip / 文本截断在骨架期保持组级进度（M1 扩展到元素级）。
+TERMCHART_API void apply_animation(scene::Scene& scene, const AnimationSpec& spec,
+                                   std::span<const GroupProgress> progress);
 
 }  // namespace termchart::chart
 

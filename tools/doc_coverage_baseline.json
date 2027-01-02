@@ -1,6 +1,24 @@
 {
  "note": "生成的文档覆盖率基线；undocumented 只许减不许增。更新：python tools/check_doc_coverage.py --update",
  "files": {
+  "termchart/animation/easing_dispatch.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 0
+  },
+  "termchart/animation/stagger.hpp": {
+   "total": 3,
+   "documented": 3,
+   "undocumented": 0,
+   "strict": 1
+  },
+  "termchart/animation/verbs.hpp": {
+   "total": 7,
+   "documented": 7,
+   "undocumented": 0,
+   "strict": 1
+  },
   "termchart/api/autoviz_plot.hpp": {
    "total": 1,
    "documented": 1,
@@ -2684,8 +2702,8 @@
    "strict": 0
   },
   "termchart/chart/scene_animation.hpp": {
-   "total": 3,
-   "documented": 3,
+   "total": 7,
+   "documented": 7,
    "undocumented": 0,
    "strict": 0
   },
@@ -5197,6 +5215,12 @@
    "undocumented": 9,
    "strict": 0
   },
+  "termchart/math/random/pcg32.hpp": {
+   "total": 7,
+   "documented": 7,
+   "undocumented": 0,
+   "strict": 4
+  },
   "termchart/math/random/random.hpp": {
    "total": 9,
    "documented": 1,
@@ -5215,15 +5239,33 @@
    "undocumented": 9,
    "strict": 12
   },
+  "termchart/math/roots/solve.hpp": {
+   "total": 1,
+   "documented": 1,
+   "undocumented": 0,
+   "strict": 1
+  },
   "termchart/math/scalar/approx.hpp": {
    "total": 3,
    "documented": 1,
    "undocumented": 2,
    "strict": 0
   },
+  "termchart/math/scalar/bezier.hpp": {
+   "total": 19,
+   "documented": 19,
+   "undocumented": 0,
+   "strict": 10
+  },
   "termchart/math/scalar/easing.hpp": {
-   "total": 2,
-   "documented": 2,
+   "total": 13,
+   "documented": 13,
+   "undocumented": 0,
+   "strict": 11
+  },
+  "termchart/math/scalar/exponential.hpp": {
+   "total": 4,
+   "documented": 4,
    "undocumented": 0,
    "strict": 0
   },
@@ -5231,6 +5273,12 @@
    "total": 9,
    "documented": 6,
    "undocumented": 3,
+   "strict": 0
+  },
+  "termchart/math/scalar/poly.hpp": {
+   "total": 2,
+   "documented": 2,
+   "undocumented": 0,
    "strict": 0
   },
   "termchart/math/scalar/power.hpp": {

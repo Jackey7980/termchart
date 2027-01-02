@@ -25,6 +25,7 @@
 | 10 | canvas | ≤9 |
 | 11 | layout | ≤10 |
 | 12 | chart | ≤11 |
+| 12 | animation | ≤11 |
 | 13 | graph | ≤12 |
 | 14 | render | ≤13 |
 | 15 | interaction | ≤14 |

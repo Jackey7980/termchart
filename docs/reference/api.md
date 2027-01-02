@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1512 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1520 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -13,7 +13,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | （顶层头） | — | 7 |
 | detail | L-1 | 9 |
 | core | L0 | 19 |
-| math | L1 | 162 |
+| math | L1 | 167 |
 | util | L1 | 25 |
 | color | L2 | 12 |
 | io | L2 | 11 |
@@ -31,6 +31,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | protocol | L9 | 7 |
 | canvas | L10 | 9 |
 | layout | L11 | 43 |
+| animation | L12 | 3 |
 | chart | L12 | 171 |
 | graph | L13 | 46 |
 | render | L14 | 6 |
@@ -872,6 +873,19 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct Triplet`
 - `struct CsrMatrix`
 
+### `math/random/pcg32.hpp`
+
+> math/random/pcg32.hpp —— M8 内核：确定性 PRNG（PCG32 + hash）（纯函数）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：jitter / Stagger
+> 的 Random 策略 / 颗粒 / 粒子全部共用这一份确定性随机源。
+>
+> 确定性契约（§2 不变式 3 / R5）：同一 seed 的调用序列逐位可复现；不读
+> 全局熵、不依赖遍历顺序。PCG32 参考公开算法（O'Neill, PCG-Random）的
+> 最小核心（DXSM 未启用，走 classic XSH-RR 变体）。
+
+- `class Pcg32`
+
 ### `math/random/random.hpp`
 
 > math/random.hpp —— 可复现随机数（header-only）
@@ -893,6 +907,20 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `struct SobolParams`
 - `class SobolSequence`
 
+### `math/roots/solve.hpp`
+
+> math/roots/solve.hpp —— M4 内核：单调区间求根（牛顿 + 二分兜底）（纯函数）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：CubicBezier 求值、
+> Bounce 落点求根、§9.9 的逆缓动 time_at_x 全部共用这一份求根器，收敛口径
+> 只有一份。
+>
+> 口径（§6.3）：牛顿迭代 3 次 + 二分兜底，保证导数退化（非单调段）也收敛；
+> f 必须在 [lo,hi] 上连续，且 f(lo) 与 f(hi) 把 target 夹在中间，否则返回
+> NaN（调用方先保证区间合法，不在热路径上做防御式展开）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
 ### `math/scalar/approx.hpp`
 
 > math/approx.hpp —— 性能近似函数（header-only）
@@ -903,6 +931,32 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
+### `math/scalar/bezier.hpp`
+
+> math/scalar/bezier.hpp —— 参数化缓动的纯数学内核（§6.3 / §14.1）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §4.1 目录落点）：CubicBezier /
+> Steps / Spring / Keyframe 的求值归 math（"不依赖 scene/animation"），
+> Power / Damped / Ramp / TableEasing 四个参数化族的数据结构也在此文件，
+> 求值同样是纯函数——组合层 animation/easing_dispatch.hpp 只做 variant
+> 分发与 [0,1] 钳位，不写任何公式。
+>
+> 内核依赖（§4.2）：M1 poly（多项式）、M2/M3 exponential（阻尼）、
+> M4 roots/solve（单调求根）。
+>
+> 口径：本文件的 eval 返回**原始曲线值**（可能超出 [0,1]，如 Spring 的
+> 过冲段）；钳位契约由 animation::apply_easing 统一执行（§6.2 输出口径）。
+
+- `struct CubicBezier`
+- `enum class StepJump : std::uint8_t`
+- `struct Steps`
+- `struct Spring`
+- `struct Keyframe`
+- `struct Power`
+- `struct Damped`
+- `struct Ramp`
+- `struct TableEasing`
+
 ### `math/scalar/easing.hpp`
 
 > math/scalar/easing.hpp —— 缓动曲线族（纯数学，无状态）
@@ -911,11 +965,34 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 语义，属于纯数学；消费方 `chart`(L12) / `app`(L20) 都在 L1 之上，正向依赖合法。
 > `app::Easing` / `app::ease` 保留同名别名转发，旧调用点不需要改命名空间。
 >
-> 口径（与 app::Animation 一致）：
+> 口径（style-motion-linkage 设计 v0.5 §6.2，替换旧"7 条、刻意不带
+> Back/Elastic"的口径）：
+> * **63 条内置** = 10 个基函数（Sine/Quad/Cubic/Quart/Quint/Expo/Circ/
+> Back/Elastic/Bounce 的 In 版）+ 1 个方向变换（out/inout）+ 1 个钳位。
+> Sextic..Decic 与 Power 是幂族（M1 poly 连乘），Smoothstep / Hermite /
+> CatmullRom / Logistic / Gaussian 直接写闭式（§6.2 允许）；**不写 63
+> 份公式**——方向族全部经同一个变换器生成。
+> * Back / Elastic / DoubleBack / Anticipate / Overshoot / Spring 的原始
+> 曲线越出 [0,1]（越格手感），输出**钳位到 [0,1]**（§6.2 输出口径 /
+> R4）；越格表达改由元素级 amplitude 承担，不由曲线输出越界。
 > * 输入 t 与输出都在 [0,1]；ease() 先把 t 钳位到 [0,1] 再过曲线；
 > 非有限 t（NaN/Inf）不可比较，一律视为界外 → 0。
 
 - `enum class Easing : std::uint8_t`
+
+### `math/scalar/exponential.hpp`
+
+> math/scalar/exponential.hpp —— M2/M3 内核：指数衰减与阻尼振荡（纯函数）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：
+> M2 指数衰减  e^{-k t}          —— Expo / Elastic / Inertia 共用；
+> M3 阻尼振荡  e^{-ζω t}·trig    —— Elastic / Spring 欠阻尼 / Damped 共用。
+>
+> 口径：只做纯数学；t 未钳位，[0,1] 输出契约由缓动层保证。ζ=0 退化为
+> 等幅振荡（合法），ωd = ω·√(1-ζ²) 在 ζ>1 时无实根——过阻尼走 Spring 的
+> 双指数支（见 math/scalar/bezier.hpp），本文件不提供。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `math/scalar/fixed_point.hpp`
 
@@ -931,6 +1008,19 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 用"加 0.5 再截断"实现四舍五入（远离零方向）；
 > * 饱和而非回绕：超出 Q16.16 表示范围的值夹到 int32 端点，不产生 UB；
 > * NaN 输入按 0 处理（NaN 参与比较全为 false，被 clamp 逻辑自然吞掉）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `math/scalar/poly.hpp`
+
+> math/scalar/poly.hpp —— M1 内核：Horner 多项式求值（纯函数，无状态）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §4.2 内核表）：所有"按幂展开"的
+> 曲线（Back / Power 家族 / 矩阵展开）共用这一份 Horner 求值，禁止在各缓动
+> 里重复展开公式——改一次口径要改一处，不是 63 处。
+>
+> 口径：系数按**降幂**排列（coef[0] 是最高次），与教科书写法一致；输入不
+> 钳位（钳位是缓动层的契约，见 math/scalar/easing.hpp）。
 
 - （无命名空间级声明，或为纯宏 / 伞形头）
 
@@ -6103,6 +6193,52 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 - `class Canvas`
 - `class Sink`
 
+## animation（L12）
+
+### `animation/easing_dispatch.hpp`
+
+> animation/easing_dispatch.hpp —— 缓动统一入口（§14.1"组合层"）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §4.1 目录落点）：animation/ 只做
+> 组合，不写数学——所有曲线求值都在 math/（63 条内置 + bezier.hpp 的 8 类
+> 参数化），本文件只做 variant 分发与 **[0,1] 输出钳位**（§6.2 输出口径）。
+>
+> EasingFn 的 9 类成员 = math::Easing（63 条）+ 8 类参数化（§6.3）。
+> `Easing` → `EasingFn` 隐式构造天然成立（variant），chart::AnimationTrack
+> 的 easing 字段换成 EasingFn 后旧调用点不需要改（§10 接口点 2）。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
+
+### `animation/stagger.hpp`
+
+> animation/stagger.hpp —— 组内交错延迟，6 策略（§8.1）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §4.1 目录落点）：stagger 是 L3
+> 编排层的第一个交付件；落点是把 GroupProgress 展开成组内每元素的
+> ElementProgress（§8.1"落点"）。Random 策略的随机源是 M8 的确定性
+> hash（同一 seed 逐位可复现，R5）。
+
+- `enum class StaggerFrom : std::uint8_t`
+- `struct Stagger`
+
+### `animation/verbs.hpp`
+
+> animation/verbs.hpp —— 8 个几何算子的接口占位（§7.0 / M0 交付）
+>
+> 位置依据（style-motion-linkage 设计 v0.5 §14.3.1）：组合层的动词文件。
+> §7.0：1,028 个动画归根到底只动八种东西——clip / scale / translate / alpha /
+> morph / texture / path / light；"结束判定只在算子层写 8 份"（R16）。
+>
+> M0 口径（§12 里程碑 M0）：本文件是**接口占位**——枚举、锚点与元数据表
+> 已定；几何施加在 M1 起按算子逐个填实（scale/clip 的柱生长与线截断目前
+> 由 chart/scene_animation.cpp 的既有路径承担）。占位不是空壳：元数据表
+> 提供每个算子的名字与结束语义（`end_restores`），供配方表与测试消费。
+
+- `enum class VerbOp : std::uint8_t`
+- `enum class Anchor : std::uint8_t`
+- `enum class Phase : std::uint8_t`
+- `struct VerbOpInfo`
+
 ## chart（L12）
 
 ### `chart/animation.hpp`
@@ -6119,6 +6255,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > * `Chart::tick(now)`  绝对时刻（首次 tick 即起点）——暂停/续播/跳转友好；
 > * `AnimationState::tick(dt)` 增量步进——帧循环天然拿到的是 dt。
 > Chart 内部把 `now` 差分成 dt 再喂给状态，于是两条路算出的进度逐位一致。
+>
+> easing 字段（接口点 2，v0.5 §14.1）：math::Easing → animation::EasingFn。
+> `Easing` 对 variant 的隐式构造天然成立，旧调用点
+> `add_animation("a", 1.0, Easing::Linear)` 不需要任何改动。
 
 - `struct AnimationTrack`
 - `class AnimationState`
@@ -6864,6 +7004,10 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 对入场动画足够；要严格的按数据插值，仍可用源端那条路（draw）。
 
 - `struct SceneAnimationOptions`
+- `struct ElementProgress`
+- `struct ElementSpec`
+- `struct AnimationSpec`
+- `TERMCHART_API void apply_animation(scene::Scene& scene, const AnimationSpec& spec, std::span<const GroupProgress> progress)`
 
 ### `chart/scene_sink.hpp`
 
