@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 嵌入后端：内存中的键值表，模拟只读文档源。
 class BackendEmbedded {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::string> docs_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_BACKEND_EMBEDDED_HPP

@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件发现：路径到插件名。
 class Discovery {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::string> found_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_DISCOVERY_HPP

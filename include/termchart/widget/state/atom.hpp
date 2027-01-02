@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 原子状态：单一值容器。
 class Atom {
@@ -29,6 +29,6 @@ private:
     std::string value_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_ATOM_HPP

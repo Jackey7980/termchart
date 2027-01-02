@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件错误码。
 enum class PluginError : std::uint8_t { None, NotFound, AbiMismatch, LoadFailed, MissingDependency };
@@ -34,6 +34,6 @@ private:
     std::unordered_map<std::string, PluginError> errors_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_PLUGIN_ERROR_HPP

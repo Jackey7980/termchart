@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 参数模式：是否必填。
 struct ArgSchema { bool required = false; std::string default_value; };
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, ArgSchema> args_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_ARGS_SCHEMA_HPP

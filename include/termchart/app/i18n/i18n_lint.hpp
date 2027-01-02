@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 国际化检查：校验占位符从 0 连续。
 class I18nLint {
@@ -36,6 +36,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 #endif  // TERMCHART_APP_I18N_I18N_LINT_HPP

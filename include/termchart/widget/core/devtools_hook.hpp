@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 开发工具钩子：回调。
 class DevtoolsHook {
@@ -27,6 +27,6 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_DEVTOOLS_HOOK_HPP

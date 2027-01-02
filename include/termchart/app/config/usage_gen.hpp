@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 一个选项的用法说明。
 struct OptionHelp {
@@ -41,6 +41,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_USAGE_GEN_HPP

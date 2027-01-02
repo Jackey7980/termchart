@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 消息格式化：按顺序替换 {0}、{1} 等占位符。
 class MessageFormat {
@@ -36,6 +36,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 #endif  // TERMCHART_APP_I18N_FORMAT_HPP

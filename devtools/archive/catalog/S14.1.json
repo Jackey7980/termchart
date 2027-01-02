@@ -1,0 +1,29 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 23,
+ "names": [
+  "plugin",
+  "loader",
+  "manifest",
+  "dynamic",
+  "shaper_plugin",
+  "api_abi",
+  "descriptor",
+  "registry",
+  "discovery",
+  "loader_static",
+  "loader_shared",
+  "version",
+  "dependency",
+  "extension_point",
+  "lifecycle",
+  "sandbox",
+  "permissions",
+  "signature",
+  "hot_reload",
+  "conformance",
+  "quarantine",
+  "telemetry",
+  "error"
+ ]
+}

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 上下文：名字到共享值的映射。
 class Context {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_CONTEXT_HPP

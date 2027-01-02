@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 数据绑定：路径到取值回调。
 class DataBinding {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::function<std::string()>> bindings_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 #endif  // TERMCHART_WIDGET_BINDING_DATA_BINDING_HPP

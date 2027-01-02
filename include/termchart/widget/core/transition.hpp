@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 过渡标记：是否在进行中。
 class Transition {
@@ -29,6 +29,6 @@ private:
     bool active_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_TRANSITION_HPP

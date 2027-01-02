@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 热重载：按模块名记录版本戳。
 class HotReload {
@@ -31,6 +31,6 @@ private:
     std::unordered_map<std::string, std::uint64_t> stamps_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_HOT_RELOAD_HPP

@@ -13,7 +13,7 @@
 
 namespace termchart::widget {
 
-层级展开：tree_view / menu ---------------------------------
+// 层级展开：tree_view / menu ---------------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class TreeBehavior final : public Behavior {
 public:

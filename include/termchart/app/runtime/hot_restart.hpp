@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 热重启状态：追踪重启代际与恢复进度。
 class HotRestart {
@@ -33,6 +33,6 @@ private:
     bool restoring_ = false;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_HOT_RESTART_HPP

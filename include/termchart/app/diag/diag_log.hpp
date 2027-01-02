@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 环形日志缓冲：固定容量，写满覆盖最旧行。
 class Log {
@@ -39,6 +39,6 @@ private:
     std::vector<std::string> lines_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_LOG_HPP

@@ -12,7 +12,7 @@
 
 namespace termchart::widget {
 
-简单按钮：button / checkbox / toggle ------------------------
+// 简单按钮：button / checkbox / toggle ------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class PushBehavior final : public Behavior {
 public:

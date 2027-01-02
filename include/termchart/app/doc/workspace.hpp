@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 工作区：命名的一组文档 id。
 class Workspace {
@@ -35,6 +35,6 @@ private:
     std::unordered_map<std::string, bool> ids_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_WORKSPACE_HPP

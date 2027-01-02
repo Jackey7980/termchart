@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 计算状态：按版本缓存。
 class Computed {
@@ -33,6 +33,6 @@ private:
     std::string value_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_COMPUTED_HPP

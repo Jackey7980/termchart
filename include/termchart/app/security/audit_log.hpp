@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 审计日志：带动作与目标。
 struct AuditEntry { std::string action; std::string target; };
@@ -33,6 +33,6 @@ private:
     std::vector<AuditEntry> entries_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 #endif  // TERMCHART_APP_SECURITY_AUDIT_LOG_HPP

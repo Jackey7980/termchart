@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 签名校验：按插件名记录签名状态。
 class Signature {
@@ -31,6 +31,6 @@ private:
     std::unordered_map<std::string, bool> signatures_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_SIGNATURE_HPP

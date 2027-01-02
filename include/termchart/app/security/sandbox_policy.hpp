@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 沙箱策略：能力名到是否允许。
 class SandboxPolicy {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, bool> caps_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 #endif  // TERMCHART_APP_SECURITY_SANDBOX_POLICY_HPP

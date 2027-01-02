@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 记忆缓存：按版本决定是否重算。
 class Memo {
@@ -35,6 +35,6 @@ private:
     bool valid_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_MEMO_HPP

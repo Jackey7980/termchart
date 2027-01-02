@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 健康检查：按名字记录健康状态。
 class HealthCheck {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, bool> checks_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_HEALTH_CHECK_HPP

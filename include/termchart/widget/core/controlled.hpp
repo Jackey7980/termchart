@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 受控标记：是否受控。
 class Controlled {
@@ -27,6 +27,6 @@ private:
     bool controlled_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_CONTROLLED_HPP

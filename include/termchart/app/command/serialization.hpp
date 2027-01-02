@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令序列化：命令名 + 参数列表。
 class Serialization {
@@ -27,6 +27,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_SERIALIZATION_HPP

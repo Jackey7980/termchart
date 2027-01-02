@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 密度档位。
 enum class DensityLevel : std::uint8_t { Compact, Cozy, Comfortable };
@@ -33,6 +33,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_DENSITY_MAP_HPP

@@ -40,7 +40,7 @@ TEST_CASE("widget/ext: 无 RTTI 类型标识与小容器") {
     using namespace termchart::util::polymorph;
     CHECK(type_id<int>() == type_id<int>());
     CHECK(type_id<int>() != type_id<long>());
-    SmallAny any{std::int64_t{42}};
+    TypedScalar any{std::int64_t{42}};
     CHECK(any.is<std::int64_t>());
     CHECK_FALSE(any.is<int>());
     CHECK(any.value() == 42);

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 挂起状态：是否等待数据。
 class Suspense {
@@ -29,6 +29,6 @@ private:
     bool suspended_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_SUSPENSE_HPP

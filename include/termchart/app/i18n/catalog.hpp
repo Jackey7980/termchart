@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 翻译目录：msgid 到译文的映射。
 class Catalog {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::string> entries_;
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 #endif  // TERMCHART_APP_I18N_CATALOG_HPP

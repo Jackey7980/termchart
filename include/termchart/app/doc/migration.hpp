@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档迁移：按版本替换文本中的标记。
 class Migration {
@@ -40,6 +40,6 @@ private:
     std::uint32_t version_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_MIGRATION_HPP

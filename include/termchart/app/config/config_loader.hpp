@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置加载结果：键值表与解析时跳过的行数。
 struct LoadResult {
@@ -53,6 +53,6 @@ private:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_CONFIG_LOADER_HPP

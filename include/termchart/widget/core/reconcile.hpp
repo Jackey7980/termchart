@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 调和决策：保留、新增、删除。
 enum class ReconcileOp : std::uint8_t { Keep, Add, Remove };
@@ -40,6 +40,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_RECONCILE_HPP

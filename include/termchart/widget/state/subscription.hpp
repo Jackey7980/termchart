@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 订阅标记：64 位 id。
 class Subscription {
@@ -31,6 +31,6 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_SUBSCRIPTION_HPP

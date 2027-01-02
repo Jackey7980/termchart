@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 状态检查器：名字到状态文本的映射。
 class Inspector {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::string> states_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_INSPECTOR_HPP

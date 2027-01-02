@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 三段版本号。
 struct Version {
@@ -33,6 +33,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_VERSION_HPP

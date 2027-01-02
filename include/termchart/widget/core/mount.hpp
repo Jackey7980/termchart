@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 挂载状态：组件是否已挂载到树。
 class Mount {
@@ -29,6 +29,6 @@ private:
     bool mounted_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_MOUNT_HPP

@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 
 // 翻译器：持有区域与目录引用。
@@ -33,6 +33,6 @@ private:
     Locale locale_;
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 #endif  // TERMCHART_APP_I18N_TRANSLATOR_HPP

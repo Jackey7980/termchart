@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::backend::host {
+namespace termchart::backend::host {
 
 // Tk 适配器登记项：端名与是否启用。
 struct AdapterTk {
@@ -23,6 +23,6 @@ struct AdapterTk {
     bool enabled = true;      // 是否启用
 };
 
-}  // namespace termchart::kit::backend::host
+}  // namespace termchart::backend::host
 
 #endif  // TERMCHART_BACKEND_HOST_ADAPTER_TK_HPP

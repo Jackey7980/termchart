@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // ARIA 描述引用：元素 id。
 class AriaDescribedby {
@@ -27,6 +27,6 @@ private:
     std::string id_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_ARIA_DESCRIBEDBY_HPP

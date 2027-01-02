@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 渲染统计：按原语类型计数。
 class RenderStats {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::size_t> stats_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_RENDER_STATS_HPP

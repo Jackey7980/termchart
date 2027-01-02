@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 小型任意值：固定 32 字节内联存储，超限由调用方决定拒绝。
 class SmallAny {
@@ -38,6 +38,6 @@ private:
     std::size_t size_ = 0;
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 #endif  // TERMCHART_UTIL_POLYMORPH_SMALL_ANY_HPP

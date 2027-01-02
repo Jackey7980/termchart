@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 快照：名字到文本的映射。
 class Snapshot {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> snaps_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_SNAPSHOT_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 刷新策略：最小间隔。
 class RefreshPolicy {
@@ -32,6 +32,6 @@ private:
     double last_ = 0.0;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 #endif  // TERMCHART_WIDGET_BINDING_REFRESH_POLICY_HPP

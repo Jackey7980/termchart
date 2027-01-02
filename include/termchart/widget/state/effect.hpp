@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 副作用标记：是否已完成。
 class Effect {
@@ -27,6 +27,6 @@ private:
     bool done_ = false;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_EFFECT_HPP

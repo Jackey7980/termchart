@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::window {
+namespace termchart::app::window {
 
 // 窗口状态：位置与尺寸。
 struct WindowState {
@@ -22,6 +22,6 @@ struct WindowState {
     int width = 0, height = 0;  // 尺寸
 };
 
-}  // namespace termchart::kit::app::window
+}  // namespace termchart::app::window
 
 #endif  // TERMCHART_APP_WINDOW_WINDOW_STATE_HPP

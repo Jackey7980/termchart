@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 帧时间线：逐帧耗时记录。
 class FrameTimeline {
@@ -34,6 +34,6 @@ private:
     std::vector<double> frames_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_FRAME_TIMELINE_HPP

@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件沙箱：按名字记录是否启用。
 class Sandbox {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, bool> states_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_SANDBOX_HPP

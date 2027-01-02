@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 性能分析钩子：进入与退出回调。
 class ProfilerHook {
@@ -33,6 +33,6 @@ private:
     std::function<void(std::string_view)> exit_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_PROFILER_HOOK_HPP

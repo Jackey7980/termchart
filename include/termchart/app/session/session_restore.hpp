@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话恢复：记住上次会话 id。
 class SessionRestore {
@@ -30,6 +30,6 @@ private:
     std::string last_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 #endif  // TERMCHART_APP_SESSION_SESSION_RESTORE_HPP

@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 保存管线：依次执行各保存步骤。
 class SavePipeline {
@@ -33,6 +33,6 @@ private:
     std::vector<std::function<bool()>> steps_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_SAVE_PIPELINE_HPP

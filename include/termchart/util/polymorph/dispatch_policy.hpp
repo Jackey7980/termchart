@@ -15,11 +15,11 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 分发策略：捕获阶段、冒泡阶段或直通。
 enum class DispatchPolicy : std::uint8_t { Capture, Bubble, Direct };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 #endif  // TERMCHART_UTIL_POLYMORPH_DISPATCH_POLICY_HPP

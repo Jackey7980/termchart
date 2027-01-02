@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话存储：id 到数据的映射。
 class SessionStore {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::string> data_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 #endif  // TERMCHART_APP_SESSION_SESSION_STORE_HPP

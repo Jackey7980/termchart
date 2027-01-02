@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // Roving tabindex：组内当前停靠 id。
 class RovingTabindex {
@@ -32,6 +32,6 @@ private:
     std::uint64_t active_ = 0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_ROVING_TABINDEX_HPP

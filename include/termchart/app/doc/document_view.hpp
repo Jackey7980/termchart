@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档视图：指向一个文档 id，带独立滚动位置。
 struct DocumentView {
@@ -24,6 +24,6 @@ struct DocumentView {
     bool focused = false;        // 是否获得焦点
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_DOCUMENT_VIEW_HPP

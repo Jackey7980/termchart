@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 无障碍树导出：把节点名与角色拼成文本。
 class A11yTreeExport {
@@ -33,6 +33,6 @@ private:
     std::vector<std::string> lines_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_A11Y_TREE_EXPORT_HPP

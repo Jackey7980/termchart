@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档存储：id 到文档的映射，只存指针不拥有。
 class DocumentStore {
@@ -37,6 +37,6 @@ private:
     std::unordered_map<std::string, const void*> docs_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_DOCUMENT_STORE_HPP

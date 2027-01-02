@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 尺寸观察：最近一次宽高。
 class SizeObserver {
@@ -29,6 +29,6 @@ private:
     double w_ = 0.0, h_ = 0.0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_SIZE_OBSERVER_HPP

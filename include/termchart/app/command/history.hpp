@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令历史：最近的命令列表。
 class History {
@@ -35,6 +35,6 @@ private:
     std::vector<std::string> history_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_HISTORY_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 覆盖率钩子：记录已覆盖的块 id。
 class CoverageHooks {
@@ -29,6 +29,6 @@ private:
     std::unordered_map<std::uint64_t, bool> hits_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_COVERAGE_HOOKS_HPP

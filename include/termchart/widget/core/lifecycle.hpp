@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 生命周期阶段。
 enum class LifePhase : std::uint8_t { Created, Mounted, Unmounted, Destroyed };
@@ -30,6 +30,6 @@ private:
     LifePhase phase_ = LifePhase::Created;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_LIFECYCLE_HPP

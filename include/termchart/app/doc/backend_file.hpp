@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文件后端：记录根目录与是否可写。
 class BackendFile {
@@ -33,6 +33,6 @@ private:
     bool writable_ = true;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_BACKEND_FILE_HPP

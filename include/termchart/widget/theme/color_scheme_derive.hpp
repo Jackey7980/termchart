@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 配色派生：按亮度调整颜色分量。
 class ColorSchemeDerive {
@@ -28,6 +28,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_COLOR_SCHEME_DERIVE_HPP

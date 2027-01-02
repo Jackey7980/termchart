@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 校验绑定：校验回调。
 class ValidationBinding {
@@ -27,6 +27,6 @@ private:
     std::function<bool(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 #endif  // TERMCHART_WIDGET_BINDING_VALIDATION_BINDING_HPP

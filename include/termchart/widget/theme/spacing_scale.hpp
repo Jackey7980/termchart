@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 间距标度：按档位序号生成像素值。
 class SpacingScale {
@@ -23,6 +23,6 @@ public:
     static int at(std::size_t step) noexcept { return 4 * (1 << (step < 8 ? step : 7)); }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_SPACING_SCALE_HPP

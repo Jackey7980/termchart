@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置监听器：记录上次快照，detect 时通知变化的键。
 class ConfigWatch {
@@ -40,6 +40,6 @@ private:
     std::unordered_map<std::string, std::string> baseline_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_CONFIG_WATCH_HPP

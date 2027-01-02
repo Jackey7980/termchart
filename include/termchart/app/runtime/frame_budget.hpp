@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 帧预算：以抽象时间单位跟踪单帧开销。
 class FrameBudget {
@@ -38,6 +38,6 @@ private:
     double used_ = 0.0;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_FRAME_BUDGET_HPP

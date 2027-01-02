@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 模糊比较：按绝对容差比较浮点。
 class FuzzyCompare {
@@ -30,6 +30,6 @@ private:
     double epsilon_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_FUZZY_COMPARE_HPP

@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 背压水位计：产出速率超过消费速率时置位。
 class Backpressure {
@@ -39,6 +39,6 @@ private:
     std::size_t pending_ = 0;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_BACKPRESSURE_HPP

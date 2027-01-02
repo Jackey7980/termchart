@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 片段标记：64 位 id。
 class Fragment {
@@ -27,6 +27,6 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_FRAGMENT_HPP

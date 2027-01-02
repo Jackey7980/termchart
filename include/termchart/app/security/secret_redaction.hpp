@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 密钥脱敏：以固定掩码替换敏感值。
 class SecretRedaction {
@@ -30,6 +30,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 #endif  // TERMCHART_APP_SECURITY_SECRET_REDACTION_HPP

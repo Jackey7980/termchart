@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令别名：别名到规范名。
 class Alias {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> aliases_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_ALIAS_HPP

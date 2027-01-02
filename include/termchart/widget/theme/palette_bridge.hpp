@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 调色板桥：索引到名称。
 class PaletteBridge {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::uint8_t, std::string> names_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_PALETTE_BRIDGE_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 录制回放：录制后按序回放。
 class RecordReplay {
@@ -31,6 +31,6 @@ private:
     std::vector<std::string> inputs_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_RECORD_REPLAY_HPP

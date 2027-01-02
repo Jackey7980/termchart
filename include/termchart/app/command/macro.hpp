@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令宏：宏名到命令序列。
 class Macro {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::vector<std::string>> macros_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_MACRO_HPP

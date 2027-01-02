@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 事件日志：带序号的事件列表。
 class EventLog {
@@ -30,6 +30,6 @@ private:
     std::vector<std::string> events_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_EVENT_LOG_HPP

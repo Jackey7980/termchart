@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 主题变体：变体名与基主题名。
 struct ThemeVariant {
@@ -22,6 +22,6 @@ struct ThemeVariant {
     std::string base;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_THEME_VARIANT_HPP

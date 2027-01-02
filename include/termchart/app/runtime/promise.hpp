@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 异步状态：待定、已完成、已失败。
 enum class AsyncState : std::uint8_t { Pending, Ready, Failed };
@@ -36,6 +36,6 @@ private:
     std::string value_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_PROMISE_HPP

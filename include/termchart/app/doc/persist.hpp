@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档持久化：段落拼成带 id 头的文本。
 class Persist {
@@ -30,6 +30,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_PERSIST_HPP

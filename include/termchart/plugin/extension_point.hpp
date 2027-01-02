@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 扩展点：扩展点名到提供者。
 class ExtensionPoint {
@@ -31,6 +31,6 @@ private:
     std::unordered_map<std::string, std::string> providers_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_EXTENSION_POINT_HPP

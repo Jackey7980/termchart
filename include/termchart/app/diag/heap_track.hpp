@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 堆分配跟踪：净分配计数。
 class HeapTrack {
@@ -34,6 +34,6 @@ private:
     std::size_t allocs_ = 0, frees_ = 0, live_ = 0;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_HEAP_TRACK_HPP

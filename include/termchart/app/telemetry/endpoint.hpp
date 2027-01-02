@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 遥测端点：地址与可用性标记。
 class Endpoint {
@@ -35,6 +35,6 @@ private:
     bool available_ = false;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 #endif  // TERMCHART_APP_TELEMETRY_ENDPOINT_HPP

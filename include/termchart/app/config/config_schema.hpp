@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 字段类型：字符串、整数、布尔。
 enum class FieldType : std::uint8_t { String, Integer, Boolean };
@@ -49,6 +49,6 @@ private:
     std::unordered_map<std::string, FieldSchema> fields_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_CONFIG_SCHEMA_HPP

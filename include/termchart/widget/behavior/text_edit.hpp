@@ -12,7 +12,7 @@
 
 namespace termchart::widget {
 
-文本编辑：text_input / text_area ----------------------------
+// 文本编辑：text_input / text_area ----------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class TextEditBehavior final : public Behavior {
 public:

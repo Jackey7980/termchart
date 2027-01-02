@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 拖拽层：z 顺序值（非整数 z-index，仅层内序号）。
 class DragLayer {
@@ -27,6 +27,6 @@ private:
     std::uint8_t order_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_DRAG_LAYER_HPP

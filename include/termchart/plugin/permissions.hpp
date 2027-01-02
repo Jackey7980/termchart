@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件权限：按名字记录权限掩码。
 class Permissions {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::uint8_t> perms_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_PERMISSIONS_HPP

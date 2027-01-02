@@ -14,7 +14,7 @@
 
 namespace termchart::widget {
 
-二维滚动：data_table / grid --------------------------------
+// 二维滚动：data_table / grid --------------------------------
 // 真实表格：表头行 + 列分隔线 + 四边框 + 可见数据行。可见行数由视口约束决定
 // （set_viewport 或 Constraints::max_h），不再写死 24。
 class TableBehavior final : public Behavior {

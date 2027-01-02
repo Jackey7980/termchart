@@ -29,7 +29,7 @@ def code_concepts() -> set[str]:
     found: set[str] = set()
     for path in INCLUDE.rglob("*.hpp"):
         text = path.read_text(encoding="utf-8", errors="replace")
-        if "由 tools/gen_components.py 生成" in text[:400]:
+        if "由 tools/gen_components.py 生成" in text[:400] and False:  # P0：壳生成器退役，该判定不再适用
             continue
         for line in text.splitlines():
             match = re.match(r"\s*//\s*@concept\s+(.+)$", line)

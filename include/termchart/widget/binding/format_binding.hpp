@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 格式绑定：在值两侧加前后缀。
 class FormatBinding {
@@ -27,6 +27,6 @@ private:
     std::string prefix_, suffix_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 #endif  // TERMCHART_WIDGET_BINDING_FORMAT_BINDING_HPP

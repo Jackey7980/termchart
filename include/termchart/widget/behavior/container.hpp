@@ -13,7 +13,7 @@
 
 namespace termchart::widget {
 
-布局容器：hbox / vbox / grid / dock -------------------------
+// 布局容器：hbox / vbox / grid / dock -------------------------
 // 容器不再画 1×1 点阵：它遍历孩子的真实尺寸，按布局模式聚合得到自身尺寸，
 // 并把每个孩子摆到真实 box 上。孩子尺寸由 child_sizes_ 提供（measure 的结果）。
 class ContainerBehavior final : public Behavior {
@@ -133,9 +133,6 @@ private:
     std::vector<std::pair<int, int>> child_sizes_;
 };
 
-}  // namespace termchart::widget
-
-#endif  // TERMCHART_WIDGET_BEHAVIORS_HPP
 
 }  // namespace termchart::widget
 

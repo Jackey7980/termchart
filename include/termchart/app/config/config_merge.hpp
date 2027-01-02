@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置合并：overlay 的同名键覆盖 base，其余键保留。
 class ConfigMerge {
@@ -30,6 +30,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_CONFIG_MERGE_HPP

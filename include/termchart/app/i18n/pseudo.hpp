@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 伪本地化：给消息加前后标记。
 class Pseudo {
@@ -26,6 +26,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 #endif  // TERMCHART_APP_I18N_PSEUDO_HPP

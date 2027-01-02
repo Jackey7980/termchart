@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 减少动效模式。
 class ReducedMotion {
@@ -27,6 +27,6 @@ private:
     bool enabled_ = false;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_REDUCED_MOTION_HPP

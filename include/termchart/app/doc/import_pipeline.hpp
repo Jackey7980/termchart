@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 导入管线：按分隔符拆分文本。
 class ImportPipeline {
@@ -38,6 +38,6 @@ private:
     std::string sep_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_IMPORT_PIPELINE_HPP

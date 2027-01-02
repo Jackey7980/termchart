@@ -11,7 +11,7 @@
 
 namespace termchart::widget {
 
-连续值：slider / progress / scrollbar ----------------------
+// 连续值：slider / progress / scrollbar ----------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class ContinuousBehavior final : public Behavior {
 public:

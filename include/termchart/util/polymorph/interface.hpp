@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 接口擦除槽：类型 id 与函数指针。
 struct Interface {
@@ -23,6 +23,6 @@ struct Interface {
     void* (*fn)(void*) = nullptr;   // 擦除后的函数指针
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 #endif  // TERMCHART_UTIL_POLYMORPH_INTERFACE_HPP

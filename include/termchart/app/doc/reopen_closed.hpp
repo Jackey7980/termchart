@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 重开记录：最近关闭的文档 id 栈。
 class ReopenClosed {
@@ -35,6 +35,6 @@ private:
     std::vector<std::string> closed_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_REOPEN_CLOSED_HPP

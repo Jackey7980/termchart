@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 区域设置：语言与地区。
 struct Locale {
@@ -23,6 +23,6 @@ struct Locale {
     std::string region;           // 地区码（可空）
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 #endif  // TERMCHART_APP_I18N_LOCALE_HPP

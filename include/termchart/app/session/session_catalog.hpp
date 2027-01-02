@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话目录：有序会话 id 列表。
 class SessionCatalog {
@@ -30,6 +30,6 @@ private:
     std::vector<std::string> ids_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 #endif  // TERMCHART_APP_SESSION_SESSION_CATALOG_HPP

@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 脏标记跟踪：按 id 记录哪些文档被修改过。
 class DirtyTracker {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, bool> dirty_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_DIRTY_TRACKER_HPP

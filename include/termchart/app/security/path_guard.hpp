@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 路径守卫：只允许指定前缀下的路径。
 class PathGuard {
@@ -28,6 +28,6 @@ private:
     std::string prefix_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 #endif  // TERMCHART_APP_SECURITY_PATH_GUARD_HPP

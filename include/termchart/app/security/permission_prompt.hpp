@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 权限询问结果：授权或拒绝。
 enum class Permission : std::uint8_t { Denied, Granted };
@@ -34,6 +34,6 @@ private:
     std::unordered_map<std::string, Permission> answers_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 #endif  // TERMCHART_APP_SECURITY_PERMISSION_PROMPT_HPP

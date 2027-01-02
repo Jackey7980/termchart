@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令守卫：条件回调。
 class Guard {
@@ -27,6 +27,6 @@ private:
     std::function<bool(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_GUARD_HPP

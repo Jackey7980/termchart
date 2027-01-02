@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 共享库加载器：路径到句柄（用整数表示）。
 class LoaderShared {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::uint64_t> libs_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_LOADER_SHARED_HPP

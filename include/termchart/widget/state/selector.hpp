@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 选择器：按前缀筛选。
 class Selector {
@@ -27,6 +27,6 @@ private:
     std::string prefix_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_SELECTOR_HPP

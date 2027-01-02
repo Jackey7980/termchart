@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::window {
+namespace termchart::app::window {
 
 // 布局持久化钩子：保存布局的回调。
 class LayoutPersistHook {
@@ -29,6 +29,6 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::app::window
+}  // namespace termchart::app::window
 
 #endif  // TERMCHART_APP_WINDOW_LAYOUT_PERSIST_HOOK_HPP

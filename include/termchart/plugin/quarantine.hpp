@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 隔离区：拉黑插件名到原因。
 class Quarantine {
@@ -35,6 +35,6 @@ private:
     std::unordered_map<std::string, std::string> blocked_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_QUARANTINE_HPP

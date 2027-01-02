@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 内存快照：某时刻的用量数值。
 struct MemorySnapshot {
@@ -23,6 +23,6 @@ struct MemorySnapshot {
     std::size_t stack_bytes = 0;  // 栈用量
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_MEMORY_SNAPSHOT_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 测试夹具：名字到数据的映射。
 class Fixture {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> data_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_FIXTURE_HPP

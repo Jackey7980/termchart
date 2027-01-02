@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 插件宿主：记录已加载插件名。
 class PluginHost {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, bool> names_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_PLUGIN_HOST_HPP

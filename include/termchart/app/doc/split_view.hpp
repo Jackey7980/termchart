@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 分屏视图：左右两个视图 id 与分界线比例。
 struct SplitView {
@@ -24,6 +24,6 @@ struct SplitView {
     double ratio = 0.5;  // 左侧占比，0..1
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_SPLIT_VIEW_HPP

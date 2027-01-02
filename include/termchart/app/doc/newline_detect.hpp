@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 换行符类型：LF、CRLF、未知。
 enum class Newline : std::uint8_t { Lf, Crlf, Unknown };
@@ -33,6 +33,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_NEWLINE_DETECT_HPP

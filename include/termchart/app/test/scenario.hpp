@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 测试场景：有序步骤名。
 class Scenario {
@@ -29,6 +29,6 @@ private:
     std::vector<std::string> steps_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_SCENARIO_HPP

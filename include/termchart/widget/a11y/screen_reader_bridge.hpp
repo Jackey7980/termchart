@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 读屏桥：播报回调。
 class ScreenReaderBridge {
@@ -27,6 +27,6 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_SCREEN_READER_BRIDGE_HPP

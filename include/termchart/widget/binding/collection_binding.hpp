@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 集合绑定：有序值列表。
 class CollectionBinding {
@@ -29,6 +29,6 @@ private:
     std::vector<std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 #endif  // TERMCHART_WIDGET_BINDING_COLLECTION_BINDING_HPP

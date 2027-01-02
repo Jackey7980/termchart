@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 冲突策略：取本地、取远端、标记冲突。
 enum class ConflictPolicy : std::uint8_t { UseLocal, UseRemote, MarkConflict };
@@ -37,6 +37,6 @@ private:
     ConflictPolicy policy_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_CONFLICT_RESOLVE_HPP

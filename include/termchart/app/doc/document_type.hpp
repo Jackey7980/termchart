@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档类型：纯文本、Markdown、CSV。
 enum class DocType : std::uint8_t { Text, Markdown, Csv, Unknown };
@@ -33,6 +33,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_DOCUMENT_TYPE_HPP

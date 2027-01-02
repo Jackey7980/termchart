@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // ABI 版本描述：跨库边界的版本与结构大小。
 struct ApiAbi {
@@ -23,6 +23,6 @@ struct ApiAbi {
     std::size_t struct_size = 0;    // 调用方结构大小
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_API_ABI_HPP

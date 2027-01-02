@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 布局状态：文档视图的可持久化几何状态。
 struct LayoutState {
@@ -24,6 +24,6 @@ struct LayoutState {
     double zoom = 1.0;              // 缩放系数
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_LAYOUT_STATE_HPP

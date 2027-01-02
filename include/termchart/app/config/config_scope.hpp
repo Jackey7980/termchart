@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置作用域栈：push 开新层，pop 退回上层；查询自顶向下。
 class ConfigScope {
@@ -43,6 +43,6 @@ private:
     std::vector<std::unordered_map<std::string, std::string>> scopes_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_CONFIG_SCOPE_HPP

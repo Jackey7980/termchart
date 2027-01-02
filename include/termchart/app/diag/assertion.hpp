@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 一条断言结果。
 struct AssertionRecord { bool passed = false; std::string expression; std::string where; };
@@ -33,6 +33,6 @@ private:
     std::vector<AssertionRecord> records_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_ASSERTION_HPP

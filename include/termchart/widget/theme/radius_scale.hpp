@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 圆角标度：按档位序号生成半径。
 class RadiusScale {
@@ -26,6 +26,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_RADIUS_SCALE_HPP

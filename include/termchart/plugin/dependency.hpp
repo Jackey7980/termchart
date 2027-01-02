@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 依赖声明：插件名与最低版本。
 struct Dependency {
@@ -23,6 +23,6 @@ struct Dependency {
     std::uint32_t min_version = 0;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_DEPENDENCY_HPP

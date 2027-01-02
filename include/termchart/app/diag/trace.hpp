@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 一条轨迹事件。
 struct TraceEvent { double time = 0.0; std::string name; };
@@ -33,6 +33,6 @@ private:
     std::vector<TraceEvent> events_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_TRACE_HPP

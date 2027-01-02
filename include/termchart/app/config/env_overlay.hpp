@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 环境变量覆盖器：只接受带指定前缀的变量，前缀之后的部分作为键。
 class EnvOverlay {
@@ -36,6 +36,6 @@ private:
     std::string prefix_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_ENV_OVERLAY_HPP

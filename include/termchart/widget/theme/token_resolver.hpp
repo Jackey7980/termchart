@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 令牌解析：名字到值。
 class TokenResolver {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> tokens_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_TOKEN_RESOLVER_HPP

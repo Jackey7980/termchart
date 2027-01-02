@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 信任存储：受信任实体集合。
 class TrustStore {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, bool> trusted_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 #endif  // TERMCHART_APP_SECURITY_TRUST_STORE_HPP

@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 崩溃防护：保存最后一次异常消息与位置。
 class CrashGuard {
@@ -40,6 +40,6 @@ private:
     std::size_t count_ = 0;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_CRASH_GUARD_HPP

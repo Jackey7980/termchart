@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 遥测同意状态。
 class OptIn {
@@ -28,6 +28,6 @@ private:
     bool enabled_ = false;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 #endif  // TERMCHART_APP_TELEMETRY_OPT_IN_HPP

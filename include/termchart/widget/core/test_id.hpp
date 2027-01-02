@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 测试标识：测试中用于定位组件的字符串。
 class TestId {
@@ -27,6 +27,6 @@ private:
     std::string id_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_TEST_ID_HPP

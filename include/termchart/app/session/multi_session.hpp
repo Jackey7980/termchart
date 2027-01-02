@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 多会话管理：会话 id 集合与当前会话。
 class MultiSession {
@@ -37,6 +37,6 @@ private:
     std::string active_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 #endif  // TERMCHART_APP_SESSION_MULTI_SESSION_HPP

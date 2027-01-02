@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 模糊测试驱动：线性同余伪随机源。
 class FuzzDriver {
@@ -32,6 +32,6 @@ private:
     std::uint64_t state_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_FUZZ_DRIVER_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 组件状态位。
 enum class StateFlag : std::uint8_t { Normal = 0, Hover = 1, Focus = 2, Disabled = 4, Error = 8 };
@@ -34,6 +34,6 @@ private:
     std::uint8_t bits_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_STATE_HPP

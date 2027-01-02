@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 一条配置变更：路径、旧值、新值。空旧值表示新增，空新值表示删除。
 struct ConfigChange {
@@ -44,6 +44,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_CONFIG_DIFF_HPP

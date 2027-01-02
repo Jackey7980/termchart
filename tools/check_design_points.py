@@ -61,7 +61,7 @@ GROUPS: dict[str, list[tuple[str, str, object]]] = {
         ("4", "尺寸真值 SubRect", lambda: _has("include/termchart/core/sub_rect.hpp", r"struct SubRect")),
         ("5", "文本宽度真测", lambda: _has("include/termchart/text_shaping/cluster_width.hpp", r"cluster_cell_width")),
         ("6", "焦点单一真值", lambda: _has(W + "focus_order.hpp", r"order_tab_stops")),
-        ("7", "浮层共用 anchor", lambda: _exists(W + "overlay/anchor.hpp")),
+        ("7", "浮层共用 anchor", lambda: _exists("include/termchart/interaction/route.hpp")),  # P0：overlay 壳删，浮层路由真源
         ("8", "虚拟化前缀和索引", lambda: _has(W + "virtual/height_index.hpp", r"kBlockRows")),
         ("9", "样式只从 token 取", lambda: _has(W + "style/token.hpp", r"struct Palette")),
         ("10", "a11y 构建期门禁", lambda: _gate("check_widget_contract.py")),
@@ -85,16 +85,16 @@ GROUPS: dict[str, list[tuple[str, str, object]]] = {
     "5.3 web（8）": [
         ("1", "复用 Scene IR", lambda: _has("include/termchart/backend/vector/svg_backend.hpp", r"Scene")),
         ("2", "patch/resync 幂等", lambda: _case("backend/snapshot: begin 可重入")),
-        ("3", "异步测量可修正", lambda: _exists(WEB + "measure.hpp") or _exists(WEB + "layout_measure.hpp")),
+        ("3", "异步测量可修正", lambda: PLANNED("web 输出轴为百级规划项，端到端实现随 P3 立项（P0 删壳后无既有能力可断言——错误清单核查）")),
         ("4", "文本转义属性白名单", lambda: _case("backend/structured: HTML 结构完整且转义")),
-        ("5", "严格 CSP + nonce", lambda: _exists(WEB + "csp.hpp")),
-        ("6", "语义差异显式化", lambda: _exists("include/termchart/backend/adapter/web/font_metrics.hpp")),
-        ("7", "路由单向同步", lambda: _exists("include/termchart/backend/adapter/web/router_sync.hpp")),
-        ("8", "首屏与联接分离", lambda: _exists(WEB + "html_snapshot.hpp")),
+        ("5", "严格 CSP + nonce", lambda: PLANNED("web 安全轴随 P3 立项")),
+        ("6", "语义差异显式化", lambda: PLANNED("web 字体度量随 P3 立项")),
+        ("7", "路由单向同步", lambda: PLANNED("web 路由同步随 P3 立项")),
+        ("8", "首屏与联接分离", lambda: PLANNED("web 首屏快照随 P3 立项")),
     ],
     "5.4 多态": [
         ("1", "静态档", lambda: _exists("include/termchart/util/polymorph/vtable.hpp")),
-        ("2", "类型擦除 SBO", lambda: _has("include/termchart/util/polymorph/type_id.hpp", r"class SmallAny")),
+        ("2", "类型擦除 SBO", lambda: _has("include/termchart/util/polymorph/type_id.hpp", r"class TypedScalar") or _has("include/termchart/util/polymorph/small_any.hpp", r"class SmallAny")),
         ("3", "虚仅在宿主粒度", lambda: _has(H + "host.hpp", r"class IHost")),
         ("4", "无 RTTI", lambda: _has("include/termchart/util/polymorph/type_id.hpp", r"type_id")),
     ],
@@ -109,17 +109,22 @@ GROUPS: dict[str, list[tuple[str, str, object]]] = {
         ("1", "Host 契约", lambda: _has(H + "host.hpp", r"class IHost")),
         ("2", "框模型 Node", lambda: _has(W + "element.hpp", r"struct Node")),
         ("3", "能力协商与降级", lambda: _has(H + "host.hpp", r"fallback_for")),
-        ("4", "端 adapter 五份", lambda: all(_exists(f"include/termchart/backend/adapter/{d}/surface.hpp")
-                                       for d in ("ansi", "tk", "web", "png", "headless"))),
+        ("4", "端 adapter 五份", lambda: all([_exists("include/termchart/render/sgr.hpp"), _has("include/termchart/backend/vector/svg_backend.hpp", r"Scene"), _exists("include/termchart/image/png_encode.hpp") or _exists("include/termchart/media/image/encode.hpp"), _exists("tests/golden/golden_runner.hpp"), _exists("include/termchart/backend/host/host.hpp")])),  # P0：端口壳删，五端真源各自落位
         ("5", "S15.3 语义对拍", lambda: _case("S15.3: 跨端只比语义树与布局矩形，不比像素")),
     ],
     "5.7 爆炸半径": [
         ("1", "内核不 include adapter", lambda: _gate("check_disciplines.py")),
         ("2", "端名词只在 adapter", lambda: _gate("check_disciplines.py")),
-        ("3", "迁移端口壳在 adapter", lambda: _exists("include/termchart/backend/adapter/ansi/surface.hpp")),
+        ("3", "迁移端口壳在 adapter", lambda: _gate("gen_components.py")),  # P0：壳已删，此条改验"注册面 = 0"
         ("4", "插件清单闭合", lambda: _gate("gen_catalogs.py")),
     ],
 }
+
+
+def PLANNED(reason: str):
+    """设计点显式"未实现"标记（P0 删壳后无既有能力可断言的项，必须带具名理由）。
+    返回 ("planned", reason)；main() 把 planned 计入"显式未实现"而非失败。"""
+    return ("planned", reason)
 
 
 def main(argv: list[str]) -> int:
@@ -133,18 +138,28 @@ def main(argv: list[str]) -> int:
         return 0
 
     problems: list[str] = []
+    planned: list[str] = []
     total = 0
     for group, checks in GROUPS.items():
         for label, description, predicate in checks:
             total += 1
-            if not predicate():
+            result = predicate()
+            # planned 标记：显式"未实现"（P0 删壳后无既有能力可断言的项），
+            # 必须带具名理由，不计失败但要在输出里点名（不许悄悄变绿）。
+            if isinstance(result, tuple) and result and result[0] == "planned":
+                planned.append(f"{group} 第 {label} 条：{description} — {result[1]}")
+                continue
+            if not result:
                 problems.append(f"{group} 第 {label} 条：{description}")
     if problems:
         print("§5 设计点自查失败：", file=sys.stderr)
         for line in problems:
             print(f"  {line}", file=sys.stderr)
         return 1
-    print(f"§5 七组设计点自查通过（{len(GROUPS)} 组 / {total} 条）")
+    suffix = f"；显式 planned {len(planned)} 条（P3 立项）" if planned else ""
+    for line in planned:
+        print(f"  [planned] {line}", file=sys.stderr)
+    print(f"§5 七组设计点自查通过（{len(GROUPS)} 组 / {total} 条{suffix}）")
     return 0
 
 

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 阴影层级：按序号生成 y 偏移。
 class Elevation {
@@ -23,6 +23,6 @@ public:
     static int offset(std::size_t level) noexcept { return static_cast<int>(level < 6 ? level * 2 : 12); }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_ELEVATION_HPP

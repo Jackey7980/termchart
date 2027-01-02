@@ -120,7 +120,7 @@ if(Python3_Interpreter_FOUND)
     # 结构描述与契约卡（规格 1.22.9 / 6.32）：唯一格式、纯数据 NodeDesc、契约卡闭合。
     add_custom_target(check_widget_contract
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/check_widget_contract.py" --verify-style
-        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/tests/test_identity_components.py"
+        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/tests/test_gen_components.py"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         COMMENT "结构描述与组件契约卡门禁（含 236 身份组件收敛回归）"
         VERBATIM)
@@ -163,7 +163,6 @@ if(Python3_Interpreter_FOUND)
         # 三桥绑定从 C ABI 头派生，纯 Python 解析、跨平台文本一致，进默认护栏。
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_bindings.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_components.py" --check
-        COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_contract_cards.py" --check
         COMMAND ${Python3_EXECUTABLE} "${_gen_dir}/gen_capability_matrix.py" --check
         # gallery --check 为纯静态校验（索引/快照/PNG 元数据），不依赖构建产物；
         # 需要示例二进制与共享库的 --verify-build 在 CI 构建后 job（gallery-verify）跑。

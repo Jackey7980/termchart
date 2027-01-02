@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 断言辅助：记录断言次数与失败数。
 class AssertionHelpers {
@@ -29,6 +29,6 @@ private:
     std::size_t count_ = 0, failures_ = 0;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_ASSERTION_HELPERS_HPP

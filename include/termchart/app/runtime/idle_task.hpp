@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 空闲任务：携带优先级与可调用体。
 struct IdleTask {
@@ -46,6 +46,6 @@ private:
     std::vector<IdleTask> tasks_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_IDLE_TASK_HPP

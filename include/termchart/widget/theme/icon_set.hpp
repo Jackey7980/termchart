@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 图标集：名字到图标字符。
 class IconSet {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> icons_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_ICON_SET_HPP

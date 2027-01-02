@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 组件键：64 位 id，0 表示空键。
 class Key {
@@ -33,6 +33,6 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_KEY_HPP

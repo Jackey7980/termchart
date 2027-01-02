@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文件监视：路径到版本戳的映射。
 class FileWatch {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::uint64_t> stamps_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_FILE_WATCH_HPP

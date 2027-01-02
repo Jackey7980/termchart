@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 字体标度：按档位序号生成字号。
 class TypographyScale {
@@ -26,6 +26,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_TYPOGRAPHY_SCALE_HPP

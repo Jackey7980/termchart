@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 错误报告：标题、描述与上下文条目。
 class BugReport {
@@ -35,6 +35,6 @@ private:
     std::unordered_map<std::string, std::string> context_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_BUG_REPORT_HPP

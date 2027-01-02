@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 资源池：以整数 id 表示资源，借出后从空闲集合移除。
 class ResourcePool {
@@ -39,6 +39,6 @@ private:
     std::vector<std::uint32_t> free_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_RESOURCE_POOL_HPP

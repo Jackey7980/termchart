@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 假时钟：手动推进的当前时间。
 class FakeClock {
@@ -29,6 +29,6 @@ private:
     double now_ = 0.0;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_FAKE_CLOCK_HPP

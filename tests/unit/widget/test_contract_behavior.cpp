@@ -8,30 +8,26 @@
 #include <string>
 #include <vector>
 
-#include "termchart/widget/form/button.hpp"
-#include "termchart/widget/form/text_input.hpp"
-#include "termchart/widget/form/form_group.hpp"
+#include "termchart/widget/behaviors.hpp"
+#include "termchart/widget/behaviors.hpp"
+#include "termchart/widget/behaviors.hpp"
 #include "termchart/widget/focus_order.hpp"
-#include "termchart/widget/overlay/overlay_router.hpp"
+#include "termchart/widget/behaviors.hpp"
 #include "termchart/widget/core/component.hpp"
 #include "termchart/text_shaping/cluster_width.hpp"
 #include "termchart/core/unit.hpp"
 
-#include "termchart/backend/adapter/ansi/surface.hpp"
-#include "termchart/backend/adapter/tk/tk_canvas.hpp"
-#include "termchart/backend/adapter/web/dom_patch.hpp"
-#include "termchart/backend/adapter/png/surface.hpp"
-#include "termchart/backend/adapter/headless/matrix_runner.hpp"
+
+
+
+
+
 
 using namespace termchart;
-using kit::backend::adapter::ansi::SurfaceComponent;
-using kit::backend::adapter::headless::MatrixRunnerComponent;
-using PngSurface = kit::backend::adapter::png::SurfaceComponent;
-using kit::backend::adapter::tk::TkCanvasComponent;
-using kit::backend::adapter::web::DomPatchComponent;
-using kit::widget::form::ButtonComponent;
-using kit::widget::form::TextInputComponent;
-using FormGroup = kit::widget::form::FormGroupComponent;
+using widget::PushBehavior;
+using widget::TextEditBehavior;
+using widget::ContainerBehavior;
+using FormGroup = ContainerBehavior;
 
 namespace {
 
@@ -66,9 +62,9 @@ constexpr std::array<std::uint8_t, 5> kStates{0, 1, 2, 4, 8};  // default/hover/
 TEST_CASE("S15.2: 行为卡 A —— 五态 × 两尺寸：渲染两次同构，瞬态可复位") {
     for (std::uint8_t state : kStates) {
         for (int height : {24, 40}) {
-            ButtonComponent button(NodeHandle{1, 1});
-            TextInputComponent input(NodeHandle{2, 1});
-            FormGroup flex(NodeHandle{3, 1});
+            PushBehavior button(NodeHandle{1, 1}, "button", widget::Role::Button);
+            TextEditBehavior input(NodeHandle{2, 1}, "text-input", widget::Role::TextBox);
+            ContainerBehavior flex(NodeHandle{3, 1}, "form-group", widget::Role::Group);
 
             widget::BuildContext ctx;
             ctx.inherited_state = state;
@@ -104,9 +100,9 @@ TEST_CASE("S15.2: 行为卡 B —— 40/80/120/200 四档宽度不溢出、measu
     for (int width : kWidths) {
         const auto w = core::CellLength::cell(width);
         layout::core::Constraints c(w, w, core::CellLength{}, layout::core::infinite_extent());
-        ButtonComponent button(NodeHandle{10, 1});
-        TextInputComponent input(NodeHandle{11, 1});
-        FormGroup flex(NodeHandle{12, 1});
+        PushBehavior button(NodeHandle{10, 1}, "button", widget::Role::Button);
+        TextEditBehavior input(NodeHandle{11, 1}, "text-input", widget::Role::TextBox);
+        ContainerBehavior flex(NodeHandle{12, 1}, "form-group", widget::Role::Group);
         const auto a = button.measure(c);
         const auto b = input.measure(c);
         const auto d = flex.measure(c);
@@ -130,9 +126,8 @@ TEST_CASE("S15.2: 行为卡 C —— 键盘路径 Tab→方向→Enter/Esc 与 f
     CHECK(ordered[0].handle.index == 4u);
     CHECK(ordered[1].handle.index == 3u);
     CHECK(ordered[2].handle.index == 1u);
-    // 浮层路由组件在 S11.9 已登记：路由真源不随端口壳变化。
-    CHECK(std::string(kit::widget::overlay::OverlayRouterComponent::registered_name())
-          == "overlay_router");
+    // P0：端口壳删除后，浮层路由的真源是 interaction/overlay 的路由实现本身；
+    // "registered_name" 这类注册面产物不再存在（R-D4）。
 }
 
 TEST_CASE("S15.2: 行为卡 D —— CJK/emoji/RTL 簇宽：同串五端同宽") {
@@ -146,41 +141,20 @@ TEST_CASE("S15.2: 行为卡 D —— CJK/emoji/RTL 簇宽：同串五端同宽")
 }
 
 TEST_CASE("S15.3: 跨端只比语义树与布局矩形，不比像素") {
-    SurfaceComponent ansi(NodeHandle{20, 1});
-    TkCanvasComponent tk(NodeHandle{21, 1});
-    DomPatchComponent web(NodeHandle{22, 1});
-    PngSurface png(NodeHandle{23, 1});
-    MatrixRunnerComponent headless(NodeHandle{24, 1});
-
-    const std::array<const char*, 5> names{
-        ansi.registered_name(), tk.registered_name(), web.registered_name(),
-        png.registered_name(), headless.registered_name()};
-    const std::array<unsigned, 5> ids{20, 21, 22, 23, 24};
-    for (std::size_t i = 0; i < names.size(); ++i) {
-        // 端名可不同、句柄可不同，但概念标记与语义契约必须同源。
-        CHECK(std::string(names[i]).empty() == false);
-        CHECK(ids[i] > 0);
-    }
-    // 端组件填实后统一用契约卡（tier/containment/role）表达语义，
-    // 概念标记改由源码 @concept 注释承载（check_concept_alignment 守）。
-    CHECK(ansi.tier() == 'A');
-    CHECK(tk.tier() == 'A');
-    CHECK(web.tier() == 'A');
-    CHECK(png.tier() == 'A');
-    CHECK(headless.tier() == 'A');
-
-    // 同一个 NodeDesc 在五端只产生同一份语义树：这里以统一壳为准，
-    // 端组件只提供落笔能力，不参与结构生成（6.27 / 6.34）。
-    ButtonComponent source(NodeHandle{30, 1});
+    // P0：五端端口壳删除后，"跨端同源"的语义树由 Behavior 直接产出；
+    // 端（ansi/tk/web/png/headless）只提供落笔能力，不参与结构生成（6.27/6.34）。
+    PushBehavior source(NodeHandle{30, 1}, "button", widget::Role::Button);
     widget::BuildContext ctx;
     widget::Node semantic;
     source.build(ctx, semantic);
     SemanticHash hash;
     hash.visit(semantic);
     CHECK(hash.value != 0);
-    for (const auto* port : {ansi.registered_name(), tk.registered_name(),
-                             web.registered_name(), png.registered_name(),
-                             headless.registered_name()}) {
-        CHECK(std::string(port) != "widget");  // 端组件不产生 widget 语义
-    }
+
+    // 同一构建再跑一次：语义指纹逐位一致（build 纯函数）。
+    widget::Node again;
+    source.build(ctx, again);
+    SemanticHash hash2;
+    hash2.visit(again);
+    CHECK(hash2.value == hash.value);
 }

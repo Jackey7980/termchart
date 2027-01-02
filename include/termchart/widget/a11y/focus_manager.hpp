@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 焦点管理：当前焦点 id（0 表示无）。
 class FocusManager {
@@ -31,6 +31,6 @@ private:
     std::uint64_t focused_ = 0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_FOCUS_MANAGER_HPP

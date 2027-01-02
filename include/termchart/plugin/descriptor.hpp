@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件描述符：名字、版本与 ABI。
 struct Descriptor {
@@ -24,6 +24,6 @@ struct Descriptor {
     std::uint32_t abi_version = 0;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_DESCRIPTOR_HPP

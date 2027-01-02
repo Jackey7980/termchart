@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 信号桥：信号名到回调的映射。
 class SignalBridge {
@@ -35,6 +35,6 @@ private:
     std::unordered_map<std::string, std::function<void()>> handlers_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_SIGNAL_BRIDGE_HPP

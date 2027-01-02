@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 格式检测：按内容前缀判断是否为 JSON/CSV。
 class FormatDetect {
@@ -29,6 +29,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_FORMAT_DETECT_HPP

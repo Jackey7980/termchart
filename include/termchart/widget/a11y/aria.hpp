@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // ARIA 属性表：名字到值。
 class Aria {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> attrs_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_ARIA_HPP

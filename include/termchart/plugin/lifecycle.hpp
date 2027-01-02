@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件状态：已注册、已加载、已卸载。
 enum class PluginState : std::uint8_t { Registered, Loaded, Unloaded };
@@ -34,6 +34,6 @@ private:
     std::unordered_map<std::string, PluginState> states_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_LIFECYCLE_HPP

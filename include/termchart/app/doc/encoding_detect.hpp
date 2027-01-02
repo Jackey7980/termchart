@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 编码检测：识别 UTF-8 BOM、ASCII 与其他。
 enum class Encoding : std::uint8_t { Ascii, Utf8, Utf8Bom, Other };
@@ -35,6 +35,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_ENCODING_DETECT_HPP

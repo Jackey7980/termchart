@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置档：名字到键值表的映射，带当前档名。
 class Profile {
@@ -44,6 +44,6 @@ private:
     std::string active_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_PROFILE_HPP

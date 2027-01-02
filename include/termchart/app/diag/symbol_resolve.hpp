@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 符号解析缓存：地址到符号名的映射。
 class SymbolResolve {
@@ -31,6 +31,6 @@ private:
     std::unordered_map<std::uintptr_t, std::string> symbols_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_SYMBOL_RESOLVE_HPP

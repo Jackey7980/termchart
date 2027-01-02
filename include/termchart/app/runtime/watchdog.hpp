@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 看门狗：以抽象时间单位检测是否超时未喂。
 class Watchdog {
@@ -34,6 +34,6 @@ private:
     bool fed_ = false;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_WATCHDOG_HPP

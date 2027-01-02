@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 布局统计：measure/arrange 调用计数。
 class LayoutStats {
@@ -32,6 +32,6 @@ private:
     std::size_t measures_ = 0, arranges_ = 0;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_LAYOUT_STATS_HPP

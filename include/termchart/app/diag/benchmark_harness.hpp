@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 基准测试骨架：保存耗时样本并求最小/最大值。
 class BenchmarkHarness {
@@ -32,6 +32,6 @@ private:
     std::vector<double> samples_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_BENCHMARK_HARNESS_HPP

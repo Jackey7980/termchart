@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令作用域：作用域名到命令集合。
 class Scope {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, bool>> scopes_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_SCOPE_HPP

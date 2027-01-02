@@ -17,11 +17,13 @@ template <class T>
 }
 
 // 类型擦除的小容器：只存 POD 句柄/整数，不放不可搬类型（C ABI 纪律）。
-class SmallAny {
+// 命名 SmallAny 与 polymorph/small_any.hpp 的字节存储版同名异构（错误清单核查
+// 时发现，single_include 拼接即 ODR 冲突），改 TypedScalar 以名如实。
+class TypedScalar {
 public:
-    constexpr SmallAny() noexcept = default;
+    constexpr TypedScalar() noexcept = default;
     template <class T>
-    constexpr explicit SmallAny(T value) noexcept : id_(type_id<T>()), value_(static_cast<std::int64_t>(value)) {}
+    constexpr explicit TypedScalar(T value) noexcept : id_(type_id<T>()), value_(static_cast<std::int64_t>(value)) {}
 
     [[nodiscard]] constexpr const void* id() const noexcept { return id_; }
     [[nodiscard]] constexpr std::int64_t value() const noexcept { return value_; }

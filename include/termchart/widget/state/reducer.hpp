@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 归约器：用归约函数更新当前状态。
 class Reducer {
@@ -31,6 +31,6 @@ private:
     std::string state_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_REDUCER_HPP

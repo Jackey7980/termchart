@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 转储写入器：把键值表拼成文本。
 class DumpWriter {
@@ -28,6 +28,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_DUMP_WRITER_HPP

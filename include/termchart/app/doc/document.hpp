@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档：唯一 id 与有序段落文本。
 class Document {
@@ -37,6 +37,6 @@ private:
     std::vector<std::string> paragraphs_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_DOCUMENT_HPP

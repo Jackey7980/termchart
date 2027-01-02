@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 解析结果：选项名到值的映射，加非选项的位置参数序列。
 struct ParsedArgs {
@@ -51,6 +51,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_CLI_PARSER_HPP

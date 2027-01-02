@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 自动保存状态：跟踪是否需要保存与上次保存时间。
 class Autosave {
@@ -33,6 +33,6 @@ private:
     double last_save_ = 0.0;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_AUTOSAVE_HPP

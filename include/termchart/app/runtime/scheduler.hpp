@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 一个定时任务：到期时刻与回调。
 struct TimerTask {
@@ -48,6 +48,6 @@ private:
     std::vector<TimerTask> tasks_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_SCHEDULER_HPP

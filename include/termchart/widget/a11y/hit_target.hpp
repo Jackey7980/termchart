@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 命中目标尺寸：最小宽高。
 struct HitTarget {
@@ -22,6 +22,6 @@ struct HitTarget {
     double min_height = 0.0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_HIT_TARGET_HPP

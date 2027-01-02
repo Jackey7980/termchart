@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // Actor：封装一个消息处理函数与待处理队列。
 class Actor {
@@ -39,6 +39,6 @@ private:
     std::vector<std::string> queue_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_ACTOR_HPP

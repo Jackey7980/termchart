@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 生命周期阶段：构造、启动、停止、销毁。
 enum class Phase : std::uint8_t { Construct, Start, Stop, Destroy };
@@ -34,6 +34,6 @@ private:
     std::vector<std::vector<std::function<void()>>> hooks_{4};
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_LIFECYCLE_HOOKS_HPP

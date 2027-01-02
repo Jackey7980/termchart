@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件遥测：按名字累计调用次数。
 class Telemetry {
@@ -31,6 +31,6 @@ private:
     std::unordered_map<std::string, std::uint64_t> calls_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_TELEMETRY_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 令牌继承：名字到是否继承。
 class TokenInheritance {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, bool> flags_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_TOKEN_INHERITANCE_HPP

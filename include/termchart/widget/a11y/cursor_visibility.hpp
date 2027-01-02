@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 光标可见性。
 class CursorVisibility {
@@ -27,6 +27,6 @@ private:
     bool visible_ = true;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_CURSOR_VISIBILITY_HPP

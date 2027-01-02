@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 取消令牌：轻量共享标志，可被多处查询。
 class Cancellation {
@@ -30,6 +30,6 @@ private:
     bool cancelled_ = false;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_CANCELLATION_HPP

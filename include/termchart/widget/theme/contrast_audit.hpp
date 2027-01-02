@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 对比度审计：按 WCAG 相对亮度计算对比度。
 class ContrastAudit {
@@ -33,6 +33,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_CONTRAST_AUDIT_HPP

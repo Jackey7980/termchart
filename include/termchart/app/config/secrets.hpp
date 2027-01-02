@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 密钥脱敏器：记录需要脱敏的键，输出时以固定掩码替代。
 class Secrets {
@@ -36,6 +36,6 @@ private:
     std::unordered_map<std::string, bool> secret_keys_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_SECRETS_HPP

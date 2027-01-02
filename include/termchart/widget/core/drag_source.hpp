@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 拖拽源标记：负载名。
 class DragSource {
@@ -27,6 +27,6 @@ private:
     std::string payload_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_DRAG_SOURCE_HPP

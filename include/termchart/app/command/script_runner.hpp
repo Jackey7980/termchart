@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 脚本运行器：逐行交给回调执行。
 class ScriptRunner {
@@ -33,6 +33,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_SCRIPT_RUNNER_HPP

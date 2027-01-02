@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 任意属性表：名字到存在标记。
 class AnyProps {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, bool> props_;
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 #endif  // TERMCHART_UTIL_POLYMORPH_ANY_PROPS_HPP

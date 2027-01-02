@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 状态存储：名字到状态值。
 class StateStore {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_STATE_STORE_HPP

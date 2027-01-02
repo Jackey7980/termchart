@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 实时播报级别。
 enum class LivePolicy : std::uint8_t { Off, Polite, Assertive };
@@ -30,6 +30,6 @@ private:
     LivePolicy policy_ = LivePolicy::Off;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_ARIA_LIVE_HPP

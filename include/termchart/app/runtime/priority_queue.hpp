@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 带优先级的任务。
 struct PriorityItem {
@@ -45,6 +45,6 @@ private:
     std::vector<PriorityItem> items_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_PRIORITY_QUEUE_HPP

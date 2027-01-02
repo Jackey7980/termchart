@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 远端后端：地址与连接状态。
 class BackendRemote {
@@ -35,6 +35,6 @@ private:
     bool connected_ = false;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_BACKEND_REMOTE_HPP

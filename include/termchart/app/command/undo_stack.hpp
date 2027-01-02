@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 撤销栈：保存快照文本，栈深受限。
 class UndoStack {
@@ -40,6 +40,6 @@ private:
     std::vector<std::string> stack_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_UNDO_STACK_HPP

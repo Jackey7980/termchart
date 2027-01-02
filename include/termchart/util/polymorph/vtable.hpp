@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 手写虚表：构造、析构、调用三个槽位。
 struct VTable {
@@ -24,6 +24,6 @@ struct VTable {
     int (*invoke)(void*, int) = nullptr; // 调用
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 #endif  // TERMCHART_UTIL_POLYMORPH_VTABLE_HPP

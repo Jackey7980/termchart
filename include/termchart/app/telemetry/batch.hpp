@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 遥测批处理：攒够阈值触发回调。
 class Batch {
@@ -36,6 +36,6 @@ private:
     std::vector<std::string> events_;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 #endif  // TERMCHART_APP_TELEMETRY_BATCH_HPP

@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 日志接收器：把行交给回调处理。
 class LogSink {
@@ -30,6 +30,6 @@ private:
     std::function<void(std::string_view)> sink_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_LOG_SINK_HPP

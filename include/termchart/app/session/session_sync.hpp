@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话同步：带版本的状态标记。
 class SessionSync {
@@ -31,6 +31,6 @@ private:
     std::uint64_t version_ = 0;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 #endif  // TERMCHART_APP_SESSION_SESSION_SYNC_HPP

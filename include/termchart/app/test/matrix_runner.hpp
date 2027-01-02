@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 矩阵运行器：对参数组合逐一执行回调。
 class MatrixRunner {
@@ -36,6 +36,6 @@ private:
     std::vector<std::vector<int>> axes_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_MATRIX_RUNNER_HPP

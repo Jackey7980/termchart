@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 指标表：按名字累计计数。
 class Metrics {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::string, std::int64_t> values_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_METRICS_HPP

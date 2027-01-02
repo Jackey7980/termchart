@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 静态加载器：静态注册的插件名集合。
 class LoaderStatic {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, bool> names_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_LOADER_STATIC_HPP

@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 关闭守卫：统计阻塞关闭的原因数。
 class CloseGuard {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, bool> reasons_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_CLOSE_GUARD_HPP

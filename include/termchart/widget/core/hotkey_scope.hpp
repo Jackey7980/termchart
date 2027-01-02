@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 快捷键作用域：作用域名到快捷键集合。
 class HotkeyScope {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, bool>> scopes_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_HOTKEY_SCOPE_HPP

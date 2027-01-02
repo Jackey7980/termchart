@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 基准管理器：保存基准并核对实际值。
 class GoldenManager {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::string, std::string> goldens_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_GOLDEN_MANAGER_HPP

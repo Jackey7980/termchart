@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 状态开发工具钩子。
 class DevtoolsHook {
@@ -27,6 +27,6 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 #endif  // TERMCHART_WIDGET_STATE_DEVTOOLS_HOOK_HPP

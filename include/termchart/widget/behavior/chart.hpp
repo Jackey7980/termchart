@@ -15,7 +15,7 @@
 
 namespace termchart::widget {
 
-图表：chart / sparkline（数据 → 轴/刻度/标签/柱）------------
+// 图表：chart / sparkline（数据 → 轴/刻度/标签/柱）------------
 // 真实柱状图：Y 轴(Line) + X 轴(Line) + 上下刻度标签(Text) + 按可用宽度均分的
 // 柱(Fill)。绘图高度由 set_height 或约束 max_h 决定，柱宽 = 数据区宽度 / 点数。
 class ChartBehavior final : public Behavior {

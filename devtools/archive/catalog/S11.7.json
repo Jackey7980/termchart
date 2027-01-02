@@ -1,0 +1,24 @@
+{
+ "source": "docs/design/planning/termchart_施工进度表(1).md",
+ "count": 18,
+ "names": [
+  "focus_manager",
+  "focus_trap",
+  "keyboard_nav",
+  "roving_tabindex",
+  "aria",
+  "aria_live",
+  "aria_describedby",
+  "landmark",
+  "skip_link",
+  "announce",
+  "screen_reader_bridge",
+  "high_contrast",
+  "forced_colors",
+  "reduced_motion",
+  "text_scale",
+  "hit_target",
+  "cursor_visibility",
+  "a11y_tree_export"
+ ]
+}

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 错误边界：记录最近一次错误。
 class ErrorBoundary {
@@ -34,6 +34,6 @@ private:
     std::size_t count_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_ERROR_BOUNDARY_HPP

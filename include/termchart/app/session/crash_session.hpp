@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 崩溃会话：标记是否异常退出。
 class CrashSession {
@@ -30,6 +30,6 @@ private:
     bool crashed_ = false;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 #endif  // TERMCHART_APP_SESSION_CRASH_SESSION_HPP

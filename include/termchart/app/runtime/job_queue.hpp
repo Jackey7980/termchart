@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 作业队列：先进先出的字符串作业。
 class JobQueue {
@@ -41,6 +41,6 @@ private:
     std::vector<std::string> queue_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_JOB_QUEUE_HPP

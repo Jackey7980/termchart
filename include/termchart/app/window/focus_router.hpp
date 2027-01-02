@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::window {
+namespace termchart::app::window {
 
 // 焦点路由：当前焦点窗口 id。
 class FocusRouter {
@@ -29,6 +29,6 @@ private:
     std::uint32_t focus_ = 0;
 };
 
-}  // namespace termchart::kit::app::window
+}  // namespace termchart::app::window
 
 #endif  // TERMCHART_APP_WINDOW_FOCUS_ROUTER_HPP

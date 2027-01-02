@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 组件引用：64 位 id，0 表示空。
 class ComponentRef {
@@ -32,6 +32,6 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 #endif  // TERMCHART_UTIL_POLYMORPH_COMPONENT_REF_HPP

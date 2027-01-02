@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 回放记录：输入序列。
 class Replay {
@@ -32,6 +32,6 @@ private:
     std::vector<std::string> inputs_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 #endif  // TERMCHART_APP_DIAG_REPLAY_HPP

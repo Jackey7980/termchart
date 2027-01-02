@@ -75,7 +75,7 @@ REQUIRED_FILES: dict[int, tuple[str, ...]] = {
          "include/termchart/interaction/focus.hpp"),
     38: ("include/termchart/widget/style/token.hpp",
          "include/termchart/widget/style/scope.hpp"),
-    39: ("include/termchart/widget/overlay/overlay_router.hpp",),
+    39: ("include/termchart/interaction/route.hpp",),  # P0：overlay_router 壳删除，浮层路由真源是 interaction/route.hpp
     40: ("include/termchart/layout/core/solver.hpp",
          "include/termchart/layout/core/intrinsic.hpp"),
 }

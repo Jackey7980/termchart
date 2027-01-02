@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令补全：登记候选并按前缀过滤。
 class Completion {
@@ -31,6 +31,6 @@ private:
     std::vector<std::string> candidates_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 #endif  // TERMCHART_APP_COMMAND_COMPLETION_HPP

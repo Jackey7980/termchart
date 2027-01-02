@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 区域差异：返回不同字符的位置。
 class RegionDiff {
@@ -27,6 +27,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_REGION_DIFF_HPP

@@ -15,7 +15,7 @@
 #include <vector>
 #include <functional>
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 一致性检查：按名字记录通过状态。
 class Conformance {
@@ -31,6 +31,6 @@ private:
     std::unordered_map<std::string, bool> results_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 #endif  // TERMCHART_PLUGIN_CONFORMANCE_HPP

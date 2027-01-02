@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 异步绑定：请求 id 到结果。
 class AsyncBinding {
@@ -30,6 +30,6 @@ private:
     std::unordered_map<std::uint64_t, std::string> results_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 #endif  // TERMCHART_WIDGET_BINDING_ASYNC_BINDING_HPP

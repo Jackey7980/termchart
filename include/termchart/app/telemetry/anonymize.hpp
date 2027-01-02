@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 匿名化：把原始 id 映射为稳定的匿名编号。
 class Anonymize {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, std::uint64_t> ids_;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 #endif  // TERMCHART_APP_TELEMETRY_ANONYMIZE_HPP

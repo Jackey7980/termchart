@@ -30,10 +30,10 @@ CASES: dict[int, tuple[str, tuple[str, ...]]] = {
         "py:tools/check_header_only.py",
         "py:tools/gen_single_header.py --check",
         "py:tools/gen_api_docs.py --check",
-        "py:tools/gen_contract_cards.py --check")),
+        "py:tools/gen_components.py --check")),
     2: ("组件级", (
         "case:S15.2*",
-        "case:widget/components*",
+        "case:identity/behavior*",
         "py:tools/check_widget_contract.py --verify-style")),
     3: ("应用级", (
         "case:widget/runtime*",
@@ -65,7 +65,7 @@ CASES: dict[int, tuple[str, tuple[str, ...]]] = {
         "py:tools/gen_golden_meta.py --check",
         "py:tools/tests/test_golden_relock.py")),
     11: ("组件构成级", (
-        "case:widget/components*",
+        "case:identity/behavior*",
         "case:S15.2*",
         "py:tools/check_widget_contract.py")),
     12: ("呈现级", (

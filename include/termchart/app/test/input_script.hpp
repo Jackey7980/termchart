@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 输入脚本：预录输入序列与播放游标。
 class InputScript {
@@ -33,6 +33,6 @@ private:
     std::size_t cursor_ = 0;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 #endif  // TERMCHART_APP_TEST_INPUT_SCRIPT_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 主题快照：不可变键值表副本。
 class ThemeSnapshot {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 #endif  // TERMCHART_WIDGET_THEME_THEME_SNAPSHOT_HPP

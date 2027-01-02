@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 动画驱动：线性插值进度。
 class AnimationDriver {
@@ -32,6 +32,6 @@ private:
     double to_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_ANIMATION_DRIVER_HPP

@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 焦点陷阱：首尾焦点 id。
 class FocusTrap {
@@ -31,6 +31,6 @@ private:
     std::uint64_t first_ = 0, last_ = 0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_FOCUS_TRAP_HPP

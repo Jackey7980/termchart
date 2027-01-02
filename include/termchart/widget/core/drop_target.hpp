@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 放置目标标记：接受的负载名。
 class DropTarget {
@@ -27,6 +27,6 @@ private:
     std::string accepted_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_DROP_TARGET_HPP

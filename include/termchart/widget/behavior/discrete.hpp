@@ -13,7 +13,7 @@
 
 namespace termchart::widget {
 
-离散选择：tabs / radio / segmented -------------------------
+// 离散选择：tabs / radio / segmented -------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class DiscreteBehavior final : public Behavior {
 public:

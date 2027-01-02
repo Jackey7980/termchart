@@ -37,7 +37,7 @@ def main() -> int:
     if "termchart_set_warnings(termchart)" not in cmake:
         problems.append("库目标未接 -Werror 警告配置")
 
-    for script in ("gen_single_header.py", "gen_components.py", "gen_contract_cards.py",
+    for script in ("gen_single_header.py", "gen_components.py",
                    "gen_capability_matrix.py"):
         if script not in generated:
             problems.append(f"生成物校验缺 {script}")

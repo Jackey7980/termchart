@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 属性表：名字到文本的映射。
 class Props {
@@ -32,6 +32,6 @@ private:
     std::unordered_map<std::string, std::string> props_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_PROPS_HPP

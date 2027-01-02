@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 外部变更：路径与检测时刻。
 struct ExternalChange {
@@ -38,6 +38,6 @@ private:
     std::vector<ExternalChange> changes_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_EXTERNAL_CHANGE_HPP

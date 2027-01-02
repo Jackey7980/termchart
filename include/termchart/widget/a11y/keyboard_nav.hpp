@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 导航方向。
 enum class NavDirection : std::uint8_t { Up, Down, Left, Right };
@@ -34,6 +34,6 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 #endif  // TERMCHART_WIDGET_A11Y_KEYBOARD_NAV_HPP

@@ -1,6 +1,6 @@
 // single_include/termchart.hpp —— 由 tools/gen_single_header.py 生成，禁手改。
 //
-// 由 1531 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
+// 由 1083 个头文件按依赖拓扑序拼接：层号取 cmake/TermchartModules.cmake，
 // 组别为 顶层头 → detail 生成表 → 普通模块头（伞形头殿后），同组按路径字母序决胜；
 // 内部 #include 已剥除，系统头按名去重（保序取首次出现）。
 // 重跑生成器：python tools/gen_single_header.py（--check 校验一致）。
@@ -5125,30 +5125,6 @@ struct LuFactors {
 }
 
 }  // namespace termchart::math::matrix
-
-// ===== include/termchart/math/motion_curve.hpp =====
-// @concept C-06
-// motion_curve.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：motion_curve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::math {
-
-// motion_curve：低层语义组件，注册名 motion_curve，tier A，角色 Generic。
-class MotionCurveComponent final
-    : public ::termchart::core::ComponentIdentity<MotionCurveComponent>,
-      public ::termchart::core::NodeHandleHolder<MotionCurveComponent> {
-public:
-    static constexpr const char* kName = "motion_curve";
-    static constexpr const char* kConcept = "C-06";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MotionCurveComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MotionCurveComponent>(h) {}
-};
-
-}  // namespace termchart::kit::math
 
 // ===== include/termchart/math/numeric/optimize.hpp =====
 // math/numeric/optimize.hpp —— 梯度下降 / 共轭梯度 / Levenberg-Marquardt（header-only）
@@ -26723,7 +26699,7 @@ constexpr bool is_finite(T v) noexcept {
 
 
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 任意属性表：名字到存在标记。
 class AnyProps {
@@ -26740,7 +26716,7 @@ private:
     std::unordered_map<std::string, bool> props_;
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 // ===== include/termchart/util/polymorph/component_ref.hpp =====
 // @concept C-07
@@ -26749,7 +26725,7 @@ private:
 
 
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 组件引用：64 位 id，0 表示空。
 class ComponentRef {
@@ -26766,7 +26742,7 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 // ===== include/termchart/util/polymorph/dispatch_policy.hpp =====
 // @concept C-07
@@ -26775,12 +26751,12 @@ private:
 
 
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 分发策略：捕获阶段、冒泡阶段或直通。
 enum class DispatchPolicy : std::uint8_t { Capture, Bubble, Direct };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 // ===== include/termchart/util/polymorph/interface.hpp =====
 // @concept C-07
@@ -26789,7 +26765,7 @@ enum class DispatchPolicy : std::uint8_t { Capture, Bubble, Direct };
 
 
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 接口擦除槽：类型 id 与函数指针。
 struct Interface {
@@ -26797,7 +26773,7 @@ struct Interface {
     void* (*fn)(void*) = nullptr;   // 擦除后的函数指针
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 // ===== include/termchart/util/polymorph/small_any.hpp =====
 // @concept C-07
@@ -26806,7 +26782,7 @@ struct Interface {
 
 
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 小型任意值：固定 32 字节内联存储，超限由调用方决定拒绝。
 class SmallAny {
@@ -26829,7 +26805,7 @@ private:
     std::size_t size_ = 0;
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 // ===== include/termchart/util/polymorph/type_id.hpp =====
 // @concept C-07
@@ -26848,11 +26824,13 @@ template <class T>
 }
 
 // 类型擦除的小容器：只存 POD 句柄/整数，不放不可搬类型（C ABI 纪律）。
-class SmallAny {
+// 命名 SmallAny 与 polymorph/small_any.hpp 的字节存储版同名异构（错误清单核查
+// 时发现，single_include 拼接即 ODR 冲突），改 TypedScalar 以名如实。
+class TypedScalar {
 public:
-    constexpr SmallAny() noexcept = default;
+    constexpr TypedScalar() noexcept = default;
     template <class T>
-    constexpr explicit SmallAny(T value) noexcept : id_(type_id<T>()), value_(static_cast<std::int64_t>(value)) {}
+    constexpr explicit TypedScalar(T value) noexcept : id_(type_id<T>()), value_(static_cast<std::int64_t>(value)) {}
 
     [[nodiscard]] constexpr const void* id() const noexcept { return id_; }
     [[nodiscard]] constexpr std::int64_t value() const noexcept { return value_; }
@@ -26873,7 +26851,7 @@ private:
 
 
 
-namespace termchart::kit::util::polymorph {
+namespace termchart::util::polymorph {
 
 // 手写虚表：构造、析构、调用三个槽位。
 struct VTable {
@@ -26882,7 +26860,7 @@ struct VTable {
     int (*invoke)(void*, int) = nullptr; // 调用
 };
 
-}  // namespace termchart::kit::util::polymorph
+}  // namespace termchart::util::polymorph
 
 // ===== include/termchart/util/random.hpp =====
 // random.hpp —— 可复现伪随机（header-only）
@@ -30019,7 +29997,7 @@ TERMCHART_API Status bar(const std::vector<double>& values,
 // 手工填实：名字到回调的动作记录。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 动作：名字与回调。
 class Action {
@@ -30035,7 +30013,7 @@ private:
     std::function<void()> fn_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/alias.hpp =====
 // @concept C-07
@@ -30043,7 +30021,7 @@ private:
 // 手工填实：把别名映射到规范命令名。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令别名：别名到规范名。
 class Alias {
@@ -30059,7 +30037,7 @@ private:
     std::unordered_map<std::string, std::string> aliases_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/args_schema.hpp =====
 // @concept C-07
@@ -30067,7 +30045,7 @@ private:
 // 手工填实：声明命令参数是否必填。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 参数模式：是否必填。
 struct ArgSchema { bool required = false; std::string default_value; };
@@ -30086,35 +30064,7 @@ private:
     std::unordered_map<std::string, ArgSchema> args_;
 };
 
-}  // namespace termchart::kit::app::command
-
-// ===== include/termchart/app/command/command_spec.hpp =====
-// @concept C-07
-// command.hpp.hpp —— 命令记录
-// 手工填实：名字到回调的命令表。
-
-
-namespace termchart::kit::app::command {
-
-// 命令记录：名字到回调。
-class Command {
-public:
-    // 登记一个命令。
-    void set(std::string_view name, std::function<void()> fn) { commands_[std::string(name)] = std::move(fn); }
-    // 执行命令；未登记返回 false。
-    bool run(std::string_view name) const {
-        auto it = commands_.find(std::string(name));
-        if (it == commands_.end() || !it->second) return false;
-        it->second();
-        return true;
-    }
-    // 命令数。
-    std::size_t size() const noexcept { return commands_.size(); }
-private:
-    std::unordered_map<std::string, std::function<void()>> commands_;
-};
-
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/completion.hpp =====
 // @concept C-07
@@ -30122,7 +30072,7 @@ private:
 // 手工填实：按前缀列出候选命令。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令补全：登记候选并按前缀过滤。
 class Completion {
@@ -30139,7 +30089,7 @@ private:
     std::vector<std::string> candidates_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/guard.hpp =====
 // @concept C-07
@@ -30147,7 +30097,7 @@ private:
 // 手工填实：按条件决定是否允许执行命令。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令守卫：条件回调。
 class Guard {
@@ -30160,7 +30110,7 @@ private:
     std::function<bool(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/history.hpp =====
 // @concept C-07
@@ -30168,7 +30118,7 @@ private:
 // 手工填实：保存最近执行的命令。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令历史：最近的命令列表。
 class History {
@@ -30189,7 +30139,7 @@ private:
     std::vector<std::string> history_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/macro.hpp =====
 // @concept C-07
@@ -30197,7 +30147,7 @@ private:
 // 手工填实：把宏名展开为命令序列。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令宏：宏名到命令序列。
 class Macro {
@@ -30213,31 +30163,7 @@ private:
     std::unordered_map<std::string, std::vector<std::string>> macros_;
 };
 
-}  // namespace termchart::kit::app::command
-
-// ===== include/termchart/app/command/palette.hpp =====
-// @concept C-03
-// palette.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：palette 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::command {
-
-// palette：低层语义组件，注册名 palette，tier A，角色 Group。
-class PaletteComponent final
-    : public ::termchart::core::ComponentIdentity<PaletteComponent>,
-      public ::termchart::core::NodeHandleHolder<PaletteComponent> {
-public:
-    static constexpr const char* kName = "palette";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PaletteComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PaletteComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/registry.hpp =====
 // @concept C-07
@@ -30298,7 +30224,7 @@ private:
 // 手工填实：按作用域隔离命令表。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令作用域：作用域名到命令集合。
 class Scope {
@@ -30314,7 +30240,7 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, bool>> scopes_;
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/script_runner.hpp =====
 // @concept C-07
@@ -30322,7 +30248,7 @@ private:
 // 手工填实：按行执行脚本命令。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 脚本运行器：逐行交给回调执行。
 class ScriptRunner {
@@ -30341,7 +30267,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/serialization.hpp =====
 // @concept C-07
@@ -30349,7 +30275,7 @@ public:
 // 手工填实：把命令与参数拼成文本。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 命令序列化：命令名 + 参数列表。
 class Serialization {
@@ -30362,7 +30288,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/command/undo_stack.hpp =====
 // @concept C-07
@@ -30370,7 +30296,7 @@ public:
 // 手工填实：保存可撤销命令的快照文本。
 
 
-namespace termchart::kit::app::command {
+namespace termchart::app::command {
 
 // 撤销栈：保存快照文本，栈深受限。
 class UndoStack {
@@ -30396,31 +30322,7 @@ private:
     std::vector<std::string> stack_;
 };
 
-}  // namespace termchart::kit::app::command
-
-// ===== include/termchart/app/command/which_key.hpp =====
-// @concept C-03
-// which_key.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：which_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::command {
-
-// which_key：低层语义组件，注册名 which_key，tier A，角色 Group。
-class WhichKeyComponent final
-    : public ::termchart::core::ComponentIdentity<WhichKeyComponent>,
-      public ::termchart::core::NodeHandleHolder<WhichKeyComponent> {
-public:
-    static constexpr const char* kName = "which_key";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr WhichKeyComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<WhichKeyComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::command
+}  // namespace termchart::app::command
 
 // ===== include/termchart/app/config.hpp =====
 // config.hpp —— 全局配置（键值对，线程安全）
@@ -30486,7 +30388,7 @@ TERMCHART_API void set_config(std::string_view key, ConfigValue value);
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 解析结果：选项名到值的映射，加非选项的位置参数序列。
 struct ParsedArgs {
@@ -30522,7 +30424,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_diff.hpp =====
 // @concept C-02
@@ -30531,7 +30433,7 @@ public:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 一条配置变更：路径、旧值、新值。空旧值表示新增，空新值表示删除。
 struct ConfigChange {
@@ -30560,7 +30462,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_loader.hpp =====
 // @concept C-02
@@ -30569,7 +30471,7 @@ public:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置加载结果：键值表与解析时跳过的行数。
 struct LoadResult {
@@ -30607,7 +30509,7 @@ private:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_merge.hpp =====
 // @concept C-02
@@ -30616,7 +30518,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置合并：overlay 的同名键覆盖 base，其余键保留。
 class ConfigMerge {
@@ -30631,7 +30533,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_migration.hpp =====
 // @concept C-02
@@ -30640,7 +30542,7 @@ public:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 一次迁移步骤：目标版本与变换函数。
 struct MigrationStep {
@@ -30664,7 +30566,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_schema.hpp =====
 // @concept C-02
@@ -30673,7 +30575,7 @@ public:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 字段类型：字符串、整数、布尔。
 enum class FieldType : std::uint8_t { String, Integer, Boolean };
@@ -30707,7 +30609,7 @@ private:
     std::unordered_map<std::string, FieldSchema> fields_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_scope.hpp =====
 // @concept C-02
@@ -30716,7 +30618,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置作用域栈：push 开新层，pop 退回上层；查询自顶向下。
 class ConfigScope {
@@ -30744,7 +30646,7 @@ private:
     std::vector<std::unordered_map<std::string, std::string>> scopes_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_validate.hpp =====
 // @concept C-02
@@ -30753,7 +30655,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 校验错误：字段名与人类可读原因。
 struct ValidationError {
@@ -30780,7 +30682,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/config_watch.hpp =====
 // @concept C-02
@@ -30789,7 +30691,7 @@ public:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置监听器：记录上次快照，detect 时通知变化的键。
 class ConfigWatch {
@@ -30814,7 +30716,7 @@ private:
     std::unordered_map<std::string, std::string> baseline_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/env_overlay.hpp =====
 // @concept C-02
@@ -30823,7 +30725,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 环境变量覆盖器：只接受带指定前缀的变量，前缀之后的部分作为键。
 class EnvOverlay {
@@ -30844,7 +30746,7 @@ private:
     std::string prefix_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/feature_flag.hpp =====
 // @concept C-02
@@ -30853,7 +30755,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 特性开关：默认关闭，可显式打开。
 class FeatureFlag {
@@ -30873,7 +30775,7 @@ private:
     std::unordered_map<std::string, bool> flags_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/profile.hpp =====
 // @concept C-02
@@ -30882,7 +30784,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 配置档：名字到键值表的映射，带当前档名。
 class Profile {
@@ -30911,7 +30813,7 @@ private:
     std::string active_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/secrets.hpp =====
 // @concept C-02
@@ -30920,7 +30822,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 密钥脱敏器：记录需要脱敏的键，输出时以固定掩码替代。
 class Secrets {
@@ -30941,7 +30843,7 @@ private:
     std::unordered_map<std::string, bool> secret_keys_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/config/usage_gen.hpp =====
 // @concept C-02
@@ -30950,7 +30852,7 @@ private:
 
 
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 一个选项的用法说明。
 struct OptionHelp {
@@ -30976,7 +30878,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 // ===== include/termchart/app/diag/assertion.hpp =====
 // @concept C-12
@@ -30985,7 +30887,7 @@ public:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 一条断言结果。
 struct AssertionRecord { bool passed = false; std::string expression; std::string where; };
@@ -31003,7 +30905,7 @@ private:
     std::vector<AssertionRecord> records_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/benchmark_harness.hpp =====
 // @concept C-12
@@ -31012,7 +30914,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 基准测试骨架：保存耗时样本并求最小/最大值。
 class BenchmarkHarness {
@@ -31029,7 +30931,7 @@ private:
     std::vector<double> samples_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/bug_report.hpp =====
 // @concept C-12
@@ -31038,7 +30940,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 错误报告：标题、描述与上下文条目。
 class BugReport {
@@ -31058,7 +30960,7 @@ private:
     std::unordered_map<std::string, std::string> context_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/diag_log.hpp =====
 // @concept C-12
@@ -31067,7 +30969,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 环形日志缓冲：固定容量，写满覆盖最旧行。
 class Log {
@@ -31091,7 +30993,7 @@ private:
     std::vector<std::string> lines_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/diag_metrics.hpp =====
 // @concept C-12
@@ -31100,7 +31002,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 指标表：按名字累计计数。
 class Metrics {
@@ -31118,7 +31020,7 @@ private:
     std::unordered_map<std::string, std::int64_t> values_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/dump_writer.hpp =====
 // @concept C-12
@@ -31127,7 +31029,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 转储写入器：把键值表拼成文本。
 class DumpWriter {
@@ -31140,7 +31042,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/event_log.hpp =====
 // @concept C-12
@@ -31149,7 +31051,7 @@ public:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 事件日志：带序号的事件列表。
 class EventLog {
@@ -31164,7 +31066,7 @@ private:
     std::vector<std::string> events_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/frame_timeline.hpp =====
 // @concept C-12
@@ -31173,7 +31075,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 帧时间线：逐帧耗时记录。
 class FrameTimeline {
@@ -31192,7 +31094,7 @@ private:
     std::vector<double> frames_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/health_check.hpp =====
 // @concept C-12
@@ -31201,7 +31103,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 健康检查：按名字记录健康状态。
 class HealthCheck {
@@ -31216,7 +31118,7 @@ private:
     std::unordered_map<std::string, bool> checks_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/heap_track.hpp =====
 // @concept C-12
@@ -31225,7 +31127,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 堆分配跟踪：净分配计数。
 class HeapTrack {
@@ -31244,7 +31146,7 @@ private:
     std::size_t allocs_ = 0, frees_ = 0, live_ = 0;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/inspector.hpp =====
 // @concept C-12
@@ -31253,7 +31155,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 状态检查器：名字到状态文本的映射。
 class Inspector {
@@ -31271,7 +31173,7 @@ private:
     std::unordered_map<std::string, std::string> states_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/layout_stats.hpp =====
 // @concept C-12
@@ -31280,7 +31182,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 布局统计：measure/arrange 调用计数。
 class LayoutStats {
@@ -31297,7 +31199,7 @@ private:
     std::size_t measures_ = 0, arranges_ = 0;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/log_sink.hpp =====
 // @concept C-12
@@ -31306,7 +31208,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 日志接收器：把行交给回调处理。
 class LogSink {
@@ -31321,7 +31223,7 @@ private:
     std::function<void(std::string_view)> sink_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/memory_snapshot.hpp =====
 // @concept C-12
@@ -31330,7 +31232,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 内存快照：某时刻的用量数值。
 struct MemorySnapshot {
@@ -31338,7 +31240,7 @@ struct MemorySnapshot {
     std::size_t stack_bytes = 0;  // 栈用量
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/profiler_hook.hpp =====
 // @concept C-12
@@ -31347,7 +31249,7 @@ struct MemorySnapshot {
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 性能分析钩子：进入与退出回调。
 class ProfilerHook {
@@ -31365,7 +31267,7 @@ private:
     std::function<void(std::string_view)> exit_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/render_stats.hpp =====
 // @concept C-12
@@ -31374,7 +31276,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 渲染统计：按原语类型计数。
 class RenderStats {
@@ -31392,7 +31294,7 @@ private:
     std::unordered_map<std::string, std::size_t> stats_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/replay.hpp =====
 // @concept C-12
@@ -31401,7 +31303,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 回放记录：输入序列。
 class Replay {
@@ -31418,7 +31320,7 @@ private:
     std::vector<std::string> inputs_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/stack_trace.hpp =====
 // @concept C-12
@@ -31427,7 +31329,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 栈帧记录：保存帧名。
 class StackTrace {
@@ -31442,7 +31344,7 @@ private:
     std::vector<std::string> frames_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/symbol_resolve.hpp =====
 // @concept C-12
@@ -31451,7 +31353,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 符号解析缓存：地址到符号名的映射。
 class SymbolResolve {
@@ -31467,7 +31369,7 @@ private:
     std::unordered_map<std::uintptr_t, std::string> symbols_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/diag/trace.hpp =====
 // @concept C-12
@@ -31476,7 +31378,7 @@ private:
 
 
 
-namespace termchart::kit::app::diag {
+namespace termchart::app::diag {
 
 // 一条轨迹事件。
 struct TraceEvent { double time = 0.0; std::string name; };
@@ -31494,7 +31396,7 @@ private:
     std::vector<TraceEvent> events_;
 };
 
-}  // namespace termchart::kit::app::diag
+}  // namespace termchart::app::diag
 
 // ===== include/termchart/app/doc/autosave.hpp =====
 // @concept C-11
@@ -31503,7 +31405,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 自动保存状态：跟踪是否需要保存与上次保存时间。
 class Autosave {
@@ -31521,7 +31423,7 @@ private:
     double last_save_ = 0.0;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/backend_embedded.hpp =====
 // @concept C-11
@@ -31530,7 +31432,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 嵌入后端：内存中的键值表，模拟只读文档源。
 class BackendEmbedded {
@@ -31548,7 +31450,7 @@ private:
     std::unordered_map<std::string, std::string> docs_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/backend_file.hpp =====
 // @concept C-11
@@ -31557,7 +31459,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文件后端：记录根目录与是否可写。
 class BackendFile {
@@ -31575,7 +31477,7 @@ private:
     bool writable_ = true;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/backend_remote.hpp =====
 // @concept C-11
@@ -31584,7 +31486,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 远端后端：地址与连接状态。
 class BackendRemote {
@@ -31604,7 +31506,7 @@ private:
     bool connected_ = false;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/close_guard.hpp =====
 // @concept C-11
@@ -31613,7 +31515,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 关闭守卫：统计阻塞关闭的原因数。
 class CloseGuard {
@@ -31630,7 +31532,7 @@ private:
     std::unordered_map<std::string, bool> reasons_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/conflict_resolve.hpp =====
 // @concept C-11
@@ -31639,7 +31541,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 冲突策略：取本地、取远端、标记冲突。
 enum class ConflictPolicy : std::uint8_t { UseLocal, UseRemote, MarkConflict };
@@ -31661,7 +31563,7 @@ private:
     ConflictPolicy policy_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/dirty_tracker.hpp =====
 // @concept C-11
@@ -31670,7 +31572,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 脏标记跟踪：按 id 记录哪些文档被修改过。
 class DirtyTracker {
@@ -31687,7 +31589,7 @@ private:
     std::unordered_map<std::string, bool> dirty_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/document.hpp =====
 // @concept C-11
@@ -31696,7 +31598,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档：唯一 id 与有序段落文本。
 class Document {
@@ -31718,7 +31620,7 @@ private:
     std::vector<std::string> paragraphs_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/document_store.hpp =====
 // @concept C-11
@@ -31727,7 +31629,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档存储：id 到文档的映射，只存指针不拥有。
 class DocumentStore {
@@ -31749,7 +31651,7 @@ private:
     std::unordered_map<std::string, const void*> docs_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/document_type.hpp =====
 // @concept C-11
@@ -31758,7 +31660,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档类型：纯文本、Markdown、CSV。
 enum class DocType : std::uint8_t { Text, Markdown, Csv, Unknown };
@@ -31776,7 +31678,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/document_view.hpp =====
 // @concept C-11
@@ -31785,7 +31687,7 @@ public:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档视图：指向一个文档 id，带独立滚动位置。
 struct DocumentView {
@@ -31794,7 +31696,7 @@ struct DocumentView {
     bool focused = false;        // 是否获得焦点
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/encoding_detect.hpp =====
 // @concept C-11
@@ -31803,7 +31705,7 @@ struct DocumentView {
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 编码检测：识别 UTF-8 BOM、ASCII 与其他。
 enum class Encoding : std::uint8_t { Ascii, Utf8, Utf8Bom, Other };
@@ -31823,7 +31725,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/export_pipeline.hpp =====
 // @concept C-11
@@ -31832,7 +31734,7 @@ public:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 导出管线：按分隔符把段落拼成文本。
 class ExportPipeline {
@@ -31852,7 +31754,7 @@ private:
     std::string sep_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/external_change.hpp =====
 // @concept C-11
@@ -31861,7 +31763,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 外部变更：路径与检测时刻。
 struct ExternalChange {
@@ -31884,7 +31786,7 @@ private:
     std::vector<ExternalChange> changes_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/file_watch.hpp =====
 // @concept C-11
@@ -31893,7 +31795,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文件监视：路径到版本戳的映射。
 class FileWatch {
@@ -31911,7 +31813,7 @@ private:
     std::unordered_map<std::string, std::uint64_t> stamps_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/format_detect.hpp =====
 // @concept C-11
@@ -31920,7 +31822,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 格式检测：按内容前缀判断是否为 JSON/CSV。
 class FormatDetect {
@@ -31934,7 +31836,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/import_pipeline.hpp =====
 // @concept C-11
@@ -31943,7 +31845,7 @@ public:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 导入管线：按分隔符拆分文本。
 class ImportPipeline {
@@ -31966,7 +31868,7 @@ private:
     std::string sep_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/layout_state.hpp =====
 // @concept C-11
@@ -31975,7 +31877,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 布局状态：文档视图的可持久化几何状态。
 struct LayoutState {
@@ -31984,7 +31886,7 @@ struct LayoutState {
     double zoom = 1.0;              // 缩放系数
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/migration.hpp =====
 // @concept C-11
@@ -31993,7 +31895,7 @@ struct LayoutState {
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档迁移：按版本替换文本中的标记。
 class Migration {
@@ -32018,7 +31920,7 @@ private:
     std::uint32_t version_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/newline_detect.hpp =====
 // @concept C-11
@@ -32027,7 +31929,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 换行符类型：LF、CRLF、未知。
 enum class Newline : std::uint8_t { Lf, Crlf, Unknown };
@@ -32045,7 +31947,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/persist.hpp =====
 // @concept C-11
@@ -32054,7 +31956,7 @@ public:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 文档持久化：段落拼成带 id 头的文本。
 class Persist {
@@ -32069,7 +31971,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/recents.hpp =====
 // @concept C-11
@@ -32078,7 +31980,7 @@ public:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 最近文件列表：新路径置顶，超过容量裁剪尾部。
 class Recents {
@@ -32104,7 +32006,7 @@ private:
     std::vector<std::string> paths_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/reopen_closed.hpp =====
 // @concept C-11
@@ -32113,7 +32015,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 重开记录：最近关闭的文档 id 栈。
 class ReopenClosed {
@@ -32133,7 +32035,7 @@ private:
     std::vector<std::string> closed_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/save_pipeline.hpp =====
 // @concept C-11
@@ -32142,7 +32044,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 保存管线：依次执行各保存步骤。
 class SavePipeline {
@@ -32160,7 +32062,7 @@ private:
     std::vector<std::function<bool()>> steps_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/snapshot_history.hpp =====
 // @concept C-11
@@ -32169,7 +32071,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 快照历史：版本到文本的映射。
 class SnapshotHistory {
@@ -32187,7 +32089,7 @@ private:
     std::unordered_map<std::uint32_t, std::string> snaps_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/split_view.hpp =====
 // @concept C-11
@@ -32196,7 +32098,7 @@ private:
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 分屏视图：左右两个视图 id 与分界线比例。
 struct SplitView {
@@ -32205,7 +32107,7 @@ struct SplitView {
     double ratio = 0.5;  // 左侧占比，0..1
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/doc/workspace.hpp =====
 // @concept C-11
@@ -32214,7 +32116,7 @@ struct SplitView {
 
 
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 工作区：命名的一组文档 id。
 class Workspace {
@@ -32234,7 +32136,7 @@ private:
     std::unordered_map<std::string, bool> ids_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 // ===== include/termchart/app/frame_scheduler.hpp =====
 // @concept C-07
@@ -32404,7 +32306,7 @@ private:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 翻译目录：msgid 到译文的映射。
 class Catalog {
@@ -32422,7 +32324,7 @@ private:
     std::unordered_map<std::string, std::string> entries_;
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/collation.hpp =====
 // @concept C-12
@@ -32431,7 +32333,7 @@ private:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 排序规则：默认按字节序比较。
 class Collation {
@@ -32444,7 +32346,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/fallback_chain.hpp =====
 // @concept C-12
@@ -32453,7 +32355,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 语言回退链：从具体语言回退到基础语言与默认。
 class FallbackChain {
@@ -32468,7 +32370,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/i18n_format.hpp =====
 // @concept C-12
@@ -32477,7 +32379,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 消息格式化：按顺序替换 {0}、{1} 等占位符。
 class MessageFormat {
@@ -32498,7 +32400,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/i18n_lint.hpp =====
 // @concept C-12
@@ -32507,7 +32409,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 国际化检查：校验占位符从 0 连续。
 class I18nLint {
@@ -32528,7 +32430,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/locale.hpp =====
 // @concept C-12
@@ -32537,7 +32439,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 区域设置：语言与地区。
 struct Locale {
@@ -32545,7 +32447,7 @@ struct Locale {
     std::string region;           // 地区码（可空）
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/message_extract.hpp =====
 // @concept C-12
@@ -32554,7 +32456,7 @@ struct Locale {
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 消息抽取：按引号抽取 msgid。
 class MessageExtract {
@@ -32575,7 +32477,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/plural_rules.hpp =====
 // @concept C-12
@@ -32584,7 +32486,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 复数规则：按数量返回单/复数。
 class PluralRules {
@@ -32595,7 +32497,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/pseudo.hpp =====
 // @concept C-12
@@ -32604,7 +32506,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 伪本地化：给消息加前后标记。
 class Pseudo {
@@ -32615,7 +32517,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/relative_time.hpp =====
 // @concept C-12
@@ -32624,7 +32526,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // 相对时间格式化。
 class RelativeTime {
@@ -32638,7 +32540,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/rtl.hpp =====
 // @concept C-12
@@ -32647,7 +32549,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 // RTL 方向判定：按语言码。
 class Rtl {
@@ -32658,7 +32560,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/i18n/translator.hpp =====
 // @concept C-12
@@ -32668,7 +32570,7 @@ public:
 
 
 
-namespace termchart::kit::app::i18n {
+namespace termchart::app::i18n {
 
 
 // 翻译器：持有区域与目录引用。
@@ -32684,7 +32586,7 @@ private:
     Locale locale_;
 };
 
-}  // namespace termchart::kit::app::i18n
+}  // namespace termchart::app::i18n
 
 // ===== include/termchart/app/loop.hpp =====
 // loop.hpp —— 主事件循环
@@ -32935,7 +32837,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // Actor：封装一个消息处理函数与待处理队列。
 class Actor {
@@ -32959,7 +32861,7 @@ private:
     std::vector<std::string> queue_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/backpressure.hpp =====
 // @concept C-07
@@ -32968,7 +32870,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 背压水位计：产出速率超过消费速率时置位。
 class Backpressure {
@@ -32992,7 +32894,7 @@ private:
     std::size_t pending_ = 0;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/cancellation.hpp =====
 // @concept C-07
@@ -33001,7 +32903,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 取消令牌：轻量共享标志，可被多处查询。
 class Cancellation {
@@ -33016,7 +32918,7 @@ private:
     bool cancelled_ = false;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/crash_guard.hpp =====
 // @concept C-07
@@ -33025,7 +32927,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 崩溃防护：保存最后一次异常消息与位置。
 class CrashGuard {
@@ -33050,7 +32952,7 @@ private:
     std::size_t count_ = 0;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/frame_budget.hpp =====
 // @concept C-07
@@ -33059,7 +32961,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 帧预算：以抽象时间单位跟踪单帧开销。
 class FrameBudget {
@@ -33082,7 +32984,7 @@ private:
     double used_ = 0.0;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/hot_restart.hpp =====
 // @concept C-07
@@ -33091,7 +32993,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 热重启状态：追踪重启代际与恢复进度。
 class HotRestart {
@@ -33109,7 +33011,7 @@ private:
     bool restoring_ = false;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/idle_task.hpp =====
 // @concept C-07
@@ -33118,7 +33020,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 空闲任务：携带优先级与可调用体。
 struct IdleTask {
@@ -33149,7 +33051,7 @@ private:
     std::vector<IdleTask> tasks_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/job_queue.hpp =====
 // @concept C-07
@@ -33158,7 +33060,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 作业队列：先进先出的字符串作业。
 class JobQueue {
@@ -33184,7 +33086,7 @@ private:
     std::vector<std::string> queue_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/lifecycle.hpp =====
 // @concept C-07
@@ -33269,7 +33171,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 生命周期阶段：构造、启动、停止、销毁。
 enum class Phase : std::uint8_t { Construct, Start, Stop, Destroy };
@@ -33288,7 +33190,7 @@ private:
     std::vector<std::vector<std::function<void()>>> hooks_{4};
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/mailbox.hpp =====
 // @concept C-07
@@ -33297,7 +33199,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 邮箱：线程安全由调用方保证，此处只做存储。
 class Mailbox {
@@ -33317,7 +33219,7 @@ private:
     std::vector<std::string> queue_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/plugin_host.hpp =====
 // @concept C-07
@@ -33326,7 +33228,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 插件宿主：记录已加载插件名。
 class PluginHost {
@@ -33343,7 +33245,7 @@ private:
     std::unordered_map<std::string, bool> names_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/priority_queue.hpp =====
 // @concept C-07
@@ -33352,7 +33254,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 带优先级的任务。
 struct PriorityItem {
@@ -33382,7 +33284,7 @@ private:
     std::vector<PriorityItem> items_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/promise.hpp =====
 // @concept C-07
@@ -33391,7 +33293,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 异步状态：待定、已完成、已失败。
 enum class AsyncState : std::uint8_t { Pending, Ready, Failed };
@@ -33412,7 +33314,7 @@ private:
     std::string value_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/resource_pool.hpp =====
 // @concept C-07
@@ -33421,7 +33323,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 资源池：以整数 id 表示资源，借出后从空闲集合移除。
 class ResourcePool {
@@ -33445,7 +33347,7 @@ private:
     std::vector<std::uint32_t> free_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/scheduler.hpp =====
 // @concept C-07
@@ -33454,7 +33356,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 一个定时任务：到期时刻与回调。
 struct TimerTask {
@@ -33487,7 +33389,7 @@ private:
     std::vector<TimerTask> tasks_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/signal_bridge.hpp =====
 // @concept C-07
@@ -33496,7 +33398,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 信号桥：信号名到回调的映射。
 class SignalBridge {
@@ -33516,7 +33418,7 @@ private:
     std::unordered_map<std::string, std::function<void()>> handlers_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/timer_wheel.hpp =====
 // @concept C-07
@@ -33525,7 +33427,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 时间轮：槽位数固定，任务按到期槽位分桶。
 class TimerWheel {
@@ -33554,7 +33456,7 @@ private:
     std::vector<std::vector<std::function<void()>>> buckets_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/runtime/watchdog.hpp =====
 // @concept C-07
@@ -33563,7 +33465,7 @@ private:
 
 
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 看门狗：以抽象时间单位检测是否超时未喂。
 class Watchdog {
@@ -33582,7 +33484,7 @@ private:
     bool fed_ = false;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 // ===== include/termchart/app/security/audit_log.hpp =====
 // @concept C-08
@@ -33591,7 +33493,7 @@ private:
 
 
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 审计日志：带动作与目标。
 struct AuditEntry { std::string action; std::string target; };
@@ -33609,7 +33511,7 @@ private:
     std::vector<AuditEntry> entries_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 // ===== include/termchart/app/security/path_guard.hpp =====
 // @concept C-08
@@ -33618,7 +33520,7 @@ private:
 
 
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 路径守卫：只允许指定前缀下的路径。
 class PathGuard {
@@ -33631,7 +33533,7 @@ private:
     std::string prefix_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 // ===== include/termchart/app/security/permission_prompt.hpp =====
 // @concept C-08
@@ -33640,7 +33542,7 @@ private:
 
 
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 权限询问结果：授权或拒绝。
 enum class Permission : std::uint8_t { Denied, Granted };
@@ -33659,7 +33561,7 @@ private:
     std::unordered_map<std::string, Permission> answers_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 // ===== include/termchart/app/security/sandbox_policy.hpp =====
 // @concept C-08
@@ -33668,7 +33570,7 @@ private:
 
 
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 沙箱策略：能力名到是否允许。
 class SandboxPolicy {
@@ -33686,7 +33588,7 @@ private:
     std::unordered_map<std::string, bool> caps_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 // ===== include/termchart/app/security/secret_redaction.hpp =====
 // @concept C-08
@@ -33695,7 +33597,7 @@ private:
 
 
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 密钥脱敏：以固定掩码替换敏感值。
 class SecretRedaction {
@@ -33710,7 +33612,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 // ===== include/termchart/app/security/trust_store.hpp =====
 // @concept C-08
@@ -33719,7 +33621,7 @@ public:
 
 
 
-namespace termchart::kit::app::security {
+namespace termchart::app::security {
 
 // 信任存储：受信任实体集合。
 class TrustStore {
@@ -33736,7 +33638,7 @@ private:
     std::unordered_map<std::string, bool> trusted_;
 };
 
-}  // namespace termchart::kit::app::security
+}  // namespace termchart::app::security
 
 // ===== include/termchart/app/session/crash_session.hpp =====
 // @concept C-11
@@ -33745,7 +33647,7 @@ private:
 
 
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 崩溃会话：标记是否异常退出。
 class CrashSession {
@@ -33760,7 +33662,7 @@ private:
     bool crashed_ = false;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 // ===== include/termchart/app/session/multi_session.hpp =====
 // @concept C-11
@@ -33769,7 +33671,7 @@ private:
 
 
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 多会话管理：会话 id 集合与当前会话。
 class MultiSession {
@@ -33791,7 +33693,7 @@ private:
     std::string active_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 // ===== include/termchart/app/session/session_catalog.hpp =====
 // @concept C-11
@@ -33800,7 +33702,7 @@ private:
 
 
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话目录：有序会话 id 列表。
 class SessionCatalog {
@@ -33815,7 +33717,7 @@ private:
     std::vector<std::string> ids_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 // ===== include/termchart/app/session/session_restore.hpp =====
 // @concept C-11
@@ -33824,7 +33726,7 @@ private:
 
 
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话恢复：记住上次会话 id。
 class SessionRestore {
@@ -33839,7 +33741,7 @@ private:
     std::string last_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 // ===== include/termchart/app/session/session_store.hpp =====
 // @concept C-11
@@ -33848,7 +33750,7 @@ private:
 
 
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话存储：id 到数据的映射。
 class SessionStore {
@@ -33866,7 +33768,7 @@ private:
     std::unordered_map<std::string, std::string> data_;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 // ===== include/termchart/app/session/session_sync.hpp =====
 // @concept C-11
@@ -33875,7 +33777,7 @@ private:
 
 
 
-namespace termchart::kit::app::session {
+namespace termchart::app::session {
 
 // 会话同步：带版本的状态标记。
 class SessionSync {
@@ -33891,7 +33793,7 @@ private:
     std::uint64_t version_ = 0;
 };
 
-}  // namespace termchart::kit::app::session
+}  // namespace termchart::app::session
 
 // ===== include/termchart/app/telemetry/anonymize.hpp =====
 // @concept C-12
@@ -33900,7 +33802,7 @@ private:
 
 
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 匿名化：把原始 id 映射为稳定的匿名编号。
 class Anonymize {
@@ -33917,7 +33819,7 @@ private:
     std::unordered_map<std::string, std::uint64_t> ids_;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 // ===== include/termchart/app/telemetry/batch.hpp =====
 // @concept C-12
@@ -33926,7 +33828,7 @@ private:
 
 
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 遥测批处理：攒够阈值触发回调。
 class Batch {
@@ -33947,7 +33849,7 @@ private:
     std::vector<std::string> events_;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 // ===== include/termchart/app/telemetry/endpoint.hpp =====
 // @concept C-12
@@ -33956,7 +33858,7 @@ private:
 
 
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 遥测端点：地址与可用性标记。
 class Endpoint {
@@ -33976,7 +33878,7 @@ private:
     bool available_ = false;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 // ===== include/termchart/app/telemetry/opt_in.hpp =====
 // @concept C-12
@@ -33985,7 +33887,7 @@ private:
 
 
 
-namespace termchart::kit::app::telemetry {
+namespace termchart::app::telemetry {
 
 // 遥测同意状态。
 class OptIn {
@@ -33998,7 +33900,7 @@ private:
     bool enabled_ = false;
 };
 
-}  // namespace termchart::kit::app::telemetry
+}  // namespace termchart::app::telemetry
 
 // ===== include/termchart/app/test/assertion_helpers.hpp =====
 // @concept C-12
@@ -34006,7 +33908,7 @@ private:
 // 手工填实：提供相等断言并计数。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 断言辅助：记录断言次数与失败数。
 class AssertionHelpers {
@@ -34021,7 +33923,7 @@ private:
     std::size_t count_ = 0, failures_ = 0;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/coverage_hooks.hpp =====
 // @concept C-12
@@ -34029,7 +33931,7 @@ private:
 // 手工填实：记录已执行的代码块 id。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 覆盖率钩子：记录已覆盖的块 id。
 class CoverageHooks {
@@ -34044,7 +33946,7 @@ private:
     std::unordered_map<std::uint64_t, bool> hits_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/fake_clock.hpp =====
 // @concept C-12
@@ -34052,7 +33954,7 @@ private:
 // 手工填实：可控时钟供测试注入时间。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 假时钟：手动推进的当前时间。
 class FakeClock {
@@ -34067,7 +33969,7 @@ private:
     double now_ = 0.0;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/fixture.hpp =====
 // @concept C-12
@@ -34075,7 +33977,7 @@ private:
 // 手工填实：按名字保存测试前置数据。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 测试夹具：名字到数据的映射。
 class Fixture {
@@ -34091,7 +33993,7 @@ private:
     std::unordered_map<std::string, std::string> data_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/fuzz_driver.hpp =====
 // @concept C-12
@@ -34099,7 +34001,7 @@ private:
 // 手工填实：按种子产生伪随机输入。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 模糊测试驱动：线性同余伪随机源。
 class FuzzDriver {
@@ -34117,7 +34019,7 @@ private:
     std::uint64_t state_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/fuzzy_compare.hpp =====
 // @concept C-12
@@ -34125,7 +34027,7 @@ private:
 // 手工填实：按容差比较两个浮点数。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 模糊比较：按绝对容差比较浮点。
 class FuzzyCompare {
@@ -34141,7 +34043,7 @@ private:
     double epsilon_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/golden_manager.hpp =====
 // @concept C-12
@@ -34149,7 +34051,7 @@ private:
 // 手工填实：核对实际文本与基准文本。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 基准管理器：保存基准并核对实际值。
 class GoldenManager {
@@ -34165,7 +34067,7 @@ private:
     std::unordered_map<std::string, std::string> goldens_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/input_script.hpp =====
 // @concept C-12
@@ -34173,7 +34075,7 @@ private:
 // 手工填实：按序播放预录输入。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 输入脚本：预录输入序列与播放游标。
 class InputScript {
@@ -34192,7 +34094,7 @@ private:
     std::size_t cursor_ = 0;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/matrix_runner.hpp =====
 // @concept C-12
@@ -34200,7 +34102,7 @@ private:
 // 手工填实：按参数组合运行测试函数。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 矩阵运行器：对参数组合逐一执行回调。
 class MatrixRunner {
@@ -34222,7 +34124,7 @@ private:
     std::vector<std::vector<int>> axes_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/record_replay.hpp =====
 // @concept C-12
@@ -34230,7 +34132,7 @@ private:
 // 手工填实：录制输入并原样回放。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 录制回放：录制后按序回放。
 class RecordReplay {
@@ -34247,7 +34149,7 @@ private:
     std::vector<std::string> inputs_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/region_diff.hpp =====
 // @concept C-12
@@ -34255,7 +34157,7 @@ private:
 // 手工填实：逐格比较两个文本区域。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 区域差异：返回不同字符的位置。
 class RegionDiff {
@@ -34268,7 +34170,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/scenario.hpp =====
 // @concept C-12
@@ -34276,7 +34178,7 @@ public:
 // 手工填实：按步骤名序列描述场景。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 测试场景：有序步骤名。
 class Scenario {
@@ -34291,7 +34193,7 @@ private:
     std::vector<std::string> steps_;
 };
 
-}  // namespace termchart::kit::app::test
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/test/snapshot.hpp =====
 // @concept C-12
@@ -34299,7 +34201,7 @@ private:
 // 手工填实：保存命名快照文本。
 
 
-namespace termchart::kit::app::test {
+namespace termchart::app::test {
 
 // 快照：名字到文本的映射。
 class Snapshot {
@@ -34315,31 +34217,7 @@ private:
     std::unordered_map<std::string, std::string> snaps_;
 };
 
-}  // namespace termchart::kit::app::test
-
-// ===== include/termchart/app/window/floating_window.hpp =====
-// @concept C-03
-// floating_window.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：floating_window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// floating_window：低层语义组件，注册名 floating_window，tier A，角色 Group。
-class FloatingWindowComponent final
-    : public ::termchart::core::ComponentIdentity<FloatingWindowComponent>,
-      public ::termchart::core::NodeHandleHolder<FloatingWindowComponent> {
-public:
-    static constexpr const char* kName = "floating_window";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FloatingWindowComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FloatingWindowComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
+}  // namespace termchart::app::test
 
 // ===== include/termchart/app/window/focus_router.hpp =====
 // @concept C-03
@@ -34347,7 +34225,7 @@ public:
 // 手工填实：按窗口 id 记录焦点归属。
 
 
-namespace termchart::kit::app::window {
+namespace termchart::app::window {
 
 // 焦点路由：当前焦点窗口 id。
 class FocusRouter {
@@ -34362,31 +34240,7 @@ private:
     std::uint32_t focus_ = 0;
 };
 
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/fullscreen.hpp =====
-// @concept C-03
-// fullscreen.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：fullscreen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// fullscreen：低层语义组件，注册名 fullscreen，tier A，角色 Group。
-class FullscreenComponent final
-    : public ::termchart::core::ComponentIdentity<FullscreenComponent>,
-      public ::termchart::core::NodeHandleHolder<FullscreenComponent> {
-public:
-    static constexpr const char* kName = "fullscreen";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FullscreenComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FullscreenComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
+}  // namespace termchart::app::window
 
 // ===== include/termchart/app/window/layout_persist_hook.hpp =====
 // @concept C-03
@@ -34394,7 +34248,7 @@ public:
 // 手工填实：登记保存布局的回调。
 
 
-namespace termchart::kit::app::window {
+namespace termchart::app::window {
 
 // 布局持久化钩子：保存布局的回调。
 class LayoutPersistHook {
@@ -34409,247 +34263,7 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/layout_preset.hpp =====
-// @concept C-03
-// layout_preset.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：layout_preset 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// layout_preset：低层语义组件，注册名 layout_preset，tier A，角色 Group。
-class LayoutPresetComponent final
-    : public ::termchart::core::ComponentIdentity<LayoutPresetComponent>,
-      public ::termchart::core::NodeHandleHolder<LayoutPresetComponent> {
-public:
-    static constexpr const char* kName = "layout_preset";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr LayoutPresetComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<LayoutPresetComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/overlay_stack.hpp =====
-// @concept C-03
-// overlay_stack.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：overlay_stack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// overlay_stack：低层语义组件，注册名 overlay_stack，tier A，角色 Group。
-class OverlayStackComponent final
-    : public ::termchart::core::ComponentIdentity<OverlayStackComponent>,
-      public ::termchart::core::NodeHandleHolder<OverlayStackComponent> {
-public:
-    static constexpr const char* kName = "overlay_stack";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr OverlayStackComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<OverlayStackComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/pane.hpp =====
-// @concept C-03
-// pane.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：pane 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// pane：低层语义组件，注册名 pane，tier A，角色 Group。
-class PaneComponent final
-    : public ::termchart::core::ComponentIdentity<PaneComponent>,
-      public ::termchart::core::NodeHandleHolder<PaneComponent> {
-public:
-    static constexpr const char* kName = "pane";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PaneComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PaneComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/pane_drag.hpp =====
-// @concept C-03
-// pane_drag.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：pane_drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// pane_drag：低层语义组件，注册名 pane_drag，tier A，角色 Group。
-class PaneDragComponent final
-    : public ::termchart::core::ComponentIdentity<PaneDragComponent>,
-      public ::termchart::core::NodeHandleHolder<PaneDragComponent> {
-public:
-    static constexpr const char* kName = "pane_drag";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PaneDragComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PaneDragComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/pane_resize.hpp =====
-// @concept C-03
-// pane_resize.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：pane_resize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// pane_resize：低层语义组件，注册名 pane_resize，tier A，角色 Group。
-class PaneResizeComponent final
-    : public ::termchart::core::ComponentIdentity<PaneResizeComponent>,
-      public ::termchart::core::NodeHandleHolder<PaneResizeComponent> {
-public:
-    static constexpr const char* kName = "pane_resize";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PaneResizeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PaneResizeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/splitter_tree.hpp =====
-// @concept C-03
-// splitter_tree.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：splitter_tree 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// splitter_tree：低层语义组件，注册名 splitter_tree，tier A，角色 Group。
-class SplitterTreeComponent final
-    : public ::termchart::core::ComponentIdentity<SplitterTreeComponent>,
-      public ::termchart::core::NodeHandleHolder<SplitterTreeComponent> {
-public:
-    static constexpr const char* kName = "splitter_tree";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SplitterTreeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SplitterTreeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/tab_group.hpp =====
-// @concept C-03
-// tab_group.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tab_group 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// tab_group：低层语义组件，注册名 tab_group，tier A，角色 Group。
-class TabGroupComponent final
-    : public ::termchart::core::ComponentIdentity<TabGroupComponent>,
-      public ::termchart::core::NodeHandleHolder<TabGroupComponent> {
-public:
-    static constexpr const char* kName = "tab_group";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TabGroupComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TabGroupComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/title_bar.hpp =====
-// @concept C-03
-// title_bar.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：title_bar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// title_bar：低层语义组件，注册名 title_bar，tier A，角色 Group。
-class TitleBarComponent final
-    : public ::termchart::core::ComponentIdentity<TitleBarComponent>,
-      public ::termchart::core::NodeHandleHolder<TitleBarComponent> {
-public:
-    static constexpr const char* kName = "title_bar";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TitleBarComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TitleBarComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/window.hpp =====
-// @concept C-03
-// window.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// window：低层语义组件，注册名 window，tier A，角色 Group。
-class WindowComponent final
-    : public ::termchart::core::ComponentIdentity<WindowComponent>,
-      public ::termchart::core::NodeHandleHolder<WindowComponent> {
-public:
-    static constexpr const char* kName = "window";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr WindowComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<WindowComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/window_manager.hpp =====
-// @concept C-03
-// window_manager.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：window_manager 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// window_manager：低层语义组件，注册名 window_manager，tier A，角色 Group。
-class WindowManagerComponent final
-    : public ::termchart::core::ComponentIdentity<WindowManagerComponent>,
-      public ::termchart::core::NodeHandleHolder<WindowManagerComponent> {
-public:
-    static constexpr const char* kName = "window_manager";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr WindowManagerComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<WindowManagerComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
+}  // namespace termchart::app::window
 
 // ===== include/termchart/app/window/window_state.hpp =====
 // @concept C-03
@@ -34657,7 +34271,7 @@ public:
 // 手工填实：记录窗口尺寸与位置。
 
 
-namespace termchart::kit::app::window {
+namespace termchart::app::window {
 
 // 窗口状态：位置与尺寸。
 struct WindowState {
@@ -34665,31 +34279,7 @@ struct WindowState {
     int width = 0, height = 0;  // 尺寸
 };
 
-}  // namespace termchart::kit::app::window
-
-// ===== include/termchart/app/window/zoom_level.hpp =====
-// @concept C-03
-// zoom_level.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：zoom_level 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::app::window {
-
-// zoom_level：低层语义组件，注册名 zoom_level，tier A，角色 Group。
-class ZoomLevelComponent final
-    : public ::termchart::core::ComponentIdentity<ZoomLevelComponent>,
-      public ::termchart::core::NodeHandleHolder<ZoomLevelComponent> {
-public:
-    static constexpr const char* kName = "zoom_level";
-    static constexpr const char* kConcept = "C-03";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Group";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ZoomLevelComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ZoomLevelComponent>(h) {}
-};
-
-}  // namespace termchart::kit::app::window
+}  // namespace termchart::app::window
 
 // ===== include/termchart/autoviz/domain.hpp =====
 // autoviz/domain.hpp —— 稳健 Y 轴域：分位数裁剪（L21）
@@ -34826,3126 +34416,6 @@ format_timestamp_short(double epoch, double span_seconds, double resolution_seco
 
 }  // namespace termchart::autoviz
 
-// ===== include/termchart/backend/adapter/ansi/alter_screen.hpp =====
-// @concept C-08 C-09
-// alter_screen.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：alter_screen 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// alter_screen：低层语义组件，注册名 alter_screen，tier A，角色 Generic。
-class AlterScreenComponent final
-    : public ::termchart::core::ComponentIdentity<AlterScreenComponent>,
-      public ::termchart::core::NodeHandleHolder<AlterScreenComponent> {
-public:
-    static constexpr const char* kName = "alter_screen";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AlterScreenComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AlterScreenComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/box_drawing.hpp =====
-// @concept C-08 C-09
-// box_drawing.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：box_drawing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// box_drawing：低层语义组件，注册名 box_drawing，tier A，角色 Generic。
-class BoxDrawingComponent final
-    : public ::termchart::core::ComponentIdentity<BoxDrawingComponent>,
-      public ::termchart::core::NodeHandleHolder<BoxDrawingComponent> {
-public:
-    static constexpr const char* kName = "box_drawing";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr BoxDrawingComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<BoxDrawingComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/braille_canvas.hpp =====
-// @concept C-08 C-09
-// braille_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：braille_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// braille_canvas：低层语义组件，注册名 braille_canvas，tier A，角色 Generic。
-class BrailleCanvasComponent final
-    : public ::termchart::core::ComponentIdentity<BrailleCanvasComponent>,
-      public ::termchart::core::NodeHandleHolder<BrailleCanvasComponent> {
-public:
-    static constexpr const char* kName = "braille_canvas";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr BrailleCanvasComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<BrailleCanvasComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/char_frame.hpp =====
-// @concept C-08 C-09
-// char_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：char_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// char_frame：低层语义组件，注册名 char_frame，tier A，角色 Generic。
-class CharFrameComponent final
-    : public ::termchart::core::ComponentIdentity<CharFrameComponent>,
-      public ::termchart::core::NodeHandleHolder<CharFrameComponent> {
-public:
-    static constexpr const char* kName = "char_frame";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CharFrameComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CharFrameComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/color_quantize.hpp =====
-// @concept C-08 C-09
-// color_quantize.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：color_quantize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// color_quantize：低层语义组件，注册名 color_quantize，tier A，角色 Generic。
-class ColorQuantizeComponent final
-    : public ::termchart::core::ComponentIdentity<ColorQuantizeComponent>,
-      public ::termchart::core::NodeHandleHolder<ColorQuantizeComponent> {
-public:
-    static constexpr const char* kName = "color_quantize";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ColorQuantizeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ColorQuantizeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/cursor.hpp =====
-// @concept C-08 C-09
-// cursor.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// cursor：低层语义组件，注册名 cursor，tier A，角色 Generic。
-class CursorComponent final
-    : public ::termchart::core::ComponentIdentity<CursorComponent>,
-      public ::termchart::core::NodeHandleHolder<CursorComponent> {
-public:
-    static constexpr const char* kName = "cursor";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CursorComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CursorComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/damage_flush.hpp =====
-// @concept C-08 C-09
-// damage_flush.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：damage_flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// damage_flush：低层语义组件，注册名 damage_flush，tier A，角色 Generic。
-class DamageFlushComponent final
-    : public ::termchart::core::ComponentIdentity<DamageFlushComponent>,
-      public ::termchart::core::NodeHandleHolder<DamageFlushComponent> {
-public:
-    static constexpr const char* kName = "damage_flush";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DamageFlushComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DamageFlushComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/double_buffer.hpp =====
-// @concept C-08 C-09
-// double_buffer.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：double_buffer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// double_buffer：低层语义组件，注册名 double_buffer，tier A，角色 Generic。
-class DoubleBufferComponent final
-    : public ::termchart::core::ComponentIdentity<DoubleBufferComponent>,
-      public ::termchart::core::NodeHandleHolder<DoubleBufferComponent> {
-public:
-    static constexpr const char* kName = "double_buffer";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DoubleBufferComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DoubleBufferComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/draw_fill.hpp =====
-// @concept C-08 C-09
-// draw_fill.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：draw_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// draw_fill：低层语义组件，注册名 draw_fill，tier A，角色 Generic。
-class DrawFillComponent final
-    : public ::termchart::core::ComponentIdentity<DrawFillComponent>,
-      public ::termchart::core::NodeHandleHolder<DrawFillComponent> {
-public:
-    static constexpr const char* kName = "draw_fill";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DrawFillComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DrawFillComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/draw_line.hpp =====
-// @concept C-08 C-09
-// draw_line.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：draw_line 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// draw_line：低层语义组件，注册名 draw_line，tier A，角色 Generic。
-class DrawLineComponent final
-    : public ::termchart::core::ComponentIdentity<DrawLineComponent>,
-      public ::termchart::core::NodeHandleHolder<DrawLineComponent> {
-public:
-    static constexpr const char* kName = "draw_line";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DrawLineComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DrawLineComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/draw_text.hpp =====
-// @concept C-08 C-09
-// draw_text.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：draw_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// draw_text：低层语义组件，注册名 draw_text，tier A，角色 Generic。
-class DrawTextComponent final
-    : public ::termchart::core::ComponentIdentity<DrawTextComponent>,
-      public ::termchart::core::NodeHandleHolder<DrawTextComponent> {
-public:
-    static constexpr const char* kName = "draw_text";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DrawTextComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DrawTextComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/focus_report.hpp =====
-// @concept C-08 C-09
-// focus_report.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：focus_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// focus_report：低层语义组件，注册名 focus_report，tier A，角色 Generic。
-class FocusReportComponent final
-    : public ::termchart::core::ComponentIdentity<FocusReportComponent>,
-      public ::termchart::core::NodeHandleHolder<FocusReportComponent> {
-public:
-    static constexpr const char* kName = "focus_report";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FocusReportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FocusReportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/image_fallback.hpp =====
-// @concept C-08 C-09
-// image_fallback.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：image_fallback 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// image_fallback：低层语义组件，注册名 image_fallback，tier A，角色 Generic。
-class ImageFallbackComponent final
-    : public ::termchart::core::ComponentIdentity<ImageFallbackComponent>,
-      public ::termchart::core::NodeHandleHolder<ImageFallbackComponent> {
-public:
-    static constexpr const char* kName = "image_fallback";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ImageFallbackComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ImageFallbackComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/keymap_ansi.hpp =====
-// @concept C-08 C-09
-// keymap_ansi.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：keymap_ansi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// keymap_ansi：低层语义组件，注册名 keymap_ansi，tier A，角色 Generic。
-class KeymapAnsiComponent final
-    : public ::termchart::core::ComponentIdentity<KeymapAnsiComponent>,
-      public ::termchart::core::NodeHandleHolder<KeymapAnsiComponent> {
-public:
-    static constexpr const char* kName = "keymap_ansi";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr KeymapAnsiComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<KeymapAnsiComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/mouse_report.hpp =====
-// @concept C-08 C-09
-// mouse_report.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：mouse_report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// mouse_report：低层语义组件，注册名 mouse_report，tier A，角色 Generic。
-class MouseReportComponent final
-    : public ::termchart::core::ComponentIdentity<MouseReportComponent>,
-      public ::termchart::core::NodeHandleHolder<MouseReportComponent> {
-public:
-    static constexpr const char* kName = "mouse_report";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MouseReportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MouseReportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/paste_bracket.hpp =====
-// @concept C-08 C-09
-// paste_bracket.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：paste_bracket 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// paste_bracket：低层语义组件，注册名 paste_bracket，tier A，角色 Generic。
-class PasteBracketComponent final
-    : public ::termchart::core::ComponentIdentity<PasteBracketComponent>,
-      public ::termchart::core::NodeHandleHolder<PasteBracketComponent> {
-public:
-    static constexpr const char* kName = "paste_bracket";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PasteBracketComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PasteBracketComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/refresh_policy.hpp =====
-// @concept C-08 C-09
-// refresh_policy.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：refresh_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// refresh_policy：低层语义组件，注册名 refresh_policy，tier A，角色 Generic。
-class RefreshPolicyComponent final
-    : public ::termchart::core::ComponentIdentity<RefreshPolicyComponent>,
-      public ::termchart::core::NodeHandleHolder<RefreshPolicyComponent> {
-public:
-    static constexpr const char* kName = "refresh_policy";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr RefreshPolicyComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<RefreshPolicyComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/resize_handler.hpp =====
-// @concept C-08 C-09
-// resize_handler.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：resize_handler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// resize_handler：低层语义组件，注册名 resize_handler，tier A，角色 Generic。
-class ResizeHandlerComponent final
-    : public ::termchart::core::ComponentIdentity<ResizeHandlerComponent>,
-      public ::termchart::core::NodeHandleHolder<ResizeHandlerComponent> {
-public:
-    static constexpr const char* kName = "resize_handler";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ResizeHandlerComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ResizeHandlerComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/size_probe.hpp =====
-// @concept C-08 C-09
-// size_probe.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：size_probe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// size_probe：低层语义组件，注册名 size_probe，tier A，角色 Generic。
-class SizeProbeComponent final
-    : public ::termchart::core::ComponentIdentity<SizeProbeComponent>,
-      public ::termchart::core::NodeHandleHolder<SizeProbeComponent> {
-public:
-    static constexpr const char* kName = "size_probe";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SizeProbeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SizeProbeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/surface.hpp =====
-// @concept C-08 C-09
-// surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final
-    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
-      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
-public:
-    static constexpr const char* kName = "surface";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/ansi/title.hpp =====
-// @concept C-08 C-09
-// title.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：title 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::ansi {
-
-// title：低层语义组件，注册名 title，tier A，角色 Generic。
-class TitleComponent final
-    : public ::termchart::core::ComponentIdentity<TitleComponent>,
-      public ::termchart::core::NodeHandleHolder<TitleComponent> {
-public:
-    static constexpr const char* kName = "title";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TitleComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TitleComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::ansi
-
-// ===== include/termchart/backend/adapter/headless/assert_hooks.hpp =====
-// @concept C-08
-// assert_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：assert_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// assert_hooks：低层语义组件，注册名 assert_hooks，tier A，角色 Generic。
-class AssertHooksComponent final
-    : public ::termchart::core::ComponentIdentity<AssertHooksComponent>,
-      public ::termchart::core::NodeHandleHolder<AssertHooksComponent> {
-public:
-    static constexpr const char* kName = "assert_hooks";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AssertHooksComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AssertHooksComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/caps_override.hpp =====
-// @concept C-08
-// caps_override.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：caps_override 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// caps_override：低层语义组件，注册名 caps_override，tier A，角色 Generic。
-class CapsOverrideComponent final
-    : public ::termchart::core::ComponentIdentity<CapsOverrideComponent>,
-      public ::termchart::core::NodeHandleHolder<CapsOverrideComponent> {
-public:
-    static constexpr const char* kName = "caps_override";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CapsOverrideComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CapsOverrideComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/diff_hook.hpp =====
-// @concept C-08
-// diff_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：diff_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// diff_hook：低层语义组件，注册名 diff_hook，tier A，角色 Generic。
-class DiffHookComponent final
-    : public ::termchart::core::ComponentIdentity<DiffHookComponent>,
-      public ::termchart::core::NodeHandleHolder<DiffHookComponent> {
-public:
-    static constexpr const char* kName = "diff_hook";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DiffHookComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DiffHookComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/fake_clock_bridge.hpp =====
-// @concept C-08
-// fake_clock_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：fake_clock_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// fake_clock_bridge：低层语义组件，注册名 fake_clock_bridge，tier A，角色 Generic。
-class FakeClockBridgeComponent final
-    : public ::termchart::core::ComponentIdentity<FakeClockBridgeComponent>,
-      public ::termchart::core::NodeHandleHolder<FakeClockBridgeComponent> {
-public:
-    static constexpr const char* kName = "fake_clock_bridge";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FakeClockBridgeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FakeClockBridgeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/fake_input.hpp =====
-// @concept C-08
-// fake_input.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：fake_input 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// fake_input：低层语义组件，注册名 fake_input，tier A，角色 Generic。
-class FakeInputComponent final
-    : public ::termchart::core::ComponentIdentity<FakeInputComponent>,
-      public ::termchart::core::NodeHandleHolder<FakeInputComponent> {
-public:
-    static constexpr const char* kName = "fake_input";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FakeInputComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FakeInputComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/frame_capture.hpp =====
-// @concept C-08
-// frame_capture.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：frame_capture 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// frame_capture：低层语义组件，注册名 frame_capture，tier A，角色 Generic。
-class FrameCaptureComponent final
-    : public ::termchart::core::ComponentIdentity<FrameCaptureComponent>,
-      public ::termchart::core::NodeHandleHolder<FrameCaptureComponent> {
-public:
-    static constexpr const char* kName = "frame_capture";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FrameCaptureComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FrameCaptureComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/golden_writer.hpp =====
-// @concept C-08
-// golden_writer.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：golden_writer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// golden_writer：低层语义组件，注册名 golden_writer，tier A，角色 Generic。
-class GoldenWriterComponent final
-    : public ::termchart::core::ComponentIdentity<GoldenWriterComponent>,
-      public ::termchart::core::NodeHandleHolder<GoldenWriterComponent> {
-public:
-    static constexpr const char* kName = "golden_writer";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr GoldenWriterComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<GoldenWriterComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/locale_fix.hpp =====
-// @concept C-08
-// locale_fix.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：locale_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// locale_fix：低层语义组件，注册名 locale_fix，tier A，角色 Generic。
-class LocaleFixComponent final
-    : public ::termchart::core::ComponentIdentity<LocaleFixComponent>,
-      public ::termchart::core::NodeHandleHolder<LocaleFixComponent> {
-public:
-    static constexpr const char* kName = "locale_fix";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr LocaleFixComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<LocaleFixComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/matrix_runner.hpp =====
-// @concept C-08
-// matrix_runner.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：matrix_runner 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// matrix_runner：低层语义组件，注册名 matrix_runner，tier A，角色 Generic。
-class MatrixRunnerComponent final
-    : public ::termchart::core::ComponentIdentity<MatrixRunnerComponent>,
-      public ::termchart::core::NodeHandleHolder<MatrixRunnerComponent> {
-public:
-    static constexpr const char* kName = "matrix_runner";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MatrixRunnerComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MatrixRunnerComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/report.hpp =====
-// @concept C-08
-// report.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：report 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// report：低层语义组件，注册名 report，tier A，角色 Generic。
-class ReportComponent final
-    : public ::termchart::core::ComponentIdentity<ReportComponent>,
-      public ::termchart::core::NodeHandleHolder<ReportComponent> {
-public:
-    static constexpr const char* kName = "report";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ReportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ReportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/seed_fix.hpp =====
-// @concept C-08
-// seed_fix.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：seed_fix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// seed_fix：低层语义组件，注册名 seed_fix，tier A，角色 Generic。
-class SeedFixComponent final
-    : public ::termchart::core::ComponentIdentity<SeedFixComponent>,
-      public ::termchart::core::NodeHandleHolder<SeedFixComponent> {
-public:
-    static constexpr const char* kName = "seed_fix";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SeedFixComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SeedFixComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/headless/surface.hpp =====
-// @concept C-08
-// surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::headless {
-
-// surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final
-    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
-      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
-public:
-    static constexpr const char* kName = "surface";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::headless
-
-// ===== include/termchart/backend/adapter/png/antialias.hpp =====
-// @concept C-08 C-11
-// antialias.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：antialias 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// antialias：低层语义组件，注册名 antialias，tier A，角色 Generic。
-class AntialiasComponent final
-    : public ::termchart::core::ComponentIdentity<AntialiasComponent>,
-      public ::termchart::core::NodeHandleHolder<AntialiasComponent> {
-public:
-    static constexpr const char* kName = "antialias";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AntialiasComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AntialiasComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/blend.hpp =====
-// @concept C-08 C-11
-// blend.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：blend 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// blend：低层语义组件，注册名 blend，tier A，角色 Generic。
-class BlendComponent final
-    : public ::termchart::core::ComponentIdentity<BlendComponent>,
-      public ::termchart::core::NodeHandleHolder<BlendComponent> {
-public:
-    static constexpr const char* kName = "blend";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr BlendComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<BlendComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/clip_mask.hpp =====
-// @concept C-08 C-11
-// clip_mask.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：clip_mask 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// clip_mask：低层语义组件，注册名 clip_mask，tier A，角色 Generic。
-class ClipMaskComponent final
-    : public ::termchart::core::ComponentIdentity<ClipMaskComponent>,
-      public ::termchart::core::NodeHandleHolder<ClipMaskComponent> {
-public:
-    static constexpr const char* kName = "clip_mask";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ClipMaskComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ClipMaskComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/dither.hpp =====
-// @concept C-08 C-11
-// dither.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：dither 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// dither：低层语义组件，注册名 dither，tier A，角色 Generic。
-class DitherComponent final
-    : public ::termchart::core::ComponentIdentity<DitherComponent>,
-      public ::termchart::core::NodeHandleHolder<DitherComponent> {
-public:
-    static constexpr const char* kName = "dither";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DitherComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DitherComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/dpi.hpp =====
-// @concept C-08 C-11
-// dpi.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// dpi：低层语义组件，注册名 dpi，tier A，角色 Generic。
-class DpiComponent final
-    : public ::termchart::core::ComponentIdentity<DpiComponent>,
-      public ::termchart::core::NodeHandleHolder<DpiComponent> {
-public:
-    static constexpr const char* kName = "dpi";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DpiComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DpiComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/font_resolve.hpp =====
-// @concept C-08 C-11
-// font_resolve.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：font_resolve 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// font_resolve：低层语义组件，注册名 font_resolve，tier A，角色 Generic。
-class FontResolveComponent final
-    : public ::termchart::core::ComponentIdentity<FontResolveComponent>,
-      public ::termchart::core::NodeHandleHolder<FontResolveComponent> {
-public:
-    static constexpr const char* kName = "font_resolve";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FontResolveComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FontResolveComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/gamma.hpp =====
-// @concept C-08 C-11
-// gamma.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：gamma 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// gamma：低层语义组件，注册名 gamma，tier A，角色 Generic。
-class GammaComponent final
-    : public ::termchart::core::ComponentIdentity<GammaComponent>,
-      public ::termchart::core::NodeHandleHolder<GammaComponent> {
-public:
-    static constexpr const char* kName = "gamma";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr GammaComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<GammaComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/glyph_raster.hpp =====
-// @concept C-08 C-11
-// glyph_raster.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：glyph_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// glyph_raster：低层语义组件，注册名 glyph_raster，tier A，角色 Generic。
-class GlyphRasterComponent final
-    : public ::termchart::core::ComponentIdentity<GlyphRasterComponent>,
-      public ::termchart::core::NodeHandleHolder<GlyphRasterComponent> {
-public:
-    static constexpr const char* kName = "glyph_raster";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr GlyphRasterComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<GlyphRasterComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/hinting.hpp =====
-// @concept C-08 C-11
-// hinting.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：hinting 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// hinting：低层语义组件，注册名 hinting，tier A，角色 Generic。
-class HintingComponent final
-    : public ::termchart::core::ComponentIdentity<HintingComponent>,
-      public ::termchart::core::NodeHandleHolder<HintingComponent> {
-public:
-    static constexpr const char* kName = "hinting";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr HintingComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<HintingComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/line_raster.hpp =====
-// @concept C-08 C-11
-// line_raster.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：line_raster 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// line_raster：低层语义组件，注册名 line_raster，tier A，角色 Generic。
-class LineRasterComponent final
-    : public ::termchart::core::ComponentIdentity<LineRasterComponent>,
-      public ::termchart::core::NodeHandleHolder<LineRasterComponent> {
-public:
-    static constexpr const char* kName = "line_raster";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr LineRasterComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<LineRasterComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/painter.hpp =====
-// @concept C-08 C-11
-// painter.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：painter 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// painter：低层语义组件，注册名 painter，tier A，角色 Generic。
-class PainterComponent final
-    : public ::termchart::core::ComponentIdentity<PainterComponent>,
-      public ::termchart::core::NodeHandleHolder<PainterComponent> {
-public:
-    static constexpr const char* kName = "painter";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PainterComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PainterComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/path_fill.hpp =====
-// @concept C-08 C-11
-// path_fill.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：path_fill 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// path_fill：低层语义组件，注册名 path_fill，tier A，角色 Generic。
-class PathFillComponent final
-    : public ::termchart::core::ComponentIdentity<PathFillComponent>,
-      public ::termchart::core::NodeHandleHolder<PathFillComponent> {
-public:
-    static constexpr const char* kName = "path_fill";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PathFillComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PathFillComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/png_colormap.hpp =====
-// @concept C-08 C-11
-// png_colormap.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：png_colormap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// png_colormap：低层语义组件，注册名 png_colormap，tier A，角色 Generic。
-class PngColormapComponent final
-    : public ::termchart::core::ComponentIdentity<PngColormapComponent>,
-      public ::termchart::core::NodeHandleHolder<PngColormapComponent> {
-public:
-    static constexpr const char* kName = "png_colormap";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PngColormapComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PngColormapComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/png_scale.hpp =====
-// @concept C-08 C-11
-// png_scale.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：png_scale 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// png_scale：低层语义组件，注册名 png_scale，tier A，角色 Generic。
-class PngScaleComponent final
-    : public ::termchart::core::ComponentIdentity<PngScaleComponent>,
-      public ::termchart::core::NodeHandleHolder<PngScaleComponent> {
-public:
-    static constexpr const char* kName = "png_scale";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PngScaleComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PngScaleComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/snapshot_hook.hpp =====
-// @concept C-08 C-11
-// snapshot_hook.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：snapshot_hook 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// snapshot_hook：低层语义组件，注册名 snapshot_hook，tier A，角色 Generic。
-class SnapshotHookComponent final
-    : public ::termchart::core::ComponentIdentity<SnapshotHookComponent>,
-      public ::termchart::core::NodeHandleHolder<SnapshotHookComponent> {
-public:
-    static constexpr const char* kName = "snapshot_hook";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SnapshotHookComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SnapshotHookComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/surface.hpp =====
-// @concept C-08 C-11
-// surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final
-    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
-      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
-public:
-    static constexpr const char* kName = "surface";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/png/text_layout.hpp =====
-// @concept C-08 C-11
-// text_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：text_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::png {
-
-// text_layout：低层语义组件，注册名 text_layout，tier A，角色 Generic。
-class TextLayoutComponent final
-    : public ::termchart::core::ComponentIdentity<TextLayoutComponent>,
-      public ::termchart::core::NodeHandleHolder<TextLayoutComponent> {
-public:
-    static constexpr const char* kName = "text_layout";
-    static constexpr const char* kConcept = "C-08 C-11";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TextLayoutComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TextLayoutComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::png
-
-// ===== include/termchart/backend/adapter/tk/native_surface.hpp =====
-// @concept C-08 C-09
-// native_surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：native_surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// native_surface：低层语义组件，注册名 native_surface，tier A，角色 Generic。
-class NativeSurfaceComponent final
-    : public ::termchart::core::ComponentIdentity<NativeSurfaceComponent>,
-      public ::termchart::core::NodeHandleHolder<NativeSurfaceComponent> {
-public:
-    static constexpr const char* kName = "native_surface";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr NativeSurfaceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<NativeSurfaceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/surface.hpp =====
-// @concept C-08 C-09
-// surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final
-    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
-      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
-public:
-    static constexpr const char* kName = "surface";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_canvas.hpp =====
-// @concept C-08 C-09
-// tk_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_canvas：低层语义组件，注册名 tk_canvas，tier A，角色 Generic。
-class TkCanvasComponent final
-    : public ::termchart::core::ComponentIdentity<TkCanvasComponent>,
-      public ::termchart::core::NodeHandleHolder<TkCanvasComponent> {
-public:
-    static constexpr const char* kName = "tk_canvas";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkCanvasComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkCanvasComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_clipboard.hpp =====
-// @concept C-08 C-09
-// tk_clipboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_clipboard：低层语义组件，注册名 tk_clipboard，tier A，角色 Generic。
-class TkClipboardComponent final
-    : public ::termchart::core::ComponentIdentity<TkClipboardComponent>,
-      public ::termchart::core::NodeHandleHolder<TkClipboardComponent> {
-public:
-    static constexpr const char* kName = "tk_clipboard";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkClipboardComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkClipboardComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_cursor.hpp =====
-// @concept C-08 C-09
-// tk_cursor.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_cursor 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_cursor：低层语义组件，注册名 tk_cursor，tier A，角色 Generic。
-class TkCursorComponent final
-    : public ::termchart::core::ComponentIdentity<TkCursorComponent>,
-      public ::termchart::core::NodeHandleHolder<TkCursorComponent> {
-public:
-    static constexpr const char* kName = "tk_cursor";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkCursorComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkCursorComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_dialog.hpp =====
-// @concept C-08 C-09
-// tk_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_dialog：低层语义组件，注册名 tk_dialog，tier A，角色 Generic。
-class TkDialogComponent final
-    : public ::termchart::core::ComponentIdentity<TkDialogComponent>,
-      public ::termchart::core::NodeHandleHolder<TkDialogComponent> {
-public:
-    static constexpr const char* kName = "tk_dialog";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkDialogComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkDialogComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_dispatch.hpp =====
-// @concept C-08 C-09
-// tk_dispatch.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_dispatch：低层语义组件，注册名 tk_dispatch，tier A，角色 Generic。
-class TkDispatchComponent final
-    : public ::termchart::core::ComponentIdentity<TkDispatchComponent>,
-      public ::termchart::core::NodeHandleHolder<TkDispatchComponent> {
-public:
-    static constexpr const char* kName = "tk_dispatch";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkDispatchComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkDispatchComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_dnd.hpp =====
-// @concept C-08 C-09
-// tk_dnd.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_dnd 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_dnd：低层语义组件，注册名 tk_dnd，tier A，角色 Generic。
-class TkDndComponent final
-    : public ::termchart::core::ComponentIdentity<TkDndComponent>,
-      public ::termchart::core::NodeHandleHolder<TkDndComponent> {
-public:
-    static constexpr const char* kName = "tk_dnd";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkDndComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkDndComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_dpi.hpp =====
-// @concept C-08 C-09
-// tk_dpi.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_dpi 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_dpi：低层语义组件，注册名 tk_dpi，tier A，角色 Generic。
-class TkDpiComponent final
-    : public ::termchart::core::ComponentIdentity<TkDpiComponent>,
-      public ::termchart::core::NodeHandleHolder<TkDpiComponent> {
-public:
-    static constexpr const char* kName = "tk_dpi";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkDpiComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkDpiComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_draw.hpp =====
-// @concept C-08 C-09
-// tk_draw.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_draw 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_draw：低层语义组件，注册名 tk_draw，tier A，角色 Generic。
-class TkDrawComponent final
-    : public ::termchart::core::ComponentIdentity<TkDrawComponent>,
-      public ::termchart::core::NodeHandleHolder<TkDrawComponent> {
-public:
-    static constexpr const char* kName = "tk_draw";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkDrawComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkDrawComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_event_map.hpp =====
-// @concept C-08 C-09
-// tk_event_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_event_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_event_map：低层语义组件，注册名 tk_event_map，tier A，角色 Generic。
-class TkEventMapComponent final
-    : public ::termchart::core::ComponentIdentity<TkEventMapComponent>,
-      public ::termchart::core::NodeHandleHolder<TkEventMapComponent> {
-public:
-    static constexpr const char* kName = "tk_event_map";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkEventMapComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkEventMapComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_focus.hpp =====
-// @concept C-08 C-09
-// tk_focus.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_focus：低层语义组件，注册名 tk_focus，tier A，角色 Generic。
-class TkFocusComponent final
-    : public ::termchart::core::ComponentIdentity<TkFocusComponent>,
-      public ::termchart::core::NodeHandleHolder<TkFocusComponent> {
-public:
-    static constexpr const char* kName = "tk_focus";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkFocusComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkFocusComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_font.hpp =====
-// @concept C-08 C-09
-// tk_font.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_font 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_font：低层语义组件，注册名 tk_font，tier A，角色 Generic。
-class TkFontComponent final
-    : public ::termchart::core::ComponentIdentity<TkFontComponent>,
-      public ::termchart::core::NodeHandleHolder<TkFontComponent> {
-public:
-    static constexpr const char* kName = "tk_font";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkFontComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkFontComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_graphics.hpp =====
-// @concept C-08 C-09
-// tk_graphics.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_graphics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_graphics：低层语义组件，注册名 tk_graphics，tier A，角色 Generic。
-class TkGraphicsComponent final
-    : public ::termchart::core::ComponentIdentity<TkGraphicsComponent>,
-      public ::termchart::core::NodeHandleHolder<TkGraphicsComponent> {
-public:
-    static constexpr const char* kName = "tk_graphics";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkGraphicsComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkGraphicsComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_icon.hpp =====
-// @concept C-08 C-09
-// tk_icon.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_icon 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_icon：低层语义组件，注册名 tk_icon，tier A，角色 Generic。
-class TkIconComponent final
-    : public ::termchart::core::ComponentIdentity<TkIconComponent>,
-      public ::termchart::core::NodeHandleHolder<TkIconComponent> {
-public:
-    static constexpr const char* kName = "tk_icon";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkIconComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkIconComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_idle.hpp =====
-// @concept C-08 C-09
-// tk_idle.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_idle：低层语义组件，注册名 tk_idle，tier A，角色 Generic。
-class TkIdleComponent final
-    : public ::termchart::core::ComponentIdentity<TkIdleComponent>,
-      public ::termchart::core::NodeHandleHolder<TkIdleComponent> {
-public:
-    static constexpr const char* kName = "tk_idle";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkIdleComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkIdleComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_image.hpp =====
-// @concept C-08 C-09
-// tk_image.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_image 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_image：低层语义组件，注册名 tk_image，tier A，角色 Generic。
-class TkImageComponent final
-    : public ::termchart::core::ComponentIdentity<TkImageComponent>,
-      public ::termchart::core::NodeHandleHolder<TkImageComponent> {
-public:
-    static constexpr const char* kName = "tk_image";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkImageComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkImageComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_ime.hpp =====
-// @concept C-08 C-09
-// tk_ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_ime：低层语义组件，注册名 tk_ime，tier A，角色 Generic。
-class TkImeComponent final
-    : public ::termchart::core::ComponentIdentity<TkImeComponent>,
-      public ::termchart::core::NodeHandleHolder<TkImeComponent> {
-public:
-    static constexpr const char* kName = "tk_ime";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkImeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkImeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_key.hpp =====
-// @concept C-08 C-09
-// tk_key.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_key 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_key：低层语义组件，注册名 tk_key，tier A，角色 Generic。
-class TkKeyComponent final
-    : public ::termchart::core::ComponentIdentity<TkKeyComponent>,
-      public ::termchart::core::NodeHandleHolder<TkKeyComponent> {
-public:
-    static constexpr const char* kName = "tk_key";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkKeyComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkKeyComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_layout.hpp =====
-// @concept C-08 C-09
-// tk_layout.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_layout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_layout：低层语义组件，注册名 tk_layout，tier A，角色 Generic。
-class TkLayoutComponent final
-    : public ::termchart::core::ComponentIdentity<TkLayoutComponent>,
-      public ::termchart::core::NodeHandleHolder<TkLayoutComponent> {
-public:
-    static constexpr const char* kName = "tk_layout";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkLayoutComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkLayoutComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_loop.hpp =====
-// @concept C-08 C-09
-// tk_loop.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_loop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_loop：低层语义组件，注册名 tk_loop，tier A，角色 Generic。
-class TkLoopComponent final
-    : public ::termchart::core::ComponentIdentity<TkLoopComponent>,
-      public ::termchart::core::NodeHandleHolder<TkLoopComponent> {
-public:
-    static constexpr const char* kName = "tk_loop";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkLoopComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkLoopComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_measure.hpp =====
-// @concept C-08 C-09
-// tk_measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_measure：低层语义组件，注册名 tk_measure，tier A，角色 Generic。
-class TkMeasureComponent final
-    : public ::termchart::core::ComponentIdentity<TkMeasureComponent>,
-      public ::termchart::core::NodeHandleHolder<TkMeasureComponent> {
-public:
-    static constexpr const char* kName = "tk_measure";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkMeasureComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkMeasureComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_menu.hpp =====
-// @concept C-08 C-09
-// tk_menu.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_menu 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_menu：低层语义组件，注册名 tk_menu，tier A，角色 Generic。
-class TkMenuComponent final
-    : public ::termchart::core::ComponentIdentity<TkMenuComponent>,
-      public ::termchart::core::NodeHandleHolder<TkMenuComponent> {
-public:
-    static constexpr const char* kName = "tk_menu";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkMenuComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkMenuComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_notify.hpp =====
-// @concept C-08 C-09
-// tk_notify.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_notify 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_notify：低层语义组件，注册名 tk_notify，tier A，角色 Generic。
-class TkNotifyComponent final
-    : public ::termchart::core::ComponentIdentity<TkNotifyComponent>,
-      public ::termchart::core::NodeHandleHolder<TkNotifyComponent> {
-public:
-    static constexpr const char* kName = "tk_notify";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkNotifyComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkNotifyComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_pixmap.hpp =====
-// @concept C-08 C-09
-// tk_pixmap.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_pixmap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_pixmap：低层语义组件，注册名 tk_pixmap，tier A，角色 Generic。
-class TkPixmapComponent final
-    : public ::termchart::core::ComponentIdentity<TkPixmapComponent>,
-      public ::termchart::core::NodeHandleHolder<TkPixmapComponent> {
-public:
-    static constexpr const char* kName = "tk_pixmap";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkPixmapComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkPixmapComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_pointer.hpp =====
-// @concept C-08 C-09
-// tk_pointer.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_pointer：低层语义组件，注册名 tk_pointer，tier A，角色 Generic。
-class TkPointerComponent final
-    : public ::termchart::core::ComponentIdentity<TkPointerComponent>,
-      public ::termchart::core::NodeHandleHolder<TkPointerComponent> {
-public:
-    static constexpr const char* kName = "tk_pointer";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkPointerComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkPointerComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_scrollbar.hpp =====
-// @concept C-08 C-09
-// tk_scrollbar.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_scrollbar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_scrollbar：低层语义组件，注册名 tk_scrollbar，tier A，角色 Generic。
-class TkScrollbarComponent final
-    : public ::termchart::core::ComponentIdentity<TkScrollbarComponent>,
-      public ::termchart::core::NodeHandleHolder<TkScrollbarComponent> {
-public:
-    static constexpr const char* kName = "tk_scrollbar";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkScrollbarComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkScrollbarComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_session.hpp =====
-// @concept C-08 C-09
-// tk_session.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_session 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_session：低层语义组件，注册名 tk_session，tier A，角色 Generic。
-class TkSessionComponent final
-    : public ::termchart::core::ComponentIdentity<TkSessionComponent>,
-      public ::termchart::core::NodeHandleHolder<TkSessionComponent> {
-public:
-    static constexpr const char* kName = "tk_session";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkSessionComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkSessionComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_shortcut.hpp =====
-// @concept C-08 C-09
-// tk_shortcut.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_shortcut 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_shortcut：低层语义组件，注册名 tk_shortcut，tier A，角色 Generic。
-class TkShortcutComponent final
-    : public ::termchart::core::ComponentIdentity<TkShortcutComponent>,
-      public ::termchart::core::NodeHandleHolder<TkShortcutComponent> {
-public:
-    static constexpr const char* kName = "tk_shortcut";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkShortcutComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkShortcutComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_style.hpp =====
-// @concept C-08 C-09
-// tk_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_style：低层语义组件，注册名 tk_style，tier A，角色 Generic。
-class TkStyleComponent final
-    : public ::termchart::core::ComponentIdentity<TkStyleComponent>,
-      public ::termchart::core::NodeHandleHolder<TkStyleComponent> {
-public:
-    static constexpr const char* kName = "tk_style";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkStyleComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkStyleComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_text.hpp =====
-// @concept C-08 C-09
-// tk_text.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_text 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_text：低层语义组件，注册名 tk_text，tier A，角色 Generic。
-class TkTextComponent final
-    : public ::termchart::core::ComponentIdentity<TkTextComponent>,
-      public ::termchart::core::NodeHandleHolder<TkTextComponent> {
-public:
-    static constexpr const char* kName = "tk_text";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkTextComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkTextComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_theme.hpp =====
-// @concept C-08 C-09
-// tk_theme.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_theme 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_theme：低层语义组件，注册名 tk_theme，tier A，角色 Generic。
-class TkThemeComponent final
-    : public ::termchart::core::ComponentIdentity<TkThemeComponent>,
-      public ::termchart::core::NodeHandleHolder<TkThemeComponent> {
-public:
-    static constexpr const char* kName = "tk_theme";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkThemeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkThemeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_timer.hpp =====
-// @concept C-08 C-09
-// tk_timer.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_timer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_timer：低层语义组件，注册名 tk_timer，tier A，角色 Generic。
-class TkTimerComponent final
-    : public ::termchart::core::ComponentIdentity<TkTimerComponent>,
-      public ::termchart::core::NodeHandleHolder<TkTimerComponent> {
-public:
-    static constexpr const char* kName = "tk_timer";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkTimerComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkTimerComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_titlebar.hpp =====
-// @concept C-08 C-09
-// tk_titlebar.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_titlebar 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_titlebar：低层语义组件，注册名 tk_titlebar，tier A，角色 Generic。
-class TkTitlebarComponent final
-    : public ::termchart::core::ComponentIdentity<TkTitlebarComponent>,
-      public ::termchart::core::NodeHandleHolder<TkTitlebarComponent> {
-public:
-    static constexpr const char* kName = "tk_titlebar";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkTitlebarComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkTitlebarComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_tray.hpp =====
-// @concept C-08 C-09
-// tk_tray.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_tray 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_tray：低层语义组件，注册名 tk_tray，tier A，角色 Generic。
-class TkTrayComponent final
-    : public ::termchart::core::ComponentIdentity<TkTrayComponent>,
-      public ::termchart::core::NodeHandleHolder<TkTrayComponent> {
-public:
-    static constexpr const char* kName = "tk_tray";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkTrayComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkTrayComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_wheel.hpp =====
-// @concept C-08 C-09
-// tk_wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_wheel：低层语义组件，注册名 tk_wheel，tier A，角色 Generic。
-class TkWheelComponent final
-    : public ::termchart::core::ComponentIdentity<TkWheelComponent>,
-      public ::termchart::core::NodeHandleHolder<TkWheelComponent> {
-public:
-    static constexpr const char* kName = "tk_wheel";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkWheelComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkWheelComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/tk_widget.hpp =====
-// @concept C-08 C-09
-// tk_widget.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：tk_widget 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// tk_widget：低层语义组件，注册名 tk_widget，tier A，角色 Generic。
-class TkWidgetComponent final
-    : public ::termchart::core::ComponentIdentity<TkWidgetComponent>,
-      public ::termchart::core::NodeHandleHolder<TkWidgetComponent> {
-public:
-    static constexpr const char* kName = "tk_widget";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TkWidgetComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TkWidgetComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/tk/window.hpp =====
-// @concept C-08 C-09
-// window.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：window 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::tk {
-
-// window：低层语义组件，注册名 window，tier A，角色 Generic。
-class WindowComponent final
-    : public ::termchart::core::ComponentIdentity<WindowComponent>,
-      public ::termchart::core::NodeHandleHolder<WindowComponent> {
-public:
-    static constexpr const char* kName = "window";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr WindowComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<WindowComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::tk
-
-// ===== include/termchart/backend/adapter/web/a11y_inject.hpp =====
-// @concept C-08 C-09
-// a11y_inject.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：a11y_inject 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// a11y_inject：低层语义组件，注册名 a11y_inject，tier A，角色 Generic。
-class A11yInjectComponent final
-    : public ::termchart::core::ComponentIdentity<A11yInjectComponent>,
-      public ::termchart::core::NodeHandleHolder<A11yInjectComponent> {
-public:
-    static constexpr const char* kName = "a11y_inject";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr A11yInjectComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<A11yInjectComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/animation_frame.hpp =====
-// @concept C-08 C-09
-// animation_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：animation_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// animation_frame：低层语义组件，注册名 animation_frame，tier A，角色 Generic。
-class AnimationFrameComponent final
-    : public ::termchart::core::ComponentIdentity<AnimationFrameComponent>,
-      public ::termchart::core::NodeHandleHolder<AnimationFrameComponent> {
-public:
-    static constexpr const char* kName = "animation_frame";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AnimationFrameComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AnimationFrameComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/aria_map.hpp =====
-// @concept C-08 C-09
-// aria_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：aria_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// aria_map：低层语义组件，注册名 aria_map，tier A，角色 Generic。
-class AriaMapComponent final
-    : public ::termchart::core::ComponentIdentity<AriaMapComponent>,
-      public ::termchart::core::NodeHandleHolder<AriaMapComponent> {
-public:
-    static constexpr const char* kName = "aria_map";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AriaMapComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AriaMapComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/canvas_paint.hpp =====
-// @concept C-08 C-09
-// canvas_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：canvas_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// canvas_paint：低层语义组件，注册名 canvas_paint，tier A，角色 Generic。
-class CanvasPaintComponent final
-    : public ::termchart::core::ComponentIdentity<CanvasPaintComponent>,
-      public ::termchart::core::NodeHandleHolder<CanvasPaintComponent> {
-public:
-    static constexpr const char* kName = "canvas_paint";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CanvasPaintComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CanvasPaintComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/clipboard.hpp =====
-// @concept C-08 C-09
-// clipboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：clipboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// clipboard：低层语义组件，注册名 clipboard，tier A，角色 Generic。
-class ClipboardComponent final
-    : public ::termchart::core::ComponentIdentity<ClipboardComponent>,
-      public ::termchart::core::NodeHandleHolder<ClipboardComponent> {
-public:
-    static constexpr const char* kName = "clipboard";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ClipboardComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ClipboardComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/console_bridge.hpp =====
-// @concept C-08 C-09
-// console_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：console_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// console_bridge：低层语义组件，注册名 console_bridge，tier A，角色 Generic。
-class ConsoleBridgeComponent final
-    : public ::termchart::core::ComponentIdentity<ConsoleBridgeComponent>,
-      public ::termchart::core::NodeHandleHolder<ConsoleBridgeComponent> {
-public:
-    static constexpr const char* kName = "console_bridge";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ConsoleBridgeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ConsoleBridgeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/css_vars.hpp =====
-// @concept C-08 C-09
-// css_vars.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：css_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// css_vars：低层语义组件，注册名 css_vars，tier A，角色 Generic。
-class CssVarsComponent final
-    : public ::termchart::core::ComponentIdentity<CssVarsComponent>,
-      public ::termchart::core::NodeHandleHolder<CssVarsComponent> {
-public:
-    static constexpr const char* kName = "css_vars";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CssVarsComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CssVarsComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/cursor_style.hpp =====
-// @concept C-08 C-09
-// cursor_style.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：cursor_style 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// cursor_style：低层语义组件，注册名 cursor_style，tier A，角色 Generic。
-class CursorStyleComponent final
-    : public ::termchart::core::ComponentIdentity<CursorStyleComponent>,
-      public ::termchart::core::NodeHandleHolder<CursorStyleComponent> {
-public:
-    static constexpr const char* kName = "cursor_style";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CursorStyleComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CursorStyleComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/deeplink.hpp =====
-// @concept C-08 C-09
-// deeplink.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：deeplink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// deeplink：低层语义组件，注册名 deeplink，tier A，角色 Generic。
-class DeeplinkComponent final
-    : public ::termchart::core::ComponentIdentity<DeeplinkComponent>,
-      public ::termchart::core::NodeHandleHolder<DeeplinkComponent> {
-public:
-    static constexpr const char* kName = "deeplink";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DeeplinkComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DeeplinkComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/dom_patch.hpp =====
-// @concept C-08 C-09
-// dom_patch.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：dom_patch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// dom_patch：低层语义组件，注册名 dom_patch，tier A，角色 Generic。
-class DomPatchComponent final
-    : public ::termchart::core::ComponentIdentity<DomPatchComponent>,
-      public ::termchart::core::NodeHandleHolder<DomPatchComponent> {
-public:
-    static constexpr const char* kName = "dom_patch";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DomPatchComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DomPatchComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/drag.hpp =====
-// @concept C-08 C-09
-// drag.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：drag 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// drag：低层语义组件，注册名 drag，tier A，角色 Generic。
-class DragComponent final
-    : public ::termchart::core::ComponentIdentity<DragComponent>,
-      public ::termchart::core::NodeHandleHolder<DragComponent> {
-public:
-    static constexpr const char* kName = "drag";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DragComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DragComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/drop.hpp =====
-// @concept C-08 C-09
-// drop.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：drop 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// drop：低层语义组件，注册名 drop，tier A，角色 Generic。
-class DropComponent final
-    : public ::termchart::core::ComponentIdentity<DropComponent>,
-      public ::termchart::core::NodeHandleHolder<DropComponent> {
-public:
-    static constexpr const char* kName = "drop";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DropComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DropComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/error_overlay.hpp =====
-// @concept C-08 C-09
-// error_overlay.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：error_overlay 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// error_overlay：低层语义组件，注册名 error_overlay，tier A，角色 Generic。
-class ErrorOverlayComponent final
-    : public ::termchart::core::ComponentIdentity<ErrorOverlayComponent>,
-      public ::termchart::core::NodeHandleHolder<ErrorOverlayComponent> {
-public:
-    static constexpr const char* kName = "error_overlay";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ErrorOverlayComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ErrorOverlayComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/export_hooks.hpp =====
-// @concept C-08 C-09
-// export_hooks.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：export_hooks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// export_hooks：低层语义组件，注册名 export_hooks，tier A，角色 Generic。
-class ExportHooksComponent final
-    : public ::termchart::core::ComponentIdentity<ExportHooksComponent>,
-      public ::termchart::core::NodeHandleHolder<ExportHooksComponent> {
-public:
-    static constexpr const char* kName = "export_hooks";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ExportHooksComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ExportHooksComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/focus.hpp =====
-// @concept C-08 C-09
-// focus.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：focus 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// focus：低层语义组件，注册名 focus，tier A，角色 Generic。
-class FocusComponent final
-    : public ::termchart::core::ComponentIdentity<FocusComponent>,
-      public ::termchart::core::NodeHandleHolder<FocusComponent> {
-public:
-    static constexpr const char* kName = "focus";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FocusComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FocusComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/font_metrics.hpp =====
-// @concept C-08 C-09
-// font_metrics.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：font_metrics 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// font_metrics：低层语义组件，注册名 font_metrics，tier A，角色 Generic。
-class FontMetricsComponent final
-    : public ::termchart::core::ComponentIdentity<FontMetricsComponent>,
-      public ::termchart::core::NodeHandleHolder<FontMetricsComponent> {
-public:
-    static constexpr const char* kName = "font_metrics";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FontMetricsComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FontMetricsComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/grapheme_map.hpp =====
-// @concept C-08 C-09
-// grapheme_map.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：grapheme_map 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// grapheme_map：低层语义组件，注册名 grapheme_map，tier A，角色 Generic。
-class GraphemeMapComponent final
-    : public ::termchart::core::ComponentIdentity<GraphemeMapComponent>,
-      public ::termchart::core::NodeHandleHolder<GraphemeMapComponent> {
-public:
-    static constexpr const char* kName = "grapheme_map";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr GraphemeMapComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<GraphemeMapComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/history_sync.hpp =====
-// @concept C-08 C-09
-// history_sync.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：history_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// history_sync：低层语义组件，注册名 history_sync，tier A，角色 Generic。
-class HistorySyncComponent final
-    : public ::termchart::core::ComponentIdentity<HistorySyncComponent>,
-      public ::termchart::core::NodeHandleHolder<HistorySyncComponent> {
-public:
-    static constexpr const char* kName = "history_sync";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr HistorySyncComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<HistorySyncComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/hit_test.hpp =====
-// @concept C-08 C-09
-// hit_test.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：hit_test 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// hit_test：低层语义组件，注册名 hit_test，tier A，角色 Generic。
-class HitTestComponent final
-    : public ::termchart::core::ComponentIdentity<HitTestComponent>,
-      public ::termchart::core::NodeHandleHolder<HitTestComponent> {
-public:
-    static constexpr const char* kName = "hit_test";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr HitTestComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<HitTestComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/hydration.hpp =====
-// @concept C-08 C-09
-// hydration.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：hydration 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// hydration：低层语义组件，注册名 hydration，tier A，角色 Generic。
-class HydrationComponent final
-    : public ::termchart::core::ComponentIdentity<HydrationComponent>,
-      public ::termchart::core::NodeHandleHolder<HydrationComponent> {
-public:
-    static constexpr const char* kName = "hydration";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr HydrationComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<HydrationComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/idle.hpp =====
-// @concept C-08 C-09
-// idle.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：idle 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// idle：低层语义组件，注册名 idle，tier A，角色 Generic。
-class IdleComponent final
-    : public ::termchart::core::ComponentIdentity<IdleComponent>,
-      public ::termchart::core::NodeHandleHolder<IdleComponent> {
-public:
-    static constexpr const char* kName = "idle";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr IdleComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<IdleComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/ime.hpp =====
-// @concept C-08 C-09
-// ime.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：ime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// ime：低层语义组件，注册名 ime，tier A，角色 Generic。
-class ImeComponent final
-    : public ::termchart::core::ComponentIdentity<ImeComponent>,
-      public ::termchart::core::NodeHandleHolder<ImeComponent> {
-public:
-    static constexpr const char* kName = "ime";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ImeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ImeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/intersection.hpp =====
-// @concept C-08 C-09
-// intersection.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：intersection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// intersection：低层语义组件，注册名 intersection，tier A，角色 Generic。
-class IntersectionComponent final
-    : public ::termchart::core::ComponentIdentity<IntersectionComponent>,
-      public ::termchart::core::NodeHandleHolder<IntersectionComponent> {
-public:
-    static constexpr const char* kName = "intersection";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr IntersectionComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<IntersectionComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/keyboard.hpp =====
-// @concept C-08 C-09
-// keyboard.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：keyboard 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// keyboard：低层语义组件，注册名 keyboard，tier A，角色 Generic。
-class KeyboardComponent final
-    : public ::termchart::core::ComponentIdentity<KeyboardComponent>,
-      public ::termchart::core::NodeHandleHolder<KeyboardComponent> {
-public:
-    static constexpr const char* kName = "keyboard";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr KeyboardComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<KeyboardComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/measure.hpp =====
-// @concept C-08 C-09
-// measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// measure：低层语义组件，注册名 measure，tier A，角色 Generic。
-class MeasureComponent final
-    : public ::termchart::core::ComponentIdentity<MeasureComponent>,
-      public ::termchart::core::NodeHandleHolder<MeasureComponent> {
-public:
-    static constexpr const char* kName = "measure";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MeasureComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MeasureComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/perf_marks.hpp =====
-// @concept C-08 C-09
-// perf_marks.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：perf_marks 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// perf_marks：低层语义组件，注册名 perf_marks，tier A，角色 Generic。
-class PerfMarksComponent final
-    : public ::termchart::core::ComponentIdentity<PerfMarksComponent>,
-      public ::termchart::core::NodeHandleHolder<PerfMarksComponent> {
-public:
-    static constexpr const char* kName = "perf_marks";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PerfMarksComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PerfMarksComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/pointer.hpp =====
-// @concept C-08 C-09
-// pointer.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：pointer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// pointer：低层语义组件，注册名 pointer，tier A，角色 Generic。
-class PointerComponent final
-    : public ::termchart::core::ComponentIdentity<PointerComponent>,
-      public ::termchart::core::NodeHandleHolder<PointerComponent> {
-public:
-    static constexpr const char* kName = "pointer";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PointerComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PointerComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/portal.hpp =====
-// @concept C-08 C-09
-// portal.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：portal 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// portal：低层语义组件，注册名 portal，tier A，角色 Generic。
-class PortalComponent final
-    : public ::termchart::core::ComponentIdentity<PortalComponent>,
-      public ::termchart::core::NodeHandleHolder<PortalComponent> {
-public:
-    static constexpr const char* kName = "portal";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PortalComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PortalComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/print.hpp =====
-// @concept C-08 C-09
-// print.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：print 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// print：低层语义组件，注册名 print，tier A，角色 Generic。
-class PrintComponent final
-    : public ::termchart::core::ComponentIdentity<PrintComponent>,
-      public ::termchart::core::NodeHandleHolder<PrintComponent> {
-public:
-    static constexpr const char* kName = "print";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PrintComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PrintComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/resize_observe.hpp =====
-// @concept C-08 C-09
-// resize_observe.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：resize_observe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// resize_observe：低层语义组件，注册名 resize_observe，tier A，角色 Generic。
-class ResizeObserveComponent final
-    : public ::termchart::core::ComponentIdentity<ResizeObserveComponent>,
-      public ::termchart::core::NodeHandleHolder<ResizeObserveComponent> {
-public:
-    static constexpr const char* kName = "resize_observe";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ResizeObserveComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ResizeObserveComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/router_sync.hpp =====
-// @concept C-08 C-09
-// router_sync.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：router_sync 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// router_sync：低层语义组件，注册名 router_sync，tier A，角色 Generic。
-class RouterSyncComponent final
-    : public ::termchart::core::ComponentIdentity<RouterSyncComponent>,
-      public ::termchart::core::NodeHandleHolder<RouterSyncComponent> {
-public:
-    static constexpr const char* kName = "router_sync";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr RouterSyncComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<RouterSyncComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/scroll.hpp =====
-// @concept C-08 C-09
-// scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// scroll：低层语义组件，注册名 scroll，tier A，角色 Generic。
-class ScrollComponent final
-    : public ::termchart::core::ComponentIdentity<ScrollComponent>,
-      public ::termchart::core::NodeHandleHolder<ScrollComponent> {
-public:
-    static constexpr const char* kName = "scroll";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ScrollComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ScrollComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/selection.hpp =====
-// @concept C-08 C-09
-// selection.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：selection 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// selection：低层语义组件，注册名 selection，tier A，角色 Generic。
-class SelectionComponent final
-    : public ::termchart::core::ComponentIdentity<SelectionComponent>,
-      public ::termchart::core::NodeHandleHolder<SelectionComponent> {
-public:
-    static constexpr const char* kName = "selection";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SelectionComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SelectionComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/surface.hpp =====
-// @concept C-08 C-09
-// surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final
-    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
-      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
-public:
-    static constexpr const char* kName = "surface";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/suspense.hpp =====
-// @concept C-08 C-09
-// suspense.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：suspense 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// suspense：低层语义组件，注册名 suspense，tier A，角色 Generic。
-class SuspenseComponent final
-    : public ::termchart::core::ComponentIdentity<SuspenseComponent>,
-      public ::termchart::core::NodeHandleHolder<SuspenseComponent> {
-public:
-    static constexpr const char* kName = "suspense";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SuspenseComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SuspenseComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/svg_paint.hpp =====
-// @concept C-08 C-09
-// svg_paint.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：svg_paint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// svg_paint：低层语义组件，注册名 svg_paint，tier A，角色 Generic。
-class SvgPaintComponent final
-    : public ::termchart::core::ComponentIdentity<SvgPaintComponent>,
-      public ::termchart::core::NodeHandleHolder<SvgPaintComponent> {
-public:
-    static constexpr const char* kName = "svg_paint";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SvgPaintComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SvgPaintComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/text_wrap.hpp =====
-// @concept C-08 C-09
-// text_wrap.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：text_wrap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// text_wrap：低层语义组件，注册名 text_wrap，tier A，角色 Generic。
-class TextWrapComponent final
-    : public ::termchart::core::ComponentIdentity<TextWrapComponent>,
-      public ::termchart::core::NodeHandleHolder<TextWrapComponent> {
-public:
-    static constexpr const char* kName = "text_wrap";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TextWrapComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TextWrapComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/theme_vars.hpp =====
-// @concept C-08 C-09
-// theme_vars.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：theme_vars 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// theme_vars：低层语义组件，注册名 theme_vars，tier A，角色 Generic。
-class ThemeVarsComponent final
-    : public ::termchart::core::ComponentIdentity<ThemeVarsComponent>,
-      public ::termchart::core::NodeHandleHolder<ThemeVarsComponent> {
-public:
-    static constexpr const char* kName = "theme_vars";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ThemeVarsComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ThemeVarsComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/touch.hpp =====
-// @concept C-08 C-09
-// touch.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：touch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// touch：低层语义组件，注册名 touch，tier A，角色 Generic。
-class TouchComponent final
-    : public ::termchart::core::ComponentIdentity<TouchComponent>,
-      public ::termchart::core::NodeHandleHolder<TouchComponent> {
-public:
-    static constexpr const char* kName = "touch";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TouchComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TouchComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/virtual_scroll.hpp =====
-// @concept C-08 C-09
-// virtual_scroll.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：virtual_scroll 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// virtual_scroll：低层语义组件，注册名 virtual_scroll，tier A，角色 Generic。
-class VirtualScrollComponent final
-    : public ::termchart::core::ComponentIdentity<VirtualScrollComponent>,
-      public ::termchart::core::NodeHandleHolder<VirtualScrollComponent> {
-public:
-    static constexpr const char* kName = "virtual_scroll";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr VirtualScrollComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<VirtualScrollComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/visibility.hpp =====
-// @concept C-08 C-09
-// visibility.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：visibility 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// visibility：低层语义组件，注册名 visibility，tier A，角色 Generic。
-class VisibilityComponent final
-    : public ::termchart::core::ComponentIdentity<VisibilityComponent>,
-      public ::termchart::core::NodeHandleHolder<VisibilityComponent> {
-public:
-    static constexpr const char* kName = "visibility";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr VisibilityComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<VisibilityComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
-// ===== include/termchart/backend/adapter/web/wheel.hpp =====
-// @concept C-08 C-09
-// wheel.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：wheel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::adapter::web {
-
-// wheel：低层语义组件，注册名 wheel，tier A，角色 Generic。
-class WheelComponent final
-    : public ::termchart::core::ComponentIdentity<WheelComponent>,
-      public ::termchart::core::NodeHandleHolder<WheelComponent> {
-public:
-    static constexpr const char* kName = "wheel";
-    static constexpr const char* kConcept = "C-08 C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr WheelComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<WheelComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::adapter::web
-
 // ===== include/termchart/backend/backend.hpp =====
 // backend.hpp —— 所有后端的抽象基类（begin/end 生命周期）
 //
@@ -37974,30 +34444,6 @@ public:
 
 }  // namespace termchart::backend
 
-// ===== include/termchart/backend/host/a11y_sink.hpp =====
-// @concept C-08
-// a11y_sink.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：a11y_sink 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// a11y_sink：低层语义组件，注册名 a11y_sink，tier A，角色 Generic。
-class A11ySinkComponent final
-    : public ::termchart::core::ComponentIdentity<A11ySinkComponent>,
-      public ::termchart::core::NodeHandleHolder<A11ySinkComponent> {
-public:
-    static constexpr const char* kName = "a11y_sink";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr A11ySinkComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<A11ySinkComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
 // ===== include/termchart/backend/host/adapter_ansi.hpp =====
 // @concept C-08
 // adapter_ansi.hpp.hpp —— ANSI 适配器登记
@@ -38005,7 +34451,7 @@ public:
 
 
 
-namespace termchart::kit::backend::host {
+namespace termchart::backend::host {
 
 // ANSI 适配器登记项：端名与是否启用。
 struct AdapterAnsi {
@@ -38013,7 +34459,7 @@ struct AdapterAnsi {
     bool enabled = true;        // 是否启用
 };
 
-}  // namespace termchart::kit::backend::host
+}  // namespace termchart::backend::host
 
 // ===== include/termchart/backend/host/adapter_headless.hpp =====
 // @concept C-08
@@ -38022,7 +34468,7 @@ struct AdapterAnsi {
 
 
 
-namespace termchart::kit::backend::host {
+namespace termchart::backend::host {
 
 // 无头适配器登记项：端名与是否启用。
 struct AdapterHeadless {
@@ -38030,7 +34476,7 @@ struct AdapterHeadless {
     bool enabled = true;            // 是否启用
 };
 
-}  // namespace termchart::kit::backend::host
+}  // namespace termchart::backend::host
 
 // ===== include/termchart/backend/host/adapter_tk.hpp =====
 // @concept C-08
@@ -38039,7 +34485,7 @@ struct AdapterHeadless {
 
 
 
-namespace termchart::kit::backend::host {
+namespace termchart::backend::host {
 
 // Tk 适配器登记项：端名与是否启用。
 struct AdapterTk {
@@ -38047,127 +34493,7 @@ struct AdapterTk {
     bool enabled = true;      // 是否启用
 };
 
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/capability.hpp =====
-// @concept C-08
-// capability.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：capability 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// capability：低层语义组件，注册名 capability，tier A，角色 Generic。
-class CapabilityComponent final
-    : public ::termchart::core::ComponentIdentity<CapabilityComponent>,
-      public ::termchart::core::NodeHandleHolder<CapabilityComponent> {
-public:
-    static constexpr const char* kName = "capability";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CapabilityComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CapabilityComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/clipboard_port.hpp =====
-// @concept C-08
-// clipboard_port.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：clipboard_port 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// clipboard_port：低层语义组件，注册名 clipboard_port，tier A，角色 Generic。
-class ClipboardPortComponent final
-    : public ::termchart::core::ComponentIdentity<ClipboardPortComponent>,
-      public ::termchart::core::NodeHandleHolder<ClipboardPortComponent> {
-public:
-    static constexpr const char* kName = "clipboard_port";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ClipboardPortComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ClipboardPortComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/clock.hpp =====
-// @concept C-08
-// clock.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：clock 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// clock：低层语义组件，注册名 clock，tier A，角色 Generic。
-class ClockComponent final
-    : public ::termchart::core::ComponentIdentity<ClockComponent>,
-      public ::termchart::core::NodeHandleHolder<ClockComponent> {
-public:
-    static constexpr const char* kName = "clock";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ClockComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ClockComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/degrade.hpp =====
-// @concept C-08
-// degrade.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：degrade 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// degrade：低层语义组件，注册名 degrade，tier A，角色 Generic。
-class DegradeComponent final
-    : public ::termchart::core::ComponentIdentity<DegradeComponent>,
-      public ::termchart::core::NodeHandleHolder<DegradeComponent> {
-public:
-    static constexpr const char* kName = "degrade";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DegradeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DegradeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/file_dialog.hpp =====
-// @concept C-08
-// file_dialog.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：file_dialog 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// file_dialog：低层语义组件，注册名 file_dialog，tier A，角色 Generic。
-class FileDialogComponent final
-    : public ::termchart::core::ComponentIdentity<FileDialogComponent>,
-      public ::termchart::core::NodeHandleHolder<FileDialogComponent> {
-public:
-    static constexpr const char* kName = "file_dialog";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FileDialogComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FileDialogComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
+}  // namespace termchart::backend::host
 
 // ===== include/termchart/backend/host/host.hpp =====
 // @concept C-08
@@ -38450,102 +34776,6 @@ inline void EmbeddedHost::on_dpi_changed(double scale) noexcept {
 
 }  // namespace termchart::backend
 
-// ===== include/termchart/backend/host/input_source.hpp =====
-// @concept C-08
-// input_source.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：input_source 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// input_source：低层语义组件，注册名 input_source，tier A，角色 Generic。
-class InputSourceComponent final
-    : public ::termchart::core::ComponentIdentity<InputSourceComponent>,
-      public ::termchart::core::NodeHandleHolder<InputSourceComponent> {
-public:
-    static constexpr const char* kName = "input_source";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr InputSourceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<InputSourceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/negotiate.hpp =====
-// @concept C-08
-// negotiate.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：negotiate 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// negotiate：低层语义组件，注册名 negotiate，tier A，角色 Generic。
-class NegotiateComponent final
-    : public ::termchart::core::ComponentIdentity<NegotiateComponent>,
-      public ::termchart::core::NodeHandleHolder<NegotiateComponent> {
-public:
-    static constexpr const char* kName = "negotiate";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr NegotiateComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<NegotiateComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/surface.hpp =====
-// @concept C-08
-// surface.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：surface 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// surface：低层语义组件，注册名 surface，tier A，角色 Generic。
-class SurfaceComponent final
-    : public ::termchart::core::ComponentIdentity<SurfaceComponent>,
-      public ::termchart::core::NodeHandleHolder<SurfaceComponent> {
-public:
-    static constexpr const char* kName = "surface";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SurfaceComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SurfaceComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
-// ===== include/termchart/backend/host/target_matrix.hpp =====
-// @concept C-08
-// target_matrix.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：target_matrix 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::host {
-
-// target_matrix：低层语义组件，注册名 target_matrix，tier A，角色 Generic。
-class TargetMatrixComponent final
-    : public ::termchart::core::ComponentIdentity<TargetMatrixComponent>,
-      public ::termchart::core::NodeHandleHolder<TargetMatrixComponent> {
-public:
-    static constexpr const char* kName = "target_matrix";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TargetMatrixComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TargetMatrixComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::host
-
 // ===== include/termchart/backend/snapshot/backend.hpp =====
 // backend/snapshot/backend.hpp —— 快照物种子接口（CellBuffer → bytes）
 //
@@ -38824,798 +35054,6 @@ inline std::string num(double value) {
 }
 
 }  // namespace termchart::backend::vector
-
-// ===== include/termchart/backend/web/animation_scheduler.hpp =====
-// @concept C-08
-// animation_scheduler.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：animation_scheduler 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// animation_scheduler：低层语义组件，注册名 animation_scheduler，tier A，角色 Generic。
-class AnimationSchedulerComponent final
-    : public ::termchart::core::ComponentIdentity<AnimationSchedulerComponent>,
-      public ::termchart::core::NodeHandleHolder<AnimationSchedulerComponent> {
-public:
-    static constexpr const char* kName = "animation_scheduler";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AnimationSchedulerComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AnimationSchedulerComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/asset_cache.hpp =====
-// @concept C-08
-// asset_cache.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：asset_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// asset_cache：低层语义组件，注册名 asset_cache，tier A，角色 Generic。
-class AssetCacheComponent final
-    : public ::termchart::core::ComponentIdentity<AssetCacheComponent>,
-      public ::termchart::core::NodeHandleHolder<AssetCacheComponent> {
-public:
-    static constexpr const char* kName = "asset_cache";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AssetCacheComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AssetCacheComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/clipboard_export.hpp =====
-// @concept C-08
-// clipboard_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：clipboard_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// clipboard_export：低层语义组件，注册名 clipboard_export，tier A，角色 Generic。
-class ClipboardExportComponent final
-    : public ::termchart::core::ComponentIdentity<ClipboardExportComponent>,
-      public ::termchart::core::NodeHandleHolder<ClipboardExportComponent> {
-public:
-    static constexpr const char* kName = "clipboard_export";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ClipboardExportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ClipboardExportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/clipboard_import.hpp =====
-// @concept C-08
-// clipboard_import.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：clipboard_import 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// clipboard_import：低层语义组件，注册名 clipboard_import，tier A，角色 Generic。
-class ClipboardImportComponent final
-    : public ::termchart::core::ComponentIdentity<ClipboardImportComponent>,
-      public ::termchart::core::NodeHandleHolder<ClipboardImportComponent> {
-public:
-    static constexpr const char* kName = "clipboard_import";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ClipboardImportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ClipboardImportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/crypto.hpp =====
-// @concept C-08
-// crypto.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：crypto 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// crypto：低层语义组件，注册名 crypto，tier A，角色 Generic。
-class CryptoComponent final
-    : public ::termchart::core::ComponentIdentity<CryptoComponent>,
-      public ::termchart::core::NodeHandleHolder<CryptoComponent> {
-public:
-    static constexpr const char* kName = "crypto";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CryptoComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CryptoComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/csp.hpp =====
-// @concept C-08
-// csp.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：csp 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// csp：低层语义组件，注册名 csp，tier A，角色 Generic。
-class CspComponent final
-    : public ::termchart::core::ComponentIdentity<CspComponent>,
-      public ::termchart::core::NodeHandleHolder<CspComponent> {
-public:
-    static constexpr const char* kName = "csp";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CspComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CspComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/csrf.hpp =====
-// @concept C-08
-// csrf.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：csrf 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// csrf：低层语义组件，注册名 csrf，tier A，角色 Generic。
-class CsrfComponent final
-    : public ::termchart::core::ComponentIdentity<CsrfComponent>,
-      public ::termchart::core::NodeHandleHolder<CsrfComponent> {
-public:
-    static constexpr const char* kName = "csrf";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CsrfComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CsrfComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/dom_bridge.hpp =====
-// @concept C-08
-// dom_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：dom_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// dom_bridge：低层语义组件，注册名 dom_bridge，tier A，角色 Generic。
-class DomBridgeComponent final
-    : public ::termchart::core::ComponentIdentity<DomBridgeComponent>,
-      public ::termchart::core::NodeHandleHolder<DomBridgeComponent> {
-public:
-    static constexpr const char* kName = "dom_bridge";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DomBridgeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DomBridgeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/download_mgr.hpp =====
-// @concept C-08
-// download_mgr.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：download_mgr 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// download_mgr：低层语义组件，注册名 download_mgr，tier A，角色 Generic。
-class DownloadMgrComponent final
-    : public ::termchart::core::ComponentIdentity<DownloadMgrComponent>,
-      public ::termchart::core::NodeHandleHolder<DownloadMgrComponent> {
-public:
-    static constexpr const char* kName = "download_mgr";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DownloadMgrComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DownloadMgrComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/embed_code.hpp =====
-// @concept C-08
-// embed_code.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：embed_code 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// embed_code：低层语义组件，注册名 embed_code，tier A，角色 Generic。
-class EmbedCodeComponent final
-    : public ::termchart::core::ComponentIdentity<EmbedCodeComponent>,
-      public ::termchart::core::NodeHandleHolder<EmbedCodeComponent> {
-public:
-    static constexpr const char* kName = "embed_code";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr EmbedCodeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<EmbedCodeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/export.hpp =====
-// @concept C-08
-// export.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// export：低层语义组件，注册名 export，tier A，角色 Generic。
-class ExportComponent final
-    : public ::termchart::core::ComponentIdentity<ExportComponent>,
-      public ::termchart::core::NodeHandleHolder<ExportComponent> {
-public:
-    static constexpr const char* kName = "export";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ExportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ExportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/html_snapshot.hpp =====
-// @concept C-08
-// html_snapshot.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：html_snapshot 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// html_snapshot：低层语义组件，注册名 html_snapshot，tier A，角色 Generic。
-class HtmlSnapshotComponent final
-    : public ::termchart::core::ComponentIdentity<HtmlSnapshotComponent>,
-      public ::termchart::core::NodeHandleHolder<HtmlSnapshotComponent> {
-public:
-    static constexpr const char* kName = "html_snapshot";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr HtmlSnapshotComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<HtmlSnapshotComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/incremental.hpp =====
-// @concept C-08
-// incremental.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：incremental 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// incremental：低层语义组件，注册名 incremental，tier A，角色 Generic。
-class IncrementalComponent final
-    : public ::termchart::core::ComponentIdentity<IncrementalComponent>,
-      public ::termchart::core::NodeHandleHolder<IncrementalComponent> {
-public:
-    static constexpr const char* kName = "incremental";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr IncrementalComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<IncrementalComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/json_state.hpp =====
-// @concept C-08
-// json_state.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：json_state 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// json_state：低层语义组件，注册名 json_state，tier A，角色 Generic。
-class JsonStateComponent final
-    : public ::termchart::core::ComponentIdentity<JsonStateComponent>,
-      public ::termchart::core::NodeHandleHolder<JsonStateComponent> {
-public:
-    static constexpr const char* kName = "json_state";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr JsonStateComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<JsonStateComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/layout_measure.hpp =====
-// @concept C-08
-// layout_measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：layout_measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// layout_measure：低层语义组件，注册名 layout_measure，tier A，角色 Generic。
-class LayoutMeasureComponent final
-    : public ::termchart::core::ComponentIdentity<LayoutMeasureComponent>,
-      public ::termchart::core::NodeHandleHolder<LayoutMeasureComponent> {
-public:
-    static constexpr const char* kName = "layout_measure";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr LayoutMeasureComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<LayoutMeasureComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/memory_bridge.hpp =====
-// @concept C-08
-// memory_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：memory_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// memory_bridge：低层语义组件，注册名 memory_bridge，tier A，角色 Generic。
-class MemoryBridgeComponent final
-    : public ::termchart::core::ComponentIdentity<MemoryBridgeComponent>,
-      public ::termchart::core::NodeHandleHolder<MemoryBridgeComponent> {
-public:
-    static constexpr const char* kName = "memory_bridge";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MemoryBridgeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MemoryBridgeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/module_loader.hpp =====
-// @concept C-08
-// module_loader.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：module_loader 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// module_loader：低层语义组件，注册名 module_loader，tier A，角色 Generic。
-class ModuleLoaderComponent final
-    : public ::termchart::core::ComponentIdentity<ModuleLoaderComponent>,
-      public ::termchart::core::NodeHandleHolder<ModuleLoaderComponent> {
-public:
-    static constexpr const char* kName = "module_loader";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ModuleLoaderComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ModuleLoaderComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/offscreen_canvas.hpp =====
-// @concept C-08
-// offscreen_canvas.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：offscreen_canvas 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// offscreen_canvas：低层语义组件，注册名 offscreen_canvas，tier A，角色 Generic。
-class OffscreenCanvasComponent final
-    : public ::termchart::core::ComponentIdentity<OffscreenCanvasComponent>,
-      public ::termchart::core::NodeHandleHolder<OffscreenCanvasComponent> {
-public:
-    static constexpr const char* kName = "offscreen_canvas";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr OffscreenCanvasComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<OffscreenCanvasComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/origin_check.hpp =====
-// @concept C-08
-// origin_check.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：origin_check 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// origin_check：低层语义组件，注册名 origin_check，tier A，角色 Generic。
-class OriginCheckComponent final
-    : public ::termchart::core::ComponentIdentity<OriginCheckComponent>,
-      public ::termchart::core::NodeHandleHolder<OriginCheckComponent> {
-public:
-    static constexpr const char* kName = "origin_check";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr OriginCheckComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<OriginCheckComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/pdf_stub.hpp =====
-// @concept C-08
-// pdf_stub.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：pdf_stub 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// pdf_stub：低层语义组件，注册名 pdf_stub，tier A，角色 Generic。
-class PdfStubComponent final
-    : public ::termchart::core::ComponentIdentity<PdfStubComponent>,
-      public ::termchart::core::NodeHandleHolder<PdfStubComponent> {
-public:
-    static constexpr const char* kName = "pdf_stub";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PdfStubComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PdfStubComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/permission_prompt.hpp =====
-// @concept C-08
-// permission_prompt.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：permission_prompt 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// permission_prompt：低层语义组件，注册名 permission_prompt，tier A，角色 Generic。
-class PermissionPromptComponent final
-    : public ::termchart::core::ComponentIdentity<PermissionPromptComponent>,
-      public ::termchart::core::NodeHandleHolder<PermissionPromptComponent> {
-public:
-    static constexpr const char* kName = "permission_prompt";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PermissionPromptComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PermissionPromptComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/png_export.hpp =====
-// @concept C-08
-// png_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：png_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// png_export：低层语义组件，注册名 png_export，tier A，角色 Generic。
-class PngExportComponent final
-    : public ::termchart::core::ComponentIdentity<PngExportComponent>,
-      public ::termchart::core::NodeHandleHolder<PngExportComponent> {
-public:
-    static constexpr const char* kName = "png_export";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PngExportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PngExportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/runtime.hpp =====
-// @concept C-08
-// runtime.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：runtime 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// runtime：低层语义组件，注册名 runtime，tier A，角色 Generic。
-class RuntimeComponent final
-    : public ::termchart::core::ComponentIdentity<RuntimeComponent>,
-      public ::termchart::core::NodeHandleHolder<RuntimeComponent> {
-public:
-    static constexpr const char* kName = "runtime";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr RuntimeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<RuntimeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/sandbox_origin.hpp =====
-// @concept C-08
-// sandbox_origin.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：sandbox_origin 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// sandbox_origin：低层语义组件，注册名 sandbox_origin，tier A，角色 Generic。
-class SandboxOriginComponent final
-    : public ::termchart::core::ComponentIdentity<SandboxOriginComponent>,
-      public ::termchart::core::NodeHandleHolder<SandboxOriginComponent> {
-public:
-    static constexpr const char* kName = "sandbox_origin";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SandboxOriginComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SandboxOriginComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/scroll_observer.hpp =====
-// @concept C-08
-// scroll_observer.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：scroll_observer 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// scroll_observer：低层语义组件，注册名 scroll_observer，tier A，角色 Generic。
-class ScrollObserverComponent final
-    : public ::termchart::core::ComponentIdentity<ScrollObserverComponent>,
-      public ::termchart::core::NodeHandleHolder<ScrollObserverComponent> {
-public:
-    static constexpr const char* kName = "scroll_observer";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ScrollObserverComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ScrollObserverComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/secure_storage.hpp =====
-// @concept C-08
-// secure_storage.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：secure_storage 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// secure_storage：低层语义组件，注册名 secure_storage，tier A，角色 Generic。
-class SecureStorageComponent final
-    : public ::termchart::core::ComponentIdentity<SecureStorageComponent>,
-      public ::termchart::core::NodeHandleHolder<SecureStorageComponent> {
-public:
-    static constexpr const char* kName = "secure_storage";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SecureStorageComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SecureStorageComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/security.hpp =====
-// @concept C-08
-// security.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：security 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// security：低层语义组件，注册名 security，tier A，角色 Generic。
-class SecurityComponent final
-    : public ::termchart::core::ComponentIdentity<SecurityComponent>,
-      public ::termchart::core::NodeHandleHolder<SecurityComponent> {
-public:
-    static constexpr const char* kName = "security";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SecurityComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SecurityComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/share_link.hpp =====
-// @concept C-08
-// share_link.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：share_link 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// share_link：低层语义组件，注册名 share_link，tier A，角色 Generic。
-class ShareLinkComponent final
-    : public ::termchart::core::ComponentIdentity<ShareLinkComponent>,
-      public ::termchart::core::NodeHandleHolder<ShareLinkComponent> {
-public:
-    static constexpr const char* kName = "share_link";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ShareLinkComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ShareLinkComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/shim.hpp =====
-// @concept C-08
-// shim.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：shim 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// shim：低层语义组件，注册名 shim，tier A，角色 Generic。
-class ShimComponent final
-    : public ::termchart::core::ComponentIdentity<ShimComponent>,
-      public ::termchart::core::NodeHandleHolder<ShimComponent> {
-public:
-    static constexpr const char* kName = "shim";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ShimComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ShimComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/storage_quota.hpp =====
-// @concept C-08
-// storage_quota.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：storage_quota 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// storage_quota：低层语义组件，注册名 storage_quota，tier A，角色 Generic。
-class StorageQuotaComponent final
-    : public ::termchart::core::ComponentIdentity<StorageQuotaComponent>,
-      public ::termchart::core::NodeHandleHolder<StorageQuotaComponent> {
-public:
-    static constexpr const char* kName = "storage_quota";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr StorageQuotaComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<StorageQuotaComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/svg_export.hpp =====
-// @concept C-08
-// svg_export.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：svg_export 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// svg_export：低层语义组件，注册名 svg_export，tier A，角色 Generic。
-class SvgExportComponent final
-    : public ::termchart::core::ComponentIdentity<SvgExportComponent>,
-      public ::termchart::core::NodeHandleHolder<SvgExportComponent> {
-public:
-    static constexpr const char* kName = "svg_export";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SvgExportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SvgExportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/trust_policy.hpp =====
-// @concept C-08
-// trust_policy.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：trust_policy 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// trust_policy：低层语义组件，注册名 trust_policy，tier A，角色 Generic。
-class TrustPolicyComponent final
-    : public ::termchart::core::ComponentIdentity<TrustPolicyComponent>,
-      public ::termchart::core::NodeHandleHolder<TrustPolicyComponent> {
-public:
-    static constexpr const char* kName = "trust_policy";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TrustPolicyComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TrustPolicyComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
-
-// ===== include/termchart/backend/web/worker_bridge.hpp =====
-// @concept C-08
-// worker_bridge.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：worker_bridge 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::backend::web {
-
-// worker_bridge：低层语义组件，注册名 worker_bridge，tier A，角色 Generic。
-class WorkerBridgeComponent final
-    : public ::termchart::core::ComponentIdentity<WorkerBridgeComponent>,
-      public ::termchart::core::NodeHandleHolder<WorkerBridgeComponent> {
-public:
-    static constexpr const char* kName = "worker_bridge";
-    static constexpr const char* kConcept = "C-08";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr WorkerBridgeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<WorkerBridgeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::backend::web
 
 // ===== include/termchart/canvas/canvas.hpp =====
 // canvas.hpp —— 浮点坐标画布 → CellBuffer
@@ -50201,30 +45639,6 @@ private:
 
 }  // namespace termchart::interaction
 
-// ===== include/termchart/interaction/chord_timeout.hpp =====
-// @concept C-03 C-07
-// chord_timeout.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：chord_timeout 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::interaction {
-
-// chord_timeout：低层语义组件，注册名 chord_timeout，tier B，角色 Generic。
-class ChordTimeoutComponent final
-    : public ::termchart::core::ComponentIdentity<ChordTimeoutComponent>,
-      public ::termchart::core::NodeHandleHolder<ChordTimeoutComponent> {
-public:
-    static constexpr const char* kName = "chord_timeout";
-    static constexpr const char* kConcept = "C-03 C-07";
-    static constexpr char kTier = 'B';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ChordTimeoutComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ChordTimeoutComponent>(h) {}
-};
-
-}  // namespace termchart::kit::interaction
-
 // ===== include/termchart/interaction/crosshair.hpp =====
 // crosshair.hpp —— 十字准线（悬停读数覆盖层）
 //
@@ -50670,78 +46084,6 @@ struct KeyEvent {
 
 }  // namespace termchart::interaction
 
-// ===== include/termchart/interaction/key_chord.hpp =====
-// @concept C-03 C-07
-// key_chord.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：key_chord 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::interaction {
-
-// key_chord：低层语义组件，注册名 key_chord，tier B，角色 Generic。
-class KeyChordComponent final
-    : public ::termchart::core::ComponentIdentity<KeyChordComponent>,
-      public ::termchart::core::NodeHandleHolder<KeyChordComponent> {
-public:
-    static constexpr const char* kName = "key_chord";
-    static constexpr const char* kConcept = "C-03 C-07";
-    static constexpr char kTier = 'B';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr KeyChordComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<KeyChordComponent>(h) {}
-};
-
-}  // namespace termchart::kit::interaction
-
-// ===== include/termchart/interaction/keymap.hpp =====
-// @concept C-03 C-07
-// keymap.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：keymap 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::interaction {
-
-// keymap：低层语义组件，注册名 keymap，tier B，角色 Generic。
-class KeymapComponent final
-    : public ::termchart::core::ComponentIdentity<KeymapComponent>,
-      public ::termchart::core::NodeHandleHolder<KeymapComponent> {
-public:
-    static constexpr const char* kName = "keymap";
-    static constexpr const char* kConcept = "C-03 C-07";
-    static constexpr char kTier = 'B';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr KeymapComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<KeymapComponent>(h) {}
-};
-
-}  // namespace termchart::kit::interaction
-
-// ===== include/termchart/interaction/keymap_presets.hpp =====
-// @concept C-03 C-07
-// keymap_presets.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：keymap_presets 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::interaction {
-
-// keymap_presets：低层语义组件，注册名 keymap_presets，tier B，角色 Generic。
-class KeymapPresetsComponent final
-    : public ::termchart::core::ComponentIdentity<KeymapPresetsComponent>,
-      public ::termchart::core::NodeHandleHolder<KeymapPresetsComponent> {
-public:
-    static constexpr const char* kName = "keymap_presets";
-    static constexpr const char* kConcept = "C-03 C-07";
-    static constexpr char kTier = 'B';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr KeymapPresetsComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<KeymapPresetsComponent>(h) {}
-};
-
-}  // namespace termchart::kit::interaction
-
 // ===== include/termchart/interaction/legend_toggle.hpp =====
 // legend_toggle.hpp —— 图例点击切换
 //
@@ -51002,30 +46344,6 @@ private:
 };
 
 }  // namespace termchart::interaction
-
-// ===== include/termchart/interaction/repeat_last.hpp =====
-// @concept C-03 C-07
-// repeat_last.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：repeat_last 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::interaction {
-
-// repeat_last：低层语义组件，注册名 repeat_last，tier B，角色 Generic。
-class RepeatLastComponent final
-    : public ::termchart::core::ComponentIdentity<RepeatLastComponent>,
-      public ::termchart::core::NodeHandleHolder<RepeatLastComponent> {
-public:
-    static constexpr const char* kName = "repeat_last";
-    static constexpr const char* kConcept = "C-03 C-07";
-    static constexpr char kTier = 'B';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr RepeatLastComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<RepeatLastComponent>(h) {}
-};
-
-}  // namespace termchart::kit::interaction
 
 // ===== include/termchart/interaction/route.hpp =====
 // route.hpp —— 两阶段事件路由（捕获向下 → 目标 → 冒泡向上）
@@ -51465,78 +46783,6 @@ private:
 
 }  // namespace termchart::interaction
 
-// ===== include/termchart/layout/core/baseline_align.hpp =====
-// @concept C-09
-// baseline_align.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：baseline_align 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// baseline_align：低层语义组件，注册名 baseline_align，tier A，角色 Generic。
-class BaselineAlignComponent final
-    : public ::termchart::core::ComponentIdentity<BaselineAlignComponent>,
-      public ::termchart::core::NodeHandleHolder<BaselineAlignComponent> {
-public:
-    static constexpr const char* kName = "baseline_align";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr BaselineAlignComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<BaselineAlignComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
-
-// ===== include/termchart/layout/core/breakpoint.hpp =====
-// @concept C-09
-// breakpoint.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：breakpoint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// breakpoint：低层语义组件，注册名 breakpoint，tier A，角色 Generic。
-class BreakpointComponent final
-    : public ::termchart::core::ComponentIdentity<BreakpointComponent>,
-      public ::termchart::core::NodeHandleHolder<BreakpointComponent> {
-public:
-    static constexpr const char* kName = "breakpoint";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr BreakpointComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<BreakpointComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
-
-// ===== include/termchart/layout/core/constraint.hpp =====
-// @concept C-09
-// constraint.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：constraint 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// constraint：低层语义组件，注册名 constraint，tier A，角色 Generic。
-class ConstraintComponent final
-    : public ::termchart::core::ComponentIdentity<ConstraintComponent>,
-      public ::termchart::core::NodeHandleHolder<ConstraintComponent> {
-public:
-    static constexpr const char* kName = "constraint";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ConstraintComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ConstraintComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
-
 // ===== include/termchart/layout/core/constraints.hpp =====
 // @concept C-09
 // constraints.hpp —— 向下传的四值约束与归一化（规格 1.17.2 / 1.17.9，header-only）
@@ -51679,30 +46925,6 @@ struct BoxModel {
 
 }  // namespace termchart::layout::core
 
-// ===== include/termchart/layout/core/container_query.hpp =====
-// @concept C-09
-// container_query.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：container_query 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// container_query：低层语义组件，注册名 container_query，tier A，角色 Generic。
-class ContainerQueryComponent final
-    : public ::termchart::core::ComponentIdentity<ContainerQueryComponent>,
-      public ::termchart::core::NodeHandleHolder<ContainerQueryComponent> {
-public:
-    static constexpr const char* kName = "container_query";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ContainerQueryComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ContainerQueryComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
-
 // ===== include/termchart/layout/core/core_axis.hpp =====
 // @concept C-09
 // core_axis.hpp —— 主轴/交叉轴与书写模式（规格 1.18.2，header-only）
@@ -51738,30 +46960,6 @@ enum class WritingMode { Ltr, Rtl };
 }
 
 }  // namespace termchart::layout::core
-
-// ===== include/termchart/layout/core/flex.hpp =====
-// @concept C-09
-// flex.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：flex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// flex：低层语义组件，注册名 flex，tier A，角色 Generic。
-class FlexComponent final
-    : public ::termchart::core::ComponentIdentity<FlexComponent>,
-      public ::termchart::core::NodeHandleHolder<FlexComponent> {
-public:
-    static constexpr const char* kName = "flex";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FlexComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FlexComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
 
 // ===== include/termchart/layout/core/intrinsic.hpp =====
 // @concept C-09 C-10
@@ -51901,78 +47099,6 @@ private:
 }
 
 }  // namespace termchart::app
-
-// ===== include/termchart/layout/core/intrinsic_size.hpp =====
-// @concept C-09
-// intrinsic_size.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：intrinsic_size 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// intrinsic_size：低层语义组件，注册名 intrinsic_size，tier A，角色 Generic。
-class IntrinsicSizeComponent final
-    : public ::termchart::core::ComponentIdentity<IntrinsicSizeComponent>,
-      public ::termchart::core::NodeHandleHolder<IntrinsicSizeComponent> {
-public:
-    static constexpr const char* kName = "intrinsic_size";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr IntrinsicSizeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<IntrinsicSizeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
-
-// ===== include/termchart/layout/core/layout_cache.hpp =====
-// @concept C-09
-// layout_cache.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：layout_cache 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// layout_cache：低层语义组件，注册名 layout_cache，tier A，角色 Generic。
-class LayoutCacheComponent final
-    : public ::termchart::core::ComponentIdentity<LayoutCacheComponent>,
-      public ::termchart::core::NodeHandleHolder<LayoutCacheComponent> {
-public:
-    static constexpr const char* kName = "layout_cache";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr LayoutCacheComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<LayoutCacheComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
-
-// ===== include/termchart/layout/core/measure.hpp =====
-// @concept C-09
-// measure.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：measure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::layout::core {
-
-// measure：低层语义组件，注册名 measure，tier A，角色 Generic。
-class MeasureComponent final
-    : public ::termchart::core::ComponentIdentity<MeasureComponent>,
-      public ::termchart::core::NodeHandleHolder<MeasureComponent> {
-public:
-    static constexpr const char* kName = "measure";
-    static constexpr const char* kConcept = "C-09";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MeasureComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MeasureComponent>(h) {}
-};
-
-}  // namespace termchart::kit::layout::core
 
 // ===== include/termchart/layout/core/overflow.hpp =====
 // @concept C-09
@@ -54399,702 +49525,6 @@ void register_all_builtin_codecs();
 
 }  // namespace termchart::media
 
-// ===== include/termchart/network/abort.hpp =====
-// @concept C-07
-// abort.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：abort 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// abort：低层语义组件，注册名 abort，tier A，角色 Generic。
-class AbortComponent final
-    : public ::termchart::core::ComponentIdentity<AbortComponent>,
-      public ::termchart::core::NodeHandleHolder<AbortComponent> {
-public:
-    static constexpr const char* kName = "abort";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AbortComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AbortComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/ack.hpp =====
-// @concept C-07
-// ack.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：ack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// ack：低层语义组件，注册名 ack，tier A，角色 Generic。
-class AckComponent final
-    : public ::termchart::core::ComponentIdentity<AckComponent>,
-      public ::termchart::core::NodeHandleHolder<AckComponent> {
-public:
-    static constexpr const char* kName = "ack";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr AckComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<AckComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/backpressure.hpp =====
-// @concept C-07
-// backpressure.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：backpressure 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// backpressure：低层语义组件，注册名 backpressure，tier A，角色 Generic。
-class BackpressureComponent final
-    : public ::termchart::core::ComponentIdentity<BackpressureComponent>,
-      public ::termchart::core::NodeHandleHolder<BackpressureComponent> {
-public:
-    static constexpr const char* kName = "backpressure";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr BackpressureComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<BackpressureComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/batch.hpp =====
-// @concept C-07
-// batch.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：batch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// batch：低层语义组件，注册名 batch，tier A，角色 Generic。
-class BatchComponent final
-    : public ::termchart::core::ComponentIdentity<BatchComponent>,
-      public ::termchart::core::NodeHandleHolder<BatchComponent> {
-public:
-    static constexpr const char* kName = "batch";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr BatchComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<BatchComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/channel.hpp =====
-// @concept C-07
-// channel.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：channel 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// channel：低层语义组件，注册名 channel，tier A，角色 Generic。
-class ChannelComponent final
-    : public ::termchart::core::ComponentIdentity<ChannelComponent>,
-      public ::termchart::core::NodeHandleHolder<ChannelComponent> {
-public:
-    static constexpr const char* kName = "channel";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ChannelComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ChannelComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/codec.hpp =====
-// @concept C-07
-// codec.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：codec 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// codec：低层语义组件，注册名 codec，tier A，角色 Generic。
-class CodecComponent final
-    : public ::termchart::core::ComponentIdentity<CodecComponent>,
-      public ::termchart::core::NodeHandleHolder<CodecComponent> {
-public:
-    static constexpr const char* kName = "codec";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CodecComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CodecComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/correlation.hpp =====
-// @concept C-07
-// correlation.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：correlation 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// correlation：低层语义组件，注册名 correlation，tier A，角色 Generic。
-class CorrelationComponent final
-    : public ::termchart::core::ComponentIdentity<CorrelationComponent>,
-      public ::termchart::core::NodeHandleHolder<CorrelationComponent> {
-public:
-    static constexpr const char* kName = "correlation";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr CorrelationComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<CorrelationComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/deserialize.hpp =====
-// @concept C-07
-// deserialize.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：deserialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// deserialize：低层语义组件，注册名 deserialize，tier A，角色 Generic。
-class DeserializeComponent final
-    : public ::termchart::core::ComponentIdentity<DeserializeComponent>,
-      public ::termchart::core::NodeHandleHolder<DeserializeComponent> {
-public:
-    static constexpr const char* kName = "deserialize";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DeserializeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DeserializeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/dispatch.hpp =====
-// @concept C-07
-// dispatch.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：dispatch 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// dispatch：低层语义组件，注册名 dispatch，tier A，角色 Generic。
-class DispatchComponent final
-    : public ::termchart::core::ComponentIdentity<DispatchComponent>,
-      public ::termchart::core::NodeHandleHolder<DispatchComponent> {
-public:
-    static constexpr const char* kName = "dispatch";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr DispatchComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<DispatchComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/envelope.hpp =====
-// @concept C-07
-// envelope.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：envelope 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// envelope：低层语义组件，注册名 envelope，tier A，角色 Generic。
-class EnvelopeComponent final
-    : public ::termchart::core::ComponentIdentity<EnvelopeComponent>,
-      public ::termchart::core::NodeHandleHolder<EnvelopeComponent> {
-public:
-    static constexpr const char* kName = "envelope";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr EnvelopeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<EnvelopeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/error_frame.hpp =====
-// @concept C-07
-// error_frame.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：error_frame 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// error_frame：低层语义组件，注册名 error_frame，tier A，角色 Generic。
-class ErrorFrameComponent final
-    : public ::termchart::core::ComponentIdentity<ErrorFrameComponent>,
-      public ::termchart::core::NodeHandleHolder<ErrorFrameComponent> {
-public:
-    static constexpr const char* kName = "error_frame";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ErrorFrameComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ErrorFrameComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/flush.hpp =====
-// @concept C-07
-// flush.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：flush 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// flush：低层语义组件，注册名 flush，tier A，角色 Generic。
-class FlushComponent final
-    : public ::termchart::core::ComponentIdentity<FlushComponent>,
-      public ::termchart::core::NodeHandleHolder<FlushComponent> {
-public:
-    static constexpr const char* kName = "flush";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FlushComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FlushComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/framing.hpp =====
-// @concept C-07
-// framing.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：framing 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// framing：低层语义组件，注册名 framing，tier A，角色 Generic。
-class FramingComponent final
-    : public ::termchart::core::ComponentIdentity<FramingComponent>,
-      public ::termchart::core::NodeHandleHolder<FramingComponent> {
-public:
-    static constexpr const char* kName = "framing";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr FramingComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<FramingComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/handshake.hpp =====
-// @concept C-07
-// handshake.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：handshake 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// handshake：低层语义组件，注册名 handshake，tier A，角色 Generic。
-class HandshakeComponent final
-    : public ::termchart::core::ComponentIdentity<HandshakeComponent>,
-      public ::termchart::core::NodeHandleHolder<HandshakeComponent> {
-public:
-    static constexpr const char* kName = "handshake";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr HandshakeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<HandshakeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/heartbeat.hpp =====
-// @concept C-07
-// heartbeat.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：heartbeat 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// heartbeat：低层语义组件，注册名 heartbeat，tier A，角色 Generic。
-class HeartbeatComponent final
-    : public ::termchart::core::ComponentIdentity<HeartbeatComponent>,
-      public ::termchart::core::NodeHandleHolder<HeartbeatComponent> {
-public:
-    static constexpr const char* kName = "heartbeat";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr HeartbeatComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<HeartbeatComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/inbox.hpp =====
-// @concept C-07
-// inbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：inbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// inbox：低层语义组件，注册名 inbox，tier A，角色 Generic。
-class InboxComponent final
-    : public ::termchart::core::ComponentIdentity<InboxComponent>,
-      public ::termchart::core::NodeHandleHolder<InboxComponent> {
-public:
-    static constexpr const char* kName = "inbox";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr InboxComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<InboxComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/message.hpp =====
-// @concept C-07
-// message.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：message 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// message：低层语义组件，注册名 message，tier A，角色 Generic。
-class MessageComponent final
-    : public ::termchart::core::ComponentIdentity<MessageComponent>,
-      public ::termchart::core::NodeHandleHolder<MessageComponent> {
-public:
-    static constexpr const char* kName = "message";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MessageComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MessageComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/multiplex.hpp =====
-// @concept C-07
-// multiplex.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：multiplex 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// multiplex：低层语义组件，注册名 multiplex，tier A，角色 Generic。
-class MultiplexComponent final
-    : public ::termchart::core::ComponentIdentity<MultiplexComponent>,
-      public ::termchart::core::NodeHandleHolder<MultiplexComponent> {
-public:
-    static constexpr const char* kName = "multiplex";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr MultiplexComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<MultiplexComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/nack.hpp =====
-// @concept C-07
-// nack.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：nack 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// nack：低层语义组件，注册名 nack，tier A，角色 Generic。
-class NackComponent final
-    : public ::termchart::core::ComponentIdentity<NackComponent>,
-      public ::termchart::core::NodeHandleHolder<NackComponent> {
-public:
-    static constexpr const char* kName = "nack";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr NackComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<NackComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/outbox.hpp =====
-// @concept C-07
-// outbox.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：outbox 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// outbox：低层语义组件，注册名 outbox，tier A，角色 Generic。
-class OutboxComponent final
-    : public ::termchart::core::ComponentIdentity<OutboxComponent>,
-      public ::termchart::core::NodeHandleHolder<OutboxComponent> {
-public:
-    static constexpr const char* kName = "outbox";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr OutboxComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<OutboxComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/protocol.hpp =====
-// @concept C-07
-// protocol.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：protocol 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// protocol：低层语义组件，注册名 protocol，tier A，角色 Generic。
-class ProtocolComponent final
-    : public ::termchart::core::ComponentIdentity<ProtocolComponent>,
-      public ::termchart::core::NodeHandleHolder<ProtocolComponent> {
-public:
-    static constexpr const char* kName = "protocol";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ProtocolComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ProtocolComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/publish.hpp =====
-// @concept C-07
-// publish.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：publish 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// publish：低层语义组件，注册名 publish，tier A，角色 Generic。
-class PublishComponent final
-    : public ::termchart::core::ComponentIdentity<PublishComponent>,
-      public ::termchart::core::NodeHandleHolder<PublishComponent> {
-public:
-    static constexpr const char* kName = "publish";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr PublishComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<PublishComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/queue.hpp =====
-// @concept C-07
-// queue.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：queue 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// queue：低层语义组件，注册名 queue，tier A，角色 Generic。
-class QueueComponent final
-    : public ::termchart::core::ComponentIdentity<QueueComponent>,
-      public ::termchart::core::NodeHandleHolder<QueueComponent> {
-public:
-    static constexpr const char* kName = "queue";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr QueueComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<QueueComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/reconnect.hpp =====
-// @concept C-07
-// reconnect.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：reconnect 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// reconnect：低层语义组件，注册名 reconnect，tier A，角色 Generic。
-class ReconnectComponent final
-    : public ::termchart::core::ComponentIdentity<ReconnectComponent>,
-      public ::termchart::core::NodeHandleHolder<ReconnectComponent> {
-public:
-    static constexpr const char* kName = "reconnect";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr ReconnectComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<ReconnectComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/retry.hpp =====
-// @concept C-07
-// retry.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：retry 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// retry：低层语义组件，注册名 retry，tier A，角色 Generic。
-class RetryComponent final
-    : public ::termchart::core::ComponentIdentity<RetryComponent>,
-      public ::termchart::core::NodeHandleHolder<RetryComponent> {
-public:
-    static constexpr const char* kName = "retry";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr RetryComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<RetryComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/route.hpp =====
-// @concept C-07
-// route.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：route 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// route：低层语义组件，注册名 route，tier A，角色 Generic。
-class RouteComponent final
-    : public ::termchart::core::ComponentIdentity<RouteComponent>,
-      public ::termchart::core::NodeHandleHolder<RouteComponent> {
-public:
-    static constexpr const char* kName = "route";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr RouteComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<RouteComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/schema.hpp =====
-// @concept C-07
-// schema.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：schema 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// schema：低层语义组件，注册名 schema，tier A，角色 Generic。
-class SchemaComponent final
-    : public ::termchart::core::ComponentIdentity<SchemaComponent>,
-      public ::termchart::core::NodeHandleHolder<SchemaComponent> {
-public:
-    static constexpr const char* kName = "schema";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SchemaComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SchemaComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/serialize.hpp =====
-// @concept C-07
-// serialize.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：serialize 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// serialize：低层语义组件，注册名 serialize，tier A，角色 Generic。
-class SerializeComponent final
-    : public ::termchart::core::ComponentIdentity<SerializeComponent>,
-      public ::termchart::core::NodeHandleHolder<SerializeComponent> {
-public:
-    static constexpr const char* kName = "serialize";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SerializeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SerializeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/session_token.hpp =====
-// @concept C-07
-// session_token.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：session_token 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// session_token：低层语义组件，注册名 session_token，tier A，角色 Generic。
-class SessionTokenComponent final
-    : public ::termchart::core::ComponentIdentity<SessionTokenComponent>,
-      public ::termchart::core::NodeHandleHolder<SessionTokenComponent> {
-public:
-    static constexpr const char* kName = "session_token";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SessionTokenComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SessionTokenComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
 // ===== include/termchart/network/socket.hpp =====
 // socket.hpp —— 跨平台 TCP socket 抽象（network 模块，L7）
 //
@@ -55250,54 +49680,6 @@ struct HttpOptions {
 
 }  // namespace termchart::network::http
 
-// ===== include/termchart/network/stream.hpp =====
-// @concept C-07
-// stream.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：stream 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// stream：低层语义组件，注册名 stream，tier A，角色 Generic。
-class StreamComponent final
-    : public ::termchart::core::ComponentIdentity<StreamComponent>,
-      public ::termchart::core::NodeHandleHolder<StreamComponent> {
-public:
-    static constexpr const char* kName = "stream";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr StreamComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<StreamComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/subscribe.hpp =====
-// @concept C-07
-// subscribe.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：subscribe 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// subscribe：低层语义组件，注册名 subscribe，tier A，角色 Generic。
-class SubscribeComponent final
-    : public ::termchart::core::ComponentIdentity<SubscribeComponent>,
-      public ::termchart::core::NodeHandleHolder<SubscribeComponent> {
-public:
-    static constexpr const char* kName = "subscribe";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr SubscribeComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<SubscribeComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
 // ===== include/termchart/network/tls/backend.hpp =====
 // backend.hpp —— TLS 后端抽象接口（network/tls，L7）
 //
@@ -55435,78 +49817,6 @@ TERMCHART_API void register_backend() noexcept;
 
 }  // namespace termchart::network::tls::schannel
 
-// ===== include/termchart/network/transport.hpp =====
-// @concept C-07
-// transport.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：transport 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// transport：低层语义组件，注册名 transport，tier A，角色 Generic。
-class TransportComponent final
-    : public ::termchart::core::ComponentIdentity<TransportComponent>,
-      public ::termchart::core::NodeHandleHolder<TransportComponent> {
-public:
-    static constexpr const char* kName = "transport";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr TransportComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<TransportComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/versioned.hpp =====
-// @concept C-07
-// versioned.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：versioned 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// versioned：低层语义组件，注册名 versioned，tier A，角色 Generic。
-class VersionedComponent final
-    : public ::termchart::core::ComponentIdentity<VersionedComponent>,
-      public ::termchart::core::NodeHandleHolder<VersionedComponent> {
-public:
-    static constexpr const char* kName = "versioned";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr VersionedComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<VersionedComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
-// ===== include/termchart/network/wire_format.hpp =====
-// @concept C-07
-// wire_format.hpp —— 低层组件（手工填实，不依赖 widget 层）
-// 手工填实：wire_format 端口/基建组件，持句柄与语义契约，零 widget 依赖。
-
-
-namespace termchart::kit::network {
-
-// wire_format：低层语义组件，注册名 wire_format，tier A，角色 Generic。
-class WireFormatComponent final
-    : public ::termchart::core::ComponentIdentity<WireFormatComponent>,
-      public ::termchart::core::NodeHandleHolder<WireFormatComponent> {
-public:
-    static constexpr const char* kName = "wire_format";
-    static constexpr const char* kConcept = "C-07";
-    static constexpr char kTier = 'A';
-    static constexpr const char* kRole = "Generic";
-    // 构造：绑定 64 位代际句柄（身份由类常量给出，句柄由 NodeHandleHolder 持有）。
-    explicit constexpr WireFormatComponent(::termchart::NodeHandle h) noexcept
-        : ::termchart::core::NodeHandleHolder<WireFormatComponent>(h) {}
-};
-
-}  // namespace termchart::kit::network
-
 // ===== include/termchart/plugin/api_abi.hpp =====
 // @concept C-07
 // api_abi.hpp.hpp —— ABI 版本
@@ -55514,7 +49824,7 @@ public:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // ABI 版本描述：跨库边界的版本与结构大小。
 struct ApiAbi {
@@ -55522,7 +49832,7 @@ struct ApiAbi {
     std::size_t struct_size = 0;    // 调用方结构大小
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/conformance.hpp =====
 // @concept C-07
@@ -55531,7 +49841,7 @@ struct ApiAbi {
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 一致性检查：按名字记录通过状态。
 class Conformance {
@@ -55547,7 +49857,7 @@ private:
     std::unordered_map<std::string, bool> results_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/dependency.hpp =====
 // @concept C-07
@@ -55556,7 +49866,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 依赖声明：插件名与最低版本。
 struct Dependency {
@@ -55564,7 +49874,7 @@ struct Dependency {
     std::uint32_t min_version = 0;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/descriptor.hpp =====
 // @concept C-07
@@ -55573,7 +49883,7 @@ struct Dependency {
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件描述符：名字、版本与 ABI。
 struct Descriptor {
@@ -55582,7 +49892,7 @@ struct Descriptor {
     std::uint32_t abi_version = 0;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/discovery.hpp =====
 // @concept C-07
@@ -55591,7 +49901,7 @@ struct Descriptor {
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件发现：路径到插件名。
 class Discovery {
@@ -55609,7 +49919,7 @@ private:
     std::unordered_map<std::string, std::string> found_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/extension_point.hpp =====
 // @concept C-07
@@ -55618,7 +49928,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 扩展点：扩展点名到提供者。
 class ExtensionPoint {
@@ -55634,7 +49944,7 @@ private:
     std::unordered_map<std::string, std::string> providers_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/hot_reload.hpp =====
 // @concept C-07
@@ -55643,7 +49953,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 热重载：按模块名记录版本戳。
 class HotReload {
@@ -55659,7 +49969,7 @@ private:
     std::unordered_map<std::string, std::uint64_t> stamps_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/lifecycle.hpp =====
 // @concept C-07
@@ -55668,7 +49978,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件状态：已注册、已加载、已卸载。
 enum class PluginState : std::uint8_t { Registered, Loaded, Unloaded };
@@ -55687,7 +49997,7 @@ private:
     std::unordered_map<std::string, PluginState> states_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/loader_shared.hpp =====
 // @concept C-07
@@ -55696,7 +50006,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 共享库加载器：路径到句柄（用整数表示）。
 class LoaderShared {
@@ -55714,7 +50024,7 @@ private:
     std::unordered_map<std::string, std::uint64_t> libs_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/loader_static.hpp =====
 // @concept C-07
@@ -55723,7 +50033,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 静态加载器：静态注册的插件名集合。
 class LoaderStatic {
@@ -55738,7 +50048,7 @@ private:
     std::unordered_map<std::string, bool> names_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/manifest.hpp =====
 // manifest.hpp —— 插件元数据
@@ -55827,7 +50137,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件权限：按名字记录权限掩码。
 class Permissions {
@@ -55845,7 +50155,7 @@ private:
     std::unordered_map<std::string, std::uint8_t> perms_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/plugin.hpp =====
 // plugin.hpp —— 插件基类与插件注册表（L19）
@@ -55987,7 +50297,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件错误码。
 enum class PluginError : std::uint8_t { None, NotFound, AbiMismatch, LoadFailed, MissingDependency };
@@ -56006,34 +50316,7 @@ private:
     std::unordered_map<std::string, PluginError> errors_;
 };
 
-}  // namespace termchart::kit::plugin
-
-// ===== include/termchart/plugin/plugin_registry.hpp =====
-// @concept C-07
-// plugin_registry.hpp.hpp —— 插件注册表
-// 手工填实：名字到描述符的注册表。
-
-
-
-namespace termchart::kit::plugin {
-
-// 插件注册表：名字到描述符。
-class PluginRegistry {
-public:
-    // 登记一个插件描述符；同名返回 false。
-    bool add(Descriptor desc) { return plugins_.emplace(desc.name, std::move(desc)).second; }
-    // 查询描述符；未登记返回 nullptr。
-    const Descriptor* find(std::string_view name) const {
-        auto it = plugins_.find(std::string(name));
-        return it == plugins_.end() ? nullptr : &it->second;
-    }
-    // 插件数。
-    std::size_t size() const noexcept { return plugins_.size(); }
-private:
-    std::unordered_map<std::string, Descriptor> plugins_;
-};
-
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/quarantine.hpp =====
 // @concept C-07
@@ -56042,7 +50325,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 隔离区：拉黑插件名到原因。
 class Quarantine {
@@ -56062,7 +50345,7 @@ private:
     std::unordered_map<std::string, std::string> blocked_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/sandbox.hpp =====
 // @concept C-07
@@ -56071,7 +50354,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件沙箱：按名字记录是否启用。
 class Sandbox {
@@ -56089,7 +50372,7 @@ private:
     std::unordered_map<std::string, bool> states_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/signature.hpp =====
 // @concept C-07
@@ -56098,7 +50381,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 签名校验：按插件名记录签名状态。
 class Signature {
@@ -56114,7 +50397,7 @@ private:
     std::unordered_map<std::string, bool> signatures_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/telemetry.hpp =====
 // @concept C-07
@@ -56123,7 +50406,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 插件遥测：按名字累计调用次数。
 class Telemetry {
@@ -56139,7 +50422,7 @@ private:
     std::unordered_map<std::string, std::uint64_t> calls_;
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/plugin/version.hpp =====
 // @concept C-07
@@ -56148,7 +50431,7 @@ private:
 
 
 
-namespace termchart::kit::plugin {
+namespace termchart::plugin {
 
 // 三段版本号。
 struct Version {
@@ -56166,7 +50449,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::plugin
+}  // namespace termchart::plugin
 
 // ===== include/termchart/protocol/protocol.hpp =====
 // protocol.hpp —— 终端图形协议抽象基类
@@ -69904,7 +64187,7 @@ struct ShaperPluginInfo {
 // 手工填实：把节点名与角色拼成文本树。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 无障碍树导出：把节点名与角色拼成文本。
 class A11yTreeExport {
@@ -69923,7 +64206,7 @@ private:
     std::vector<std::string> lines_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/aria.hpp =====
 // @concept C-12
@@ -69931,7 +64214,7 @@ private:
 // 手工填实：按名字保存 ARIA 属性。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // ARIA 属性表：名字到值。
 class Aria {
@@ -69947,7 +64230,7 @@ private:
     std::unordered_map<std::string, std::string> attrs_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/aria_describedby.hpp =====
 // @concept C-12
@@ -69955,7 +64238,7 @@ private:
 // 手工填实：保存描述元素的 id。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // ARIA 描述引用：元素 id。
 class AriaDescribedby {
@@ -69968,7 +64251,7 @@ private:
     std::string id_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/aria_live.hpp =====
 // @concept C-12
@@ -69976,7 +64259,7 @@ private:
 // 手工填实：保存实时播报策略。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 实时播报级别。
 enum class LivePolicy : std::uint8_t { Off, Polite, Assertive };
@@ -69992,7 +64275,7 @@ private:
     LivePolicy policy_ = LivePolicy::Off;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/cursor_visibility.hpp =====
 // @concept C-12
@@ -70000,7 +64283,7 @@ private:
 // 手工填实：保存光标是否可见。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 光标可见性。
 class CursorVisibility {
@@ -70013,7 +64296,7 @@ private:
     bool visible_ = true;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/focus_manager.hpp =====
 // @concept C-12
@@ -70021,7 +64304,7 @@ private:
 // 手工填实：按 id 记录当前焦点。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 焦点管理：当前焦点 id（0 表示无）。
 class FocusManager {
@@ -70038,7 +64321,7 @@ private:
     std::uint64_t focused_ = 0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/focus_trap.hpp =====
 // @concept C-12
@@ -70046,7 +64329,7 @@ private:
 // 手工填实：记录陷阱范围的首尾 id。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 焦点陷阱：首尾焦点 id。
 class FocusTrap {
@@ -70063,7 +64346,7 @@ private:
     std::uint64_t first_ = 0, last_ = 0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/forced_colors.hpp =====
 // @concept C-12
@@ -70071,7 +64354,7 @@ private:
 // 手工填实：标记系统是否接管配色。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 强制颜色模式。
 class ForcedColors {
@@ -70084,7 +64367,7 @@ private:
     bool enabled_ = false;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/high_contrast.hpp =====
 // @concept C-12
@@ -70092,7 +64375,7 @@ private:
 // 手工填实：标记高对比度模式。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 高对比度模式。
 class HighContrast {
@@ -70105,7 +64388,7 @@ private:
     bool enabled_ = false;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/hit_target.hpp =====
 // @concept C-12
@@ -70113,7 +64396,7 @@ private:
 // 手工填实：记录命中区域的最小尺寸。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 命中目标尺寸：最小宽高。
 struct HitTarget {
@@ -70121,7 +64404,7 @@ struct HitTarget {
     double min_height = 0.0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/keyboard_nav.hpp =====
 // @concept C-12
@@ -70129,7 +64412,7 @@ struct HitTarget {
 // 手工填实：按方向键产生导航意图。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 导航方向。
 enum class NavDirection : std::uint8_t { Up, Down, Left, Right };
@@ -70149,7 +64432,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/landmark.hpp =====
 // @concept C-12
@@ -70157,7 +64440,7 @@ public:
 // 手工填实：保存地标角色名。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 地标标记：角色名。
 class Landmark {
@@ -70170,7 +64453,7 @@ private:
     std::string role_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/reduced_motion.hpp =====
 // @concept C-12
@@ -70178,7 +64461,7 @@ private:
 // 手工填实：标记是否要求减少动效。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 减少动效模式。
 class ReducedMotion {
@@ -70191,7 +64474,7 @@ private:
     bool enabled_ = false;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/roving_tabindex.hpp =====
 // @concept C-12
@@ -70199,7 +64482,7 @@ private:
 // 手工填实：在一组 id 中维护单一 tab 停靠点。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // Roving tabindex：组内当前停靠 id。
 class RovingTabindex {
@@ -70217,7 +64500,7 @@ private:
     std::uint64_t active_ = 0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/screen_reader_bridge.hpp =====
 // @concept C-12
@@ -70225,7 +64508,7 @@ private:
 // 手工填实：登记播报回调。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 读屏桥：播报回调。
 class ScreenReaderBridge {
@@ -70238,7 +64521,7 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/a11y/text_scale.hpp =====
 // @concept C-12
@@ -70246,7 +64529,7 @@ private:
 // 手工填实：保存文本缩放系数。
 
 
-namespace termchart::kit::widget::a11y {
+namespace termchart::widget::a11y {
 
 // 文本缩放：正数系数。
 class TextScale {
@@ -70259,7 +64542,7 @@ private:
     double scale_ = 1.0;
 };
 
-}  // namespace termchart::kit::widget::a11y
+}  // namespace termchart::widget::a11y
 
 // ===== include/termchart/widget/binding/async_binding.hpp =====
 // @concept C-02
@@ -70267,7 +64550,7 @@ private:
 // 手工填实：按请求 id 记录异步结果。
 
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 异步绑定：请求 id 到结果。
 class AsyncBinding {
@@ -70283,7 +64566,7 @@ private:
     std::unordered_map<std::uint64_t, std::string> results_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 // ===== include/termchart/widget/binding/collection_binding.hpp =====
 // @concept C-02
@@ -70291,7 +64574,7 @@ private:
 // 手工填实：保存有序值集合。
 
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 集合绑定：有序值列表。
 class CollectionBinding {
@@ -70306,7 +64589,7 @@ private:
     std::vector<std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 // ===== include/termchart/widget/binding/data_binding.hpp =====
 // @concept C-02
@@ -70314,7 +64597,7 @@ private:
 // 手工填实：把路径映射到取值回调。
 
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 数据绑定：路径到取值回调。
 class DataBinding {
@@ -70330,7 +64613,7 @@ private:
     std::unordered_map<std::string, std::function<std::string()>> bindings_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 // ===== include/termchart/widget/binding/format_binding.hpp =====
 // @concept C-02
@@ -70338,7 +64621,7 @@ private:
 // 手工填实：按格式模板渲染值。
 
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 格式绑定：在值两侧加前后缀。
 class FormatBinding {
@@ -70351,7 +64634,7 @@ private:
     std::string prefix_, suffix_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 // ===== include/termchart/widget/binding/refresh_policy.hpp =====
 // @concept C-02
@@ -70359,7 +64642,7 @@ private:
 // 手工填实：按间隔决定是否刷新。
 
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 刷新策略：最小间隔。
 class RefreshPolicy {
@@ -70377,7 +64660,7 @@ private:
     double last_ = 0.0;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 // ===== include/termchart/widget/binding/validation_binding.hpp =====
 // @concept C-02
@@ -70385,7 +64668,7 @@ private:
 // 手工填实：按校验函数判断值是否合法。
 
 
-namespace termchart::kit::widget::binding {
+namespace termchart::widget::binding {
 
 // 校验绑定：校验回调。
 class ValidationBinding {
@@ -70398,7 +64681,7 @@ private:
     std::function<bool(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::binding
+}  // namespace termchart::widget::binding
 
 // ===== include/termchart/widget/containment.hpp =====
 // containment.hpp —— 三档 containment 位（header-only）
@@ -70618,7 +64901,7 @@ struct WidgetContract {
 // 手工填实：按进度推进动画值。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 动画驱动：线性插值进度。
 class AnimationDriver {
@@ -70636,7 +64919,7 @@ private:
     double to_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/context.hpp =====
 // @concept C-01
@@ -70644,7 +64927,7 @@ private:
 // 手工填实：按名字保存跨组件共享值。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 上下文：名字到共享值的映射。
 class Context {
@@ -70660,7 +64943,7 @@ private:
     std::unordered_map<std::string, std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/controlled.hpp =====
 // @concept C-01
@@ -70668,7 +64951,7 @@ private:
 // 手工填实：记录组件是否受控。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 受控标记：是否受控。
 class Controlled {
@@ -70681,7 +64964,7 @@ private:
     bool controlled_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/devtools_hook.hpp =====
 // @concept C-01
@@ -70689,7 +64972,7 @@ private:
 // 手工填实：登记开发工具回调。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 开发工具钩子：回调。
 class DevtoolsHook {
@@ -70702,7 +64985,7 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/drag_layer.hpp =====
 // @concept C-01
@@ -70710,7 +64993,7 @@ private:
 // 手工填实：记录拖拽层顺序值。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 拖拽层：z 顺序值（非整数 z-index，仅层内序号）。
 class DragLayer {
@@ -70723,7 +65006,7 @@ private:
     std::uint8_t order_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/drag_source.hpp =====
 // @concept C-01
@@ -70731,7 +65014,7 @@ private:
 // 手工填实：记录拖拽负载名。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 拖拽源标记：负载名。
 class DragSource {
@@ -70744,7 +65027,7 @@ private:
     std::string payload_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/drop_target.hpp =====
 // @concept C-01
@@ -70752,7 +65035,7 @@ private:
 // 手工填实：记录接受的负载名。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 放置目标标记：接受的负载名。
 class DropTarget {
@@ -70765,7 +65048,7 @@ private:
     std::string accepted_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/error_boundary.hpp =====
 // @concept C-01
@@ -70773,7 +65056,7 @@ private:
 // 手工填实：记录捕获的错误信息。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 错误边界：记录最近一次错误。
 class ErrorBoundary {
@@ -70793,7 +65076,7 @@ private:
     std::size_t count_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/fragment.hpp =====
 // @concept C-01
@@ -70801,7 +65084,7 @@ private:
 // 手工填实：以 id 表示片段。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 片段标记：64 位 id。
 class Fragment {
@@ -70814,7 +65097,7 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/gesture.hpp =====
 // @concept C-01
@@ -70822,7 +65105,7 @@ private:
 // 手工填实：记录拖拽起点与当前点。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 手势状态：起点与当前点。
 struct Gesture {
@@ -70840,7 +65123,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/hotkey_scope.hpp =====
 // @concept C-01
@@ -70848,7 +65131,7 @@ public:
 // 手工填实：按作用域登记快捷键。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 快捷键作用域：作用域名到快捷键集合。
 class HotkeyScope {
@@ -70864,7 +65147,7 @@ private:
     std::unordered_map<std::string, std::unordered_map<std::string, bool>> scopes_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/key_id.hpp =====
 // @concept C-01
@@ -70872,7 +65155,7 @@ private:
 // 手工填实：以 64 位 id 表示组件身份键。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 组件键：64 位 id，0 表示空键。
 class Key {
@@ -70891,7 +65174,7 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/lazy.hpp =====
 // @concept C-01
@@ -70899,7 +65182,7 @@ private:
 // 手工填实：记录是否已加载。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 懒加载标记：是否已加载。
 class Lazy {
@@ -70912,7 +65195,7 @@ private:
     bool loaded_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/lifecycle.hpp =====
 // @concept C-01
@@ -70920,7 +65203,7 @@ private:
 // 手工填实：记录组件的挂载/卸载/销毁阶段。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 生命周期阶段。
 enum class LifePhase : std::uint8_t { Created, Mounted, Unmounted, Destroyed };
@@ -70936,7 +65219,7 @@ private:
     LifePhase phase_ = LifePhase::Created;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/memo.hpp =====
 // @concept C-01
@@ -70944,7 +65227,7 @@ private:
 // 手工填实：按版本缓存计算结果。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 记忆缓存：按版本决定是否重算。
 class Memo {
@@ -70965,7 +65248,7 @@ private:
     bool valid_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/mount.hpp =====
 // @concept C-01
@@ -70973,7 +65256,7 @@ private:
 // 手工填实：记录组件是否已挂载。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 挂载状态：组件是否已挂载到树。
 class Mount {
@@ -70988,7 +65271,7 @@ private:
     bool mounted_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/portal.hpp =====
 // @concept C-01
@@ -70996,7 +65279,7 @@ private:
 // 手工填实：记录目标容器名。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 传送门标记：目标容器名。
 class Portal {
@@ -71009,7 +65292,7 @@ private:
     std::string target_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/props.hpp =====
 // @concept C-01
@@ -71017,7 +65300,7 @@ private:
 // 手工填实：按名字保存组件属性。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 属性表：名字到文本的映射。
 class Props {
@@ -71035,7 +65318,7 @@ private:
     std::unordered_map<std::string, std::string> props_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/reconcile.hpp =====
 // @concept C-01
@@ -71043,7 +65326,7 @@ private:
 // 手工填实：按键比较新旧两列，产出增删保留决策。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 调和决策：保留、新增、删除。
 enum class ReconcileOp : std::uint8_t { Keep, Add, Remove };
@@ -71069,7 +65352,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/ref.hpp =====
 // @concept C-01
@@ -71077,7 +65360,7 @@ public:
 // 手工填实：以 64 位 id 表示组件引用。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 引用标记：64 位 id。
 class Ref {
@@ -71094,7 +65377,7 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/size_observer.hpp =====
 // @concept C-01
@@ -71102,7 +65385,7 @@ private:
 // 手工填实：记录最近一次尺寸。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 尺寸观察：最近一次宽高。
 class SizeObserver {
@@ -71117,7 +65400,7 @@ private:
     double w_ = 0.0, h_ = 0.0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/slot.hpp =====
 // @concept C-01
@@ -71125,7 +65408,7 @@ private:
 // 手工填实：以字符串名表示插槽。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 插槽标记：插槽名。
 class Slot {
@@ -71138,7 +65421,7 @@ private:
     std::string name_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/state.hpp =====
 // @concept C-01
@@ -71146,7 +65429,7 @@ private:
 // 手工填实：记录组件状态位。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 组件状态位。
 enum class StateFlag : std::uint8_t { Normal = 0, Hover = 1, Focus = 2, Disabled = 4, Error = 8 };
@@ -71166,7 +65449,7 @@ private:
     std::uint8_t bits_ = 0;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/suspense.hpp =====
 // @concept C-01
@@ -71174,7 +65457,7 @@ private:
 // 手工填实：记录组件是否等待数据。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 挂起状态：是否等待数据。
 class Suspense {
@@ -71189,7 +65472,7 @@ private:
     bool suspended_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/test_id.hpp =====
 // @concept C-01
@@ -71197,7 +65480,7 @@ private:
 // 手工填实：保存测试用标识字符串。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 测试标识：测试中用于定位组件的字符串。
 class TestId {
@@ -71210,7 +65493,7 @@ private:
     std::string id_;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/transition.hpp =====
 // @concept C-01
@@ -71218,7 +65501,7 @@ private:
 // 手工填实：记录过渡是否进行中。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 过渡标记：是否在进行中。
 class Transition {
@@ -71233,7 +65516,7 @@ private:
     bool active_ = false;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/core/visibility_observer.hpp =====
 // @concept C-01
@@ -71241,7 +65524,7 @@ private:
 // 手工填实：记录组件可见性。
 
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 可见性观察：是否可见。
 class VisibilityObserver {
@@ -71254,7 +65537,7 @@ private:
     bool visible_ = true;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 // ===== include/termchart/widget/data_table.hpp =====
 // data_table.hpp —— 无状态即时表格控件
@@ -72667,7 +66950,7 @@ inline Node& AddContent(Node& parent, ContentKind kind, std::string_view text,
 
 namespace termchart::widget {
 
-图表：chart / sparkline（数据 → 轴/刻度/标签/柱）------------
+// 图表：chart / sparkline（数据 → 轴/刻度/标签/柱）------------
 // 真实柱状图：Y 轴(Line) + X 轴(Line) + 上下刻度标签(Text) + 按可用宽度均分的
 // 柱(Fill)。绘图高度由 set_height 或约束 max_h 决定，柱宽 = 数据区宽度 / 点数。
 class ChartBehavior final : public Behavior {
@@ -72772,7 +67055,7 @@ private:
 
 namespace termchart::widget {
 
-布局容器：hbox / vbox / grid / dock -------------------------
+// 布局容器：hbox / vbox / grid / dock -------------------------
 // 容器不再画 1×1 点阵：它遍历孩子的真实尺寸，按布局模式聚合得到自身尺寸，
 // 并把每个孩子摆到真实 box 上。孩子尺寸由 child_sizes_ 提供（measure 的结果）。
 class ContainerBehavior final : public Behavior {
@@ -72892,9 +67175,6 @@ private:
     std::vector<std::pair<int, int>> child_sizes_;
 };
 
-}  // namespace termchart::widget
-
-#endif  // TERMCHART_WIDGET_BEHAVIORS_HPP
 
 }  // namespace termchart::widget
 
@@ -72907,7 +67187,7 @@ private:
 
 namespace termchart::widget {
 
-连续值：slider / progress / scrollbar ----------------------
+// 连续值：slider / progress / scrollbar ----------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class ContinuousBehavior final : public Behavior {
 public:
@@ -72969,7 +67249,7 @@ private:
 
 namespace termchart::widget {
 
-离散选择：tabs / radio / segmented -------------------------
+// 离散选择：tabs / radio / segmented -------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class DiscreteBehavior final : public Behavior {
 public:
@@ -73033,7 +67313,7 @@ private:
 
 namespace termchart::widget {
 
-简单按钮：button / checkbox / toggle ------------------------
+// 简单按钮：button / checkbox / toggle ------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class PushBehavior final : public Behavior {
 public:
@@ -73074,7 +67354,7 @@ private:
 
 namespace termchart::widget {
 
-二维滚动：data_table / grid --------------------------------
+// 二维滚动：data_table / grid --------------------------------
 // 真实表格：表头行 + 列分隔线 + 四边框 + 可见数据行。可见行数由视口约束决定
 // （set_viewport 或 Constraints::max_h），不再写死 24。
 class TableBehavior final : public Behavior {
@@ -73195,7 +67475,7 @@ private:
 
 namespace termchart::widget {
 
-文本编辑：text_input / text_area ----------------------------
+// 文本编辑：text_input / text_area ----------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class TextEditBehavior final : public Behavior {
 public:
@@ -73240,7 +67520,7 @@ protected:
 
 namespace termchart::widget {
 
-层级展开：tree_view / menu ---------------------------------
+// 层级展开：tree_view / menu ---------------------------------
 /// P0 迁入的真身（§17.34.2 第 1 步），语义见文件头。
 class TreeBehavior final : public Behavior {
 public:
@@ -73328,509 +67608,10 @@ private:
 
 // ===== include/termchart/widget/behaviors.hpp =====
 // @concept C-02 C-09 C-11
-// behaviors.hpp —— 八类真实行为实现（继承 Behavior，各自有 measure/build/键位算法）
+// behaviors.hpp —— 八类真实行为的聚合伞（P0 拆分后只做转发；真身各在各文件）。
 //
 // 每类都是真算法：measure 从内容算尺寸，build 产出带 Fill/Line/Text 与真实
 // box/text/state 的 Node IR，不是 shell_.build 转发。绘制只产 IR，不动设备。
-
-
-
-namespace termchart::widget {
-
-// 把一个 CellLength 写进 SubRect 的宽/高（1/64 定点 → 整数格，向下取整）。
-inline void set_box_w(SubRect& b, CellLength w) noexcept { b.w = w.floor_units(); }
-inline void set_box_h(SubRect& b, CellLength h) noexcept { b.h = h.floor_units(); }
-
-// 追加一个内容节点：content/text/box/state 都是真值。
-inline Node& AddContent(Node& parent, ContentKind kind, std::string_view text,
-                        int x, int y, int w, int h, std::uint8_t state) {
-    parent.children.emplace_back();
-    Node& n = parent.children.back();
-    n.content = kind;
-    n.text = text;
-    n.box = SubRect{x, y, w, h};
-    n.state = state;
-    n.content_version = static_cast<std::uint32_t>(parent.content_version + 1);
-    return n;
-}
-
-// ---------- 1. 连续值：slider / progress / scrollbar ----------------------
-class ContinuousBehavior final : public Behavior {
-public:
-    ContinuousBehavior(NodeHandle h, std::string_view n, Role role,
-                       double lo = 0, double hi = 100, double step = 1)
-        : Behavior(h, n, BehaviorKind::Continuous, role) { set_range(lo, hi, step); }
-
-    // 轨道宽度（格）：默认 24，可配置；既用于 build 画轨道，也用于 measure。
-    void set_track_cells(int cells) noexcept { track_cells_ = std::max(2, cells); }
-    [[nodiscard]] int track_cells() const noexcept { return track_cells_; }
-
-    // 实际轨道列数：受宽度约束收缩，但不小于 2 格（轨道 + 游标各至少 1 格）。
-    [[nodiscard]] int effective_track(const Constraints& c) const noexcept {
-        const int cap = c.max_w.floor_units();
-        return std::max(2, std::min(track_cells_, cap));
-    }
-
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.text = {};
-        out.children.clear();
-        const std::uint8_t st = node_state();
-        const int track = effective_track(ctx.constraints);
-        const int filled = scale_to_cells(value_, min_, max_, track);
-        // 游标必须落在合法列 0..track-1；value==max 时落在最右一列而非轨道外。
-        const int pos = std::clamp(filled, 0, track - 1);
-        // 轨道（Fill）+ 已填充段（Fill）+ 游标（Glyph）
-        AddContent(out, ContentKind::Fill, {}, 0, 0, track, 1, st);
-        if (pos > 0) AddContent(out, ContentKind::Fill, {}, 0, 0, pos, 1, st);
-        AddContent(out, ContentKind::Glyph, "\xe2\x94\x82", pos, 0, 1, 1, st);
-        out.content_version = state_version();
-    }
-
-protected:
-    Size measure_content(const Constraints& c) const noexcept override {
-        return Size{CellLength::cell(effective_track(c)), CellLength::cell(1)};
-    }
-private:
-    int track_cells_ = 24;
-};
-
-// ---------- 2. 离散选择：tabs / radio / segmented -------------------------
-class DiscreteBehavior final : public Behavior {
-public:
-    DiscreteBehavior(NodeHandle h, std::string_view n, Role role,
-                     std::vector<std::string> items = {})
-        : Behavior(h, n, BehaviorKind::Discrete, role), items_(std::move(items)) {
-        set_count(items_.size());
-    }
-    void set_item(std::size_t i, std::string t) {
-        if (i >= items_.size()) items_.resize(i + 1);
-        items_[i] = std::move(t);
-        set_count(items_.size());
-    }
-
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.children.clear();
-        int x = 0;
-        for (std::size_t i = 0; i < items_.size(); ++i) {
-            const bool on = i == selected_;
-            std::uint8_t st = on ? (node_state() | kStateSelected) : node_state();
-            const int w = std::max(1, static_cast<int>(text_width(items_[i]).floor_units()) + 2);
-            Node& tab = AddContent(out, ContentKind::Text, items_[i], x, 0, w, 1, st);
-            tab.role = Role::Tab;
-            x += w;
-        }
-        out.content_version = state_version();
-        (void)ctx;
-    }
-
-protected:
-    Size measure_content(const Constraints&) const noexcept override {
-        int w = 0;
-        for (const auto& s : items_) w += std::max(1, static_cast<int>(text_width(s).floor_units()) + 2);
-        return Size{CellLength::cell(w), CellLength::cell(1)};
-    }
-private:
-    std::vector<std::string> items_;
-};
-
-// ---------- 3. 二维滚动：data_table / grid --------------------------------
-// 真实表格：表头行 + 列分隔线 + 四边框 + 可见数据行。可见行数由视口约束决定
-// （set_viewport 或 Constraints::max_h），不再写死 24。
-class TableBehavior final : public Behavior {
-public:
-    TableBehavior(NodeHandle h, std::string_view n, Role role,
-                  std::size_t rows = 1, std::size_t cols = 1)
-        : Behavior(h, n, BehaviorKind::Table, role) { set_extent(rows, cols); }
-
-    void set_cell(std::size_t r, std::size_t c, std::string v) {
-        if (cells_.size() <= r) cells_.resize(r + 1);
-        if (cells_[r].size() <= c) cells_[r].resize(c + 1);
-        cells_[r][c] = std::move(v);
-    }
-    void set_header(std::size_t c, std::string v) {
-        if (header_.size() <= c) header_.resize(c + 1);
-        header_[c] = std::move(v);
-    }
-    void set_col_width(int cells) noexcept { col_width_ = CellLength::cell(std::max(1, cells)); }
-    // 视口高度（数据行数）：0 表示跟随约束 max_h，未设上限时显示全部 rows_。
-    void set_viewport(std::size_t rows) noexcept { viewport_ = rows; }
-
-    [[nodiscard]] std::size_t visible_rows(const Constraints& c) const noexcept {
-        std::size_t cap = rows_;
-        if (viewport_) cap = std::min(cap, viewport_);
-        const int maxh = c.max_h.floor_units();
-        if (maxh > 0) cap = std::min(cap, static_cast<std::size_t>(maxh));
-        return cap;
-    }
-
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.children.clear();
-        const std::uint8_t st = node_state();
-        const int cw = col_width_.floor_units();
-        const int total_w = static_cast<int>(cols_) * cw + static_cast<int>(cols_) + 1;  // 含列线
-
-        // 上边框（Line）。
-        AddContent(out, ContentKind::Line, {}, 0, 0, total_w, 1, st);
-        int y = 1;
-        // 表头行（Text）。
-        if (!header_.empty()) {
-            for (std::size_t c = 0; c < cols_; ++c) {
-                const std::string_view hv = c < header_.size() ? std::string_view(header_[c]) : std::string_view{};
-                AddContent(out, ContentKind::Text, hv, static_cast<int>(c) * (cw + 1) + 1, y, cw, 1,
-                           st | kStateFocusWithin);
-            }
-            // 表头与数据分隔线（Line）。
-            AddContent(out, ContentKind::Line, {}, 0, y + 1, total_w, 1, st);
-            y += 2;
-        }
-        // 数据行 + 列分隔线（Line）。
-        const std::size_t data_rows = visible_rows(ctx.constraints);
-        for (std::size_t r = 0; r < data_rows; ++r) {
-            const std::size_t row = scroll_top_ + r;
-            const std::uint8_t rst = (row == selected_) ? (st | kStateSelected) : st;
-            for (std::size_t c = 0; c < cols_; ++c) {
-                AddContent(out, ContentKind::Text, cell(row, c), static_cast<int>(c) * (cw + 1) + 1,
-                           y, cw, 1, rst);
-            }
-            for (std::size_t c = 0; c <= cols_; ++c) {
-                AddContent(out, ContentKind::Line, {}, static_cast<int>(c) * (cw + 1), y, 1, 1, st);
-            }
-            ++y;
-        }
-        // 下边框（Line）。
-        AddContent(out, ContentKind::Line, {}, 0, y, total_w, 1, st);
-        out.content_version = state_version();
-    }
-protected:
-    Size measure_content(const Constraints& c) const noexcept override {
-        const int cw = col_width_.floor_units();
-        const int total_w = static_cast<int>(cols_) * cw + static_cast<int>(cols_) + 1;
-        const int total_h = static_cast<int>(visible_rows(c)) + (header_.empty() ? 0 : 2) + 2;
-        return Size{CellLength::cell(total_w), CellLength::cell(total_h)};
-    }
-private:
-    std::string_view cell(std::size_t r, std::size_t c) const {
-        if (r < cells_.size() && c < cells_[r].size()) return cells_[r][c];
-        return {};
-    }
-    std::vector<std::vector<std::string>> cells_;
-    std::vector<std::string> header_;
-    CellLength col_width_ = CellLength::cell(8);
-    std::size_t viewport_ = 0;
-};
-
-// ---------- 4. 层级展开：tree_view / menu ---------------------------------
-class TreeBehavior final : public Behavior {
-public:
-    TreeBehavior(NodeHandle h, std::string_view n, Role role, std::size_t rows = 1)
-        : Behavior(h, n, BehaviorKind::Tree, role) { set_count(rows); }
-    // 设置第 i 行的文本与缩进层级（0=根，1=子，2=孙...）。
-    void set_row(std::size_t i, std::string t, std::size_t depth = 0) {
-        if (rows_text_.size() <= i) { rows_text_.resize(i + 1); depths_.resize(i + 1); }
-        rows_text_[i] = std::move(t);
-        depths_[i] = depth;
-        set_count(rows_text_.size());
-    }
-    void set_depth(std::size_t i, std::size_t depth) noexcept {
-        if (i < depths_.size()) depths_[i] = depth;
-    }
-    [[nodiscard]] std::size_t depth(std::size_t i) const noexcept {
-        return i < depths_.size() ? depths_[i] : 0;
-    }
-    void toggle(std::size_t row) noexcept { set_expanded(row, !expanded(row)); }
-
-    // 某行是否可见：沿深度回退找最近一层祖先，若该祖先未展开则本行被折叠隐藏。
-    [[nodiscard]] bool visible(std::size_t i) const noexcept {
-        const std::size_t d = depth(i);
-        for (std::size_t j = i; j-- > 0;) {
-            if (depth(j) < d && !expanded(j)) return false;
-        }
-        return true;
-    }
-
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.children.clear();
-        int y = 0;
-        for (std::size_t i = 0; i < rows_text_.size(); ++i) {
-            if (!visible(i)) continue;  // 折叠的祖先：后代不进入显示 IR
-            std::uint8_t st = node_state();
-            if (i == selected_) st |= kStateFocusWithin;
-            if (expanded(i)) st |= kStateExpanded;
-            const int indent = static_cast<int>(depth(i)) * 2;  // 每层缩进 2 格
-            AddContent(out, ContentKind::Text, rows_text_[i], indent, y,
-                       std::max(1, static_cast<int>(text_width(rows_text_[i]).floor_units())), 1, st);
-            ++y;
-        }
-        out.content_version = state_version();
-        (void)ctx;
-    }
-protected:
-    Size measure_content(const Constraints&) const noexcept override {
-        std::int32_t w = 0;
-        std::size_t visible_rows = 0;
-        for (std::size_t i = 0; i < rows_text_.size(); ++i) {
-            if (!visible(i)) continue;
-            ++visible_rows;
-            w = std::max(w, text_width(rows_text_[i]).floor_units() +
-                            static_cast<std::int32_t>(depth(i)) * 2);
-        }
-        return Size{CellLength::cell(std::max<std::int32_t>(1, w)), CellLength::cell(static_cast<int>(visible_rows))};
-    }
-private:
-    std::vector<std::string> rows_text_;
-    std::vector<std::size_t> depths_;
-};
-
-// ---------- 5. 文本编辑：text_input / text_area ----------------------------
-class TextEditBehavior final : public Behavior {
-public:
-    TextEditBehavior(NodeHandle h, std::string_view n, Role role, std::string initial = {})
-        : Behavior(h, n, BehaviorKind::TextEdit, role) { set_text(initial); set_cursor(initial.size()); }
-
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.children.clear();
-        AddContent(out, ContentKind::Text, text(), 0, 0,
-                   std::max(1, static_cast<int>(text_width(text()).floor_units())), 1, node_state());
-        // 光标：在 cursor 处的一个 Fill 节点（真实位置，不是装饰占位）。
-        const auto prefix = text().substr(0, cursor());
-        AddContent(out, ContentKind::Fill, {}, static_cast<int>(text_width(prefix).floor_units()),
-                   0, 1, 1, node_state() | kStateFocusWithin);
-        out.content_version = state_version();
-        (void)ctx;
-    }
-protected:
-    Size measure_content(const Constraints&) const noexcept override {
-        return Size{CellLength::cell(std::max(1, static_cast<int>(text_width(text()).floor_units()) + 1)),
-                    CellLength::cell(1)};
-    }
-};
-
-// ---------- 6. 图表：chart / sparkline（数据 → 轴/刻度/标签/柱）------------
-// 真实柱状图：Y 轴(Line) + X 轴(Line) + 上下刻度标签(Text) + 按可用宽度均分的
-// 柱(Fill)。绘图高度由 set_height 或约束 max_h 决定，柱宽 = 数据区宽度 / 点数。
-class ChartBehavior final : public Behavior {
-public:
-    ChartBehavior(NodeHandle h, std::string_view n, Role role, std::vector<double> data = {})
-        : Behavior(h, n, BehaviorKind::Glyph, role), data_(std::move(data)) {}
-
-    void set_height(int rows) noexcept { height_ = std::max(3, rows); }
-    void set_width(int cols) noexcept { width_ = std::max(2, cols); }
-    [[nodiscard]] int plot_height(const Constraints& c) const noexcept {
-        const int maxh = c.max_h.floor_units();
-        return maxh > 0 ? std::max(3, std::min(height_, maxh)) : height_;
-    }
-    [[nodiscard]] int plot_width(const Constraints& c) const noexcept {
-        const int maxw = c.max_w.floor_units();
-        return maxw > 0 ? std::max(2, std::min(width_, maxw)) : width_;
-    }
-
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.children.clear();
-        out.content_version = state_version();
-        if (data_.empty()) return;
-
-        const std::uint8_t st = node_state();
-        const int H = plot_height(ctx.constraints);
-        const int W = plot_width(ctx.constraints);
-        const int axis_x = 0;         // Y 轴在第 0 列
-        const int base_y = H - 2;     // X 轴在倒数第二行，末行为刻度标签
-        const int plot_w = W - 1;     // 除去 Y 轴后的绘图宽度
-        const double hi = *std::max_element(data_.begin(), data_.end());
-        const double lo = *std::min_element(data_.begin(), data_.end());
-        const double span = hi - lo;
-
-        // Y 轴（Line）+ X 轴（Line）。
-        AddContent(out, ContentKind::Line, {}, axis_x, 0, 1, base_y + 1, st);
-        AddContent(out, ContentKind::Line, {}, axis_x, base_y, W, 1, st);
-        // Y 轴上下刻度标签（Text）。
-        AddContent(out, ContentKind::Text, fmt(hi), axis_x + 1, 0,
-                   std::max(1, static_cast<int>(fmt(hi).size())), 1, st);
-        if (span > 0) {
-            AddContent(out, ContentKind::Text, fmt(lo), axis_x + 1, base_y - 1,
-                       std::max(1, static_cast<int>(fmt(lo).size())), 1, st);
-        }
-        // 柱：按绘图区宽度均分，柱宽至少 1 格，柱高按 (v-lo)/span 缩放。
-        const std::size_t n = data_.size();
-        const int bar_w = std::max(1, plot_w / static_cast<int>(n));
-        for (std::size_t i = 0; i < n; ++i) {
-            const int bx = axis_x + 1 + static_cast<int>(i) * bar_w;
-            if (bx >= W) break;
-            const int bw = std::min(bar_w, W - bx);
-            const int bar_h = scale_to_cells(data_[i], lo, hi, base_y - 1);
-            const int h = std::max(1, std::min(bar_h, base_y - 1));
-            AddContent(out, ContentKind::Fill, {}, bx, base_y - h, bw, h, st);
-            // X 轴刻度标签（首点与末点，避免拥挤）。
-            if (i == 0 || i == n - 1) {
-                AddContent(out, ContentKind::Text, std::to_string(i + 1), bx, base_y + 1,
-                           std::min(bw, 4), 1, st);
-            }
-        }
-    }
-protected:
-    Size measure_content(const Constraints& c) const noexcept override {
-        return Size{CellLength::cell(plot_width(c)), CellLength::cell(plot_height(c))};
-    }
-private:
-    static std::string fmt(double v) {
-        char buf[32];
-        std::snprintf(buf, sizeof(buf), "%.1f", v);
-        return std::string(buf);
-    }
-    int height_ = 8;  // 默认高度，可配置/受约束收缩
-    int width_ = 24;  // 默认宽度，可配置/受约束收缩
-    std::vector<double> data_;
-};
-
-// ---------- 7. 简单按钮：button / checkbox / toggle ------------------------
-class PushBehavior final : public Behavior {
-public:
-    PushBehavior(NodeHandle h, std::string_view n, Role role, std::string label = {})
-        : Behavior(h, n, BehaviorKind::Push, role), label_(std::move(label)) {}
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.children.clear();
-        const int w = std::max(1, static_cast<int>(text_width(label_).floor_units()) + 2);
-        AddContent(out, ContentKind::Text, label_, 0, 0, w, 1, node_state());
-        out.content_version = state_version();
-        (void)ctx;
-    }
-protected:
-    Size measure_content(const Constraints&) const noexcept override {
-        return Size{CellLength::cell(std::max(1, static_cast<int>(text_width(label_).floor_units()) + 2)),
-                    CellLength::cell(1)};
-    }
-private:
-    std::string label_;
-};
-
-// ---------- 8. 布局容器：hbox / vbox / grid / dock -------------------------
-// 容器不再画 1×1 点阵：它遍历孩子的真实尺寸，按布局模式聚合得到自身尺寸，
-// 并把每个孩子摆到真实 box 上。孩子尺寸由 child_sizes_ 提供（measure 的结果）。
-class ContainerBehavior final : public Behavior {
-public:
-    enum class Layout : std::uint8_t { HBox, VBox, Grid, Dock };
-
-    ContainerBehavior(NodeHandle h, std::string_view n, Role role, std::size_t children = 1)
-        : Behavior(h, n, BehaviorKind::Container, role) { set_count(children); }
-
-    void set_layout(Layout l) noexcept { layout_ = l; }
-    [[nodiscard]] Layout layout() const noexcept { return layout_; }
-    void set_gap(int cells) noexcept { gap_ = std::max(0, cells); }
-    void set_child_size(std::size_t i, int w, int h) {
-        if (child_sizes_.size() <= i) child_sizes_.resize(i + 1);
-        child_sizes_[i] = {w, h};
-    }
-    [[nodiscard]] std::pair<int, int> child_size(std::size_t i) const noexcept {
-        return i < child_sizes_.size() ? child_sizes_[i] : std::pair<int, int>{1, 1};
-    }
-
-    void build(const BuildContext& ctx, Node& out) override {
-        out.content = ContentKind::Children;
-        out.role = role_;
-        out.label_source = label_source_;
-        out.state = node_state();
-        out.children.clear();
-        const std::uint8_t st = node_state();
-        int x = 0, y = 0;
-        for (std::size_t i = 0; i < count(); ++i) {
-            const auto [w, h] = child_size(i);
-            if (w <= 0 || h <= 0) continue;
-            int cx = x, cy = y;
-            switch (layout_) {
-                case Layout::HBox: x += w + gap_; break;
-                case Layout::VBox: y += h + gap_; break;
-                case Layout::Grid: {
-                    const int cols = std::max(1, grid_cols_);
-                    cx = (static_cast<int>(i) % cols) * (max_child_w() + gap_);
-                    cy = (static_cast<int>(i) / cols) * (max_child_h() + gap_);
-                    break;
-                }
-                case Layout::Dock: cx = 0; cy = 0; break;  // 停靠边：全部贴左上角叠放
-            }
-            AddContent(out, ContentKind::Fill, {}, cx, cy, w, h, st);
-        }
-        out.content_version = state_version();
-        (void)ctx;
-    }
-protected:
-    Size measure_content(const Constraints&) const noexcept override {
-        int w = 0, h = 0;
-        switch (layout_) {
-            case Layout::HBox:
-                w = static_cast<int>(count()) > 0 ? -gap_ : 0;
-                for (std::size_t i = 0; i < count(); ++i) {
-                    const auto [cw, ch] = child_size(i);
-                    w += cw + gap_;
-                    h = std::max(h, ch);
-                }
-                break;
-            case Layout::VBox:
-                h = static_cast<int>(count()) > 0 ? -gap_ : 0;
-                for (std::size_t i = 0; i < count(); ++i) {
-                    const auto [cw, ch] = child_size(i);
-                    h += ch + gap_;
-                    w = std::max(w, cw);
-                }
-                break;
-            case Layout::Grid: {
-                const int cols = std::max(1, grid_cols_);
-                const int rows = (static_cast<int>(count()) + cols - 1) / cols;
-                w = cols * (max_child_w() + gap_) - gap_;
-                h = rows * (max_child_h() + gap_) - gap_;
-                break;
-            }
-            case Layout::Dock:
-                w = max_child_w();
-                h = max_child_h();
-                break;
-        }
-        return Size{CellLength::cell(std::max(0, w)), CellLength::cell(std::max(0, h))};
-    }
-private:
-    int max_child_w() const noexcept {
-        int m = 0;
-        for (std::size_t i = 0; i < count(); ++i) m = std::max(m, child_size(i).first);
-        return m;
-    }
-    int max_child_h() const noexcept {
-        int m = 0;
-        for (std::size_t i = 0; i < count(); ++i) m = std::max(m, child_size(i).second);
-        return m;
-    }
-    Layout layout_ = Layout::HBox;
-    int gap_ = 0;
-    int grid_cols_ = 2;
-    std::vector<std::pair<int, int>> child_sizes_;
-};
-
-}  // namespace termchart::widget
 
 // ===== include/termchart/widget/composite_widget.hpp =====
 // @concept C-11 C-12
@@ -73945,974 +67726,6 @@ template <std::size_t N>
 }
 
 }  // namespace termchart::widget::core
-
-// ===== include/termchart/widget/component_base.hpp =====
-// @concept C-02 C-11 C-12
-// component_base.hpp —— 组件公共基类：所有转发函数只写一次，业务组件零重复函数
-//
-// 业务组件继承 ComponentBase<Beh>（CRTP），只需声明：
-//   * kName：注册名（静态字符串）
-//   * kRole / kLabel / kTier：契约三要素
-//   * 构造函数：把 Behavior 实例交给基类
-// build / measure / handle / registered_name / default_contract / on_key /
-// state_version / reset_transient / set_text / set_value / set_selected 全部
-// 在基类实现一次，209 个组件不再各自抄一遍。
-// 数学（显示宽度、缩放、布局累加）一律在 Behavior 与底层算法模块，不进业务头。
-
-
-
-namespace termchart::widget {
-
-// 由契约三要素构造标准契约卡（唯一工厂，业务头不重复赋值字段）。
-[[nodiscard]] inline WidgetContract make_contract(char tier, Role role,
-                                                 LabelSource label) noexcept {
-    WidgetContract c;
-    c.tier = tier;
-    c.containment = "measure,hit,paint";
-    c.role = role;
-    c.label_source = label;
-    c.has_measure = true;
-    c.has_hit = true;
-    return c;
-}
-
-// CRTP 基类：Derived 提供静态 kName / kRole / kLabel / kTier 与构造 Behav 的构造体。
-template <class Derived, class Beh>
-class ComponentBase {
-public:
-    explicit ComponentBase(NodeHandle h)
-        : behavior_(h, Derived::kName, Derived::kRole) {
-        behavior_.set_label_source(Derived::kLabel);
-        if constexpr (requires { Derived::configure(behavior_); }) {
-            Derived::configure(behavior_);
-        }
-    }
-
-    // ---- 全部公共转发：只在此处实现一次 ------------------------------------
-    void build(const BuildContext& ctx, Node& out) { behavior_.build(ctx, out); }
-    [[nodiscard]] Size measure(const Constraints& c) const { return behavior_.measure(c); }
-    [[nodiscard]] NodeHandle handle() const noexcept { return behavior_.handle(); }
-    [[nodiscard]] static constexpr const char* registered_name() noexcept { return Derived::kName; }
-    [[nodiscard]] static WidgetContract default_contract() noexcept {
-        return make_contract(Derived::kTier, Derived::kRole, Derived::kLabel);
-    }
-    [[nodiscard]] KeyAction on_key(const interaction::KeyEvent& e) noexcept {
-        return behavior_.on_key(e);
-    }
-    [[nodiscard]] std::uint32_t state_version() const noexcept { return behavior_.state_version(); }
-    void reset_transient() noexcept { behavior_.reset_transient(); }
-    void set_text(std::string_view t) { behavior_.set_text(t); }
-    void set_value(double v) noexcept { behavior_.set_value(v); }
-    [[nodiscard]] double value() const noexcept { return behavior_.value(); }
-    void set_range(double lo, double hi, double step = 1) noexcept { behavior_.set_range(lo, hi, step); }
-    void set_selected(std::size_t i) noexcept { behavior_.set_selected(i); }
-    void set_extent(std::size_t rows, std::size_t cols) noexcept { behavior_.set_extent(rows, cols); }
-    void set_scroll(std::size_t top) noexcept { behavior_.set_scroll(top); }
-    // 需做行为专属配置（如 set_track_cells / set_viewport / set_layout）时取底层行为。
-    [[nodiscard]] Beh& behavior() noexcept { return behavior_; }
-    [[nodiscard]] const Beh& behavior() const noexcept { return behavior_; }
-
-protected:
-    Beh behavior_;
-};
-
-}  // namespace termchart::widget
-
-// 组件声明宏：所有函数已在 ComponentBase 实现一次，这里只展开身份常量与构造。
-// 业务组件文件只需手写一行身份（类名/注册名/角色/标签来源/档位/行为类型）。
-#define TERMCHART_WIDGET_COMPONENT(Cls, Name, RoleEnum, LabelEnum, TierChar, Beh)               \
-    class Cls final                                                                             \
-        : public ::termchart::widget::ComponentBase<Cls, ::termchart::widget::Beh> {            \
-    public:                                                                                     \
-        static constexpr const char* kName = Name;                                              \
-        static constexpr ::termchart::widget::Role kRole = ::termchart::widget::Role::RoleEnum; \
-        static constexpr ::termchart::widget::LabelSource kLabel =                              \
-            ::termchart::widget::LabelSource::LabelEnum;                                        \
-        static constexpr char kTier = TierChar;                                                 \
-        explicit Cls(::termchart::NodeHandle h) : ComponentBase(h) {}                           \
-    };
-
-// ===== include/termchart/widget/a11y/announce.hpp =====
-// @concept C-12
-// announce.hpp —— 无障碍播报容器
-namespace termchart::kit::widget::a11y {
-TERMCHART_WIDGET_COMPONENT(AnnounceComponent, "announce", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::a11y
-
-// ===== include/termchart/widget/a11y/skip_link.hpp =====
-// @concept C-12
-// skip_link.hpp —— 跳转链接
-namespace termchart::kit::widget::a11y {
-TERMCHART_WIDGET_COMPONENT(SkipLinkComponent, "skip_link", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::a11y
-
-// ===== include/termchart/widget/atom/badge.hpp =====
-// @concept C-11
-// badge.hpp —— 徽标
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(BadgeComponent, "badge", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/empty_state.hpp =====
-// @concept C-11
-// empty_state.hpp —— 空状态占位
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(EmptyStateComponent, "empty_state", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/gauge.hpp =====
-// @concept C-11
-// gauge.hpp —— 仪表盘（连续值）
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(GaugeComponent, "gauge", Generic, Text, 'A', ContinuousBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/metric_tile.hpp =====
-// @concept C-11
-// metric_tile.hpp —— 指标卡片
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(MetricTileComponent, "metric_tile", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/progress.hpp =====
-// @concept C-11
-// progress.hpp —— 进度条（连续值）
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(ProgressComponent, "progress", Generic, Text, 'A', ContinuousBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/skeleton.hpp =====
-// @concept C-11
-// skeleton.hpp —— 骨架屏占位
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(SkeletonComponent, "skeleton", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/sparkline.hpp =====
-// @concept C-11
-// sparkline.hpp —— 迷你走势图
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(SparklineComponent, "sparkline", Generic, Text, 'A', ChartBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/stat.hpp =====
-// @concept C-11
-// stat.hpp —— 统计数值块
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(StatComponent, "stat", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/atom/tag.hpp =====
-// @concept C-11
-// tag.hpp —— 标签
-namespace termchart::kit::widget::atom {
-TERMCHART_WIDGET_COMPONENT(TagComponent, "tag", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::atom
-
-// ===== include/termchart/widget/chart/annotation_layer.hpp =====
-// @concept C-11
-// annotation_layer.hpp —— 图表标注层
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(AnnotationLayerComponent, "annotation_layer", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/axis_editor.hpp =====
-// @concept C-11
-// axis_editor.hpp —— 坐标轴编辑器
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(AxisEditorComponent, "axis_editor", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/brush_layer.hpp =====
-// @concept C-11
-// brush_layer.hpp —— 笔刷选择层
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(BrushLayerComponent, "brush_layer", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/chart_error_state.hpp =====
-// @concept C-11
-// chart_error_state.hpp —— 图表错误态
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(ChartErrorStateComponent, "chart_error_state", Generic, ChildrenText, 'A', ChartBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/chart_export_menu.hpp =====
-// @concept C-11
-// chart_export_menu.hpp —— 图表导出菜单
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(ChartExportMenuComponent, "chart_export_menu", Generic, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/chart_loading_state.hpp =====
-// @concept C-11
-// chart_loading_state.hpp —— 图表加载态
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(ChartLoadingStateComponent, "chart_loading_state", Generic, ChildrenText, 'A', ContinuousBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/chart_panel.hpp =====
-// @concept C-11
-// chart_panel.hpp —— 图表面板
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(ChartPanelComponent, "chart_panel", Group, ChildrenText, 'A', ChartBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/chart_preset_picker.hpp =====
-// @concept C-11
-// chart_preset_picker.hpp —— 图表预设选择器
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(ChartPresetPickerComponent, "chart_preset_picker", Generic, ChildrenText, 'A', ChartBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/chart_toolbar.hpp =====
-// @concept C-11
-// chart_toolbar.hpp —— 图表工具栏
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(ChartToolbarComponent, "chart_toolbar", Generic, ChildrenText, 'A', ChartBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/chart_widget.hpp =====
-// @concept C-11
-// chart_widget.hpp —— 图表挂载件
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(ChartWidgetComponent, "chart_widget", Generic, ChildrenText, 'A', ChartBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/crosshair_layer.hpp =====
-// @concept C-11
-// crosshair_layer.hpp —— 十字准线层
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(CrosshairLayerComponent, "crosshair_layer", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/dashboard_grid.hpp =====
-// @concept C-11
-// dashboard_grid.hpp —— 仪表盘网格
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(DashboardGridComponent, "dashboard_grid", Group, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/data_probe.hpp =====
-// @concept C-11
-// data_probe.hpp —— 数据探针
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(DataProbeComponent, "data_probe", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/legend_group.hpp =====
-// @concept C-11
-// legend_group.hpp —— 图例组
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(LegendGroupComponent, "legend_group", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/legend_widget.hpp =====
-// @concept C-11
-// legend_widget.hpp —— 图例件
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(LegendWidgetComponent, "legend_widget", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/link_layer.hpp =====
-// @concept C-11
-// link_layer.hpp —— 连线层
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(LinkLayerComponent, "link_layer", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/selection_sync.hpp =====
-// @concept C-11
-// selection_sync.hpp —— 选区同步
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(SelectionSyncComponent, "selection_sync", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/chart/tooltip_layer.hpp =====
-// @concept C-11
-// tooltip_layer.hpp —— 浮层提示层
-namespace termchart::kit::widget::chart {
-TERMCHART_WIDGET_COMPONENT(TooltipLayerComponent, "tooltip_layer", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::chart
-
-// ===== include/termchart/widget/core/composition.hpp =====
-// @concept C-01
-// composition.hpp —— 组合根容器
-namespace termchart::kit::widget::core {
-TERMCHART_WIDGET_COMPONENT(CompositionComponent, "composition", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::core
-
-// ===== include/termchart/widget/data/card.hpp =====
-// @concept C-01 C-11
-// card.hpp —— 数据卡片
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(CardComponent, "card", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/cell_editor.hpp =====
-// @concept C-01 C-11
-// cell_editor.hpp —— 单元格编辑器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(CellEditorComponent, "cell_editor", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/cell_renderer.hpp =====
-// @concept C-01 C-11
-// cell_renderer.hpp —— 单元格渲染器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(CellRendererComponent, "cell_renderer", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/column_pin.hpp =====
-// @concept C-01 C-11
-// column_pin.hpp —— 列固定
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(ColumnPinComponent, "column_pin", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/column_reorder.hpp =====
-// @concept C-01 C-11
-// column_reorder.hpp —— 列重排
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(ColumnReorderComponent, "column_reorder", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/column_resize.hpp =====
-// @concept C-01 C-11
-// column_resize.hpp —— 列宽调整
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(ColumnResizeComponent, "column_resize", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/comparison_view.hpp =====
-// @concept C-01 C-11
-// comparison_view.hpp —— 对比视图
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(ComparisonViewComponent, "comparison_view", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/csv_viewer.hpp =====
-// @concept C-01 C-11
-// csv_viewer.hpp —— CSV 查看器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(CsvViewerComponent, "csv_viewer", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/detail_panel.hpp =====
-// @concept C-01 C-11
-// detail_panel.hpp —— 详情面板
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(DetailPanelComponent, "detail_panel", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/heatmap_matrix.hpp =====
-// @concept C-01 C-11
-// heatmap_matrix.hpp —— 热力矩阵
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(HeatmapMatrixComponent, "heatmap_matrix", Generic, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/hex_viewer.hpp =====
-// @concept C-01 C-11
-// hex_viewer.hpp —— 十六进制查看器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(HexViewerComponent, "hex_viewer", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/json_viewer.hpp =====
-// @concept C-01 C-11
-// json_viewer.hpp —— JSON 查看器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(JsonViewerComponent, "json_viewer", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/kpi_board.hpp =====
-// @concept C-01 C-11
-// kpi_board.hpp —— KPI 看板
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(KpiBoardComponent, "kpi_board", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/kv_list.hpp =====
-// @concept C-01 C-11
-// kv_list.hpp —— 键值列表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(KvListComponent, "kv_list", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/log_stream.hpp =====
-// @concept C-01 C-11
-// log_stream.hpp —— 日志流视图
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(LogStreamComponent, "log_stream", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/master_detail.hpp =====
-// @concept C-01 C-11
-// master_detail.hpp —— 主从视图
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(MasterDetailComponent, "master_detail", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/media_view.hpp =====
-// @concept C-01 C-11
-// media_view.hpp —— 媒体视图
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(MediaViewComponent, "media_view", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/property_grid.hpp =====
-// @concept C-01 C-11
-// property_grid.hpp —— 属性网格
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(PropertyGridComponent, "property_grid", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/row_drag.hpp =====
-// @concept C-01 C-11
-// row_drag.hpp —— 行拖拽
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(RowDragComponent, "row_drag", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/table_aggregate.hpp =====
-// @concept C-01 C-11
-// table_aggregate.hpp —— 聚合表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TableAggregateComponent, "table_aggregate", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/table_editable.hpp =====
-// @concept C-01 C-11
-// table_editable.hpp —— 可编辑表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TableEditableComponent, "table_editable", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/table_filter_builder.hpp =====
-// @concept C-01 C-11
-// table_filter_builder.hpp —— 筛选构建器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TableFilterBuilderComponent, "table_filter_builder", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/table_frozen.hpp =====
-// @concept C-01 C-11
-// table_frozen.hpp —— 冻结列表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TableFrozenComponent, "table_frozen", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/table_group.hpp =====
-// @concept C-01 C-11
-// table_group.hpp —— 分组表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TableGroupComponent, "table_group", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/table_tree.hpp =====
-// @concept C-01 C-11
-// table_tree.hpp —— 树形表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TableTreeComponent, "table_tree", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/table_virtual.hpp =====
-// @concept C-01 C-11
-// table_virtual.hpp —— 虚拟化表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TableVirtualComponent, "table_virtual", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/thumbnail_grid.hpp =====
-// @concept C-01 C-11
-// thumbnail_grid.hpp —— 缩略图网格
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(ThumbnailGridComponent, "thumbnail_grid", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/timeline.hpp =====
-// @concept C-01 C-11
-// timeline.hpp —— 时间线
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TimelineComponent, "timeline", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/tree_table.hpp =====
-// @concept C-01 C-11
-// tree_table.hpp —— 树表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(TreeTableComponent, "tree_table", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/virtual_grid.hpp =====
-// @concept C-01 C-11
-// virtual_grid.hpp —— 虚拟化网格
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(VirtualGridComponent, "virtual_grid", Grid, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/virtual_list.hpp =====
-// @concept C-01 C-11
-// virtual_list.hpp —— 虚拟化列表
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(VirtualListComponent, "virtual_list", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/xml_viewer.hpp =====
-// @concept C-01 C-11
-// xml_viewer.hpp —— XML 查看器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(XmlViewerComponent, "xml_viewer", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/data/yaml_viewer.hpp =====
-// @concept C-01 C-11
-// yaml_viewer.hpp —— YAML 查看器
-namespace termchart::kit::widget::data {
-TERMCHART_WIDGET_COMPONENT(YamlViewerComponent, "yaml_viewer", List, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::data
-
-// ===== include/termchart/widget/devtools/a11y.hpp =====
-// @concept C-12
-// a11y.hpp —— 无障碍检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(A11yComponent, "a11y", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/a11y_audit_panel.hpp =====
-// @concept C-12
-// a11y_audit_panel.hpp —— 无障碍审计面板
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(A11yAuditPanelComponent, "a11y_audit_panel", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/binding.hpp =====
-// @concept C-12
-// binding.hpp —— 数据绑定检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(BindingComponent, "binding", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/catalog.hpp =====
-// @concept C-12
-// catalog.hpp —— 组件目录检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(CatalogComponent, "catalog", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/chart_embed.hpp =====
-// @concept C-12
-// chart_embed.hpp —— 图表嵌入预览
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(ChartEmbedComponent, "chart_embed", Group, ChildrenText, 'A', ChartBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/core.hpp =====
-// @concept C-12
-// core.hpp —— 核心检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(CoreComponent, "core", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/data.hpp =====
-// @concept C-12
-// data.hpp —— 数据检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(DataComponent, "data", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/form.hpp =====
-// @concept C-12
-// form.hpp —— 表单检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(FormComponent, "form", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/interaction_recorder.hpp =====
-// @concept C-12
-// interaction_recorder.hpp —— 交互录制器
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(InteractionRecorderComponent, "interaction_recorder", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/layout.hpp =====
-// @concept C-12
-// layout.hpp —— 布局检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(LayoutComponent, "layout", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/matrix_preview.hpp =====
-// @concept C-12
-// matrix_preview.hpp —— 矩阵预览
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(MatrixPreviewComponent, "matrix_preview", Group, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/nav.hpp =====
-// @concept C-12
-// nav.hpp —— 导航检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(NavComponent, "nav", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/overlay.hpp =====
-// @concept C-12
-// overlay.hpp —— 浮层检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(OverlayComponent, "overlay", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/prop_editor.hpp =====
-// @concept C-12
-// prop_editor.hpp —— 属性编辑器
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(PropEditorComponent, "prop_editor", Group, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/screenshot_runner.hpp =====
-// @concept C-12
-// screenshot_runner.hpp —— 截图运行器
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(ScreenshotRunnerComponent, "screenshot_runner", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/state.hpp =====
-// @concept C-12
-// state.hpp —— 状态检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(StateComponent, "state", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/story.hpp =====
-// @concept C-12
-// story.hpp —— 故事检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(StoryComponent, "story", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/text.hpp =====
-// @concept C-12
-// text.hpp —— 文本检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(TextComponent, "text", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/theme.hpp =====
-// @concept C-12
-// theme.hpp —— 主题检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(ThemeComponent, "theme", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/token_inspector.hpp =====
-// @concept C-12
-// token_inspector.hpp —— 令牌检查器
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(TokenInspectorComponent, "token_inspector", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/devtools/widget.hpp =====
-// @concept C-12
-// widget.hpp —— 组件检查入口
-namespace termchart::kit::widget::devtools {
-TERMCHART_WIDGET_COMPONENT(WidgetComponent, "widget", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::devtools
-
-// ===== include/termchart/widget/form/autocomplete.hpp =====
-// @concept C-01 C-02 C-12
-// autocomplete.hpp —— 自动补全
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(AutocompleteComponent, "autocomplete", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/button.hpp =====
-// @concept C-01 C-02 C-12
-// button.hpp —— 按钮（Push 行为：按下/释放，按 label 宽测量）
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(ButtonComponent, "button", Button, Text, 'B', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/cascader.hpp =====
-// @concept C-01 C-02 C-12
-// cascader.hpp —— 级联选择
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(CascaderComponent, "cascader", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/checkbox.hpp =====
-// @concept C-01 C-02 C-12
-// checkbox.hpp —— 复选框
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(CheckboxComponent, "checkbox", Checkbox, Text, 'B', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/checkbox_group.hpp =====
-// @concept C-01 C-02 C-12
-// checkbox_group.hpp —— 复选框组
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(CheckboxGroupComponent, "checkbox_group", Group, ChildrenText, 'A', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/color_picker.hpp =====
-// @concept C-01 C-02 C-12
-// color_picker.hpp —— 颜色选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(ColorPickerComponent, "color_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/combobox.hpp =====
-// @concept C-01 C-02 C-12
-// combobox.hpp —— 组合框
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(ComboboxComponent, "combobox", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/command_input.hpp =====
-// @concept C-01 C-02 C-12
-// command_input.hpp —— 命令输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(CommandInputComponent, "command_input", TextBox, Text, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/conditional_field.hpp =====
-// @concept C-01 C-02 C-12
-// conditional_field.hpp —— 条件字段
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(ConditionalFieldComponent, "conditional_field", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/currency_input.hpp =====
-// @concept C-01 C-02 C-12
-// currency_input.hpp —— 货币输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(CurrencyInputComponent, "currency_input", TextBox, Value, 'B', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/date_picker.hpp =====
-// @concept C-01 C-02 C-12
-// date_picker.hpp —— 日期选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(DatePickerComponent, "date_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/date_range_picker.hpp =====
-// @concept C-01 C-02 C-12
-// date_range_picker.hpp —— 日期范围选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(DateRangePickerComponent, "date_range_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/datetime_picker.hpp =====
-// @concept C-01 C-02 C-12
-// datetime_picker.hpp —— 日期时间选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(DatetimePickerComponent, "datetime_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/dropzone.hpp =====
-// @concept C-01 C-02 C-12
-// dropzone.hpp —— 拖放区
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(DropzoneComponent, "dropzone", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/file_picker.hpp =====
-// @concept C-01 C-02 C-12
-// file_picker.hpp —— 文件选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(FilePickerComponent, "file_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/form_field.hpp =====
-// @concept C-01 C-02 C-12
-// form_field.hpp —— 表单字段
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(FormFieldComponent, "form_field", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/form_group.hpp =====
-// @concept C-01 C-02 C-12
-// form_group.hpp —— 表单分组
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(FormGroupComponent, "form_group", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/key_value_editor.hpp =====
-// @concept C-01 C-02 C-12
-// key_value_editor.hpp —— 键值编辑器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(KeyValueEditorComponent, "key_value_editor", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/masked_input.hpp =====
-// @concept C-01 C-02 C-12
-// masked_input.hpp —— 掩码输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(MaskedInputComponent, "masked_input", TextBox, Text, 'B', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/mentions.hpp =====
-// @concept C-01 C-02 C-12
-// mentions.hpp —— 提及输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(MentionsComponent, "mentions", TextBox, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/month_picker.hpp =====
-// @concept C-01 C-02 C-12
-// month_picker.hpp —— 月份选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(MonthPickerComponent, "month_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/number_input.hpp =====
-// @concept C-01 C-02 C-12
-// number_input.hpp —— 数字输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(NumberInputComponent, "number_input", TextBox, Value, 'B', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/otp_input.hpp =====
-// @concept C-01 C-02 C-12
-// otp_input.hpp —— 一次性密码输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(OtpInputComponent, "otp_input", TextBox, Value, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/password_input.hpp =====
-// @concept C-01 C-02 C-12
-// password_input.hpp —— 密码输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(PasswordInputComponent, "password_input", TextBox, Text, 'B', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/percent_input.hpp =====
-// @concept C-01 C-02 C-12
-// percent_input.hpp —— 百分比输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(PercentInputComponent, "percent_input", TextBox, Value, 'B', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/quarter_picker.hpp =====
-// @concept C-01 C-02 C-12
-// quarter_picker.hpp —— 季度选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(QuarterPickerComponent, "quarter_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/radio.hpp =====
-// @concept C-01 C-02 C-12
-// radio.hpp —— 单选框
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(RadioComponent, "radio", Radio, Text, 'B', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/radio_group.hpp =====
-// @concept C-01 C-02 C-12
-// radio_group.hpp —— 单选框组
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(RadioGroupComponent, "radio_group", Group, ChildrenText, 'A', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/range_slider.hpp =====
-// @concept C-01 C-02 C-12
-// range_slider.hpp —— 范围滑块
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(RangeSliderComponent, "range_slider", Generic, Value, 'A', ContinuousBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/rating.hpp =====
-// @concept C-01 C-02 C-12
-// rating.hpp —— 评分
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(RatingComponent, "rating", Generic, Value, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/repeatable_group.hpp =====
-// @concept C-01 C-02 C-12
-// repeatable_group.hpp —— 可重复分组
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(RepeatableGroupComponent, "repeatable_group", Group, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/slider.hpp =====
-// @concept C-01 C-02 C-12
-// slider.hpp —— 滑块
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(SliderComponent, "slider", ProgressBar, Value, 'B', ContinuousBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/switch.hpp =====
-// @concept C-01 C-02 C-12
-// switch.hpp —— 开关
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(SwitchComponent, "switch", Switch, Text, 'B', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/tag_input.hpp =====
-// @concept C-01 C-02 C-12
-// tag_input.hpp —— 标签输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(TagInputComponent, "tag_input", TextBox, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/text_input.hpp =====
-// @concept C-01 C-02 C-12
-// text_input.hpp —— 文本输入
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(TextInputComponent, "text_input", TextBox, Value, 'B', TextEditBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/time_picker.hpp =====
-// @concept C-01 C-02 C-12
-// time_picker.hpp —— 时间选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(TimePickerComponent, "time_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/toggle.hpp =====
-// @concept C-01 C-02 C-12
-// toggle.hpp —— 切换
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(ToggleComponent, "toggle", Switch, Text, 'B', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/transfer.hpp =====
-// @concept C-01 C-02 C-12
-// transfer.hpp —— 穿梭框
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(TransferComponent, "transfer", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/tree_select.hpp =====
-// @concept C-01 C-02 C-12
-// tree_select.hpp —— 树选择
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(TreeSelectComponent, "tree_select", TreeItem, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/upload.hpp =====
-// @concept C-01 C-02 C-12
-// upload.hpp —— 上传
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(UploadComponent, "upload", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/validation.hpp =====
-// @concept C-01 C-02 C-12
-// validation.hpp —— 校验提示
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(ValidationComponent, "validation", Alert, Text, 'B', PushBehavior)
-}  // namespace termchart::kit::widget::form
-
-// ===== include/termchart/widget/form/week_picker.hpp =====
-// @concept C-01 C-02 C-12
-// week_picker.hpp —— 周选择器
-namespace termchart::kit::widget::form {
-TERMCHART_WIDGET_COMPONENT(WeekPickerComponent, "week_picker", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::form
 
 // ===== include/termchart/widget/interaction/pointer.hpp =====
 // @concept C-03 C-12
@@ -75053,398 +67866,6 @@ enum class OverscrollPolicy : std::uint8_t { Contain, ChainToParent };
 
 }  // namespace termchart::widget::pointer_flow
 
-// ===== include/termchart/widget/layout/absolute.hpp =====
-// @concept C-09
-// absolute.hpp —— 绝对定位
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(AbsoluteComponent, "absolute", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/align.hpp =====
-// @concept C-09
-// align.hpp —— 对齐容器
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(AlignComponent, "align", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/aspect_ratio.hpp =====
-// @concept C-09
-// aspect_ratio.hpp —— 宽高比容器
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(AspectRatioComponent, "aspect_ratio", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/center.hpp =====
-// @concept C-09
-// center.hpp —— 居中容器
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(CenterComponent, "center", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/inset.hpp =====
-// @concept C-09
-// inset.hpp —— 内嵌容器
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(InsetComponent, "inset", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/masonry.hpp =====
-// @concept C-09
-// masonry.hpp —— 瀑布流
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(MasonryComponent, "masonry", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/resize_observer_layout.hpp =====
-// @concept C-09
-// resize_observer_layout.hpp —— 尺寸观察布局
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(ResizeObserverLayoutComponent, "resize_observer_layout", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/spacer.hpp =====
-// @concept C-09
-// spacer.hpp —— 间距
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(SpacerComponent, "spacer", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/splitter.hpp =====
-// @concept C-09
-// splitter.hpp —— 分隔条
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(SplitterComponent, "splitter", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/stack.hpp =====
-// @concept C-09
-// stack.hpp —— 堆叠容器
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(StackComponent, "stack", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/sticky.hpp =====
-// @concept C-09
-// sticky.hpp —— 粘性容器
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(StickyComponent, "sticky", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/table_layout.hpp =====
-// @concept C-09
-// table_layout.hpp —— 表格布局
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(TableLayoutComponent, "table_layout", Group, ChildrenText, 'A', TableBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/layout/wrap_flow.hpp =====
-// @concept C-09
-// wrap_flow.hpp —— 流式换行
-namespace termchart::kit::widget::layout {
-TERMCHART_WIDGET_COMPONENT(WrapFlowComponent, "wrap_flow", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::layout
-
-// ===== include/termchart/widget/nav/accordion.hpp =====
-// @concept C-01 C-11
-// accordion.hpp —— 手风琴
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(AccordionComponent, "accordion", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/back_forward.hpp =====
-// @concept C-01 C-11
-// back_forward.hpp —— 前进后退
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(BackForwardComponent, "back_forward", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/breadcrumb.hpp =====
-// @concept C-01 C-11
-// breadcrumb.hpp —— 面包屑
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(BreadcrumbComponent, "breadcrumb", Generic, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/command_bar.hpp =====
-// @concept C-01 C-11
-// command_bar.hpp —— 命令栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(CommandBarComponent, "command_bar", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/filter_bar.hpp =====
-// @concept C-01 C-11
-// filter_bar.hpp —— 筛选栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(FilterBarComponent, "filter_bar", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/find_bar.hpp =====
-// @concept C-01 C-11
-// find_bar.hpp —— 查找栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(FindBarComponent, "find_bar", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/link.hpp =====
-// @concept C-01 C-11
-// link.hpp —— 链接
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(LinkComponent, "link", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/menu.hpp =====
-// @concept C-01 C-11
-// menu.hpp —— 菜单
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(MenuComponent, "menu", MenuItem, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/menu_bar.hpp =====
-// @concept C-01 C-11
-// menu_bar.hpp —— 菜单栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(MenuBarComponent, "menu_bar", MenuItem, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/nav_rail.hpp =====
-// @concept C-01 C-11
-// nav_rail.hpp —— 导航轨
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(NavRailComponent, "nav_rail", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/outline.hpp =====
-// @concept C-01 C-11
-// outline.hpp —— 大纲
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(OutlineComponent, "outline", Generic, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/pagination.hpp =====
-// @concept C-01 C-11
-// pagination.hpp —— 分页
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(PaginationComponent, "pagination", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/quick_open.hpp =====
-// @concept C-01 C-11
-// quick_open.hpp —— 快速打开
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(QuickOpenComponent, "quick_open", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/sidebar.hpp =====
-// @concept C-01 C-11
-// sidebar.hpp —— 侧边栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(SidebarComponent, "sidebar", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/status_bar.hpp =====
-// @concept C-01 C-11
-// status_bar.hpp —— 状态栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(StatusBarComponent, "status_bar", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/stepper.hpp =====
-// @concept C-01 C-11
-// stepper.hpp —— 步进器
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(StepperComponent, "stepper", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/tab_bar.hpp =====
-// @concept C-01 C-11
-// tab_bar.hpp —— 标签栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(TabBarComponent, "tab_bar", Tab, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/tab_drag.hpp =====
-// @concept C-01 C-11
-// tab_drag.hpp —— 标签拖拽
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(TabDragComponent, "tab_drag", Tab, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/tabs.hpp =====
-// @concept C-01 C-11
-// tabs.hpp —— 标签页
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(TabsComponent, "tabs", Tab, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/toolbar.hpp =====
-// @concept C-01 C-11
-// toolbar.hpp —— 工具栏
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(ToolbarComponent, "toolbar", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/tree_view.hpp =====
-// @concept C-01 C-11
-// tree_view.hpp —— 树视图
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(TreeViewComponent, "tree_view", Generic, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/nav/workspace_tabs.hpp =====
-// @concept C-01 C-11
-// workspace_tabs.hpp —— 工作区标签
-namespace termchart::kit::widget::nav {
-TERMCHART_WIDGET_COMPONENT(WorkspaceTabsComponent, "workspace_tabs", Tab, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::nav
-
-// ===== include/termchart/widget/overlay/alert_dialog.hpp =====
-// @concept C-03 C-12
-// alert_dialog.hpp —— 警告对话框
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(AlertDialogComponent, "alert_dialog", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/anchor.hpp =====
-// @concept C-03 C-12
-// anchor.hpp —— 锚点
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(AnchorComponent, "anchor", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/confirm.hpp =====
-// @concept C-03 C-12
-// confirm.hpp —— 确认框
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(ConfirmComponent, "confirm", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/context_menu.hpp =====
-// @concept C-03 C-12
-// context_menu.hpp —— 上下文菜单
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(ContextMenuComponent, "context_menu", Group, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/dialog.hpp =====
-// @concept C-03 C-12
-// dialog.hpp —— 对话框
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(DialogComponent, "dialog", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/drawer.hpp =====
-// @concept C-03 C-12
-// drawer.hpp —— 抽屉
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(DrawerComponent, "drawer", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/dropdown.hpp =====
-// @concept C-03 C-12
-// dropdown.hpp —— 下拉菜单
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(DropdownComponent, "dropdown", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/floating_panel.hpp =====
-// @concept C-03 C-12
-// floating_panel.hpp —— 浮动面板
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(FloatingPanelComponent, "floating_panel", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/hover_card.hpp =====
-// @concept C-03 C-12
-// hover_card.hpp —— 悬停卡片
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(HoverCardComponent, "hover_card", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/lightbox.hpp =====
-// @concept C-03 C-12
-// lightbox.hpp —— 灯箱
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(LightboxComponent, "lightbox", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/notification_center.hpp =====
-// @concept C-03 C-12
-// notification_center.hpp —— 通知中心
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(NotificationCenterComponent, "notification_center", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/overlay_router.hpp =====
-// @concept C-03 C-12
-// overlay_router.hpp —— 浮层路由
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(OverlayRouterComponent, "overlay_router", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/popconfirm.hpp =====
-// @concept C-03 C-12
-// popconfirm.hpp —— 气泡确认
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(PopconfirmComponent, "popconfirm", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/popover.hpp =====
-// @concept C-03 C-12
-// popover.hpp —— 气泡卡片
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(PopoverComponent, "popover", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/prompt.hpp =====
-// @concept C-03 C-12
-// prompt.hpp —— 输入框弹窗
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(PromptComponent, "prompt", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/sheet.hpp =====
-// @concept C-03 C-12
-// sheet.hpp —— 底部抽屉
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(SheetComponent, "sheet", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/snackbar_queue.hpp =====
-// @concept C-03 C-12
-// snackbar_queue.hpp —— 提示队列
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(SnackbarQueueComponent, "snackbar_queue", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/submenu.hpp =====
-// @concept C-03 C-12
-// submenu.hpp —— 子菜单
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(SubmenuComponent, "submenu", Group, ChildrenText, 'A', TreeBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/tooltip.hpp =====
-// @concept C-03 C-12
-// tooltip.hpp —— 工具提示
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(TooltipComponent, "tooltip", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/tooltip_group.hpp =====
-// @concept C-03 C-12
-// tooltip_group.hpp —— 提示组
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(TooltipGroupComponent, "tooltip_group", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
-// ===== include/termchart/widget/overlay/tour.hpp =====
-// @concept C-03 C-12
-// tour.hpp —— 引导
-namespace termchart::kit::widget::overlay {
-TERMCHART_WIDGET_COMPONENT(TourComponent, "tour", Group, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::overlay
-
 // ===== include/termchart/widget/sparkline.hpp =====
 // sparkline.hpp —— 无状态即时迷你折线
 //
@@ -75468,7 +67889,7 @@ void sparkline(canvas::Canvas& canvas, Rect rect, std::span<const double> values
 // 手工填实：保存单一值。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 原子状态：单一值容器。
 class Atom {
@@ -75483,7 +67904,7 @@ private:
     std::string value_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state/computed.hpp =====
 // @concept C-02
@@ -75491,7 +67912,7 @@ private:
 // 手工填实：按版本号缓存计算结果。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 计算状态：按版本缓存。
 class Computed {
@@ -75510,7 +67931,7 @@ private:
     std::string value_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state/devtools_hook.hpp =====
 // @concept C-02
@@ -75518,7 +67939,7 @@ private:
 // 手工填实：登记状态变更回调。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 状态开发工具钩子。
 class DevtoolsHook {
@@ -75531,7 +67952,7 @@ private:
     std::function<void(std::string_view)> fn_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state/effect.hpp =====
 // @concept C-02
@@ -75539,7 +67960,7 @@ private:
 // 手工填实：记录副作用是否完成。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 副作用标记：是否已完成。
 class Effect {
@@ -75552,7 +67973,7 @@ private:
     bool done_ = false;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state/reducer.hpp =====
 // @concept C-02
@@ -75560,7 +67981,7 @@ private:
 // 手工填实：按动作更新状态文本。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 归约器：用归约函数更新当前状态。
 class Reducer {
@@ -75577,7 +67998,7 @@ private:
     std::string state_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state/selector.hpp =====
 // @concept C-02
@@ -75585,7 +68006,7 @@ private:
 // 手工填实：按前缀筛选键。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 选择器：按前缀筛选。
 class Selector {
@@ -75598,7 +68019,7 @@ private:
     std::string prefix_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state/state_store.hpp =====
 // @concept C-02
@@ -75606,7 +68027,7 @@ private:
 // 手工填实：按名字保存状态值。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 状态存储：名字到状态值。
 class StateStore {
@@ -75624,7 +68045,7 @@ private:
     std::unordered_map<std::string, std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state/subscription.hpp =====
 // @concept C-02
@@ -75632,7 +68053,7 @@ private:
 // 手工填实：以 id 表示订阅。
 
 
-namespace termchart::kit::widget::state {
+namespace termchart::widget::state {
 
 // 订阅标记：64 位 id。
 class Subscription {
@@ -75649,7 +68070,7 @@ private:
     std::uint64_t id_ = 0;
 };
 
-}  // namespace termchart::kit::widget::state
+}  // namespace termchart::widget::state
 
 // ===== include/termchart/widget/state_slot.hpp =====
 // @concept C-02 C-07
@@ -76293,202 +68714,13 @@ enum class ThemeSwitchPath : std::uint8_t { GlobalGeneration, ScopeDelta, NodeOv
 
 }  // namespace termchart::widget::style
 
-// ===== include/termchart/widget/text/bidi_engine.hpp =====
-// @concept C-10 C-11
-// bidi_engine.hpp —— 双向文本引擎
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(BidiEngineComponent, "bidi_engine", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/clipboard_bridge.hpp =====
-// @concept C-10 C-11
-// clipboard_bridge.hpp —— 剪贴板桥
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(ClipboardBridgeComponent, "clipboard_bridge", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/code_view.hpp =====
-// @concept C-10 C-11
-// code_view.hpp —— 代码视图
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(CodeViewComponent, "code_view", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/diff_view.hpp =====
-// @concept C-10 C-11
-// diff_view.hpp —— 差异视图
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(DiffViewComponent, "diff_view", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor.hpp =====
-// @concept C-10 C-11
-// editor.hpp —— 编辑器
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorComponent, "editor", TextBox, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_bracket.hpp =====
-// @concept C-10 C-11
-// editor_bracket.hpp —— 括号匹配
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorBracketComponent, "editor_bracket", Generic, Text, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_command.hpp =====
-// @concept C-10 C-11
-// editor_command.hpp —— 编辑器命令
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorCommandComponent, "editor_command", Generic, Text, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_completion.hpp =====
-// @concept C-10 C-11
-// editor_completion.hpp —— 补全
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorCompletionComponent, "editor_completion", List, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_diagnostics.hpp =====
-// @concept C-10 C-11
-// editor_diagnostics.hpp —— 诊断
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorDiagnosticsComponent, "editor_diagnostics", Alert, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_find.hpp =====
-// @concept C-10 C-11
-// editor_find.hpp —— 查找
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorFindComponent, "editor_find", SearchBox, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_fold.hpp =====
-// @concept C-10 C-11
-// editor_fold.hpp —— 折叠
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorFoldComponent, "editor_fold", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_history.hpp =====
-// @concept C-10 C-11
-// editor_history.hpp —— 历史
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorHistoryComponent, "editor_history", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_hover.hpp =====
-// @concept C-10 C-11
-// editor_hover.hpp —— 悬停
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorHoverComponent, "editor_hover", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_indent.hpp =====
-// @concept C-10 C-11
-// editor_indent.hpp —— 缩进
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorIndentComponent, "editor_indent", Generic, Text, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_inline_hint.hpp =====
-// @concept C-10 C-11
-// editor_inline_hint.hpp —— 行内提示
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorInlineHintComponent, "editor_inline_hint", Generic, Text, 'B', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_minimap.hpp =====
-// @concept C-10 C-11
-// editor_minimap.hpp —— 缩略图
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorMinimapComponent, "editor_minimap", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_multi_cursor.hpp =====
-// @concept C-10 C-11
-// editor_multi_cursor.hpp —— 多光标
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorMultiCursorComponent, "editor_multi_cursor", Generic, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_replace.hpp =====
-// @concept C-10 C-11
-// editor_replace.hpp —— 替换
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorReplaceComponent, "editor_replace", TextBox, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/editor_selection.hpp =====
-// @concept C-10 C-11
-// editor_selection.hpp —— 编辑器选区
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(EditorSelectionComponent, "editor_selection", Generic, Text, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/inline_code.hpp =====
-// @concept C-10 C-11
-// inline_code.hpp —— 行内代码
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(InlineCodeComponent, "inline_code", Generic, Text, 'B', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/markdown_view.hpp =====
-// @concept C-10 C-11
-// markdown_view.hpp —— Markdown 视图
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(MarkdownViewComponent, "markdown_view", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/rich_text.hpp =====
-// @concept C-10 C-11
-// rich_text.hpp —— 富文本
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(RichTextComponent, "rich_text", Generic, ChildrenText, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/search_bar.hpp =====
-// @concept C-10 C-11
-// search_bar.hpp —— 搜索栏
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(SearchBarComponent, "search_bar", SearchBox, ChildrenText, 'A', TextEditBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/tab_stops.hpp =====
-// @concept C-10 C-11
-// tab_stops.hpp —— 制表位
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(TabStopsComponent, "tab_stops", Generic, ChildrenText, 'A', DiscreteBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/text_block.hpp =====
-// @concept C-10 C-11
-// text_block.hpp —— 文本块
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(TextBlockComponent, "text_block", Generic, Text, 'B', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/text_layout_cache.hpp =====
-// @concept C-10 C-11
-// text_layout_cache.hpp —— 文本布局缓存
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(TextLayoutCacheComponent, "text_layout_cache", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
-// ===== include/termchart/widget/text/wrap_engine.hpp =====
-// @concept C-10 C-11
-// wrap_engine.hpp —— 换行引擎
-namespace termchart::kit::widget::text {
-TERMCHART_WIDGET_COMPONENT(WrapEngineComponent, "wrap_engine", Generic, Text, 'A', ContainerBehavior)
-}  // namespace termchart::kit::widget::text
-
 // ===== include/termchart/widget/theme/color_scheme_derive.hpp =====
 // @concept C-06
 // color_scheme_derive.hpp.hpp —— 配色派生
 // 手工填实：按基色派生明暗两个变体。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 配色派生：按亮度调整颜色分量。
 class ColorSchemeDerive {
@@ -76502,7 +68734,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/contrast_audit.hpp =====
 // @concept C-06
@@ -76510,7 +68742,7 @@ public:
 // 手工填实：计算两灰度级的对比度。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 对比度审计：按 WCAG 相对亮度计算对比度。
 class ContrastAudit {
@@ -76528,7 +68760,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/density.hpp =====
 // @concept C-06
@@ -76536,7 +68768,7 @@ public:
 // 手工填实：保存密度系数。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 密度：正数系数。
 class Density {
@@ -76549,7 +68781,7 @@ private:
     double value_ = 1.0;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/density_map.hpp =====
 // @concept C-06
@@ -76557,7 +68789,7 @@ private:
 // 手工填实：按密度档位映射名称。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 密度档位。
 enum class DensityLevel : std::uint8_t { Compact, Cozy, Comfortable };
@@ -76576,7 +68808,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/elevation.hpp =====
 // @concept C-06
@@ -76584,7 +68816,7 @@ public:
 // 手工填实：按序号生成阴影偏移。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 阴影层级：按序号生成 y 偏移。
 class Elevation {
@@ -76593,7 +68825,7 @@ public:
     static int offset(std::size_t level) noexcept { return static_cast<int>(level < 6 ? level * 2 : 12); }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/icon_set.hpp =====
 // @concept C-06
@@ -76601,7 +68833,7 @@ public:
 // 手工填实：按名字登记图标字符串。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 图标集：名字到图标字符。
 class IconSet {
@@ -76617,7 +68849,7 @@ private:
     std::unordered_map<std::string, std::string> icons_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/palette_bridge.hpp =====
 // @concept C-06
@@ -76625,7 +68857,7 @@ private:
 // 手工填实：把调色板索引映射为名称。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 调色板桥：索引到名称。
 class PaletteBridge {
@@ -76641,7 +68873,7 @@ private:
     std::unordered_map<std::uint8_t, std::string> names_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/radius_scale.hpp =====
 // @concept C-06
@@ -76649,7 +68881,7 @@ private:
 // 手工填实：按序号生成圆角半径。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 圆角标度：按档位序号生成半径。
 class RadiusScale {
@@ -76661,7 +68893,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/spacing_scale.hpp =====
 // @concept C-06
@@ -76669,7 +68901,7 @@ public:
 // 手工填实：按序号生成间距序列。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 间距标度：按档位序号生成像素值。
 class SpacingScale {
@@ -76678,7 +68910,7 @@ public:
     static int at(std::size_t step) noexcept { return 4 * (1 << (step < 8 ? step : 7)); }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/theme_compose.hpp =====
 // @concept C-06
@@ -76686,7 +68918,7 @@ public:
 // 手工填实：按层次合成两张主题表。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 主题合成：基础表加覆盖表。
 class ThemeCompose {
@@ -76701,7 +68933,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/theme_loader.hpp =====
 // @concept C-06
@@ -76709,7 +68941,7 @@ public:
 // 手工填实：把主题文本载入键值表。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 主题加载器：解析 key=value 文本。
 class ThemeLoader {
@@ -76733,7 +68965,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/theme_snapshot.hpp =====
 // @concept C-06
@@ -76741,7 +68973,7 @@ public:
 // 手工填实：保存主题键值表副本。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 主题快照：不可变键值表副本。
 class ThemeSnapshot {
@@ -76759,7 +68991,7 @@ private:
     std::unordered_map<std::string, std::string> values_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/theme_variant.hpp =====
 // @concept C-06
@@ -76767,7 +68999,7 @@ private:
 // 手工填实：保存变体名与基主题名。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 主题变体：变体名与基主题名。
 struct ThemeVariant {
@@ -76775,7 +69007,7 @@ struct ThemeVariant {
     std::string base;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/token_inheritance.hpp =====
 // @concept C-06
@@ -76783,7 +69015,7 @@ struct ThemeVariant {
 // 手工填实：记录令牌是否继承父级。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 令牌继承：名字到是否继承。
 class TokenInheritance {
@@ -76799,7 +69031,7 @@ private:
     std::unordered_map<std::string, bool> flags_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/token_resolver.hpp =====
 // @concept C-06
@@ -76807,7 +69039,7 @@ private:
 // 手工填实：按名字解析令牌值。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 令牌解析：名字到值。
 class TokenResolver {
@@ -76823,7 +69055,7 @@ private:
     std::unordered_map<std::string, std::string> tokens_;
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme/typography_scale.hpp =====
 // @concept C-06
@@ -76831,7 +69063,7 @@ private:
 // 手工填实：按序号生成字号。
 
 
-namespace termchart::kit::widget::theme {
+namespace termchart::widget::theme {
 
 // 字体标度：按档位序号生成字号。
 class TypographyScale {
@@ -76843,7 +69075,7 @@ public:
     }
 };
 
-}  // namespace termchart::kit::widget::theme
+}  // namespace termchart::widget::theme
 
 // ===== include/termchart/widget/theme_dark.hpp =====
 // theme_dark.hpp —— 深色主题（转发到 color/，既有 include 路径继续可用）

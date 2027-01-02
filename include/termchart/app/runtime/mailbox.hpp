@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 邮箱：线程安全由调用方保证，此处只做存储。
 class Mailbox {
@@ -35,6 +35,6 @@ private:
     std::vector<std::string> queue_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_MAILBOX_HPP

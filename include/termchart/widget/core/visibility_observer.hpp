@@ -14,7 +14,7 @@
 #include <functional>
 #include <algorithm>
 
-namespace termchart::kit::widget::core {
+namespace termchart::widget::core {
 
 // 可见性观察：是否可见。
 class VisibilityObserver {
@@ -27,6 +27,6 @@ private:
     bool visible_ = true;
 };
 
-}  // namespace termchart::kit::widget::core
+}  // namespace termchart::widget::core
 
 #endif  // TERMCHART_WIDGET_CORE_VISIBILITY_OBSERVER_HPP

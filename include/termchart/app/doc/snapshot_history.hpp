@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 快照历史：版本到文本的映射。
 class SnapshotHistory {
@@ -33,6 +33,6 @@ private:
     std::unordered_map<std::uint32_t, std::string> snaps_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_SNAPSHOT_HISTORY_HPP

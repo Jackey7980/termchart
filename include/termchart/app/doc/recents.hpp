@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::doc {
+namespace termchart::app::doc {
 
 // 最近文件列表：新路径置顶，超过容量裁剪尾部。
 class Recents {
@@ -41,6 +41,6 @@ private:
     std::vector<std::string> paths_;
 };
 
-}  // namespace termchart::kit::app::doc
+}  // namespace termchart::app::doc
 
 #endif  // TERMCHART_APP_DOC_RECENTS_HPP

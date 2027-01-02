@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::runtime {
+namespace termchart::app::runtime {
 
 // 时间轮：槽位数固定，任务按到期槽位分桶。
 class TimerWheel {
@@ -44,6 +44,6 @@ private:
     std::vector<std::vector<std::function<void()>>> buckets_;
 };
 
-}  // namespace termchart::kit::app::runtime
+}  // namespace termchart::app::runtime
 
 #endif  // TERMCHART_APP_RUNTIME_TIMER_WHEEL_HPP

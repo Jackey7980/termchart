@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace termchart::kit::app::config {
+namespace termchart::app::config {
 
 // 特性开关：默认关闭，可显式打开。
 class FeatureFlag {
@@ -35,6 +35,6 @@ private:
     std::unordered_map<std::string, bool> flags_;
 };
 
-}  // namespace termchart::kit::app::config
+}  // namespace termchart::app::config
 
 #endif  // TERMCHART_APP_CONFIG_FEATURE_FLAG_HPP
