@@ -84,6 +84,7 @@ add_executable(termchart_tests
     unit/style/test_color_names.cpp
     unit/style/test_glyph_synthesis.cpp
     unit/style/test_style_catalog.cpp
+    unit/style/test_symbol_catalog.cpp
     unit/scene/test_scene.cpp
     unit/scene/test_scene_bounds.cpp
     unit/scene/test_stateful_visitor.cpp

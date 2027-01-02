@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1088 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1089 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -17,7 +17,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | util | L1 | 25 |
 | color | L2 | 12 |
 | io | L2 | 11 |
-| style | L2 | 3 |
+| style | L2 | 4 |
 | ingest | L3 | 24 |
 | scale | L3 | 11 |
 | data | L4 | 51 |
@@ -3216,6 +3216,17 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 
 - `enum class StyleFamily : std::uint8_t`
 - `struct StylePreset`
+
+### `style/symbol_catalog.hpp`
+
+> style/symbol_catalog.hpp —— §20.7 数学符号与命令表（2,022 真项，由 tools/gen_symbol_catalog.py 生成，禁手改）
+>
+> 口径：一码位一盒；字体变体不乘（rm/bf/it/bb/cal/frak/sf/tt 声明档位，缺档走 fallback）；
+> 未分配/保留码位不计；组合序列（\hat x、x^2）归 §20.4 盒模型引擎，不另计条目。
+> 数学字母 U+1D400–1D7FF 实分配 996 + 运算符四块 560+256 + TeX 命令 210 = 2,022。
+
+- `enum class SymbolFamily : std::uint8_t`
+- `struct SymbolEntry`
 
 ## ingest（L3）
 
