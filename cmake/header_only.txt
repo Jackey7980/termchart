@@ -705,6 +705,7 @@ math/spatial4d/slice4
 math/spatial4d/so4
 math/spatial4d/so4_sampling
 math/spatial4d/transform4
+math/stats/data_ops
 math/stats/stats
 math/stats/stats_filter
 math/stats/stats_fit

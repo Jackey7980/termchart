@@ -1,7 +1,7 @@
 <!-- 由 tools/gen_api_docs.py 生成，禁手改。更新方式：重跑该脚本。 -->
 # API 参考
 
-扫描 `include/termchart/**` 的 **1084 个公开头文件**生成，按模块（层号源：
+扫描 `include/termchart/**` 的 **1085 个公开头文件**生成，按模块（层号源：
 `cmake/TermchartModules.cmake`）分节。每个头列出顶部注释与声明——
 class / struct / enum class / 命名空间级函数（含头内 inline 定义，签名原样搬运）。
 本文件不含手写说明；各声明语义见对应头文件。
@@ -13,7 +13,7 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 | （顶层头） | — | 8 |
 | detail | L-1 | 9 |
 | core | L0 | 19 |
-| math | L1 | 166 |
+| math | L1 | 167 |
 | util | L1 | 25 |
 | color | L2 | 12 |
 | io | L2 | 11 |
@@ -2369,6 +2369,27 @@ class / struct / enum class / 命名空间级函数（含头内 inline 定义，
 > 同构，只是维数从 3 变 4。
 
 - `struct Decomposed4`
+
+### `math/stats/data_ops.hpp`
+
+> math/stats/data_ops.hpp —— 数据与统计算子首批（P3.2，§17.27 的 numpy / 时序 / 金融语义子集）
+>
+> 口径与 stats.hpp 一致：输入 std::span<const double>；NaN 视为缺失跳过（除非
+> 算子语义要求传播）；空输入或全 NaN 返回 quiet NaN（索引类返回 npos）；
+> 不抛异常、不分配堆内存（输出型算子写进调用方给的 out 缓冲）。
+> 首批 30 个（§17.30 反偷懒：数量不够就砍族，不许凑数——家族与条数写在本注释，
+> 目录账见 docs/reference/data_ops_catalog.md）。
+> 聚合（numpy）：argmin_of / argmax_of / nan_count / variance_of / stddev_of /
+> iqr_of / mad_of / skewness_of / kurtosis_of / harmonic_mean_of / geometric_mean_of /
+> count_nonzero_of / l1_norm_of / l2_norm_of / dot_of
+> 变换（numpy）：cumsum_of / cumprod_of / diff_of / zscore_of / minmax_norm_of /
+> clip_of / nan_to_value / roll_of
+> 时序/金融：ewma_of / wma_of / window_sum_of / rsi_of / pct_change_of /
+> resample_mean_of / autocorr_of
+> 每算子 6 条边界用例（空输入 / 单元素 / 全 NaN / 极值 / 大数累加 / NaN 混合）
+> 见 tests/unit/math/test_data_ops.cpp。
+
+- （无命名空间级声明，或为纯宏 / 伞形头）
 
 ### `math/stats/stats.hpp`
 

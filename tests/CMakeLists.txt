@@ -26,6 +26,7 @@ add_executable(termchart_tests
     # ── math ──
     unit/math/test_math.cpp
     unit/math/test_math_layer.cpp
+    unit/math/test_data_ops.cpp
     unit/math/test_easing_full.cpp
 
     # ── animation（M0：缓动分发 / 交错 / 三参骨架）──

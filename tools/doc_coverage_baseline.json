@@ -4705,6 +4705,12 @@
    "undocumented": 1,
    "strict": 0
   },
+  "termchart/math/stats/data_ops.hpp": {
+   "total": 30,
+   "documented": 30,
+   "undocumented": 0,
+   "strict": 30
+  },
   "termchart/math/stats/stats.hpp": {
    "total": 15,
    "documented": 14,
